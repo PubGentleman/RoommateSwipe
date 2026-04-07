@@ -1263,6 +1263,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     'occupation', 'company', 'school', 'aboutMe', 'zodiacSign',
     'brokerageName', 'brokerageLicense', 'licenseNumber', 'licenseState', 'licensingState',
     'agencyName', 'companyName', 'unitsManaged',
+    'role', 'activeMode', 'hasCompletedHostOnboarding',
     'hostType', 'hostTypeLockedAt', 'hostTypeChangeRequested',
     'licenseVerificationStatus', 'licenseVerified', 'licenseVerifiedAt',
     'licenseDocumentUrl',
