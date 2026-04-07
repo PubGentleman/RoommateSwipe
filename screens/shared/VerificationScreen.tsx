@@ -5,6 +5,7 @@ import { WebView } from 'react-native-webview';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
+import { AppHeader } from '../../components/AppHeader';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -399,15 +400,12 @@ export function VerificationScreen({ navigation, route }: Props) {
 
   return (
     <>
+    <AppHeader
+      title="Identity Verification"
+      role={user?.role === 'host' ? 'host' : 'renter'}
+    />
     <ScreenKeyboardAwareScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ backgroundColor: '#111111' }}>
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backButton}>
-            <Feather name="chevron-left" size={28} color={theme.text} />
-          </Pressable>
-          <ThemedText style={[Typography.h2]}>Identity Verification</ThemedText>
-        </View>
-
         <View style={[styles.statusCard, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
           <View style={styles.statusHeader}>
             <View style={[styles.statusIconContainer, { backgroundColor: progressColor + '20' }]}>
@@ -936,14 +934,6 @@ export function VerificationScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   container: {
     padding: Spacing.lg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.xl,
-  },
-  backButton: {
-    marginRight: Spacing.md,
   },
   statusCard: {
     padding: Spacing.lg,
