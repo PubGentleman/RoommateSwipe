@@ -449,13 +449,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateLastActive'));
       }
 
+      const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${mappedUser.id}`);
       const localUser = await StorageService.getCurrentUser();
 
+      if (savedMode === 'host' || savedMode === 'renter') {
+        mappedUser.activeMode = savedMode as 'renter' | 'host';
+      }
+
       if (localUser?.id === mappedUser.id) {
-        if (localUser.activeMode) {
+        if (localUser.activeMode && !savedMode) {
           mappedUser.activeMode = localUser.activeMode;
         }
-        if (localUser.role) {
+        if (localUser.role && localUser.role !== 'renter') {
           mappedUser.role = localUser.role;
         }
         if (localUser.hasCompletedHostOnboarding) {
@@ -614,6 +619,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       StorageService.initializeWithMockData(),
       StorageService.getCurrentUser(),
     ]);
+    if (currentUser?.id) {
+      const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${currentUser.id}`);
+      if (savedMode === 'host' || savedMode === 'renter') {
+        currentUser.activeMode = savedMode as 'renter' | 'host';
+      }
+    }
     if (currentUser && currentUser.profileData && !currentUser.profileData.apartment_search_type) {
       try {
         const savedIntentRaw = await AsyncStorage.getItem('@rhome/renter_intent');
@@ -1027,6 +1038,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     if (user?.id) {
       removePushToken(user.id).catch((e) => console.warn('[Auth] Push token removal failed:', e));
+      AsyncStorage.removeItem(`@rhome/active_mode:${user.id}`).catch(() => {});
     }
     try {
       await Promise.race([
@@ -2713,6 +2725,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const switchMode = async (mode: 'renter' | 'host') => {
     if (!canSwitchMode || !user) return;
 
+    await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, mode);
     const updated = { ...user, activeMode: mode as 'renter' | 'host' };
 
     if (mode === 'renter') {

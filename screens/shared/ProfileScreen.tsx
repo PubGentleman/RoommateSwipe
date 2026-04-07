@@ -15,6 +15,7 @@ import { ProfileCompletionCard } from '../../components/ProfileCompletionCard';
 import { getVerificationLevel } from '../../components/VerificationBadge';
 import { calculateTrustScore } from '../../utils/trustScore';
 import { TrustBadge } from '../../components/TrustBadge';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../../utils/storage';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
@@ -1246,6 +1247,7 @@ export const ProfileScreen = () => {
                     expiresAt: user?.subscription?.expiresAt,
                     billingCycle: user?.subscription?.billingCycle,
                   } : { plan: 'free' as const, status: 'active' as const };
+                  if (user?.id) await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
                   await updateUser({
                     hostType: 'individual',
                     role: 'host',
