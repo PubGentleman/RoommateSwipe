@@ -522,3 +522,9 @@ export const UNLOCK_PACKAGES = [
   { id: 'small', label: '+3 messages today',  credits: 3,  priceCents: 499  },
   { id: 'large', label: '+10 messages today', credits: 10, priceCents: 1299 },
 ];
+
+export const PI_CALL_PACKAGES = [
+  { id: 'pi_5',  label: '+5 Pi calls',  calls: 5,  priceCents: 499  },
+  { id: 'pi_15', label: '+15 Pi calls', calls: 15, priceCents: 1199 },
+  { id: 'pi_50', label: '+50 Pi calls', calls: 50, priceCents: 2999 },
+];

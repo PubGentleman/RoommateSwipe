@@ -4,6 +4,7 @@ import { RENTER_PLAN_LIMITS } from '../constants/renterPlanLimits';
 import type { HostPlan } from '../constants/planLimits';
 import type { RenterPlan } from '../constants/renterPlanLimits';
 import { shouldLoadMockData } from '../utils/dataUtils';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   PiMatchInsight,
   PiDeckRanking,
@@ -297,6 +298,31 @@ export async function getMonthlyUsageCount(
   } catch {
     return 0;
   }
+}
+
+const PI_BONUS_KEY = (userId: string) => `@pi_bonus_calls_${userId}`;
+
+export async function getPiBonusCalls(userId: string): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(PI_BONUS_KEY(userId));
+    return raw ? parseInt(raw, 10) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function addPiBonusCalls(userId: string, calls: number): Promise<number> {
+  const current = await getPiBonusCalls(userId);
+  const updated = current + calls;
+  await AsyncStorage.setItem(PI_BONUS_KEY(userId), String(updated));
+  return updated;
+}
+
+export async function consumePiBonusCall(userId: string): Promise<boolean> {
+  const current = await getPiBonusCalls(userId);
+  if (current <= 0) return false;
+  await AsyncStorage.setItem(PI_BONUS_KEY(userId), String(current - 1));
+  return true;
 }
 
 export async function checkAIQuota(

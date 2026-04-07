@@ -29,7 +29,8 @@ import {
   calculatePairMatrix,
 } from '../../services/agentMatchmakerService';
 import { calculateListingLocationScore } from '../../utils/listingMatchUtils';
-import { getHostRecommendations, getMonthlyUsageCount, getHostPiMonthlyLimit } from '../../services/piMatchingService';
+import { getHostRecommendations, getMonthlyUsageCount, getHostPiMonthlyLimit, getPiBonusCalls, addPiBonusCalls, consumePiBonusCall } from '../../services/piMatchingService';
+import { PI_CALL_PACKAGES } from '../../constants/planLimits';
 import { PiHostRecommendation } from '../../types/models';
 import {
   getAgentPlanLimits,
@@ -183,6 +184,9 @@ export const BrowseRentersScreen = () => {
   const [piLoading, setPiLoading] = useState(false);
   const [piQuotaUsed, setPiQuotaUsed] = useState(0);
   const [piQuotaLimit, setPiQuotaLimit] = useState(0);
+  const [piBonusCalls, setPiBonusCalls] = useState(0);
+  const [showPiPurchase, setShowPiPurchase] = useState(false);
+  const [piPurchasing, setPiPurchasing] = useState<string | null>(null);
   const [sendingNow, setSendingNow] = useState(false);
   const piRequestId = useRef(0);
   const piRevealTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -432,11 +436,15 @@ export const BrowseRentersScreen = () => {
           const limit = getHostPiMonthlyLimit(rawPlan, hostType);
           setPiQuotaLimit(limit);
           if (!shouldLoadMockData()) {
-            const used = await Promise.race([
-              getMonthlyUsageCount(user.id),
-              new Promise<number>(resolve => setTimeout(() => resolve(0), 5000)),
+            const [used, bonus] = await Promise.all([
+              Promise.race([getMonthlyUsageCount(user.id), new Promise<number>(resolve => setTimeout(() => resolve(0), 5000))]),
+              getPiBonusCalls(user.id),
             ]);
             setPiQuotaUsed(used);
+            setPiBonusCalls(bonus);
+          } else {
+            const bonus = await getPiBonusCalls(user.id);
+            setPiBonusCalls(bonus);
           }
         } catch {}
       }
@@ -477,16 +485,10 @@ export const BrowseRentersScreen = () => {
 
   const triggerPiCall = useCallback(async () => {
     if (!selectedListing || !user?.id) return;
-    const remaining = piQuotaLimit === -1 ? Infinity : piQuotaLimit - piQuotaUsed;
-    if (remaining <= 0) {
-      confirm({
-        title: 'No Pi Calls Left',
-        message: 'You\'ve used all your Pi calls this month. Upgrade your plan to get more.',
-        confirmText: 'View Plans',
-        cancelText: 'Maybe Later',
-        variant: 'info',
-        onConfirm: () => navigation.navigate('Profile', { screen: 'HostSubscription' }),
-      });
+    const planRemaining = piQuotaLimit === -1 ? Infinity : piQuotaLimit - piQuotaUsed;
+    const usingBonus = planRemaining <= 0 && piBonusCalls > 0;
+    if (planRemaining <= 0 && piBonusCalls <= 0) {
+      setShowPiPurchase(true);
       return;
     }
 
@@ -515,7 +517,12 @@ export const BrowseRentersScreen = () => {
         setPiRecommendedIds(map);
         setPiRecommendedOrder(order);
         setPiRevealedCount(0);
-        if (piQuotaLimit !== -1) setPiQuotaUsed(prev => prev + 1);
+        if (usingBonus) {
+          await consumePiBonusCall(user.id);
+          setPiBonusCalls(prev => Math.max(0, prev - 1));
+        } else if (piQuotaLimit !== -1) {
+          setPiQuotaUsed(prev => prev + 1);
+        }
 
         let count = 0;
         piRevealTimer.current = setInterval(() => {
@@ -534,7 +541,7 @@ export const BrowseRentersScreen = () => {
     } finally {
       if (piRequestId.current === thisRequestId) setPiLoading(false);
     }
-  }, [selectedListing, user?.id, piQuotaLimit, piQuotaUsed]);
+  }, [selectedListing, user?.id, piQuotaLimit, piQuotaUsed, piBonusCalls]);
 
   useEffect(() => {
     if (planLimits.hasAISuggestions && selectedListing && renters.length > 0) {
@@ -1551,13 +1558,19 @@ export const BrowseRentersScreen = () => {
       ) : null}
 
       {piQuotaLimit !== 0 && selectedListing ? (() => {
-        const remaining = piQuotaLimit === -1 ? -1 : Math.max(0, piQuotaLimit - piQuotaUsed);
-        const hasCallsLeft = piQuotaLimit === -1 || remaining > 0;
+        const planRemaining = piQuotaLimit === -1 ? -1 : Math.max(0, piQuotaLimit - piQuotaUsed);
+        const totalRemaining = piQuotaLimit === -1 ? -1 : planRemaining + piBonusCalls;
+        const hasCallsLeft = piQuotaLimit === -1 || totalRemaining > 0;
+        const subtitleText = piQuotaLimit === -1
+          ? 'Unlimited calls'
+          : piBonusCalls > 0
+            ? `${planRemaining}/${piQuotaLimit} plan + ${piBonusCalls} purchased`
+            : `${planRemaining}/${piQuotaLimit} calls remaining this month`;
         return (
           <View style={{ marginBottom: 10 }}>
             <Pressable
-              onPress={hasCallsLeft ? triggerPiCall : undefined}
-              disabled={piLoading || !hasCallsLeft}
+              onPress={triggerPiCall}
+              disabled={piLoading}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.05)', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(168,85,247,0.4)' : 'rgba(168,85,247,0.15)' }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1571,25 +1584,16 @@ export const BrowseRentersScreen = () => {
                     {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
                   </Text>
                   <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : '#555', fontSize: 11, marginTop: 2 }}>
-                    {piQuotaLimit === -1 ? 'Unlimited calls' : `${remaining}/${piQuotaLimit} calls remaining this month`}
+                    {subtitleText}
                   </Text>
                 </View>
               </View>
-              {hasCallsLeft && !piLoading ? (
-                <View style={{ backgroundColor: '#a855f7', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Run</Text>
+              {!piLoading ? (
+                <View style={{ backgroundColor: hasCallsLeft ? '#a855f7' : 'rgba(168,85,247,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
                 </View>
               ) : null}
             </Pressable>
-            {!hasCallsLeft ? (
-              <Pressable
-                onPress={() => navigation.navigate('Profile', { screen: 'HostSubscription' })}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 10, paddingVertical: 10, marginTop: 8, borderWidth: 1, borderColor: 'rgba(168,85,247,0.25)' }}
-              >
-                <Feather name="zap" size={13} color="#a855f7" />
-                <Text style={{ color: '#a855f7', fontSize: 13, fontWeight: '700' }}>Upgrade for more Pi calls</Text>
-              </Pressable>
-            ) : null}
           </View>
         );
       })() : null}
@@ -1766,6 +1770,61 @@ export const BrowseRentersScreen = () => {
             </View>
           </View>
         </View>
+      </Modal>
+
+      <Modal visible={showPiPurchase} transparent animationType="slide" onRequestClose={() => setShowPiPurchase(false)}>
+        <Pressable style={st.modalOverlay} onPress={() => setShowPiPurchase(false)}>
+          <View style={{ backgroundColor: '#1a1a1a', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }} onStartShouldSetResponder={() => true}>
+            <View style={{ alignItems: 'center', marginBottom: 16 }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(168,85,247,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                <Feather name="cpu" size={24} color="#a855f7" />
+              </View>
+              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' }}>Buy More Pi Calls</Text>
+              <Text style={{ color: '#888', fontSize: 13, textAlign: 'center', marginTop: 6 }}>
+                You've used all {piQuotaLimit} plan calls this month.{'\n'}Purchase extra calls to keep finding matches.
+              </Text>
+            </View>
+            {PI_CALL_PACKAGES.map(pkg => {
+              const perCall = (pkg.priceCents / pkg.calls / 100).toFixed(2);
+              return (
+                <Pressable
+                  key={pkg.id}
+                  disabled={piPurchasing !== null}
+                  onPress={async () => {
+                    if (!user?.id) return;
+                    setPiPurchasing(pkg.id);
+                    try {
+                      const newTotal = await addPiBonusCalls(user.id, pkg.calls);
+                      setPiBonusCalls(newTotal);
+                      setShowPiPurchase(false);
+                      showAlert({ title: 'Pi Calls Added', message: `${pkg.calls} Pi calls have been added to your account.` });
+                    } catch {
+                      showAlert({ title: 'Error', message: 'Purchase failed. Please try again.' });
+                    } finally {
+                      setPiPurchasing(null);
+                    }
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#222', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: piPurchasing === pkg.id ? 'rgba(168,85,247,0.5)' : '#333' }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{pkg.label}</Text>
+                    <Text style={{ color: '#888', fontSize: 12, marginTop: 2 }}>${perCall}/call</Text>
+                  </View>
+                  {piPurchasing === pkg.id ? (
+                    <ActivityIndicator size="small" color="#a855f7" />
+                  ) : (
+                    <View style={{ backgroundColor: '#a855f7', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
+                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>${(pkg.priceCents / 100).toFixed(2)}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+            <Pressable onPress={() => setShowPiPurchase(false)} style={{ alignItems: 'center', paddingVertical: 14, marginTop: 4 }}>
+              <Text style={{ color: '#888', fontSize: 14, fontWeight: '600' }}>Not Now</Text>
+            </Pressable>
+          </View>
+        </Pressable>
       </Modal>
     </View>
   );
