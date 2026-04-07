@@ -45,16 +45,5 @@ export const createVerificationSession = async (userId: string) => {
   return data;
 };
 
-export const initiateBackgroundCheck = async (userId: string, email: string) => {
-  const { data, error } = await withTimeout(
-    supabase.functions.invoke('initiate-background-check', {
-    body: { userId, email }
-  }),
-    30000,
-    'initiate-background-check'
-  );
-  if (error) throw error;
-  return data;
-};
 
 export const isDevMode = isDev;
