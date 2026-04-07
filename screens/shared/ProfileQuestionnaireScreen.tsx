@@ -1353,8 +1353,8 @@ export const ProfileQuestionnaireScreen = () => {
                   <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 6 }}>
                     Where do you work or go to school?
                   </Text>
-                  <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8 }}>
-                    Pi will show your commute time for every listing
+                  <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8, lineHeight: 16 }}>
+                    We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
                   </Text>
                   <TextInput
                     style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: '#fff', fontSize: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}

@@ -1049,8 +1049,8 @@ export const EditProfileScreen = () => {
               <ThemedText style={[Typography.body, { marginBottom: Spacing.xs }]}>
                 Work / School Address
               </ThemedText>
-              <ThemedText style={{ fontSize: 12, color: theme.textSecondary, marginBottom: Spacing.sm }}>
-                Pi will show your commute time for every listing
+              <ThemedText style={{ fontSize: 11, color: theme.textSecondary, marginBottom: Spacing.sm, lineHeight: 16 }}>
+                We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
               </ThemedText>
               <TextInput
                 style={[styles.input, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
