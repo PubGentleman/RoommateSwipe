@@ -2699,7 +2699,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const switchMode = async (mode: 'renter' | 'host') => {
     if (!canSwitchMode || !user) return;
+
     const updated = { ...user, activeMode: mode as 'renter' | 'host' };
+
+    if (mode === 'renter') {
+      const hostPlan = user.hostSubscription?.plan || 'free';
+      let renterPlan: 'basic' | 'plus' | 'elite' = 'basic';
+      if (hostPlan === 'starter') renterPlan = 'plus';
+      else if (hostPlan === 'pro' || hostPlan === 'business') renterPlan = 'elite';
+
+      const currentRenterPlan = user.subscription?.plan || 'basic';
+      const planRank = { basic: 0, plus: 1, elite: 2 };
+      if (planRank[renterPlan] > planRank[currentRenterPlan as keyof typeof planRank] || 0) {
+        updated.subscription = {
+          ...updated.subscription,
+          plan: renterPlan,
+          status: 'active' as const,
+          expiresAt: user.hostSubscription?.expiresAt,
+          billingCycle: user.hostSubscription?.billingCycle,
+        };
+      }
+    } else if (mode === 'host') {
+      const renterPlan = user.subscription?.plan || 'basic';
+      let hostPlan: 'free' | 'starter' = 'free';
+      if (renterPlan === 'plus' || renterPlan === 'elite') hostPlan = 'starter';
+
+      const currentHostPlan = user.hostSubscription?.plan || 'free';
+      const hostRank = { free: 0, starter: 1, pro: 2, business: 3 };
+      if (hostRank[hostPlan] > (hostRank[currentHostPlan as keyof typeof hostRank] || 0)) {
+        updated.hostSubscription = {
+          ...updated.hostSubscription,
+          plan: hostPlan,
+          status: 'active' as const,
+          expiresAt: user.subscription?.expiresAt,
+          billingCycle: user.subscription?.billingCycle,
+        };
+      }
+    }
+
     setUser(updated);
     StorageService.setCurrentUser(updated).then(() => StorageService.addOrUpdateUser(updated));
 
