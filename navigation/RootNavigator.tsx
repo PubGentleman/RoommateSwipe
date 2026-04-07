@@ -43,9 +43,12 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-function RenterMain() { return <RenterTabNavigator />; }
-function HostMain() { return <HostTabNavigator />; }
-HostMain.displayName = 'HostMain';
+function MainScreen() {
+  const { user } = useAuth();
+  const route = user ? getInitialRoute(user) : 'RenterTabs';
+  if (route === 'HostTabs') return <HostTabNavigator />;
+  return <RenterTabNavigator />;
+}
 
 export const RootNavigator = () => {
   const { user, isLoading, passwordRecoveryMode, clearPasswordRecovery, logout, completeOnboardingStep, refreshSession } = useAuth();
@@ -219,13 +222,10 @@ export const RootNavigator = () => {
 
   
 
-  const route = getInitialRoute(user);
-  const MainComponent = route === 'HostTabs' ? HostMain : RenterMain;
-
   return (
     <>
-      <Stack.Navigator key={route} screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Main" component={MainComponent} />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Main" component={MainScreen} />
         <Stack.Screen
           name="Plans"
           component={PlansScreen}
