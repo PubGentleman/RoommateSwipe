@@ -94,7 +94,7 @@ export type HostDashboardStackParamList = {
 
 export type HostGroupsStackParamList = {
   BrowseRenterGroups: undefined;
-  RenterGroupDetail: { group: any };
+  RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
 };
 
 export type AgentBrowseStackParamList = {

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable, Image, ActivityIndicator, Modal, TextInput } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, Image, ActivityIndicator, Modal, TextInput, Dimensions, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,43 +45,39 @@ interface MemberDetail {
   isCouple?: boolean;
 }
 
-export const HostRenterGroupDetailScreen = () => {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const insets = useSafeAreaInsets();
-  const { user, blockUser: blockUserLocal } = useAuth();
-  const { alert: showAlert } = useConfirm();
-  const group = route.params?.group;
+interface GroupPageProps {
+  group: any;
+  userId: string;
+  plan: string;
+  onReport: (member: { id: string; name: string }) => void;
+}
 
+const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPageProps) => {
+  const { alert: showAlert } = useConfirm();
   const [members, setMembers] = useState<MemberDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [quota, setQuota] = useState<OutreachQuotaStatus | null>(null);
   const [alreadySent, setAlreadySent] = useState(false);
   const [onCooldown, setOnCooldown] = useState(false);
-  const [plan, setPlan] = useState('free');
 
   const [showCompose, setShowCompose] = useState(false);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
 
   const [showUnlock, setShowUnlock] = useState(false);
-  const [showMemberReport, setShowMemberReport] = useState(false);
-  const [reportMemberTarget, setReportMemberTarget] = useState<{ id: string; name: string } | null>(null);
   const [purchasing, setPurchasing] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [group?.groupId, userId, plan]);
 
   const loadData = async () => {
-    if (!user || !group) return;
+    if (!userId || !group) return;
     setLoading(true);
     try {
-      const sub = await StorageService.getHostSubscription(user.id);
-      setPlan(sub.plan);
       const [quotaData, cooldownOk] = await Promise.all([
-        getOutreachQuotaStatus(user.id, sub.plan),
-        checkGroupCooldown(user.id, group.groupId),
+        getOutreachQuotaStatus(userId, plan),
+        checkGroupCooldown(userId, group.groupId),
       ]);
       setQuota(quotaData);
       setOnCooldown(!cooldownOk);
@@ -172,21 +168,21 @@ export const HostRenterGroupDetailScreen = () => {
   };
 
   const handleSend = async () => {
-    if (!user || !group) return;
+    if (!userId || !group) return;
     if (message.trim().length < MIN_MSG_LENGTH) {
       await showAlert({ title: 'Too Short', message: `Your message must be at least ${MIN_MSG_LENGTH} characters.`, variant: 'warning' });
       return;
     }
     setSending(true);
     try {
-      await sendProactiveOutreach(user.id, group.groupId, message.trim(), plan);
+      await sendProactiveOutreach(userId, group.groupId, message.trim(), plan);
       const properties = await StorageService.getProperties();
-      const activeListing = properties.find(p => p.hostId === user.id && p.available);
+      const activeListing = properties.find(p => p.hostId === userId && p.available);
       if (activeListing) {
         try {
           await createListingInquiryGroup(
-            user.id,
-            activeListing.id, user.id,
+            userId,
+            activeListing.id, userId,
             activeListing.address || activeListing.city || 'Your listing',
             group.groupId,
             `Inquiry — ${group.location || group.neighborhoods?.[0] || 'Listing'}`,
@@ -196,7 +192,7 @@ export const HostRenterGroupDetailScreen = () => {
       setAlreadySent(true);
       setShowCompose(false);
       setMessage('');
-      const newQuota = await getOutreachQuotaStatus(user.id, plan);
+      const newQuota = await getOutreachQuotaStatus(userId, plan);
       setQuota(newQuota);
       await showAlert({ title: 'Message Sent', message: 'Your message was delivered to the group.', variant: 'success' });
     } catch (e: any) {
@@ -218,8 +214,8 @@ export const HostRenterGroupDetailScreen = () => {
     setPurchasing(packageId);
     const pkg = UNLOCK_PACKAGES.find(p => p.id === packageId)!;
     try {
-      await addPaidCreditsLocal(user!.id, pkg.credits);
-      const newQuota = await getOutreachQuotaStatus(user!.id, plan);
+      await addPaidCreditsLocal(userId, pkg.credits);
+      const newQuota = await getOutreachQuotaStatus(userId, plan);
       setQuota(newQuota);
       setShowUnlock(false);
       await showAlert({ title: 'Unlocked!', message: `${pkg.credits} additional messages added for today.`, variant: 'success' });
@@ -243,25 +239,7 @@ export const HostRenterGroupDetailScreen = () => {
   const spotsLeft = group.maxMembers - group.memberCount;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>{group.name}</Text>
-        <Pressable
-          onPress={() => {
-            if (members.length > 0) {
-              setReportMemberTarget({ id: members[0].id, name: members[0].name });
-              setShowMemberReport(true);
-            }
-          }}
-          style={styles.backBtn}
-        >
-          <Feather name="more-vertical" size={20} color="#999" />
-        </Pressable>
-      </View>
-
+    <View style={{ flex: 1 }}>
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={PURPLE} />
@@ -406,7 +384,7 @@ export const HostRenterGroupDetailScreen = () => {
                         </View>
                       ) : null}
                       <Pressable
-                        onPress={() => { setReportMemberTarget({ id: member.id, name: member.name }); setShowMemberReport(true); }}
+                        onPress={() => onReport({ id: member.id, name: member.name })}
                         hitSlop={8}
                         style={{ marginLeft: 'auto' }}
                       >
@@ -562,6 +540,144 @@ export const HostRenterGroupDetailScreen = () => {
           </View>
         </Pressable>
       </Modal>
+    </View>
+  );
+});
+
+export const HostRenterGroupDetailScreen = () => {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const insets = useSafeAreaInsets();
+  const { user, blockUser: blockUserLocal } = useAuth();
+  const flatListRef = useRef<FlatList>(null);
+
+  const singleGroup = route.params?.group;
+  const allGroups: any[] = route.params?.groups || [singleGroup];
+  const startIndex = route.params?.initialIndex ?? 0;
+
+  const [currentIndex, setCurrentIndex] = useState(startIndex);
+  const [plan, setPlan] = useState('free');
+  const [showMemberReport, setShowMemberReport] = useState(false);
+  const [reportMemberTarget, setReportMemberTarget] = useState<{ id: string; name: string } | null>(null);
+  const [screenWidth, setScreenWidth] = useState(Dimensions.get('window').width);
+
+  const currentGroup = allGroups[currentIndex] || singleGroup;
+  const hasMultiple = allGroups.length > 1;
+
+  useEffect(() => {
+    if (!user) return;
+    StorageService.getHostSubscription(user.id).then(sub => {
+      setPlan(sub.plan);
+    }).catch(() => {});
+  }, [user?.id]);
+
+  const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
+    if (viewableItems.length > 0) {
+      const idx = viewableItems[0].index;
+      if (typeof idx === 'number') {
+        setCurrentIndex(idx);
+        if (Platform.OS !== 'web') {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }
+      }
+    }
+  }).current;
+
+  const viewabilityConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
+
+  const handleReport = useCallback((member: { id: string; name: string }) => {
+    setReportMemberTarget(member);
+    setShowMemberReport(true);
+  }, []);
+
+  const renderPage = useCallback(({ item: g }: { item: any }) => (
+    <View style={{ width: screenWidth, flex: 1 }}>
+      <GroupDetailPage
+        group={g}
+        userId={user?.id || ''}
+        plan={plan}
+        onReport={handleReport}
+      />
+    </View>
+  ), [screenWidth, user?.id, plan, handleReport]);
+
+  const getItemLayout = useCallback((_: any, index: number) => ({
+    length: screenWidth,
+    offset: screenWidth * index,
+    index,
+  }), [screenWidth]);
+
+  return (
+    <View
+      style={[styles.container, { paddingTop: insets.top }]}
+      onLayout={(e) => setScreenWidth(e.nativeEvent.layout.width)}
+    >
+      <View style={styles.header}>
+        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color="#fff" />
+        </Pressable>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle} numberOfLines={1}>{currentGroup?.name}</Text>
+          {hasMultiple ? (
+            <Text style={styles.headerCounter}>{currentIndex + 1} of {allGroups.length}</Text>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={() => {
+            if (reportMemberTarget) {
+              setShowMemberReport(true);
+            }
+          }}
+          style={styles.backBtn}
+        >
+          <Feather name="more-vertical" size={20} color="#999" />
+        </Pressable>
+      </View>
+
+      {hasMultiple ? (
+        <View style={styles.pagerDotsRow}>
+          {allGroups.map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.pagerDot,
+                i === currentIndex ? styles.pagerDotActive : null,
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {hasMultiple ? (
+        <FlatList
+          ref={flatListRef}
+          data={allGroups}
+          renderItem={renderPage}
+          keyExtractor={(g, i) => g.groupId || String(i)}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          initialScrollIndex={startIndex}
+          getItemLayout={getItemLayout}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
+          bounces={false}
+          decelerationRate="fast"
+          snapToInterval={screenWidth}
+          snapToAlignment="start"
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          removeClippedSubviews={Platform.OS !== 'web'}
+        />
+      ) : (
+        <GroupDetailPage
+          group={singleGroup}
+          userId={user?.id || ''}
+          plan={plan}
+          onReport={handleReport}
+        />
+      )}
 
       <ReportBlockModal
         visible={showMemberReport}
@@ -598,7 +714,29 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.06)',
   },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)' },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: '#fff', textAlign: 'center' },
+  headerCenter: { flex: 1, alignItems: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#fff', textAlign: 'center' },
+  headerCounter: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+
+  pagerDotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    backgroundColor: BG,
+  },
+  pagerDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
+  pagerDotActive: {
+    width: 20,
+    backgroundColor: PURPLE,
+    borderRadius: 4,
+  },
 
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 

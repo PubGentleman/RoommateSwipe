@@ -347,7 +347,7 @@ export const BrowseRenterGroupsScreen = () => {
     }));
 
     return (
-      <Pressable style={styles.card} onPress={() => navigation.navigate('RenterGroupDetail', { group: item })}>
+      <Pressable style={styles.card} onPress={() => navigation.navigate('RenterGroupDetail', { group: item, groups, initialIndex: groups.indexOf(item) })}>
         <View style={styles.avatarCluster}>
           {avatarSlots.map((slot, i) => (
             <View
