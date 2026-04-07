@@ -8,6 +8,8 @@ import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { StorageService } from '../../utils/storage';
+import { AppHeader } from '../../components/AppHeader';
+import { BETA_MODE } from '../../constants/betaConfig';
 
 const BG = '#111';
 const CARD_BG = '#1a1a1a';
@@ -59,7 +61,7 @@ export const HostGroupMatchesScreen = () => {
     setLoading(true);
     try {
       const allGroups = await StorageService.getGroups();
-      const listings = await StorageService.getListings();
+      const listings = await StorageService.getProperties();
       const listing = listings.find((l: any) => l.id === listingId);
       if (!listing) {
         setMatches([]);
@@ -68,6 +70,8 @@ export const HostGroupMatchesScreen = () => {
       }
 
       const profiles = await StorageService.getRoommateProfiles();
+      const users = await StorageService.getUsers();
+      const allProfiles = profiles.length > 0 ? profiles : users;
       const mockMatches: GroupMatch[] = [];
 
       for (const group of allGroups) {
@@ -78,10 +82,10 @@ export const HostGroupMatchesScreen = () => {
         if (memberIds.length < 2) continue;
 
         const memberProfiles = memberIds
-          .map(id => profiles.find((p: any) => p.id === id))
+          .map(id => allProfiles.find((p: any) => p.id === id))
           .filter(Boolean);
 
-        const budgets = memberProfiles.map((p: any) => p.budget || p.apartmentPrefs?.budgetPerPersonMax || 0);
+        const budgets = memberProfiles.map((p: any) => p.budget || p.budgetMax || p.apartmentPrefs?.budgetPerPersonMax || 1200);
         const budgetMin = budgets.reduce((a: number, b: number) => a + b, 0);
         const budgetMax = Math.round(budgetMin * 1.2);
         const trains = [...new Set(memberProfiles.flatMap((p: any) =>
@@ -107,6 +111,41 @@ export const HostGroupMatchesScreen = () => {
           bedrooms: (listing as any).bedrooms || 2,
           members: memberProfiles,
         });
+      }
+
+      if (mockMatches.length === 0 && BETA_MODE && allProfiles.length >= 2) {
+        const groupNames = ['Downtown Professionals', 'Brooklyn Creatives', 'Midtown Duo', 'Village Seekers', 'UWS Roommates'];
+        const moveWindows = ['Next 1-2 months', 'Flexible', 'Next 2-4 weeks', 'Immediate', 'Next 3 months'];
+        const trainSets = [['A', 'C', 'E'], ['L', 'G'], ['1', '2', '3'], ['N', 'Q', 'R'], ['B', 'D', 'F']];
+        const shuffled = [...allProfiles].sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < Math.min(5, Math.floor(shuffled.length / 2)); i++) {
+          const memberCount = 2 + Math.floor(Math.random() * 2);
+          const members = shuffled.slice(i * memberCount, i * memberCount + memberCount);
+          if (members.length < 2) break;
+
+          const score = 70 + Math.floor(Math.random() * 25);
+          const perPerson = members.map((m: any) => m.budget || m.budgetMax || 1200);
+          const budgetMin = perPerson.reduce((a: number, b: number) => a + b, 0);
+
+          mockMatches.push({
+            id: `beta-match-${i}-${listingId}`,
+            group_id: `beta-group-${i}`,
+            listing_id: listingId,
+            match_score: score,
+            score_breakdown: { transitScore: 55 + Math.floor(Math.random() * 35), budgetScore: 60 + Math.floor(Math.random() * 30) },
+            unlock_status: 'locked',
+            unlock_fee_cents: hostPlan === 'business' ? 0 : hostPlan === 'pro' ? 1900 : 2900,
+            expires_at: new Date(Date.now() + (3 + Math.floor(Math.random() * 5)) * 24 * 60 * 60 * 1000).toISOString(),
+            memberCount: members.length,
+            budgetMin,
+            budgetMax: Math.round(budgetMin * 1.2),
+            moveInWindow: moveWindows[i % moveWindows.length],
+            trainLines: trainSets[i % trainSets.length],
+            bedrooms: (listing as any).bedrooms || 2,
+            members,
+          });
+        }
       }
 
       mockMatches.sort((a, b) => b.match_score - a.match_score);
@@ -282,14 +321,8 @@ export const HostGroupMatchesScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Group Matches</Text>
-        <View style={{ width: 36 }} />
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="Group Matches" mode="back" role="host" />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -321,26 +354,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#222',
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
   },
   loadingContainer: {
     flex: 1,
