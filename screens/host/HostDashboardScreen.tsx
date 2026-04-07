@@ -40,6 +40,7 @@ import { getHostCompletionPercentage } from '../../utils/profileReminderUtils';
 import HostOnboardingChecklist from '../../components/HostOnboardingChecklist';
 import { getHostChecklist, HostChecklistStatus } from '../../utils/hostOnboardingChecklist';
 import { HostReviewsScreen } from '../shared/HostReviewsScreen';
+import { getHostReviewSummary } from '../../services/reviewService';
 import { getMonthlyUsageCount, getHostPiMonthlyLimit } from '../../services/piMatchingService';
 import { getAvailableGroups } from '../../services/piAutoMatchService';
 
@@ -359,18 +360,9 @@ export const HostDashboardScreen = () => {
       } catch { setReviewCount(0); setAvgRating(0); }
 
       try {
-        const { data: hostReviewData } = await supabase
-          .from('host_reviews')
-          .select('rating')
-          .eq('host_id', user.id);
-        if (hostReviewData && hostReviewData.length > 0) {
-          setHostReviewCount(hostReviewData.length);
-          const avg = hostReviewData.reduce((sum: number, r: any) => sum + (r.rating || 0), 0) / hostReviewData.length;
-          setHostAvgRating(Math.round(avg * 10) / 10);
-        } else {
-          setHostReviewCount(0);
-          setHostAvgRating(0);
-        }
+        const hostSummary = await getHostReviewSummary(user.id);
+        setHostReviewCount(hostSummary.reviewCount);
+        setHostAvgRating(hostSummary.averageRating ? Math.round(hostSummary.averageRating * 10) / 10 : 0);
       } catch { setHostReviewCount(0); setHostAvgRating(0); }
 
       if (user.hostType === 'company') {

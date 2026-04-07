@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import { shouldLoadMockData } from '../utils/dataUtils';
+import { withTimeout } from '../utils/asyncHelpers';
 
 export interface PropertyReview {
   id: string;
@@ -92,17 +94,89 @@ export type HostReviewTag = typeof HOST_REVIEW_TAGS[number];
 export type RenterReviewTag = typeof RENTER_REVIEW_TAGS[number];
 export { REVIEW_TAGS, HOST_REVIEW_TAGS, RENTER_REVIEW_TAGS };
 
+function getMockPropertyReviews(listingId: string): PropertyReview[] {
+  return [
+    {
+      id: `pr-${listingId}-1`,
+      listing_id: listingId,
+      reviewer_id: '1',
+      rating: 5,
+      review_text: 'Perfect apartment! Exactly as described in the listing. The natural light is amazing and the kitchen appliances are all brand new. Loved every minute of living here.',
+      tags: ['Clean', 'Great location', 'Good value'],
+      host_reply: 'So glad you enjoyed it! You were a wonderful tenant.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
+      helpful_count: 11,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
+      reviewer_name: 'Sarah Johnson',
+      reviewer_photo: 'https://picsum.photos/100/100?random=1',
+    },
+    {
+      id: `pr-${listingId}-2`,
+      listing_id: listingId,
+      reviewer_id: '2',
+      rating: 4,
+      review_text: 'Great place in an awesome neighborhood. Close to subway and lots of restaurants. Only downside was occasional noise from the street on weekends, but nothing major.',
+      tags: ['Great location', 'Quiet building', 'Responsive host'],
+      host_reply: null,
+      host_replied_at: null,
+      helpful_count: 6,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 25).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 25).toISOString(),
+      reviewer_name: 'Michael Chen',
+      reviewer_photo: 'https://picsum.photos/100/100?random=2',
+    },
+    {
+      id: `pr-${listingId}-3`,
+      listing_id: listingId,
+      reviewer_id: '3',
+      rating: 5,
+      review_text: 'My cat and I loved this place! The host was super pet-friendly and the building has a nice courtyard. Laundry in the building was a huge plus.',
+      tags: ['Pet friendly', 'Clean', 'Responsive host'],
+      host_reply: 'Thanks Emily! Hope you and your cat are doing well.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 35).toISOString(),
+      helpful_count: 9,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 38).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 38).toISOString(),
+      reviewer_name: 'Emily Rodriguez',
+      reviewer_photo: 'https://picsum.photos/100/100?random=3',
+    },
+    {
+      id: `pr-${listingId}-4`,
+      listing_id: listingId,
+      reviewer_id: '4',
+      rating: 4,
+      review_text: 'Solid apartment with good value for the neighborhood. The host responded quickly to maintenance requests. Would recommend to anyone looking in the area.',
+      tags: ['Good value', 'Responsive host'],
+      host_reply: null,
+      host_replied_at: null,
+      helpful_count: 4,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 50).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 50).toISOString(),
+      reviewer_name: 'Bob Anderson',
+      reviewer_photo: 'https://picsum.photos/100/100?random=4',
+    },
+  ];
+}
+
 export async function getReviewsForListing(listingId: string): Promise<PropertyReview[]> {
   try {
-    const { data, error } = await supabase
-      .from('property_reviews')
-      .select('*')
-      .eq('listing_id', listingId)
-      .order('created_at', { ascending: false });
+    const { data, error } = await withTimeout(
+      supabase
+        .from('property_reviews')
+        .select('*')
+        .eq('listing_id', listingId)
+        .order('created_at', { ascending: false }),
+      5000,
+      'getReviewsForListing'
+    );
 
     if (error) throw error;
-    return data || [];
+    if (data && data.length > 0) return data;
+    if (shouldLoadMockData()) return getMockPropertyReviews(listingId);
+    return [];
   } catch {
+    if (shouldLoadMockData()) return getMockPropertyReviews(listingId);
     return [];
   }
 }
@@ -257,17 +331,135 @@ async function recalculateRating(listingId: string): Promise<void> {
   } catch {}
 }
 
+function getMockHostReviews(hostId: string): HostReview[] {
+  const allMockReviews: HostReview[] = [
+    {
+      id: 'hr-1',
+      host_id: hostId,
+      reviewer_id: '1',
+      rating: 5,
+      review_text: 'Amazing host! Very responsive and transparent about everything. Made the whole process smooth and stress-free. Highly recommend to anyone looking for a great place.',
+      tags: ['Responsive', 'Professional', 'Transparent'],
+      host_reply: 'Thank you so much, Sarah! It was a pleasure working with you.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
+      helpful_count: 8,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
+      reviewer_name: 'Sarah Johnson',
+      reviewer_photo: 'https://picsum.photos/100/100?random=1',
+    },
+    {
+      id: 'hr-2',
+      host_id: hostId,
+      reviewer_id: '2',
+      rating: 4,
+      review_text: 'Great communication throughout the process. The listing was exactly as described. Only minor issue was a slight delay in getting the keys, but otherwise a great experience.',
+      tags: ['Great communicator', 'Helpful', 'Trustworthy'],
+      host_reply: null,
+      host_replied_at: null,
+      helpful_count: 5,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
+      reviewer_name: 'Michael Chen',
+      reviewer_photo: 'https://picsum.photos/100/100?random=2',
+    },
+    {
+      id: 'hr-3',
+      host_id: hostId,
+      reviewer_id: '3',
+      rating: 5,
+      review_text: 'Such a professional and knowledgeable host. Answered all my questions about the neighborhood and helped me feel at home right away. Would definitely rent from them again.',
+      tags: ['Knowledgeable', 'Professional', 'Helpful'],
+      host_reply: 'Thanks Emily! Glad I could help you settle in.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
+      helpful_count: 12,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(),
+      reviewer_name: 'Emily Rodriguez',
+      reviewer_photo: 'https://picsum.photos/100/100?random=3',
+    },
+    {
+      id: 'hr-4',
+      host_id: hostId,
+      reviewer_id: '5',
+      rating: 4,
+      review_text: 'Very flexible with scheduling viewings and honest about the apartment condition. The move-in process was straightforward. Good host overall.',
+      tags: ['Flexible', 'Transparent', 'Responsive'],
+      host_reply: null,
+      host_replied_at: null,
+      helpful_count: 3,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+      reviewer_name: 'Jessica Park',
+      reviewer_photo: 'https://picsum.photos/100/100?random=5',
+    },
+    {
+      id: 'hr-5',
+      host_id: hostId,
+      reviewer_id: '4',
+      rating: 5,
+      review_text: 'Best landlord experience I have had in NYC. Quick to fix any issues, always reachable, and genuinely cares about tenants. The apartment was spotless on move-in day.',
+      tags: ['Responsive', 'Trustworthy', 'Great communicator'],
+      host_reply: 'Really appreciate that, Bob! Happy to have you as a tenant.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40).toISOString(),
+      helpful_count: 15,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 42).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 42).toISOString(),
+      reviewer_name: 'Bob Anderson',
+      reviewer_photo: 'https://picsum.photos/100/100?random=4',
+    },
+    {
+      id: 'hr-6',
+      host_id: hostId,
+      reviewer_id: '6',
+      rating: 3,
+      review_text: 'Decent host but was sometimes slow to respond to maintenance requests. The apartment itself was nice though, and the lease terms were fair.',
+      tags: ['Slow to respond', 'Transparent'],
+      host_reply: 'Thank you for the feedback, David. Working on improving our response times.',
+      host_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 55).toISOString(),
+      helpful_count: 7,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 56).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 56).toISOString(),
+      reviewer_name: 'David Martinez',
+      reviewer_photo: 'https://picsum.photos/100/100?random=6',
+    },
+    {
+      id: 'hr-7',
+      host_id: hostId,
+      reviewer_id: '7',
+      rating: 5,
+      review_text: 'Wonderful experience from start to finish. The host was accommodating about my pet and even recommended a nearby dog park. Could not ask for more!',
+      tags: ['Helpful', 'Flexible', 'Trustworthy'],
+      host_reply: null,
+      host_replied_at: null,
+      helpful_count: 9,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 65).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 65).toISOString(),
+      reviewer_name: 'Amanda White',
+      reviewer_photo: 'https://picsum.photos/100/100?random=7',
+    },
+  ];
+  return allMockReviews;
+}
+
 export async function getHostReviews(hostId: string): Promise<HostReview[]> {
   try {
-    const { data, error } = await supabase
-      .from('host_reviews')
-      .select('*')
-      .eq('host_id', hostId)
-      .order('created_at', { ascending: false });
+    const { data, error } = await withTimeout(
+      supabase
+        .from('host_reviews')
+        .select('*')
+        .eq('host_id', hostId)
+        .order('created_at', { ascending: false }),
+      5000,
+      'getHostReviews'
+    );
 
     if (error) throw error;
-    return data || [];
+    if (data && data.length > 0) return data;
+    if (shouldLoadMockData()) return getMockHostReviews(hostId);
+    return [];
   } catch {
+    if (shouldLoadMockData()) return getMockHostReviews(hostId);
     return [];
   }
 }
@@ -427,35 +619,117 @@ export async function incrementHostReviewHelpful(reviewId: string): Promise<void
   }
 }
 
+function getMockRenterReviews(renterId: string): RenterReview[] {
+  return [
+    {
+      id: `rr-${renterId}-1`,
+      renter_id: renterId,
+      reviewer_id: 'host1',
+      booking_id: null,
+      match_id: null,
+      rating: 5,
+      review_text: 'Excellent tenant! Always paid rent on time, kept the apartment spotless, and was very respectful of neighbors. Would happily rent to them again.',
+      tags: ['Respectful', 'Clean', 'Punctual', 'Reliable'],
+      status: 'published',
+      renter_reply: 'Thank you! It was a great experience.',
+      renter_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8).toISOString(),
+      helpful_count: 6,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
+      reviewer_name: 'Marcus Thompson',
+      reviewer_photo: 'https://picsum.photos/100/100?random=201',
+    },
+    {
+      id: `rr-${renterId}-2`,
+      renter_id: renterId,
+      reviewer_id: 'host2',
+      booking_id: null,
+      match_id: null,
+      rating: 4,
+      review_text: 'Great renter overall. Very communicative and honest. Left the place in good condition at move-out. Minor hiccup with late rent once but was upfront about it.',
+      tags: ['Communicative', 'Honest', 'Friendly'],
+      status: 'published',
+      renter_reply: null,
+      renter_replied_at: null,
+      helpful_count: 3,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+      reviewer_name: 'Nina Patel',
+      reviewer_photo: 'https://picsum.photos/100/100?random=203',
+    },
+    {
+      id: `rr-${renterId}-3`,
+      renter_id: renterId,
+      reviewer_id: 'agent1',
+      booking_id: null,
+      match_id: null,
+      rating: 5,
+      review_text: 'One of the best tenants I have placed. Very organized with paperwork, flexible with showing times, and a pleasure to work with throughout the process.',
+      tags: ['Reliable', 'Punctual', 'Respectful', 'Clean'],
+      status: 'published',
+      renter_reply: 'Thanks Rachel! You made the process so easy.',
+      renter_replied_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45).toISOString(),
+      helpful_count: 8,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 48).toISOString(),
+      updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 48).toISOString(),
+      reviewer_name: 'Rachel Greene',
+      reviewer_photo: 'https://picsum.photos/100/100?random=301',
+    },
+  ];
+}
+
+function buildReviewSummary(reviews: Array<{ rating: number }>): ReviewSummary {
+  const starBreakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let total = 0;
+  for (const r of reviews) {
+    starBreakdown[r.rating] = (starBreakdown[r.rating] || 0) + 1;
+    total += r.rating;
+  }
+  return {
+    averageRating: reviews.length > 0 ? total / reviews.length : null,
+    reviewCount: reviews.length,
+    starBreakdown,
+  };
+}
+
 export async function getRenterReviews(
   renterId: string,
   limit: number = 20
 ): Promise<{ reviews: RenterReview[]; summary: ReviewSummary }> {
-  const { data, error } = await supabase
-    .from('renter_reviews')
-    .select('*')
-    .eq('renter_id', renterId)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  try {
+    const { data, error } = await withTimeout(
+      supabase
+        .from('renter_reviews')
+        .select('*')
+        .eq('renter_id', renterId)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(limit),
+      5000,
+      'getRenterReviews'
+    );
 
-  if (error) throw error;
+    if (error) throw error;
 
-  const reviews: RenterReview[] = (data || []).map(r => ({
-    ...r,
-    reviewer_name: r.reviewer_name || undefined,
-    reviewer_photo: r.reviewer_photo || undefined,
-  }));
+    const reviews: RenterReview[] = (data || []).map(r => ({
+      ...r,
+      reviewer_name: r.reviewer_name || undefined,
+      reviewer_photo: r.reviewer_photo || undefined,
+    }));
 
-  const ratings = reviews.map(r => r.rating);
-  const summary: ReviewSummary = {
-    averageRating: ratings.length > 0 ? ratings.reduce((s, r) => s + r, 0) / ratings.length : null,
-    reviewCount: ratings.length,
-    starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-  };
-  ratings.forEach(r => { summary.starBreakdown[r]++; });
+    if (reviews.length === 0 && shouldLoadMockData()) {
+      const mockReviews = getMockRenterReviews(renterId);
+      return { reviews: mockReviews, summary: buildReviewSummary(mockReviews) };
+    }
 
-  return { reviews, summary };
+    return { reviews, summary: buildReviewSummary(reviews) };
+  } catch {
+    if (shouldLoadMockData()) {
+      const mockReviews = getMockRenterReviews(renterId);
+      return { reviews: mockReviews, summary: buildReviewSummary(mockReviews) };
+    }
+    return { reviews: [], summary: { averageRating: null, reviewCount: 0, starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } } };
+  }
 }
 
 export async function submitRenterReview(
