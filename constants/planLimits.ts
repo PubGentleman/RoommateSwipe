@@ -47,8 +47,8 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 0,
     simultaneousBoosts: 0,
     piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 0,
-    extraClaimPriceCents: 0,
+    freeAutoClaimsPerMonth: 2,
+    extraClaimPriceCents: 2900,
   },
   none: {
     plan: 'none',
@@ -70,8 +70,8 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 0,
     simultaneousBoosts: 0,
     piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 0,
-    extraClaimPriceCents: 0,
+    freeAutoClaimsPerMonth: 2,
+    extraClaimPriceCents: 2900,
   },
   starter: {
     plan: 'starter',
@@ -93,8 +93,8 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 1,
     simultaneousBoosts: 1,
     piCallsPerMonth: 30,
-    freeAutoClaimsPerMonth: 0,
-    extraClaimPriceCents: 0,
+    freeAutoClaimsPerMonth: 5,
+    extraClaimPriceCents: 1900,
   },
   pro: {
     plan: 'pro',
@@ -116,8 +116,8 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 1,
     simultaneousBoosts: 3,
     piCallsPerMonth: 100,
-    freeAutoClaimsPerMonth: 0,
-    extraClaimPriceCents: 0,
+    freeAutoClaimsPerMonth: 15,
+    extraClaimPriceCents: 1500,
   },
   business: {
     plan: 'business',
@@ -139,7 +139,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 2,
     simultaneousBoosts: 10,
     piCallsPerMonth: 200,
-    freeAutoClaimsPerMonth: 0,
+    freeAutoClaimsPerMonth: -1,
     extraClaimPriceCents: 0,
   },
   agent_starter: {

@@ -121,9 +121,8 @@ export const HostGroupMatchesScreen = () => {
 
   const getUnlockFee = (): number => {
     if (BETA_MODE) return 0;
-    if (hostPlan === 'business') return 0;
-    if (hostPlan === 'pro') return 1900;
-    return 2900;
+    const limits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
+    return limits.extraPriceCents;
   };
 
   const loadData = useCallback(async () => {
@@ -569,13 +568,17 @@ export const HostGroupMatchesScreen = () => {
   const handleUnlock = async (group: UnifiedGroup) => {
     if (!user) return;
 
-    const feeLabel = group.unlockFeeCents === 0
+    const isFreeUnlock = group.unlockFeeCents === 0 || freeRemaining > 0 || freeRemaining === -1;
+    const feeLabel = isFreeUnlock
       ? 'free (included in your plan)'
       : `$${(group.unlockFeeCents / 100).toFixed(0)}`;
+    const remainingNote = isFreeUnlock && freeRemaining > 0
+      ? ` You have ${freeRemaining - 1} free unlock${freeRemaining - 1 !== 1 ? 's' : ''} remaining after this.`
+      : '';
 
     const proceed = await confirm({
       title: 'Unlock Group',
-      message: `Unlock this group of ${group.memberCount} renters for ${feeLabel}? You'll see their full profiles and can message them directly.`,
+      message: `Unlock this group of ${group.memberCount} renters for ${feeLabel}? You'll see their full profiles and can message them directly.${remainingNote}`,
     });
     if (!proceed) return;
 
@@ -834,7 +837,7 @@ export const HostGroupMatchesScreen = () => {
                 <>
                   <Feather name="unlock" size={16} color="#fff" />
                   <Text style={styles.unlockBtnText}>
-                    {item.unlockFeeCents === 0
+                    {item.unlockFeeCents === 0 || freeRemaining > 0 || freeRemaining === -1
                       ? 'Unlock Group — Free'
                       : `Unlock Group — $${(item.unlockFeeCents / 100).toFixed(0)}`}
                   </Text>
