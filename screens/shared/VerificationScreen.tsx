@@ -4,6 +4,7 @@ import { Feather } from '../../components/VectorIcons';
 import { WebView } from 'react-native-webview';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { AppHeader } from '../../components/AppHeader';
 import { ThemedText } from '../../components/ThemedText';
@@ -38,6 +39,9 @@ export function VerificationScreen({ navigation, route }: Props) {
   const [phoneSent, setPhoneSent] = useState(false);
   const [idUploading, setIdUploading] = useState(false);
   const [socialPlatform, setSocialPlatform] = useState<'instagram' | 'linkedin' | 'facebook' | null>(null);
+  const [socialUsername, setSocialUsername] = useState('');
+  const [socialProfileOpened, setSocialProfileOpened] = useState(false);
+  const [socialLinking, setSocialLinking] = useState(false);
   const [backgroundChecking, setBackgroundChecking] = useState(false);
   const [incomeVerifying, setIncomeVerifying] = useState(false);
   const [hostIdUploading, setHostIdUploading] = useState(false);
@@ -238,17 +242,75 @@ export function VerificationScreen({ navigation, route }: Props) {
     await pollForVerificationStatus();
   };
 
-  const handleVerifySocial = async (platform: 'instagram' | 'linkedin' | 'facebook') => {
-    setSocialPlatform(platform);
-    setTimeout(async () => {
-      const newVerification = {
-        ...verification,
-        social_media: { verified: true, verifiedAt: new Date().toISOString(), platform },
-      };
-      await updateUser({ verification: newVerification });
+  const getSocialProfileUrl = (platform: string, username: string) => {
+    const handle = username.replace(/^@/, '').trim();
+    switch (platform) {
+      case 'instagram': return `https://instagram.com/${handle}`;
+      case 'linkedin': return `https://linkedin.com/in/${handle}`;
+      case 'facebook': return `https://facebook.com/${handle}`;
+      default: return '';
+    }
+  };
+
+  const handleSelectPlatform = (platform: 'instagram' | 'linkedin' | 'facebook') => {
+    if (socialPlatform === platform) {
       setSocialPlatform(null);
-      await showAlert({ title: 'Social Media Verified', message: `Your ${platform.charAt(0).toUpperCase() + platform.slice(1)} account has been linked and verified.`, variant: 'success' });
-    }, 1200);
+      setSocialUsername('');
+      setSocialProfileOpened(false);
+    } else {
+      setSocialPlatform(platform);
+      setSocialUsername('');
+      setSocialProfileOpened(false);
+    }
+  };
+
+  const handleOpenSocialProfile = async () => {
+    if (!socialPlatform || !socialUsername.trim()) {
+      await showAlert({ title: 'Username Required', message: 'Please enter your username or profile handle.', variant: 'warning' });
+      return;
+    }
+    const url = getSocialProfileUrl(socialPlatform, socialUsername);
+    await WebBrowser.openBrowserAsync(url);
+    setSocialProfileOpened(true);
+  };
+
+  const handleConfirmSocialLink = async () => {
+    if (!socialPlatform || !socialUsername.trim()) return;
+    if (!socialProfileOpened) {
+      await showAlert({ title: 'Review Your Profile', message: 'Please open and review your profile first to confirm it belongs to you.', variant: 'warning' });
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'Confirm Account',
+      message: `You are linking your ${socialPlatform.charAt(0).toUpperCase() + socialPlatform.slice(1)} account "@${socialUsername.replace(/^@/, '').trim()}" to your Rhome profile. Other users will be able to see this linked account.\n\nIs this your account?`,
+      confirmText: 'Yes, Link Account',
+      cancelText: 'Cancel',
+      variant: 'info',
+    });
+    if (!confirmed) return;
+    setSocialLinking(true);
+    const handle = socialUsername.replace(/^@/, '').trim();
+    const profileUrl = getSocialProfileUrl(socialPlatform, socialUsername);
+    const newVerification = {
+      ...verification,
+      social_media: {
+        verified: true,
+        verifiedAt: new Date().toISOString(),
+        platform: socialPlatform,
+        username: handle,
+        profileUrl,
+      },
+    };
+    await updateUser({ verification: newVerification });
+    setSocialLinking(false);
+    setSocialPlatform(null);
+    setSocialUsername('');
+    setSocialProfileOpened(false);
+    await showAlert({
+      title: 'Account Linked',
+      message: `Your ${socialPlatform.charAt(0).toUpperCase() + socialPlatform.slice(1)} account has been linked and verified.`,
+      variant: 'success',
+    });
   };
 
   const handleVerifyBackground = async () => {
@@ -421,7 +483,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                     ...verification,
                     phone: { verified: true, verifiedAt: new Date().toISOString() },
                     government_id: { verified: true, verifiedAt: new Date().toISOString() },
-                    social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram' },
+                    social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram', username: 'rhome_user', profileUrl: 'https://instagram.com/rhome_user' },
                   };
                   await updateUser({ verification: newVerification });
                   await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
@@ -619,7 +681,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           ) : null}
         </View>
 
-        <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+        <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: verification?.social_media?.verified ? '#2563EB' : '#333333' }]}>
           <View style={styles.verificationHeader}>
             <View style={[styles.verificationIcon, { backgroundColor: verification?.social_media?.verified ? '#2563EB20' : '#222222' }]}>
               <Feather name="globe" size={22} color={verification?.social_media?.verified ? '#2563EB' : theme.textSecondary} />
@@ -627,54 +689,131 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Social Media</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Link a social media account to verify your identity
+                {verification?.social_media?.verified
+                  ? `@${verification.social_media.username} on ${verification.social_media.platform?.charAt(0).toUpperCase()}${verification.social_media.platform?.slice(1)}`
+                  : 'Link a social media account to verify your identity'}
               </ThemedText>
             </View>
             {verification?.social_media?.verified ? (
               <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
                 <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>
-                  {verification.social_media.platform ? verification.social_media.platform.charAt(0).toUpperCase() + verification.social_media.platform.slice(1) : 'Verified'}
-                </ThemedText>
+                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Linked</ThemedText>
               </View>
             ) : null}
           </View>
-          {!verification?.social_media?.verified ? (
+
+          {verification?.social_media?.verified ? (
             <View style={styles.verificationAction}>
+              <Pressable
+                onPress={() => {
+                  const url = verification.social_media?.profileUrl;
+                  if (url) WebBrowser.openBrowserAsync(url);
+                }}
+                style={[styles.actionButton, { backgroundColor: '#222222' }]}
+              >
+                <Feather name="external-link" size={14} color="rgba(255,255,255,0.6)" style={{ marginRight: Spacing.xs }} />
+                <ThemedText style={[Typography.small, { color: 'rgba(255,255,255,0.6)', fontWeight: '600' }]}>View Profile</ThemedText>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.verificationAction}>
+              <ThemedText style={[Typography.small, { color: theme.textSecondary, marginBottom: Spacing.sm }]}>
+                Choose a platform to link:
+              </ThemedText>
               <View style={styles.socialButtons}>
                 <Pressable
-                  style={[styles.socialButton, { backgroundColor: '#E1306C20', borderColor: '#E1306C' }]}
-                  onPress={() => handleVerifySocial('instagram')}
-                  disabled={socialPlatform !== null}
+                  style={[styles.socialButton, {
+                    backgroundColor: socialPlatform === 'instagram' ? '#E1306C30' : '#E1306C15',
+                    borderColor: socialPlatform === 'instagram' ? '#E1306C' : '#E1306C60',
+                    borderWidth: socialPlatform === 'instagram' ? 1.5 : 1,
+                  }]}
+                  onPress={() => handleSelectPlatform('instagram')}
                 >
                   <Feather name="instagram" size={18} color="#E1306C" />
-                  <ThemedText style={[Typography.small, { color: '#E1306C', fontWeight: '600', marginLeft: 6 }]}>
-                    {socialPlatform === 'instagram' ? 'Linking...' : 'Instagram'}
-                  </ThemedText>
                 </Pressable>
                 <Pressable
-                  style={[styles.socialButton, { backgroundColor: '#0A66C220', borderColor: '#0A66C2' }]}
-                  onPress={() => handleVerifySocial('linkedin')}
-                  disabled={socialPlatform !== null}
+                  style={[styles.socialButton, {
+                    backgroundColor: socialPlatform === 'linkedin' ? '#0A66C230' : '#0A66C215',
+                    borderColor: socialPlatform === 'linkedin' ? '#0A66C2' : '#0A66C260',
+                    borderWidth: socialPlatform === 'linkedin' ? 1.5 : 1,
+                  }]}
+                  onPress={() => handleSelectPlatform('linkedin')}
                 >
                   <Feather name="linkedin" size={18} color="#0A66C2" />
-                  <ThemedText style={[Typography.small, { color: '#0A66C2', fontWeight: '600', marginLeft: 6 }]}>
-                    {socialPlatform === 'linkedin' ? 'Linking...' : 'LinkedIn'}
-                  </ThemedText>
                 </Pressable>
                 <Pressable
-                  style={[styles.socialButton, { backgroundColor: '#1877F220', borderColor: '#1877F2' }]}
-                  onPress={() => handleVerifySocial('facebook')}
-                  disabled={socialPlatform !== null}
+                  style={[styles.socialButton, {
+                    backgroundColor: socialPlatform === 'facebook' ? '#1877F230' : '#1877F215',
+                    borderColor: socialPlatform === 'facebook' ? '#1877F2' : '#1877F260',
+                    borderWidth: socialPlatform === 'facebook' ? 1.5 : 1,
+                  }]}
+                  onPress={() => handleSelectPlatform('facebook')}
                 >
                   <Feather name="facebook" size={18} color="#1877F2" />
-                  <ThemedText style={[Typography.small, { color: '#1877F2', fontWeight: '600', marginLeft: 6 }]}>
-                    {socialPlatform === 'facebook' ? 'Linking...' : 'Facebook'}
-                  </ThemedText>
                 </Pressable>
               </View>
+
+              {socialPlatform ? (
+                <View style={{ marginTop: Spacing.md, gap: Spacing.sm }}>
+                  <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                    Enter your {socialPlatform.charAt(0).toUpperCase() + socialPlatform.slice(1)} {socialPlatform === 'linkedin' ? 'profile slug' : 'username'}:
+                  </ThemedText>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: '#222222', color: '#FFFFFF', borderColor: '#333333' }]}
+                    placeholder={socialPlatform === 'linkedin' ? 'e.g. john-doe' : `@${socialPlatform === 'instagram' ? 'yourhandle' : 'yourname'}`}
+                    placeholderTextColor={theme.textSecondary}
+                    value={socialUsername}
+                    onChangeText={(text) => {
+                      setSocialUsername(text);
+                      setSocialProfileOpened(false);
+                    }}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                  <Pressable
+                    style={[styles.actionButton, {
+                      backgroundColor: socialUsername.trim() ? '#333333' : '#222222',
+                      opacity: socialUsername.trim() ? 1 : 0.5,
+                    }]}
+                    onPress={handleOpenSocialProfile}
+                    disabled={!socialUsername.trim()}
+                  >
+                    <Feather name="external-link" size={14} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                    <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
+                      Open Profile to Review
+                    </ThemedText>
+                  </Pressable>
+
+                  {socialProfileOpened ? (
+                    <Pressable
+                      style={[styles.actionButton, {
+                        backgroundColor: '#2563EB',
+                        opacity: socialLinking ? 0.6 : 1,
+                      }]}
+                      onPress={handleConfirmSocialLink}
+                      disabled={socialLinking}
+                    >
+                      {socialLinking ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                      ) : (
+                        <Feather name="check-circle" size={14} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                      )}
+                      <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
+                        {socialLinking ? 'Linking...' : 'Confirm & Link Account'}
+                      </ThemedText>
+                    </Pressable>
+                  ) : socialUsername.trim() ? (
+                    <View style={[styles.infoCard, { backgroundColor: '#222222', borderColor: '#333333' }]}>
+                      <Feather name="info" size={14} color={theme.textSecondary} style={{ marginRight: Spacing.sm, marginTop: 2 }} />
+                      <ThemedText style={[Typography.small, { color: theme.textSecondary, flex: 1 }]}>
+                        Open your profile first to verify it belongs to you, then confirm to link it.
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
-          ) : null}
+          )}
         </View>
 
         <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
