@@ -970,7 +970,7 @@ export const ProfileScreen = () => {
               rightElement={(() => {
                 const ts = calculateTrustScore(
                   user?.verification, user?.background_check_status,
-                  null, 0, user?.createdAt, user?.selfie_verified ?? user?.verification?.selfie?.verified
+                  null, 0, user?.createdAt
                 );
                 return ts.overall > 0 ? <TrustBadge trustScore={ts} size="small" /> : null;
               })()}

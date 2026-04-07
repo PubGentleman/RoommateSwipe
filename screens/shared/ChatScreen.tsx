@@ -2885,7 +2885,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       ) : null}
 
       {otherUser && (() => {
-        const ots = calculateTrustScore(otherUser.verification, undefined, null, 0, undefined, undefined);
+        const ots = calculateTrustScore(otherUser.verification, undefined, null, 0, undefined);
         return ots.level === 'unverified' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, backgroundColor: 'rgba(243,156,18,0.08)', gap: 8 }}>
             <Feather name="alert-circle" size={14} color="#F39C12" />

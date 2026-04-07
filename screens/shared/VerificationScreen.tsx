@@ -2,8 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { WebView } from 'react-native-webview';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { AppHeader } from '../../components/AppHeader';
@@ -17,7 +15,6 @@ import { TrustBadge } from '../../components/TrustBadge';
 import { calculateTrustScore } from '../../utils/trustScore';
 import { isDev } from '../../utils/envUtils';
 import { supabase } from '../../lib/supabase';
-import { submitSelfieVerification } from '../../services/backgroundCheckService';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { withTimeout } from '../../utils/asyncHelpers';
@@ -42,23 +39,18 @@ export function VerificationScreen({ navigation, route }: Props) {
   const [socialUsername, setSocialUsername] = useState('');
   const [socialProfileOpened, setSocialProfileOpened] = useState(false);
   const [socialLinking, setSocialLinking] = useState(false);
-  const [backgroundChecking, setBackgroundChecking] = useState(false);
   const [incomeVerifying, setIncomeVerifying] = useState(false);
   const [hostIdUploading, setHostIdUploading] = useState(false);
   const [plaidVerificationUrl, setPlaidVerificationUrl] = useState<string | null>(null);
   const [showPlaidWebView, setShowPlaidWebView] = useState(false);
-  const [selfieUri, setSelfieUri] = useState<string | null>(null);
-  const [selfieSubmitting, setSelfieSubmitting] = useState(false);
-  const [selfieResult, setSelfieResult] = useState<{ match: boolean; confidence: number } | null>(null);
 
   const trustScore = useMemo(() => calculateTrustScore(
     verification,
     user?.background_check_status,
     null,
     0,
-    user?.createdAt,
-    user?.selfie_verified ?? verification?.selfie?.verified
-  ), [verification, user?.background_check_status, user?.createdAt, user?.selfie_verified]);
+    user?.createdAt
+  ), [verification, user?.background_check_status, user?.createdAt]);
 
   const hostVerificationPaid = user?.purchases?.hostVerificationPaid === true;
   const hostVerificationBadge = user?.purchases?.hostVerificationBadge === true;
@@ -313,108 +305,6 @@ export function VerificationScreen({ navigation, route }: Props) {
     });
   };
 
-  const handleVerifyBackground = async () => {
-    if (!isElite || !user) return;
-    const confirmed = await confirm({
-      title: 'Background Check',
-      message: 'This initiates a background check via Plaid Identity Verification. Results are typically ready within a few minutes.',
-      confirmText: 'Start Check',
-      variant: 'warning',
-    });
-    if (!confirmed) return;
-    setBackgroundChecking(true);
-    try {
-      if (isDev) {
-        setTimeout(async () => {
-          const newVerification = {
-            ...verification,
-            background_check: { status: 'pending', initiatedAt: new Date().toISOString() },
-          };
-          await updateUser({ verification: newVerification });
-          setBackgroundChecking(false);
-          await showAlert({ title: 'Check Initiated (Dev)', message: 'Background check simulated as pending.', variant: 'info' });
-        }, 1500);
-        return;
-      }
-
-      const { data, error } = await withTimeout(
-    supabase.functions.invoke('initiate-background-check', {
-        body: { userId: user.id, email: user.email },
-      }),
-    30000,
-    'initiate-background-check'
-  );
-
-      if (error) throw error;
-
-      const newVerification = {
-        ...verification,
-        background_check: {
-          status: 'pending',
-          initiatedAt: new Date().toISOString(),
-          invitationUrl: data?.invitationUrl,
-        },
-      };
-      await updateUser({ verification: newVerification });
-
-      await showAlert({ title: 'Check Initiated', message: 'Your background check has been submitted. Results are typically ready within a few minutes.', variant: 'success' });
-    } catch (e: any) {
-      await showAlert({ title: 'Error', message: e.message || 'Failed to initiate background check. Please try again.', variant: 'warning' });
-    } finally {
-      setBackgroundChecking(false);
-    }
-  };
-
-  const handleTakeSelfie = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      await showAlert({ title: 'Camera Permission', message: 'Please allow camera access to take a selfie.', variant: 'warning' });
-      return;
-    }
-    const photo = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!photo.canceled && photo.assets[0]) {
-      setSelfieUri(photo.assets[0].uri);
-      setSelfieResult(null);
-    }
-  };
-
-  const handleSubmitSelfie = async () => {
-    if (!selfieUri || !user?.id) return;
-    setSelfieSubmitting(true);
-    if (isDev) {
-      setTimeout(async () => {
-        const newVerification = {
-          ...verification,
-          selfie: { verified: true, verifiedAt: new Date().toISOString(), confidence: 0.95 },
-        };
-        await updateUser({ verification: newVerification, selfie_verified: true, selfie_verified_at: new Date().toISOString() });
-        setSelfieResult({ match: true, confidence: 0.95 });
-        setSelfieSubmitting(false);
-        await showAlert({ title: 'Selfie Verified', message: 'Your selfie has been verified successfully.', variant: 'success' });
-      }, 1500);
-      return;
-    }
-    const res = await submitSelfieVerification(user.id, selfieUri);
-    if (res.success) {
-      setSelfieResult({ match: res.match, confidence: res.confidence });
-      if (res.match) {
-        const newVerification = {
-          ...verification,
-          selfie: { verified: true, verifiedAt: new Date().toISOString(), confidence: res.confidence },
-        };
-        await updateUser({ verification: newVerification, selfie_verified: true, selfie_verified_at: new Date().toISOString() });
-        await showAlert({ title: 'Selfie Verified', message: 'Your selfie has been verified successfully.', variant: 'success' });
-      }
-    } else {
-      await showAlert({ title: 'Error', message: res.error || 'Failed to verify selfie.', variant: 'warning' });
-    }
-    setSelfieSubmitting(false);
-  };
-
   const handleVerifyIncome = async () => {
     if (!isElite) return;
     const confirmed = await confirm({
@@ -495,11 +385,7 @@ export function VerificationScreen({ navigation, route }: Props) {
               <Pressable
                 style={[styles.actionButton, { backgroundColor: '#22c55e', flex: 1, minWidth: 120 }]}
                 onPress={async () => {
-                  const newVerification = {
-                    ...verification,
-                    background_check: { verified: true, verifiedAt: new Date().toISOString() },
-                  };
-                  await updateUser({ verification: newVerification });
+                  await updateUser({ background_check_status: 'clear' });
                   await showAlert({ title: 'Dev Mode', message: 'Background check marked as cleared', variant: 'info' });
                 }}
               >
@@ -576,9 +462,9 @@ export function VerificationScreen({ navigation, route }: Props) {
               <Feather name="credit-card" size={22} color={verification?.government_id?.verified ? '#2563EB' : theme.textSecondary} />
             </View>
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
-              <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Government ID</ThemedText>
+              <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Identity Verification</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Securely verified via Plaid Identity
+                ID document, selfie match, and background check via Plaid
               </ThemedText>
             </View>
             {verification?.government_id?.verified ? (
@@ -605,78 +491,8 @@ export function VerificationScreen({ navigation, route }: Props) {
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
-                Accepts driver's license, passport, or national ID card. Includes selfie matching.
+                Verifies your ID document, matches your selfie, and runs a background check — all in one step.
               </ThemedText>
-            </View>
-          ) : null}
-        </View>
-
-        <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
-          <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.selfie?.verified ? '#2563EB20' : '#222222' }]}>
-              <Feather name="camera" size={22} color={verification?.selfie?.verified ? '#2563EB' : theme.textSecondary} />
-            </View>
-            <View style={{ flex: 1, marginLeft: Spacing.md }}>
-              <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Selfie Match</ThemedText>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Take a selfie to confirm you match your ID photo
-              </ThemedText>
-            </View>
-            {verification?.selfie?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Verified</ThemedText>
-              </View>
-            ) : null}
-          </View>
-          {!verification?.selfie?.verified ? (
-            <View style={styles.verificationAction}>
-              {!verification?.government_id?.verified ? (
-                <View style={[styles.infoCard, { backgroundColor: '#222222', borderColor: '#333333' }]}>
-                  <Feather name="info" size={14} color={theme.textSecondary} style={{ marginRight: Spacing.sm, marginTop: 2 }} />
-                  <ThemedText style={[Typography.small, { color: theme.textSecondary, flex: 1 }]}>
-                    Complete Government ID verification first to enable selfie matching.
-                  </ThemedText>
-                </View>
-              ) : (
-                <>
-                  {selfieUri ? (
-                    <View style={{ alignItems: 'center', gap: Spacing.sm }}>
-                      <Image source={{ uri: selfieUri }} style={styles.selfieImage} />
-                      <Pressable onPress={handleTakeSelfie} style={styles.retakeButton}>
-                        <Feather name="refresh-cw" size={14} color="#fff" />
-                        <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600', marginLeft: 4 }]}>Retake</ThemedText>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <Pressable onPress={handleTakeSelfie} style={styles.takeSelfieButton}>
-                      <Feather name="camera" size={24} color="#fff" />
-                      <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '600', marginTop: Spacing.xs }]}>Take Selfie</ThemedText>
-                    </Pressable>
-                  )}
-                  {selfieUri && !selfieResult ? (
-                    <Pressable
-                      onPress={handleSubmitSelfie}
-                      style={[styles.actionButton, { backgroundColor: '#6C5CE7', marginTop: Spacing.sm, opacity: selfieSubmitting ? 0.6 : 1 }]}
-                      disabled={selfieSubmitting}
-                    >
-                      {selfieSubmitting ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>Verify Selfie</ThemedText>
-                      )}
-                    </Pressable>
-                  ) : null}
-                  {selfieResult && !selfieResult.match ? (
-                    <View style={[styles.infoCard, { backgroundColor: '#ef444420', borderColor: '#ef4444' }]}>
-                      <Feather name="alert-triangle" size={14} color="#ef4444" style={{ marginRight: Spacing.sm, marginTop: 2 }} />
-                      <ThemedText style={[Typography.small, { color: '#ef4444', flex: 1 }]}>
-                        Selfie didn't match your ID. Please try again with good lighting.
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                </>
-              )}
             </View>
           ) : null}
         </View>
@@ -814,57 +630,6 @@ export function VerificationScreen({ navigation, route }: Props) {
               ) : null}
             </View>
           )}
-        </View>
-
-        <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
-          <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.background_check?.verified ? '#2563EB20' : '#222222' }]}>
-              <Feather name="search" size={22} color={verification?.background_check?.verified ? '#2563EB' : theme.textSecondary} />
-            </View>
-            <View style={{ flex: 1, marginLeft: Spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Background Check</ThemedText>
-                {!isElite ? (
-                  <View style={[styles.eliteBadge, { backgroundColor: '#7C3AED20' }]}>
-                    <Feather name="lock" size={10} color="#7C3AED" />
-                    <ThemedText style={[Typography.small, { color: '#7C3AED', fontWeight: '700', marginLeft: 4, fontSize: 10 }]}>Elite Only</ThemedText>
-                  </View>
-                ) : null}
-              </View>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Complete a background check to boost your trust score
-              </ThemedText>
-            </View>
-            {verification?.background_check?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Verified</ThemedText>
-              </View>
-            ) : null}
-          </View>
-          {!verification?.background_check?.verified ? (
-            <View style={styles.verificationAction}>
-              {isElite ? (
-                <Pressable
-                  style={[styles.actionButton, { backgroundColor: theme.primary, opacity: backgroundChecking ? 0.6 : 1 }]}
-                  onPress={handleVerifyBackground}
-                  disabled={backgroundChecking}
-                >
-                  <Feather name="search" size={16} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
-                  <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
-                    {backgroundChecking ? 'Checking...' : 'Start Verification'}
-                  </ThemedText>
-                </Pressable>
-              ) : (
-                <View style={[styles.lockedOverlay, { backgroundColor: '#22222280' }]}>
-                  <Feather name="lock" size={20} color="#7C3AED" />
-                  <ThemedText style={[Typography.small, { color: '#7C3AED', fontWeight: '600', marginTop: 4 }]}>
-                    Upgrade to Elite to unlock
-                  </ThemedText>
-                </View>
-              )}
-            </View>
-          ) : null}
         </View>
 
         <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
@@ -1169,31 +934,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     borderBottomWidth: 1,
     borderBottomColor: '#333333',
-  },
-  selfieImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 2,
-    borderColor: '#6C5CE7',
-  },
-  retakeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  takeSelfieButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#6C5CE7',
-    borderStyle: 'dashed',
-    backgroundColor: 'rgba(108,92,231,0.08)',
   },
   plaidWebViewFooter: {
     flexDirection: 'row',

@@ -5,13 +5,12 @@ export function calculateTrustScore(
   backgroundCheckStatus: string | undefined,
   avgRating: number | null | undefined,
   reviewCount: number | undefined,
-  createdAt: string | undefined,
-  selfieVerified: boolean | undefined
+  createdAt: string | undefined
 ): TrustScore {
+  const govIdVerified = verification?.government_id?.verified === true;
   const breakdown = {
     phoneVerified: verification?.phone?.verified ? 15 : 0,
-    idVerified: verification?.government_id?.verified ? 25 : 0,
-    selfieVerified: selfieVerified ? 15 : 0,
+    idVerified: govIdVerified ? 40 : 0,
     socialVerified: verification?.social_media?.verified ? 10 : 0,
     backgroundCheck: backgroundCheckStatus === 'clear' ? 20 : 0,
     reviewScore: calculateReviewPoints(avgRating, reviewCount),

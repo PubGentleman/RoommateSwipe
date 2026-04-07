@@ -435,7 +435,6 @@ export interface TrustScore {
   breakdown: {
     phoneVerified: number;
     idVerified: number;
-    selfieVerified: number;
     socialVerified: number;
     backgroundCheck: number;
     reviewScore: number;
