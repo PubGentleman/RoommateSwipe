@@ -121,7 +121,8 @@ export const HostDashboardScreen = () => {
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
   const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);
   const [completionBannerDismissed, setCompletionBannerDismissed] = useState(false);
-  const hostCompletion = user ? getHostCompletionPercentage(user) : 100;
+  const hasRoomListings = listings.some(l => l.roomType === 'room' || l.hostLivesIn);
+  const hostCompletion = user ? getHostCompletionPercentage(user, hasRoomListings) : 100;
   const dashboardTour = useTourSetup('hostDashboard', TOUR_CONTENT.hostDashboard);
   const [agentStats, setAgentStats] = useState<{ agentId: string; agentName: string; activeListings: number; pendingBookings: number; confirmedBookings: number }[]>([]);
   const [agentStatsLoading, setAgentStatsLoading] = useState(false);
@@ -708,7 +709,7 @@ export const HostDashboardScreen = () => {
         {hostCompletion < 100 && !completionBannerDismissed ? (
           <Pressable
             style={styles.completionBanner}
-            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'ProfileCompletion' }))}
+            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'ProfileCompletion', params: { hasRoomListings } }))}
           >
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.completionBannerText}>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Text, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -58,15 +58,19 @@ const SectionHeader = ({ icon, title, complete }: SectionHeaderProps) => (
 export const ProfileCompletionScreen = () => {
   const { user, updateUser } = useAuth();
   const navigation = useNavigation();
+  const route = useRoute();
   const insets = useSafeAreaInsets();
 
   const isAgent = user?.hostType === 'agent';
   const isCompany = user?.hostType === 'company';
   const isHostProfessional = isAgent || isCompany;
+  const hasRoomListings = (route.params as any)?.hasRoomListings === true;
+
+  const isHostEntireOnly = user?.role === 'host' && !isHostProfessional && !hasRoomListings;
 
   const searchType = user?.profileData?.apartment_search_type;
   const isPlaceSeeker = !!searchType && searchType !== 'with_roommates';
-  const skipRoommateFields = isHostProfessional || isPlaceSeeker;
+  const skipRoommateFields = isHostProfessional || isPlaceSeeker || isHostEntireOnly;
 
   const [photo, setPhoto] = useState<string | null>(user?.profilePicture || (user?.photos?.length ? user.photos[0] : null));
   const [bio, setBio] = useState(user?.profileData?.bio || '');
@@ -114,10 +118,10 @@ export const ProfileCompletionScreen = () => {
   const bioComplete = bio.trim().length >= 20;
   const occupationComplete = skipRoommateFields || !!occupation;
   const lifestyleComplete = skipRoommateFields || lifestyleTags.length >= 2;
-  const budgetComplete = isHostProfessional || budgetTouched;
+  const budgetComplete = isHostProfessional || isHostEntireOnly || budgetTouched;
   const interestsComplete = skipRoommateFields || interestTags.length >= 3;
 
-  const sectionsDone = isHostProfessional
+  const sectionsDone = (isHostProfessional || isHostEntireOnly)
     ? [photoComplete, bioComplete]
     : isPlaceSeeker
       ? [photoComplete, bioComplete, budgetComplete]
@@ -283,7 +287,7 @@ export const ProfileCompletionScreen = () => {
           </>
         ) : null}
 
-        {!isHostProfessional ? (
+        {!isHostProfessional && !isHostEntireOnly ? (
           <>
             <SectionHeader icon="dollar-sign" title="Budget range" complete={budgetComplete} />
             <PricePickerPair

@@ -131,21 +131,27 @@ export const getCompletionPercentage = (user: User): number => {
   return fields.reduce((total, done, i) => total + (done ? weights[i] : 0), 0);
 };
 
-export const getHostCompletionPercentage = (user: User): number => {
+export const getHostCompletionPercentage = (user: User, hasRoomListings?: boolean): number => {
   const isAgent = user.hostType === 'agent';
   const isCompany = user.hostType === 'company';
-  if (isAgent || isCompany) {
+  const needsRoommateProfile = !!hasRoomListings;
+
+  if (isAgent || isCompany || !needsRoommateProfile) {
     let score = 0;
     if (user.photos?.length || user.profilePicture) score += 50;
     if (user.profileData?.bio && user.profileData.bio.trim().length >= 20) score += 50;
     return Math.min(score, 100);
   }
-  let score = 0;
-  if (user.photos?.length || user.profilePicture) score += 25;
-  if (user.profileData?.bio && user.profileData.bio.trim().length >= 20) score += 25;
-  if (user.hostType) score += 25;
-  if (user.profileData?.city || user.profileData?.neighborhood) score += 25;
-  return Math.min(score, 100);
+
+  const hasPhoto = !!(user.photos?.length || user.profilePicture);
+  const hasBio = !!(user.profileData?.bio && user.profileData.bio.trim().length >= 20);
+  const hasOccupation = !!user.profileData?.occupation;
+  const hasInterests = (user.profileData?.interests?.length ?? 0) >= 3;
+  const hasLifestyle = !!(user.profileData?.preferences?.sleepSchedule || user.profileData?.preferences?.cleanliness);
+
+  const fields = [hasPhoto, hasBio, hasOccupation, hasLifestyle, hasInterests];
+  const done = fields.filter(Boolean).length;
+  return Math.round((done / fields.length) * 100);
 };
 
 export const validateInterestTags = (
