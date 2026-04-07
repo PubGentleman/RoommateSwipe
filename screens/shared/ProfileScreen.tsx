@@ -975,22 +975,7 @@ export const ProfileScreen = () => {
                 return ts.overall > 0 ? <TrustBadge trustScore={ts} size="small" /> : null;
               })()}
             />
-            {!isHost ? (
-              <SettingsItem
-                iconName="shield"
-                iconColor="#22c55e"
-                iconBgColor="rgba(34,197,94,0.12)"
-                iconBorderColor="rgba(34,197,94,0.18)"
-                title={user?.background_check_status === 'clear' ? 'Background Cleared' :
-                       user?.background_check_status === 'pending' ? 'Check in Progress' :
-                       'Background Check'}
-                subtitle={user?.background_check_status === 'clear' ? 'Verified and visible to hosts' :
-                          user?.background_check_status === 'pending' ? 'Results typically available within minutes' :
-                          'Increase trust with hosts'}
-                onPress={() => navigation.navigate('BackgroundCheck')}
-                isLast
-              />
-            ) : (
+            {!isHost ? null : (
               <SettingsItem
                 iconName="credit-card"
                 iconColor="#667eea"
