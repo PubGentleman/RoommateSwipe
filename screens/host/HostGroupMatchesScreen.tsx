@@ -25,6 +25,7 @@ import {
   OutreachQuotaStatus,
 } from '../../services/hostOutreachService';
 import { supabase } from '../../lib/supabase';
+import { withTimeout } from '../../utils/asyncHelpers';
 import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { Image } from 'expo-image';
@@ -131,14 +132,22 @@ export const HostGroupMatchesScreen = () => {
       const unified: UnifiedGroup[] = [];
 
       const [piGroups, usage, preformedResult] = await Promise.all([
-        getAvailableGroups({ city: cityFilter || undefined, includeForming: true }).catch(() => [] as PiAutoGroup[]),
-        getClaimsUsedThisMonth(user.id).catch(() => ({ total: 0, free: 0 })),
-        supabase
-          .from('preformed_groups')
-          .select('*')
-          .in('status', ['ready', 'searching'])
-          .then(r => r.data || [])
-          .catch(() => []),
+        withTimeout(
+          getAvailableGroups({ city: cityFilter || undefined, includeForming: true }),
+          5000, 'getAvailableGroups'
+        ).catch(() => [] as PiAutoGroup[]),
+        withTimeout(
+          getClaimsUsedThisMonth(user.id),
+          5000, 'getClaimsUsedThisMonth'
+        ).catch(() => ({ total: 0, free: 0 })),
+        withTimeout(
+          supabase
+            .from('preformed_groups')
+            .select('*')
+            .in('status', ['ready', 'searching'])
+            .then(r => r.data || []),
+          5000, 'preformed_groups'
+        ).catch(() => []),
       ]);
 
       for (const pg of piGroups) {
@@ -391,12 +400,15 @@ export const HostGroupMatchesScreen = () => {
 
       let myListings: Property[] = [];
       try {
-        const { data: supaListings } = await supabase
-          .from('listings')
-          .select('*')
-          .eq('host_id', user.id)
-          .eq('is_active', true)
-          .eq('is_rented', false);
+        const { data: supaListings } = await withTimeout(
+          supabase
+            .from('listings')
+            .select('*')
+            .eq('host_id', user.id)
+            .eq('is_active', true)
+            .eq('is_rented', false),
+          5000, 'host listings'
+        );
         if (supaListings && supaListings.length > 0) {
           myListings = supaListings.map((l: any) => ({
             id: l.id, title: l.title, price: l.rent || l.price || 0,

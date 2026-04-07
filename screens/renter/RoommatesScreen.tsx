@@ -29,6 +29,7 @@ import { PaywallSheet } from '../../components/PaywallSheet';
 import { VerificationBadgeInline, getVerificationLevel } from '../../components/VerificationBadge';
 import { checkVerificationGate } from '../../utils/verificationGating';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { withTimeout } from '../../utils/asyncHelpers';
 import { mapListingToProperty } from '../../services/listingService';
 import { applyBoostRotation } from '../../utils/boostRotation';
 import { NEIGHBORHOOD_TRAINS } from '../../constants/transitData';
@@ -418,7 +419,7 @@ export const RoommatesScreen = () => {
       if (user) {
         (async () => {
           try {
-            const supabaseGroups = await getMyGroupsFromSupabase(user.id, 'roommate');
+            const supabaseGroups = await withTimeout(getMyGroupsFromSupabase(user.id, 'roommate'), 5000, 'getMyGroups');
             if (supabaseGroups && supabaseGroups.length > 0) {
               const mapped = supabaseGroups.map((g: any) => ({
                 id: g.id,
@@ -473,7 +474,7 @@ export const RoommatesScreen = () => {
         if (matchFilters.minCompatibility && matchFilters.minCompatibility > 0) {
           supabaseFilters.minCompatibility = matchFilters.minCompatibility;
         }
-        const deckProfiles = await getSwipeDeck(user!.id, activeCity || undefined, supabaseFilters);
+        const deckProfiles = await withTimeout(getSwipeDeck(user!.id, activeCity || undefined, supabaseFilters), 5000, 'getSwipeDeck');
         if (deckProfiles && deckProfiles.length > 0) {
           allProfiles = deckProfiles.map((p: any) => ({
             id: p.id,
@@ -650,10 +651,10 @@ export const RoommatesScreen = () => {
     const loadListings = async () => {
       try {
         if (isSupabaseConfigured) {
-          const { data } = await supabase
-            .from('listings')
-            .select('*')
-            .eq('is_active', true);
+          const { data } = await withTimeout(
+            supabase.from('listings').select('*').eq('is_active', true),
+            5000, 'listings'
+          );
           if (data) {
             setAllListingsCache(data.map((l: any) => mapListingToProperty(l)));
           }
