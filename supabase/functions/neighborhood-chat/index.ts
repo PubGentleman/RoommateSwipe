@@ -117,6 +117,103 @@ async function fetchOverpassAmenities(lat: number, lng: number): Promise<{
   }
 }
 
+function detectCommuteDestination(question: string): string | null {
+  const patterns = [
+    /commute\s+to\s+(.+?)(?:\?|$|\.|\!)/i,
+    /how\s+(?:long|far)\s+(?:is\s+it\s+)?(?:to\s+(?:get\s+to\s+)?|from\s+here\s+to\s+)(.+?)(?:\?|$|\.|\!)/i,
+    /(?:get|travel|go|drive|walk|bike|take)\s+to\s+(.+?)(?:\?|$|\.|\!)/i,
+    /(?:directions?\s+to|distance\s+to|time\s+to)\s+(.+?)(?:\?|$|\.|\!)/i,
+    /how\s+(?:do\s+i|would\s+i|can\s+i)\s+get\s+to\s+(.+?)(?:\?|$|\.|\!)/i,
+    /commute\s+(?:from\s+here\s+)?(?:to|like\s+to)\s+(.+?)(?:\?|$|\.|\!)/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = question.match(pattern);
+    if (match && match[1]) {
+      const dest = match[1].trim().replace(/\s+/g, ' ');
+      if (dest.length > 2 && dest.length < 200) return dest;
+    }
+  }
+  return null;
+}
+
+interface CommuteResult {
+  transit?: { duration: string; summary: string };
+  driving?: { duration: string; distance: string };
+  walking?: { duration: string; distance: string };
+}
+
+async function fetchCommuteInfo(
+  originLat: number,
+  originLng: number,
+  destination: string,
+  cityHint: string,
+): Promise<CommuteResult | null> {
+  const gmapsKey = Deno.env.get('GOOGLE_MAPS_API_KEY');
+  if (!gmapsKey) return null;
+
+  const origin = `${originLat},${originLng}`;
+  const destQuery = destination.toLowerCase().includes(cityHint.toLowerCase())
+    ? destination
+    : `${destination}, ${cityHint}`;
+
+  const modes: Array<'transit' | 'driving' | 'walking'> = ['transit', 'driving', 'walking'];
+  const result: CommuteResult = {};
+
+  const fetches = modes.map(async (mode) => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destQuery)}&mode=${mode}&departure_time=now&key=${gmapsKey}`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.status !== 'OK' || !data.routes?.length) return;
+
+      const leg = data.routes[0].legs[0];
+      if (!leg) return;
+
+      if (mode === 'transit') {
+        const steps = leg.steps?.filter((s: any) => s.travel_mode === 'TRANSIT') || [];
+        const transitDetails = steps
+          .map((s: any) => {
+            const line = s.transit_details?.line;
+            if (!line) return null;
+            const name = line.short_name || line.name || '';
+            const vehicle = line.vehicle?.type || '';
+            return `${vehicle === 'SUBWAY' ? 'Subway' : vehicle === 'BUS' ? 'Bus' : vehicle} ${name}`.trim();
+          })
+          .filter(Boolean);
+        const summary = transitDetails.length > 0
+          ? `Via ${[...new Set(transitDetails)].join(' then ')}`
+          : leg.summary || 'Public transit';
+        result.transit = {
+          duration: leg.duration?.text || '',
+          summary,
+        };
+      } else if (mode === 'driving') {
+        result.driving = {
+          duration: leg.duration_in_traffic?.text || leg.duration?.text || '',
+          distance: leg.distance?.text || '',
+        };
+      } else if (mode === 'walking') {
+        result.walking = {
+          duration: leg.duration?.text || '',
+          distance: leg.distance?.text || '',
+        };
+      }
+    } catch (err) {
+      console.error(`[neighborhood-chat] ${mode} directions failed:`, err);
+    }
+  });
+
+  await Promise.all(fetches);
+
+  if (!result.transit && !result.driving && !result.walking) return null;
+  return result;
+}
+
 function isNYCArea(city: string, state: string, lat: number, lng: number): boolean {
   const cityLower = (city || '').toLowerCase();
   const stateLower = (state || '').toLowerCase();
@@ -325,20 +422,53 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
 
     const preSeededData = await fetchPreSeededData(supabase, neighborhoodName);
 
+    const commuteDestination = detectCommuteDestination(question);
+    let commuteData: CommuteResult | null = null;
+    let commuteDestLabel = '';
+
     let liveDataContext = '';
     if (lat && lng) {
       const nyc = isNYCArea(cityName, '', lat, lng);
 
       try {
-        const [crimeData, walkScores, amenities] = await Promise.all([
+        const fetchPromises: Promise<any>[] = [
           nyc ? fetchNYCCrimeData(lat, lng).catch(() => null) : Promise.resolve(null),
           fetchWalkScore(fullAddress || `${neighborhoodName}, ${cityName}`, lat, lng).catch(() => null),
           fetchOverpassAmenities(lat, lng).catch(() => null),
-        ]);
+        ];
+
+        if (commuteDestination) {
+          fetchPromises.push(
+            fetchCommuteInfo(lat, lng, commuteDestination, cityName || 'New York').catch(() => null)
+          );
+        }
+
+        const results = await Promise.all(fetchPromises);
+        const [crimeData, walkScores, amenities] = results;
         liveDataContext = buildDataContext(crimeData, walkScores, amenities, nyc);
+
+        if (commuteDestination && results[3]) {
+          commuteData = results[3];
+          commuteDestLabel = commuteDestination;
+        }
       } catch (err) {
         console.error('[neighborhood-chat] Live data fetch failed:', err);
       }
+    }
+
+    let commuteContext = '';
+    if (commuteData && commuteDestLabel) {
+      const parts: string[] = [`\nCOMMUTE DATA (from this listing to ${commuteDestLabel}):`];
+      if (commuteData.transit) {
+        parts.push(`Public Transit: ${commuteData.transit.duration} — ${commuteData.transit.summary}`);
+      }
+      if (commuteData.driving) {
+        parts.push(`Driving: ${commuteData.driving.duration} (${commuteData.driving.distance})`);
+      }
+      if (commuteData.walking) {
+        parts.push(`Walking: ${commuteData.walking.duration} (${commuteData.walking.distance})`);
+      }
+      commuteContext = parts.join('\n');
     }
 
     let dataContext: string;
@@ -350,6 +480,10 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
       dataContext = liveDataContext;
     } else {
       dataContext = 'Limited neighborhood data available. Give honest answers based on general knowledge of this NYC neighborhood.';
+    }
+
+    if (commuteContext) {
+      dataContext += '\n' + commuteContext;
     }
 
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
@@ -380,7 +514,9 @@ RULES:
 - If Walk Score is available, reference it to characterize walkability
 - For areas where specific data isn't available, give your best informed answer based on the neighborhood characteristics shown, and be upfront about what you're inferring vs what the data shows
 - Keep it conversational and concise — 3-5 sentences unless more detail is genuinely needed
-- Be honest about tradeoffs — don't sugarcoat but don't sensationalize either`;
+- Be honest about tradeoffs — don't sugarcoat but don't sensationalize either
+- If COMMUTE DATA is provided, present all available travel modes (transit, driving, walking) with their times and routes. Lead with transit if available since most renters rely on it. Mention the specific subway/bus lines when included.
+- For commute questions without specific destination data, use the transit score, nearby subway lines, and pre-seeded commute times (to Midtown/Downtown) to give a helpful general answer`;
 
     try {
       const anthropic = new Anthropic({ apiKey });
@@ -392,7 +528,7 @@ RULES:
 
       const response = await anthropic.messages.create({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 400,
+        max_tokens: 500,
         system: systemPrompt,
         messages,
       });
