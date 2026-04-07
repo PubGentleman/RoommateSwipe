@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { WebView } from 'react-native-webview';
 import { Image } from 'expo-image';
@@ -13,7 +13,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { Typography, Spacing } from '../../constants/theme';
 import { getVerificationLevel, getVerificationLabel } from '../../components/VerificationBadge';
 import { TrustBadge } from '../../components/TrustBadge';
-import { calculateTrustScore, getTrustLevelLabel } from '../../utils/trustScore';
+import { calculateTrustScore } from '../../utils/trustScore';
 import { isDev } from '../../utils/envUtils';
 import { supabase } from '../../lib/supabase';
 import { submitSelfieVerification } from '../../services/backgroundCheckService';
@@ -41,8 +41,8 @@ export function VerificationScreen({ navigation, route }: Props) {
   const [backgroundChecking, setBackgroundChecking] = useState(false);
   const [incomeVerifying, setIncomeVerifying] = useState(false);
   const [hostIdUploading, setHostIdUploading] = useState(false);
-  const [stripeVerificationUrl, setStripeVerificationUrl] = useState<string | null>(null);
-  const [showStripeWebView, setShowStripeWebView] = useState(false);
+  const [plaidVerificationUrl, setPlaidVerificationUrl] = useState<string | null>(null);
+  const [showPlaidWebView, setShowPlaidWebView] = useState(false);
   const [selfieUri, setSelfieUri] = useState<string | null>(null);
   const [selfieSubmitting, setSelfieSubmitting] = useState(false);
   const [selfieResult, setSelfieResult] = useState<{ match: boolean; confidence: number } | null>(null);
@@ -55,10 +55,6 @@ export function VerificationScreen({ navigation, route }: Props) {
     user?.createdAt,
     user?.selfie_verified ?? verification?.selfie?.verified
   ), [verification, user?.background_check_status, user?.createdAt, user?.selfie_verified]);
-
-  const syncVerificationToSupabase = async (verificationData: any) => {
-    await updateUser({ verification: verificationData });
-  };
 
   const hostVerificationPaid = user?.purchases?.hostVerificationPaid === true;
   const hostVerificationBadge = user?.purchases?.hostVerificationBadge === true;
@@ -113,10 +109,9 @@ export function VerificationScreen({ navigation, route }: Props) {
     if (isDev) {
       const newVerification = {
         ...verification,
-        phone: { verified: true, verifiedAt: new Date() },
+        phone: { verified: true, verifiedAt: new Date().toISOString() },
       };
       await updateUser({ verification: newVerification });
-      await syncVerificationToSupabase(newVerification);
       setPhoneSent(false);
       setPhoneNumber('');
       setPhoneCode('');
@@ -133,10 +128,9 @@ export function VerificationScreen({ navigation, route }: Props) {
       }
       const newVerification = {
         ...verification,
-        phone: { verified: true, verifiedAt: new Date() },
+        phone: { verified: true, verifiedAt: new Date().toISOString() },
       };
       await updateUser({ verification: newVerification });
-      await syncVerificationToSupabase(newVerification);
       setPhoneSent(false);
       setPhoneNumber('');
       setPhoneCode('');
@@ -166,14 +160,11 @@ export function VerificationScreen({ navigation, route }: Props) {
             ...verification,
             government_id: {
               verified: true,
-              verifiedAt: data.identity_verified_at
-                ? new Date(data.identity_verified_at)
-                : new Date(),
+              verifiedAt: data.identity_verified_at || new Date().toISOString(),
               provider: 'plaid',
             },
           };
           await updateUser({ verification: newVerification });
-          await syncVerificationToSupabase(newVerification);
           await showAlert({ title: 'ID Verified', message: 'Your government ID has been verified successfully.', variant: 'success' });
           return;
         }
@@ -198,10 +189,9 @@ export function VerificationScreen({ navigation, route }: Props) {
       setTimeout(async () => {
         const newVerification = {
           ...verification,
-          government_id: { verified: true, verifiedAt: new Date(), provider: 'plaid' },
+          government_id: { verified: true, verifiedAt: new Date().toISOString(), provider: 'plaid' },
         };
         await updateUser({ verification: newVerification });
-        await syncVerificationToSupabase(newVerification);
         setIdUploading(false);
         await showAlert({ title: 'ID Verified (Dev)', message: 'Simulated verification complete.', variant: 'success' });
       }, 1500);
@@ -223,15 +213,14 @@ export function VerificationScreen({ navigation, route }: Props) {
       if (data?.sandbox || !data?.shareableUrl) {
         const newVerification = {
           ...verification,
-          government_id: { verified: true, verifiedAt: new Date(), provider: 'plaid' },
+          government_id: { verified: true, verifiedAt: new Date().toISOString(), provider: 'plaid' },
         };
         await updateUser({ verification: newVerification });
-        await syncVerificationToSupabase(newVerification);
         setIdUploading(false);
         await showAlert({ title: 'ID Verified', message: 'Sandbox mode: Your government ID has been auto-verified for testing.', variant: 'success' });
       } else if (data?.shareableUrl) {
-        setStripeVerificationUrl(data.shareableUrl);
-        setShowStripeWebView(true);
+        setPlaidVerificationUrl(data.shareableUrl);
+        setShowPlaidWebView(true);
         setIdUploading(false);
       } else {
         await showAlert({ title: 'Error', message: 'Could not start identity verification. Please try again.', variant: 'warning' });
@@ -243,9 +232,9 @@ export function VerificationScreen({ navigation, route }: Props) {
     }
   };
 
-  const handleStripeVerificationComplete = async () => {
-    setShowStripeWebView(false);
-    setStripeVerificationUrl(null);
+  const handlePlaidVerificationComplete = async () => {
+    setShowPlaidWebView(false);
+    setPlaidVerificationUrl(null);
     await pollForVerificationStatus();
   };
 
@@ -254,12 +243,9 @@ export function VerificationScreen({ navigation, route }: Props) {
     setTimeout(async () => {
       const newVerification = {
         ...verification,
-        social_media: { verified: true, verifiedAt: new Date(), platform },
+        social_media: { verified: true, verifiedAt: new Date().toISOString(), platform },
       };
-      await updateUser({
-        verification: newVerification,
-      });
-      await syncVerificationToSupabase(newVerification);
+      await updateUser({ verification: newVerification });
       setSocialPlatform(null);
       await showAlert({ title: 'Social Media Verified', message: `Your ${platform.charAt(0).toUpperCase() + platform.slice(1)} account has been linked and verified.`, variant: 'success' });
     }, 1200);
@@ -280,10 +266,9 @@ export function VerificationScreen({ navigation, route }: Props) {
         setTimeout(async () => {
           const newVerification = {
             ...verification,
-            background_check: { status: 'pending', initiatedAt: new Date() },
+            background_check: { status: 'pending', initiatedAt: new Date().toISOString() },
           };
           await updateUser({ verification: newVerification });
-          await syncVerificationToSupabase(newVerification);
           setBackgroundChecking(false);
           await showAlert({ title: 'Check Initiated (Dev)', message: 'Background check simulated as pending.', variant: 'info' });
         }, 1500);
@@ -304,14 +289,13 @@ export function VerificationScreen({ navigation, route }: Props) {
         ...verification,
         background_check: {
           status: 'pending',
-          initiatedAt: new Date(),
-          checkrInvitationUrl: data?.invitationUrl,
+          initiatedAt: new Date().toISOString(),
+          invitationUrl: data?.invitationUrl,
         },
       };
       await updateUser({ verification: newVerification });
-      await syncVerificationToSupabase(newVerification);
 
-      await showAlert({ title: 'Check Initiated', message: 'A link has been sent to your email to complete the background check. Results are typically ready in 24-48 hours.', variant: 'success' });
+      await showAlert({ title: 'Check Initiated', message: 'Your background check has been submitted. Results are typically ready within a few minutes.', variant: 'success' });
     } catch (e: any) {
       await showAlert({ title: 'Error', message: e.message || 'Failed to initiate background check. Please try again.', variant: 'warning' });
     } finally {
@@ -343,10 +327,9 @@ export function VerificationScreen({ navigation, route }: Props) {
       setTimeout(async () => {
         const newVerification = {
           ...verification,
-          selfie: { verified: true, verifiedAt: new Date(), confidence: 0.95 },
+          selfie: { verified: true, verifiedAt: new Date().toISOString(), confidence: 0.95 },
         };
         await updateUser({ verification: newVerification, selfie_verified: true, selfie_verified_at: new Date().toISOString() });
-        await syncVerificationToSupabase(newVerification);
         setSelfieResult({ match: true, confidence: 0.95 });
         setSelfieSubmitting(false);
         await showAlert({ title: 'Selfie Verified', message: 'Your selfie has been verified successfully.', variant: 'success' });
@@ -359,10 +342,9 @@ export function VerificationScreen({ navigation, route }: Props) {
       if (res.match) {
         const newVerification = {
           ...verification,
-          selfie: { verified: true, verifiedAt: new Date(), confidence: res.confidence },
+          selfie: { verified: true, verifiedAt: new Date().toISOString(), confidence: res.confidence },
         };
         await updateUser({ verification: newVerification, selfie_verified: true, selfie_verified_at: new Date().toISOString() });
-        await syncVerificationToSupabase(newVerification);
         await showAlert({ title: 'Selfie Verified', message: 'Your selfie has been verified successfully.', variant: 'success' });
       }
     } else {
@@ -384,12 +366,9 @@ export function VerificationScreen({ navigation, route }: Props) {
     setTimeout(async () => {
       const newVerification = {
         ...verification,
-        income_verification: { verified: true, verifiedAt: new Date() },
+        income_verification: { verified: true, verifiedAt: new Date().toISOString() },
       };
-      await updateUser({
-        verification: newVerification,
-      });
-      await syncVerificationToSupabase(newVerification);
+      await updateUser({ verification: newVerification });
       setIncomeVerifying(false);
       await showAlert({ title: 'Income Verified', message: 'Your income has been verified successfully.', variant: 'success' });
     }, 2000);
@@ -438,9 +417,9 @@ export function VerificationScreen({ navigation, route }: Props) {
                 onPress={async () => {
                   const newVerification = {
                     ...verification,
-                    phone: { verified: true, verifiedAt: new Date() },
-                    government_id: { verified: true, verifiedAt: new Date() },
-                    social_media: { verified: true, verifiedAt: new Date(), platform: 'instagram' },
+                    phone: { verified: true, verifiedAt: new Date().toISOString() },
+                    government_id: { verified: true, verifiedAt: new Date().toISOString() },
+                    social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram' },
                   };
                   await updateUser({ verification: newVerification });
                   await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
@@ -454,7 +433,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                 onPress={async () => {
                   const newVerification = {
                     ...verification,
-                    background_check: { verified: true, verifiedAt: new Date() },
+                    background_check: { verified: true, verifiedAt: new Date().toISOString() },
                   };
                   await updateUser({ verification: newVerification });
                   await showAlert({ title: 'Dev Mode', message: 'Background check marked as cleared', variant: 'info' });
@@ -867,16 +846,16 @@ export function VerificationScreen({ navigation, route }: Props) {
     </ScreenKeyboardAwareScrollView>
 
       <Modal
-        visible={showStripeWebView}
+        visible={showPlaidWebView}
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={() => {
-          setShowStripeWebView(false);
-          setStripeVerificationUrl(null);
+          setShowPlaidWebView(false);
+          setPlaidVerificationUrl(null);
         }}
       >
         <View style={{ flex: 1, backgroundColor: '#111111' }}>
-          <View style={styles.stripeWebViewHeader}>
+          <View style={styles.plaidWebViewHeader}>
             <ThemedText style={[Typography.h3, { flex: 1 }]}>Identity Verification</ThemedText>
             <Pressable
               onPress={async () => {
@@ -888,8 +867,8 @@ export function VerificationScreen({ navigation, route }: Props) {
                   variant: 'danger',
                 });
                 if (confirmed) {
-                  setShowStripeWebView(false);
-                  setStripeVerificationUrl(null);
+                  setShowPlaidWebView(false);
+                  setPlaidVerificationUrl(null);
                 }
               }}
               hitSlop={12}
@@ -897,15 +876,15 @@ export function VerificationScreen({ navigation, route }: Props) {
               <Feather name="x" size={24} color="#FFFFFF" />
             </Pressable>
           </View>
-          {stripeVerificationUrl ? (
+          {plaidVerificationUrl ? (
             <WebView
-              source={{ uri: stripeVerificationUrl }}
+              source={{ uri: plaidVerificationUrl }}
               style={{ flex: 1, backgroundColor: '#111111' }}
               onNavigationStateChange={(navState) => {
                 if (navState.url.includes('verification_session_result=complete') ||
                     navState.url.includes('return_url') ||
                     navState.url.includes('success')) {
-                  handleStripeVerificationComplete();
+                  handlePlaidVerificationComplete();
                 }
               }}
               startInLoadingState
@@ -919,7 +898,7 @@ export function VerificationScreen({ navigation, route }: Props) {
               )}
             />
           ) : null}
-          <View style={styles.stripeWebViewFooter}>
+          <View style={styles.plaidWebViewFooter}>
             <Feather name="lock" size={12} color="rgba(255,255,255,0.4)" />
             <ThemedText style={[Typography.small, { color: 'rgba(255,255,255,0.4)', marginLeft: 6 }]}>
               Powered by Plaid Identity. Your data is encrypted and secure.
@@ -1040,7 +1019,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 10,
   },
-  stripeWebViewHeader: {
+  plaidWebViewHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
@@ -1075,7 +1054,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     backgroundColor: 'rgba(108,92,231,0.08)',
   },
-  stripeWebViewFooter: {
+  plaidWebViewFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
