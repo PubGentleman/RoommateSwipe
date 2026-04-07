@@ -5,6 +5,7 @@ import { AgentPlan, getAgentPlanLimits, canAgentShortlist, canAgentCreateGroup, 
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { shouldLoadMockData } from '../utils/dataUtils';
 import { withTimeout } from '../utils/asyncHelpers';
+import { isNearbyNeighborhood, isSameCity } from '../utils/locationData';
 
 const useLocalData = () => shouldLoadMockData() || !isSupabaseConfigured;
 
@@ -41,6 +42,7 @@ export interface AgentRenter {
   guestPolicy?: string;
   noiseTolerance?: number;
   workLocation?: string;
+  commuteAddress?: string;
   lastActiveAt?: string;
   desiredBedrooms?: number;
   locationFlexible?: boolean;
@@ -1145,33 +1147,76 @@ export function getOptimalGroupSize(listing: Property): { recommended: number; r
 
 export function calculateRenterRelevance(renter: AgentRenter, listing: Property): number {
   let score = 0;
-  const perPersonRent = listing.price / (listing.bedrooms || 1);
-  if ((renter.budgetMax ?? 0) >= perPersonRent) score += 30;
-  else if ((renter.budgetMax ?? 0) >= perPersonRent * 0.8) score += 15;
+  const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
+  const renterWantsEntire = renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
+  const isRoomMatch = !listingIsEntire;
+
+  if (listingIsEntire && renterWantsEntire) score += 10;
+  else if (!listingIsEntire && !renterWantsEntire) score += 10;
+  else score -= 40;
+
+  const perPersonRent = listingIsEntire ? listing.price : listing.price / (listing.bedrooms || 1);
+  if ((renter.budgetMax ?? 0) >= perPersonRent) score += 25;
+  else if ((renter.budgetMax ?? 0) >= perPersonRent * 0.9) score += 15;
+  else if ((renter.budgetMax ?? 0) >= perPersonRent * 0.8) score += 5;
 
   if (listing.availableDate && renter.moveInDate) {
     const daysDiff = Math.abs((new Date(listing.availableDate).getTime() - new Date(renter.moveInDate).getTime()) / (1000 * 60 * 60 * 24));
-    if (daysDiff <= 14) score += 20;
-    else if (daysDiff <= 30) score += 10;
-    else if (daysDiff <= 60) score += 5;
+    if (daysDiff <= 14) score += 15;
+    else if (daysDiff <= 30) score += 8;
+    else if (daysDiff <= 60) score += 3;
   }
 
-  if (renter.preferred_neighborhoods?.includes(listing.neighborhood ?? '')) score += 20;
+  const listingHood = listing.neighborhood ?? '';
+  if (listingHood && renter.preferred_neighborhoods?.includes(listingHood)) {
+    score += 15;
+  } else if (listingHood && renter.preferred_neighborhoods?.some(pn => isNearbyNeighborhood(pn, listingHood))) {
+    score += 8;
+  } else if (listingHood && renter.city && isSameCity(listingHood, renter.neighborhood ?? '')) {
+    score += 3;
+  }
 
-  const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
-  const renterWantsEntire = renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
-  if (listingIsEntire && renterWantsEntire) score += 15;
-  else if (!listingIsEntire && !renterWantsEntire) score += 15;
-  else score -= 20;
+  const commuteTarget = renter.commuteAddress?.toLowerCase() || '';
+  const occupation = renter.occupation?.toLowerCase() || '';
+  const bio = renter.bio?.toLowerCase() || '';
+  const workInfo = `${commuteTarget} ${occupation} ${bio}`;
+  if (commuteTarget || occupation || bio) {
+    const listingHoodLower = listingHood.toLowerCase();
+    const listingCity = (listing.city ?? '').toLowerCase();
+    if (commuteTarget && (commuteTarget.includes(listingHoodLower) || listingHoodLower.includes(commuteTarget.split(',')[0]?.trim() ?? ''))) {
+      score += 20;
+    } else if (listingHood && renter.preferred_neighborhoods?.some(pn => isNearbyNeighborhood(listingHood, pn))) {
+      score += 12;
+    }
+    if (renter.workLocation === 'wfh_fulltime') {
+      score += 5;
+    } else if (renter.workLocation === 'office_fulltime' && commuteTarget) {
+      score += 3;
+    }
+    const workKeywords = ['student', 'intern', 'university', 'college', 'nyu', 'columbia', 'hospital', 'medical', 'law school', 'grad student'];
+    const hasStudentWork = workKeywords.some(kw => workInfo.includes(kw));
+    if (hasStudentWork && listingHood) {
+      score += 5;
+    }
+  }
+
+  if (isRoomMatch) {
+    if (renter.cleanliness != null && renter.cleanliness >= 7) score += 5;
+    if (renter.sleepSchedule) score += 3;
+    if (renter.guestPolicy) score += 2;
+    const smokingVal = typeof renter.smoking === 'string' ? renter.smoking : (renter.smoking ? 'yes' : 'no');
+    if (smokingVal === 'no' || smokingVal === 'never') score += 3;
+    if (renter.bio && renter.bio.length > 40) score += 3;
+  }
 
   if (renter.lastActiveAt) {
     const hoursSince = (Date.now() - new Date(renter.lastActiveAt).getTime()) / (1000 * 60 * 60);
-    if (hoursSince < 24) score += 15;
-    else if (hoursSince < 72) score += 10;
-    else if (hoursSince < 168) score += 5;
+    if (hoursSince < 24) score += 10;
+    else if (hoursSince < 72) score += 6;
+    else if (hoursSince < 168) score += 3;
   }
 
-  return score;
+  return Math.max(0, score);
 }
 
 export async function getGroupInviteStatuses(groupId: string): Promise<{
@@ -1349,6 +1394,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     occupation: user.occupation || '',
     photos: p?.photos || (user.avatar_url ? [user.avatar_url] : []),
     city: user.city,
+    neighborhood: p?.neighborhood || user.neighborhood,
     preferred_neighborhoods: p?.preferred_neighborhoods || [],
     budgetMin: p?.budget_per_person_min ?? (p?.budget_max ? p.budget_max * 0.8 : undefined),
     budgetMax: p?.budget_per_person_max ?? p?.budget_max,
@@ -1367,6 +1413,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     guestPolicy: p?.guest_policy,
     noiseTolerance: p?.noise_tolerance,
     workLocation: p?.work_location,
+    commuteAddress: user.commute_address || p?.commute_address,
     lastActiveAt: user.last_active_at,
   };
 }

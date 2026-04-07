@@ -185,24 +185,39 @@ export async function getHostRecommendations(
 
     if (shouldLoadMockData()) {
       const { StorageService } = await import('../utils/storage');
+      const { calculateRenterRelevance, mapToAgentRenter } = await import('./agentMatchmakerService');
       const allUsers = await StorageService.getUsers();
       const renters = allUsers.filter(u => u.role === 'renter' && u.id !== userId);
-      const picked = renters.slice(0, Math.min(5, renters.length));
-      const reasons = [
-        'Strong budget match and lifestyle compatibility',
-        'Similar sleep schedule and cleanliness standards',
-        'Preferred neighborhood aligns with listing location',
-        'High response rate and verified profile',
-        'Move-in date matches availability window',
-      ];
+      const listings = await StorageService.getProperties();
+      const listing = listings.find(l => l.id === listingId) || listings[0];
+      const listingIsRoom = listing && (listing.roomType !== 'entire' && listing.listing_type !== 'entire_apartment');
+      const scored = renters.map(r => {
+        const profile = r.profileData || {};
+        const mapped = mapToAgentRenter(
+          { id: r.id, full_name: r.name, age: r.age, occupation: r.profileData?.occupation || r.occupation, gender: r.gender, city: r.profileData?.city, neighborhood: profile.neighborhood, last_active_at: r.lastActive || new Date().toISOString(), accept_agent_offers: true, avatar_url: r.profilePicture, commute_address: (r as any).commute_address },
+          { bio: profile.bio, budget_max: profile.budget, budget_per_person_max: profile.budget, move_in_date: profile.moveInDate || profile.preferences?.moveInDate, preferred_neighborhoods: profile.preferredNeighborhoods || (profile.neighborhood ? [profile.neighborhood] : []), room_type: r.lookingFor || profile.lookingFor, neighborhood: profile.neighborhood, cleanliness: typeof profile.preferences?.cleanliness === 'string' ? (profile.preferences.cleanliness === 'very_tidy' ? 9 : profile.preferences.cleanliness === 'moderately_tidy' ? 7 : 5) : profile.preferences?.cleanliness, sleep_schedule: profile.preferences?.sleepSchedule, smoking: profile.preferences?.smoking, guest_policy: profile.preferences?.guestPolicy, work_location: profile.preferences?.workLocation, commute_address: (r as any).commute_address, interests: profile.interests, photos: r.photos }
+        );
+        const score = listing ? calculateRenterRelevance(mapped, listing) : 50;
+        const reasons: string[] = [];
+        const perPersonRent = listingIsRoom ? (listing?.price ?? 0) / ((listing?.bedrooms ?? 1) || 1) : (listing?.price ?? 0);
+        if ((mapped.budgetMax ?? 0) >= perPersonRent) reasons.push('Strong budget fit');
+        if (mapped.preferred_neighborhoods?.includes(listing?.neighborhood ?? '')) reasons.push('preferred neighborhood');
+        if (mapped.commuteAddress) reasons.push(`commutes to ${mapped.commuteAddress}`);
+        else if (mapped.workLocation === 'wfh_fulltime') reasons.push('works from home');
+        if (listingIsRoom && mapped.cleanliness != null && mapped.cleanliness >= 7) reasons.push('very clean');
+        if (mapped.bio && mapped.bio.length > 40) reasons.push('detailed profile');
+        return { user: r, mapped, score, reason: reasons.length > 0 ? reasons.join(', ') : 'Good overall match' };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      const picked = scored.slice(0, Math.min(5, scored.length));
       return {
         host_id: userId,
         listing_id: listingId,
-        recommendations: picked.map((r, i) => ({
+        recommendations: picked.map(p => ({
           type: 'renter' as const,
-          target_id: r.id,
-          score: 95 - i * 5,
-          reason: reasons[i % reasons.length],
+          target_id: p.user.id,
+          score: Math.min(99, Math.max(40, p.score)),
+          reason: p.reason,
         })),
         expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       } as any;
