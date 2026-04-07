@@ -43,6 +43,7 @@ import { ListingPerformanceScreen } from '../screens/host/ListingPerformanceScre
 import { InquiryTrendsScreen } from '../screens/host/InquiryTrendsScreen';
 import { RevenueOverviewScreen } from '../screens/host/RevenueOverviewScreen';
 import { ComparativeInsightsScreen } from '../screens/host/ComparativeInsightsScreen';
+import { VerificationScreen } from '../screens/shared/VerificationScreen';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -90,6 +91,7 @@ export type HostDashboardStackParamList = {
   ComparativeInsights: { listingId?: string } | undefined;
   BoostManagement: undefined;
   ActivityFeed: undefined;
+  Verification: { fromHostPurchase?: boolean } | undefined;
 };
 
 export type HostGroupsStackParamList = {
@@ -162,6 +164,7 @@ function DashboardStackNavigator() {
       <DashboardStack.Screen name="ComparativeInsights" component={ComparativeInsightsScreen} />
       <DashboardStack.Screen name="BoostManagement" component={BoostManagementScreen} />
       <DashboardStack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
+      <DashboardStack.Screen name="Verification" component={VerificationScreen} />
     </DashboardStack.Navigator>
   );
 }
