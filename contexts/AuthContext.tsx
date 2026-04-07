@@ -452,6 +452,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const localUser = await StorageService.getCurrentUser();
 
       if (localUser?.id === mappedUser.id) {
+        if (localUser.activeMode) {
+          mappedUser.activeMode = localUser.activeMode;
+        }
+        if (localUser.role) {
+          mappedUser.role = localUser.role;
+        }
+        if (localUser.hasCompletedHostOnboarding) {
+          mappedUser.hasCompletedHostOnboarding = true;
+        }
+        if (localUser.hostType) {
+          mappedUser.hostType = localUser.hostType;
+        }
+
         const supabasePlan = mappedUser.hostSubscription?.plan;
         const supabaseBase = (supabasePlan || '').replace(/^(agent_|company_)/, '');
         const needsRestore = !supabaseBase || supabaseBase === 'free' || supabaseBase === 'basic' || supabaseBase === 'pay_per_use';
