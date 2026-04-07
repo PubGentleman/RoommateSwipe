@@ -1272,6 +1272,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     'household_gender_preference', 'pi_auto_match_enabled', 'pi_last_match_attempt',
     'notificationPreferences', 'privacySettings', 'verification', 'acceptAgentOffers',
     'searchPaused', 'searchPausedAt',
+    'search_paused', 'search_paused_at',
     'hostSubscription', 'subscription', 'agentPlan', 'companyPlan',
     'purchases',
   ]);
