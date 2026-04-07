@@ -27,7 +27,6 @@ import { HostPlanBadge } from '../../components/HostPlanBadge';
 import { isFreePlan } from '../../utils/hostPricing';
 import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
-import { CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReviewPromptBanner } from '../../components/ReviewPromptBanner';
 import { RenterReviewsScreen } from '../shared/RenterReviewsScreen';
@@ -709,7 +708,7 @@ export const HostDashboardScreen = () => {
         {hostCompletion < 100 && !completionBannerDismissed ? (
           <Pressable
             style={styles.completionBanner}
-            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'ProfileCompletion', params: { hasRoomListings } }))}
+            onPress={() => navigation.navigate('Profile', { screen: 'ProfileQuestionnaire' })}
           >
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={styles.completionBannerText}>
