@@ -452,6 +452,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${mappedUser.id}`);
       const localUser = await StorageService.getCurrentUser();
 
+      console.log('[Auth] Merge check — mappedUser.id:', mappedUser.id, 'localUser?.id:', localUser?.id, 'savedMode:', savedMode);
+      console.log('[Auth] Merge check — mapped role:', mappedUser.role, 'local role:', localUser?.role, 'local hostType:', localUser?.hostType, 'local hostOnboarding:', localUser?.hasCompletedHostOnboarding);
+
       if (savedMode === 'host' || savedMode === 'renter') {
         mappedUser.activeMode = savedMode as 'renter' | 'host';
       }
@@ -462,12 +465,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         if (localUser.role && localUser.role !== 'renter') {
           mappedUser.role = localUser.role;
+          console.log('[Auth] Restored role from local:', localUser.role);
         }
         if (localUser.hasCompletedHostOnboarding) {
           mappedUser.hasCompletedHostOnboarding = true;
+          console.log('[Auth] Restored hasCompletedHostOnboarding from local');
         }
         if (localUser.hostType) {
           mappedUser.hostType = localUser.hostType;
+          console.log('[Auth] Restored hostType from local:', localUser.hostType);
+        }
+        if (localUser.hostTypeLockedAt && !mappedUser.hostTypeLockedAt) {
+          mappedUser.hostTypeLockedAt = localUser.hostTypeLockedAt;
+        }
+
+        if (savedMode === 'host' && mappedUser.role === 'renter' && !mappedUser.hostType) {
+          try {
+            const backupRaw = await AsyncStorage.getItem(`@rhome/host_backup:${mappedUser.id}`);
+            if (backupRaw) {
+              const backup = JSON.parse(backupRaw);
+              console.log('[Auth] Detected host data corruption — restoring from backup:', backup);
+              if (backup.role) mappedUser.role = backup.role;
+              if (backup.hostType) mappedUser.hostType = backup.hostType;
+              if (backup.hasCompletedHostOnboarding) mappedUser.hasCompletedHostOnboarding = true;
+              if (backup.hostTypeLockedAt) mappedUser.hostTypeLockedAt = backup.hostTypeLockedAt;
+              if (backup.activeMode) mappedUser.activeMode = backup.activeMode;
+            }
+          } catch (e) {
+            console.warn('[Auth] Failed to read host backup:', e);
+          }
         }
 
         const supabasePlan = mappedUser.hostSubscription?.plan;
@@ -512,6 +538,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             } catch (e) { console.warn('[Auth] Failed to restore host subscription:', e); }
           }
         }
+      } else if (localUser && localUser.id !== mappedUser.id) {
+        console.warn('[Auth] Merge skipped — localUser.id mismatch:', localUser.id, 'vs', mappedUser.id);
       }
 
       if (mappedUser.profileData) {
@@ -563,6 +591,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       }
+
+      console.log('[Auth] Final merged user — role:', mappedUser.role, 'hostType:', mappedUser.hostType, 'activeMode:', mappedUser.activeMode, 'hostOnboarding:', mappedUser.hasCompletedHostOnboarding);
 
       setUser(mappedUser);
 
@@ -620,9 +650,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       StorageService.getCurrentUser(),
     ]);
     if (currentUser?.id) {
+      console.log('[Auth] loadUserFromStorage — id:', currentUser.id, 'role:', currentUser.role, 'hostType:', currentUser.hostType, 'activeMode:', currentUser.activeMode, 'hostOnboarding:', currentUser.hasCompletedHostOnboarding);
       const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${currentUser.id}`);
       if (savedMode === 'host' || savedMode === 'renter') {
         currentUser.activeMode = savedMode as 'renter' | 'host';
+      }
+
+      if (savedMode === 'host' && currentUser.role === 'renter' && !currentUser.hostType) {
+        try {
+          const backupRaw = await AsyncStorage.getItem(`@rhome/host_backup:${currentUser.id}`);
+          if (backupRaw) {
+            const backup = JSON.parse(backupRaw);
+            console.log('[Auth] loadUserFromStorage — restoring host data from backup:', backup);
+            if (backup.role) currentUser.role = backup.role;
+            if (backup.hostType) currentUser.hostType = backup.hostType;
+            if (backup.hasCompletedHostOnboarding) currentUser.hasCompletedHostOnboarding = true;
+            if (backup.hostTypeLockedAt) currentUser.hostTypeLockedAt = backup.hostTypeLockedAt;
+            if (backup.activeMode) currentUser.activeMode = backup.activeMode;
+            await StorageService.setCurrentUser(currentUser);
+          }
+        } catch (e) {
+          console.warn('[Auth] Failed to restore host backup in storage load:', e);
+        }
       }
     }
     if (currentUser && currentUser.profileData && !currentUser.profileData.apartment_search_type) {
@@ -854,6 +903,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
+      if (role === 'host' && data.user.id) {
+        await AsyncStorage.setItem(`@rhome/active_mode:${data.user.id}`, 'host');
+        const hostBackup = {
+          role: 'host',
+          hostType: hostType || null,
+          hasCompletedHostOnboarding: false,
+          hostTypeLockedAt: null,
+          activeMode: 'host',
+        };
+        await AsyncStorage.setItem(`@rhome/host_backup:${data.user.id}`, JSON.stringify(hostBackup));
+      }
+
       if (data.session) {
         await loadUserFromSupabase(data.session);
       } else {
@@ -1039,6 +1100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user?.id) {
       removePushToken(user.id).catch((e) => console.warn('[Auth] Push token removal failed:', e));
       AsyncStorage.removeItem(`@rhome/active_mode:${user.id}`).catch(() => {});
+      AsyncStorage.removeItem(`@rhome/host_backup:${user.id}`).catch(() => {});
     }
     try {
       await Promise.race([
@@ -1323,6 +1385,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : user.profileData,
     };
 
+    if (updates.activeMode !== undefined && updatedUser.id) {
+      await AsyncStorage.setItem(`@rhome/active_mode:${updatedUser.id}`, updates.activeMode);
+      console.log(`[Auth] Persisted active_mode key: ${updates.activeMode}`);
+    }
+
+    if (updatedUser.id && (updates.role === 'host' || updates.hostType || updates.hasCompletedHostOnboarding)) {
+      const hostBackup = {
+        role: updatedUser.role,
+        hostType: updatedUser.hostType || null,
+        hasCompletedHostOnboarding: updatedUser.hasCompletedHostOnboarding || false,
+        hostTypeLockedAt: updatedUser.hostTypeLockedAt || null,
+        activeMode: updatedUser.activeMode || 'host',
+      };
+      await AsyncStorage.setItem(`@rhome/host_backup:${updatedUser.id}`, JSON.stringify(hostBackup));
+      console.log('[Auth] Saved host backup data:', hostBackup);
+    }
+
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
 
@@ -1390,19 +1469,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (Object.keys(supabaseFields).length > 0) {
       supabaseFields.updated_at = new Date().toISOString();
-      try {
-        const { error } = await supabase
-          .from('users')
-          .update(supabaseFields)
-          .eq('id', user.id);
-        if (error) {
-          console.log('[Auth] Supabase user sync failed:', error.message);
-        } else {
-          console.log('[Auth] Synced to Supabase:', Object.keys(supabaseFields).join(', '));
+
+      const hostOnlyFields = ['host_type', 'host_type_locked_at', 'host_type_change_requested'];
+      const hasHostFields = hostOnlyFields.some(f => f in supabaseFields);
+      const hasOtherFields = Object.keys(supabaseFields).some(f => !hostOnlyFields.includes(f) && f !== 'updated_at');
+
+      if (hasHostFields && hasOtherFields) {
+        const coreFields: Record<string, any> = {};
+        const hostFields: Record<string, any> = {};
+        for (const [k, v] of Object.entries(supabaseFields)) {
+          if (hostOnlyFields.includes(k)) {
+            hostFields[k] = v;
+          } else {
+            coreFields[k] = v;
+          }
         }
-      } catch (err) {
-        console.log('[Auth] Supabase user sync error:', err);
+        try {
+          const { error } = await supabase.from('users').update(coreFields).eq('id', user.id);
+          if (error) {
+            console.log('[Auth] Supabase core sync failed:', error.message);
+          } else {
+            console.log('[Auth] Synced core fields to Supabase:', Object.keys(coreFields).join(', '));
+          }
+        } catch (err) {
+          console.log('[Auth] Supabase core sync error:', err);
+        }
+        try {
+          hostFields.updated_at = supabaseFields.updated_at;
+          const { error } = await supabase.from('users').update(hostFields).eq('id', user.id);
+          if (error) {
+            console.log('[Auth] Supabase host fields sync failed (expected if column missing):', error.message);
+          } else {
+            console.log('[Auth] Synced host fields to Supabase:', Object.keys(hostFields).join(', '));
+          }
+        } catch (err) {
+          console.log('[Auth] Supabase host fields sync error:', err);
+        }
+      } else {
+        try {
+          const { error } = await supabase.from('users').update(supabaseFields).eq('id', user.id);
+          if (error) {
+            console.log('[Auth] Supabase user sync failed:', error.message);
+          } else {
+            console.log('[Auth] Synced to Supabase:', Object.keys(supabaseFields).join(', '));
+          }
+        } catch (err) {
+          console.log('[Auth] Supabase user sync error:', err);
+        }
       }
+    }
+
+    const profileFields: Record<string, any> = {};
+    if (updates.activeMode !== undefined) profileFields.active_mode = updates.activeMode;
+    if (updates.hasCompletedHostOnboarding !== undefined) profileFields.has_completed_host_onboarding = updates.hasCompletedHostOnboarding;
+    if (Object.keys(profileFields).length > 0 && isSupabaseConfigured && user.id) {
+      supabase.from('profiles').update(profileFields).eq('user_id', user.id)
+        .then(({ error }) => {
+          if (error) console.log('[Auth] Profile sync for host fields failed:', error.message);
+          else console.log('[Auth] Synced host fields to profiles:', Object.keys(profileFields).join(', '));
+        })
+        .catch(createErrorHandler('AuthContext', 'syncProfileHostFields'));
     }
 
     if (updates.profileData?.profileNote !== undefined) {
@@ -2943,6 +3069,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       hasCompletedHostOnboarding: true,
       activeMode: 'host' as 'renter' | 'host',
     };
+    await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
+    const hostBackup = {
+      role: updated.role,
+      hostType: updated.hostType || null,
+      hasCompletedHostOnboarding: true,
+      hostTypeLockedAt: updated.hostTypeLockedAt || null,
+      activeMode: 'host',
+    };
+    await AsyncStorage.setItem(`@rhome/host_backup:${user.id}`, JSON.stringify(hostBackup));
     await StorageService.setCurrentUser(updated);
     await StorageService.addOrUpdateUser(updated);
     setUser(updated);
