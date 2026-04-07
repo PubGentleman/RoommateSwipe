@@ -297,7 +297,13 @@ export const ExploreScreen = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [properties, filters, viewMode, saved, activeCity, activeSubArea, selectedNeighborhood, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
+  }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
+
+  useEffect(() => {
+    if (viewMode === 'saved') {
+      applyFilters();
+    }
+  }, [saved]);
 
   useEffect(() => {
     if (filteredProperties.length > 0 && user) {
