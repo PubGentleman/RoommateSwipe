@@ -174,9 +174,9 @@ export const ProfileScreen = () => {
 
           const [searchPauseResult, pendingCards, aff] = await Promise.all([
             supabase
-              .from('profiles')
+              .from('users')
               .select('search_paused, search_paused_at')
-              .eq('user_id', userId)
+              .eq('id', userId)
               .single(),
             !isHost ? StorageService.getInterestCardsForRenter(userId).catch(() => []) : Promise.resolve([]),
             getAffiliateForUser(userId).catch(createErrorHandler('ProfileScreen', 'getAffiliateForUser')),
@@ -258,28 +258,16 @@ export const ProfileScreen = () => {
     });
     if (!confirmed) return;
 
+    const pausedAt = new Date().toISOString();
     setSearchPaused(true);
-    setSearchPausedAt(new Date().toISOString());
+    setSearchPausedAt(pausedAt);
 
     try {
-      const { supabase } = await import('../../lib/supabase');
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        const { error } = await supabase.from('profiles').upsert({
-          user_id: authUser.id,
-          search_paused: true,
-          search_paused_at: new Date().toISOString(),
-          search_paused_reason: 'manual',
-        }, { onConflict: 'user_id' });
-        if (error) {
-          setSearchPaused(false);
-          setSearchPausedAt(null);
-          await alert({ title: 'Error', message: 'Could not pause your search. Please try again.', variant: 'warning' });
-        }
-      }
+      await updateUser({ search_paused: true, search_paused_at: pausedAt });
     } catch (_e) {
       setSearchPaused(false);
       setSearchPausedAt(null);
+      await alert({ title: 'Error', message: 'Could not pause your search. Please try again.', variant: 'warning' });
     }
   };
 
@@ -288,22 +276,10 @@ export const ProfileScreen = () => {
     setSearchPausedAt(null);
 
     try {
-      const { supabase } = await import('../../lib/supabase');
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        const { error } = await supabase.from('profiles').upsert({
-          user_id: authUser.id,
-          search_paused: false,
-          search_paused_at: null,
-          search_paused_reason: null,
-        }, { onConflict: 'user_id' });
-        if (error) {
-          setSearchPaused(true);
-          await alert({ title: 'Error', message: 'Could not resume your search. Please try again.', variant: 'warning' });
-        }
-      }
+      await updateUser({ search_paused: false, search_paused_at: null });
     } catch (_e) {
       setSearchPaused(true);
+      await alert({ title: 'Error', message: 'Could not resume your search. Please try again.', variant: 'warning' });
     }
   };
 
