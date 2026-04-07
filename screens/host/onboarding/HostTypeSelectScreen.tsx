@@ -88,11 +88,16 @@ export function HostTypeSelectScreen() {
   );
   const [saving, setSaving] = useState(false);
 
+  const isRenterSwitching = user?.role === 'renter' || user?.onboardingStep === 'complete';
   const hasValidLock = !!user?.hostTypeLockedAt && !!user?.hostType;
   const isLocked = hasValidLock && !isHostTypeEditable(user?.hostTypeLockedAt || null);
   const lockedType = isLocked
     ? HOST_TYPES.find(t => t.id === user?.hostType)
     : null;
+
+  const visibleTypes = isRenterSwitching
+    ? HOST_TYPES.filter(t => t.id === 'individual')
+    : HOST_TYPES;
 
   const selectedType = HOST_TYPES.find(t => t.id === selected);
 
@@ -250,7 +255,7 @@ export function HostTypeSelectScreen() {
         This shapes your host experience and can't be changed later.
       </Text>
 
-      {HOST_TYPES.map(type => {
+      {visibleTypes.map(type => {
         const isSelected = selected === type.id;
         return (
           <Pressable
