@@ -52,6 +52,9 @@ export interface RoommateProfile {
   pi_auto_match_enabled?: boolean;
   pi_last_match_attempt?: string;
   is_group_lead?: boolean;
+  commute_address?: string;
+  commute_lat?: number;
+  commute_lng?: number;
 }
 
 export interface ApartmentPreferences {
@@ -620,6 +623,9 @@ export interface User {
   household_gender_preference?: GenderPreference;
   pi_auto_match_enabled?: boolean;
   pi_last_match_attempt?: string;
+  commute_address?: string;
+  commute_lat?: number;
+  commute_lng?: number;
   responseRate?: number;
   hostAvgRating?: number;
   hostReviewCount?: number;

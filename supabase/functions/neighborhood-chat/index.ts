@@ -422,7 +422,7 @@ serve(async (req) => {
       });
     }
 
-    const { question, neighborhood, city, listingId, conversationHistory } = await req.json();
+    const { question, neighborhood, city, listingId, conversationHistory, commuteAddress } = await req.json();
 
     if (!question || typeof question !== 'string') {
       return new Response(JSON.stringify({
@@ -462,6 +462,7 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
     const preSeededData = await fetchPreSeededData(supabase, neighborhoodName);
 
     const commuteDestination = detectCommuteDestination(question);
+    const effectiveCommuteDest = commuteDestination || commuteAddress || '';
     let commuteData: CommuteResult | null = null;
     let commuteDestLabel = '';
 
@@ -476,9 +477,9 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
           fetchOverpassAmenities(lat, lng).catch(() => null),
         ];
 
-        if (commuteDestination) {
+        if (effectiveCommuteDest) {
           fetchPromises.push(
-            fetchCommuteInfo(lat, lng, commuteDestination, cityName || 'New York').catch(() => null)
+            fetchCommuteInfo(lat, lng, effectiveCommuteDest, cityName || 'New York').catch(() => null)
           );
         }
 
@@ -486,9 +487,9 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
         const [crimeData, walkScores, amenities] = results;
         liveDataContext = buildDataContext(crimeData, walkScores, amenities, nyc);
 
-        if (commuteDestination && results[3]) {
+        if (effectiveCommuteDest && results[3]) {
           commuteData = results[3];
-          commuteDestLabel = commuteDestination;
+          commuteDestLabel = commuteDestination || `your work/school (${commuteAddress})`;
         }
       } catch (err) {
         console.error('[neighborhood-chat] Live data fetch failed:', err);

@@ -28,7 +28,7 @@ The application uses React Native, Expo, and TypeScript, with React Navigation f
 
 **Key Features:**
 
-*   **Matching & Profiles:** Implements compatibility algorithms, interest tags, personality quizzes, and location matching. Features an enhanced smart match scoring system with user-customizable priority sliders, learned weights, visual compatibility breakdowns, and AI-powered roommate insights. Dealbreaker pre-filtering is applied in the swipe deck and group auto-assembly.
+*   **Matching & Profiles:** Implements compatibility algorithms, interest tags, personality quizzes, and location matching. Features an enhanced smart match scoring system with user-customizable priority sliders, learned weights, visual compatibility breakdowns, and AI-powered roommate insights. Dealbreaker pre-filtering is applied in the swipe deck and group auto-assembly. Users can set a work/school commute address (`commute_address` on User) which Pi auto-uses for commute estimates on every listing.
 *   **Role-Specific Features:**
     *   **Renter:** Offers swipe-based matching, 1-on-1 messaging, group management, advanced property search filters, saved properties, an AI Match Assistant, property reviews, chat scheduling, an "Renter Intent System," and an interactive map view with draw-to-search functionality.
     *   **Host:** Provides a dashboard for listing management (create, edit, delete, boost), inquiry handling, analytics, property review management, and group matches monetization. Supports Individual, Company, and Agent host types with features like Rhome Select Badge and Company Teams.

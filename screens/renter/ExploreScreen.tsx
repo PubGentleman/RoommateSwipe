@@ -3982,6 +3982,7 @@ export const ExploreScreen = () => {
           address={`${selectedProperty.address}, ${selectedProperty.city}, ${selectedProperty.state}`}
           neighborhood={selectedProperty.neighborhood}
           areaInfo={areaInfo}
+          commuteAddress={user?.commute_address}
         />
       ) : null}
       <Modal

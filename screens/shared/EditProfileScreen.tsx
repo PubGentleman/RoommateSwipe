@@ -79,6 +79,7 @@ export const EditProfileScreen = () => {
   const [noiseTolerance, setNoiseTolerance] = useState<'prefer_quiet' | 'normal_noise' | 'loud_environments'>(user?.profileData?.preferences?.noiseTolerance || 'normal_noise');
   const [smoking, setSmoking] = useState<'yes' | 'no' | 'only_outside'>(user?.profileData?.preferences?.smoking || 'no');
   const [workLocation, setWorkLocation] = useState<'wfh_fulltime' | 'hybrid' | 'office_fulltime' | 'irregular'>(user?.profileData?.preferences?.workLocation || 'hybrid');
+  const [commuteAddress, setCommuteAddress] = useState(user?.commute_address || '');
   const [roommateRelationship, setRoommateRelationship] = useState<'respectful_coliving' | 'occasional_hangouts' | 'prefer_friends' | 'minimal_interaction'>(user?.profileData?.preferences?.roommateRelationship || 'respectful_coliving');
   const [pets, setPets] = useState<'have_pets' | 'open_to_pets' | 'no_pets'>(user?.profileData?.preferences?.pets || 'open_to_pets');
   const [expenseUtilities, setExpenseUtilities] = useState<'split_equally' | 'usage_based' | 'included_in_rent'>(user?.profileData?.preferences?.sharedExpenses?.utilities || 'split_equally');
@@ -288,6 +289,7 @@ export const EditProfileScreen = () => {
         desired_bedroom_count: desiredBedroomCount,
         household_gender_preference: householdGenderPref,
         pi_auto_match_enabled: piAutoMatchEnabled,
+        commute_address: commuteAddress.trim() || null,
       });
 
       console.log('[EditProfileScreen] Supabase profile updated successfully');
@@ -314,6 +316,7 @@ export const EditProfileScreen = () => {
       desired_bedroom_count: desiredBedroomCount,
       household_gender_preference: householdGenderPref,
       pi_auto_match_enabled: piAutoMatchEnabled,
+      commute_address: commuteAddress.trim() || undefined,
       profileData: {
         bio: bio.trim() || undefined,
         budget: budgetMax.trim() ? parseInt(budgetMax) : (budget.trim() ? parseInt(budget) : undefined),
@@ -1040,6 +1043,25 @@ export const EditProfileScreen = () => {
               <OptionButton label="Irregular Schedule" value="irregular" isSelected={workLocation === 'irregular'} onPress={() => setWorkLocation('irregular')} />
             </View>
           </View>
+
+          {workLocation !== 'wfh_fulltime' ? (
+            <View style={styles.inputGroup}>
+              <ThemedText style={[Typography.body, { marginBottom: Spacing.xs }]}>
+                Work / School Address
+              </ThemedText>
+              <ThemedText style={{ fontSize: 12, color: theme.textSecondary, marginBottom: Spacing.sm }}>
+                Pi will show your commute time for every listing
+              </ThemedText>
+              <TextInput
+                style={[styles.input, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
+                placeholder="e.g., 350 5th Ave, New York"
+                placeholderTextColor={theme.textSecondary}
+                value={commuteAddress}
+                onChangeText={setCommuteAddress}
+                returnKeyType="done"
+              />
+            </View>
+          ) : null}
 
           {/* Roommate Relationship */}
           <View style={styles.inputGroup}>

@@ -24,11 +24,14 @@ interface Props {
   address: string;
   neighborhood?: string;
   areaInfo?: AreaInfo | null;
+  commuteAddress?: string;
 }
 
-function getSmartPrompts(areaInfo?: AreaInfo | null): string[] {
+function getSmartPrompts(areaInfo?: AreaInfo | null, hasCommuteAddress?: boolean): string[] {
+  const commutePrompt = hasCommuteAddress ? "How's my commute to work?" : "How's the commute?";
+
   if (!areaInfo) {
-    return ['Is it safe at night?', "How's the commute?", "What's the nightlife like?"];
+    return ['Is it safe at night?', commutePrompt, "What's the nightlife like?"];
   }
 
   const candidates: string[] = [];
@@ -38,7 +41,7 @@ function getSmartPrompts(areaInfo?: AreaInfo | null): string[] {
   const nearestGrocery = areaInfo.grocery.length > 0 ? areaInfo.grocery[0] : null;
   const nearestLaundry = areaInfo.laundry.length > 0 ? areaInfo.laundry[0] : null;
 
-  if (transitCount >= 3) candidates.push("How's the commute?");
+  if (transitCount >= 3) candidates.push(commutePrompt);
   if (restaurantCount >= 8) candidates.push("What's the nightlife like?");
   if (parkCount >= 1) candidates.push('Is it family friendly?');
   if (nearestGrocery && nearestGrocery.distanceKm > 0.4) candidates.push("Where's the nearest grocery?");
@@ -46,7 +49,7 @@ function getSmartPrompts(areaInfo?: AreaInfo | null): string[] {
 
   while (candidates.length < 3) {
     candidates.push('Is it safe at night?');
-    if (candidates.length < 3 && !candidates.includes("How's the commute?")) candidates.push("How's the commute?");
+    if (candidates.length < 3 && !candidates.includes(commutePrompt)) candidates.push(commutePrompt);
     if (candidates.length < 3 && !candidates.includes("What's the nightlife like?")) candidates.push("What's the nightlife like?");
     if (candidates.length < 3 && !candidates.includes('Any downsides I should know?')) candidates.push('Any downsides I should know?');
     break;
@@ -57,7 +60,7 @@ function getSmartPrompts(areaInfo?: AreaInfo | null): string[] {
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://lnjupgvvsbdooomvdjho.supabase.co';
 
-export function NeighborhoodAISheet({ visible, onClose, listingId, address, neighborhood, areaInfo: areaInfoProp }: Props) {
+export function NeighborhoodAISheet({ visible, onClose, listingId, address, neighborhood, areaInfo: areaInfoProp, commuteAddress }: Props) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -111,6 +114,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
         body: JSON.stringify({
           listingId,
           requestType: 'briefing',
+          commuteAddress: commuteAddress || undefined,
         }),
       }
     );
@@ -141,6 +145,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
             city: address || '',
             listingId,
             conversationHistory,
+            commuteAddress: commuteAddress || undefined,
           }),
           signal: controller.signal,
         }
@@ -310,7 +315,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
             <FlatList
               horizontal
               showsHorizontalScrollIndicator={false}
-              data={getSmartPrompts(areaInfoProp)}
+              data={getSmartPrompts(areaInfoProp, !!commuteAddress)}
               keyExtractor={(item) => item}
               contentContainerStyle={styles.quickPromptsList}
               renderItem={({ item }) => (

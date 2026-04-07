@@ -478,6 +478,7 @@ export const ProfileQuestionnaireScreen = () => {
   const [noiseTolerance, setNoiseTolerance] = useState<'prefer_quiet' | 'normal_noise' | 'loud_environments' | undefined>(user?.profileData?.preferences?.noiseTolerance);
   const [smoking, setSmoking] = useState<'yes' | 'no' | 'only_outside' | undefined>(user?.profileData?.preferences?.smoking);
   const [workLocation, setWorkLocation] = useState<'wfh_fulltime' | 'hybrid' | 'office_fulltime' | 'irregular' | undefined>(user?.profileData?.preferences?.workLocation);
+  const [commuteAddress, setCommuteAddress] = useState(user?.commute_address || '');
   const [roommateRelationship, setRoommateRelationship] = useState<'respectful_coliving' | 'occasional_hangouts' | 'prefer_friends' | 'minimal_interaction' | undefined>(user?.profileData?.preferences?.roommateRelationship);
   const [pets, setPets] = useState<'have_pets' | 'open_to_pets' | 'no_pets' | undefined>(user?.profileData?.preferences?.pets);
   const [interests, setInterests] = useState<string[]>(
@@ -714,6 +715,7 @@ export const ProfileQuestionnaireScreen = () => {
       desired_bedroom_count: desiredBedroomCount,
       household_gender_preference: householdGenderPref,
       pi_auto_match_enabled: piAutoMatchEnabled,
+      commute_address: commuteAddress.trim() || undefined,
       profileData: {
         ...user?.profileData,
         bio: bio.trim() || undefined,
@@ -1343,6 +1345,28 @@ export const ProfileQuestionnaireScreen = () => {
               <OptionCard icon="repeat" label="Hybrid" subtitle="Mix of both" selected={workLocation === 'hybrid'} onPress={() => setWorkLocation('hybrid')} accentColor="#3ECF8E" />
               <OptionCard icon="clock" label="It Varies" subtitle="Shift work / varies" selected={workLocation === 'irregular'} onPress={() => setWorkLocation('irregular')} accentColor="#F59E0B" />
             </View>
+
+            {workLocation && workLocation !== 'wfh_fulltime' ? (
+              <>
+                <View style={{ height: 16 }} />
+                <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 6 }}>
+                    Where do you work or go to school?
+                  </Text>
+                  <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8 }}>
+                    Pi will show your commute time for every listing
+                  </Text>
+                  <TextInput
+                    style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: '#fff', fontSize: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    placeholder="e.g., 350 5th Ave, New York"
+                    placeholderTextColor="rgba(255,255,255,0.3)"
+                    value={commuteAddress}
+                    onChangeText={setCommuteAddress}
+                    returnKeyType="done"
+                  />
+                </View>
+              </>
+            ) : null}
 
             <View style={{ height: 24 }} />
             {renderSectionLabel('Guests at Home')}
