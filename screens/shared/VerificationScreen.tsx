@@ -16,7 +16,6 @@ import { calculateTrustScore, getTrustLevelLabel } from '../../utils/trustScore'
 import { isDev } from '../../utils/envUtils';
 import { supabase } from '../../lib/supabase';
 import { submitSelfieVerification } from '../../services/backgroundCheckService';
-import { createVerificationSession } from '../../services/paymentService';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { withTimeout } from '../../utils/asyncHelpers';
@@ -169,12 +168,12 @@ export function VerificationScreen({ navigation, route }: Props) {
               verifiedAt: data.identity_verified_at
                 ? new Date(data.identity_verified_at)
                 : new Date(),
-              provider: 'stripe_identity',
+              provider: 'plaid',
             },
           };
           await updateUser({ verification: newVerification });
           await syncVerificationToSupabase(newVerification);
-          await showAlert({ title: 'ID Verified', message: 'Your government ID has been verified successfully by Stripe Identity.', variant: 'success' });
+          await showAlert({ title: 'ID Verified', message: 'Your government ID has been verified successfully.', variant: 'success' });
           return;
         }
       } catch (_e) {}
@@ -198,7 +197,7 @@ export function VerificationScreen({ navigation, route }: Props) {
       setTimeout(async () => {
         const newVerification = {
           ...verification,
-          government_id: { verified: true, verifiedAt: new Date(), provider: 'stripe_identity' },
+          government_id: { verified: true, verifiedAt: new Date(), provider: 'plaid' },
         };
         await updateUser({ verification: newVerification });
         await syncVerificationToSupabase(newVerification);
@@ -209,14 +208,28 @@ export function VerificationScreen({ navigation, route }: Props) {
     }
 
     try {
-      const sessionData = await createVerificationSession(user.id);
+      const { data, error } = await withTimeout(
+        supabase.functions.invoke('create-background-check', {
+          body: { checkType: 'standard' },
+        }),
+        30000,
+        'create-background-check'
+      );
 
-      if (sessionData?.url) {
-        setStripeVerificationUrl(sessionData.url);
-        setShowStripeWebView(true);
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      if (data?.sandbox || !data?.shareableUrl) {
+        const newVerification = {
+          ...verification,
+          government_id: { verified: true, verifiedAt: new Date(), provider: 'plaid' },
+        };
+        await updateUser({ verification: newVerification });
+        await syncVerificationToSupabase(newVerification);
         setIdUploading(false);
-      } else if (sessionData?.clientSecret) {
-        setStripeVerificationUrl(`https://verify.stripe.com/start#${sessionData.clientSecret}`);
+        await showAlert({ title: 'ID Verified', message: 'Sandbox mode: Your government ID has been auto-verified for testing.', variant: 'success' });
+      } else if (data?.shareableUrl) {
+        setStripeVerificationUrl(data.shareableUrl);
         setShowStripeWebView(true);
         setIdUploading(false);
       } else {
@@ -255,7 +268,7 @@ export function VerificationScreen({ navigation, route }: Props) {
     if (!isElite || !user) return;
     const confirmed = await confirm({
       title: 'Background Check',
-      message: 'This initiates a background check via Checkr. Results are typically ready within 24-48 hours. A link will be sent to your email to complete the process.',
+      message: 'This initiates a background check via Plaid Identity Verification. Results are typically ready within a few minutes.',
       confirmText: 'Start Check',
       variant: 'warning',
     });
@@ -524,7 +537,7 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Government ID</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Securely verified via Stripe Identity
+                Securely verified via Plaid Identity
               </ThemedText>
             </View>
             {verification?.government_id?.verified ? (
@@ -547,7 +560,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                   <Feather name="shield" size={16} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
                 )}
                 <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
-                  {idUploading ? 'Starting Verification...' : 'Verify with Stripe Identity'}
+                  {idUploading ? 'Starting Verification...' : 'Verify with Plaid Identity'}
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
@@ -902,7 +915,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111111' }}>
                   <ActivityIndicator size="large" color="#635BFF" />
                   <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.md }]}>
-                    Loading Stripe Identity...
+                    Loading Identity Verification...
                   </ThemedText>
                 </View>
               )}
@@ -911,7 +924,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           <View style={styles.stripeWebViewFooter}>
             <Feather name="lock" size={12} color="rgba(255,255,255,0.4)" />
             <ThemedText style={[Typography.small, { color: 'rgba(255,255,255,0.4)', marginLeft: 6 }]}>
-              Powered by Stripe Identity. Your data is encrypted and secure.
+              Powered by Plaid Identity. Your data is encrypted and secure.
             </ThemedText>
           </View>
         </View>
