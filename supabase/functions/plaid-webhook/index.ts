@@ -94,12 +94,17 @@ Deno.serve(async (req) => {
       .eq('provider_inquiry_id', idvId)
 
     if (status === 'success' || status === 'failed') {
+      const userUpdate: Record<string, unknown> = {
+        background_check_status: status === 'success' ? 'clear' : 'consider',
+        background_check_completed_at: new Date().toISOString(),
+      }
+      if (status === 'success') {
+        userUpdate.identity_verified = true
+        userUpdate.identity_verified_at = new Date().toISOString()
+      }
       await supabase
         .from('users')
-        .update({
-          background_check_status: status === 'success' ? 'clear' : 'consider',
-          background_check_completed_at: new Date().toISOString(),
-        })
+        .update(userUpdate)
         .eq('id', userId)
 
       await notifyUser(supabase, userId, {

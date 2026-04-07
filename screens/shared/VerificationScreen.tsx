@@ -144,21 +144,27 @@ export function VerificationScreen({ navigation, route }: Props) {
       try {
         const { data } = await supabase
           .from('users')
-          .select('identity_verified, identity_verified_at')
+          .select('identity_verified, identity_verified_at, background_check_status')
           .eq('id', user.id)
           .single();
 
-        if (data?.identity_verified) {
+        const verified = data?.identity_verified || data?.background_check_status === 'clear';
+        if (verified) {
           const newVerification = {
             ...verification,
             government_id: {
               verified: true,
-              verifiedAt: data.identity_verified_at || new Date().toISOString(),
+              verifiedAt: data?.identity_verified_at || new Date().toISOString(),
               provider: 'plaid',
             },
           };
-          await updateUser({ verification: newVerification });
-          await showAlert({ title: 'ID Verified', message: 'Your government ID has been verified successfully.', variant: 'success' });
+          await updateUser({
+            verification: newVerification,
+            background_check_status: 'clear',
+            identity_verified: true,
+            identity_verified_at: data?.identity_verified_at || new Date().toISOString(),
+          });
+          await showAlert({ title: 'Verified', message: 'Your identity has been verified successfully.', variant: 'success' });
           return;
         }
       } catch (_e) {}
