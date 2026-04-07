@@ -412,7 +412,7 @@ function updateManifests(manifests, timestamp, baseUrl, assetsByHash) {
   console.log("Manifests updated");
 }
 
-function createLandingPage(baseUrl) {
+function createMobileLandingPage(baseUrl) {
   const expsUrl = baseUrl.replace("https://", "");
   const template = fs.readFileSync(
     path.join("scripts", "landing-page-template.html"),
@@ -423,8 +423,71 @@ function createLandingPage(baseUrl) {
     .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
     .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl);
 
-  fs.writeFileSync(path.join("static-build", "index.html"), html);
-  console.log("Complete");
+  fs.writeFileSync(path.join("static-build", "expo-go.html"), html);
+  console.log("Mobile landing page created");
+}
+
+async function exportWebApp() {
+  console.log("Exporting web app...");
+
+  if (fs.existsSync("dist")) {
+    fs.rmSync("dist", { recursive: true });
+  }
+
+  return new Promise((resolve, reject) => {
+    const exportProcess = spawn("npx", ["expo", "export", "--platform", "web"], {
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env },
+    });
+
+    let stderr = "";
+    exportProcess.stdout.on("data", (data) => {
+      process.stdout.write(data);
+    });
+    exportProcess.stderr.on("data", (data) => {
+      stderr += data.toString();
+      process.stderr.write(data);
+    });
+
+    exportProcess.on("close", (code) => {
+      if (code !== 0) {
+        reject(new Error(`Web export failed (code ${code}): ${stderr}`));
+      } else {
+        console.log("Web export complete");
+        resolve();
+      }
+    });
+
+    exportProcess.on("error", (err) => {
+      reject(new Error(`Failed to start web export: ${err.message}`));
+    });
+  });
+}
+
+function copyWebExport() {
+  const distDir = "dist";
+  if (!fs.existsSync(distDir)) {
+    console.warn("No dist directory found, skipping web export copy");
+    return;
+  }
+
+  const copyRecursive = (src, dest) => {
+    const entries = fs.readdirSync(src, { withFileTypes: true });
+    for (const entry of entries) {
+      const srcPath = path.join(src, entry.name);
+      const destPath = path.join(dest, entry.name);
+      if (entry.isDirectory()) {
+        fs.mkdirSync(destPath, { recursive: true });
+        copyRecursive(srcPath, destPath);
+      } else {
+        if (fs.existsSync(destPath)) continue;
+        fs.copyFileSync(srcPath, destPath);
+      }
+    }
+  };
+
+  copyRecursive(distDir, "static-build");
+  console.log("Web export copied to static-build");
 }
 
 async function main() {
@@ -459,9 +522,17 @@ async function main() {
     updateBundleUrls(timestamp, baseUrl);
   }
 
-  console.log("Updating manifests and creating landing page...");
+  console.log("Updating manifests...");
   updateManifests(manifests, timestamp, baseUrl, assetsByHash);
-  createLandingPage(baseUrl);
+  createMobileLandingPage(baseUrl);
+
+  if (metroProcess) {
+    metroProcess.kill();
+    metroProcess = null;
+  }
+
+  await exportWebApp();
+  copyWebExport();
 
   console.log("Build complete! Deploy to:", baseUrl);
 
