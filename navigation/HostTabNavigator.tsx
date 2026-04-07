@@ -7,6 +7,8 @@ import { Feather } from '../components/VectorIcons';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VerificationBanner } from '../components/VerificationBanner';
+import { WebNavBar } from '../components/WebNavBar';
+import { useIsDesktop } from '../components/WebLayout';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
 import { CreateEditListingScreen } from '../screens/host/CreateEditListingScreen';
@@ -370,9 +372,39 @@ const hostTabStyles = StyleSheet.create({
   },
 });
 
+function HostWebTabBar({ state, navigation }: BottomTabBarProps) {
+  const items = state.routes.map((route) => {
+    const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
+    return { key: route.name, icon: config.icon, label: config.label };
+  });
+  const activeKey = state.routes[state.index]?.name || '';
+
+  return (
+    <WebNavBar
+      items={items}
+      activeKey={activeKey}
+      onSelect={(key) => {
+        if (key === 'Messages') {
+          navigation.navigate('Messages' as any, { screen: 'MessagesList' } as any);
+        } else if (key === 'Profile') {
+          navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
+        } else if (key === 'Groups') {
+          navigation.navigate('Groups' as any, { screen: 'GroupMatchesRoot' } as any);
+        } else {
+          navigation.navigate(key);
+        }
+      }}
+    />
+  );
+}
+
 export const HostTabNavigator = () => {
   const { user } = useAuth();
+  const isDesktop = useIsDesktop();
   const hostType = user?.hostType;
+  const renderTabBar = isDesktop
+    ? (props: BottomTabBarProps) => <HostWebTabBar {...props} />
+    : (props: BottomTabBarProps) => <HostCustomTabBar {...props} />;
 
   if (hostType === 'agent') {
     return (
@@ -380,7 +412,7 @@ export const HostTabNavigator = () => {
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
-        tabBar={(props) => <HostCustomTabBar {...props} />}
+        tabBar={renderTabBar}
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -414,7 +446,7 @@ export const HostTabNavigator = () => {
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
-        tabBar={(props) => <HostCustomTabBar {...props} />}
+        tabBar={renderTabBar}
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -447,7 +479,7 @@ export const HostTabNavigator = () => {
     <VerificationBanner />
     <Tab.Navigator
       initialRouteName="Dashboard"
-      tabBar={(props) => <HostCustomTabBar {...props} />}
+      tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={{
         headerShown: false,

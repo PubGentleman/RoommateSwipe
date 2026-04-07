@@ -19,10 +19,11 @@ import { ProfileCompletionScreen } from '../screens/shared/ProfileCompletionScre
 import { OccupationPickerScreen } from '../screens/shared/OccupationPickerScreen';
 import { LifestyleQuestionsScreen } from '../screens/shared/LifestyleQuestionsScreen';
 import { JoinTeamScreen } from '../screens/host/JoinTeamScreen';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../hooks/useTheme';
 import { StorageService } from '../utils/storage';
+import { WebLandingScreen } from '../screens/WebLandingScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -67,6 +68,7 @@ export const RootNavigator = () => {
   const [intentCheckDone, setIntentCheckDone] = useState(false);
   const [hasPendingInvite, setHasPendingInvite] = useState(false);
   const [pendingInviteChecked, setPendingInviteChecked] = useState(false);
+  const [showWebLogin, setShowWebLogin] = useState(false);
 
   useEffect(() => {
     if (!user?.id || user.role !== 'renter') {
@@ -169,6 +171,9 @@ export const RootNavigator = () => {
   }
 
   if (!user) {
+    if (Platform.OS === 'web' && !showWebLogin) {
+      return <WebLandingScreen onLogin={() => setShowWebLogin(true)} />;
+    }
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={LoginScreen} />

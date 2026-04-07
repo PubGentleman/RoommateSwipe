@@ -20,6 +20,8 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import { needsRoommates, isPreformedGroup, isFastLane } from '../utils/renterIntentUtils';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
+import { WebNavBar } from '../components/WebNavBar';
+import { useIsDesktop } from '../components/WebLayout';
 
 export type RenterTabParamList = {
   Explore: { viewListingId?: string } | undefined;
@@ -288,8 +290,35 @@ const nudgeStyles = StyleSheet.create({
   },
 });
 
+function WebTabBar({ state, navigation }: BottomTabBarProps) {
+  const items = state.routes.map((route) => {
+    const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
+    return { key: route.name, icon: config.icon, label: config.label };
+  });
+  const activeKey = state.routes[state.index]?.name || '';
+
+  return (
+    <WebNavBar
+      items={items}
+      activeKey={activeKey}
+      onSelect={(key) => {
+        if (key === 'Messages') {
+          navigation.navigate('Messages' as any, { screen: 'MessagesList' } as any);
+        } else if (key === 'Profile') {
+          navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
+        } else if (key === 'Groups') {
+          navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
+        } else {
+          navigation.navigate(key);
+        }
+      }}
+    />
+  );
+}
+
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
+  const isDesktop = useIsDesktop();
   const searchType = user?.profileData?.apartment_search_type;
 
   const showRoommates = needsRoommates(searchType);
@@ -298,7 +327,11 @@ export const RenterTabNavigator = () => {
   const isApartmentSeeker = !!searchType && searchType !== 'with_roommates';
   const showApartmentGroup = isApartmentSeeker;
 
-  const tabKey = showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite';
+  const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isDesktop ? '-web' : '');
+
+  const renderTabBar = isDesktop
+    ? (props: BottomTabBarProps) => <WebTabBar {...props} />
+    : (props: BottomTabBarProps) => <CustomTabBar {...props} />;
 
   return (
     <>
@@ -306,7 +339,7 @@ export const RenterTabNavigator = () => {
     <Tab.Navigator
       key={tabKey}
       initialRouteName={showRoommates ? 'Roommates' : 'Explore'}
-      tabBar={(props) => <CustomTabBar {...props} />}
+      tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={{
         headerShown: false,

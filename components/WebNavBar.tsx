@@ -1,0 +1,125 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { Feather } from './VectorIcons';
+import { useTheme } from '../hooks/useTheme';
+import { useNotificationContext } from '../contexts/NotificationContext';
+
+interface NavItem {
+  key: string;
+  icon: string;
+  label: string;
+}
+
+interface WebNavBarProps {
+  items: NavItem[];
+  activeKey: string;
+  onSelect: (key: string) => void;
+  logoText?: string;
+}
+
+export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: WebNavBarProps) {
+  const { theme } = useTheme();
+  const { unreadCount } = useNotificationContext();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 900;
+
+  if (Platform.OS !== 'web') return null;
+
+  return (
+    <View style={styles.bar} accessibilityRole="navigation">
+      <View style={styles.inner}>
+        <Text style={styles.logo} accessibilityRole="header">{logoText}</Text>
+        <View style={styles.navItems}>
+          {items.map((item) => {
+            const isActive = activeKey === item.key;
+            const color = isActive ? '#ff6b5b' : '#A0A0A0';
+            const showBadge = item.key === 'Messages' && unreadCount > 0;
+
+            return (
+              <Pressable
+                key={item.key}
+                style={[styles.navItem, isActive && styles.navItemActive]}
+                onPress={() => onSelect(item.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={item.label}
+              >
+                <View>
+                  <Feather name={item.icon as any} size={18} color={color} />
+                  {showBadge ? (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                {!isCompact ? <Text style={[styles.navLabel, { color }]}>{item.label}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    backgroundColor: '#1A1A1A',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+    ...(Platform.OS === 'web' ? { position: 'sticky' as any, top: 0, zIndex: 100 } : {}),
+  },
+  inner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    maxWidth: 1200,
+    width: '100%' as any,
+    alignSelf: 'center',
+  },
+  logo: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#ff6b5b',
+    letterSpacing: -1,
+  },
+  navItems: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  navItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  navItemActive: {
+    backgroundColor: 'rgba(255, 107, 91, 0.1)',
+  },
+  navLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -10,
+    backgroundColor: '#FF4757',
+    borderRadius: 9,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '700',
+  },
+});

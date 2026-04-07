@@ -24,7 +24,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Frontend
 
-The application uses React Native, Expo, and TypeScript, with React Navigation for role-based access. It supports light/dark modes, animations with React Native Reanimated, and state management via React Context API and AsyncStorage.
+The application uses React Native, Expo, and TypeScript, with React Navigation for role-based access. It supports light/dark modes, animations with React Native Reanimated, and state management via React Context API and AsyncStorage. The web version includes a public-facing landing page and desktop-optimized layout.
+
+**Web Infrastructure:**
+*   `components/WebLayout.tsx` — `WebLayout` wrapper (max-width container), `useIsDesktop()` (web && width >= 768), `useIsWideDesktop()` (web && width >= 1024).
+*   `components/WebNavBar.tsx` — Sticky top navigation bar for desktop web. Replaces bottom tabs on desktop widths. Shows logo, nav items with icons/labels, and unread message badge.
+*   `screens/WebLandingScreen.tsx` — Full marketing landing page for non-logged-in web visitors (hero, features, how-it-works, CTA).
+*   `navigation/RootNavigator.tsx` — On web, shows `WebLandingScreen` when no user; clicking Sign In transitions to the standard Login screen.
+*   Tab navigators (`RenterTabNavigator`, `HostTabNavigator`) use `WebTabBar`/`HostWebTabBar` bridge components to render top `WebNavBar` instead of bottom tabs on desktop web.
 
 **Key Features:**
 
