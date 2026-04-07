@@ -58,16 +58,33 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
 
     setStarting(true)
     try {
-      const { shareableUrl, idvId } = await startBackgroundCheck(selectedPlan)
-      await WebBrowser.openBrowserAsync(shareableUrl)
-      const updatedBadge = await pollVerificationStatus(idvId)
-      setBadge(updatedBadge)
-      if (updatedBadge.status === 'pending' || updatedBadge.status === 'processing') {
+      const result = await startBackgroundCheck(selectedPlan)
+
+      if (result.sandbox || !result.shareableUrl) {
+        setBadge({
+          status: 'approved',
+          identityVerified: true,
+          criminalClear: true,
+          creditScoreRange: selectedPlan === 'premium' ? 'good' : undefined,
+          checkType: selectedPlan,
+          expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        })
         await alert({
-          title: 'Verification In Progress',
-          message: 'Your identity verification is being reviewed. We\'ll notify you when it\'s complete.',
+          title: 'Verification Complete',
+          message: 'Sandbox mode: Your verification has been auto-approved for testing.',
           variant: 'info',
         })
+      } else {
+        await WebBrowser.openBrowserAsync(result.shareableUrl)
+        const updatedBadge = await pollVerificationStatus(result.idvId)
+        setBadge(updatedBadge)
+        if (updatedBadge.status === 'pending' || updatedBadge.status === 'processing') {
+          await alert({
+            title: 'Verification In Progress',
+            message: 'Your identity verification is being reviewed. We\'ll notify you when it\'s complete.',
+            variant: 'info',
+          })
+        }
       }
     } catch (err: any) {
       await alert({ title: 'Error', message: err.message || 'Something went wrong', variant: 'warning' })

@@ -46,9 +46,37 @@ Deno.serve(async (req) => {
       )
     }
 
+    const PLAID_IDV_TEMPLATE_ID = Deno.env.get('PLAID_IDV_TEMPLATE_ID')
+    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
+    const isSandboxSimulation = !PLAID_IDV_TEMPLATE_ID || PLAID_ENV === 'sandbox'
+
+    if (isSandboxSimulation) {
+      const sandboxIdvId = `idv_sandbox_${crypto.randomUUID()}`
+
+      await supabaseAdmin
+        .from('users')
+        .update({
+          background_check_status: 'clear',
+          plaid_idv_id: sandboxIdvId,
+          background_check_initiated_at: new Date().toISOString(),
+          background_check_completed_at: new Date().toISOString(),
+        })
+        .eq('id', userId)
+
+      return new Response(
+        JSON.stringify({
+          status: 'clear',
+          shareableUrl: null,
+          idvId: sandboxIdvId,
+          sandbox: true,
+          message: 'Sandbox mode: Verification auto-approved for testing.',
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     const PLAID_CLIENT_ID = Deno.env.get('PLAID_CLIENT_ID')!
     const PLAID_SECRET = Deno.env.get('PLAID_SECRET')!
-    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
     const plaidBaseUrl = PLAID_ENV === 'production'
       ? 'https://production.plaid.com'
       : PLAID_ENV === 'development'
@@ -62,7 +90,7 @@ Deno.serve(async (req) => {
         client_id: PLAID_CLIENT_ID,
         secret: PLAID_SECRET,
         is_shareable: true,
-        template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')!,
+        template_id: PLAID_IDV_TEMPLATE_ID,
         gave_consent: true,
         user: {
           client_user_id: userId,

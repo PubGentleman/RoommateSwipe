@@ -12,7 +12,7 @@ export interface BackgroundCheckBadge {
 
 export const startBackgroundCheck = async (
   checkType: 'standard' | 'premium' = 'standard'
-): Promise<{ linkToken: string; shareableUrl: string; checkId: string; idvId: string }> => {
+): Promise<{ linkToken: string | null; shareableUrl: string | null; checkId: string; idvId: string; sandbox?: boolean }> => {
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-background-check', {
     body: { checkType },

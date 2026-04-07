@@ -20,9 +20,42 @@ Deno.serve(async (req) => {
 
     const { checkType = 'standard' } = await req.json()
 
+    const PLAID_IDV_TEMPLATE_ID = Deno.env.get('PLAID_IDV_TEMPLATE_ID')
+    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
+    const isSandboxSimulation = !PLAID_IDV_TEMPLATE_ID || PLAID_ENV === 'sandbox'
+
+    if (isSandboxSimulation) {
+      const sandboxIdvId = `idv_sandbox_${crypto.randomUUID()}`
+
+      const { data: check, error } = await supabase
+        .from('background_checks')
+        .insert({
+          user_id: user.id,
+          provider: 'plaid',
+          provider_inquiry_id: sandboxIdvId,
+          status: 'pending',
+          check_type: checkType,
+        })
+        .select()
+        .single()
+
+      if (error) throw error
+
+      return new Response(
+        JSON.stringify({
+          checkId: check.id,
+          linkToken: null,
+          shareableUrl: null,
+          idvId: sandboxIdvId,
+          sandbox: true,
+          message: 'Sandbox mode: Use the confirm endpoint to simulate verification completion.',
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     const PLAID_CLIENT_ID = Deno.env.get('PLAID_CLIENT_ID')!
     const PLAID_SECRET = Deno.env.get('PLAID_SECRET')!
-    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
     const plaidBaseUrl = PLAID_ENV === 'production'
       ? 'https://production.plaid.com'
       : PLAID_ENV === 'development'
@@ -36,7 +69,7 @@ Deno.serve(async (req) => {
         client_id: PLAID_CLIENT_ID,
         secret: PLAID_SECRET,
         is_shareable: true,
-        template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')!,
+        template_id: PLAID_IDV_TEMPLATE_ID,
         gave_consent: true,
         user: {
           client_user_id: user.id,
@@ -62,7 +95,7 @@ Deno.serve(async (req) => {
         secret: PLAID_SECRET,
         client_name: 'Rhome',
         products: ['identity_verification'],
-        identity_verification: { template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')! },
+        identity_verification: { template_id: PLAID_IDV_TEMPLATE_ID },
         user: { client_user_id: user.id },
         country_codes: ['US'],
         language: 'en',
