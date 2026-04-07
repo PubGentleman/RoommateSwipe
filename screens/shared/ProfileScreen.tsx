@@ -265,11 +265,12 @@ export const ProfileScreen = () => {
       const { supabase } = await import('../../lib/supabase');
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (authUser) {
-        const { error } = await supabase.from('profiles').update({
+        const { error } = await supabase.from('profiles').upsert({
+          user_id: authUser.id,
           search_paused: true,
           search_paused_at: new Date().toISOString(),
           search_paused_reason: 'manual',
-        }).eq('user_id', authUser.id);
+        }, { onConflict: 'user_id' });
         if (error) {
           setSearchPaused(false);
           setSearchPausedAt(null);
@@ -290,11 +291,12 @@ export const ProfileScreen = () => {
       const { supabase } = await import('../../lib/supabase');
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (authUser) {
-        const { error } = await supabase.from('profiles').update({
+        const { error } = await supabase.from('profiles').upsert({
+          user_id: authUser.id,
           search_paused: false,
           search_paused_at: null,
           search_paused_reason: null,
-        }).eq('user_id', authUser.id);
+        }, { onConflict: 'user_id' });
         if (error) {
           setSearchPaused(true);
           await alert({ title: 'Error', message: 'Could not resume your search. Please try again.', variant: 'warning' });
