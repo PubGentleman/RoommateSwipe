@@ -29,8 +29,11 @@ export function getInitialRoute(user: User): 'HostTabs' | 'RenterTabs' {
     return 'HostTabs';
   }
   if (user.role === 'host') {
-    const mode = user.activeMode ?? 'host';
-    return mode === 'renter' ? 'RenterTabs' : 'HostTabs';
+    if (user.activeMode === 'renter') return 'RenterTabs';
+    return 'HostTabs';
+  }
+  if (user.activeMode === 'host') {
+    return 'HostTabs';
   }
   return 'RenterTabs';
 }
@@ -592,6 +595,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
+      if (mappedUser.role === 'host' && !mappedUser.hostType) {
+        mappedUser.hostType = 'individual';
+        console.log('[Auth] loadUserFromSupabase — defaulted null hostType to individual');
+      }
+
       console.log('[Auth] Final merged user — role:', mappedUser.role, 'hostType:', mappedUser.hostType, 'activeMode:', mappedUser.activeMode, 'hostOnboarding:', mappedUser.hasCompletedHostOnboarding);
 
       setUser(mappedUser);
@@ -672,6 +680,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (e) {
           console.warn('[Auth] Failed to restore host backup in storage load:', e);
         }
+      }
+
+      if (currentUser.role === 'host' && !currentUser.hostType) {
+        currentUser.hostType = 'individual';
+        console.log('[Auth] loadUserFromStorage — defaulted null hostType to individual');
       }
     }
     if (currentUser && currentUser.profileData && !currentUser.profileData.apartment_search_type) {
@@ -2841,12 +2854,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
   const hasCompletedHostOnboarding = user?.hasCompletedHostOnboarding ?? false;
-  const canSwitchMode = user?.role === 'host' && hostType === 'individual' && hostType !== 'agent' && hostType !== 'company';
+  const canSwitchMode = user?.role === 'host' && (hostType === 'individual' || hostType === null || hostType === undefined) && hostType !== 'agent' && hostType !== 'company';
   const isFirstTimeHost = !hasCompletedHostOnboarding && hostType !== 'agent' && hostType !== 'company' && user?.role !== 'host';
   const effectiveMode: 'renter' | 'host' =
     hostType === 'agent' || hostType === 'company'
       ? 'host'
-      : (user?.activeMode || 'renter');
+      : (user?.activeMode || (user?.role === 'host' ? 'host' : 'renter'));
 
   const switchMode = async (mode: 'renter' | 'host') => {
     if (!canSwitchMode || !user) return;

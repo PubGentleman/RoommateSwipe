@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
@@ -44,9 +44,17 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function MainScreen() {
-  const { user } = useAuth();
+  const { user, activeMode } = useAuth();
   const route = user ? getInitialRoute(user) : 'RenterTabs';
-  if (route === 'HostTabs') return <HostTabNavigator />;
+  const [stableRoute, setStableRoute] = useState(route);
+
+  useEffect(() => {
+    if (route !== stableRoute) {
+      setStableRoute(route);
+    }
+  }, [activeMode, user?.role, user?.hostType]);
+
+  if (stableRoute === 'HostTabs') return <HostTabNavigator />;
   return <RenterTabNavigator />;
 }
 
