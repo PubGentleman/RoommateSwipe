@@ -408,7 +408,7 @@ export const ProfileQuestionnaireScreen = () => {
   const isHostProfessional = isHostUser && (user?.hostType === 'agent' || user?.hostType === 'company');
   const HOST_EXCLUDED_STEPS: StepId[] = isHostProfessional
     ? ['photos', 'budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle', 'interests', 'personality']
-    : ['budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords'];
+    : ['budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle'];
   const autoFilteredSteps = React.useMemo(() => {
     if (filteredSteps || isOnboarding) return null;
     let steps = allStepsForType.filter(s => !shouldSkipStep(s));

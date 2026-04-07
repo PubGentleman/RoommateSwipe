@@ -1031,36 +1031,40 @@ export const EditProfileScreen = () => {
             </View>
           </View>
 
-          {/* Work Location */}
-          <View style={styles.inputGroup}>
-            <ThemedText style={[Typography.body, { marginBottom: Spacing.sm }]}>
-              Do you work from home, office, or hybrid?
-            </ThemedText>
-            <View style={styles.optionsRow}>
-              <OptionButton label="Work From Home Full-time" value="wfh_fulltime" isSelected={workLocation === 'wfh_fulltime'} onPress={() => setWorkLocation('wfh_fulltime')} />
-              <OptionButton label="Hybrid" value="hybrid" isSelected={workLocation === 'hybrid'} onPress={() => setWorkLocation('hybrid')} />
-              <OptionButton label="Office Full-time" value="office_fulltime" isSelected={workLocation === 'office_fulltime'} onPress={() => setWorkLocation('office_fulltime')} />
-              <OptionButton label="Irregular Schedule" value="irregular" isSelected={workLocation === 'irregular'} onPress={() => setWorkLocation('irregular')} />
-            </View>
-          </View>
+          {user?.role !== 'host' ? (
+            <>
+              {/* Work Location */}
+              <View style={styles.inputGroup}>
+                <ThemedText style={[Typography.body, { marginBottom: Spacing.sm }]}>
+                  Do you work from home, office, or hybrid?
+                </ThemedText>
+                <View style={styles.optionsRow}>
+                  <OptionButton label="Work From Home Full-time" value="wfh_fulltime" isSelected={workLocation === 'wfh_fulltime'} onPress={() => setWorkLocation('wfh_fulltime')} />
+                  <OptionButton label="Hybrid" value="hybrid" isSelected={workLocation === 'hybrid'} onPress={() => setWorkLocation('hybrid')} />
+                  <OptionButton label="Office Full-time" value="office_fulltime" isSelected={workLocation === 'office_fulltime'} onPress={() => setWorkLocation('office_fulltime')} />
+                  <OptionButton label="Irregular Schedule" value="irregular" isSelected={workLocation === 'irregular'} onPress={() => setWorkLocation('irregular')} />
+                </View>
+              </View>
 
-          {workLocation !== 'wfh_fulltime' ? (
-            <View style={styles.inputGroup}>
-              <ThemedText style={[Typography.body, { marginBottom: Spacing.xs }]}>
-                Work / School Address
-              </ThemedText>
-              <ThemedText style={{ fontSize: 11, color: theme.textSecondary, marginBottom: Spacing.sm, lineHeight: 16 }}>
-                We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
-              </ThemedText>
-              <TextInput
-                style={[styles.input, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
-                placeholder="e.g., 350 5th Ave, New York"
-                placeholderTextColor={theme.textSecondary}
-                value={commuteAddress}
-                onChangeText={setCommuteAddress}
-                returnKeyType="done"
-              />
-            </View>
+              {workLocation !== 'wfh_fulltime' ? (
+                <View style={styles.inputGroup}>
+                  <ThemedText style={[Typography.body, { marginBottom: Spacing.xs }]}>
+                    Work / School Address
+                  </ThemedText>
+                  <ThemedText style={{ fontSize: 11, color: theme.textSecondary, marginBottom: Spacing.sm, lineHeight: 16 }}>
+                    We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
+                  </ThemedText>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
+                    placeholder="e.g., 350 5th Ave, New York"
+                    placeholderTextColor={theme.textSecondary}
+                    value={commuteAddress}
+                    onChangeText={setCommuteAddress}
+                    returnKeyType="done"
+                  />
+                </View>
+              ) : null}
+            </>
           ) : null}
 
           {/* Roommate Relationship */}
