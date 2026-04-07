@@ -27,8 +27,6 @@ export function VerificationScreen({ navigation, route }: Props) {
   const { confirm, alert: showAlert } = useConfirm();
   const verification = user?.verification;
   const level = getVerificationLevel(verification);
-  const userPlan = user?.subscription?.plan || 'basic';
-  const isElite = userPlan === 'elite';
   const fromHostPurchase = route.params?.fromHostPurchase ?? false;
 
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -39,7 +37,6 @@ export function VerificationScreen({ navigation, route }: Props) {
   const [socialUsername, setSocialUsername] = useState('');
   const [socialProfileOpened, setSocialProfileOpened] = useState(false);
   const [socialLinking, setSocialLinking] = useState(false);
-  const [incomeVerifying, setIncomeVerifying] = useState(false);
   const [hostIdUploading, setHostIdUploading] = useState(false);
   const [plaidVerificationUrl, setPlaidVerificationUrl] = useState<string | null>(null);
   const [showPlaidWebView, setShowPlaidWebView] = useState(false);
@@ -305,27 +302,6 @@ export function VerificationScreen({ navigation, route }: Props) {
     });
   };
 
-  const handleVerifyIncome = async () => {
-    if (!isElite) return;
-    const confirmed = await confirm({
-      title: 'Income Verification',
-      message: 'This will verify your income through secure document review. Do you want to proceed?',
-      confirmText: 'Start Verification',
-      variant: 'info',
-    });
-    if (!confirmed) return;
-    setIncomeVerifying(true);
-    setTimeout(async () => {
-      const newVerification = {
-        ...verification,
-        income_verification: { verified: true, verifiedAt: new Date().toISOString() },
-      };
-      await updateUser({ verification: newVerification });
-      setIncomeVerifying(false);
-      await showAlert({ title: 'Income Verified', message: 'Your income has been verified successfully.', variant: 'success' });
-    }, 2000);
-  };
-
   const progressPercent = Math.round((level / 3) * 100);
   const progressColor = level >= 3 ? '#2563EB' : level >= 2 ? '#2563EB' : level >= 1 ? '#F59E0B' : theme.textSecondary;
 
@@ -464,7 +440,7 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Identity Verification</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                ID document, selfie match, and background check via Plaid
+                ID, selfie match, background check, and income via Plaid
               </ThemedText>
             </View>
             {verification?.government_id?.verified ? (
@@ -491,7 +467,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
-                Verifies your ID document, matches your selfie, and runs a background check — all in one step.
+                Verifies your ID, matches your selfie, runs a background check, and confirms income — all in one step.
               </ThemedText>
             </View>
           ) : null}
@@ -630,57 +606,6 @@ export function VerificationScreen({ navigation, route }: Props) {
               ) : null}
             </View>
           )}
-        </View>
-
-        <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
-          <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.income_verification?.verified ? '#2563EB20' : '#222222' }]}>
-              <Feather name="dollar-sign" size={22} color={verification?.income_verification?.verified ? '#2563EB' : theme.textSecondary} />
-            </View>
-            <View style={{ flex: 1, marginLeft: Spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Income Verification</ThemedText>
-                {!isElite ? (
-                  <View style={[styles.eliteBadge, { backgroundColor: '#7C3AED20' }]}>
-                    <Feather name="lock" size={10} color="#7C3AED" />
-                    <ThemedText style={[Typography.small, { color: '#7C3AED', fontWeight: '700', marginLeft: 4, fontSize: 10 }]}>Elite Only</ThemedText>
-                  </View>
-                ) : null}
-              </View>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Verify your income to show financial readiness to hosts
-              </ThemedText>
-            </View>
-            {verification?.income_verification?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Verified</ThemedText>
-              </View>
-            ) : null}
-          </View>
-          {!verification?.income_verification?.verified ? (
-            <View style={styles.verificationAction}>
-              {isElite ? (
-                <Pressable
-                  style={[styles.actionButton, { backgroundColor: theme.primary, opacity: incomeVerifying ? 0.6 : 1 }]}
-                  onPress={handleVerifyIncome}
-                  disabled={incomeVerifying}
-                >
-                  <Feather name="file-text" size={16} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
-                  <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
-                    {incomeVerifying ? 'Verifying...' : 'Start Verification'}
-                  </ThemedText>
-                </Pressable>
-              ) : (
-                <View style={[styles.lockedOverlay, { backgroundColor: '#22222280' }]}>
-                  <Feather name="lock" size={20} color="#7C3AED" />
-                  <ThemedText style={[Typography.small, { color: '#7C3AED', fontWeight: '600', marginTop: 4 }]}>
-                    Upgrade to Elite to unlock
-                  </ThemedText>
-                </View>
-              )}
-            </View>
-          ) : null}
         </View>
 
         {(hostVerificationPaid || hostVerificationBadge || fromHostPurchase) ? (
