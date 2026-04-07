@@ -2766,13 +2766,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(updated);
     StorageService.setCurrentUser(updated).then(() => StorageService.addOrUpdateUser(updated));
 
-    if (navigationRef?.isReady()) {
-      navigationRef.reset({
-        index: 0,
-        routes: [{ name: 'Main' }],
-      });
-    }
-
     if (isSupabaseConfigured) {
       supabase
         .from('profiles')
