@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Refresh
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { EventCard } from '../../components/EventCard';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -95,40 +96,42 @@ export function EventsScreen() {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={22} color="#fff" />
-          </Pressable>
-          <Text style={styles.headerTitle}>Events</Text>
+    <View style={styles.container}>
+      <AppHeader
+        title="Events"
+        mode="back"
+        role="renter"
+        rightActions={
           <Pressable
             onPress={() => navigation.navigate('CreateEvent', {})}
             style={styles.createBtn}
+            accessibilityLabel="Create event"
+            accessibilityRole="button"
           >
             <Feather name="plus" size={18} color="#fff" />
           </Pressable>
-        </View>
-
-        <View style={styles.tabRow}>
-          <Pressable
-            style={[styles.tab, activeTab === 'discover' && styles.tabActive]}
-            onPress={() => setActiveTab('discover')}
-          >
-            <Text style={[styles.tabText, activeTab === 'discover' && styles.tabTextActive]}>
-              Discover
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, activeTab === 'my' && styles.tabActive]}
-            onPress={() => setActiveTab('my')}
-          >
-            <Text style={[styles.tabText, activeTab === 'my' && styles.tabTextActive]}>
-              My Events
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+        }
+        bottomContent={
+          <View style={styles.tabRow}>
+            <Pressable
+              style={[styles.tab, activeTab === 'discover' && styles.tabActive]}
+              onPress={() => setActiveTab('discover')}
+            >
+              <Text style={[styles.tabText, activeTab === 'discover' && styles.tabTextActive]}>
+                Discover
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.tab, activeTab === 'my' && styles.tabActive]}
+              onPress={() => setActiveTab('my')}
+            >
+              <Text style={[styles.tabText, activeTab === 'my' && styles.tabTextActive]}>
+                My Events
+              </Text>
+            </Pressable>
+          </View>
+        }
+      />
 
       {activeTab === 'discover' ? (
         <>
@@ -136,6 +139,7 @@ export function EventsScreen() {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterRow}
+            style={styles.filterScroll}
           >
             {FILTER_TABS.map(f => (
               <Pressable
@@ -247,26 +251,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0d0d0d',
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-  },
-  backBtn: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#fff',
-  },
   createBtn: {
     width: 34,
     height: 34,
@@ -278,6 +262,7 @@ const styles = StyleSheet.create({
   tabRow: {
     flexDirection: 'row',
     gap: 4,
+    marginTop: 8,
   },
   tab: {
     flex: 1,
@@ -296,10 +281,14 @@ const styles = StyleSheet.create({
   tabTextActive: {
     color: '#ff6b5b',
   },
+  filterScroll: {
+    flexGrow: 0,
+  },
   filterRow: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 8,
+    alignItems: 'center',
   },
   filterChip: {
     paddingHorizontal: 14,
