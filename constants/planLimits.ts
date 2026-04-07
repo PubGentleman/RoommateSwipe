@@ -47,7 +47,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 0,
     simultaneousBoosts: 0,
     piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 2,
+    freeAutoClaimsPerMonth: 1,
     extraClaimPriceCents: 2900,
   },
   none: {
@@ -70,7 +70,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     freeBoostsPerMonth: 0,
     simultaneousBoosts: 0,
     piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 2,
+    freeAutoClaimsPerMonth: 1,
     extraClaimPriceCents: 2900,
   },
   starter: {
