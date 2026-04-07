@@ -1224,7 +1224,42 @@ export const ProfileScreen = () => {
           ) : isFirstTimeHost ? (
             <Pressable
               style={styles.becomeHostBtn}
-              onPress={() => navigation.navigate('HostTypeSelect' as any)}
+              onPress={async () => {
+                const renterPlan = user?.subscription?.plan || 'basic';
+                const hostPlan = renterPlan === 'plus' || renterPlan === 'elite' ? 'starter' : 'free';
+                const hostPlanLabel = hostPlan === 'starter' ? 'Starter' : 'Free';
+                const renterLabel = renterPlan === 'elite' ? 'Elite' : renterPlan === 'plus' ? 'Plus' : 'Basic';
+                const msg = renterPlan === 'basic'
+                  ? 'You\'ll start on the Free host plan. You can upgrade anytime from your host dashboard.'
+                  : `Your ${renterLabel} renter plan includes ${hostPlanLabel} host features at no extra cost. You can upgrade to Pro or Business anytime.`;
+                const ok = await confirm({
+                  title: 'Switch to Host Mode',
+                  message: msg,
+                  confirmText: 'Become a Host',
+                  cancelText: 'Cancel',
+                });
+                if (!ok) return;
+                try {
+                  const hostSub = hostPlan === 'starter' ? {
+                    plan: 'starter' as const,
+                    status: 'active' as const,
+                    expiresAt: user?.subscription?.expiresAt,
+                    billingCycle: user?.subscription?.billingCycle,
+                  } : { plan: 'free' as const, status: 'active' as const };
+                  await updateUser({
+                    hostType: 'individual',
+                    role: 'host',
+                    hostTypeLockedAt: new Date().toISOString(),
+                    hasCompletedHostOnboarding: true,
+                    activeMode: 'host' as 'renter' | 'host',
+                    hostSubscription: hostSub,
+                  });
+                  await alert({ title: 'Welcome, Host!', message: `You\'re now in Host mode with the ${hostPlanLabel} plan. Create your first listing to start finding renters.`, variant: 'success' });
+                } catch (e) {
+                  console.error('[ProfileScreen] Become host failed:', e);
+                  await alert({ title: 'Something went wrong', message: 'Please try again.', variant: 'warning' });
+                }
+              }}
             >
               <View style={styles.becomeHostLeft}>
                 <View style={styles.becomeHostIcon}>
