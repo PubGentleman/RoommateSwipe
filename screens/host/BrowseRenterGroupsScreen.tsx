@@ -22,6 +22,7 @@ import { UNLOCK_PACKAGES, canUseProactiveOutreach, type HostPlan } from '../../c
 import { PurchaseConfirmModal } from '../../components/modals/PurchaseConfirmModal';
 import { OUTREACH_CREDIT_CONFIGS } from '../../constants/purchaseConfig';
 import FeatureGate from '../../components/FeatureGate';
+import { BETA_MODE } from '../../constants/betaConfig';
 
 const BG = '#111';
 const CARD_BG = '#1a1a1a';
@@ -81,7 +82,7 @@ export const BrowseRenterGroupsScreen = () => {
     try {
       const sub = await StorageService.getHostSubscription(user.id);
       setHostSub(sub);
-      if (isFreePlan(sub.plan)) {
+      if (!BETA_MODE && isFreePlan(sub.plan)) {
         setLoading(false);
         return;
       }
@@ -172,6 +173,45 @@ export const BrowseRenterGroupsScreen = () => {
           'https://picsum.photos/200/200?random=37',
           'https://picsum.photos/200/200?random=38',
           'https://picsum.photos/200/200?random=39',
+        ],
+        createdAt: new Date().toISOString(),
+      },
+      {
+        groupId: 'group_mock_4',
+        name: 'Grad School Crew',
+        description: 'Graduate students at NYU and Columbia looking for an affordable 3-bedroom near campus',
+        memberCount: 2,
+        maxMembers: 3,
+        budgetMin: 1200,
+        budgetMax: 1800,
+        moveInDate: 'June 2026',
+        location: 'Morningside Heights',
+        neighborhoods: ['Morningside Heights', 'Washington Heights', 'Inwood'],
+        lifestyleTags: ['Student', 'Quiet', 'Non-smoker', 'Study-friendly'],
+        occupationTypes: ['Student'],
+        memberPhotos: [
+          'https://picsum.photos/200/200?random=40',
+          'https://picsum.photos/200/200?random=41',
+        ],
+        createdAt: new Date().toISOString(),
+      },
+      {
+        groupId: 'group_mock_5',
+        name: 'Jersey City Pals',
+        description: 'Friends relocating from out of state, looking for a spacious apartment with parking in JC',
+        memberCount: 3,
+        maxMembers: 3,
+        budgetMin: 1800,
+        budgetMax: 2500,
+        moveInDate: 'May 2026',
+        location: 'Jersey City',
+        neighborhoods: ['Jersey City', 'Hoboken', 'Journal Square'],
+        lifestyleTags: ['Pet-friendly', 'Parking needed', 'Social', 'Remote work'],
+        occupationTypes: ['Professional', 'Creative'],
+        memberPhotos: [
+          'https://picsum.photos/200/200?random=42',
+          'https://picsum.photos/200/200?random=43',
+          'https://picsum.photos/200/200?random=44',
         ],
         createdAt: new Date().toISOString(),
       },
