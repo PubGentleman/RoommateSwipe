@@ -1,6 +1,5 @@
 import { StorageService } from '../utils/storage';
 import { BOOST_PACKS } from '../utils/hostPricing';
-import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 export type BoostType = 'quick' | 'standard' | 'extended';
@@ -100,22 +99,17 @@ export function calculateSavings(pack: BoostPack, boostType: BoostType): number 
   return Number(((fullPrice * pack.quantity) - pack.totalPrice).toFixed(2));
 }
 
-export function showPurchaseConfirmation(
+export function getPurchaseConfirmationDetails(
   pack: BoostPack,
   boostType: BoostType,
-  onConfirm: () => void,
-): void {
+): { title: string; message: string; confirmText: string } {
   const savings = calculateSavings(pack, boostType);
-  const fullPrice = getFullPricePerBoost(boostType);
   const savingsPercent = pack.discount;
   const typeLabel = boostType.charAt(0).toUpperCase() + boostType.slice(1);
 
-  Alert.alert(
-    `Purchase ${pack.quantity} ${typeLabel} Boosts`,
-    `$${pack.totalPrice.toFixed(2)} ($${pack.pricePerBoost.toFixed(2)}/ea)\nYou save $${savings.toFixed(2)} (${savingsPercent}%)\n\nCredits never expire.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: `Purchase $${pack.totalPrice.toFixed(2)}`, onPress: onConfirm },
-    ],
-  );
+  return {
+    title: `Purchase ${pack.quantity} ${typeLabel} Boosts`,
+    message: `$${pack.totalPrice.toFixed(2)} ($${pack.pricePerBoost.toFixed(2)}/ea)\nYou save $${savings.toFixed(2)} (${savingsPercent}%)\n\nCredits never expire.`,
+    confirmText: `Purchase $${pack.totalPrice.toFixed(2)}`,
+  };
 }

@@ -775,7 +775,7 @@ export const MyListingsScreen = () => {
 
       <Modal visible={showLimitModal} transparent animationType="fade" onRequestClose={() => setShowLimitModal(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }} onPress={() => { if (listingUpgradePrompt?.dismissible !== false) { setShowLimitModal(false); setListingUpgradePrompt(null); } }}>
-          <Pressable onPress={() => {}}>
+          <View onStartShouldSetResponder={() => true}>
             {listingUpgradePrompt ? (
               <SmartUpgradePrompt
                 data={listingUpgradePrompt}
@@ -793,7 +793,7 @@ export const MyListingsScreen = () => {
                 }}
               />
             ) : null}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 
@@ -828,7 +828,7 @@ export const MyListingsScreen = () => {
           style={styles.agentPickerOverlay}
           onPress={() => setAgentPickerListingId(null)}
         >
-          <Pressable style={styles.agentPickerSheet} onPress={() => {}}>
+          <View style={styles.agentPickerSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.agentPickerHandle} />
             <Text style={styles.agentPickerTitle}>Assign Agent</Text>
             <Text style={styles.agentPickerSubtitle}>
@@ -917,7 +917,7 @@ export const MyListingsScreen = () => {
                 </Text>
               </View>
             ) : null}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </View>

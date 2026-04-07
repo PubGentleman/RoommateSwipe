@@ -2531,7 +2531,7 @@ export const ExploreScreen = () => {
           accessibilityLabel="Close interest sheet"
           accessibilityRole="button"
         >
-          <Pressable style={styles.inquireSheet} onPress={() => {}}>
+          <View style={styles.inquireSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.inquireSheetHandle} />
             {isSuperInterest ? (
               <View style={styles.superInterestSheetBadge}>
@@ -2617,7 +2617,7 @@ export const ExploreScreen = () => {
             >
               <Text style={styles.inquireCancelText}>Cancel</Text>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
         </KeyboardAvoidingView>
       </Modal>
@@ -3991,7 +3991,7 @@ export const ExploreScreen = () => {
         onRequestClose={() => setShowGroupPickerModal(false)}
       >
         <Pressable style={styles.groupPickerOverlay} onPress={() => setShowGroupPickerModal(false)} accessibilityLabel="Close group picker" accessibilityRole="button">
-          <Pressable style={[styles.groupPickerSheet, { backgroundColor: theme.card }]} onPress={() => {}}>
+          <View style={[styles.groupPickerSheet, { backgroundColor: theme.card }]} onStartShouldSetResponder={() => true}>
             <View style={styles.groupPickerHandle} />
             <ThemedText style={styles.groupPickerTitle}>Choose a Group</ThemedText>
             <ThemedText style={{ color: theme.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 16 }}>
@@ -4076,7 +4076,7 @@ export const ExploreScreen = () => {
             >
               <ThemedText style={{ color: theme.textSecondary, fontWeight: '600', fontSize: 15 }}>Cancel</ThemedText>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 

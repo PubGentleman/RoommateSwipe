@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Pressable, StyleSheet, Modal, FlatList, TextInput, Alert, Platform, Linking } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Modal, FlatList, TextInput, Platform, Linking } from 'react-native';
 import * as Contacts from 'expo-contacts';
 import * as Haptics from 'expo-haptics';
 import { Feather } from './VectorIcons';

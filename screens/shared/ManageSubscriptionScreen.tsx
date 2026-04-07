@@ -174,7 +174,7 @@ export const ManageSubscriptionScreen = () => {
 
       <Modal visible={showCancelSheet} transparent animationType="slide" onRequestClose={() => setShowCancelSheet(false)}>
         <Pressable style={s.sheetOverlay} onPress={() => setShowCancelSheet(false)}>
-          <Pressable style={[s.sheetContent, { paddingBottom: insets.bottom + 20 }]} onPress={() => {}}>
+          <View style={[s.sheetContent, { paddingBottom: insets.bottom + 20 }]} onStartShouldSetResponder={() => true}>
             <View style={s.sheetHandle} />
             <Text style={s.sheetTitle}>Are you sure?</Text>
             <Text style={s.sheetBody}>
@@ -187,7 +187,7 @@ export const ManageSubscriptionScreen = () => {
             <Pressable style={s.cancelAnyway} onPress={handleCancel}>
               <Text style={s.cancelAnywayText}>Cancel Anyway</Text>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </View>

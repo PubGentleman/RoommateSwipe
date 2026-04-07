@@ -1306,7 +1306,7 @@ export const RoommatesScreen = () => {
   const renderBoostModal = () => (
     <Modal visible={showBoostModal} animationType="slide" transparent onRequestClose={() => setShowBoostModal(false)}>
       <Pressable style={[styles.modalOverlay, { justifyContent: 'flex-end', padding: 0 }]} onPress={() => setShowBoostModal(false)}>
-        <Pressable style={styles.boostSheet} onPress={() => {}}>
+        <View style={styles.boostSheet} onStartShouldSetResponder={() => true}>
           <View style={styles.boostSheetHandle} />
           {(() => {
             const plan = user?.subscription?.plan || 'basic';
@@ -1499,7 +1499,7 @@ export const RoommatesScreen = () => {
               </>
             );
           })()}
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -2458,7 +2458,7 @@ export const RoommatesScreen = () => {
         onRequestClose={() => setShowSwipeLimitModal(false)}
       >
         <Pressable style={styles.swipeLimitOverlay} onPress={() => { setShowSwipeLimitModal(false); setSwipeUpgradePrompt(null); }}>
-          <Pressable onPress={() => {}}>
+          <View onStartShouldSetResponder={() => true}>
             {swipeUpgradePrompt ? (
               <SmartUpgradePrompt
                 data={swipeUpgradePrompt}
@@ -2474,7 +2474,7 @@ export const RoommatesScreen = () => {
                 }}
               />
             ) : null}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 

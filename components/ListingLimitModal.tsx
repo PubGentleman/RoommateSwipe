@@ -14,7 +14,7 @@ export function ListingLimitModal({ visible, message, onCancel, onUpgrade }: Lis
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.overlay} onPress={onCancel}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <View style={styles.sheet} onStartShouldSetResponder={() => true}>
           <View style={styles.iconWrap}>
             <Feather name="lock" size={28} color="#ff6b5b" />
           </View>
@@ -22,22 +22,22 @@ export function ListingLimitModal({ visible, message, onCancel, onUpgrade }: Lis
           <Text style={styles.title}>Listing Limit Reached</Text>
           <Text style={styles.message}>{message}</Text>
 
-          <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.upgradeBtn}
-          >
-            <Pressable style={styles.upgradeBtnInner} onPress={onUpgrade}>
+          <Pressable onPress={onUpgrade}>
+            <LinearGradient
+              colors={['#ff6b5b', '#e83a2a']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.upgradeBtn, styles.upgradeBtnInner]}
+            >
               <Feather name="zap" size={16} color="#fff" style={{ marginRight: 8 }} />
               <Text style={styles.upgradeBtnText}>Upgrade Plan</Text>
-            </Pressable>
-          </LinearGradient>
+            </LinearGradient>
+          </Pressable>
 
           <Pressable style={styles.cancelBtn} onPress={onCancel}>
             <Text style={styles.cancelBtnText}>Not now</Text>
           </Pressable>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -54,7 +54,7 @@ export function OverageModal({ visible, message, onCancel, onContinue }: Overage
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.overlay} onPress={onCancel}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <View style={styles.sheet} onStartShouldSetResponder={() => true}>
           <View style={[styles.iconWrap, { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.25)' }]}>
             <Feather name="alert-triangle" size={28} color="#f59e0b" />
           </View>
@@ -69,7 +69,7 @@ export function OverageModal({ visible, message, onCancel, onContinue }: Overage
           <Pressable style={styles.cancelBtn} onPress={onCancel}>
             <Text style={styles.cancelBtnText}>Cancel</Text>
           </Pressable>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );

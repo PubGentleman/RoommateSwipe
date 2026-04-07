@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Text, TextInput, Alert, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Text, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';

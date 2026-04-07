@@ -76,7 +76,10 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
   const handleCreate = async () => {
     if (!user) return;
 
-    if (!requireVerification(user.emailVerified, 'creating groups')) return;
+    if (!requireVerification(user.emailVerified, 'creating groups')) {
+      await alert({ title: 'Email Verification Required', message: 'Please verify your email to create groups. Check your inbox for the verification link.', variant: 'warning' });
+      return;
+    }
 
     if (!name.trim()) {
       await alert({ title: 'Name Required', message: 'Please enter a name for your group.', variant: 'warning' });

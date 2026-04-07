@@ -478,7 +478,7 @@ export const BrowseRenterGroupsScreen = () => {
 
       <Modal visible={!!composeTarget} transparent animationType="slide" onRequestClose={() => setComposeTarget(null)}>
         <Pressable style={styles.modalOverlay} onPress={() => setComposeTarget(null)}>
-          <Pressable style={styles.composeSheet} onPress={() => {}}>
+          <View style={styles.composeSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.composeHeader}>
               <Text style={styles.composeTitle}>Message {composeTarget?.name}</Text>
               <Pressable onPress={() => setComposeTarget(null)}>
@@ -533,13 +533,13 @@ export const BrowseRenterGroupsScreen = () => {
                 </>
               )}
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 
       <Modal visible={showUnlock} transparent animationType="slide" onRequestClose={() => setShowUnlock(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowUnlock(false)}>
-          <Pressable style={styles.unlockSheet} onPress={() => {}}>
+          <View style={styles.unlockSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.unlockIconWrap}>
               <Feather name="zap" size={28} color={ACCENT} />
             </View>
@@ -572,7 +572,7 @@ export const BrowseRenterGroupsScreen = () => {
             <Pressable style={styles.cancelUnlock} onPress={() => setShowUnlock(false)}>
               <Text style={styles.cancelUnlockText}>Not Now</Text>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 

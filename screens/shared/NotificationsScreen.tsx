@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Pressable, FlatList, RefreshControl, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, RefreshControl } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ThemedText } from '../../components/ThemedText';

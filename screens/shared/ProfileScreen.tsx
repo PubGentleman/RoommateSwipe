@@ -538,7 +538,7 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('InterestCards')}
+                  onPress={() => navigation.navigate('MyInterests')}
                 >
                   <Text style={styles.statValue}>{inquirySentCount}</Text>
                   <Text style={styles.statLabel}>Inquiries</Text>
@@ -1262,7 +1262,7 @@ export const ProfileScreen = () => {
 
       <Modal visible={showPurchaseBoostModal} animationType="slide" transparent onRequestClose={() => setShowPurchaseBoostModal(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowPurchaseBoostModal(false)}>
-          <Pressable style={styles.boostSheet} onPress={() => {}}>
+          <View style={styles.boostSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.boostSheetHandle} />
             {(() => {
               const plan = user?.subscription?.plan || 'basic';
@@ -1441,7 +1441,7 @@ export const ProfileScreen = () => {
                 </>
               );
             })()}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 

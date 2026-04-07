@@ -1446,7 +1446,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const sendMessage = async () => {
     if (!inputText.trim() || !user) return;
 
-    if (!requireVerification(user.emailVerified, 'messaging')) return;
+    if (!requireVerification(user.emailVerified, 'messaging')) {
+      alert({ title: 'Email Verification Required', message: 'Please verify your email to send messages. Check your inbox for the verification link.', variant: 'warning' });
+      return;
+    }
 
     const isRenterChat = user.role !== 'host' && !isInquiryChat;
     if (isRenterChat && !gateStatus.canMessage) {
@@ -3445,7 +3448,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
       <Modal visible={showDailyLimitModal} transparent animationType="fade" onRequestClose={() => setShowDailyLimitModal(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }} onPress={() => { setShowDailyLimitModal(false); setUpgradePromptData(null); }} accessibilityLabel="Close" accessibilityRole="button">
-          <Pressable onPress={() => {}} accessibilityRole="none">
+          <View onStartShouldSetResponder={() => true} accessibilityRole="none">
             {upgradePromptData ? (
               <SmartUpgradePrompt
                 data={upgradePromptData}
@@ -3461,7 +3464,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 }}
               />
             ) : null}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 

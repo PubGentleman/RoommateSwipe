@@ -458,7 +458,7 @@ export function TeamManagementScreen() {
 
       <Modal visible={showInvite} transparent animationType="slide" onRequestClose={() => setShowInvite(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowInvite(false)}>
-          <Pressable style={[styles.inviteSheet, { backgroundColor: theme.card }]} onPress={() => {}}>
+          <View style={[styles.inviteSheet, { backgroundColor: theme.card }]} onStartShouldSetResponder={() => true}>
             <View style={styles.sheetHandle} />
             <Text style={[Typography.h3, { color: theme.text, marginBottom: Spacing.md }]}>Invite Team Member</Text>
 
@@ -547,7 +547,7 @@ export function TeamManagementScreen() {
                 )}
               </LinearGradient>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </View>

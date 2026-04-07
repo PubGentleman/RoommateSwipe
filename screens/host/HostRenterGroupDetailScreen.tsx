@@ -486,7 +486,7 @@ export const HostRenterGroupDetailScreen = () => {
 
       <Modal visible={showCompose} transparent animationType="slide" onRequestClose={() => setShowCompose(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowCompose(false)}>
-          <Pressable style={styles.composeSheet} onPress={() => {}}>
+          <View style={styles.composeSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.composeHeader}>
               <Text style={styles.composeTitle}>Message {group.name}</Text>
               <Pressable onPress={() => setShowCompose(false)}>
@@ -531,13 +531,13 @@ export const HostRenterGroupDetailScreen = () => {
                 )}
               </LinearGradient>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 
       <Modal visible={showUnlock} transparent animationType="slide" onRequestClose={() => setShowUnlock(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowUnlock(false)}>
-          <Pressable style={styles.unlockSheet} onPress={() => {}}>
+          <View style={styles.unlockSheet} onStartShouldSetResponder={() => true}>
             <View style={styles.unlockIconWrap}>
               <Feather name="zap" size={28} color={ACCENT} />
             </View>
@@ -559,7 +559,7 @@ export const HostRenterGroupDetailScreen = () => {
             <Pressable style={styles.cancelUnlock} onPress={() => setShowUnlock(false)}>
               <Text style={styles.cancelUnlockText}>Not Now</Text>
             </Pressable>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
 
