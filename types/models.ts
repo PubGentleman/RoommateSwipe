@@ -24,6 +24,8 @@ export interface RoommateProfile {
     location: string;
     moveInDate: string;
     bedrooms: number;
+    bathrooms?: number;
+    privateBathroom?: boolean;
     sharedExpenses?: {
       utilities?: 'split_equally' | 'usage_based' | 'included_in_rent';
       groceries?: 'split_equally' | 'buy_own' | 'shared_basics';
@@ -59,6 +61,7 @@ export interface RoommateProfile {
 
 export interface ApartmentPreferences {
   desiredBedrooms: number;
+  bathrooms?: number;
   budgetPerPersonMin: number;
   budgetPerPersonMax: number;
   preferredTrains: string[];
@@ -178,7 +181,6 @@ export interface Property {
   average_rating?: number | null;
   review_count?: number;
   assigned_agent_id?: string;
-  hostType?: 'individual' | 'company' | 'agent';
   host_badge?: 'rhome_select' | 'top_agent' | 'top_company' | null;
   preferred_tenant_gender?: 'any' | 'female_only' | 'male_only';
   isArchived?: boolean;
@@ -458,7 +460,7 @@ export interface User {
   birthday?: string;
   zodiacSign?: ZodiacSign;
   role: 'renter' | 'host';
-  emailVerified: boolean;
+  emailVerified?: boolean;
   onboardingStep?: 'profile' | 'hostType' | 'plan' | 'complete';
   hostType?: 'individual' | 'company' | 'agent';
   companyName?: string;
