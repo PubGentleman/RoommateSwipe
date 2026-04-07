@@ -670,28 +670,83 @@ export function generateAISuggestions(renters: AgentRenter[], listing: Property)
 
       if (!budgetOk || !moveInOk) return null;
 
-      const budgetScore = Math.min(100, ((renter.budgetMax ?? 0) / renterShare) * 100);
-      const profileComplete = renter.bio && renter.photos.length > 0 ? 80 : 50;
+      const budgetRatio = (renter.budgetMax ?? 0) / renterShare;
+      let budgetScore: number;
+      if (budgetRatio >= 1.3) budgetScore = 100;
+      else if (budgetRatio >= 1.15) budgetScore = 90;
+      else if (budgetRatio >= 1.05) budgetScore = 80;
+      else if (budgetRatio >= 1.0) budgetScore = 70;
+      else budgetScore = 55;
 
-      let lifestyleScore = 50;
-      if (renter.cleanliness !== undefined) lifestyleScore += renter.cleanliness >= 7 ? 15 : 5;
-      if (renter.sleepSchedule) lifestyleScore += 10;
-      if (renter.smoking === false) lifestyleScore += 10;
-      if (renter.interests && renter.interests.length > 0) lifestyleScore += 5;
+      let profileScore = 20;
+      if (renter.bio && renter.bio.length > 50) profileScore += 25;
+      else if (renter.bio) profileScore += 15;
+      if (renter.photos.length >= 3) profileScore += 25;
+      else if (renter.photos.length >= 1) profileScore += 15;
+      if (renter.interests && renter.interests.length >= 3) profileScore += 15;
+      else if (renter.interests && renter.interests.length > 0) profileScore += 8;
+      if (renter.occupation) profileScore += 10;
+      if (renter.apartmentPrefsComplete) profileScore += 5;
+      profileScore = Math.min(100, profileScore);
+
+      let lifestyleScore = 30;
+      if (renter.cleanliness !== undefined) {
+        if (renter.cleanliness >= 8) lifestyleScore += 20;
+        else if (renter.cleanliness >= 6) lifestyleScore += 12;
+        else lifestyleScore += 5;
+      }
+      if (renter.sleepSchedule) lifestyleScore += 12;
+      if (renter.smoking === false || renter.smoking === 'no' || renter.smoking === 'never') lifestyleScore += 15;
+      if (renter.guestPolicy) lifestyleScore += 8;
+      if (renter.noiseTolerance) lifestyleScore += 8;
+      if (renter.workLocation) lifestyleScore += 7;
       lifestyleScore = Math.min(100, lifestyleScore);
 
+      let neighborhoodScore = 0;
+      const listingNeighborhood = listing.neighborhood?.toLowerCase() || '';
+      const listingCity = listing.city?.toLowerCase() || '';
+      if (listingNeighborhood && renter.preferred_neighborhoods?.some(
+        n => n.toLowerCase() === listingNeighborhood
+      )) {
+        neighborhoodScore = 100;
+      } else if (listingCity && renter.city?.toLowerCase() === listingCity) {
+        neighborhoodScore = 60;
+      } else if (renter.preferred_neighborhoods && renter.preferred_neighborhoods.length > 0) {
+        neighborhoodScore = 30;
+      }
+
+      let moveInScore = 50;
+      if (renter.moveInDate && listing.availableDate) {
+        const daysDiff = Math.abs(
+          (new Date(renter.moveInDate).getTime() - new Date(listing.availableDate.toString()).getTime()) / (1000 * 60 * 60 * 24)
+        );
+        if (daysDiff <= 7) moveInScore = 100;
+        else if (daysDiff <= 14) moveInScore = 85;
+        else if (daysDiff <= 30) moveInScore = 65;
+        else moveInScore = 40;
+      }
+
       const listingFitScore = Math.round(
-        (budgetScore * 0.4) + (profileComplete * 0.3) + (lifestyleScore * 0.3)
+        (budgetScore * 0.30) +
+        (lifestyleScore * 0.25) +
+        (neighborhoodScore * 0.20) +
+        (profileScore * 0.15) +
+        (moveInScore * 0.10)
       );
 
       const reasons: string[] = [];
-      if (budgetScore >= 90) reasons.push('budget well-matched');
-      if (profileComplete >= 80) reasons.push('complete profile');
-      if (renter.cleanliness !== undefined && renter.cleanliness >= 7) reasons.push('high cleanliness');
-      if (renter.smoking === false) reasons.push('non-smoker');
+      if (budgetRatio >= 1.15) reasons.push('strong budget fit');
+      else if (budgetRatio >= 1.0) reasons.push('budget compatible');
+      if (neighborhoodScore >= 100) reasons.push('preferred neighborhood');
+      else if (neighborhoodScore >= 60) reasons.push('same city');
+      if (renter.cleanliness !== undefined && renter.cleanliness >= 8) reasons.push('very clean');
+      if (moveInScore >= 85) reasons.push('move-in date aligned');
+      if (renter.smoking === false || renter.smoking === 'no' || renter.smoking === 'never') reasons.push('non-smoker');
+      if (profileScore >= 80) reasons.push('detailed profile');
+      if (renter.workLocation === 'remote') reasons.push('works from home');
       const reason = reasons.length > 0
-        ? reasons.slice(0, 2).join(', ').replace(/^./, c => c.toUpperCase())
-        : (listingFitScore >= 75 ? 'Good fit, verify lifestyle preferences' : 'Marginal fit — check budget flexibility');
+        ? reasons.slice(0, 3).join(', ').replace(/^./, c => c.toUpperCase())
+        : (listingFitScore >= 70 ? 'Good overall fit' : 'Possible match — review details');
 
       return { renter, listingFitScore, reason };
     })
