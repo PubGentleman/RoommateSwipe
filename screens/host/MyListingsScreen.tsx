@@ -586,7 +586,7 @@ export const MyListingsScreen = () => {
               style={styles.actEdit}
               onPress={() => navigation.navigate('CreateEditListing', { propertyId: listing.id })}
             >
-              <Feather name="edit-2" size={13} color="rgba(255,255,255,0.7)" />
+              <Feather name="edit-2" size={12} color="rgba(255,255,255,0.7)" />
               <Text style={styles.actEditText}>Edit</Text>
             </Pressable>
             {(listing.existingRoommatesCount ?? 0) > 0 ? (
@@ -598,18 +598,18 @@ export const MyListingsScreen = () => {
                   listingAddress: listing.address,
                 })}
               >
-                <Feather name="users" size={13} color={BLUE} />
+                <Feather name="users" size={12} color={BLUE} />
                 <Text style={styles.actOutreachText}>Roommates</Text>
               </Pressable>
             ) : null}
             {status === 'archived' ? (
               <>
                 <Pressable style={styles.actRented} onPress={() => restoreListing(listing.id)}>
-                  <Feather name="rotate-ccw" size={13} color={GREEN} />
+                  <Feather name="rotate-ccw" size={12} color={GREEN} />
                   <Text style={styles.actRentedText}>Restore</Text>
                 </Pressable>
                 <Pressable style={styles.actDelete} onPress={() => permanentlyDeleteListing(listing.id)}>
-                  <Feather name="trash-2" size={14} color="#ff4d4d" />
+                  <Feather name="trash-2" size={12} color="#ff4d4d" />
                 </Pressable>
               </>
             ) : status === 'active' ? (
@@ -618,7 +618,7 @@ export const MyListingsScreen = () => {
                   style={styles.actBoost}
                   onPress={() => navigation.navigate('BrowseRenters', { listingId: listing.id })}
                 >
-                  <Feather name="cpu" size={13} color="#a855f7" />
+                  <Feather name="cpu" size={12} color="#a855f7" />
                   <Text style={styles.actBoostText}>{'\u03C0'} Pi's Picks</Text>
                 </Pressable>
                 {canUseBoosts(getHostPlan() as HostPlan) ? (
@@ -626,23 +626,23 @@ export const MyListingsScreen = () => {
                     style={styles.actBoost}
                     onPress={() => navigation.navigate('ListingBoost', { listingId: listing.id })}
                   >
-                    <Feather name="zap" size={13} color="#a855f7" />
+                    <Feather name="zap" size={12} color="#a855f7" />
                     <Text style={styles.actBoostText}>Boost</Text>
                   </Pressable>
                 ) : null}
                 <Pressable style={styles.actPause} onPress={() => pauseListing(listing.id)}>
-                  <Feather name="pause" size={13} color={ORANGE} />
+                  <Feather name="pause" size={12} color={ORANGE} />
                   <Text style={styles.actPauseText}>Pause</Text>
                 </Pressable>
                 <Pressable style={styles.actRented} onPress={() => markAsRented(listing.id)}>
-                  <Feather name="check" size={13} color={GREEN} />
+                  <Feather name="check" size={12} color={GREEN} />
                   <Text style={styles.actRentedText}>Rented</Text>
                 </Pressable>
               </>
             ) : (
               <>
                 <Pressable style={styles.actRented} onPress={() => markAsAvailable(listing.id)}>
-                  <Feather name="refresh-cw" size={13} color={GREEN} />
+                  <Feather name="refresh-cw" size={12} color={GREEN} />
                   <Text style={styles.actRentedText}>Available</Text>
                 </Pressable>
                 {status === 'rented' ? (
@@ -655,7 +655,7 @@ export const MyListingsScreen = () => {
                       });
                     }}
                   >
-                    <Feather name="mail" size={13} color={BLUE} />
+                    <Feather name="mail" size={12} color={BLUE} />
                     <Text style={styles.actOutreachText}>Groups</Text>
                   </Pressable>
                 ) : null}
@@ -663,7 +663,7 @@ export const MyListingsScreen = () => {
             )}
             {status !== 'archived' ? (
               <Pressable style={styles.actArchive} onPress={() => archiveListing(listing.id)}>
-                <Feather name="archive" size={14} color={ARCHIVED_COLOR} />
+                <Feather name="archive" size={12} color={ARCHIVED_COLOR} />
               </Pressable>
             ) : null}
           </View>
@@ -1315,77 +1315,78 @@ const styles = StyleSheet.create({
 
   actionRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 6,
   },
   actEdit: {
-    flex: 1,
-    height: 36,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  actEditText: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
+  actEditText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
   actBoost: {
-    flex: 1,
-    height: 36,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(168,85,247,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(168,85,247,0.2)',
   },
-  actBoostText: { fontSize: 12, fontWeight: '700', color: '#a855f7' },
+  actBoostText: { fontSize: 11, fontWeight: '700', color: '#a855f7' },
   actPause: {
-    flex: 1,
-    height: 36,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(255,165,0,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(255,165,0,0.2)',
   },
-  actPauseText: { fontSize: 12, fontWeight: '700', color: ORANGE },
+  actPauseText: { fontSize: 11, fontWeight: '700', color: ORANGE },
   actRented: {
-    flex: 1,
-    height: 36,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(46,204,113,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(46,204,113,0.2)',
   },
-  actRentedText: { fontSize: 12, fontWeight: '700', color: GREEN },
+  actRentedText: { fontSize: 11, fontWeight: '700', color: GREEN },
   actOutreach: {
-    flex: 1,
-    height: 36,
-    borderRadius: 11,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(91,140,255,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(91,140,255,0.2)',
   },
-  actOutreachText: { fontSize: 12, fontWeight: '700', color: '#5b8cff' },
+  actOutreachText: { fontSize: 11, fontWeight: '700', color: '#5b8cff' },
   actDelete: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,77,77,0.1)',
@@ -1393,9 +1394,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,77,77,0.18)',
   },
   actArchive: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(107,114,128,0.1)',
