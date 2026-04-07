@@ -169,6 +169,87 @@ export const HostGroupMatchesScreen = () => {
         });
       }
 
+      if (piGroups.length === 0 && BETA_MODE) {
+        const piMocks: Partial<UnifiedGroup>[] = [
+          {
+            id: 'pi-mock-1',
+            memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
+            city: 'New York', neighborhoods: ['East Village', 'Lower East Side', 'Alphabet City'],
+            budgetMin: 1200, budgetMax: 1800,
+            moveInWindow: 'Jun 1',
+            matchScore: 92,
+            genderComposition: 'Mixed (2M/1F)',
+            amenityPreferences: ['Dishwasher', 'Laundry', 'Elevator', 'Gym'],
+            piRationale: 'All three share similar schedules, lifestyle preferences, and budget range. Strong compatibility on cleanliness and noise tolerance.',
+            status: 'matched',
+            isForming: false,
+          },
+          {
+            id: 'pi-mock-2',
+            memberCount: 2, maxMembers: 2, desiredBedrooms: 2,
+            city: 'New York', neighborhoods: ['Williamsburg', 'Greenpoint', 'Bushwick'],
+            budgetMin: 1400, budgetMax: 2000,
+            moveInWindow: 'May 15',
+            matchScore: 87,
+            genderComposition: 'All Female',
+            amenityPreferences: ['Pets', 'Balcony', 'Natural Light'],
+            piRationale: 'Both are creative professionals with pet-friendly needs and overlapping neighborhood preferences. High lifestyle alignment score.',
+            status: 'matched',
+            isForming: false,
+          },
+          {
+            id: 'pi-mock-3',
+            memberCount: 4, maxMembers: 4, desiredBedrooms: 4,
+            city: 'New York', neighborhoods: ['Astoria', 'Long Island City', 'Sunnyside'],
+            budgetMin: 900, budgetMax: 1400,
+            moveInWindow: 'Jul 1',
+            matchScore: 78,
+            genderComposition: 'All Male',
+            amenityPreferences: ['Parking', 'Storage', 'AC', 'Rooftop'],
+            piRationale: 'Budget-conscious group with similar work schedules. All prefer Queens for commute to Midtown. Compatible on guest and noise policies.',
+            status: 'forming',
+            isForming: true,
+          },
+          {
+            id: 'pi-mock-4',
+            memberCount: 2, maxMembers: 3, desiredBedrooms: 3,
+            city: 'Jersey City', neighborhoods: ['Jersey City', 'Hoboken'],
+            budgetMin: 1100, budgetMax: 1600,
+            moveInWindow: 'Jun 15',
+            matchScore: 84,
+            genderComposition: 'Mixed (1M/1F)',
+            amenityPreferences: ['Gym', 'Doorman', 'Laundry'],
+            piRationale: 'Strong match on cleanliness standards and work-from-home schedules. Both prioritize quiet living and proximity to PATH train.',
+            status: 'forming',
+            isForming: true,
+          },
+          {
+            id: 'pi-mock-5',
+            memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
+            city: 'New York', neighborhoods: ['Upper West Side', 'Harlem', 'Morningside Heights'],
+            budgetMin: 1000, budgetMax: 1500,
+            moveInWindow: 'Aug 1',
+            matchScore: 81,
+            genderComposition: 'All Female',
+            amenityPreferences: ['Laundry', 'Elevator', 'Natural Light', 'Storage'],
+            piRationale: 'Graduate students with aligned academic schedules. All three value quiet study hours and shared cooking. High compatibility on guest policies.',
+            status: 'matched',
+            isForming: false,
+          },
+        ];
+
+        for (const mock of piMocks) {
+          unified.push({
+            ...mock,
+            origin: 'pi',
+            unlockStatus: 'locked',
+            unlockFeeCents: getUnlockFee(),
+            trainLines: mock.id === 'pi-mock-1' ? ['F', 'L'] : mock.id === 'pi-mock-2' ? ['L', 'G'] : mock.id === 'pi-mock-3' ? ['N', 'W', 'R'] : mock.id === 'pi-mock-5' ? ['1', '2', '3'] : undefined,
+            createdAt: new Date(Date.now() - Math.random() * 7 * 86400000).toISOString(),
+          } as UnifiedGroup);
+        }
+      }
+
       for (const pf of preformedResult) {
         unified.push({
           id: pf.id,
@@ -188,6 +269,35 @@ export const HostGroupMatchesScreen = () => {
           isForming: false,
           createdAt: pf.created_at as string,
         });
+      }
+
+      if (preformedResult.length === 0 && BETA_MODE) {
+        const preformedMocks = [
+          {
+            id: 'pf-mock-1', memberCount: 2, maxMembers: 2, desiredBedrooms: 2,
+            city: 'New York', neighborhoods: ['Hell\'s Kitchen', 'Chelsea', 'Midtown West'],
+            budgetMin: 1600, budgetMax: 2200,
+            matchScore: 74,
+          },
+          {
+            id: 'pf-mock-2', memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
+            city: 'New York', neighborhoods: ['Prospect Heights', 'Park Slope', 'Crown Heights'],
+            budgetMin: 1100, budgetMax: 1500,
+            matchScore: 68,
+          },
+        ];
+        for (const pf of preformedMocks) {
+          unified.push({
+            ...pf,
+            origin: 'preformed',
+            status: 'ready',
+            moveInWindow: null,
+            unlockStatus: 'locked',
+            unlockFeeCents: getUnlockFee(),
+            isForming: false,
+            createdAt: new Date(Date.now() - Math.random() * 5 * 86400000).toISOString(),
+          } as UnifiedGroup);
+        }
       }
 
       const renterGroups = await StorageService.getGroups();
