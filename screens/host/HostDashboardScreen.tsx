@@ -928,27 +928,6 @@ export const HostDashboardScreen = () => {
             style={styles.groupMatchCard}
             onPress={() => {
               const activeListing = listings.find(l => l.available && !l.rentedDate);
-              if (activeListing) navigation.navigate('GroupMatches', { listingId: activeListing.id });
-            }}
-          >
-            <View style={styles.groupMatchLeft}>
-              <View style={styles.groupMatchIconWrap}>
-                <Feather name="users" size={18} color={ACCENT} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.groupMatchTitle}>Group Matches</Text>
-                <Text style={styles.groupMatchSub}>See renter groups that match your listings</Text>
-              </View>
-            </View>
-            <Feather name="chevron-right" size={18} color="#888" />
-          </Pressable>
-        ) : null}
-
-        {activeCount > 0 ? (
-          <Pressable
-            style={styles.groupMatchCard}
-            onPress={() => {
-              const activeListing = listings.find(l => l.available && !l.rentedDate);
               navigation.navigate('BrowseRenters', activeListing ? { listingId: activeListing.id } : undefined);
             }}
           >
