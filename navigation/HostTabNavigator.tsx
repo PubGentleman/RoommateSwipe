@@ -61,7 +61,10 @@ export type HostListingsStackParamList = {
   HostGroupOutreach: { listingId: string; listingTitle: string };
   InviteExistingRoommates: { listingId: string; count: number; listingAddress?: string };
   ListingPerformance: { listingId: string };
+  ComparativeInsights: { listingId?: string } | undefined;
   BoostManagement: undefined;
+  BrowseRenters: { targetListingId?: string };
+  HostSubscription: undefined;
 };
 
 export type HostDashboardStackParamList = {
@@ -79,6 +82,7 @@ export type HostDashboardStackParamList = {
   CompanyListingAI: { listingId: string; autoRunPairing?: boolean };
   BrowseRenters: { targetListingId?: string };
   RenterProfileDetail: { renter: any };
+  RenterCompatibility: { renters: any[] };
   InviteExistingRoommates: { listingId: string; count: number; listingAddress?: string };
   PiMatchedGroups: { listing?: any } | undefined;
   PiClaimedGroupDetail: { groupId: string };
@@ -92,6 +96,8 @@ export type HostDashboardStackParamList = {
   BoostManagement: undefined;
   ActivityFeed: undefined;
   Verification: { fromHostPurchase?: boolean } | undefined;
+  BrowseRenterGroups: undefined;
+  RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
 };
 
 export type HostGroupsStackParamList = {
@@ -114,6 +120,9 @@ export type AgentGroupsStackParamList = {
   AgentGroupDetail: { groupId: string; group: any };
   AgentGroupBuilder: { preselectedIds?: string[]; preselectedRenters?: any[]; listingId?: string };
   Chat: { conversationId: string; otherUser: any };
+  RenterCompatibility: { renters: any[] };
+  BrowseRenters: undefined;
+  HostListingDetail: { listingId: string };
 };
 
 export type HostTabParamList = {
@@ -165,6 +174,9 @@ function DashboardStackNavigator() {
       <DashboardStack.Screen name="BoostManagement" component={BoostManagementScreen} />
       <DashboardStack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
       <DashboardStack.Screen name="Verification" component={VerificationScreen} />
+      <DashboardStack.Screen name="RenterCompatibility" component={RenterCompatibilityScreen} />
+      <DashboardStack.Screen name="BrowseRenterGroups" component={BrowseRenterGroupsScreen} />
+      <DashboardStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
     </DashboardStack.Navigator>
   );
 }
@@ -181,6 +193,8 @@ function ListingsStackNavigator() {
       <ListingsStack.Screen name="InviteExistingRoommates" component={InviteExistingRoommatesScreen} />
       <ListingsStack.Screen name="ListingPerformance" component={ListingPerformanceScreen} />
       <ListingsStack.Screen name="ComparativeInsights" component={ComparativeInsightsScreen} />
+      <ListingsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
+      <ListingsStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
     </ListingsStack.Navigator>
   );
 }
@@ -215,6 +229,9 @@ function AgentGroupsStackNavigator() {
       <AgentGroupsStack.Screen name="AgentGroupDetail" component={AgentGroupDetailScreen} />
       <AgentGroupsStack.Screen name="AgentGroupBuilder" component={AgentGroupBuilderScreen} />
       <AgentGroupsStack.Screen name="Chat" component={ChatScreenWithBoundary} />
+      <AgentGroupsStack.Screen name="RenterCompatibility" component={RenterCompatibilityScreen} />
+      <AgentGroupsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
+      <AgentGroupsStack.Screen name="HostListingDetail" component={HostListingDetailScreen} />
     </AgentGroupsStack.Navigator>
   );
 }

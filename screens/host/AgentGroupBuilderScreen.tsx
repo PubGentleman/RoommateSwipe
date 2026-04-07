@@ -656,7 +656,7 @@ export const AgentGroupBuilderScreen = () => {
         ) : !planLimits.hasAIGroupSuggestions ? (
           <Pressable
             style={styles.aiPairButtonLocked}
-            onPress={() => navigation.navigate('Plans')}
+            onPress={() => navigation.navigate('HostSubscription' as any)}
           >
             <Feather name="lock" size={14} color={ACCENT} />
             <Text style={styles.aiPairLockedText}>Upgrade to Pro for AI Pairing</Text>
