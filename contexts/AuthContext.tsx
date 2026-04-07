@@ -684,6 +684,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (currentUser.role === 'host' && !currentUser.hostType) {
         currentUser.hostType = 'individual';
+        await StorageService.setCurrentUser(currentUser);
         console.log('[Auth] loadUserFromStorage — defaulted null hostType to individual');
       }
     }
