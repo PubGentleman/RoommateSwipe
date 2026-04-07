@@ -341,34 +341,22 @@ export function VerificationScreen({ navigation, route }: Props) {
         {isDev && (
           <View style={[styles.verificationItem, { backgroundColor: '#1a1a1a', borderColor: '#ff6b5b' }]}>
             <ThemedText style={[Typography.body, { fontWeight: '700', color: '#ff6b5b', marginBottom: 8 }]}>[DEV] Quick Actions</ThemedText>
-            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              <Pressable
-                style={[styles.actionButton, { backgroundColor: '#ff6b5b', flex: 1, minWidth: 120 }]}
-                onPress={async () => {
-                  const newVerification = {
-                    ...verification,
-                    phone: { verified: true, verifiedAt: new Date().toISOString() },
-                    government_id: { verified: true, verifiedAt: new Date().toISOString() },
-                    social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram', username: 'rhome_user', profileUrl: 'https://instagram.com/rhome_user' },
-                  };
-                  await updateUser({ verification: newVerification });
-                  await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
-                }}
-              >
-                <Feather name="check-circle" size={14} color="#fff" style={{ marginRight: 4 }} />
-                <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Skip All Verification</ThemedText>
-              </Pressable>
-              <Pressable
-                style={[styles.actionButton, { backgroundColor: '#22c55e', flex: 1, minWidth: 120 }]}
-                onPress={async () => {
-                  await updateUser({ background_check_status: 'clear' });
-                  await showAlert({ title: 'Dev Mode', message: 'Background check marked as cleared', variant: 'info' });
-                }}
-              >
-                <Feather name="shield" size={14} color="#fff" style={{ marginRight: 4 }} />
-                <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Mark BG Cleared</ThemedText>
-              </Pressable>
-            </View>
+            <Pressable
+              style={[styles.actionButton, { backgroundColor: '#ff6b5b' }]}
+              onPress={async () => {
+                const newVerification = {
+                  ...verification,
+                  phone: { verified: true, verifiedAt: new Date().toISOString() },
+                  government_id: { verified: true, verifiedAt: new Date().toISOString() },
+                  social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram', username: 'rhome_user', profileUrl: 'https://instagram.com/rhome_user' },
+                };
+                await updateUser({ verification: newVerification, background_check_status: 'clear' });
+                await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
+              }}
+            >
+              <Feather name="check-circle" size={14} color="#fff" style={{ marginRight: 4 }} />
+              <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Skip All Verification</ThemedText>
+            </Pressable>
           </View>
         )}
 
