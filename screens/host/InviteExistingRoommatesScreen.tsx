@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Platform,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -105,16 +106,8 @@ export const InviteExistingRoommatesScreen = () => {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Roommate Profiles</Text>
-        <Pressable onPress={handleRefresh} style={styles.backBtn}>
-          <Feather name="refresh-cw" size={18} color="#fff" />
-        </Pressable>
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="Roommate Profiles" mode="back" role="host" rightActions={<Pressable onPress={handleRefresh} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Feather name="refresh-cw" size={18} color="#fff" /></Pressable>} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <View style={styles.introCard}>

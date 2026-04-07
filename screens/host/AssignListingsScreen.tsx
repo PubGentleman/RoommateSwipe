@@ -3,6 +3,7 @@ import {
   View, Text, Pressable, StyleSheet, FlatList, Image, ActivityIndicator,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -124,17 +125,7 @@ export function AssignListingsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color={theme.text} />
-        </Pressable>
-        <View style={{ flex: 1, marginLeft: 14 }}>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>Assign Listings</Text>
-          <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-            {agentName} · {assignedCount} listing{assignedCount !== 1 ? 's' : ''} assigned
-          </Text>
-        </View>
-      </View>
+      <AppHeader title="Assign Listings" subtitle={`${agentName} · ${assignedCount} listing${assignedCount !== 1 ? 's' : ''} assigned`} mode="back" role="host" />
 
       <View style={[styles.hintBanner, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <Feather name="info" size={14} color="#3B82F6" />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -212,15 +213,7 @@ export const HostPricingScreen = () => {
 
   return (
     <View style={[s.container, { backgroundColor: BG }]}>
-      <View style={[s.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable style={s.backBtn} onPress={() => navigation.goBack()}>
-          <Feather name="chevron-left" size={18} color="rgba(255,255,255,0.65)" />
-        </Pressable>
-        <Text style={s.headerTitle}>Subscription</Text>
-        <View style={s.hostBadge}>
-          <Text style={s.hostBadgeText}>HOST MODE</Text>
-        </View>
-      </View>
+      <AppHeader title="Subscription" mode="back" role="host" />
 
       <ScrollView
         style={s.scroll}

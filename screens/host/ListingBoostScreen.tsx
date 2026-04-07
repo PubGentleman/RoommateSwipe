@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -113,13 +114,8 @@ export const ListingBoostScreen = () => {
 
   if (!planLimits.hasBoosts && !canPayPerBoost) {
     return (
-      <View style={[{ flex: 1, backgroundColor: BG }, { paddingTop: insets.top }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
-          <Pressable onPress={() => navigation.goBack()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="arrow-left" size={22} color="#fff" />
-          </Pressable>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff' }}>Boost Listing</Text>
-        </View>
+      <View style={{ flex: 1, backgroundColor: BG }}>
+        <AppHeader title="Boost Listing" mode="back" role="host" />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
           <Feather name="lock" size={40} color={PURPLE} />
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff', marginTop: 16, textAlign: 'center' }}>Boosts Available on Starter+</Text>
@@ -354,13 +350,7 @@ export const ListingBoostScreen = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: BG }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Boost Listing</Text>
-        <View style={{ width: 38 }} />
-      </View>
+      <AppHeader title="Boost Listing" mode="back" role="host" />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.listingInfo}>

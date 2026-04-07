@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Switch, Modal, FlatList } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -373,14 +374,9 @@ export const BoostManagementScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Boost Manager</Text>
-        <View style={{ width: 22 }} />
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="Boost Manager" mode="back" role="host" />
+
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {renderCreditBalance()}

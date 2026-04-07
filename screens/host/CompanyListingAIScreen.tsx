@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Image, Modal,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -166,14 +167,8 @@ export const CompanyListingAIScreen = () => {
   const isReadyToPair = shortlisted.length >= bedroomsNeeded;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>AI Group Pairing</Text>
-        <View style={{ width: 36 }} />
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="AI Group Pairing" mode="back" role="host" />
 
       <ScrollView style={{ flex: 1 }}>
         {listing ? (

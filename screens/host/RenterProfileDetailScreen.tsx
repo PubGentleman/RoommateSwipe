@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgentRenter, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
@@ -75,16 +76,8 @@ export const RenterProfileDetailScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={24} color="#fff" />
-        </Pressable>
-        <Text style={styles.title}>Renter Profile</Text>
-        <Pressable onPress={() => setShowReportBlock(true)} style={styles.backBtn}>
-          <Feather name="more-vertical" size={22} color="#999" />
-        </Pressable>
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="Renter Profile" mode="back" role="host" rightActions={<Pressable onPress={() => setShowReportBlock(true)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Feather name="more-vertical" size={22} color="#999" /></Pressable>} />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 16 }}>
         {renter.photos?.[0] ? (

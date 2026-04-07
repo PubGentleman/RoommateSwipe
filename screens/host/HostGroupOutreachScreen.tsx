@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { ThemedText } from '../../components/ThemedText';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useTheme } from '../../hooks/useTheme';
 import { Typography, Spacing } from '../../constants/theme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -157,10 +158,7 @@ export function HostGroupOutreachScreen({ route, navigation }: Props) {
       style={{ flex: 1, backgroundColor: theme.background }}
       contentContainerStyle={{ padding: Spacing.md, paddingBottom: 100 }}
     >
-      <ThemedText style={[Typography.h2, { marginBottom: 4 }]}>Group Outreach</ThemedText>
-      <ThemedText style={[Typography.small, { color: theme.textSecondary, marginBottom: Spacing.lg }]}>
-        {listingTitle} · Rented
-      </ThemedText>
+      <AppHeader title="Group Outreach" subtitle={`${listingTitle} · Rented`} mode="back" role="host" />
 
       {!outreachStatus.unlocked ? (
         <View style={[styles.infoCard, { backgroundColor: theme.card, borderColor: theme.border }]}>

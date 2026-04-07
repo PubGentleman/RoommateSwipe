@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, Pressable, Image, TextInput, ActivityIndicator, Modal,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -401,14 +402,8 @@ export const AgentGroupBuilderScreen = () => {
 
   if (step === 'review') {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => setStep('select')} style={styles.backBtn}>
-            <Feather name="arrow-left" size={24} color="#fff" />
-          </Pressable>
-          <Text style={styles.title}>Review Group</Text>
-          <View style={{ width: 40 }} />
-        </View>
+      <View style={styles.container}>
+        <AppHeader title="Review Group" mode="back" role="host" onBack={() => setStep('select')} />
 
         <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 16 }}>
           {selectedListing ? (
@@ -595,14 +590,8 @@ export const AgentGroupBuilderScreen = () => {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={24} color="#fff" />
-        </Pressable>
-        <Text style={styles.title}>Build Group</Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <View style={styles.container}>
+      <AppHeader title="Build Group" mode="back" role="host" />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 160, paddingHorizontal: 16 }}>
         {selectedListing ? (

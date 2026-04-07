@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, Image, ActivityIndicator, Modal, TextInput, Dimensions, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -609,30 +610,27 @@ export const HostRenterGroupDetailScreen = () => {
 
   return (
     <View
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={styles.container}
       onLayout={(e) => setScreenWidth(e.nativeEvent.layout.width)}
     >
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>{currentGroup?.name}</Text>
-          {hasMultiple ? (
-            <Text style={styles.headerCounter}>{currentIndex + 1} of {allGroups.length}</Text>
-          ) : null}
-        </View>
-        <Pressable
-          onPress={() => {
-            if (reportMemberTarget) {
-              setShowMemberReport(true);
-            }
-          }}
-          style={styles.backBtn}
-        >
-          <Feather name="more-vertical" size={20} color="#999" />
-        </Pressable>
-      </View>
+      <AppHeader
+        title={currentGroup?.name || 'Group Detail'}
+        subtitle={hasMultiple ? `${currentIndex + 1} of ${allGroups.length}` : undefined}
+        mode="back"
+        role="host"
+        rightActions={
+          <Pressable
+            onPress={() => {
+              if (reportMemberTarget) {
+                setShowMemberReport(true);
+              }
+            }}
+            style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Feather name="more-vertical" size={20} color="#999" />
+          </Pressable>
+        }
+      />
 
       {hasMultiple ? (
         <View style={styles.pagerDotsRow}>

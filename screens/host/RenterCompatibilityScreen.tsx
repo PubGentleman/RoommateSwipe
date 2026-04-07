@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgentRenter, AgentGroup, calculatePairMatrix, analyzeGroupDynamics, createAgentGroup, sendAgentInvites } from '../../services/agentMatchmakerService';
@@ -305,16 +306,8 @@ export const RenterCompatibilityScreen = () => {
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
 
   return (
-    <View style={[s.container, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable onPress={() => navigation.goBack()} style={s.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={s.title}>Compatibility Matrix</Text>
-          <Text style={s.headerSub}>{renters.length} renters &middot; {pairDataList.length} pairs analyzed</Text>
-        </View>
-      </View>
+    <View style={s.container}>
+      <AppHeader title="Compatibility Matrix" subtitle={`${renters.length} renters · ${pairDataList.length} pairs analyzed`} mode="back" role="host" />
 
       {renters.length < 2 ? (
         <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 20 }}>

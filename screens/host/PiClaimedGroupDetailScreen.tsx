@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Modal, FlatList,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -266,13 +267,8 @@ export const PiClaimedGroupDetailScreen = () => {
 
   if (!group) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={20} color="#fff" />
-          </Pressable>
-          <Text style={styles.headerTitle}>Group Not Found</Text>
-        </View>
+      <View style={styles.container}>
+        <AppHeader title="Group Not Found" mode="back" role="host" />
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>This group may no longer be available.</Text>
         </View>
@@ -283,13 +279,8 @@ export const PiClaimedGroupDetailScreen = () => {
   const matchedListing = listings.find(l => l.id === matchedListingId);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>{'\u03C0'} Claimed Group</Text>
-      </View>
+    <View style={styles.container}>
+      <AppHeader title={'\u03C0 Claimed Group'} mode="back" role="host" />
 
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}

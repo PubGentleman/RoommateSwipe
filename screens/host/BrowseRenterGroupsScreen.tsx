@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, Pressable, Modal, ActivityIndicator, TextInput, Image } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -449,19 +450,19 @@ export const BrowseRenterGroupsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Renter Groups</Text>
-          <Text style={styles.subtitle}>
-            {groups.length > 0 ? `${groups.length} groups looking for a place` : 'Groups actively looking for a place together'}
-          </Text>
-        </View>
-        <View style={styles.headerBadge}>
-          <Feather name="users" size={14} color={PURPLE} />
-          <Text style={styles.headerBadgeText}>{groups.length}</Text>
-        </View>
-      </View>
+    <View style={styles.container}>
+      <AppHeader
+        title="Renter Groups"
+        subtitle={groups.length > 0 ? `${groups.length} groups looking for a place` : 'Groups actively looking for a place together'}
+        mode="back"
+        role="host"
+        rightActions={
+          <View style={styles.headerBadge}>
+            <Feather name="users" size={14} color={PURPLE} />
+            <Text style={styles.headerBadgeText}>{groups.length}</Text>
+          </View>
+        }
+      />
 
       {quota && !quota.suspended && quota.dailyCap > 0 ? (
         <View style={styles.quotaBar}>

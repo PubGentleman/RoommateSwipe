@@ -4,6 +4,7 @@ import {
   ActivityIndicator, TextInput,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -343,13 +344,8 @@ export const PiMatchedGroupsScreen = () => {
 
   if (isFreePlan) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={20} color="#fff" />
-          </Pressable>
-          <Text style={styles.headerTitle}>{'\u03C0'} Pi Matched Groups</Text>
-        </View>
+      <View style={styles.container}>
+        <AppHeader title={'\u03C0 Pi Matched Groups'} mode="back" role="host" />
         <View style={styles.emptyContainer}>
           <View style={[styles.emptyIconWrap, { backgroundColor: ACCENT + '15' }]}>
             <Feather name="lock" size={36} color={ACCENT} />
@@ -652,12 +648,8 @@ export const PiMatchedGroupsScreen = () => {
   );
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>{'\u03C0'} Pi Matched Groups</Text>
+    <View style={styles.container}>
+      <AppHeader title={'\u03C0 Pi Matched Groups'} mode="back" role="host" rightActions={
         <Pressable
           style={styles.filterBtn}
           onPress={() => {
@@ -671,7 +663,7 @@ export const PiMatchedGroupsScreen = () => {
         >
           <Feather name="sliders" size={18} color={hasActiveFilters ? PURPLE : '#888'} />
         </Pressable>
-      </View>
+      } />
 
       {loading ? (
         <View style={styles.loadingContainer}>

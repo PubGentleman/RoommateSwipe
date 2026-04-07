@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -65,13 +66,7 @@ export const CompanyFillPipelineScreen = () => {
         <RefreshControl refreshing={refreshing} tintColor={ACCENT} onRefresh={() => { setRefreshing(true); loadPipeline(); }} />
       }
     >
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </Pressable>
-        <Text style={styles.headerTitle}>AI Fill Pipeline</Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <AppHeader title="AI Fill Pipeline" mode="back" role="host" />
 
       <View style={styles.summaryRow}>
         <View style={styles.summaryCard}>
