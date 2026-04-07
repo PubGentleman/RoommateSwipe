@@ -479,7 +479,14 @@ export const BrowseRentersScreen = () => {
     if (!selectedListing || !user?.id) return;
     const remaining = piQuotaLimit === -1 ? Infinity : piQuotaLimit - piQuotaUsed;
     if (remaining <= 0) {
-      showAlert({ title: 'No Pi Calls Left', message: 'You\'ve used all your Pi calls this month. Upgrade your plan for more.' });
+      confirm({
+        title: 'No Pi Calls Left',
+        message: 'You\'ve used all your Pi calls this month. Upgrade your plan to get more.',
+        confirmText: 'View Plans',
+        cancelText: 'Maybe Later',
+        variant: 'info',
+        onConfirm: () => navigation.navigate('Profile', { screen: 'HostSubscription' }),
+      });
       return;
     }
 
@@ -1547,32 +1554,43 @@ export const BrowseRentersScreen = () => {
         const remaining = piQuotaLimit === -1 ? -1 : Math.max(0, piQuotaLimit - piQuotaUsed);
         const hasCallsLeft = piQuotaLimit === -1 || remaining > 0;
         return (
-          <Pressable
-            onPress={hasCallsLeft ? triggerPiCall : undefined}
-            disabled={piLoading || !hasCallsLeft}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.05)', borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(168,85,247,0.4)' : 'rgba(168,85,247,0.15)' }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {piLoading ? (
-                <ActivityIndicator color="#a855f7" size="small" />
-              ) : (
-                <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : '#666'} />
-              )}
-              <View>
-                <Text style={{ color: hasCallsLeft ? '#a855f7' : '#666', fontSize: 13, fontWeight: '700' }}>
-                  {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
-                </Text>
-                <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : '#555', fontSize: 11, marginTop: 2 }}>
-                  {piQuotaLimit === -1 ? 'Unlimited calls' : `${remaining}/${piQuotaLimit} calls remaining this month`}
-                </Text>
+          <View style={{ marginBottom: 10 }}>
+            <Pressable
+              onPress={hasCallsLeft ? triggerPiCall : undefined}
+              disabled={piLoading || !hasCallsLeft}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.05)', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(168,85,247,0.4)' : 'rgba(168,85,247,0.15)' }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {piLoading ? (
+                  <ActivityIndicator color="#a855f7" size="small" />
+                ) : (
+                  <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : '#666'} />
+                )}
+                <View>
+                  <Text style={{ color: hasCallsLeft ? '#a855f7' : '#666', fontSize: 13, fontWeight: '700' }}>
+                    {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
+                  </Text>
+                  <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : '#555', fontSize: 11, marginTop: 2 }}>
+                    {piQuotaLimit === -1 ? 'Unlimited calls' : `${remaining}/${piQuotaLimit} calls remaining this month`}
+                  </Text>
+                </View>
               </View>
-            </View>
-            {hasCallsLeft && !piLoading ? (
-              <View style={{ backgroundColor: '#a855f7', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Run</Text>
-              </View>
+              {hasCallsLeft && !piLoading ? (
+                <View style={{ backgroundColor: '#a855f7', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Run</Text>
+                </View>
+              ) : null}
+            </Pressable>
+            {!hasCallsLeft ? (
+              <Pressable
+                onPress={() => navigation.navigate('Profile', { screen: 'HostSubscription' })}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 10, paddingVertical: 10, marginTop: 8, borderWidth: 1, borderColor: 'rgba(168,85,247,0.25)' }}
+              >
+                <Feather name="zap" size={13} color="#a855f7" />
+                <Text style={{ color: '#a855f7', fontSize: 13, fontWeight: '700' }}>Upgrade for more Pi calls</Text>
+              </Pressable>
             ) : null}
-          </Pressable>
+          </View>
         );
       })() : null}
 
