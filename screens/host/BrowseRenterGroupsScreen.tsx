@@ -77,6 +77,9 @@ export const BrowseRenterGroupsScreen = () => {
     }, [user])
   );
 
+  const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+    Promise.race([promise, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
+
   const loadAll = async () => {
     if (!user) return;
     setLoading(true);
@@ -88,13 +91,14 @@ export const BrowseRenterGroupsScreen = () => {
         return;
       }
 
-      const [quotaData, sentIds] = await Promise.all([
-        getOutreachQuotaStatus(user.id, sub.plan),
-        getRecentlySentGroupIds(user.id),
-      ]);
-      setQuota(quotaData);
-      setSentGroupIds(new Set(sentIds));
       await loadGroups();
+
+      const [quotaData, sentIds] = await Promise.all([
+        withTimeout(getOutreachQuotaStatus(user.id, sub.plan), 5000, null),
+        withTimeout(getRecentlySentGroupIds(user.id), 5000, [] as string[]),
+      ]);
+      if (quotaData) setQuota(quotaData);
+      setSentGroupIds(new Set(sentIds));
     } catch {
       loadMockGroups();
     } finally {
