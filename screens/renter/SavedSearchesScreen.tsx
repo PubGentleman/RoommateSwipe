@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, FlatList, Pressable, StyleSheet, Alert,
+  View, Text, FlatList, Pressable, StyleSheet,
   RefreshControl, ActivityIndicator,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   getSavedSearches, deleteSavedSearch, checkForNewMatches, updateSavedSearch,
   SavedSearch,
@@ -12,6 +13,7 @@ import {
 
 export default function SavedSearchesScreen({ navigation }: any) {
   const { user } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,9 +45,9 @@ export default function SavedSearchesScreen({ navigation }: any) {
         )
       );
       if (result.newCount > 0) {
-        Alert.alert('New Matches!', `${result.newCount} new listing${result.newCount !== 1 ? 's' : ''} match this search.`);
+        await showAlert({ title: 'New Matches!', message: `${result.newCount} new listing${result.newCount !== 1 ? 's' : ''} match this search.` });
       } else {
-        Alert.alert('No New Matches', 'No new listings since last check.');
+        await showAlert({ title: 'No New Matches', message: 'No new listings since last check.' });
       }
     } catch (err) {
       console.error('Failed to check matches:', err);
@@ -61,26 +63,21 @@ export default function SavedSearchesScreen({ navigation }: any) {
     });
   };
 
-  const handleDelete = (search: SavedSearch) => {
-    Alert.alert(
-      'Delete Saved Search',
-      `Remove "${search.name}"? This can't be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteSavedSearch(search.id);
-              setSearches(prev => prev.filter(s => s.id !== search.id));
-            } catch (err) {
-              console.error('Failed to delete:', err);
-            }
-          },
-        },
-      ]
-    );
+  const handleDelete = async (search: SavedSearch) => {
+    const ok = await confirm({
+      title: 'Delete Saved Search',
+      message: `Remove "${search.name}"? This can't be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (ok) {
+      try {
+        await deleteSavedSearch(search.id);
+        setSearches(prev => prev.filter(s => s.id !== search.id));
+      } catch (err) {
+        console.error('Failed to delete:', err);
+      }
+    }
   };
 
   const handleToggleNotify = async (search: SavedSearch) => {

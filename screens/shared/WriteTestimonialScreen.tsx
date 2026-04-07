@@ -1,11 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, Pressable, TextInput, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, Pressable, TextInput, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { writeTestimonial, getTraitEmoji, canWriteTestimonial } from '../../services/socialProfileService';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const RELATIONSHIPS = ['Roommate', 'Group Member', 'Matched', 'Co-searcher'];
@@ -21,6 +22,7 @@ export default function WriteTestimonialScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const { recipientId, recipientName, recipientPhoto, relationship: preRelationship } = (route.params || {}) as any;
 
   const [step, setStep] = useState(0);
@@ -70,7 +72,7 @@ export default function WriteTestimonialScreen() {
 
   const handleSubmit = async () => {
     if (!user?.id || !recipientId || eligible === false) {
-      Alert.alert('Not eligible', 'You need to have matched or shared a group with this person to write a testimonial.');
+      await showAlert({ title: 'Not eligible', message: 'You need to have matched or shared a group with this person to write a testimonial.' });
       return;
     }
     setSubmitting(true);
@@ -87,7 +89,7 @@ export default function WriteTestimonialScreen() {
       setSubmitted(true);
       setTimeout(() => navigation.goBack(), 2500);
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to submit testimonial');
+      await showAlert({ title: 'Error', message: e.message || 'Failed to submit testimonial' });
     } finally {
       setSubmitting(false);
     }

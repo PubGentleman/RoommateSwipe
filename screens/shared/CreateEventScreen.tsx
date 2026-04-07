@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, Switch, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, Switch, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { createEvent, EVENT_TYPES } from '../../services/eventService';
 
 const TOTAL_STEPS = 4;
@@ -14,6 +15,7 @@ export function CreateEventScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
 
   const presetGroupId = route.params?.groupId;
@@ -70,7 +72,7 @@ export function CreateEventScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       navigation.replace('EventDetail', { eventId: event.id });
     } catch (err) {
-      Alert.alert('Error', 'Failed to create event. Please try again.');
+      await showAlert({ title: 'Error', message: 'Failed to create event. Please try again.' });
     } finally {
       setSubmitting(false);
     }

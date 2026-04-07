@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Image, TextInput, ActivityIndicator, Linking, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Image, TextInput, ActivityIndicator, Linking } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   getEventById,
   getEventAttendees,
@@ -23,6 +24,7 @@ export function EventDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
+  const { confirm } = useConfirm();
   const insets = useSafeAreaInsets();
   const eventId = route.params?.eventId;
 
@@ -66,17 +68,16 @@ export function EventDetailScreen() {
 
   const handleCancel = async () => {
     if (!user?.id || !eventId) return;
-    Alert.alert('Cancel Event', 'Are you sure you want to cancel this event?', [
-      { text: 'No', style: 'cancel' },
-      {
-        text: 'Cancel Event',
-        style: 'destructive',
-        onPress: async () => {
-          await cancelEvent(eventId, user.id);
-          navigation.goBack();
-        },
-      },
-    ]);
+    const ok = await confirm({
+      title: 'Cancel Event',
+      message: 'Are you sure you want to cancel this event?',
+      confirmText: 'Cancel Event',
+      variant: 'danger',
+    });
+    if (ok) {
+      await cancelEvent(eventId, user.id);
+      navigation.goBack();
+    }
   };
 
   const handleComment = async () => {

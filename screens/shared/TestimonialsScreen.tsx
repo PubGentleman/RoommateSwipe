@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Pressable, StyleSheet, FlatList, Image, Alert, RefreshControl, Share } from 'react-native';
+import { View, Text, Pressable, StyleSheet, FlatList, Image, RefreshControl, Share } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';
 import { getReceivedTestimonials, getTestimonialsWrittenByMe, updateTestimonialStatus, getTraitEmoji, getProfileShareLink } from '../../services/socialProfileService';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { normalizeRenterPlan } from '../../constants/renterPlanLimits';
 import { createErrorHandler } from '../../utils/errorLogger';
 
@@ -101,6 +102,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
 export default function TestimonialsScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const [tab, setTab] = useState<Tab>('received');
   const [received, setReceived] = useState<any[]>([]);
   const [written, setWritten] = useState<any[]>([]);
@@ -134,7 +136,7 @@ export default function TestimonialsScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(createErrorHandler('TestimonialsScreen', 'notificationAsync'));
       setReceived(prev => prev.map(t => t.id === id ? { ...t, status: 'approved' } : t));
     } catch {
-      Alert.alert('Error', 'Failed to approve testimonial');
+      await showAlert({ title: 'Error', message: 'Failed to approve testimonial' });
     }
   };
 
@@ -145,7 +147,7 @@ export default function TestimonialsScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(createErrorHandler('TestimonialsScreen', 'impactAsync'));
       setReceived(prev => prev.filter(t => t.id !== id));
     } catch {
-      Alert.alert('Error', 'Failed to hide testimonial');
+      await showAlert({ title: 'Error', message: 'Failed to hide testimonial' });
     }
   };
 

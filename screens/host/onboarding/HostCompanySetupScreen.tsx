@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
   View, Pressable, ActivityIndicator, StyleSheet, Text, TextInput,
-  KeyboardAvoidingView, Platform, ScrollView, Alert, Modal, FlatList,
+  KeyboardAvoidingView, Platform, ScrollView, Modal, FlatList,
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 
@@ -49,6 +50,7 @@ const COMPANY_BENEFITS = [
 export function HostCompanySetupScreen() {
   const { theme } = useTheme();
   const { user, updateUser, completeOnboardingStep } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
 
@@ -67,8 +69,7 @@ export function HostCompanySetupScreen() {
     if (!canContinue) return;
     const trimmedLicense = licenseNumber.trim();
     if (trimmedLicense.length < 4) {
-      const { Alert } = require('react-native');
-      Alert.alert('Invalid License', 'Please enter a valid brokerage license number (at least 4 characters).');
+      await showAlert({ title: 'Invalid License', message: 'Please enter a valid brokerage license number (at least 4 characters).' });
       return;
     }
     setSaving(true);
@@ -89,7 +90,7 @@ export function HostCompanySetupScreen() {
       }
     } catch (e) {
       console.error(e);
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      showAlert({ title: 'Error', message: 'Something went wrong. Please try again.' });
     } finally {
       setSaving(false);
     }

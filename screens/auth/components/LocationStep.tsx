@@ -8,9 +8,9 @@ import {
   ActivityIndicator,
   Platform,
   Keyboard,
-  Alert,
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 
 type AccountType = 'renter' | 'individual' | 'agent' | 'company';
 
@@ -93,6 +93,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   accountType,
   onLocationSelect,
 }) => {
+  const { alert: showAlert } = useConfirm();
   const [query, setQuery] = useState('');
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(false);
@@ -243,22 +244,21 @@ export const LocationStep: React.FC<LocationStepProps> = ({
           lng: 0,
         });
       } else {
-        Alert.alert(
-          'Select from results',
-          'Please wait for search results and select your location, or type "City, State" (e.g. "Brooklyn, NY").'
-        );
+        showAlert({
+          title: 'Select from results',
+          message: 'Please wait for search results and select your location, or type "City, State" (e.g. "Brooklyn, NY").',
+        });
       }
       return;
     }
 
-    // Not enough input
     if (trimmed.length < 2) {
-      Alert.alert('Enter a location', 'Please type a city, neighborhood, or ZIP code.');
+      showAlert({ title: 'Enter a location', message: 'Please type a city, neighborhood, or ZIP code.' });
     } else {
-      Alert.alert(
-        'Add your state',
-        'Try entering as "City, State" (e.g. "Brooklyn, NY") for best results.'
-      );
+      showAlert({
+        title: 'Add your state',
+        message: 'Try entering as "City, State" (e.g. "Brooklyn, NY") for best results.',
+      });
     }
   };
 

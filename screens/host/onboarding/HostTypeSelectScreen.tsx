@@ -5,13 +5,13 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { isHostTypeEditable, type HostType } from '../../../utils/hostTypeUtils';
@@ -80,6 +80,7 @@ const BENEFITS_BY_TYPE: Record<string, Array<{ icon: string; text: string }>> = 
 export function HostTypeSelectScreen() {
   const { theme } = useTheme();
   const { user, updateUser, completeOnboardingStep } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<HostType | null>(
@@ -106,20 +107,16 @@ export function HostTypeSelectScreen() {
     const isFromSettings = user.onboardingStep === 'complete';
     const typeInfo = HOST_TYPES.find(t => t.id === selected)!;
 
-    // Show lock-in confirmation for agents and companies
     if (selected === 'agent' || selected === 'company') {
-      Alert.alert(
-        `Continue as ${typeInfo.label}?`,
-        `${typeInfo.lockWarning}\n\nThis selection cannot be changed later.`,
-        [
-          { text: 'Go Back', style: 'cancel' },
-          {
-            text: 'Continue',
-            style: 'default',
-            onPress: () => proceedWithSelection(selected, isFromSettings),
-          },
-        ],
-      );
+      const ok = await confirm({
+        title: `Continue as ${typeInfo.label}?`,
+        message: `${typeInfo.lockWarning}\n\nThis selection cannot be changed later.`,
+        confirmText: 'Continue',
+        cancelText: 'Go Back',
+      });
+      if (ok) {
+        await proceedWithSelection(selected, isFromSettings);
+      }
       return;
     }
 
@@ -155,7 +152,7 @@ export function HostTypeSelectScreen() {
       }
     } catch (e) {
       console.error(e);
-      Alert.alert('Something went wrong', 'Please try again.');
+      showAlert({ title: 'Something went wrong', message: 'Please try again.' });
     } finally {
       setSaving(false);
     }

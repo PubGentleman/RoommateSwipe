@@ -6,7 +6,6 @@ import {
   Pressable,
   ActivityIndicator,
   TextInput,
-  Alert,
   Share,
   FlatList,
   ScrollView,
@@ -17,6 +16,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { GroupMemberCard } from '../../components/GroupMemberCard';
 import {
@@ -62,6 +62,7 @@ export default function MyGroupScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user, blockUser: blockUserLocal } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
@@ -133,85 +134,75 @@ export default function MyGroupScreen() {
 
   useFocusEffect(useCallback(() => { loadData(); }, [loadData]));
 
-  const handleLeave = () => {
+  const handleLeave = async () => {
     if (!group) return;
     const message = isLead
       ? 'Leaving your group will dissolve it for everyone. Are you sure?'
       : 'Are you sure you want to leave this group?';
 
-    Alert.alert('Leave Group', message, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Leave',
-        style: 'destructive',
-        onPress: async () => {
-          await leavePreformedGroup(user!.id, group.id);
-          navigation.goBack();
-        },
-      },
-    ]);
+    const ok = await confirm({
+      title: 'Leave Group',
+      message,
+      confirmText: 'Leave',
+      variant: 'danger',
+    });
+    if (ok) {
+      await leavePreformedGroup(user!.id, group.id);
+      navigation.goBack();
+    }
   };
 
-  const promptForReplacement = (freshGroup: PreformedGroup, freshMembers: PreformedGroupMember[]) => {
+  const promptForReplacement = async (freshGroup: PreformedGroup, freshMembers: PreformedGroupMember[]) => {
     const freshJoined = freshMembers.filter(m => m.status === 'joined').length;
     const freshOpenSlots = (freshGroup.group_size || 0) - freshJoined;
 
     if (freshGroup.group_lead_id !== user?.id || freshOpenSlots <= 0) return;
 
-    Alert.alert(
-      'Need a Replacement?',
-      `Your group now has ${freshOpenSlots} open ${freshOpenSlots === 1 ? 'spot' : 'spots'}. Would you like to find a replacement roommate through Rhome?`,
-      [
-        { text: 'Not Now', style: 'cancel' },
-        {
-          text: 'Find a Replacement',
-          onPress: async () => {
-            await enableReplacement(freshGroup.id, freshOpenSlots);
-            loadData();
-          },
-        },
-      ]
-    );
+    const ok = await confirm({
+      title: 'Need a Replacement?',
+      message: `Your group now has ${freshOpenSlots} open ${freshOpenSlots === 1 ? 'spot' : 'spots'}. Would you like to find a replacement roommate through Rhome?`,
+      confirmText: 'Find a Replacement',
+      cancelText: 'Not Now',
+    });
+    if (ok) {
+      await enableReplacement(freshGroup.id, freshOpenSlots);
+      loadData();
+    }
   };
 
-  const handleRemoveMember = (memberId: string) => {
+  const handleRemoveMember = async (memberId: string) => {
     if (!group) return;
     const member = members.find(m => m.id === memberId);
     const memberName = member?.name || 'this member';
 
-    Alert.alert(
-      'Remove Member',
-      `Are you sure you want to remove ${memberName} from the group? This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const success = await removeMember(group.id, memberId);
-              if (!success) {
-                Alert.alert('Error', 'Failed to remove member. Please try again.');
-                return;
-              }
+    const ok = await confirm({
+      title: 'Remove Member',
+      message: `Are you sure you want to remove ${memberName} from the group? This cannot be undone.`,
+      confirmText: 'Remove',
+      variant: 'danger',
+    });
+    if (ok) {
+      try {
+        const success = await removeMember(group.id, memberId);
+        if (!success) {
+          await showAlert({ title: 'Error', message: 'Failed to remove member. Please try again.' });
+          return;
+        }
 
-              const freshGroup = await getUserPreformedGroup(user!.id);
-              if (freshGroup) {
-                const freshMembers = await getGroupMembers(freshGroup.id);
-                setGroup(freshGroup);
-                setMembers(freshMembers);
-                promptForReplacement(freshGroup, freshMembers);
-              } else {
-                setMembers(prev => prev.filter(m => m.id !== memberId));
-              }
-            } catch (err) {
-              console.error('[handleRemoveMember] Error:', err);
-              Alert.alert('Error', 'Something went wrong. Please try again.');
-            }
-          },
-        },
-      ]
-    );
+        const freshGroup = await getUserPreformedGroup(user!.id);
+        if (freshGroup) {
+          const freshMembers = await getGroupMembers(freshGroup.id);
+          setGroup(freshGroup);
+          setMembers(freshMembers);
+          promptForReplacement(freshGroup, freshMembers);
+        } else {
+          setMembers(prev => prev.filter(m => m.id !== memberId));
+        }
+      } catch (err) {
+        console.error('[handleRemoveMember] Error:', err);
+        await showAlert({ title: 'Error', message: 'Something went wrong. Please try again.' });
+      }
+    }
   };
 
   const handleSaveName = async () => {
@@ -412,14 +403,14 @@ export default function MyGroupScreen() {
               {hasDropout ? (
                 <Pressable
                   style={styles.needRoommateBanner}
-                  onPress={() => {
+                  onPress={async () => {
                     if (!isLead) {
-                      Alert.alert(
-                        `${openSlots} ${openSlots === 1 ? 'Spot' : 'Spots'} Open`,
-                        group.needs_replacement
+                      await showAlert({
+                        title: `${openSlots} ${openSlots === 1 ? 'Spot' : 'Spots'} Open`,
+                        message: group.needs_replacement
                           ? 'Your group lead has turned on roommate finding. New members will need approval to join.'
                           : 'Ask your group lead to find a replacement if you need one.',
-                      );
+                      });
                       return;
                     }
 
@@ -432,37 +423,29 @@ export default function MyGroupScreen() {
                           memberCount: members.length,
                         } as never);
                       } else {
-                        Alert.alert(
-                          'Replacement Active',
-                          'Your group is visible to roommate seekers. No join requests yet \u2014 we\'ll notify you when someone is interested.',
-                          [
-                            { text: 'OK' },
-                            {
-                              text: 'Turn Off',
-                              style: 'destructive',
-                              onPress: async () => {
-                                await disableReplacement(group.id);
-                                loadData();
-                              },
-                            },
-                          ],
-                        );
+                        const turnOff = await confirm({
+                          title: 'Replacement Active',
+                          message: 'Your group is visible to roommate seekers. No join requests yet \u2014 we\'ll notify you when someone is interested.',
+                          confirmText: 'Turn Off',
+                          variant: 'danger',
+                          cancelText: 'OK',
+                        });
+                        if (turnOff) {
+                          await disableReplacement(group.id);
+                          loadData();
+                        }
                       }
                     } else {
-                      Alert.alert(
-                        'Need a Roommate?',
-                        `Your group has ${openSlots} open ${openSlots === 1 ? 'spot' : 'spots'}. Turn this on to make your group visible to people looking for roommates on Rhome. You'll review requests before accepting anyone.`,
-                        [
-                          { text: 'Not Now', style: 'cancel' },
-                          {
-                            text: 'Find a Roommate',
-                            onPress: async () => {
-                              await enableReplacement(group.id, openSlots);
-                              loadData();
-                            },
-                          },
-                        ],
-                      );
+                      const ok = await confirm({
+                        title: 'Need a Roommate?',
+                        message: `Your group has ${openSlots} open ${openSlots === 1 ? 'spot' : 'spots'}. Turn this on to make your group visible to people looking for roommates on Rhome. You'll review requests before accepting anyone.`,
+                        confirmText: 'Find a Roommate',
+                        cancelText: 'Not Now',
+                      });
+                      if (ok) {
+                        await enableReplacement(group.id, openSlots);
+                        loadData();
+                      }
                     }
                   }}
                 >
@@ -511,9 +494,9 @@ export default function MyGroupScreen() {
                       </View>
                       {isLead ? (
                         <Pressable
-                          onPress={() => {
+                          onPress={async () => {
                             resendGroupInvite(inv.id).catch(createErrorHandler('MyGroupScreen', 'resendGroupInvite'));
-                            Alert.alert('Invite Resent', 'The invite has been resent.');
+                            await showAlert({ title: 'Invite Resent', message: 'The invite has been resent.' });
                           }}
                           style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 8 }}
                         >
@@ -636,7 +619,7 @@ export default function MyGroupScreen() {
                     setShowTourForm(false);
                     loadData();
                   } catch (e) {
-                    Alert.alert('Error', 'Failed to schedule tour. Please try again.');
+                    await showAlert({ title: 'Error', message: 'Failed to schedule tour. Please try again.' });
                   } finally {
                     setTourSubmitting(false);
                   }
@@ -668,25 +651,25 @@ export default function MyGroupScreen() {
                     await updateTourRSVP(user!.id, tourId, status);
                     loadData();
                   } catch {
-                    Alert.alert('Error', 'Failed to update RSVP.');
+                    await showAlert({ title: 'Error', message: 'Failed to update RSVP.' });
                   }
                 }}
                 onCancel={async (tourId) => {
-                  Alert.alert('Cancel Tour', 'Are you sure you want to cancel this tour?', [
-                    { text: 'No', style: 'cancel' },
-                    {
-                      text: 'Yes, Cancel',
-                      style: 'destructive',
-                      onPress: async () => {
-                        try {
-                          await cancelTourEvent(tourId);
-                          loadData();
-                        } catch {
-                          Alert.alert('Error', 'Failed to cancel tour.');
-                        }
-                      },
-                    },
-                  ]);
+                  const ok = await confirm({
+                    title: 'Cancel Tour',
+                    message: 'Are you sure you want to cancel this tour?',
+                    confirmText: 'Yes, Cancel',
+                    variant: 'danger',
+                    cancelText: 'No',
+                  });
+                  if (ok) {
+                    try {
+                      await cancelTourEvent(tourId);
+                      loadData();
+                    } catch {
+                      await showAlert({ title: 'Error', message: 'Failed to cancel tour.' });
+                    }
+                  }
                 }}
               />
             </View>
@@ -812,26 +795,21 @@ export default function MyGroupScreen() {
                 .map(m => (
                   <Pressable
                     key={m.id}
-                    onPress={() => {
-                      Alert.alert(
-                        'Transfer Lead',
-                        `Make ${m.name || 'this member'} the group lead? You'll remain as a regular member.`,
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          {
-                            text: 'Transfer',
-                            onPress: async () => {
-                              try {
-                                await transferGroupLead(user!.id, group.id, m.user_id);
-                                Alert.alert('Done', `${m.name || 'Member'} is now the group lead.`);
-                                loadData();
-                              } catch {
-                                Alert.alert('Error', 'Failed to transfer leadership.');
-                              }
-                            },
-                          },
-                        ]
-                      );
+                    onPress={async () => {
+                      const ok = await confirm({
+                        title: 'Transfer Lead',
+                        message: `Make ${m.name || 'this member'} the group lead? You'll remain as a regular member.`,
+                        confirmText: 'Transfer',
+                      });
+                      if (ok) {
+                        try {
+                          await transferGroupLead(user!.id, group.id, m.user_id);
+                          await showAlert({ title: 'Done', message: `${m.name || 'Member'} is now the group lead.` });
+                          loadData();
+                        } catch {
+                          await showAlert({ title: 'Error', message: 'Failed to transfer leadership.' });
+                        }
+                      }
                     }}
                     style={{
                       flexDirection: 'row',

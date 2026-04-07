@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, TextInput, Switch, Modal, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Switch, Modal } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,6 +8,7 @@ import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
@@ -18,6 +19,7 @@ type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStac
 export const PrivacySecurityScreen = () => {
   const { theme } = useTheme();
   const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();
   
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -56,7 +58,7 @@ export const PrivacySecurityScreen = () => {
 
     if (error) {
       setAcceptAgentOffers(!value);
-      Alert.alert('Error', 'Could not update preference. Please try again.');
+      await showAlert({ title: 'Error', message: 'Could not update preference. Please try again.' });
       return;
     }
 

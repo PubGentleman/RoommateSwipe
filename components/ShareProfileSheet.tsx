@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { View, Text, Pressable, StyleSheet, Modal, Switch, Alert, Linking, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Modal, Switch, Linking, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
@@ -7,6 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { Feather } from './VectorIcons';
 import { ProfileShareCard } from './ProfileShareCard';
 import { supabase } from '../lib/supabase';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { getProfileShareLink, trackProfileShare, togglePublicProfile, type PublicProfile } from '../services/socialProfileService';
 import { generateResumeText } from '../utils/roommateResume';
 import { normalizeRenterPlan } from '../constants/renterPlanLimits';
@@ -36,6 +37,7 @@ function isPlanAtLeast(current: string, required: string): boolean {
 
 export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan }: Props) {
   const [publicEnabled, setPublicEnabled] = useState(false);
+  const { alert: showAlert } = useConfirm();
   const plan = normalizeRenterPlan(userPlan);
 
   React.useEffect(() => {
@@ -54,15 +56,15 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
       await Clipboard.setStringAsync(shareLink);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(createErrorHandler('ShareProfileSheet', 'notificationAsync'));
       trackProfileShare(userId, 'link', 'copy_link').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
-      Alert.alert('Copied!', 'Profile link copied to clipboard');
+      await showAlert({ title: 'Copied!', message: 'Profile link copied to clipboard' });
     } catch {
-      Alert.alert('Error', 'Failed to copy link');
+      await showAlert({ title: 'Error', message: 'Failed to copy link' });
     }
   }, [shareLink, userId]);
 
   const handleShareCard = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      Alert.alert('Plus Required', 'Upgrade to Plus to share your profile as an image card.');
+      await showAlert({ title: 'Plus Required', message: 'Upgrade to Plus to share your profile as an image card.' });
       return;
     }
     try {
@@ -74,7 +76,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
         trackProfileShare(userId, 'card_image', 'share_card').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
       }
     } catch {
-      Alert.alert('Error', 'Failed to generate share card');
+      await showAlert({ title: 'Error', message: 'Failed to generate share card' });
     }
   }, [userId, plan]);
 
@@ -90,12 +92,12 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
       } else {
         await Clipboard.setStringAsync(shareMessage);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(createErrorHandler('ShareProfileSheet', 'notificationAsync'));
-        Alert.alert('Copied!', 'Message copied to clipboard');
+        await showAlert({ title: 'Copied!', message: 'Message copied to clipboard' });
         trackProfileShare(userId, 'link', 'sms').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
       }
     } catch {
       await Clipboard.setStringAsync(shareMessage);
-      Alert.alert('Copied!', 'Message copied to clipboard');
+      await showAlert({ title: 'Copied!', message: 'Message copied to clipboard' });
     }
   }, [shareLink, userId, shareMessage]);
 
@@ -107,10 +109,10 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
         await Linking.openURL(url);
         trackProfileShare(userId, 'link', 'whatsapp').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
       } else {
-        Alert.alert('WhatsApp not available', 'WhatsApp is not installed on this device.');
+        await showAlert({ title: 'WhatsApp not available', message: 'WhatsApp is not installed on this device.' });
       }
     } catch {
-      Alert.alert('Error', 'Failed to open WhatsApp');
+      await showAlert({ title: 'Error', message: 'Failed to open WhatsApp' });
     }
   }, [shareMessage, userId]);
 
@@ -121,13 +123,13 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
       await Linking.openURL(url);
       trackProfileShare(userId, 'link', 'twitter').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
     } catch {
-      Alert.alert('Error', 'Failed to open Twitter');
+      await showAlert({ title: 'Error', message: 'Failed to open Twitter' });
     }
   }, [shareLink, userId]);
 
   const handleShareResume = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      Alert.alert('Plus Required', 'Upgrade to Plus to export your roommate resume.');
+      await showAlert({ title: 'Plus Required', message: 'Upgrade to Plus to export your roommate resume.' });
       return;
     }
     try {
@@ -135,9 +137,9 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
       await Clipboard.setStringAsync(resumeText);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(createErrorHandler('ShareProfileSheet', 'notificationAsync'));
       trackProfileShare(userId, 'link', 'resume_text').catch(createErrorHandler('ShareProfileSheet', 'trackProfileShare'));
-      Alert.alert('Copied!', 'Roommate resume copied to clipboard');
+      await showAlert({ title: 'Copied!', message: 'Roommate resume copied to clipboard' });
     } catch {
-      Alert.alert('Error', 'Failed to generate resume');
+      await showAlert({ title: 'Error', message: 'Failed to generate resume' });
     }
   }, [profile, userId, plan]);
 

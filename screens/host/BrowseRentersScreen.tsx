@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, FlatList, StyleSheet, Pressable, Image,
-  ActivityIndicator, Modal, TextInput, ScrollView, Alert,
+  ActivityIndicator, Modal, TextInput, ScrollView,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -619,7 +619,7 @@ export const BrowseRentersScreen = () => {
           if (isCompanyHost) { try { await companyRemoveFromShortlist(user.id, renter.id, selectedListing?.id); } catch {} }
         } catch (e) {
           setShortlistedIds(prevIds);
-          Alert.alert('Error', 'Failed to update shortlist. Please try again.');
+          showAlert({ title: 'Error', message: 'Failed to update shortlist. Please try again.' });
         }
         return;
       }
@@ -635,7 +635,7 @@ export const BrowseRentersScreen = () => {
         const result = await addToShortlist(user.id, renter.id, selectedListing?.id);
         if (!result.success) {
           setShortlistedIds(prevIds);
-          if (result.error) Alert.alert('Cannot Shortlist', result.error);
+          if (result.error) showAlert({ title: 'Cannot Shortlist', message: result.error });
           return;
         }
         if (isCompanyHost) {
@@ -645,7 +645,7 @@ export const BrowseRentersScreen = () => {
         }
       } catch (e) {
         setShortlistedIds(prevIds);
-        Alert.alert('Error', 'Failed to update shortlist. Please try again.');
+        showAlert({ title: 'Error', message: 'Failed to update shortlist. Please try again.' });
       }
     } catch (e) {
       console.error('[BrowseRenters] Shortlist error:', e);

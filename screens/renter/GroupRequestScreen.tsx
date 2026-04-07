@@ -7,12 +7,12 @@ import {
   Pressable,
   ActivityIndicator,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { requestToJoin } from '../../services/groupJoinService';
 import { OpenGroupListing } from '../../types/models';
@@ -23,6 +23,7 @@ export default function GroupRequestScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const navigation = useNavigation();
   const route = useRoute();
   const group = (route.params as any)?.group as OpenGroupListing;
@@ -47,7 +48,7 @@ export default function GroupRequestScreen() {
       setSent(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not send request';
-      Alert.alert('Request Failed', msg);
+      await showAlert({ title: 'Request Failed', message: msg });
     } finally {
       setSending(false);
     }

@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Image, Alert, Share, Linking, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, Share, Linking, Platform } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   getMyReferralCode,
   getReferralLink,
@@ -49,6 +50,7 @@ const REWARD_ICONS: Record<string, { icon: string; color: string }> = {
 export default function InviteFriendsScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const [code, setCode] = useState('');
   const [stats, setStats] = useState<ReferralStats | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
@@ -81,7 +83,7 @@ export default function InviteFriendsScreen() {
   const handleCopyLink = async () => {
     await Clipboard.setStringAsync(link);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(createErrorHandler('InviteFriendsScreen', 'notificationAsync'));
-    Alert.alert('Copied!', 'Referral link copied to clipboard');
+    await showAlert({ title: 'Copied!', message: 'Referral link copied to clipboard' });
   };
 
   const handleSMS = async () => {
@@ -92,8 +94,8 @@ export default function InviteFriendsScreen() {
     try {
       const canOpen = await Linking.canOpenURL(url);
       if (canOpen) await Linking.openURL(url);
-      else { await Clipboard.setStringAsync(shareMessage); Alert.alert('Copied!', 'Message copied'); }
-    } catch { await Clipboard.setStringAsync(shareMessage); Alert.alert('Copied!', 'Message copied'); }
+      else { await Clipboard.setStringAsync(shareMessage); await showAlert({ title: 'Copied!', message: 'Message copied' }); }
+    } catch { await Clipboard.setStringAsync(shareMessage); await showAlert({ title: 'Copied!', message: 'Message copied' }); }
   };
 
   const handleWhatsApp = async () => {
@@ -102,8 +104,8 @@ export default function InviteFriendsScreen() {
     try {
       const canOpen = await Linking.canOpenURL(url);
       if (canOpen) await Linking.openURL(url);
-      else Alert.alert('Not Available', 'WhatsApp is not installed.');
-    } catch { Alert.alert('Error', 'Failed to open WhatsApp'); }
+      else await showAlert({ title: 'Not Available', message: 'WhatsApp is not installed.' });
+    } catch { await showAlert({ title: 'Error', message: 'Failed to open WhatsApp' }); }
   };
 
   const handleTwitter = async () => {
@@ -299,7 +301,7 @@ export default function InviteFriendsScreen() {
         onInvitesSent={(count) => {
           setShowContacts(false);
           if (count > 0) {
-            Alert.alert('Invites Sent', `${count} invite${count > 1 ? 's' : ''} sent!`);
+            showAlert({ title: 'Invites Sent', message: `${count} invite${count > 1 ? 's' : ''} sent!` });
             loadData();
           }
         }}

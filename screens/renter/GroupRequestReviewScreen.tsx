@@ -6,12 +6,12 @@ import {
   Pressable,
   ActivityIndicator,
   FlatList,
-  Alert,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   getGroupRequests,
@@ -26,6 +26,7 @@ export default function GroupRequestReviewScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const navigation = useNavigation();
   const route = useRoute();
   const params = route.params as {
@@ -56,26 +57,26 @@ export default function GroupRequestReviewScreen() {
     try {
       if (params.groupType === 'preformed' && params.isLead) {
         await decideOnRequest(user.id, requestId, vote);
-        Alert.alert(
-          vote === 'approve' ? 'Approved' : 'Declined',
-          vote === 'approve'
+        await showAlert({
+          title: vote === 'approve' ? 'Approved' : 'Declined',
+          message: vote === 'approve'
             ? 'They have been added to your group!'
-            : 'The request has been declined.'
-        );
+            : 'The request has been declined.',
+        });
       } else {
         const result = await voteOnRequest(user.id, requestId, vote);
         if (result.result === 'approved') {
-          Alert.alert('Approved!', 'The group voted to accept this person.');
+          await showAlert({ title: 'Approved!', message: 'The group voted to accept this person.' });
         } else if (result.result === 'declined') {
-          Alert.alert('Declined', 'The group voted to decline this request.');
+          await showAlert({ title: 'Declined', message: 'The group voted to decline this request.' });
         } else {
-          Alert.alert('Vote Recorded', 'Your vote has been recorded. Waiting for other members.');
+          await showAlert({ title: 'Vote Recorded', message: 'Your vote has been recorded. Waiting for other members.' });
         }
       }
       await loadRequests();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Something went wrong';
-      Alert.alert('Error', msg);
+      await showAlert({ title: 'Error', message: msg });
     } finally {
       setProcessing(null);
     }

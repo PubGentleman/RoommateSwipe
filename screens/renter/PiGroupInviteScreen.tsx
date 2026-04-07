@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,6 +7,7 @@ import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { PiAutoGroup, PiAutoGroupMember } from '../../types/models';
 import {
@@ -55,6 +56,7 @@ function getCompatibilityColor(score: number): string {
 export const PiGroupInviteScreen = () => {
   const { theme } = useTheme();
   const { user, blockUser: blockUserLocal } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavProp>();
   const route = useRoute<RouteProp<GroupsStackParamList, 'PiGroupInvite'>>();
@@ -210,7 +212,7 @@ export const PiGroupInviteScreen = () => {
     try {
       const success = await acceptGroupInvite(user!.id, invite.group_id);
       if (!success) {
-        Alert.alert('Error', 'Could not accept the invite. Please try again.');
+        await showAlert({ title: 'Error', message: 'Could not accept the invite. Please try again.' });
         setResponding(false);
         return;
       }
@@ -234,7 +236,7 @@ export const PiGroupInviteScreen = () => {
       setResponded(true);
       setResponseAction('accepted');
     } catch {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      await showAlert({ title: 'Error', message: 'Something went wrong. Please try again.' });
     } finally {
       setResponding(false);
     }
@@ -246,7 +248,7 @@ export const PiGroupInviteScreen = () => {
     try {
       const success = await declineGroupInvite(user!.id, invite.group_id);
       if (!success) {
-        Alert.alert('Error', 'Could not decline the invite. Please try again.');
+        await showAlert({ title: 'Error', message: 'Could not decline the invite. Please try again.' });
         setResponding(false);
         return;
       }
@@ -257,7 +259,7 @@ export const PiGroupInviteScreen = () => {
         navigation.goBack();
       }, 2000);
     } catch {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      await showAlert({ title: 'Error', message: 'Something went wrong. Please try again.' });
     } finally {
       setResponding(false);
     }
@@ -275,12 +277,12 @@ export const PiGroupInviteScreen = () => {
   );
 
       if (error) {
-        Alert.alert('Error', 'Could not extend time. Please try again.');
+        await showAlert({ title: 'Error', message: 'Could not extend time. Please try again.' });
         return;
       }
 
       if (data?.error === 'Already extended') {
-        Alert.alert('Already Extended', 'The deadline has already been extended for this group.');
+        await showAlert({ title: 'Already Extended', message: 'The deadline has already been extended for this group.' });
         setExtendedTime(true);
         return;
       }
@@ -296,7 +298,7 @@ export const PiGroupInviteScreen = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
     } catch {
-      Alert.alert('Error', 'Could not extend time.');
+      await showAlert({ title: 'Error', message: 'Could not extend time.' });
     }
   };
 

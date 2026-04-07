@@ -1,10 +1,11 @@
 import React, { useMemo, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgentRenter, AgentGroup, calculatePairMatrix, analyzeGroupDynamics, createAgentGroup, sendAgentInvites } from '../../services/agentMatchmakerService';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import * as Haptics from 'expo-haptics';
 
 const BG = '#0d0d0d';
@@ -191,6 +192,7 @@ export const RenterCompatibilityScreen = () => {
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const allRenters: AgentRenter[] = route.params?.renters ?? [];
   const renters = useMemo(() => allRenters.filter(r => !isEntireSeeker(r)), [allRenters]);
   const listingId: string | undefined = route.params?.listingId;
@@ -295,7 +297,7 @@ export const RenterCompatibilityScreen = () => {
       setInvitedPairs(prev => new Set([...prev, key]));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
-      Alert.alert('Error', 'Failed to send invite. Please try again.');
+      showAlert({ title: 'Error', message: 'Failed to send invite. Please try again.' });
     }
     setSendingInvite(false);
   }, [invitedPairs, sendingInvite, renters, user, listing, listingId, pairDataList]);

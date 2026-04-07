@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator, Alert,
+  View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../../components/VectorIcons';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTheme } from '../../../hooks/useTheme';
 import { supabase } from '../../../lib/supabase';
 import { validateAndSanitize } from '../../../utils/inputValidation';
@@ -163,6 +164,7 @@ function SectionLabel({ text }: { text: string }) {
 
 export default function RoommateOnboardingScreen() {
   const { user, updateUser } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
@@ -480,14 +482,17 @@ export default function RoommateOnboardingScreen() {
       }
     } catch (err) {
       console.error('Error saving roommate preferences:', err);
-      Alert.alert(
-        'Save Failed',
-        'We couldn\'t save your preferences. Please check your connection and try again.',
-        [
-          { text: 'Try Again', onPress: () => handleComplete() },
-          { text: 'Skip for Now', onPress: () => handleSkip() },
-        ]
-      );
+      const ok = await confirm({
+        title: 'Save Failed',
+        message: 'We couldn\'t save your preferences. Please check your connection and try again.',
+        confirmText: 'Try Again',
+        cancelText: 'Skip for Now',
+      });
+      if (ok) {
+        handleComplete();
+      } else {
+        handleSkip();
+      }
       return;
     } finally {
       setLoading(false);
@@ -575,14 +580,14 @@ export default function RoommateOnboardingScreen() {
 
         <Pressable
           style={{ borderRadius: 14, overflow: 'hidden', opacity: loading ? 0.6 : 1 }}
-          onPress={() => {
+          onPress={async () => {
             if (step < TOTAL_STEPS) {
               if (step === 1 && budgetMax <= 0) {
-                Alert.alert('Budget Required', 'Please set your maximum budget so we can match you with compatible roommates.');
+                await showAlert({ title: 'Budget Required', message: 'Please set your maximum budget so we can match you with compatible roommates.' });
                 return;
               }
               if (step === 1 && budgetMin > budgetMax) {
-                Alert.alert('Budget Range', 'Your minimum budget cannot be higher than your maximum.');
+                await showAlert({ title: 'Budget Range', message: 'Your minimum budget cannot be higher than your maximum.' });
                 return;
               }
               if (step === 5 && !genderPreference) setGenderPreference('any');

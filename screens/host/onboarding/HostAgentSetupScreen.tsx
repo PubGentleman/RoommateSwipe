@@ -7,6 +7,7 @@ import { Feather } from '../../../components/VectorIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -52,6 +53,7 @@ const AGENT_BENEFITS = [
 export function HostAgentSetupScreen() {
   const { theme } = useTheme();
   const { user, updateUser, completeOnboardingStep } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -181,26 +183,18 @@ export function HostAgentSetupScreen() {
       setVerifying(false);
 
       if (localLicenseStatus === 'not_found') {
-        const { Alert } = require('react-native');
-        const proceed = await new Promise<boolean>((resolve) => {
-          Alert.alert(
-            'License Not Found',
-            'We couldn\'t verify your license automatically. You can still continue, but your listings will show as "Unverified" until manual review is complete (24-48 hours).',
-            [
-              { text: 'Re-enter License', style: 'cancel', onPress: () => resolve(false) },
-              { text: 'Continue Anyway', onPress: () => resolve(true) },
-            ]
-          );
+        const proceed = await confirm({
+          title: 'License Not Found',
+          message: 'We couldn\'t verify your license automatically. You can still continue, but your listings will show as "Unverified" until manual review is complete (24-48 hours).',
+          confirmText: 'Continue Anyway',
+          cancelText: 'Re-enter License',
         });
         if (!proceed) { setSaving(false); return; }
       } else if (localLicenseStatus === 'manual_review') {
-        const { Alert } = require('react-native');
-        await new Promise<void>((resolve) => {
-          Alert.alert(
-            'Under Review',
-            'Your license is being reviewed. You can start setting up while we verify (24-48 hours).',
-            [{ text: 'Continue', onPress: () => resolve() }]
-          );
+        await showAlert({
+          title: 'Under Review',
+          message: 'Your license is being reviewed. You can start setting up while we verify (24-48 hours).',
+          confirmText: 'Continue',
         });
       } else {
         await new Promise(r => setTimeout(r, 1500));

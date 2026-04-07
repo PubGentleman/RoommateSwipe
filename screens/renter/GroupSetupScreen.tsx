@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   ScrollView,
   Share,
-  Alert,
   Platform,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -17,6 +16,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { createPreformedGroup } from '../../services/preformedGroupService';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { Spacing } from '../../constants/theme';
@@ -40,6 +40,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
 
   const [groupName, setGroupName] = useState('');
   const [groupSize, setGroupSize] = useState(2);
@@ -95,7 +96,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
         if (canOpen) {
           await Linking.openURL(mailUrl);
         } else {
-          Alert.alert('Unable to open email', 'No email app found. You can share the invite link instead.');
+          await showAlert({ title: 'Unable to open email', message: 'No email app found. You can share the invite link instead.' });
           setSendingIdx(null);
           return;
         }
@@ -107,7 +108,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
         if (canOpen) {
           await Linking.openURL(smsBody);
         } else {
-          Alert.alert('Unable to open messages', 'No SMS app found. You can share the invite link instead.');
+          await showAlert({ title: 'Unable to open messages', message: 'No SMS app found. You can share the invite link instead.' });
           setSendingIdx(null);
           return;
         }
@@ -117,7 +118,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
       updated[index] = { ...updated[index], sent: true };
       setInvites(updated);
     } catch {
-      Alert.alert('Error', 'Failed to send invite. Try sharing the link instead.');
+      await showAlert({ title: 'Error', message: 'Failed to send invite. Try sharing the link instead.' });
     } finally {
       setSendingIdx(null);
     }

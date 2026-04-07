@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase } from '../../lib/supabase';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
   const insets = useSafeAreaInsets();
+  const { alert: showAlert } = useConfirm();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +38,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
         return;
       }
       await supabase.auth.signOut();
-      Alert.alert('Password Updated', 'Your password has been reset. You can now log in with your new password.');
+      await showAlert({ title: 'Password Updated', message: 'Your password has been reset. You can now log in with your new password.' });
       onComplete();
     } catch {
       setError('Something went wrong. Please try again.');

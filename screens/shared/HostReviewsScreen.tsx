@@ -7,7 +7,6 @@ import {
   ScrollView,
   ActivityIndicator,
   TextInput,
-  Alert,
   Platform,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
@@ -41,7 +40,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({
   onClose,
 }) => {
   const { user } = useAuth();
-  const { alert: showAlert } = useConfirm();
+  const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
   const [reviews, setReviews] = useState<HostReview[]>([]);
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
@@ -107,14 +106,26 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({
     }
   };
 
-  const showReportOptions = (reviewId: string) => {
-    Alert.alert('Report Review', 'Why are you reporting this review?', [
-      { text: 'Fake review', onPress: () => handleReportReview(reviewId, 'fake') },
-      { text: 'Harassment', onPress: () => handleReportReview(reviewId, 'harassment') },
-      { text: 'Inappropriate', onPress: () => handleReportReview(reviewId, 'inappropriate') },
-      { text: 'Spam', onPress: () => handleReportReview(reviewId, 'spam') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  const showReportOptions = async (reviewId: string) => {
+    const reasons = [
+      { label: 'Fake Review', value: 'fake' },
+      { label: 'Harassment', value: 'harassment' },
+      { label: 'Inappropriate Content', value: 'inappropriate' },
+      { label: 'Spam', value: 'spam' },
+    ];
+    for (const reason of reasons) {
+      const ok = await confirm({
+        title: 'Report Review',
+        message: `Report this review as "${reason.label}"?`,
+        confirmText: `Report as ${reason.label}`,
+        cancelText: 'Other Reason',
+        variant: 'danger',
+      });
+      if (ok) {
+        await handleReportReview(reviewId, reason.value);
+        return;
+      }
+    }
   };
 
   const handleAppealReview = (review: HostReview) => {

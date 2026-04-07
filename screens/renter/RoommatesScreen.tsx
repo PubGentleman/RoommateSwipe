@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Alert } from 'react-native';
+import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -817,7 +817,7 @@ export const RoommatesScreen = () => {
     try {
       const { error } = await supabase.auth.resend({ type: 'signup', email: user?.email ?? '' });
       if (!error) {
-        Alert.alert('Sent', 'Verification email sent! Check your inbox.');
+        await showAlert({ title: 'Sent', message: 'Verification email sent! Check your inbox.' });
       }
     } catch {}
   };
@@ -827,14 +827,15 @@ export const RoommatesScreen = () => {
 
     const verificationCheck = checkVerificationGate(user, 'swipe');
     if (!verificationCheck.allowed) {
-      Alert.alert(
-        'Email Verification Required',
-        'Please verify your email address to start swiping. Check your inbox for the verification link.',
-        [
-          { text: 'Resend Email', onPress: handleResendVerification },
-          { text: 'OK', style: 'cancel' },
-        ]
-      );
+      const resend = await confirm({
+        title: 'Email Verification Required',
+        message: 'Please verify your email address to start swiping. Check your inbox for the verification link.',
+        confirmText: 'Resend Email',
+        cancelText: 'OK',
+      });
+      if (resend) {
+        handleResendVerification();
+      }
       return;
     }
 

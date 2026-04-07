@@ -13,7 +13,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   ScrollView,
-  Alert,
   Linking,
   Image,
 } from 'react-native';
@@ -263,13 +262,13 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     goForward();
   };
 
-  const handleLocationSelect = (location: { state: string; city: string; borough?: string; neighborhood?: string; lat?: number; lng?: number }) => {
+  const handleLocationSelect = async (location: { state: string; city: string; borough?: string; neighborhood?: string; lat?: number; lng?: number }) => {
     const city = location.city || '';
     const stateVal = location.state || '';
     const displayCity = stateVal ? `${city}, ${stateVal}` : city;
 
     if (!city.trim()) {
-      Alert.alert('Location required', 'Please enter a valid city or neighborhood.');
+      await showAlert({ title: 'Location required', message: 'Please enter a valid city or neighborhood.' });
       return;
     }
 
@@ -367,12 +366,10 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               }
             } else {
               console.warn('[SignUp] Profile photo upload failed:', uploadErr.message);
-              const { Alert } = require('react-native');
-              Alert.alert(
-                'Photo Upload Issue',
-                'Your profile photo couldn\'t be uploaded. You can add it later in your profile settings.',
-                [{ text: 'OK' }]
-              );
+              showAlert({
+                title: 'Photo Upload Issue',
+                message: 'Your profile photo couldn\'t be uploaded. You can add it later in your profile settings.',
+              });
             }
           }
         } catch (photoErr) {

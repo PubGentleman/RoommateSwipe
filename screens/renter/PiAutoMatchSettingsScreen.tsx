@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,6 +7,7 @@ import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius } from '../../constants/theme';
 import { PiAutoGroup, GenderPreference } from '../../types/models';
 import {
@@ -66,6 +67,7 @@ const GENDER_PREF_OPTIONS: { value: GenderPreference; label: string }[] = [
 export const PiAutoMatchSettingsScreen = () => {
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavProp>();
 
@@ -133,7 +135,7 @@ export const PiAutoMatchSettingsScreen = () => {
       const success = await setAutoMatchEnabled(user.id, value);
       if (!success) {
         setEnabled(!value);
-        Alert.alert('Error', 'Could not update setting. Please try again.');
+        await showAlert({ title: 'Error', message: 'Could not update setting. Please try again.' });
       } else {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
@@ -152,10 +154,10 @@ export const PiAutoMatchSettingsScreen = () => {
       if (success) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } else {
-        Alert.alert('Error', 'Could not save preference.');
+        await showAlert({ title: 'Error', message: 'Could not save preference.' });
       }
     } catch {
-      Alert.alert('Error', 'Could not save preference.');
+      await showAlert({ title: 'Error', message: 'Could not save preference.' });
     } finally {
       setSavingPrefs(false);
     }

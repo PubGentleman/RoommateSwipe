@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { PiAutoGroupMember } from '../../types/models';
 import {
@@ -52,6 +53,7 @@ export function PiReplacementVoteScreen() {
   const navigation = useNavigation<ScreenNavProp>();
   const route = useRoute<RouteProp<GroupsStackParamList, 'PiReplacementVote'>>();
   const { user } = useAuth();
+  const { confirm, alert: showAlert } = useConfirm();
   const groupId = route.params?.groupId;
 
   const [loading, setLoading] = useState(true);
@@ -150,59 +152,54 @@ export function PiReplacementVoteScreen() {
       const result = await voteOnReplacement(user!.id, groupId, memberId, vote);
 
       if (result.result === 'approved') {
-        Alert.alert(
-          'Replacement Approved',
-          'The replacement has been invited to join your group. They have 72 hours to accept.',
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
-        );
+        await showAlert({
+          title: 'Replacement Approved',
+          message: 'The replacement has been invited to join your group. They have 72 hours to accept.',
+        });
+        navigation.goBack();
       } else if (result.result === 'rejected') {
-        Alert.alert(
-          'Candidate Rejected',
-          'The group has passed on this candidate.',
-          [{ text: 'OK', onPress: () => loadData() }]
-        );
+        await showAlert({
+          title: 'Candidate Rejected',
+          message: 'The group has passed on this candidate.',
+        });
+        loadData();
       } else if (result.result === 'dissolved') {
-        Alert.alert(
-          'Group Dissolved',
-          "All members passed on all candidates. Pi will keep looking for new groups for you.",
-          [{ text: 'OK', onPress: () => navigation.goBack() }]
-        );
+        await showAlert({
+          title: 'Group Dissolved',
+          message: "All members passed on all candidates. Pi will keep looking for new groups for you.",
+        });
+        navigation.goBack();
       } else if (result.result === 'voted') {
         await loadData();
       } else {
-        Alert.alert('Error', 'Something went wrong. Please try again.');
+        await showAlert({ title: 'Error', message: 'Something went wrong. Please try again.' });
       }
     } catch {
-      Alert.alert('Error', 'Failed to submit your vote.');
+      await showAlert({ title: 'Error', message: 'Failed to submit your vote.' });
     } finally {
       setVotingId(null);
     }
   };
 
-  const handleDissolve = () => {
-    Alert.alert(
-      'Dissolve Group?',
-      "Are you sure you want to start fresh? Pi will dissolve this group and keep looking for new matches for everyone.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Dissolve',
-          style: 'destructive',
-          onPress: async () => {
-            if (!groupId) return;
-            setDissolving(true);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            const success = await requestGroupDissolve(user!.id, groupId);
-            setDissolving(false);
-            if (success) {
-              navigation.goBack();
-            } else {
-              Alert.alert('Error', 'Could not dissolve the group.');
-            }
-          },
-        },
-      ]
-    );
+  const handleDissolve = async () => {
+    const ok = await confirm({
+      title: 'Dissolve Group?',
+      message: "Are you sure you want to start fresh? Pi will dissolve this group and keep looking for new matches for everyone.",
+      confirmText: 'Dissolve',
+      variant: 'danger',
+    });
+    if (ok) {
+      if (!groupId) return;
+      setDissolving(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      const success = await requestGroupDissolve(user!.id, groupId);
+      setDissolving(false);
+      if (success) {
+        navigation.goBack();
+      } else {
+        await showAlert({ title: 'Error', message: 'Could not dissolve the group.' });
+      }
+    }
   };
 
   const getTimeRemaining = () => {

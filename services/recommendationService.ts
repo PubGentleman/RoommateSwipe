@@ -16,6 +16,8 @@ export interface RecommendationReason {
   icon?: string;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function trackListingInteraction(
   userId: string,
   listingId: string,
@@ -26,6 +28,7 @@ export async function trackListingInteraction(
     listingSnapshot?: Record<string, any>;
   }
 ): Promise<void> {
+  if (!UUID_RE.test(userId) || !UUID_RE.test(listingId)) return;
   const { error } = await supabase.from('listing_interactions').insert({
     user_id: userId,
     listing_id: listingId,
