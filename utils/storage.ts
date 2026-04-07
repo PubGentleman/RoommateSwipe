@@ -1099,6 +1099,13 @@ export const StorageService = {
       
       if (versionChanged) {
         console.log(`[StorageService] Mock data version changed (${storedVersion} → ${MOCK_DATA_VERSION}), reloading...`);
+
+        const currentUserJson = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+        const currentUser = currentUserJson ? JSON.parse(currentUserJson) : null;
+        const savedHostSubsJson = await AsyncStorage.getItem(STORAGE_KEYS.HOST_SUBSCRIPTIONS);
+        const savedHostSubs: Record<string, any> = savedHostSubsJson ? JSON.parse(savedHostSubsJson) : {};
+        const currentUserHostSub = currentUser?.id ? savedHostSubs[currentUser.id] : null;
+
         await this.setRoommateProfiles(mockRoommateProfiles);
         await this.setProperties(mockProperties);
         await this.setGroups(mockGroups);
@@ -1113,6 +1120,15 @@ export const StorageService = {
           }
         }
 
+        if (currentUser?.id) {
+          await this.addOrUpdateUser(currentUser);
+          console.log('[StorageService] Preserved current user during mock data reload');
+          if (currentUserHostSub && currentUserHostSub.plan) {
+            await this.updateHostSubscription(currentUser.id, currentUserHostSub);
+            console.log(`[StorageService] Preserved current user host subscription: ${currentUserHostSub.plan}`);
+          }
+        }
+
         const allKeys = await AsyncStorage.getAllKeys();
         const seedKeys = allKeys.filter(k => k.startsWith('@rhome/user_mock_seeded_'));
         if (seedKeys.length > 0) {
@@ -1121,7 +1137,7 @@ export const StorageService = {
         
         await AsyncStorage.setItem(STORAGE_KEYS.MOCK_DATA_VERSION, MOCK_DATA_VERSION);
         _mockDataInitialized = true;
-        console.log('[StorageService] ✓ Mock data reloaded due to version change');
+        console.log('[StorageService] Mock data reloaded due to version change');
         return;
       }
       
@@ -1182,8 +1198,12 @@ export const StorageService = {
 
       console.log('[StorageService] Force reloading all mock data...');
       const { mockRoommateProfiles, mockProperties, mockGroups, mockProfileUsers, mockConversations, mockApplications } = await import('./mockData');
-      
-      console.log(`[StorageService] Importing ${mockProperties.length} properties from mockData...`);
+
+      const currentUserJson = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+      const currentUser = currentUserJson ? JSON.parse(currentUserJson) : null;
+      const savedHostSubsJson = await AsyncStorage.getItem(STORAGE_KEYS.HOST_SUBSCRIPTIONS);
+      const savedHostSubs: Record<string, any> = savedHostSubsJson ? JSON.parse(savedHostSubsJson) : {};
+      const currentUserHostSub = currentUser?.id ? savedHostSubs[currentUser.id] : null;
       
       await this.setRoommateProfiles(mockRoommateProfiles);
       console.log(`[StorageService] Loaded ${mockRoommateProfiles.length} roommate profiles`);
@@ -1201,15 +1221,23 @@ export const StorageService = {
       console.log(`[StorageService] Loaded ${mockApplications.length} applications`);
       
       await AsyncStorage.removeItem(STORAGE_KEYS.USERS);
-      console.log('[StorageService] Cleared all users');
       for (const profileUser of mockProfileUsers) {
         await this.addOrUpdateUser(profileUser);
         if (profileUser.hostSubscription && profileUser.id) {
           await this.updateHostSubscription(profileUser.id, profileUser.hostSubscription);
         }
       }
-      console.log(`[StorageService] ✓ Reseeded ${mockProfileUsers.length} profile users`);
-      
+
+      if (currentUser?.id) {
+        await this.addOrUpdateUser(currentUser);
+        console.log('[StorageService] Preserved current user during force reload');
+        if (currentUserHostSub && currentUserHostSub.plan) {
+          await this.updateHostSubscription(currentUser.id, currentUserHostSub);
+          console.log(`[StorageService] Preserved current user host subscription: ${currentUserHostSub.plan}`);
+        }
+      }
+
+      console.log(`[StorageService] Reseeded ${mockProfileUsers.length} profile users`);
       console.log('[StorageService] Mock data reload complete!');
     } catch (error) {
       console.error('Error force reloading mock data:', error);
