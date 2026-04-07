@@ -20,48 +20,67 @@ Deno.serve(async (req) => {
 
     const { checkType = 'standard' } = await req.json()
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name, email')
-      .eq('user_id', user.id)
-      .single()
+    const PLAID_CLIENT_ID = Deno.env.get('PLAID_CLIENT_ID')!
+    const PLAID_SECRET = Deno.env.get('PLAID_SECRET')!
+    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
+    const plaidBaseUrl = PLAID_ENV === 'production'
+      ? 'https://production.plaid.com'
+      : PLAID_ENV === 'development'
+        ? 'https://development.plaid.com'
+        : 'https://sandbox.plaid.com'
 
-    const personaRes = await fetch('https://withpersona.com/api/v1/inquiries', {
+    const idvResponse = await fetch(`${plaidBaseUrl}/identity_verification/create`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${Deno.env.get('PERSONA_API_KEY')}`,
-        'Content-Type': 'application/json',
-        'Persona-Version': '2023-01-05',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        data: {
-          attributes: {
-            'inquiry-template-id': checkType === 'premium'
-              ? Deno.env.get('PERSONA_PREMIUM_TEMPLATE_ID')
-              : Deno.env.get('PERSONA_STANDARD_TEMPLATE_ID'),
-            'reference-id': user.id,
-            fields: {
-              'name-first': profile?.full_name?.split(' ')[0] || '',
-              'name-last': profile?.full_name?.split(' ').slice(1).join(' ') || '',
-              'email-address': user.email || '',
-            },
-          },
+        client_id: PLAID_CLIENT_ID,
+        secret: PLAID_SECRET,
+        is_shareable: true,
+        template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')!,
+        gave_consent: true,
+        user: {
+          client_user_id: user.id,
+          email_address: user.email,
         },
       }),
     })
 
-    const personaData = await personaRes.json()
-    const inquiryId = personaData.data?.id
-    const sessionToken = personaData.data?.attributes?.['session-token']
+    const idvData = await idvResponse.json()
 
-    if (!inquiryId) throw new Error('Failed to create Persona inquiry')
+    if (!idvResponse.ok) {
+      throw new Error(idvData.error_message || 'Failed to create Plaid identity verification')
+    }
+
+    const idvId = idvData.id
+    const shareableUrl = idvData.shareable_url
+
+    const linkTokenResponse = await fetch(`${plaidBaseUrl}/link/token/create`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: PLAID_CLIENT_ID,
+        secret: PLAID_SECRET,
+        client_name: 'Rhome',
+        products: ['identity_verification'],
+        identity_verification: { template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')! },
+        user: { client_user_id: user.id },
+        country_codes: ['US'],
+        language: 'en',
+      }),
+    })
+
+    const linkData = await linkTokenResponse.json()
+
+    if (!linkTokenResponse.ok) {
+      throw new Error(linkData.error_message || 'Failed to create Plaid link token')
+    }
 
     const { data: check, error } = await supabase
       .from('background_checks')
       .insert({
         user_id: user.id,
-        provider: 'persona',
-        provider_inquiry_id: inquiryId,
+        provider: 'plaid',
+        provider_inquiry_id: idvId,
         status: 'pending',
         check_type: checkType,
       })
@@ -73,8 +92,9 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         checkId: check.id,
-        sessionToken,
-        inquiryId,
+        linkToken: linkData.link_token,
+        shareableUrl,
+        idvId,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )

@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { Spacing, BorderRadius, Typography } from '../../constants/theme'
 import { ScreenScrollView } from '../../components/ScreenScrollView'
-import { startBackgroundCheck, getMyBackgroundCheck, BackgroundCheckBadge as BadgeType } from '../../services/backgroundCheckService'
+import { startBackgroundCheck, getMyBackgroundCheck, pollVerificationStatus, BackgroundCheckBadge as BadgeType } from '../../services/backgroundCheckService'
 import { BackgroundCheckBadge } from '../../components/BackgroundCheckBadge'
 import * as WebBrowser from 'expo-web-browser'
 
@@ -58,11 +58,17 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
 
     setStarting(true)
     try {
-      const { sessionToken } = await startBackgroundCheck(selectedPlan)
-      await WebBrowser.openBrowserAsync(
-        `https://withpersona.com/verify?session-token=${sessionToken}`
-      )
-      await loadBadge()
+      const { shareableUrl, idvId } = await startBackgroundCheck(selectedPlan)
+      await WebBrowser.openBrowserAsync(shareableUrl)
+      const updatedBadge = await pollVerificationStatus(idvId)
+      setBadge(updatedBadge)
+      if (updatedBadge.status === 'pending' || updatedBadge.status === 'processing') {
+        await alert({
+          title: 'Verification In Progress',
+          message: 'Your identity verification is being reviewed. We\'ll notify you when it\'s complete.',
+          variant: 'info',
+        })
+      }
     } catch (err: any) {
       await alert({ title: 'Error', message: err.message || 'Something went wrong', variant: 'warning' })
     }
@@ -109,10 +115,10 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
             <Feather name="credit-card" size={24} color="#FF9800" />
             <View style={{ flex: 1 }}>
               <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
-                Add Credit Check
+                Upgrade to Premium
               </ThemedText>
               <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
-                Show hosts your credit score range. Premium renters get priority.
+                Enhanced verification with additional checks. Premium renters get priority.
               </ThemedText>
             </View>
             <Feather name="chevron-right" size={20} color={theme.textSecondary} />
@@ -127,7 +133,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
         <ThemedText style={[Typography.h3, { color: theme.text, textAlign: 'center', marginTop: Spacing.lg }]}>
-          Your background check is being processed...
+          Your verification is being processed...
         </ThemedText>
         <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginTop: Spacing.sm }]}>
           We'll send you a notification when it's ready.
@@ -140,7 +146,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
     <ScreenScrollView>
       <ThemedText style={[Typography.h2, { color: theme.text }]}>Get Verified</ThemedText>
       <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, marginBottom: Spacing.lg }]}>
-        Verified profiles get matched faster. Hosts trust renters who've been background checked.
+        Verified profiles get matched faster. Hosts trust renters who've been verified.
       </ThemedText>
 
       <Pressable
@@ -152,13 +158,13 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         onPress={() => setSelectedPlan('standard')}
       >
         <View style={styles.planHeader}>
-          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Standard Check</ThemedText>
-          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$15</ThemedText>
+          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Identity Check</ThemedText>
+          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$2</ThemedText>
         </View>
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Government ID verification</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Criminal background check</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Selfie match confirmation</ThemedText>
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Identity Verified badge</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Background Clear badge</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>KYC compliance check</ThemedText>
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
       </Pressable>
 
@@ -171,23 +177,23 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         onPress={() => setSelectedPlan('premium')}
       >
         <View style={styles.planHeader}>
-          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Premium Check</ThemedText>
-          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$29</ThemedText>
+          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Enhanced Check</ThemedText>
+          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$5</ThemedText>
           <View style={styles.popularBadge}>
             <ThemedText style={styles.popularText}>Most Popular</ThemedText>
           </View>
         </View>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Everything in Standard</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Credit score range (no hard pull)</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Eviction history check</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Credit Check badge on profile</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Everything in Identity Check</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Enhanced document verification</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Address history verification</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Verified badge on profile</ThemedText>
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
       </Pressable>
 
       <View style={styles.trustNote}>
         <Feather name="lock" size={14} color={theme.textSecondary} />
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, flex: 1, lineHeight: 18 }]}>
-          Your full report is private. Only verification badges are shown to other users. FCRA compliant.
+          Your verification details are private. Only verification badges are shown to other users. Powered by Plaid.
         </ThemedText>
       </View>
 
@@ -200,10 +206,17 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
           <ActivityIndicator color="#fff" />
         ) : (
           <ThemedText style={styles.startButtonText}>
-            Start {selectedPlan === 'premium' ? 'Premium' : 'Standard'} Check — ${selectedPlan === 'premium' ? '29' : '15'}
+            Start {selectedPlan === 'premium' ? 'Enhanced' : 'Identity'} Check — ${selectedPlan === 'premium' ? '5' : '2'}
           </ThemedText>
         )}
       </Pressable>
+
+      <View style={styles.poweredBy}>
+        <Feather name="shield" size={14} color={theme.textSecondary} />
+        <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
+          Powered by Plaid Identity Verification
+        </ThemedText>
+      </View>
     </ScreenScrollView>
   )
 }
@@ -271,11 +284,18 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     alignItems: 'center',
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.md,
   },
   startButtonText: {
     color: '#fff',
     fontSize: 17,
     fontWeight: '700',
+  },
+  poweredBy: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginBottom: Spacing.xl,
   },
 })

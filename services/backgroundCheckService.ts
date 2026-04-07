@@ -12,7 +12,7 @@ export interface BackgroundCheckBadge {
 
 export const startBackgroundCheck = async (
   checkType: 'standard' | 'premium' = 'standard'
-): Promise<{ sessionToken: string; inquiryId: string; checkId: string }> => {
+): Promise<{ linkToken: string; shareableUrl: string; checkId: string; idvId: string }> => {
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-background-check', {
     body: { checkType },
@@ -110,5 +110,22 @@ export const getUserBackgroundBadge = async (userId: string): Promise<Background
     creditScoreRange: data.credit_score_range,
     checkType: data.check_type,
     expiresAt: data.expires_at,
+  }
+}
+
+export const pollVerificationStatus = async (idvId: string): Promise<BackgroundCheckBadge> => {
+  const { data } = await supabase
+    .from('background_checks')
+    .select('id, user_id, status, provider, identity_verified, criminal_clear, check_type, created_at, completed_at')
+    .eq('provider_inquiry_id', idvId)
+    .single()
+
+  if (!data) return { status: 'pending', identityVerified: false, criminalClear: false, checkType: 'standard' }
+
+  return {
+    status: data.status,
+    identityVerified: data.identity_verified,
+    criminalClear: data.criminal_clear,
+    checkType: data.check_type,
   }
 }

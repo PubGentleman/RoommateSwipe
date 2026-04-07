@@ -1,93 +1,104 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const supabaseAdmin = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-);
-
-const CHECKR_API_KEY = Deno.env.get('CHECKR_API_KEY')!;
-const CHECKR_PACKAGE = 'roommate_basic';
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
   try {
-    const authHeader = req.headers.get('Authorization');
-    let userId: string;
-    let email: string;
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+
+    const authHeader = req.headers.get('Authorization')
+    let userId: string
+    let email: string
 
     if (authHeader) {
       const supabaseAuth = createClient(
         Deno.env.get('SUPABASE_URL')!,
         Deno.env.get('SUPABASE_ANON_KEY')!,
         { global: { headers: { Authorization: authHeader } } }
-      );
-      const { data: { user }, error } = await supabaseAuth.auth.getUser();
+      )
+      const { data: { user }, error } = await supabaseAuth.auth.getUser()
       if (error || !user) {
-        const body = await req.json();
-        userId = body.userId;
-        email = body.email;
+        const body = await req.json()
+        userId = body.userId
+        email = body.email
       } else {
-        userId = user.id;
-        email = user.email!;
+        userId = user.id
+        email = user.email!
       }
     } else {
-      const body = await req.json();
-      userId = body.userId;
-      email = body.email;
+      const body = await req.json()
+      userId = body.userId
+      email = body.email
     }
 
     if (!userId || !email) {
       return new Response(
         JSON.stringify({ error: 'User ID and email are required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
     }
 
-    const candidateRes = await fetch('https://api.checkr.com/v1/candidates', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${btoa(CHECKR_API_KEY + ':')}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email }),
-    });
-    const candidate = await candidateRes.json();
-    if (!candidateRes.ok) throw new Error(candidate.message || 'Failed to create candidate');
+    const PLAID_CLIENT_ID = Deno.env.get('PLAID_CLIENT_ID')!
+    const PLAID_SECRET = Deno.env.get('PLAID_SECRET')!
+    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
+    const plaidBaseUrl = PLAID_ENV === 'production'
+      ? 'https://production.plaid.com'
+      : PLAID_ENV === 'development'
+        ? 'https://development.plaid.com'
+        : 'https://sandbox.plaid.com'
 
-    const invitationRes = await fetch('https://api.checkr.com/v1/invitations', {
+    const idvResponse = await fetch(`${plaidBaseUrl}/identity_verification/create`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Basic ${btoa(CHECKR_API_KEY + ':')}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        candidate_id: candidate.id,
-        package: CHECKR_PACKAGE,
+        client_id: PLAID_CLIENT_ID,
+        secret: PLAID_SECRET,
+        is_shareable: true,
+        template_id: Deno.env.get('PLAID_IDV_TEMPLATE_ID')!,
+        gave_consent: true,
+        user: {
+          client_user_id: userId,
+          email_address: email,
+        },
       }),
-    });
-    const invitation = await invitationRes.json();
-    if (!invitationRes.ok) throw new Error(invitation.message || 'Failed to create invitation');
+    })
+
+    const idvData = await idvResponse.json()
+
+    if (!idvResponse.ok) {
+      throw new Error(idvData.error_message || 'Failed to create Plaid identity verification')
+    }
 
     await supabaseAdmin
       .from('users')
       .update({
         background_check_status: 'pending',
-        checkr_candidate_id: candidate.id,
+        plaid_idv_id: idvData.id,
         background_check_initiated_at: new Date().toISOString(),
       })
-      .eq('id', userId);
+      .eq('id', userId)
 
     return new Response(
       JSON.stringify({
         status: 'pending',
-        invitationUrl: invitation.invitation_url,
-        message: 'Background check initiated. A link has been sent to your email.',
+        shareableUrl: idvData.shareable_url,
+        idvId: idvData.id,
+        message: 'Identity verification initiated. Complete the verification to continue.',
       }),
-      { headers: { 'Content-Type': 'application/json' } }
-    );
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
   } catch (error: any) {
     return new Response(
       JSON.stringify({ error: error.message }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
   }
-});
+})
