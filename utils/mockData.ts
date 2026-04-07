@@ -4,7 +4,7 @@ import { additionalProfiles } from './additionalProfiles';
 import { extraProfiles } from './extraProfiles';
 import { extraConversations, extraProperties, extraGroups, extraApplications } from './extraMockData';
 
-export const MOCK_DATA_VERSION = '3.8.0';
+export const MOCK_DATA_VERSION = '3.9.0';
 
 export const mockProfileUsers: User[] = [
   {
@@ -1055,6 +1055,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Data analyst with a passion for reading and meditation. Enjoys peaceful mornings and weekend brunches.',
     occupation: 'Data Analyst',
     budget: 1300,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=5',
       'https://picsum.photos/400/500?random=51',
@@ -1104,6 +1105,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Finance professional who loves running, cooking, and trying new restaurants. Early riser and weekend explorer.',
     occupation: 'Financial Analyst',
     budget: 1600,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=6',
       'https://picsum.photos/400/500?random=61',
@@ -1151,6 +1153,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Veterinary assistant and dog lover. Looking for a pet-friendly home with outdoor space.',
     occupation: 'Veterinary Assistant',
     budget: 1050,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=7',
       'https://picsum.photos/400/500?random=71',
@@ -1186,6 +1189,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Web developer working remotely. Coffee enthusiast, gamer, and tech geek. Quiet and focused during work hours.',
     occupation: 'Web Developer',
     budget: 1250,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=8',
       'https://picsum.photos/400/500?random=81',
@@ -1223,6 +1227,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Environmental scientist passionate about sustainability. Vegan, minimalist, and nature lover.',
     occupation: 'Environmental Scientist',
     budget: 950,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=9',
       'https://picsum.photos/400/500?random=91',
@@ -1258,6 +1263,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Music producer and DJ. Night owl who loves creative projects and collaborative energy.',
     occupation: 'Music Producer',
     budget: 1150,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=10',
       'https://picsum.photos/400/500?random=101',
@@ -1293,6 +1299,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Graduate student studying architecture. Looking for quiet study space and friendly conversation.',
     occupation: 'Graduate Student',
     budget: 800,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=11',
       'https://picsum.photos/400/500?random=111',
@@ -1329,6 +1336,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Personal trainer and nutrition coach. Active lifestyle, early bird, and meal prep enthusiast.',
     occupation: 'Personal Trainer',
     budget: 1200,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=12',
       'https://picsum.photos/400/500?random=121',
@@ -1365,6 +1373,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Nurse working rotating shifts. Looking for understanding roommate who respects varied schedules.',
     occupation: 'Registered Nurse',
     budget: 1100,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=13',
       'https://picsum.photos/400/500?random=131',
@@ -1399,6 +1408,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Freelance photographer and travel blogger. Adventurous spirit looking for creative and open-minded roommate.',
     occupation: 'Photographer',
     budget: 1000,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=14',
       'https://picsum.photos/400/500?random=141',
@@ -1437,6 +1447,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Attorney with a busy schedule but loves to unwind with wine and good books. Organized and respectful.',
     occupation: 'Attorney',
     budget: 1700,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=15',
       'https://picsum.photos/400/500?random=151',
@@ -1472,6 +1483,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Software engineering intern learning and growing. Gamer, coder, and pizza connoisseur.',
     occupation: 'Software Engineering Intern',
     budget: 900,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=16',
       'https://picsum.photos/400/500?random=161',
@@ -1504,6 +1516,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Social media manager who works from cafes. Love plants, journaling, and afternoon yoga sessions.',
     occupation: 'Social Media Manager',
     budget: 1150,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=17',
       'https://picsum.photos/400/500?random=171',
@@ -1534,6 +1547,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Chef with irregular hours. Passionate about cooking and sharing meals. Clean kitchen is a must!',
     occupation: 'Chef',
     budget: 1300,
+    lookingFor: 'entire_apartment',
     photos: ['https://picsum.photos/400/500?random=18'],
     lifestyle: {
       cleanliness: 9,
@@ -1560,6 +1574,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Aspiring writer working on my first novel. Quiet, introverted, but enjoy meaningful conversations.',
     occupation: 'Barista',
     budget: 850,
+    lookingFor: 'room',
     photos: ['https://picsum.photos/400/500?random=19'],
     lifestyle: {
       cleanliness: 7,
@@ -1586,6 +1601,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Product manager in tech. Balanced lifestyle with work and play. Board game nights are my favorite!',
     occupation: 'Product Manager',
     budget: 1500,
+    lookingFor: 'entire_apartment',
     photos: ['https://picsum.photos/400/500?random=20'],
     lifestyle: {
       cleanliness: 8,
@@ -1612,6 +1628,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Film editor working in post-production. Night owl who loves tacos, surfing, and vintage vinyl.',
     occupation: 'Film Editor',
     budget: 1400,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=210',
       'https://picsum.photos/400/500?random=211',
@@ -1642,6 +1659,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'UX researcher at a tech startup. Weekend hiker, coffee snob, and amateur ceramicist.',
     occupation: 'UX Researcher',
     budget: 1600,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=220',
       'https://picsum.photos/400/500?random=221',
@@ -1673,6 +1691,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Stand-up comedian and bartender. Social butterfly who keeps the apartment spotless.',
     occupation: 'Comedian / Bartender',
     budget: 1100,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=230',
       'https://picsum.photos/400/500?random=231',
@@ -1703,6 +1722,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Marine biologist who loves the ocean, salsa dancing, and cooking Cuban food.',
     occupation: 'Marine Biologist',
     budget: 1300,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=240',
       'https://picsum.photos/400/500?random=241',
@@ -1734,6 +1754,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'DevOps engineer and craft beer enthusiast. Quiet during the week, adventurous on weekends.',
     occupation: 'DevOps Engineer',
     budget: 1800,
+    lookingFor: 'entire_apartment',
     photos: [
       'https://picsum.photos/400/500?random=250',
       'https://picsum.photos/400/500?random=251',
@@ -1764,6 +1785,7 @@ export const mockRoommateProfiles: RoommateProfile[] = [
     bio: 'Graduate student in public health. Early riser, tea lover, and weekend volunteer.',
     occupation: 'Graduate Student',
     budget: 900,
+    lookingFor: 'room',
     photos: [
       'https://picsum.photos/400/500?random=260',
       'https://picsum.photos/400/500?random=261',
