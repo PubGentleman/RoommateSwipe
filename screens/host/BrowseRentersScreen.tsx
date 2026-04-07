@@ -454,10 +454,10 @@ export const BrowseRentersScreen = () => {
   }, [selectedListing, roomTypeFilter, neighborhoodFilter, renters, allProfiles, piSortActive, piRecommendedIds, searchText, sortBy, activeFilters]);
 
   useEffect(() => {
-    if (selectedListing) {
+    if (selectedListing && user?.id) {
       const thisRequestId = ++piRequestId.current;
       setPiLoading(true);
-      getHostRecommendations(selectedListing.id).then(rec => {
+      getHostRecommendations(user.id, selectedListing.id).then(rec => {
         if (piRequestId.current !== thisRequestId) return;
         if (rec?.recommendations) {
           const map = new Map<string, string>();
@@ -480,7 +480,7 @@ export const BrowseRentersScreen = () => {
       setPiRecommendedIds(new Map());
       setPiSortActive(false);
     }
-  }, [selectedListing]);
+  }, [selectedListing, user?.id]);
 
   useEffect(() => {
     if (planLimits.hasAISuggestions && selectedListing && renters.length > 0) {

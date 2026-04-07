@@ -3,6 +3,7 @@ import { getCompanyPiMonthlyLimit, AGENT_PLAN_LIMITS, PLAN_LIMITS } from '../con
 import { RENTER_PLAN_LIMITS } from '../constants/renterPlanLimits';
 import type { HostPlan } from '../constants/planLimits';
 import type { RenterPlan } from '../constants/renterPlanLimits';
+import { shouldLoadMockData } from '../utils/dataUtils';
 import type {
   PiMatchInsight,
   PiDeckRanking,
@@ -180,6 +181,31 @@ export async function getHostRecommendations(
 ): Promise<PiHostRecommendation | null> {
   try {
     if (!userId) return null;
+
+    if (shouldLoadMockData()) {
+      const { StorageService } = await import('../utils/storage');
+      const allUsers = await StorageService.getUsers();
+      const renters = allUsers.filter(u => u.role === 'renter' && u.id !== userId);
+      const picked = renters.slice(0, Math.min(5, renters.length));
+      const reasons = [
+        'Strong budget match and lifestyle compatibility',
+        'Similar sleep schedule and cleanliness standards',
+        'Preferred neighborhood aligns with listing location',
+        'High response rate and verified profile',
+        'Move-in date matches availability window',
+      ];
+      return {
+        host_id: userId,
+        listing_id: listingId,
+        recommendations: picked.map((r, i) => ({
+          type: 'renter' as const,
+          target_id: r.id,
+          score: 95 - i * 5,
+          reason: reasons[i % reasons.length],
+        })),
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      } as any;
+    }
 
     const { data: cached } = await supabase
       .from('pi_host_recommendations')
