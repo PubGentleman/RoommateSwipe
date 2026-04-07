@@ -2394,7 +2394,7 @@ export const ExploreScreen = () => {
               <View>
                 {showProfileNudge ? (
                   <Pressable
-                    onPress={() => (navigation as any).navigate('ProfileCompletion')}
+                    onPress={() => (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' })}
                     style={{
                       backgroundColor: '#1a1a1a',
                       borderRadius: 16,

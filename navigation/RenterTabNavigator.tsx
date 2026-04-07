@@ -194,7 +194,7 @@ function TypeOnboardingNudge() {
   const handleSetup = useCallback(async () => {
     setVisible(false);
     await incrementNudgeCount();
-    (navigation as any).navigate('ProfileCompletion');
+    (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' });
   }, [navigation, incrementNudgeCount]);
 
   if (!visible) return null;

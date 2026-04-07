@@ -1847,7 +1847,7 @@ export const RoommatesScreen = () => {
       {profileCompletion < 100 && !bannerDismissed ? (
         <Pressable
           style={styles.completionBannerWrap}
-          onPress={() => (navigation as any).navigate('ProfileCompletion')}
+          onPress={() => (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' })}
         >
           <View style={styles.completionBannerLeft}>
             <ThemedText style={styles.completionBannerTitle}>
@@ -2506,7 +2506,7 @@ export const RoommatesScreen = () => {
               onPress={async () => {
                 setShowFirstSessionPrompt(false);
                 await AsyncStorage.setItem(PROFILE_PROMPT_KEY, 'true');
-                (navigation as any).navigate('ProfileCompletion');
+                (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' });
               }}
             >
               <LinearGradient
