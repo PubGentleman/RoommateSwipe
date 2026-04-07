@@ -102,6 +102,8 @@ export type HostDashboardStackParamList = {
 export type HostGroupsStackParamList = {
   BrowseRenterGroups: undefined;
   RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
+  PiMatchedGroups: { listing?: any } | undefined;
+  PiClaimedGroupDetail: { groupId: string };
 };
 
 export type AgentBrowseStackParamList = {
@@ -122,6 +124,8 @@ export type AgentGroupsStackParamList = {
   RenterCompatibility: { renters: any[] };
   BrowseRenters: undefined;
   HostListingDetail: { listingId: string };
+  PiMatchedGroups: { listing?: any } | undefined;
+  PiClaimedGroupDetail: { groupId: string };
 };
 
 export type HostTabParamList = {
@@ -194,6 +198,9 @@ function ListingsStackNavigator() {
       <ListingsStack.Screen name="ComparativeInsights" component={ComparativeInsightsScreen} />
       <ListingsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
       <ListingsStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
+      <ListingsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
+      <ListingsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
+      <ListingsStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
     </ListingsStack.Navigator>
   );
 }
@@ -203,6 +210,8 @@ function HostGroupsStackNavigator() {
     <GroupsStack.Navigator screenOptions={{ headerShown: false }}>
       <GroupsStack.Screen name="BrowseRenterGroups" component={BrowseRenterGroupsScreen} />
       <GroupsStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
+      <GroupsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
+      <GroupsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
     </GroupsStack.Navigator>
   );
 }
@@ -231,6 +240,8 @@ function AgentGroupsStackNavigator() {
       <AgentGroupsStack.Screen name="RenterCompatibility" component={RenterCompatibilityScreen} />
       <AgentGroupsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
       <AgentGroupsStack.Screen name="HostListingDetail" component={HostListingDetailScreen} />
+      <AgentGroupsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
+      <AgentGroupsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
     </AgentGroupsStack.Navigator>
   );
 }
