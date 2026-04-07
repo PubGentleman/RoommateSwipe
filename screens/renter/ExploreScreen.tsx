@@ -1638,7 +1638,7 @@ export const ExploreScreen = () => {
           } : null,
         ]}
         accessibilityLabel={`${item.title}, $${item.price?.toLocaleString()} per month, ${item.bedrooms} bedroom${item.bedrooms !== 1 ? 's' : ''}`}
-        accessibilityRole="button"
+        {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
         onPress={() => {
           const viewCheck = canViewListing();
           if (!viewCheck.canView) {
@@ -1895,7 +1895,7 @@ export const ExploreScreen = () => {
               }
             }}
             accessibilityLabel={`View host profile: ${itemHostType === 'company' && hostUser?.companyName ? hostUser.companyName : hostName}`}
-            accessibilityRole="button"
+            {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
           >
             <View style={styles.hostRow}>
               <LinearGradient colors={avatarGradient} style={styles.hostAvatar}>
@@ -1969,7 +1969,7 @@ export const ExploreScreen = () => {
                 });
               }}
               accessibilityLabel={`${discoverableGroups.get(item.id)} ${discoverableGroups.get(item.id) === 1 ? 'person' : 'people'} forming a group for this listing`}
-              accessibilityRole="button"
+              {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
             >
               <Feather name="users" size={12} color="#ff6b5b" />
               <Text style={styles.groupDiscoveryText}>
@@ -1985,7 +1985,7 @@ export const ExploreScreen = () => {
                 handleInterestPress(item);
               }}
               accessibilityLabel="I'm Interested in this listing"
-              accessibilityRole="button"
+              {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
             >
               <Feather name="heart" size={14} color={ACCENT} />
               <Text style={styles.inquireTogetherText}>I'm Interested</Text>

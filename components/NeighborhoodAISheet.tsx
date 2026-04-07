@@ -253,6 +253,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
 
         {(walkScore !== null || transitScore !== null || neighborhoodScores) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
             contentContainerStyle={styles.scoreRow}>
             {neighborhoodScores?.safety !== null && neighborhoodScores?.safety !== undefined
               ? <ScorePill label="Safety" score={neighborhoodScores.safety} iconName="shield" /> : null}
