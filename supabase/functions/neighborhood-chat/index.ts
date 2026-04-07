@@ -143,6 +143,18 @@ interface CommuteResult {
   walking?: { duration: string; distance: string };
 }
 
+function formatDuration(seconds: number): string {
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.round((seconds % 3600) / 60);
+  if (hrs > 0) return `${hrs} hr ${mins} min`;
+  return `${mins} min`;
+}
+
+function formatDistance(meters: number): string {
+  const miles = meters / 1609.344;
+  return miles < 0.1 ? '< 0.1 mi' : `${miles.toFixed(1)} mi`;
+}
+
 async function fetchCommuteInfo(
   originLat: number,
   originLng: number,
@@ -152,59 +164,86 @@ async function fetchCommuteInfo(
   const gmapsKey = Deno.env.get('GOOGLE_MAPS_API_KEY');
   if (!gmapsKey) return null;
 
-  const origin = `${originLat},${originLng}`;
   const destQuery = destination.toLowerCase().includes(cityHint.toLowerCase())
     ? destination
     : `${destination}, ${cityHint}`;
 
-  const modes: Array<'transit' | 'driving' | 'walking'> = ['transit', 'driving', 'walking'];
+  const originObj = { location: { latLng: { latitude: originLat, longitude: originLng } } };
+  const destinationObj = { address: destQuery };
+
+  const modes: Array<{ travel: string; key: 'transit' | 'driving' | 'walking'; fields: string }> = [
+    {
+      travel: 'TRANSIT',
+      key: 'transit',
+      fields: 'routes.duration,routes.distanceMeters,routes.legs.steps.transitDetails.transitLine',
+    },
+    {
+      travel: 'DRIVE',
+      key: 'driving',
+      fields: 'routes.duration,routes.distanceMeters',
+    },
+    {
+      travel: 'WALK',
+      key: 'walking',
+      fields: 'routes.duration,routes.distanceMeters',
+    },
+  ];
+
   const result: CommuteResult = {};
 
-  const fetches = modes.map(async (mode) => {
+  const fetches = modes.map(async ({ travel, key, fields }) => {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
-      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destQuery)}&mode=${mode}&departure_time=now&key=${gmapsKey}`;
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': gmapsKey,
+          'X-Goog-FieldMask': fields,
+        },
+        body: JSON.stringify({
+          origin: originObj,
+          destination: destinationObj,
+          travelMode: travel,
+        }),
+        signal: controller.signal,
+      });
       clearTimeout(timeout);
       if (!res.ok) return;
       const data = await res.json();
-      if (data.status !== 'OK' || !data.routes?.length) return;
+      if (!data.routes?.length) return;
 
-      const leg = data.routes[0].legs[0];
-      if (!leg) return;
+      const route = data.routes[0];
+      const durationSec = parseInt(route.duration?.replace('s', '') || '0', 10);
+      const distMeters = route.distanceMeters || 0;
 
-      if (mode === 'transit') {
-        const steps = leg.steps?.filter((s: any) => s.travel_mode === 'TRANSIT') || [];
-        const transitDetails = steps
-          .map((s: any) => {
-            const line = s.transit_details?.line;
-            if (!line) return null;
-            const name = line.short_name || line.name || '';
-            const vehicle = line.vehicle?.type || '';
-            return `${vehicle === 'SUBWAY' ? 'Subway' : vehicle === 'BUS' ? 'Bus' : vehicle} ${name}`.trim();
-          })
-          .filter(Boolean);
-        const summary = transitDetails.length > 0
-          ? `Via ${[...new Set(transitDetails)].join(' then ')}`
-          : leg.summary || 'Public transit';
-        result.transit = {
-          duration: leg.duration?.text || '',
-          summary,
-        };
-      } else if (mode === 'driving') {
-        result.driving = {
-          duration: leg.duration_in_traffic?.text || leg.duration?.text || '',
-          distance: leg.distance?.text || '',
-        };
-      } else if (mode === 'walking') {
-        result.walking = {
-          duration: leg.duration?.text || '',
-          distance: leg.distance?.text || '',
-        };
+      if (key === 'transit') {
+        const legs = route.legs || [];
+        const transitLines: string[] = [];
+        for (const leg of legs) {
+          for (const step of (leg.steps || [])) {
+            const tl = step.transitDetails?.transitLine;
+            if (tl) {
+              const name = tl.nameShort || tl.name || '';
+              const vehicle = tl.vehicle?.type || '';
+              const label = vehicle === 'SUBWAY' ? 'Subway' : vehicle === 'BUS' ? 'Bus' : vehicle;
+              transitLines.push(`${label} ${name}`.trim());
+            }
+          }
+        }
+        const unique = [...new Set(transitLines)];
+        const summary = unique.length > 0
+          ? `Via ${unique.join(' then ')}`
+          : 'Public transit';
+        result.transit = { duration: formatDuration(durationSec), summary };
+      } else if (key === 'driving') {
+        result.driving = { duration: formatDuration(durationSec), distance: formatDistance(distMeters) };
+      } else {
+        result.walking = { duration: formatDuration(durationSec), distance: formatDistance(distMeters) };
       }
     } catch (err) {
-      console.error(`[neighborhood-chat] ${mode} directions failed:`, err);
+      console.error(`[neighborhood-chat] ${key} routes failed:`, err);
     }
   });
 
