@@ -36,7 +36,7 @@ import { getPendingAutoGroupCount, isAutoMatchEnabled } from '../../services/piA
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
-import { withTimeout } from '../../utils/queryTimeout';
+import { withTimeout } from '../../utils/asyncHelpers';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -226,7 +226,8 @@ export const GroupsScreen = () => {
             getMyGroupsFromSupabase(user.id, 'roommate'),
             getMyInquiryGroupsFromSupabase(user.id),
           ]),
-          5000
+          5000,
+          'loadGroups'
         );
 
         const supabaseGroups = discoverResult.status === 'fulfilled' ? discoverResult.value : [];

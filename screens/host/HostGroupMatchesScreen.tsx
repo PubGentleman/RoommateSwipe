@@ -1001,7 +1001,7 @@ export const HostGroupMatchesScreen = () => {
         <FlatList
           data={filteredGroups}
           renderItem={renderGroupCard}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => `${item.origin}-${item.id}`}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}
           ListHeaderComponent={renderListHeader}
           ListEmptyComponent={renderEmpty}
