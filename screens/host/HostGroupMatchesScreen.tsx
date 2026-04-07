@@ -120,6 +120,7 @@ export const HostGroupMatchesScreen = () => {
   const [tempBudgetMax, setTempBudgetMax] = useState('');
 
   const getUnlockFee = (): number => {
+    if (BETA_MODE) return 0;
     if (hostPlan === 'business') return 0;
     if (hostPlan === 'pro') return 1900;
     return 2900;
