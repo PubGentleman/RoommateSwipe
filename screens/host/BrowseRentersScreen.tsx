@@ -177,12 +177,15 @@ export const BrowseRentersScreen = () => {
   }>>([]);
   const [bestGroupSuggestion, setBestGroupSuggestion] = useState<any>(null);
   const [piRecommendedIds, setPiRecommendedIds] = useState<Map<string, string>>(new Map());
+  const [piRecommendedOrder, setPiRecommendedOrder] = useState<string[]>([]);
+  const [piRevealedCount, setPiRevealedCount] = useState(0);
   const [piSortActive, setPiSortActive] = useState(false);
   const [piLoading, setPiLoading] = useState(false);
   const [piQuotaUsed, setPiQuotaUsed] = useState(0);
   const [piQuotaLimit, setPiQuotaLimit] = useState(0);
   const [sendingNow, setSendingNow] = useState(false);
   const piRequestId = useRef(0);
+  const piRevealTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [searchText, setSearchText] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards');
@@ -456,33 +459,75 @@ export const BrowseRentersScreen = () => {
   }, [selectedListing, roomTypeFilter, neighborhoodFilter, renters, allProfiles, piSortActive, piRecommendedIds, searchText, sortBy, activeFilters]);
 
   useEffect(() => {
-    if (selectedListing && user?.id) {
-      const thisRequestId = ++piRequestId.current;
-      setPiLoading(true);
-      getHostRecommendations(user.id, selectedListing.id).then(rec => {
-        if (piRequestId.current !== thisRequestId) return;
-        if (rec?.recommendations) {
-          const map = new Map<string, string>();
-          rec.recommendations.forEach((r: any) => {
-            if (r.type === 'renter' && r.target_id) {
-              map.set(r.target_id, r.reason || '');
-            }
-          });
-          setPiRecommendedIds(map);
-        } else {
-          setPiRecommendedIds(new Map());
-        }
-      }).catch(() => {
-        if (piRequestId.current === thisRequestId) setPiRecommendedIds(new Map());
-      }).finally(() => {
-        if (piRequestId.current === thisRequestId) setPiLoading(false);
-      });
-    } else {
+    if (!selectedListing) {
       piRequestId.current++;
       setPiRecommendedIds(new Map());
+      setPiRecommendedOrder([]);
+      setPiRevealedCount(0);
       setPiSortActive(false);
+      if (piRevealTimer.current) { clearInterval(piRevealTimer.current); piRevealTimer.current = null; }
     }
-  }, [selectedListing, user?.id]);
+  }, [selectedListing]);
+
+  useEffect(() => {
+    return () => {
+      if (piRevealTimer.current) { clearInterval(piRevealTimer.current); piRevealTimer.current = null; }
+    };
+  }, []);
+
+  const triggerPiCall = useCallback(async () => {
+    if (!selectedListing || !user?.id) return;
+    const remaining = piQuotaLimit === -1 ? Infinity : piQuotaLimit - piQuotaUsed;
+    if (remaining <= 0) {
+      showAlert({ title: 'No Pi Calls Left', message: 'You\'ve used all your Pi calls this month. Upgrade your plan for more.' });
+      return;
+    }
+
+    if (piRevealTimer.current) { clearInterval(piRevealTimer.current); piRevealTimer.current = null; }
+    setPiRecommendedIds(new Map());
+    setPiRecommendedOrder([]);
+    setPiRevealedCount(0);
+    setPiSortActive(false);
+
+    const thisRequestId = ++piRequestId.current;
+    setPiLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    try {
+      const rec = await getHostRecommendations(user.id, selectedListing.id);
+      if (piRequestId.current !== thisRequestId) return;
+      if (rec?.recommendations) {
+        const map = new Map<string, string>();
+        const order: string[] = [];
+        rec.recommendations.forEach((r: any) => {
+          if (r.type === 'renter' && r.target_id) {
+            map.set(r.target_id, r.reason || '');
+            order.push(r.target_id);
+          }
+        });
+        setPiRecommendedIds(map);
+        setPiRecommendedOrder(order);
+        setPiRevealedCount(0);
+        if (piQuotaLimit !== -1) setPiQuotaUsed(prev => prev + 1);
+
+        let count = 0;
+        piRevealTimer.current = setInterval(() => {
+          count++;
+          setPiRevealedCount(count);
+          if (count >= order.length) {
+            if (piRevealTimer.current) { clearInterval(piRevealTimer.current); piRevealTimer.current = null; }
+          }
+        }, 600);
+      } else {
+        setPiRecommendedIds(new Map());
+        showAlert({ title: 'No Matches', message: 'Pi couldn\'t find strong matches for this listing right now.' });
+      }
+    } catch {
+      if (piRequestId.current === thisRequestId) setPiRecommendedIds(new Map());
+    } finally {
+      if (piRequestId.current === thisRequestId) setPiLoading(false);
+    }
+  }, [selectedListing, user?.id, piQuotaLimit, piQuotaUsed]);
 
   useEffect(() => {
     if (planLimits.hasAISuggestions && selectedListing && renters.length > 0) {
@@ -1112,18 +1157,38 @@ export const BrowseRentersScreen = () => {
     );
   };
 
+  const visiblePiSuggestions = useMemo(() => {
+    if (piRecommendedOrder.length === 0 || piRevealedCount === 0) return [];
+    const revealedIds = piRecommendedOrder.slice(0, piRevealedCount);
+    return aiSuggestions.filter(s => revealedIds.includes(s.renter.id));
+  }, [piRecommendedOrder, piRevealedCount, aiSuggestions]);
+
   const renderAIPanel = () => {
-    if (!planLimits.hasAISuggestions || !selectedListing || aiSuggestions.length === 0) return null;
+    if (!planLimits.hasAISuggestions || !selectedListing) return null;
+    if (piRecommendedOrder.length === 0 && aiSuggestions.length === 0) return null;
+
+    const showingPiResults = piRecommendedOrder.length > 0;
+    const displaySuggestions = showingPiResults ? visiblePiSuggestions : aiSuggestions;
+    if (displaySuggestions.length === 0 && !piLoading) return null;
+
     return (
       <View style={st.aiPanel}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <Feather name="zap" size={18} color={ACCENT} />
           <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '700', flex: 1 }}>
-            Pi -- Top picks for "{selectedListing.title}"
+            {showingPiResults
+              ? `Pi -- Top picks for "${selectedListing.title}" (${piRevealedCount}/${piRecommendedOrder.length})`
+              : `Pi -- Top picks for "${selectedListing.title}"`}
           </Text>
         </View>
-        {aiSuggestions.map(s => (
-          <View key={s.renter.id} style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12, marginBottom: 8 }}>
+        {piLoading ? (
+          <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+            <ActivityIndicator color="#a855f7" size="small" />
+            <Text style={{ color: '#a855f7', fontSize: 12, marginTop: 8 }}>Pi is analyzing renters...</Text>
+          </View>
+        ) : null}
+        {displaySuggestions.map((s, idx) => (
+          <View key={s.renter.id} style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 12, marginBottom: 8, opacity: showingPiResults && idx === displaySuggestions.length - 1 && piRevealedCount < piRecommendedOrder.length ? 0.7 : 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {s.renter.photos?.[0] ? <Image source={{ uri: s.renter.photos[0] }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : null}
               <View style={{ flex: 1 }}>
@@ -1258,7 +1323,7 @@ export const BrowseRentersScreen = () => {
         <Feather name="chevron-right" size={18} color="#666" />
       </Pressable>
 
-      {selectedListing && piRecommendedIds.size > 0 ? (
+      {selectedListing && piRecommendedIds.size > 0 && piRevealedCount >= piRecommendedOrder.length ? (
         <Pressable
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.1)', borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.3)' }}
           onPress={() => setPiSortActive(!piSortActive)}
@@ -1478,16 +1543,38 @@ export const BrowseRentersScreen = () => {
         </View>
       ) : null}
 
-      {piQuotaLimit !== 0 && selectedListing ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 10, padding: 10, marginBottom: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Feather name="cpu" size={12} color="#a855f7" />
-            <Text style={{ color: '#a855f7', fontSize: 11, fontWeight: '600' }}>
-              {piQuotaLimit === -1 ? 'Unlimited Pi calls' : `${Math.max(0, piQuotaLimit - piQuotaUsed)}/${piQuotaLimit} Pi calls left`}
-            </Text>
-          </View>
-        </View>
-      ) : null}
+      {piQuotaLimit !== 0 && selectedListing ? (() => {
+        const remaining = piQuotaLimit === -1 ? -1 : Math.max(0, piQuotaLimit - piQuotaUsed);
+        const hasCallsLeft = piQuotaLimit === -1 || remaining > 0;
+        return (
+          <Pressable
+            onPress={hasCallsLeft ? triggerPiCall : undefined}
+            disabled={piLoading || !hasCallsLeft}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.05)', borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(168,85,247,0.4)' : 'rgba(168,85,247,0.15)' }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {piLoading ? (
+                <ActivityIndicator color="#a855f7" size="small" />
+              ) : (
+                <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : '#666'} />
+              )}
+              <View>
+                <Text style={{ color: hasCallsLeft ? '#a855f7' : '#666', fontSize: 13, fontWeight: '700' }}>
+                  {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
+                </Text>
+                <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : '#555', fontSize: 11, marginTop: 2 }}>
+                  {piQuotaLimit === -1 ? 'Unlimited calls' : `${remaining}/${piQuotaLimit} calls remaining this month`}
+                </Text>
+              </View>
+            </View>
+            {hasCallsLeft && !piLoading ? (
+              <View style={{ backgroundColor: '#a855f7', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Run</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })() : null}
 
       {renderAIPanel()}
     </View>
