@@ -18,6 +18,12 @@ import {
   getClaimsUsedThisMonth,
   getGroupAcceptanceProgress,
 } from '../../services/piAutoMatchService';
+import {
+  getOutreachQuotaStatus,
+  sendProactiveOutreach,
+  getRecentlySentGroupIds,
+  OutreachQuotaStatus,
+} from '../../services/hostOutreachService';
 import { supabase } from '../../lib/supabase';
 import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
@@ -98,6 +104,15 @@ export const HostGroupMatchesScreen = () => {
   const [sizeFilter, setSizeFilter] = useState<number | null>(null);
   const [budgetMinFilter, setBudgetMinFilter] = useState('');
   const [budgetMaxFilter, setBudgetMaxFilter] = useState('');
+
+  const [composeTarget, setComposeTarget] = useState<UnifiedGroup | null>(null);
+  const [outreachMessage, setOutreachMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sentGroupIds, setSentGroupIds] = useState<Set<string>>(new Set());
+  const [outreachQuota, setOutreachQuota] = useState<OutreachQuotaStatus | null>(null);
+  const MIN_MSG_LENGTH = 50;
+
+  const isTabRoot = route.name === 'GroupMatchesRoot';
   const [tempCity, setTempCity] = useState('');
   const [tempNeighborhood, setTempNeighborhood] = useState('');
   const [tempSize, setTempSize] = useState<number | null>(null);
@@ -320,6 +335,16 @@ export const HostGroupMatchesScreen = () => {
         for (const [id, p] of progressEntries) progressMap[id] = p;
         setAcceptanceProgress(progressMap);
       }
+      if (user) {
+        try {
+          const [quotaResult, recentIds] = await Promise.all([
+            Promise.race([getOutreachQuotaStatus(user.id, hostPlan), new Promise<null>(r => setTimeout(() => r(null), 5000))]),
+            Promise.race([getRecentlySentGroupIds(user.id), new Promise<string[]>(r => setTimeout(() => r([]), 5000))]),
+          ]);
+          if (quotaResult) setOutreachQuota(quotaResult as OutreachQuotaStatus);
+          if (recentIds && (recentIds as string[]).length > 0) setSentGroupIds(new Set(recentIds as string[]));
+        } catch {}
+      }
     } catch (err) {
       console.warn('[GroupMatches] Error loading:', err);
       setAllGroups([]);
@@ -328,6 +353,49 @@ export const HostGroupMatchesScreen = () => {
     setLoading(false);
     setRefreshing(false);
   }, [user, cityFilter, sizeFilter, sortBy, agentPlan, hostPlan, hostType, neighborhoodFilter, budgetMinFilter, budgetMaxFilter, listingId, activeTab]);
+
+  const openCompose = (group: UnifiedGroup) => {
+    if (sentGroupIds.has(group.id)) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setComposeTarget(group);
+    setOutreachMessage('');
+  };
+
+  const handleSendOutreach = async () => {
+    if (!composeTarget || !user) return;
+    if (outreachMessage.trim().length < MIN_MSG_LENGTH) {
+      await showAlert({ title: 'Too Short', message: `Your message must be at least ${MIN_MSG_LENGTH} characters.`, variant: 'warning' });
+      return;
+    }
+    setSending(true);
+    try {
+      await sendProactiveOutreach(user.id, composeTarget.id, outreachMessage.trim(), hostPlan);
+      setSentGroupIds(prev => new Set([...prev, composeTarget.id]));
+      setComposeTarget(null);
+      setOutreachMessage('');
+      try {
+        const newQuota = await getOutreachQuotaStatus(user.id, hostPlan);
+        setOutreachQuota(newQuota);
+      } catch {}
+      await showAlert({ title: 'Message Sent', message: 'Your message was delivered to the group.', variant: 'success' });
+    } catch (e: any) {
+      const errMsg = e.message || '';
+      if (errMsg === 'DAILY_LIMIT_REACHED') {
+        setComposeTarget(null);
+        await showAlert({ title: 'Daily Limit Reached', message: 'You\'ve used all your outreach messages for today.', variant: 'warning' });
+      } else if (errMsg === 'HOURLY_LIMIT_REACHED') {
+        await showAlert({ title: 'Slow Down', message: 'You can only send a few messages per hour. Try again shortly.', variant: 'warning' });
+      } else if (errMsg === 'GROUP_COOLDOWN') {
+        await showAlert({ title: 'Already Contacted', message: 'You messaged this group recently. Wait 30 days before reaching out again.', variant: 'warning' });
+      } else if (errMsg === 'SUSPENDED') {
+        await showAlert({ title: 'Outreach Suspended', message: 'Your outreach privileges have been suspended. Contact support to appeal.', variant: 'danger' });
+      } else {
+        await showAlert({ title: 'Error', message: 'Could not send message. Please try again.', variant: 'warning' });
+      }
+    } finally {
+      setSending(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -416,7 +484,7 @@ export const HostGroupMatchesScreen = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     if (group.origin === 'pi' && group.rawPiGroup) {
-      navigation.navigate('PiClaimedGroupDetail', { group: group.rawPiGroup });
+      navigation.navigate('PiClaimedGroupDetail', { groupId: group.id });
     }
   };
 
@@ -609,9 +677,15 @@ export const HostGroupMatchesScreen = () => {
               </View>
             ))}
             <View style={styles.unlockedActions}>
-              <Pressable style={styles.messageGroupBtn} onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}>
-                <Feather name="message-circle" size={16} color="#fff" />
-                <Text style={styles.messageGroupText}>Message Group</Text>
+              <Pressable
+                style={[styles.messageGroupBtn, sentGroupIds.has(item.id) ? { backgroundColor: '#1a3a1a' } : null]}
+                onPress={() => sentGroupIds.has(item.id) ? null : openCompose(item)}
+                disabled={sentGroupIds.has(item.id) || outreachQuota?.suspended === true}
+              >
+                <Feather name={sentGroupIds.has(item.id) ? "check-circle" : "message-circle"} size={16} color={sentGroupIds.has(item.id) ? "#22c55e" : "#fff"} />
+                <Text style={[styles.messageGroupText, sentGroupIds.has(item.id) ? { color: '#22c55e' } : null]}>
+                  {sentGroupIds.has(item.id) ? 'Sent' : 'Message Group'}
+                </Text>
               </Pressable>
               <Pressable style={styles.inviteBtn} onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}>
                 <Feather name="send" size={16} color={ACCENT} />
@@ -753,7 +827,7 @@ export const HostGroupMatchesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Group Matches" mode="back" role="host" rightActions={
+      <AppHeader title="Group Matches" mode={isTabRoot ? undefined : "back"} role="host" rightActions={
         <Pressable
           style={styles.filterBtn}
           onPress={() => {
@@ -768,6 +842,29 @@ export const HostGroupMatchesScreen = () => {
           <Feather name="sliders" size={18} color={hasActiveFilters ? PURPLE : '#888'} />
         </Pressable>
       } />
+
+      {outreachQuota && !outreachQuota.suspended && outreachQuota.dailyCap > 0 ? (
+        <View style={styles.quotaBar}>
+          <Feather name="send" size={14} color={outreachQuota.remaining > 0 ? '#22c55e' : '#ef4444'} />
+          <Text style={styles.quotaText}>
+            {outreachQuota.remaining} of {outreachQuota.dailyCap + (outreachQuota.paidExtra || 0)} messages left today
+          </Text>
+          <View style={styles.quotaTrack}>
+            <View style={[styles.quotaFill, {
+              flex: Math.min(1, outreachQuota.used / (outreachQuota.dailyCap + (outreachQuota.paidExtra || 0))),
+              backgroundColor: outreachQuota.remaining > 0 ? '#22c55e' : '#ef4444',
+            }]} />
+            <View style={{ flex: 1 - Math.min(1, outreachQuota.used / (outreachQuota.dailyCap + (outreachQuota.paidExtra || 0))) }} />
+          </View>
+        </View>
+      ) : null}
+
+      {outreachQuota?.suspended ? (
+        <View style={styles.suspendedBar}>
+          <Feather name="alert-triangle" size={14} color="#ef4444" />
+          <Text style={styles.suspendedText}>Outreach suspended due to reports. Contact support to appeal.</Text>
+        </View>
+      ) : null}
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -870,6 +967,67 @@ export const HostGroupMatchesScreen = () => {
             </Pressable>
           </View>
         </View>
+      </Modal>
+
+      <Modal visible={!!composeTarget} transparent animationType="slide" onRequestClose={() => setComposeTarget(null)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setComposeTarget(null)}>
+          <View style={styles.composeSheet} onStartShouldSetResponder={() => true}>
+            <View style={styles.composeHeader}>
+              <Text style={styles.composeTitle}>Message Group</Text>
+              <Pressable onPress={() => setComposeTarget(null)}>
+                <Feather name="x" size={20} color="rgba(255,255,255,0.4)" />
+              </Pressable>
+            </View>
+
+            <Text style={styles.composeHint}>
+              Introduce your listing and why it's a great fit for this group. Be specific and personal — groups respond better to tailored messages.
+            </Text>
+
+            <TextInput
+              style={styles.composeInput}
+              multiline
+              placeholder="Hi! I have a beautiful apartment that I think would be perfect for your group..."
+              placeholderTextColor="rgba(255,255,255,0.2)"
+              value={outreachMessage}
+              onChangeText={setOutreachMessage}
+              maxLength={500}
+            />
+
+            <View style={styles.charRow}>
+              <Text style={[
+                styles.charCount,
+                outreachMessage.trim().length < MIN_MSG_LENGTH ? { color: '#ef4444' } : { color: 'rgba(255,255,255,0.3)' },
+              ]}>
+                {outreachMessage.trim().length}/{MIN_MSG_LENGTH} min
+              </Text>
+              <Text style={styles.charMax}>{outreachMessage.length}/500</Text>
+            </View>
+
+            {outreachMessage.trim().length > 0 && outreachMessage.trim().length < MIN_MSG_LENGTH ? (
+              <View style={styles.warningRow}>
+                <Feather name="alert-circle" size={14} color="#f59e0b" />
+                <Text style={styles.warningText}>
+                  {MIN_MSG_LENGTH - outreachMessage.trim().length} more characters needed
+                </Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              style={[styles.sendBtn, { opacity: outreachMessage.trim().length < MIN_MSG_LENGTH || sending ? 0.5 : 1 }]}
+              onPress={handleSendOutreach}
+              disabled={outreachMessage.trim().length < MIN_MSG_LENGTH || sending}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <>
+                  <Feather name="send" size={15} color="#fff" />
+                  <Text style={styles.sendBtnText}>Send Message</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -1036,4 +1194,52 @@ const styles = StyleSheet.create({
   modalApplyText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 10 },
   modalCloseText: { color: 'rgba(255,255,255,0.4)', fontSize: 14 },
+  quotaBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: '#1a1a1a', marginHorizontal: 16, marginTop: 8,
+    borderRadius: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+  },
+  quotaText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginRight: 4 },
+  quotaTrack: {
+    flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)',
+    flexDirection: 'row', overflow: 'hidden',
+  },
+  quotaFill: { height: '100%', borderRadius: 2 },
+  suspendedBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: '#2a1515', marginHorizontal: 16, marginTop: 8,
+    borderRadius: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)',
+  },
+  suspendedText: { flex: 1, color: '#ef4444', fontSize: 12 },
+  composeSheet: {
+    backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    padding: 20, paddingBottom: 40,
+  },
+  composeHeader: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginBottom: 16,
+  },
+  composeTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  composeHint: {
+    color: 'rgba(255,255,255,0.4)', fontSize: 13, lineHeight: 18, marginBottom: 14,
+  },
+  composeInput: {
+    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14,
+    color: '#fff', fontSize: 14, height: 120, textAlignVertical: 'top',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+  },
+  charRow: {
+    flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: 4,
+  },
+  charCount: { fontSize: 12 },
+  charMax: { color: 'rgba(255,255,255,0.3)', fontSize: 12 },
+  warningRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8,
+  },
+  warningText: { color: '#f59e0b', fontSize: 12 },
+  sendBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 14, marginTop: 8,
+  },
+  sendBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

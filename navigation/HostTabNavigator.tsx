@@ -100,6 +100,7 @@ export type HostDashboardStackParamList = {
 };
 
 export type HostGroupsStackParamList = {
+  GroupMatchesRoot: undefined;
   BrowseRenterGroups: undefined;
   RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
   PiMatchedGroups: { listing?: any } | undefined;
@@ -208,6 +209,7 @@ function ListingsStackNavigator() {
 function HostGroupsStackNavigator() {
   return (
     <GroupsStack.Navigator screenOptions={{ headerShown: false }}>
+      <GroupsStack.Screen name="GroupMatchesRoot" component={HostGroupMatchesScreen} />
       <GroupsStack.Screen name="BrowseRenterGroups" component={BrowseRenterGroupsScreen} />
       <GroupsStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
       <GroupsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
@@ -296,7 +298,7 @@ function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps)
               } else if (route.name === 'Profile') {
                 navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
               } else if (route.name === 'Groups') {
-                navigation.navigate('Groups' as any, { screen: 'BrowseRenterGroups' } as any);
+                navigation.navigate('Groups' as any, { screen: 'GroupMatchesRoot' } as any);
               } else if (!isFocused) {
                 navigation.navigate(route.name);
               }
