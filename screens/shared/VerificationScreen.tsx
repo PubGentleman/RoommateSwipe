@@ -381,6 +381,8 @@ export function VerificationScreen({ navigation, route }: Props) {
     <>
     <AppHeader
       title="Identity Verification"
+      mode="back"
+      onBack={() => navigation.goBack()}
       role={user?.role === 'host' ? 'host' : 'renter'}
     />
     <ScreenKeyboardAwareScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ backgroundColor: '#111111' }}>
