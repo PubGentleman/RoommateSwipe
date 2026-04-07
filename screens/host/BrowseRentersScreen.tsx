@@ -583,12 +583,10 @@ export const BrowseRentersScreen = () => {
     }
 
     if (piSortActive && piRecommendedIds.size > 0) {
-      filtered.sort((a, b) => {
-        const aPi = piRecommendedIds.has(a.id) ? 1 : 0;
-        const bPi = piRecommendedIds.has(b.id) ? 1 : 0;
-        return bPi - aPi;
-      });
-    } else if (sortBy === 'budget') {
+      filtered = filtered.filter(r => piRecommendedIds.has(r.id));
+    }
+
+    if (sortBy === 'budget') {
       filtered.sort((a, b) => (a.budgetMin ?? 0) - (b.budgetMin ?? 0));
     } else if (sortBy === 'name') {
       filtered.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
@@ -962,9 +960,14 @@ export const BrowseRentersScreen = () => {
         </View>
 
         {piRecommendedIds.has(item.id) ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, marginHorizontal: 16, marginTop: 6, alignSelf: 'flex-start' }}>
-            <Feather name="cpu" size={10} color="#a855f7" />
-            <Text style={{ color: '#a855f7', fontSize: 10, fontWeight: '600' }}>{'\u03C0'} Pi Pick</Text>
+          <View style={{ marginHorizontal: 16, marginTop: 6, alignSelf: 'flex-start' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Feather name="cpu" size={10} color="#a855f7" />
+              <Text style={{ color: '#a855f7', fontSize: 10, fontWeight: '600' }}>{'\u03C0'} Pi Pick</Text>
+            </View>
+            {piSortActive && piRecommendedIds.get(item.id) ? (
+              <Text style={{ color: '#aaa', fontSize: 11, marginTop: 3 }} numberOfLines={2}>{piRecommendedIds.get(item.id)}</Text>
+            ) : null}
           </View>
         ) : null}
 

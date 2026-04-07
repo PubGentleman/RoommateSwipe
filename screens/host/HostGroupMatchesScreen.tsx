@@ -442,8 +442,15 @@ export const HostGroupMatchesScreen = () => {
       }
       setGroupListingMatches(matchMap);
 
-      setAllGroups(unified);
-      applyFiltersAndSort(unified, activeTab, sizeFilter, sortBy, neighborhoodFilter, budgetMinFilter, budgetMaxFilter);
+      const seen = new Set<string>();
+      const deduped = unified.filter(g => {
+        if (seen.has(g.id)) return false;
+        seen.add(g.id);
+        return true;
+      });
+
+      setAllGroups(deduped);
+      applyFiltersAndSort(deduped, activeTab, sizeFilter, sortBy, neighborhoodFilter, budgetMinFilter, budgetMaxFilter);
 
       const formingGroups = piGroups.filter(g => g.status === 'forming');
       if (formingGroups.length > 0) {
