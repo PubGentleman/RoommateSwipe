@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, ActivityIndicator, Linking } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
@@ -142,6 +143,7 @@ const getAgentMetrics = (planId: string) => {
 
 export const PlanSelectionScreen = () => {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const { user, upgradeToPlus, upgradeToElite, upgradeHostPlan, completeOnboardingStep } = useAuth();
   const { processPayment } = useStripePayment();
   const { restore } = useRevenueCat();
@@ -239,10 +241,17 @@ export const PlanSelectionScreen = () => {
 
   const selectedPlan = plans.find(p => p.id === selectedPlanId);
 
+  const canGoBack = navigation.canGoBack();
+
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
-        <Text style={s.headerTitle}>Choose Your Plan</Text>
+        {canGoBack ? (
+          <Pressable onPress={() => navigation.goBack()} style={s.backBtn} hitSlop={12}>
+            <Feather name="arrow-left" size={22} color="#fff" />
+          </Pressable>
+        ) : null}
+        <Text style={[s.headerTitle, canGoBack ? { paddingLeft: 44 } : null]}>Choose Your Plan</Text>
         <Text style={s.headerSub}>
           {isHost ? 'Select a plan to start hosting' : 'Select a plan to start matching'}
         </Text>
@@ -490,7 +499,8 @@ export const PlanSelectionScreen = () => {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
-  header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8 },
+  header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8, position: 'relative' as const },
+  backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center' as const, justifyContent: 'center' as const },
   headerTitle: { fontSize: 26, fontWeight: '900', color: '#fff', letterSpacing: -0.5 },
   headerSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
 
