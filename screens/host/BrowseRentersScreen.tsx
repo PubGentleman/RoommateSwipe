@@ -486,7 +486,8 @@ export const BrowseRentersScreen = () => {
 
   useEffect(() => {
     if (planLimits.hasAISuggestions && selectedListing && renters.length > 0) {
-      const suggestions = generateAISuggestions(renters, selectedListing);
+      const hostTags = user?.profileData?.interests || [];
+      const suggestions = generateAISuggestions(renters, selectedListing, hostTags);
       setAiSuggestions(suggestions);
 
       const shortlisted = renters.filter(r => shortlistedIds.has(r.id));

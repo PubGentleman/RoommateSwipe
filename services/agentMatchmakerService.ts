@@ -650,13 +650,64 @@ export async function getMonthlyPlacementCount(agentId: string): Promise<number>
   return count || 0;
 }
 
-export function generateAISuggestions(renters: AgentRenter[], listing: Property): Array<{
+const CONFLICTING_TAGS: Record<string, string[]> = {
+  early_bird: ['night_owl', 'late_sleeper'],
+  night_owl: ['early_bird', 'early_sleeper'],
+  early_sleeper: ['night_owl', 'late_sleeper'],
+  late_sleeper: ['early_bird', 'early_sleeper'],
+  introvert: ['social_butterfly', 'extrovert'],
+  extrovert: ['introvert'],
+  social_butterfly: ['introvert'],
+  super_clean: ['relaxed_clean'],
+  relaxed_clean: ['super_clean'],
+  quiet_hours: ['host_gatherings'],
+  host_gatherings: ['quiet_hours', 'rarely_guests'],
+  rarely_guests: ['host_gatherings'],
+  pet_friendly: ['no_pets_tag'],
+  no_pets_tag: ['pet_friendly'],
+  smoker: ['non_smoker'],
+  non_smoker: ['smoker'],
+};
+
+function computeTagCompatibility(hostTags: string[], renterTags: string[]): { score: number; sharedTags: string[]; conflicts: string[] } {
+  if (!hostTags.length || !renterTags.length) return { score: 50, sharedTags: [], conflicts: [] };
+
+  const hostSet = new Set(hostTags);
+  const renterSet = new Set(renterTags);
+  const sharedTags = hostTags.filter(t => renterSet.has(t));
+
+  const conflicts: string[] = [];
+  for (const ht of hostTags) {
+    const conflictList = CONFLICTING_TAGS[ht];
+    if (conflictList) {
+      for (const ct of conflictList) {
+        if (renterSet.has(ct) && !conflicts.includes(ct)) conflicts.push(ct);
+      }
+    }
+  }
+
+  const allUnique = new Set([...hostTags, ...renterTags]);
+  const overlapRatio = sharedTags.length / allUnique.size;
+
+  let score = 40 + Math.round(overlapRatio * 50);
+  score += Math.min(10, sharedTags.length * 3);
+  score -= conflicts.length * 12;
+  return { score: Math.max(0, Math.min(100, score)), sharedTags, conflicts };
+}
+
+export function generateAISuggestions(
+  renters: AgentRenter[],
+  listing: Property,
+  hostInterestTags?: string[],
+): Array<{
   renter: AgentRenter;
   listingFitScore: number;
   reason: string;
 }> {
   const sharePerPerson = listing.bedrooms > 1 ? listing.price / listing.bedrooms : listing.price;
   const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
+  const hostTags = hostInterestTags || [];
+  const hasHostProfile = hostTags.length >= 3;
 
   return renters
     .map(renter => {
@@ -689,18 +740,26 @@ export function generateAISuggestions(renters: AgentRenter[], listing: Property)
       if (renter.apartmentPrefsComplete) profileScore += 5;
       profileScore = Math.min(100, profileScore);
 
-      let lifestyleScore = 30;
-      if (renter.cleanliness !== undefined) {
-        if (renter.cleanliness >= 8) lifestyleScore += 20;
-        else if (renter.cleanliness >= 6) lifestyleScore += 12;
-        else lifestyleScore += 5;
+      const renterTags = renter.interests || [];
+      const tagResult = computeTagCompatibility(hostTags, renterTags);
+      let lifestyleScore: number;
+
+      if (hasHostProfile && renterTags.length >= 3) {
+        lifestyleScore = tagResult.score;
+      } else {
+        lifestyleScore = 30;
+        if (renter.cleanliness !== undefined) {
+          if (renter.cleanliness >= 8) lifestyleScore += 20;
+          else if (renter.cleanliness >= 6) lifestyleScore += 12;
+          else lifestyleScore += 5;
+        }
+        if (renter.sleepSchedule) lifestyleScore += 12;
+        if (renter.smoking === false || renter.smoking === 'no' || renter.smoking === 'never') lifestyleScore += 15;
+        if (renter.guestPolicy) lifestyleScore += 8;
+        if (renter.noiseTolerance) lifestyleScore += 8;
+        if (renter.workLocation) lifestyleScore += 7;
+        lifestyleScore = Math.min(100, lifestyleScore);
       }
-      if (renter.sleepSchedule) lifestyleScore += 12;
-      if (renter.smoking === false || renter.smoking === 'no' || renter.smoking === 'never') lifestyleScore += 15;
-      if (renter.guestPolicy) lifestyleScore += 8;
-      if (renter.noiseTolerance) lifestyleScore += 8;
-      if (renter.workLocation) lifestyleScore += 7;
-      lifestyleScore = Math.min(100, lifestyleScore);
 
       let neighborhoodScore = 0;
       const listingNeighborhood = listing.neighborhood?.toLowerCase() || '';
@@ -726,24 +785,29 @@ export function generateAISuggestions(renters: AgentRenter[], listing: Property)
         else moveInScore = 40;
       }
 
+      const lifestyleWeight = hasHostProfile ? 0.30 : 0.20;
+      const budgetWeight = hasHostProfile ? 0.25 : 0.30;
       const listingFitScore = Math.round(
-        (budgetScore * 0.30) +
-        (lifestyleScore * 0.25) +
+        (budgetScore * budgetWeight) +
+        (lifestyleScore * lifestyleWeight) +
         (neighborhoodScore * 0.20) +
         (profileScore * 0.15) +
         (moveInScore * 0.10)
       );
 
       const reasons: string[] = [];
+      if (hasHostProfile && renterTags.length >= 3) {
+        if (tagResult.sharedTags.length >= 4) reasons.push(`${tagResult.sharedTags.length} shared interests`);
+        else if (tagResult.sharedTags.length >= 2) reasons.push(`${tagResult.sharedTags.length} common tags`);
+        if (tagResult.conflicts.length > 0) reasons.push('some lifestyle conflicts');
+      }
       if (budgetRatio >= 1.15) reasons.push('strong budget fit');
       else if (budgetRatio >= 1.0) reasons.push('budget compatible');
       if (neighborhoodScore >= 100) reasons.push('preferred neighborhood');
       else if (neighborhoodScore >= 60) reasons.push('same city');
+      if (moveInScore >= 85) reasons.push('move-in aligned');
       if (renter.cleanliness !== undefined && renter.cleanliness >= 8) reasons.push('very clean');
-      if (moveInScore >= 85) reasons.push('move-in date aligned');
-      if (renter.smoking === false || renter.smoking === 'no' || renter.smoking === 'never') reasons.push('non-smoker');
       if (profileScore >= 80) reasons.push('detailed profile');
-      if (renter.workLocation === 'remote') reasons.push('works from home');
       const reason = reasons.length > 0
         ? reasons.slice(0, 3).join(', ').replace(/^./, c => c.toUpperCase())
         : (listingFitScore >= 70 ? 'Good overall fit' : 'Possible match — review details');
