@@ -89,6 +89,8 @@ const BG = '#111';
 const CARD_BG = '#1a1a1a';
 const ACCENT = '#ff6b5b';
 
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
+
 const QUICK_FILTERS = [
   { key: 'under2k', label: 'Under $2k', icon: 'dollar-sign' as const },
   { key: 'petFriendly', label: 'Pet Friendly', icon: 'heart' as const },
@@ -253,8 +255,6 @@ export const ExploreScreen = () => {
     const maxH = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT], [COLLAPSIBLE_HEIGHT, 0], Extrapolation.CLAMP);
     return { transform: [{ translateY }], opacity, maxHeight: maxH, overflow: 'hidden' as const };
   });
-  const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
-
   const eligibleGroups = userGroups.filter(g => {
     if (g.type !== 'roommate' && g.type) return false;
     if ((g as any).listingId) return false;
