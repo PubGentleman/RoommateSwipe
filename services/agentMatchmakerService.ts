@@ -656,10 +656,15 @@ export function generateAISuggestions(renters: AgentRenter[], listing: Property)
   reason: string;
 }> {
   const sharePerPerson = listing.bedrooms > 1 ? listing.price / listing.bedrooms : listing.price;
+  const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
 
   return renters
     .map(renter => {
-      const renterShare = renter.roomType === 'entire_apartment' ? listing.price : sharePerPerson;
+      const wantsEntire = renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
+      if (listingIsEntire && !wantsEntire) return null;
+      if (!listingIsEntire && wantsEntire) return null;
+
+      const renterShare = wantsEntire ? listing.price : sharePerPerson;
       const budgetOk = (renter.budgetMax ?? 0) >= renterShare;
       const moveInOk = isMoveInCompatible(renter.moveInDate ?? null, listing.availableDate?.toString() ?? null);
 
@@ -1034,8 +1039,11 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
 
   if (renter.preferred_neighborhoods?.includes(listing.neighborhood ?? '')) score += 20;
 
-  if (listing.bedrooms === 1 && renter.roomType === 'entire') score += 15;
-  else if ((listing.bedrooms ?? 0) > 1 && renter.roomType === 'room') score += 15;
+  const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
+  const renterWantsEntire = renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
+  if (listingIsEntire && renterWantsEntire) score += 15;
+  else if (!listingIsEntire && !renterWantsEntire) score += 15;
+  else score -= 20;
 
   if (renter.lastActiveAt) {
     const hoursSince = (Date.now() - new Date(renter.lastActiveAt).getTime()) / (1000 * 60 * 60);

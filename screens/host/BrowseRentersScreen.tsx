@@ -417,6 +417,8 @@ export const BrowseRentersScreen = () => {
         if (match) {
           setSelectedListing(match);
           setPiSortActive(true);
+          const isEntire = match.roomType === 'entire' || match.listing_type === 'entire_apartment';
+          setRoomTypeFilter(isEntire ? 'entire_apartment' : 'room');
         }
       }
 
@@ -1564,7 +1566,12 @@ export const BrowseRentersScreen = () => {
                   <Pressable
                     key={l.id}
                     style={[st.listingPickerRow, isActive ? { borderColor: ACCENT + '50', backgroundColor: ACCENT + '08' } : null]}
-                    onPress={() => { setSelectedListing(l); setShowListingPicker(false); }}
+                    onPress={() => {
+                      setSelectedListing(l);
+                      setShowListingPicker(false);
+                      const isEntire = l.roomType === 'entire' || l.listing_type === 'entire_apartment';
+                      setRoomTypeFilter(isEntire ? 'entire_apartment' : 'room');
+                    }}
                   >
                     {l.photos?.[0] ? (
                       <Image source={{ uri: l.photos[0] }} style={st.listingPickerPhoto} />
