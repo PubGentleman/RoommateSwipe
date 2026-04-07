@@ -121,7 +121,7 @@ export const HostDashboardScreen = () => {
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
   const [showUpgradeBanner, setShowUpgradeBanner] = useState(false);
   const [completionBannerDismissed, setCompletionBannerDismissed] = useState(false);
-  const hasRoomListings = listings.some(l => l.roomType === 'room' || l.hostLivesIn);
+  const hasRoomListings = listings.some(l => l.hostLivesIn === true);
   const hostCompletion = user ? getHostCompletionPercentage(user, hasRoomListings) : 100;
   const dashboardTour = useTourSetup('hostDashboard', TOUR_CONTENT.hostDashboard);
   const [agentStats, setAgentStats] = useState<{ agentId: string; agentName: string; activeListings: number; pendingBookings: number; confirmedBookings: number }[]>([]);
