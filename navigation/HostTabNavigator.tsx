@@ -30,7 +30,6 @@ import { HostGroupMatchesScreen } from '../screens/host/HostGroupMatchesScreen';
 import { CompanyFillPipelineScreen } from '../screens/host/CompanyFillPipelineScreen';
 import { CompanyListingAIScreen } from '../screens/host/CompanyListingAIScreen';
 import { ActivityFeedScreen } from '../screens/shared/ActivityFeedScreen';
-import { PiMatchedGroupsScreen } from '../screens/host/PiMatchedGroupsScreen';
 import { PiClaimedGroupDetailScreen } from '../screens/host/PiClaimedGroupDetailScreen';
 import { InviteExistingRoommatesScreen } from '../screens/host/InviteExistingRoommatesScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
@@ -77,7 +76,7 @@ export type HostDashboardStackParamList = {
   HostPricing: undefined;
   HostSubscription: undefined;
   ListingBoost: { listingId: string };
-  GroupMatches: { listingId: string };
+  GroupMatches: { listingId?: string; listing?: any } | undefined;
   CompanyFillPipeline: undefined;
   CompanyListingAI: { listingId: string; autoRunPairing?: boolean };
   BrowseRenters: { targetListingId?: string };
@@ -162,7 +161,7 @@ function DashboardStackNavigator() {
       <DashboardStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
       <DashboardStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
       <DashboardStack.Screen name="InviteExistingRoommates" component={InviteExistingRoommatesScreen} />
-      <DashboardStack.Screen name="PiMatchedGroups" component={PiMatchedGroupsScreen} />
+      <DashboardStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <DashboardStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
       <DashboardStack.Screen name="MyListings" component={MyListingsScreen} />
       <DashboardStack.Screen name="Chat" component={ChatScreenWithBoundary} />
@@ -215,7 +214,7 @@ function AgentBrowseStackNavigator() {
       <AgentBrowseStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
       <AgentBrowseStack.Screen name="RenterCompatibility" component={RenterCompatibilityScreen} />
       <AgentBrowseStack.Screen name="AgentGroupBuilder" component={AgentGroupBuilderScreen} />
-      <AgentBrowseStack.Screen name="PiMatchedGroups" component={PiMatchedGroupsScreen} />
+      <AgentBrowseStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <AgentBrowseStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
       <AgentBrowseStack.Screen name="Chat" component={ChatScreenWithBoundary} />
     </AgentBrowseStack.Navigator>
