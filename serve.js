@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 8081;
-const PUBLIC_DIR = path.join(__dirname, "public");
+const DIST_DIR = path.join(__dirname, "dist");
 
 const MIME_TYPES = {
   ".html": "text/html",
@@ -19,12 +19,17 @@ const MIME_TYPES = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
+  ".map": "application/json",
 };
 
-const server = http.createServer((req, res) => {
-  let filePath = path.join(PUBLIC_DIR, req.url === "/" ? "index.html" : req.url);
+const STATIC_PAGES = ["/privacy", "/terms", "/support", "/roommate-profile"];
 
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+const server = http.createServer((req, res) => {
+  const urlPath = req.url.split("?")[0];
+
+  let filePath = path.join(DIST_DIR, urlPath === "/" ? "index.html" : urlPath);
+
+  if (!filePath.startsWith(DIST_DIR)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -35,7 +40,16 @@ const server = http.createServer((req, res) => {
   }
 
   if (!path.extname(filePath) && !fs.existsSync(filePath)) {
-    filePath += ".html";
+    const htmlPath = filePath + ".html";
+    if (fs.existsSync(htmlPath)) {
+      filePath = htmlPath;
+    } else {
+      filePath = path.join(DIST_DIR, "index.html");
+    }
+  }
+
+  if (!fs.existsSync(filePath)) {
+    filePath = path.join(DIST_DIR, "index.html");
   }
 
   fs.readFile(filePath, (err, data) => {
@@ -48,14 +62,18 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
+    const cacheControl = ext === ".html"
+      ? "no-cache"
+      : "public, max-age=31536000, immutable";
+
     res.writeHead(200, {
       "Content-Type": contentType,
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cacheControl,
     });
     res.end(data);
   });
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Serving public/ on port ${PORT}`);
+  console.log(`Serving dist/ on port ${PORT}`);
 });

@@ -1,14 +1,32 @@
+const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
-const publicIndex = path.join("public", "index.html");
+console.log("Building Expo web app...");
+execSync("npx expo export --platform web --output-dir dist", {
+  stdio: "inherit",
+  env: { ...process.env },
+});
 
-if (fs.existsSync(publicIndex)) {
-  const size = fs.statSync(publicIndex).size;
-  console.log("Website files found in public/ (" + size + " bytes)");
+const distIndex = path.join("dist", "index.html");
+if (fs.existsSync(distIndex)) {
+  console.log("Web build complete.");
+
+  const webDir = path.join(__dirname, "..", "web");
+  const distDir = path.join(__dirname, "..", "dist");
+  const pages = ["privacy.html", "terms.html", "support.html", "roommate-profile.html"];
+  for (const page of pages) {
+    const src = path.join(webDir, page);
+    const dest = path.join(distDir, page);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, dest);
+      console.log(`Copied ${page} to dist/`);
+    }
+  }
+
   console.log("Ready to deploy");
   process.exit(0);
 } else {
-  console.error("ERROR: public/index.html not found. Copy website files from web/ into public/.");
+  console.error("ERROR: Expo web export failed — dist/index.html not found.");
   process.exit(1);
 }

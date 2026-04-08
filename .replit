@@ -51,6 +51,7 @@ integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 deploymentTarget = "autoscale"
 publicDir = "public"
 run = ["node", "serve.js"]
+build = ["node", "scripts/build.js"]
 
 [userenv]
 
