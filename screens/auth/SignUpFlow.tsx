@@ -523,6 +523,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     value={state.firstName}
                     onChangeText={(v) => updateState({ firstName: v })}
                     autoCapitalize="words"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    textContentType="none"
                   />
                   <View style={styles.inputIconLeft} pointerEvents="none">
                     <Feather name="user" size={16} color="rgba(255,255,255,0.35)" />
@@ -539,6 +542,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     value={state.lastName}
                     onChangeText={(v) => updateState({ lastName: v })}
                     autoCapitalize="words"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    textContentType="none"
                   />
                 </View>
               </View>
@@ -554,6 +560,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     value={state.companyName}
                     onChangeText={(v) => updateState({ companyName: v })}
                     autoCapitalize="words"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    textContentType="none"
                   />
                   <View style={styles.inputIconLeft} pointerEvents="none">
                     <Feather name="briefcase" size={16} color="rgba(255,255,255,0.35)" />
@@ -572,6 +581,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   onChangeText={(v) => updateState({ email: v })}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  textContentType="none"
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
                   <Feather name="mail" size={16} color="rgba(255,255,255,0.35)" />
@@ -590,6 +602,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   secureTextEntry={!showPassword}
                   textContentType="none"
                   autoComplete="off"
+                  autoCorrect={false}
+                  spellCheck={false}
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
                   <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
@@ -609,6 +623,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   value={state.referralCode}
                   onChangeText={(v) => updateState({ referralCode: v.toUpperCase() })}
                   autoCapitalize="characters"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  textContentType="none"
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
                   <Feather name="gift" size={16} color="rgba(255,255,255,0.35)" />
@@ -779,6 +796,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               value={state.licenseNumber}
               onChangeText={(v) => updateState({ licenseNumber: v })}
               autoCapitalize="characters"
+              autoCorrect={false}
+              spellCheck={false}
+              textContentType="none"
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
               <Feather name="hash" size={16} color="rgba(255,255,255,0.35)" />
@@ -794,6 +814,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               placeholderTextColor="rgba(255,255,255,0.35)"
               value={state.agencyName}
               onChangeText={(v) => updateState({ agencyName: v })}
+              autoCorrect={false}
+              spellCheck={false}
+              textContentType="none"
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
               <Feather name="briefcase" size={16} color="rgba(255,255,255,0.35)" />

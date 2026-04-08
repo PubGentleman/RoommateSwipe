@@ -144,6 +144,7 @@ export const LoginScreen = () => {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              spellCheck={false}
               autoComplete="off"
               textContentType="none"
               onFocus={() => setEmailFocused(true)}
@@ -167,6 +168,8 @@ export const LoginScreen = () => {
               secureTextEntry={!showPassword}
               textContentType="none"
               autoComplete="off"
+              autoCorrect={false}
+              spellCheck={false}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
             />
