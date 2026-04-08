@@ -11,7 +11,6 @@ import {
   Dimensions,
   Platform,
   ActivityIndicator,
-  KeyboardAvoidingView,
   ScrollView,
   Linking,
   Image,
@@ -995,9 +994,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const combinedTransform = Animated.add(slideAnim, dragAnim);
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Animated.View
         style={[styles.animatedWrap, { transform: [{ translateX: currentStep > 0 ? combinedTransform : slideAnim }] }]}
@@ -1005,7 +1003,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       >
         {renderStep()}
       </Animated.View>
-    </KeyboardAvoidingView>
+    </View>
   );
 };
 
