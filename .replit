@@ -48,8 +48,8 @@ stack = "EXPO"
 integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 
 [deployment]
-deploymentTarget = "autoscale"
-publicDir = "deploy-public"
+deploymentTarget = "static"
+publicDir = "public"
 run = ["node", "serve.js"]
 
 # Expo manifest headers
