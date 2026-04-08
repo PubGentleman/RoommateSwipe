@@ -6,6 +6,10 @@ channel = "stable-24_05"
 packages = ["supabase-cli"]
 
 [[ports]]
+localPort = 3000
+externalPort = 3003
+
+[[ports]]
 localPort = 3001
 externalPort = 3002
 
@@ -45,7 +49,7 @@ integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 
 [deployment]
 deploymentTarget = "autoscale"
-publicDir = "web"
+publicDir = "deploy-public"
 run = ["node", "serve.js"]
 
 # Expo manifest headers
