@@ -165,9 +165,8 @@ export const LoginScreen = () => {
               value={password}
               onChangeText={(t) => { setPassword(t); if (error) setError(''); }}
               secureTextEntry={!showPassword}
-              textContentType="password"
-              autoComplete="password"
-              passwordRules="minlength: 6;"
+              textContentType="none"
+              autoComplete="off"
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
             />

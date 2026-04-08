@@ -588,8 +588,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   value={state.password}
                   onChangeText={(v) => updateState({ password: v })}
                   secureTextEntry={!showPassword}
-                  textContentType="newPassword"
-                  autoComplete="new-password"
+                  textContentType="none"
+                  autoComplete="off"
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
                   <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
