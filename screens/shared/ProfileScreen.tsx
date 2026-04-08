@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, InteractionManager, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -76,10 +76,8 @@ export const ProfileScreen = () => {
 
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const handle = InteractionManager.runAfterInteractions(() => {
-      setReady(true);
-    });
-    return () => handle.cancel();
+    const timer = setTimeout(() => setReady(true), 80);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleDevTap = () => {
