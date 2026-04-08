@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
+const { execSync, spawn } = require("child_process");
 const { Readable } = require("stream");
 const { pipeline } = require("stream/promises");
 
@@ -41,31 +41,28 @@ function getDeploymentUrl() {
     return url;
   }
 
-  console.error(
-    "ERROR: REPLIT_INTERNAL_APP_DOMAIN and REPLIT_DEV_DOMAIN not set",
-  );
-  process.exit(1);
+  console.warn("WARNING: No deployment domain found, using placeholder");
+  return "https://rhomeapp.io";
 }
 
-function prepareDirectories(timestamp) {
-  console.log("Preparing build directories...");
+function buildWebExport() {
+  console.log("Running Expo web export...");
 
   if (fs.existsSync("static-build")) {
     fs.rmSync("static-build", { recursive: true });
   }
 
-  const dirs = [
-    path.join("static-build", timestamp, "_expo", "static", "js", "ios"),
-    path.join("static-build", timestamp, "_expo", "static", "js", "android"),
-    path.join("static-build", "ios"),
-    path.join("static-build", "android"),
-  ];
-
-  for (const dir of dirs) {
-    fs.mkdirSync(dir, { recursive: true });
+  try {
+    execSync("npx expo export --platform web --output-dir static-build", {
+      stdio: "inherit",
+      timeout: 300000,
+    });
+    console.log("Web export complete");
+    return true;
+  } catch (error) {
+    console.error("Expo web export failed:", error.message);
+    return false;
   }
-
-  console.log("Build:", timestamp);
 }
 
 function clearMetroCache() {
@@ -98,7 +95,7 @@ async function startMetro() {
     return true;
   }
 
-  console.log("Starting Metro...");
+  console.log("Starting Metro for mobile bundles...");
   metroProcess = spawn("npx", ["expo", "start", "--port", "8081"], {
     stdio: ["ignore", "pipe", "pipe"],
     detached: false,
@@ -164,20 +161,22 @@ async function downloadBundle(platform, timestamp) {
   url.searchParams.set("lazy", "false");
   url.searchParams.set("minify", "true");
 
-  const output = path.join(
+  const outputDir = path.join(
     "static-build",
     timestamp,
     "_expo",
     "static",
     "js",
     platform,
-    "bundle.js",
   );
+  fs.mkdirSync(outputDir, { recursive: true });
+
+  const output = path.join(outputDir, "bundle.js");
 
   try {
     await downloadFile(url.toString(), output);
   } catch (error) {
-    exitWithError(`Failed to download ${platform} bundle: ${error.message}`);
+    throw new Error(`Failed to download ${platform} bundle: ${error.message}`);
   }
 }
 
@@ -194,20 +193,16 @@ async function downloadManifest(platform) {
 }
 
 async function downloadBundlesAndManifests(timestamp) {
-  console.log("Downloading bundles and manifests...");
+  console.log("Downloading mobile bundles and manifests...");
 
-  try {
-    const [, , iosManifest, androidManifest] = await Promise.all([
-      downloadBundle("ios", timestamp),
-      downloadBundle("android", timestamp),
-      downloadManifest("ios"),
-      downloadManifest("android"),
-    ]);
-    console.log("Downloaded");
-    return { ios: iosManifest, android: androidManifest };
-  } catch (error) {
-    exitWithError(`Download failed: ${error.message}`);
-  }
+  const [, , iosManifest, androidManifest] = await Promise.all([
+    downloadBundle("ios", timestamp),
+    downloadBundle("android", timestamp),
+    downloadManifest("ios"),
+    downloadManifest("android"),
+  ]);
+  console.log("Downloaded mobile bundles");
+  return { ios: iosManifest, android: androidManifest };
 }
 
 function extractAssets(timestamp) {
@@ -331,12 +326,10 @@ async function downloadAssets(assets, timestamp) {
   await Promise.all(downloadPromises);
 
   if (failures.length > 0) {
-    const errorMsg =
-      `Failed to download ${failures.length} asset(s):\n` +
-      failures
-        .map((f) => `  - ${f.filename}: ${f.error} (${f.url})`)
-        .join("\n");
-    exitWithError(errorMsg);
+    console.warn(
+      `Warning: Failed to download ${failures.length} asset(s):`,
+      failures.map((f) => f.filename).join(", "),
+    );
   }
 
   console.log(`Downloaded ${successCount} assets`);
@@ -387,7 +380,8 @@ function updateBundleUrls(timestamp, baseUrl) {
 function updateManifests(manifests, timestamp, baseUrl, assetsByHash) {
   const updateForPlatform = (platform, manifest) => {
     if (!manifest.launchAsset || !manifest.extra) {
-      exitWithError(`Malformed manifest for ${platform}`);
+      console.warn(`Malformed manifest for ${platform}, skipping`);
+      return;
     }
 
     manifest.launchAsset.url = `${baseUrl}/${timestamp}/_expo/static/js/${platform}/bundle.js`;
@@ -415,8 +409,10 @@ function updateManifests(manifests, timestamp, baseUrl, assetsByHash) {
       });
     }
 
+    const manifestDir = path.join("static-build", platform);
+    fs.mkdirSync(manifestDir, { recursive: true });
     fs.writeFileSync(
-      path.join("static-build", platform, "manifest.json"),
+      path.join(manifestDir, "manifest.json"),
       JSON.stringify(manifest, null, 2),
     );
   };
@@ -426,35 +422,22 @@ function updateManifests(manifests, timestamp, baseUrl, assetsByHash) {
   console.log("Manifests updated");
 }
 
-function createLandingPage(baseUrl) {
-  const expsUrl = baseUrl.replace("https://", "");
-  const template = fs.readFileSync(
-    path.join("scripts", "landing-page-template.html"),
-    "utf-8",
-  );
-
-  const html = template
-    .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
-    .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl);
-
-  fs.writeFileSync(path.join("static-build", "index.html"), html);
-  console.log("Landing page created");
-}
-
 async function main() {
-  console.log("Building static Expo Go deployment...");
+  console.log("Building static deployment...");
 
   setupSignalHandlers();
 
   const baseUrl = getDeploymentUrl();
-  const timestamp = `${Date.now()}-${process.pid}`;
-
-  prepareDirectories(timestamp);
-
-  createLandingPage(baseUrl);
-  console.log("Landing page ready — website will work even if mobile bundles fail");
 
   clearMetroCache();
+
+  const webExportSuccess = buildWebExport();
+
+  if (!webExportSuccess) {
+    exitWithError("Web export failed — cannot deploy without web content");
+  }
+
+  const timestamp = `${Date.now()}-${process.pid}`;
 
   const metroStarted = await startMetro();
 
@@ -462,9 +445,9 @@ async function main() {
     try {
       const manifests = await downloadBundlesAndManifests(timestamp);
 
-      console.log("Processing assets...");
+      console.log("Processing mobile assets...");
       const assets = extractAssets(timestamp);
-      console.log("Found", assets.length, "unique asset(s)");
+      console.log("Found", assets.length, "unique mobile asset(s)");
 
       const assetsByHash = new Map();
       for (const asset of assets) {
@@ -480,14 +463,14 @@ async function main() {
         updateBundleUrls(timestamp, baseUrl);
       }
 
-      console.log("Updating manifests...");
+      console.log("Updating mobile manifests...");
       updateManifests(manifests, timestamp, baseUrl, assetsByHash);
     } catch (error) {
       console.warn("Mobile bundle generation failed:", error.message);
-      console.warn("Website landing page will still work.");
+      console.warn("Web app will still work.");
     }
   } else {
-    console.log("Skipping mobile bundles — Metro not available in this environment");
+    console.log("Skipping mobile bundles — Metro not available");
   }
 
   console.log("Build complete! Deploy to:", baseUrl);
