@@ -1,0 +1,172 @@
+{
+  "id": "4c2d032c-0e84-4077-a4f8-e67f67069f41",
+  "createdAt": "2026-04-08T01:44:57.403Z",
+  "runtimeVersion": "1.0.0",
+  "launchAsset": {
+    "key": "bundle-1775612697403-20440",
+    "contentType": "application/javascript",
+    "url": "https://060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/1775612697403-20440/_expo/static/js/ios/bundle.js"
+  },
+  "assets": [],
+  "metadata": {},
+  "extra": {
+    "eas": {
+      "projectId": "0c68666d-6abb-46e3-b540-7725b6e6c977"
+    },
+    "expoClient": {
+      "name": "Rhome",
+      "slug": "rhome",
+      "version": "1.0.0",
+      "orientation": "portrait",
+      "icon": "./assets/images/icon.png",
+      "scheme": "rhome",
+      "userInterfaceStyle": "automatic",
+      "newArchEnabled": true,
+      "ios": {
+        "supportsTablet": true,
+        "bundleIdentifier": "com.rhome.app",
+        "usesAppleSignIn": true,
+        "entitlements": {
+          "com.apple.developer.applesignin": [
+            "Default"
+          ]
+        },
+        "infoPlist": {
+          "ITSAppUsesNonExemptEncryption": false
+        }
+      },
+      "android": {
+        "package": "com.rhome.app",
+        "adaptiveIcon": {
+          "backgroundColor": "#0F1020",
+          "foregroundImage": "./assets/images/android-icon-foreground.png",
+          "backgroundImage": "./assets/images/android-icon-background.png",
+          "monochromeImage": "./assets/images/android-icon-monochrome.png",
+          "foregroundImageUrl": "https://060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/assets/./assets/images/android-icon-foreground.png",
+          "monochromeImageUrl": "https://060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/assets/./assets/images/android-icon-monochrome.png",
+          "backgroundImageUrl": "https://060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/assets/./assets/images/android-icon-background.png"
+        },
+        "edgeToEdgeEnabled": true,
+        "predictiveBackGestureEnabled": false,
+        "useNextNotificationsApi": true,
+        "permissions": [
+          "android.permission.RECORD_AUDIO",
+          "android.permission.MODIFY_AUDIO_SETTINGS"
+        ]
+      },
+      "web": {
+        "output": "single",
+        "favicon": "./assets/images/favicon.png"
+      },
+      "plugins": [
+        [
+          "expo-splash-screen",
+          {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 200,
+            "resizeMode": "contain",
+            "backgroundColor": "#141414",
+            "dark": {
+              "backgroundColor": "#141414"
+            }
+          }
+        ],
+        [
+          "expo-font",
+          {
+            "fonts": [
+              "./assets/fonts/Feather.ttf"
+            ]
+          }
+        ],
+        "expo-web-browser",
+        [
+          "expo-notifications",
+          {
+            "color": "#ff6b5b",
+            "sounds": []
+          }
+        ],
+        [
+          "@sentry/react-native",
+          {
+            "organization": "rhome-app",
+            "project": "rhome-app"
+          }
+        ],
+        "expo-audio"
+      ],
+      "experiments": {
+        "reactCompiler": true
+      },
+      "extra": {
+        "eas": {
+          "projectId": "0c68666d-6abb-46e3-b540-7725b6e6c977"
+        }
+      },
+      "owner": "alwaysrhome",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      },
+      "updates": {
+        "url": "https://u.expo.dev/0c68666d-6abb-46e3-b540-7725b6e6c977"
+      },
+      "_internal": {
+        "isDebug": false,
+        "projectRoot": "/home/runner/workspace",
+        "dynamicConfigPath": {},
+        "staticConfigPath": "/home/runner/workspace/app.json",
+        "packageJsonPath": "/home/runner/workspace/package.json",
+        "pluginHistory": {
+          "expo-splash-screen": {
+            "name": "expo-splash-screen",
+            "version": "31.0.13"
+          },
+          "expo-font": {
+            "name": "expo-font",
+            "version": "14.0.11"
+          },
+          "expo-web-browser": {
+            "name": "expo-web-browser",
+            "version": "15.0.10"
+          },
+          "expo-notifications": {
+            "name": "expo-notifications",
+            "version": "0.32.16"
+          },
+          "@sentry/react-native": {
+            "name": "@sentry/react-native",
+            "version": "7.2.0"
+          },
+          "expo-audio": {
+            "name": "expo-audio",
+            "version": "1.1.1"
+          }
+        }
+      },
+      "sdkVersion": "54.0.0",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "androidStatusBar": {
+        "backgroundColor": "#141414"
+      },
+      "iconUrl": "https://060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/assets/./assets/images/icon.png",
+      "hostUri": "060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/ios"
+    },
+    "expoGo": {
+      "debuggerHost": "060a21f1-f8f3-4dad-b53d-b09bb41938c5-00-1p8fh0yvcvi90.riker.replit.dev/ios",
+      "developer": {
+        "tool": "expo-cli",
+        "projectRoot": "/home/runner/workspace"
+      },
+      "packagerOpts": {
+        "dev": false
+      },
+      "mainModuleName": "index"
+    },
+    "scopeKey": "@anonymous/rhome-74a223dd-f68a-4f2c-9555-c5f6d2790f13"
+  }
+}

@@ -95,26 +95,40 @@ async function checkMetroHealth() {
 async function startMetro() {
   const isRunning = await checkMetroHealth();
   if (isRunning) {
-    return;
+    return true;
   }
 
   console.log("Starting Metro...");
-  metroProcess = spawn("npm", ["run", "dev"], {
-    stdio: ["ignore", "ignore", "ignore"],
+  metroProcess = spawn("npx", ["expo", "start", "--port", "8081"], {
+    stdio: ["ignore", "pipe", "pipe"],
     detached: false,
+    env: { ...process.env },
   });
 
-  for (let i = 0; i < 30; i++) {
+  metroProcess.stdout.on("data", (data) => {
+    const line = data.toString().trim();
+    if (line) console.log("[Metro]", line);
+  });
+  metroProcess.stderr.on("data", (data) => {
+    const line = data.toString().trim();
+    if (line) console.log("[Metro:err]", line);
+  });
+
+  for (let i = 0; i < 60; i++) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     const healthy = await checkMetroHealth();
     if (healthy) {
       console.log("Metro ready");
-      return;
+      return true;
     }
   }
 
-  console.error("Metro timeout");
-  process.exit(1);
+  console.warn("Metro failed to start — mobile bundles will be skipped");
+  if (metroProcess) {
+    metroProcess.kill();
+    metroProcess = null;
+  }
+  return false;
 }
 
 async function downloadFile(url, outputPath) {
@@ -436,32 +450,45 @@ async function main() {
   const timestamp = `${Date.now()}-${process.pid}`;
 
   prepareDirectories(timestamp);
+
+  createLandingPage(baseUrl);
+  console.log("Landing page ready — website will work even if mobile bundles fail");
+
   clearMetroCache();
 
-  await startMetro();
-  const manifests = await downloadBundlesAndManifests(timestamp);
+  const metroStarted = await startMetro();
 
-  console.log("Processing assets...");
-  const assets = extractAssets(timestamp);
-  console.log("Found", assets.length, "unique asset(s)");
+  if (metroStarted) {
+    try {
+      const manifests = await downloadBundlesAndManifests(timestamp);
 
-  const assetsByHash = new Map();
-  for (const asset of assets) {
-    assetsByHash.set(asset.hash, {
-      relativePath: asset.relativePath,
-      filename: asset.filename,
-    });
+      console.log("Processing assets...");
+      const assets = extractAssets(timestamp);
+      console.log("Found", assets.length, "unique asset(s)");
+
+      const assetsByHash = new Map();
+      for (const asset of assets) {
+        assetsByHash.set(asset.hash, {
+          relativePath: asset.relativePath,
+          filename: asset.filename,
+        });
+      }
+
+      const assetCount = await downloadAssets(assets, timestamp);
+
+      if (assetCount > 0) {
+        updateBundleUrls(timestamp, baseUrl);
+      }
+
+      console.log("Updating manifests...");
+      updateManifests(manifests, timestamp, baseUrl, assetsByHash);
+    } catch (error) {
+      console.warn("Mobile bundle generation failed:", error.message);
+      console.warn("Website landing page will still work.");
+    }
+  } else {
+    console.log("Skipping mobile bundles — Metro not available in this environment");
   }
-
-  const assetCount = await downloadAssets(assets, timestamp);
-
-  if (assetCount > 0) {
-    updateBundleUrls(timestamp, baseUrl);
-  }
-
-  console.log("Updating manifests and creating landing page...");
-  updateManifests(manifests, timestamp, baseUrl, assetsByHash);
-  createLandingPage(baseUrl);
 
   console.log("Build complete! Deploy to:", baseUrl);
 
