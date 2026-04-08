@@ -14,7 +14,7 @@ if (fs.existsSync(distIndex)) {
 
   const webDir = path.join(__dirname, "..", "web");
   const distDir = path.join(__dirname, "..", "dist");
-  const pages = ["privacy.html", "terms.html", "support.html", "roommate-profile.html"];
+  const pages = ["privacy.html", "terms.html", "support.html", "roommate-profile.html", "landing.html"];
   for (const page of pages) {
     const src = path.join(webDir, page);
     const dest = path.join(distDir, page);
