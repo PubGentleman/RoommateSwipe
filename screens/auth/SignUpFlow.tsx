@@ -140,7 +140,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   useEffect(() => {
     if (currentStepId === 'complete' && state.accountType === 'renter' && !isLoading && !autoCompleting) {
       setAutoCompleting(true);
-      handleComplete();
+      handleComplete().catch(() => {
+        setAutoCompleting(false);
+      });
     }
   }, [currentStepId]);
 
@@ -425,6 +427,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       }
     } finally {
       setIsLoading(false);
+      setAutoCompleting(false);
     }
   };
 
