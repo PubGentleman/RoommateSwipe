@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { AppState, StyleSheet } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -22,6 +22,8 @@ import { ConfirmProvider } from "./contexts/ConfirmContext";
 import { StripeWrapper } from "./components/StripeWrapper";
 import { RevenueCatProvider } from "./contexts/RevenueCatContext";
 import { TourProvider } from "./contexts/TourContext";
+import { ThemeProvider, useThemePreference } from "./contexts/ThemeContext";
+import { Colors } from "./constants/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StorageService } from "./utils/storage";
 import { isDev } from "./utils/dataUtils";
@@ -37,6 +39,68 @@ initSentry();
 function ResponseTracker() {
   useResponseTracking();
   return null;
+}
+
+function ThemedStatusBar() {
+  const { resolvedTheme } = useThemePreference();
+  return <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />;
+}
+
+const RhomeDarkNavTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: Colors.dark.primary,
+    background: Colors.dark.background,
+    card: Colors.dark.card,
+    text: Colors.dark.text,
+    border: Colors.dark.border,
+  },
+};
+
+const RhomeLightNavTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: Colors.light.primary,
+    background: Colors.light.background,
+    card: Colors.light.card,
+    text: Colors.light.text,
+    border: Colors.light.border,
+  },
+};
+
+function ThemedNavigation() {
+  const { resolvedTheme } = useThemePreference();
+  const navTheme = resolvedTheme === 'dark' ? RhomeDarkNavTheme : RhomeLightNavTheme;
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navTheme}
+      linking={{
+        prefixes: [Linking.createURL('/'), 'rhome://'],
+        config: {
+          screens: {
+            Main: {
+              screens: {
+                Groups: {
+                  screens: {
+                    GroupInviteAccept: 'join/:inviteCode',
+                    PiGroupInvite: 'pi-group-invite/:groupId',
+                    PiReplacementVote: 'pi-replacement-vote/:groupId',
+                  },
+                },
+              },
+            },
+            JoinTeam: 'join-team/:inviteId',
+          },
+        },
+      }}
+    >
+      <RootNavigator />
+      <ResponseTracker />
+    </NavigationContainer>
+  );
 }
 
 function App() {
@@ -182,6 +246,7 @@ function App() {
   }, []);
 
   return (
+    <ThemeProvider>
     <ErrorBoundary>
       <StripeWrapper>
         <SafeAreaProvider>
@@ -195,32 +260,8 @@ function App() {
                       <ConfirmProvider>
                         <RevenueCatProvider>
                           <TourProvider>
-                          <NavigationContainer
-                            ref={navigationRef}
-                            linking={{
-                              prefixes: [Linking.createURL('/'), 'rhome://'],
-                              config: {
-                                screens: {
-                                  Main: {
-                                    screens: {
-                                      Groups: {
-                                        screens: {
-                                          GroupInviteAccept: 'join/:inviteCode',
-                                          PiGroupInvite: 'pi-group-invite/:groupId',
-                                          PiReplacementVote: 'pi-replacement-vote/:groupId',
-                                        },
-                                      },
-                                    },
-                                  },
-                                  JoinTeam: 'join-team/:inviteId',
-                                },
-                              },
-                            }}
-                          >
-                            <RootNavigator />
-                            <ResponseTracker />
-                          </NavigationContainer>
-                          <StatusBar style="light" />
+                          <ThemedNavigation />
+                          <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>
                       </ConfirmProvider>
@@ -234,6 +275,7 @@ function App() {
         </SafeAreaProvider>
       </StripeWrapper>
     </ErrorBoundary>
+    </ThemeProvider>
   );
 }
 

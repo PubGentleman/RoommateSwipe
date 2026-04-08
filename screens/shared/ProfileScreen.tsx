@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../hooks/useTheme';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -42,6 +43,7 @@ const AnimatedScrollView = Animated.ScrollView;
 
 export const ProfileScreen = () => {
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker } = useAuth();
+  const { theme, isDark } = useTheme();
   const { unreadCount } = useNotificationContext();
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const insets = useSafeAreaInsets();
@@ -398,7 +400,7 @@ export const ProfileScreen = () => {
 
   if (!ready) {
     return (
-      <View style={[styles.root, { paddingTop: 0 }]}>
+      <View style={[styles.root, { paddingTop: 0, backgroundColor: theme.background }]}>
         <AppHeader
           title="Profile"
           role={isHost ? 'host' : 'renter'}
@@ -414,14 +416,14 @@ export const ProfileScreen = () => {
           }
         />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="small" color="#ff6b5b" />
+          <ActivityIndicator size="small" color={theme.primary} />
         </View>
       </View>
     );
   }
 
   return (
-    <View style={[styles.root, { paddingTop: 0 }]}>
+    <View style={[styles.root, { paddingTop: 0, backgroundColor: theme.background }]}>
       {levelUpTier ? (
         <LevelUpToast
           tier={levelUpTier}

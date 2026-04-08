@@ -1635,7 +1635,7 @@ export const GroupsScreen = () => {
 
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111111', paddingTop: 0, paddingBottom: insets.bottom + 80 }]}>
+    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: 0, paddingBottom: insets.bottom + 80 }]}>
       <AppHeader
         title="Groups"
         role="renter"

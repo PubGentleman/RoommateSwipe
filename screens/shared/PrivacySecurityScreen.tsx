@@ -9,6 +9,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useThemePreference, ThemePreference } from '../../contexts/ThemeContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
@@ -17,9 +18,10 @@ import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
 
 export const PrivacySecurityScreen = () => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
   const { alert: showAlert } = useConfirm();
+  const { preference: themePref, setPreference: setThemePref } = useThemePreference();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();
   
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -154,11 +156,11 @@ export const PrivacySecurityScreen = () => {
 
   const MenuItem = ({ icon, label, onPress, showArrow = true, rightElement }: any) => (
     <Pressable
-      style={[styles.menuItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}
+      style={[styles.menuItem, { backgroundColor: theme.card, borderColor: theme.border }]}
       onPress={onPress}
     >
       <View style={styles.menuItemLeft}>
-        <Feather name={icon} size={20} color="#A0A0A0" />
+        <Feather name={icon} size={20} color={theme.textSecondary} />
         <ThemedText style={[Typography.body, { marginLeft: Spacing.md }]}>
           {label}
         </ThemedText>
@@ -170,9 +172,9 @@ export const PrivacySecurityScreen = () => {
   );
 
   const SwitchItem = ({ icon, label, value, onValueChange }: any) => (
-    <View style={[styles.menuItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+    <View style={[styles.menuItem, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={styles.menuItemLeft}>
-        <Feather name={icon} size={20} color="#A0A0A0" />
+        <Feather name={icon} size={20} color={theme.textSecondary} />
         <ThemedText style={[Typography.body, { marginLeft: Spacing.md }]}>
           {label}
         </ThemedText>
@@ -187,14 +189,14 @@ export const PrivacySecurityScreen = () => {
   );
 
   return (
-    <ScreenScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ paddingTop: Spacing.lg, backgroundColor: '#111111' }}>
+    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: Spacing.lg, backgroundColor: theme.background }}>
       {canSwitchMode ? (
         <View style={[styles.section, { alignItems: 'center' }]}>
           <ThemedText style={[Typography.h3, { marginBottom: Spacing.sm, color: theme.textSecondary }]}>
             Your Mode
           </ThemedText>
           <ModeSwitchToggle />
-          <ThemedText style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: Spacing.sm, textAlign: 'center' }}>
+          <ThemedText style={{ fontSize: 12, color: theme.textSecondary, opacity: 0.6, marginTop: Spacing.sm, textAlign: 'center' }}>
             {activeMode === 'host'
               ? 'Switch to Renter to find your next place'
               : 'Switch to Host to manage your listings'}
@@ -213,13 +215,13 @@ export const PrivacySecurityScreen = () => {
               <ThemedText style={styles.becomeHostTitle}>Become a Host</ThemedText>
               <ThemedText style={styles.becomeHostSub}>List a room and find great renters</ThemedText>
             </View>
-            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.35)" />
+            <Feather name="chevron-right" size={16} color={theme.textSecondary} />
           </Pressable>
         </View>
       ) : (user?.hostType === 'agent' || user?.hostType === 'company') ? (
         <View style={[styles.section]}>
           <View style={styles.agentLockNotice}>
-            <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
+            <Feather name="lock" size={16} color={theme.textSecondary} />
             <View style={styles.agentLockTextWrap}>
               <ThemedText style={styles.agentLockTitle}>
                 {user?.hostType === 'agent' ? 'Agent Account' : 'Company Account'}
@@ -234,6 +236,38 @@ export const PrivacySecurityScreen = () => {
 
       <View style={styles.section}>
         <ThemedText style={[Typography.h3, { marginBottom: Spacing.md, color: theme.textSecondary }]}>
+          Appearance
+        </ThemedText>
+        <View style={[styles.themeToggleWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          {([
+            { key: 'light' as ThemePreference, icon: 'sun' as const, label: 'Light' },
+            { key: 'dark' as ThemePreference, icon: 'moon' as const, label: 'Dark' },
+            { key: 'system' as ThemePreference, icon: 'smartphone' as const, label: 'System' },
+          ]).map((opt) => {
+            const isActive = themePref === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                style={[
+                  styles.themeOption,
+                  isActive && { backgroundColor: theme.primary },
+                ]}
+                onPress={() => setThemePref(opt.key)}
+                accessibilityLabel={`${opt.label} theme${opt.key === 'system' ? ' (default)' : ''}`}
+                accessibilityRole="button"
+              >
+                <Feather name={opt.icon} size={16} color={isActive ? '#fff' : theme.textSecondary} />
+                <ThemedText style={[styles.themeOptionText, isActive && { color: '#fff' }]}>
+                  {opt.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText style={[Typography.h3, { marginBottom: Spacing.md, color: theme.textSecondary }]}>
           Account Security
         </ThemedText>
         
@@ -244,7 +278,7 @@ export const PrivacySecurityScreen = () => {
         />
 
         {showPasswordSection && (
-          <View style={[styles.passwordSection, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+          <View style={[styles.passwordSection, { backgroundColor: theme.card, borderColor: theme.border }]}>
             {passwordError ? (
               <View style={[styles.errorBox, { backgroundColor: '#FEE2E2', borderColor: '#DC2626' }]}>
                 <Feather name="alert-circle" size={16} color="#DC2626" />
@@ -254,7 +288,7 @@ export const PrivacySecurityScreen = () => {
               </View>
             ) : null}
             <TextInput
-              style={[styles.input, { backgroundColor: '#222222', color: '#FFFFFF', borderColor: '#333333' }]}
+              style={[styles.input, { backgroundColor: theme.cardElevated, color: theme.text, borderColor: theme.border }]}
               placeholder="Current Password"
               placeholderTextColor={theme.textSecondary}
               value={currentPassword}
@@ -266,7 +300,7 @@ export const PrivacySecurityScreen = () => {
               autoCapitalize="none"
             />
             <TextInput
-              style={[styles.input, { backgroundColor: '#222222', color: '#FFFFFF', borderColor: '#333333' }]}
+              style={[styles.input, { backgroundColor: theme.cardElevated, color: theme.text, borderColor: theme.border }]}
               placeholder="New Password"
               placeholderTextColor={theme.textSecondary}
               value={newPassword}
@@ -278,7 +312,7 @@ export const PrivacySecurityScreen = () => {
               autoCapitalize="none"
             />
             <TextInput
-              style={[styles.input, { backgroundColor: '#222222', color: '#FFFFFF', borderColor: '#333333' }]}
+              style={[styles.input, { backgroundColor: theme.cardElevated, color: theme.text, borderColor: theme.border }]}
               placeholder="Confirm New Password"
               placeholderTextColor={theme.textSecondary}
               value={confirmPassword}
@@ -347,10 +381,10 @@ export const PrivacySecurityScreen = () => {
         />
 
         {user?.role === 'renter' ? (
-          <View style={[styles.agentOffersRow, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+          <View style={[styles.agentOffersRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={styles.agentOffersInfo}>
               <View style={styles.agentOffersLabelRow}>
-                <Feather name="briefcase" size={20} color="#A0A0A0" />
+                <Feather name="briefcase" size={20} color={theme.textSecondary} />
                 <ThemedText style={[Typography.body, { marginLeft: Spacing.md, fontWeight: '600' }]}>
                   Receive agent & company offers
                 </ThemedText>
@@ -419,7 +453,7 @@ export const PrivacySecurityScreen = () => {
         </ThemedText>
         
         <Pressable
-          style={[styles.deleteButton, { backgroundColor: '#1a1a1a', borderColor: '#DC2626' }]}
+          style={[styles.deleteButton, { backgroundColor: theme.card, borderColor: '#DC2626' }]}
           onPress={handleDeleteAccount}
         >
           <Feather name="trash-2" size={20} color="#DC2626" />
@@ -436,7 +470,7 @@ export const PrivacySecurityScreen = () => {
         onRequestClose={() => setShowDeleteModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContainer, { backgroundColor: '#1a1a1a' }]}>
+          <View style={[styles.modalContainer, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <Feather name="alert-triangle" size={32} color="#DC2626" />
             </View>
@@ -451,7 +485,7 @@ export const PrivacySecurityScreen = () => {
               
               <View style={styles.modalButtons}>
                 <Pressable
-                  style={[styles.modalButton, { backgroundColor: '#222222' }]}
+                  style={[styles.modalButton, { backgroundColor: theme.cardElevated }]}
                   onPress={() => setShowDeleteModal(false)}
                 >
                   <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
@@ -480,7 +514,7 @@ export const PrivacySecurityScreen = () => {
         onRequestClose={() => setShowPasswordSuccessModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContainer, { backgroundColor: '#1a1a1a' }]}>
+          <View style={[styles.modalContainer, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
               <Feather name="check-circle" size={32} color="#10B981" />
             </View>
@@ -670,5 +704,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: 'rgba(255,255,255,0.35)',
     lineHeight: 17,
+  },
+  themeToggleWrap: {
+    flexDirection: 'row',
+    borderRadius: BorderRadius.medium,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  themeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: BorderRadius.small,
+  },
+  themeOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Feather } from '../components/VectorIcons';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../hooks/useTheme';
 import { ProfileScreen } from '../screens/shared/ProfileScreen';
 import { PaymentScreen } from '../screens/shared/PaymentScreen';
 import { PlansScreen } from '../screens/shared/PlansScreen';
@@ -97,16 +98,19 @@ export type ProfileStackParamList = {
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
-const darkHeaderOptions = {
-  headerStyle: { backgroundColor: '#111111' },
-  headerTintColor: '#FFFFFF',
-  headerTitleStyle: {
-    fontSize: 17,
-    fontWeight: '600' as const,
-    color: '#FFFFFF',
-  },
-  headerShadowVisible: false,
-};
+function useThemedHeaderOptions() {
+  const { theme } = useTheme();
+  return {
+    headerStyle: { backgroundColor: theme.headerBackground },
+    headerTintColor: theme.text,
+    headerTitleStyle: {
+      fontSize: 17,
+      fontWeight: '600' as const,
+      color: theme.text,
+    },
+    headerShadowVisible: false,
+  };
+}
 
 function SearchIntentScreen({ navigation }: { navigation: any }) {
   const { user } = useAuth();
@@ -130,6 +134,7 @@ function SearchIntentScreen({ navigation }: { navigation: any }) {
 }
 
 export const ProfileStackNavigator = () => {
+  const themedHeader = useThemedHeaderOptions();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
@@ -138,12 +143,12 @@ export const ProfileStackNavigator = () => {
         component={PaymentScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Payment Methods',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -224,12 +229,12 @@ export const ProfileStackNavigator = () => {
         component={PrivacySecurityScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Privacy & Security',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -239,12 +244,12 @@ export const ProfileStackNavigator = () => {
         component={ProfileViewsScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Who Likes You',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -254,12 +259,12 @@ export const ProfileStackNavigator = () => {
         component={PrivacyPolicyScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Privacy Policy',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -269,12 +274,12 @@ export const ProfileStackNavigator = () => {
         component={TermsOfServiceScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Terms of Service',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -284,12 +289,12 @@ export const ProfileStackNavigator = () => {
         component={AboutScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'About Rhome',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -299,12 +304,12 @@ export const ProfileStackNavigator = () => {
         component={DownloadDataScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Download My Data',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -314,12 +319,12 @@ export const ProfileStackNavigator = () => {
         component={BlockedUsersScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Blocked Users',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -329,12 +334,12 @@ export const ProfileStackNavigator = () => {
         component={MyReportsScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'My Reports',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -344,12 +349,12 @@ export const ProfileStackNavigator = () => {
         component={ModerationQueueScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
           headerTitle: 'Moderation Queue',
           headerBackVisible: false,
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color="#FFFFFF" />
+              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
             </Pressable>
           ),
         })}
@@ -374,7 +379,7 @@ export const ProfileStackNavigator = () => {
         options={{
           title: 'Get Verified',
           headerShown: true,
-          ...darkHeaderOptions,
+          ...themedHeader,
         }}
       />
       <Stack.Screen 

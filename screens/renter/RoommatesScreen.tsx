@@ -1509,7 +1509,7 @@ export const RoommatesScreen = () => {
 
   if (showCityPrompt && !activeCity) {
     return (
-      <View style={[styles.container, { backgroundColor: '#141414' }]}>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader title="Roommates" role="renter" hideSeparator />
         <View style={styles.emptyState}>
           <Feather name="map-pin" size={64} color="#ff4d4d" />
@@ -1544,7 +1544,7 @@ export const RoommatesScreen = () => {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: '#141414' }]}>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader title="Roommates" role="renter" hideSeparator />
         {renderCitySelector()}
         <View style={styles.emptyState}>
@@ -1568,7 +1568,7 @@ export const RoommatesScreen = () => {
 
   if (!currentProfile) {
     return (
-      <View style={[styles.container, { backgroundColor: '#141414' }]}>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader
           title="Roommates"
           role="renter"
@@ -1814,7 +1814,7 @@ export const RoommatesScreen = () => {
   const photosArray = Array.isArray(currentProfile.photos) ? currentProfile.photos : currentProfile.photos ? [currentProfile.photos] : [];
 
   return (
-    <View style={[styles.container, { backgroundColor: '#141414' }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title="Roommates"
         role="renter"
