@@ -45,7 +45,7 @@ integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 
 [deployment]
 deploymentTarget = "static"
-publicDir = "public"
+publicDir = "web"
 
 # Expo manifest headers
 [[deployment.responseHeaders]]
