@@ -554,9 +554,9 @@ export const MyListingsScreen = () => {
               </View>
             )}
             <View style={listing.roomType === 'entire' ? styles.chipEntire : styles.chipRoom}>
-              <Feather name={listing.roomType === 'entire' ? 'home' : 'key'} size={12} color={listing.roomType === 'entire' ? '#a78bfa' : '#60a5fa'} />
+              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? '#a78bfa' : '#60a5fa'} />
               <Text style={listing.roomType === 'entire' ? styles.chipEntireText : styles.chipRoomText}>
-                {listing.roomType === 'entire' ? 'Entire' : 'Room'}
+                {listing.roomType === 'entire' ? 'Entire' : listing.roomType === 'shared_room' ? 'Shared' : 'Room'}
               </Text>
             </View>
           </View>

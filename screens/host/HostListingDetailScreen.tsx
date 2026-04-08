@@ -233,9 +233,9 @@ export function HostListingDetailScreen() {
           </View>
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.stat}>
-            <Feather name={property.roomType === 'entire' ? 'key' : 'user'} size={16} color="#ff6b5b" />
+            <Feather name={property.roomType === 'entire' ? 'key' : property.roomType === 'shared_room' ? 'users' : 'user'} size={16} color="#ff6b5b" />
             <Text style={[styles.statValue, { color: theme.text, fontSize: 12 }]}>
-              {property.roomType === 'entire' ? 'Entire' : 'Room'}
+              {property.roomType === 'entire' ? 'Entire' : property.roomType === 'shared_room' ? 'Shared' : 'Room'}
             </Text>
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Type</Text>
           </View>

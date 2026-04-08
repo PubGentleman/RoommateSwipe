@@ -146,8 +146,8 @@ export interface Property {
   hostName: string;
   featured?: boolean;
   propertyType: 'lease' | 'sublet';
-  roomType: 'room' | 'entire';
-  listing_type?: 'room' | 'entire_apartment';
+  roomType: 'room' | 'shared_room' | 'entire';
+  listing_type?: 'room' | 'shared_room' | 'entire_apartment';
   existingRoommates?: Array<{
     gender: 'male' | 'female' | 'other';
     onApp: boolean;
@@ -204,7 +204,7 @@ export interface AdvancedPropertyFilter extends PropertyFilter {
   moveInDateStart?: string;
   moveInDateEnd?: string;
   availableNow?: boolean;
-  roomType?: 'room' | 'entire' | 'any';
+  roomType?: 'room' | 'shared_room' | 'entire' | 'any';
   leaseType?: 'lease' | 'sublet' | 'any';
   hostType?: 'individual' | 'agent' | 'company' | 'any';
   verifiedHostOnly?: boolean;

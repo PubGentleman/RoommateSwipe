@@ -98,9 +98,10 @@ const QUICK_FILTERS = [
   { key: 'availableNow', label: 'Available Now', icon: 'clock' as const },
 ];
 
-const LISTING_TYPE_CHIPS: { key: string; label: string; icon: 'user' | 'home' | 'file-text' | 'clock' }[] = [
+const LISTING_TYPE_CHIPS: { key: string; label: string; icon: 'user' | 'users' | 'home' | 'file-text' | 'clock' }[] = [
   { key: 'entire', label: 'Entire Unit', icon: 'home' },
   { key: 'room', label: 'Private Room', icon: 'user' },
+  { key: 'shared_room', label: 'Shared Room', icon: 'users' },
 ];
 
 const LEASE_TYPE_CHIPS: { key: string; label: string; icon: 'file-text' | 'clock' }[] = [
@@ -112,6 +113,7 @@ const LISTING_TYPE_OPTIONS = [
   { key: 'any' as const, icon: 'grid' as const, label: 'Any Type' },
   { key: 'entire' as const, icon: 'home' as const, label: 'Entire Unit' },
   { key: 'room' as const, icon: 'user' as const, label: 'Private Room' },
+  { key: 'shared_room' as const, icon: 'users' as const, label: 'Shared Room' },
   { key: 'sublet' as const, icon: 'clock' as const, label: 'Sublet' },
 ];
 
@@ -1450,7 +1452,7 @@ export const ExploreScreen = () => {
     if (filters.minBedrooms !== undefined) chips.push({ label: `${filters.minBedrooms === 0 ? 'Studio' : filters.minBedrooms + '+ BR'}`, key: 'minBedrooms' });
     if (filters.transitLines?.length) chips.push({ label: `${filters.transitLines.join(', ')} train`, key: 'transitLines' });
     if (filters.maxWalkToTransitMin) chips.push({ label: `${filters.maxWalkToTransitMin} min walk`, key: 'maxWalkToTransitMin' });
-    if (filters.roomType && filters.roomType !== 'any') chips.push({ label: filters.roomType === 'room' ? 'Room' : 'Entire', key: 'roomType' });
+    if (filters.roomType && filters.roomType !== 'any') chips.push({ label: filters.roomType === 'room' ? 'Room' : filters.roomType === 'shared_room' ? 'Shared' : 'Entire', key: 'roomType' });
     if (filters.leaseType && filters.leaseType !== 'any') chips.push({ label: filters.leaseType.charAt(0).toUpperCase() + filters.leaseType.slice(1), key: 'leaseType' });
     if (filters.hostType && filters.hostType !== 'any') chips.push({ label: filters.hostType.charAt(0).toUpperCase() + filters.hostType.slice(1) + ' host', key: 'hostType' });
     if (filters.verifiedHostOnly) chips.push({ label: 'Verified hosts', key: 'verifiedHostOnly' });
@@ -1668,8 +1670,8 @@ export const ExploreScreen = () => {
               </View>
             ) : null}
             <View style={item.roomType === 'entire' ? styles.tagEntire : styles.tagRoom}>
-              <Text style={[styles.tagText, item.roomType === 'room' ? { color: '#2ecc71' } : { color: '#fff' }]}>
-                {item.roomType === 'entire' ? 'ENTIRE UNIT' : 'PRIVATE ROOM'}
+              <Text style={[styles.tagText, item.roomType !== 'entire' ? { color: '#2ecc71' } : { color: '#fff' }]}>
+                {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
             {item.preferred_tenant_gender === 'female_only' ? (
@@ -1780,11 +1782,11 @@ export const ExploreScreen = () => {
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
                 <Feather name="home" size={13} color="rgba(255,255,255,0.5)" />
-                <Text style={styles.detailChipText}>{item.bedrooms} bd{item.rooms_available && item.rooms_available < item.bedrooms ? ` · ${item.rooms_available} avail` : ''}{item.roomType === 'room' ? ' total' : ''}</Text>
+                <Text style={styles.detailChipText}>{item.bedrooms} bd{item.rooms_available && item.rooms_available < item.bedrooms ? ` · ${item.rooms_available} avail` : ''}{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' total' : ''}</Text>
               </View>
               <View style={styles.detailChip}>
                 <Feather name="droplet" size={13} color="rgba(255,255,255,0.5)" />
-                <Text style={styles.detailChipText}>{item.bathrooms} ba{item.roomType === 'room' ? ' shared' : ''}</Text>
+                <Text style={styles.detailChipText}>{item.bathrooms} ba{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' shared' : ''}</Text>
               </View>
               {item.sqft ? (
                 <View style={styles.detailChip}>
@@ -2761,9 +2763,9 @@ export const ExploreScreen = () => {
                       </View>
                       <View style={styles.pdStatDivider} />
                       <View style={styles.pdStat}>
-                        <Feather name={selectedProperty.roomType === 'entire' ? 'key' : 'user'} size={15} color="#ff6b5b" />
+                        <Feather name={selectedProperty.roomType === 'entire' ? 'key' : selectedProperty.roomType === 'shared_room' ? 'users' : 'user'} size={15} color="#ff6b5b" />
                         <Text style={[styles.pdStatValue, { fontSize: 11 }]} numberOfLines={1}>
-                          {selectedProperty.roomType === 'entire' ? 'Entire' : 'Room'}
+                          {selectedProperty.roomType === 'entire' ? 'Entire' : selectedProperty.roomType === 'shared_room' ? 'Shared' : 'Room'}
                         </Text>
                         <Text style={styles.pdStatLabel}>Type</Text>
                       </View>
@@ -3294,7 +3296,7 @@ export const ExploreScreen = () => {
                       </View>
                     ) : null}
 
-                    {selectedProperty.roomType === 'room' &&
+                    {(selectedProperty.roomType === 'room' || selectedProperty.roomType === 'shared_room') &&
                      selectedProperty.existingRoommates?.filter((rm: any) => rm.onApp && rm.userId).length > 0 ? (
                       <View style={styles.pdSection}>
                         <Text style={styles.pdSectionTitle}>Roommates on App</Text>

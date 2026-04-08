@@ -114,7 +114,7 @@ export const CreateEditListingScreen = () => {
   const [bathrooms, setBathrooms] = useState(1);
   const [sqft, setSqft] = useState('');
   const [propertyType, setPropertyType] = useState<'lease' | 'sublet'>('lease');
-  const [roomType, setRoomType] = useState<'room' | 'entire'>('entire');
+  const [roomType, setRoomType] = useState<'room' | 'shared_room' | 'entire'>('entire');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
@@ -666,8 +666,8 @@ export const CreateEditListingScreen = () => {
         neighborhood: neighborhood.trim() || undefined,
         zip_code: zipCode.trim() || undefined,
         room_type: roomType,
-        listing_type: roomType === 'entire' ? 'entire_apartment' : 'room',
-        preferred_tenant_gender: roomType === 'room' && !isCompanyHost && user?.hostType !== 'agent' ? preferredTenantGender : 'any',
+        listing_type: roomType === 'entire' ? 'entire_apartment' : roomType === 'shared_room' ? 'shared_room' : 'room',
+        preferred_tenant_gender: (roomType === 'room' || roomType === 'shared_room') && !isCompanyHost && user?.hostType !== 'agent' ? preferredTenantGender : 'any',
         amenities: selectedAmenities,
         photos: photos,
         available_date: resolvedAvailableDate,
@@ -832,7 +832,7 @@ export const CreateEditListingScreen = () => {
           await showAlert({ title: 'Required', message: 'Please set a valid rent price', variant: 'warning' });
           return false;
         }
-        if (isProfessionalHost && roomType === 'room') {
+        if (isProfessionalHost && (roomType === 'room' || roomType === 'shared_room')) {
           const ra = bedrooms - existingRoommatesCount;
           if (ra < 1) {
             await showAlert({ title: 'Invalid', message: 'Must have at least 1 room available', variant: 'warning' });
@@ -1028,6 +1028,7 @@ export const CreateEditListingScreen = () => {
         if (isProfessionalHost) setExistingRoommatesCount(0);
       })}
       {renderSelectionCard('user', 'Private Room', 'Renters get a private room in a shared space', roomType === 'room', () => setRoomType('room'))}
+      {renderSelectionCard('users', 'Shared Room', 'Renters share a bedroom with another person', roomType === 'shared_room', () => setRoomType('shared_room'))}
 
     </View>
   );
@@ -1413,7 +1414,7 @@ export const CreateEditListingScreen = () => {
       })}
       {renderNumberSelector('Bathrooms', BATHROOM_OPTIONS, bathrooms, setBathrooms)}
 
-      {isProfessionalHost && roomType === 'room' ? (
+      {isProfessionalHost && (roomType === 'room' || roomType === 'shared_room') ? (
         <>
           <View style={wiz.divider}>
             <View style={wiz.dividerLine} />
@@ -1463,7 +1464,7 @@ export const CreateEditListingScreen = () => {
       )}
       {renderRoomsAvailableIndicator()}
 
-      {roomType === 'room' ? (
+      {(roomType === 'room' || roomType === 'shared_room') ? (
         <View style={{ marginTop: 24 }}>
           <Text style={styles.label}>Tenant Gender Preference</Text>
           <Text style={wiz.hintText}>Shared living spaces can specify a preference</Text>
@@ -1830,7 +1831,7 @@ export const CreateEditListingScreen = () => {
                 </>
               ) : null}
               <Text style={wiz.reviewDot}>{'\u00B7'}</Text>
-              <Text style={wiz.reviewDetail}>{roomType === 'entire' ? 'Entire' : 'Room'}</Text>
+              <Text style={wiz.reviewDetail}>{roomType === 'entire' ? 'Entire' : roomType === 'shared_room' ? 'Shared Room' : 'Private Room'}</Text>
             </View>
             {selectedAmenities.length > 0 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
@@ -1850,7 +1851,7 @@ export const CreateEditListingScreen = () => {
         </View>
 
         {renderReviewSection('Property Type', 'type', [
-          `${propertyType === 'lease' ? 'Lease' : 'Sublet'} \u00B7 ${roomType === 'entire' ? 'Entire Place' : 'Private Room'}`,
+          `${propertyType === 'lease' ? 'Lease' : 'Sublet'} \u00B7 ${roomType === 'entire' ? 'Entire Place' : roomType === 'shared_room' ? 'Shared Room' : 'Private Room'}`,
         ])}
         {renderReviewSection('Location', 'location', [
           address || 'No address',

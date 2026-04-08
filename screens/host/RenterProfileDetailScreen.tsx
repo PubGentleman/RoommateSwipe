@@ -114,7 +114,7 @@ export const RenterProfileDetailScreen = () => {
           <View style={styles.detailRow}>
             <Feather name="home" size={16} color="#888" />
             <Text style={styles.detailText}>
-              Looking for: {renter.roomType === 'entire_apartment' ? 'Entire apartment' : renter.roomType === 'room' ? 'Room' : 'Either'}
+              Looking for: {renter.roomType === 'entire_apartment' ? 'Entire apartment' : renter.roomType === 'room' ? 'Private room' : renter.roomType === 'shared_room' ? 'Shared room' : 'Either'}
             </Text>
           </View>
         </View>

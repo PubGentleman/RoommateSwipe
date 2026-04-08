@@ -310,7 +310,7 @@ export const HostPublicProfileScreen = () => {
                     </Text>
                     <Text style={profileStyles.listingMetaDot}>{'\u00B7'}</Text>
                     <Text style={profileStyles.listingMetaText}>
-                      {listing.roomType === 'entire' ? 'Entire' : 'Room'}
+                      {listing.roomType === 'entire' ? 'Entire' : listing.roomType === 'shared_room' ? 'Shared' : 'Room'}
                     </Text>
                   </View>
                 </View>
