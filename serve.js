@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = 3000;
-const PUBLIC_DIR = path.join(__dirname, "deploy-public");
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 const MIME_TYPES = {
   ".html": "text/html",

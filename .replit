@@ -48,8 +48,9 @@ stack = "EXPO"
 integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 
 [deployment]
-deploymentTarget = "static"
+deploymentTarget = "autoscale"
 publicDir = "public"
+run = ["node", "serve.js"]
 
 [userenv]
 
