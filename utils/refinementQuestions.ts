@@ -9,8 +9,8 @@ export interface RefinementQuestion {
 export const REFINEMENT_QUESTIONS: RefinementQuestion[] = [
   {
     id: 'commuteTime',
-    aiMessage: "Quick question that could improve your matches \u2014 how long of a commute can you handle from home each day?",
-    followUpMessage: "Got it. I'll factor commute distance into your matches going forward.",
+    aiMessage: "How long are you willing to commute to work or school? This helps me find places in the right area for you.",
+    followUpMessage: "Got it. I'll focus on places that keep your commute manageable.",
     options: [
       { value: 'under_20', label: 'Under 20 min', icon: 'navigation' },
       { value: 'under_40', label: 'Up to 40 min', icon: 'map-pin' },
