@@ -85,7 +85,7 @@ const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description
 const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
 
 export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => {
-  const { register } = useAuth();
+  const { register, login } = useAuth();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
 
@@ -410,7 +410,16 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     } catch (err: any) {
       const msg = err?.message || '';
       if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('already exists')) {
-        await showAlert({ title: 'Account Exists', message: 'An account with this email already exists. Please sign in instead.', variant: 'info' });
+        try {
+          await login(state.email.trim().toLowerCase(), state.password);
+        } catch (loginErr: any) {
+          const loginMsg = loginErr?.message || '';
+          if (loginMsg.toLowerCase().includes('invalid') || loginMsg.toLowerCase().includes('credentials')) {
+            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists but the password doesn\'t match. Please go back and sign in with your original password.', variant: 'info' });
+          } else {
+            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists. Please sign in instead.', variant: 'info' });
+          }
+        }
       } else {
         await showAlert({ title: 'Error', message: msg || 'Failed to create account. Please try again.', variant: 'warning' });
       }
