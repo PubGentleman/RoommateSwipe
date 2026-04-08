@@ -770,17 +770,26 @@ export const ProfileQuestionnaireScreen = () => {
       const nextIdx = currentFilteredIndex + 1;
       setCurrentFilteredIndex(nextIdx);
       try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
-      updateUser(buildProfileData()).catch(createErrorHandler('ProfileQuestionnaireScreen', 'updateUser'));
+
+      try {
+        await updateUser(buildProfileData());
+      } catch (e) {
+        console.warn('[ProfileQuestionnaire] Step save failed:', e);
+      }
 
       try {
         if (user?.id) {
-          const partialData = buildProfileData();
           updateProfile(user.id, {
             preferred_neighborhoods: preferredNeighborhoods.length > 0 ? preferredNeighborhoods : undefined,
             zip_code: zipCode.trim() || undefined,
+            ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
+            desired_roommate_count: desiredRoommateCount,
+            desired_bedroom_count: desiredBedroomCount,
+            household_gender_preference: householdGenderPref,
+            pi_auto_match_enabled: piAutoMatchEnabled,
             listing_type_preference: user?.profileData?.listing_type_preference,
             apartment_search_type: user?.profileData?.apartment_search_type,
-          }).catch(err => console.warn('[Onboarding] Auto-save failed:', err));
+          }).catch(err => console.warn('[ProfileQuestionnaire] Step sync failed:', err));
         }
       } catch (_) {}
 
@@ -1730,10 +1739,14 @@ export const ProfileQuestionnaireScreen = () => {
             </Pressable>
           ) : !isLastStep ? (
             <Pressable
-              onPress={() => {
+              onPress={async () => {
                 setDirection('forward');
                 setCurrentFilteredIndex(prev => Math.min(prev + 1, stepsToShow.length - 1));
-                updateUser(buildProfileData()).catch(createErrorHandler('ProfileQuestionnaireScreen', 'updateUser'));
+                try {
+                  await updateUser(buildProfileData());
+                } catch (e) {
+                  console.warn('[ProfileQuestionnaire] Skip save failed:', e);
+                }
               }}
               hitSlop={8}
               style={{ paddingHorizontal: 4, paddingVertical: 4 }}
