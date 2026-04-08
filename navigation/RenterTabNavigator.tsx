@@ -151,7 +151,12 @@ const tabStyles = StyleSheet.create({
 });
 
 const NUDGE_KEY_PREFIX = '@rhome/type_onboarding_nudge_count_';
-const MAX_NUDGES = 5;
+const NUDGE_LAST_SHOWN_PREFIX = '@rhome/type_onboarding_nudge_last_';
+const MAX_NUDGES = 3;
+const NUDGE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const NUDGE_DELAY_MS = 120000;
+
+let sessionNudgeShown = false;
 
 function TypeOnboardingNudge() {
   const { user } = useAuth();
@@ -160,9 +165,11 @@ function TypeOnboardingNudge() {
   const searchType = user?.profileData?.apartment_search_type;
   const userId = user?.id;
   const nudgeKey = userId ? `${NUDGE_KEY_PREFIX}${userId}` : null;
+  const lastShownKey = userId ? `${NUDGE_LAST_SHOWN_PREFIX}${userId}` : null;
 
   useEffect(() => {
-    if (!user || !nudgeKey || user.typeOnboardingComplete || !searchType) return;
+    if (!user || !nudgeKey || !lastShownKey || user.typeOnboardingComplete || !searchType) return;
+    if (sessionNudgeShown) return;
 
     let timer: ReturnType<typeof setTimeout>;
 
@@ -171,7 +178,20 @@ function TypeOnboardingNudge() {
         const countStr = await AsyncStorage.getItem(nudgeKey);
         const count = countStr ? parseInt(countStr, 10) : 0;
         if (count >= MAX_NUDGES) return;
-        timer = setTimeout(() => setVisible(true), 30000);
+
+        const lastStr = await AsyncStorage.getItem(lastShownKey);
+        if (lastStr) {
+          const elapsed = Date.now() - parseInt(lastStr, 10);
+          if (elapsed < NUDGE_COOLDOWN_MS) return;
+        }
+
+        timer = setTimeout(() => {
+          const navState = (navigation as any).getState?.();
+          const currentRoute = navState?.routes?.[navState.index]?.name;
+          if (currentRoute === 'Profile') return;
+          sessionNudgeShown = true;
+          setVisible(true);
+        }, NUDGE_DELAY_MS);
       } catch {}
     };
 
@@ -191,13 +211,19 @@ function TypeOnboardingNudge() {
   const dismiss = useCallback(async () => {
     setVisible(false);
     await incrementNudgeCount();
-  }, [incrementNudgeCount]);
+    if (lastShownKey) {
+      try { await AsyncStorage.setItem(lastShownKey, String(Date.now())); } catch {}
+    }
+  }, [incrementNudgeCount, lastShownKey]);
 
   const handleSetup = useCallback(async () => {
     setVisible(false);
     await incrementNudgeCount();
+    if (lastShownKey) {
+      try { await AsyncStorage.setItem(lastShownKey, String(Date.now())); } catch {}
+    }
     (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' });
-  }, [navigation, incrementNudgeCount]);
+  }, [navigation, incrementNudgeCount, lastShownKey]);
 
   if (!visible) return null;
 
