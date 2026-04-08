@@ -178,8 +178,8 @@ export const EditProfileScreen = () => {
   };
 
   const handleSave = async () => {
-    if (photos.length < 3) {
-      await alert({ title: 'More photos needed', message: `Add at least 3 photos to make your profile visible to matches. You have ${photos.length} so far.`, variant: 'warning' });
+    if (photos.length < 1) {
+      await alert({ title: 'Photo needed', message: 'Please add at least one photo to your profile.', variant: 'warning' });
       return;
     }
 
@@ -432,14 +432,14 @@ export const EditProfileScreen = () => {
             <ThemedText style={[styles.photoCountText, { color: theme.textSecondary }]}>
               {photos.length} of 6 photos added
             </ThemedText>
-            {photos.length >= 3 ? (
+            {photos.length >= 1 ? (
               <View style={styles.photoCountGood}>
                 <Feather name="check-circle" size={14} color="#4CAF50" />
-                <ThemedText style={styles.photoCountGoodText}>Looking good!</ThemedText>
+                <ThemedText style={styles.photoCountGoodText}>{photos.length >= 3 ? 'Looking great!' : 'Add more for better matches'}</ThemedText>
               </View>
             ) : (
               <ThemedText style={[styles.photoCountWarning, { color: '#FF6B6B' }]}>
-                Add {3 - photos.length} more to go live
+                Add at least 1 photo
               </ThemedText>
             )}
           </View>

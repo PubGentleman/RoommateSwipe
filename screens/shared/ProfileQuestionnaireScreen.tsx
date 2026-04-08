@@ -878,47 +878,57 @@ export const ProfileQuestionnaireScreen = () => {
       case 'photos':
         return (
           <View style={styles.stepInner}>
-            <Pressable style={styles.mainPhotoSlot} onPress={pickImage}>
+            <View style={styles.mainPhotoSlot}>
               {photos[0] ? (
                 <Animated.View entering={ZoomIn.duration(300)} style={{ width: '100%', height: '100%' }}>
-                  <Image source={{ uri: photos[0] }} style={{ width: '100%', height: '100%', borderRadius: 18 }} contentFit="cover" />
-                  <View style={styles.mainRibbon}>
-                    <Text style={styles.mainRibbonText}>Main</Text>
-                  </View>
-                  <Pressable style={styles.removeBtn} onPress={() => setPhotos(photos.filter((_, i) => i !== 0))}>
+                  <Pressable onPress={pickImage} style={{ width: '100%', height: '100%' }}>
+                    <Image source={{ uri: photos[0] }} style={{ width: '100%', height: '100%', borderRadius: 18 }} contentFit="cover" />
+                    <View style={styles.mainRibbon}>
+                      <Text style={styles.mainRibbonText}>Main</Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    style={styles.removeBtn}
+                    onPress={(e) => { e.stopPropagation(); setPhotos(photos.filter((_, i) => i !== 0)); }}
+                    hitSlop={8}
+                  >
                     <Feather name="x" size={14} color="#fff" />
                   </Pressable>
                 </Animated.View>
               ) : (
-                <View style={styles.mainPhotoEmpty}>
-                  <Animated.View entering={BounceIn.delay(200)}>
-                    <View style={styles.cameraIconWrap}>
-                      <Feather name="camera" size={28} color="rgba(255,107,91,0.6)" />
-                    </View>
-                  </Animated.View>
-                  <Text style={styles.addPhotoLabel}>Tap to add your main photo</Text>
-                </View>
+                <Pressable onPress={pickImage} style={{ flex: 1 }}>
+                  <View style={styles.mainPhotoEmpty}>
+                    <Animated.View entering={BounceIn.delay(200)}>
+                      <View style={styles.cameraIconWrap}>
+                        <Feather name="camera" size={28} color="rgba(255,107,91,0.6)" />
+                      </View>
+                    </Animated.View>
+                    <Text style={styles.addPhotoLabel}>Tap to add your main photo</Text>
+                  </View>
+                </Pressable>
               )}
-            </Pressable>
+            </View>
 
             <View style={styles.secondaryGrid}>
               {[1, 2, 3, 4, 5].map((idx) => (
-                <Pressable
-                  key={idx}
-                  style={styles.secondarySlot}
-                  onPress={() => photos[idx] ? setPhotos(photos.filter((_, i) => i !== idx)) : pickImage()}
-                >
+                <View key={idx} style={styles.secondarySlot}>
                   {photos[idx] ? (
                     <View style={{ width: '100%', height: '100%' }}>
                       <Image source={{ uri: photos[idx] }} style={{ width: '100%', height: '100%', borderRadius: 12 }} contentFit="cover" />
-                      <Pressable style={[styles.removeBtn, { width: 22, height: 22, top: 4, right: 4 }]} onPress={() => setPhotos(photos.filter((_, i) => i !== idx))}>
+                      <Pressable
+                        style={[styles.removeBtn, { width: 22, height: 22, top: 4, right: 4 }]}
+                        onPress={(e) => { e.stopPropagation(); setPhotos(photos.filter((_, i) => i !== idx)); }}
+                        hitSlop={6}
+                      >
                         <Feather name="x" size={11} color="#fff" />
                       </Pressable>
                     </View>
                   ) : (
-                    <Feather name="plus" size={18} color="rgba(255,255,255,0.2)" />
+                    <Pressable onPress={pickImage} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                      <Feather name="plus" size={18} color="rgba(255,255,255,0.2)" />
+                    </Pressable>
                   )}
-                </Pressable>
+                </View>
               ))}
             </View>
             <Text style={styles.photoHint}>{photos.length}/6 photos added</Text>
@@ -1978,6 +1988,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,59,48,0.9)',
+    zIndex: 10,
   },
   photoHint: {
     fontSize: 12,
