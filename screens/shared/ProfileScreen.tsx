@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch } from 'react-native';
+import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, InteractionManager, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -37,6 +37,8 @@ import { createErrorHandler } from '../../utils/errorLogger';
 
 type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'ProfileMain'>;
 
+const AnimatedScrollView = Animated.ScrollView;
+
 export const ProfileScreen = () => {
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker } = useAuth();
   const { unreadCount } = useNotificationContext();
@@ -71,7 +73,14 @@ export const ProfileScreen = () => {
     const translateY = interpolate(profileScrollY.value, [0, PROFILE_COLLAPSE_H], [0, -PROFILE_COLLAPSE_H * 0.3], Extrapolation.CLAMP);
     return { opacity, maxHeight: maxH, overflow: 'hidden' as const, transform: [{ translateY }] };
   });
-  const AnimatedScrollView = Animated.ScrollView;
+
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const handle = InteractionManager.runAfterInteractions(() => {
+      setReady(true);
+    });
+    return () => handle.cancel();
+  }, []);
 
   const handleDevTap = () => {
     const newCount = devTapCount + 1;
@@ -127,7 +136,7 @@ export const ProfileScreen = () => {
       scrollRef.current?.scrollTo?.({ y: 0, animated: false });
       checkAndUpdateBoostStatus();
 
-      if (!userId) return () => { isMounted = false; };
+      if (!userId || !ready) return () => { isMounted = false; };
 
       const now = Date.now();
       const isStale = now - profileLastLoadedRef.current > PROFILE_STALE_MS;
@@ -210,7 +219,7 @@ export const ProfileScreen = () => {
       loadData();
 
       return () => { isMounted = false; };
-    }, [userId, userRole, activeMode])
+    }, [userId, userRole, activeMode, ready])
   );
 
   const [boostTimeLabel, setBoostTimeLabel] = useState('');
@@ -400,6 +409,30 @@ export const ProfileScreen = () => {
     if (!user?.profileData?.occupation) return 'Add your occupation for better work-style matching';
     return null;
   }, [user]);
+
+  if (!ready) {
+    return (
+      <View style={[styles.root, { paddingTop: 0 }]}>
+        <AppHeader
+          title="Profile"
+          role={isHost ? 'host' : 'renter'}
+          hideSeparator
+          rightActions={
+            <>
+              <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
+              <HeaderIconButton
+                icon="settings"
+                onPress={() => navigation.navigate('PrivacySecurity')}
+              />
+            </>
+          }
+        />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="small" color="#ff6b5b" />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { paddingTop: 0 }]}>
