@@ -237,7 +237,14 @@ function App() {
   );
 }
 
-export default Sentry.wrap(App);
+let RootComponent;
+try {
+  RootComponent = Sentry.wrap(App);
+} catch {
+  RootComponent = App;
+}
+
+export default RootComponent;
 
 const styles = StyleSheet.create({
   root: {
