@@ -1247,7 +1247,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
         body: `Your profile is ${profileCompletion.score}% complete. Adding ${topMissing.join(' and ').toLowerCase()} could get you ${multiplier}x more matches.`,
         id: 'profile-completion',
         urgencyValue: profileCompletion.score,
-        onTap: () => safeNavigate('ProfileQuestionnaire', firstMissingStep ? { initialStep: firstMissingStep } : undefined),
+        onTap: () => safeNavigate('ProfileQuestionnaire', firstMissingStep ? { missingSteps: [firstMissingStep] } : undefined),
       });
     }
 
