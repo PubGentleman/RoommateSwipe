@@ -790,11 +790,6 @@ export const ProfileScreen = () => {
                 </View>
               ) : null}
             </View>
-
-            <Pressable style={styles.rpEditProfileBtn} onPress={() => navigation.navigate('ProfileQuestionnaire')}>
-              <Feather name="edit-2" size={16} color="#ff6b5b" />
-              <Text style={styles.rpEditProfileText}>Edit Profile</Text>
-            </Pressable>
           </View>
         ) : null}
 
@@ -1890,24 +1885,6 @@ const styles = StyleSheet.create({
   rpImprovementText: {
     fontSize: 11,
     color: '#f59e0b',
-  },
-  rpEditProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,107,91,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
-  },
-  rpEditProfileText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ff6b5b',
   },
   rpTierDisplay: {
     flexDirection: 'row',
