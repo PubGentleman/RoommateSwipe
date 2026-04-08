@@ -1276,7 +1276,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
         title: 'Match Pool Impact',
         body: `Your ${poolFactor} reduces your match pool by ${poolReduction}% in your city. Consider adjusting if you want more options.`,
         id: 'pool-impact',
-        onTap: () => safeNavigate('EditProfile', highlightFilter ? { highlightFilter } : undefined),
+        onTap: () => safeNavigate('ProfileQuestionnaire', highlightFilter ? { missingSteps: [highlightFilter] } : undefined),
       });
     }
 

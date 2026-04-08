@@ -146,7 +146,7 @@ export const DiagnosticScreen = () => {
     const screensFound = [
       { name: 'PlansScreen', ok: safeRequire(() => require('../../screens/shared/PlansScreen')) },
       { name: 'ManageSubscription', ok: safeRequire(() => require('../../screens/shared/ManageSubscriptionScreen')) },
-      { name: 'EditProfile', ok: safeRequire(() => require('../../screens/shared/EditProfileScreen')) },
+      { name: 'ProfileQuestionnaire', ok: safeRequire(() => require('../../screens/shared/ProfileQuestionnaireScreen')) },
       { name: 'About', ok: safeRequire(() => require('../../screens/shared/AboutScreen')) },
       { name: 'Verification', ok: safeRequire(() => require('../../screens/shared/VerificationScreen')) },
     ];

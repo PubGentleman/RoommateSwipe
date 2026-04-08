@@ -6,7 +6,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { ProfileScreen } from '../screens/shared/ProfileScreen';
 import { PaymentScreen } from '../screens/shared/PaymentScreen';
 import { PlansScreen } from '../screens/shared/PlansScreen';
-import { EditProfileScreen } from '../screens/shared/EditProfileScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
 import { PrivacySecurityScreen } from '../screens/shared/PrivacySecurityScreen';
@@ -60,8 +59,7 @@ export type ProfileStackParamList = {
   HostSubscription: undefined;
   ManageSubscription: undefined;
   Diagnostic: undefined;
-  EditProfile: undefined;
-  ProfileQuestionnaire: { initialStep?: string } | undefined;
+  ProfileQuestionnaire: { missingSteps?: string[] } | undefined;
   Notifications: undefined;
   PrivacySecurity: undefined;
   ProfileViews: undefined;
@@ -206,13 +204,6 @@ export const ProfileStackNavigator = () => {
         name="HostAgentSetup" 
         component={HostAgentSetupScreen}
         options={{ headerShown: false }}
-      />
-      <Stack.Screen 
-        name="EditProfile" 
-        component={EditProfileScreen}
-        options={{
-          headerShown: false,
-        }}
       />
       <Stack.Screen 
         name="ProfileQuestionnaire" 
