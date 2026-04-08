@@ -46,7 +46,6 @@ integrations = ["stripe:1.0.0", "revenuecat:1.0.0"]
 [deployment]
 deploymentTarget = "static"
 publicDir = "static-build"
-build = ["node", "scripts/build.js"]
 
 # Expo manifest headers
 [[deployment.responseHeaders]]
