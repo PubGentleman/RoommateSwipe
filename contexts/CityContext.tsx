@@ -49,8 +49,9 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (savedCity) {
           setActiveCityState(savedCity);
           hasUserSetCity.current = true;
-        } else if (user?.profileData?.city) {
-          setActiveCityState(user.profileData.city);
+        } else {
+          const fallbackCity = user?.profileData?.city ?? user?.city ?? null;
+          if (fallbackCity) setActiveCityState(fallbackCity);
         }
         if (savedSubArea) {
           setActiveSubAreaState(savedSubArea);
@@ -66,10 +67,11 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    if (initialized && !hasUserSetCity.current && !activeCity && user?.profileData?.city) {
-      setActiveCityState(user.profileData.city);
+    const fallbackCity = user?.profileData?.city ?? user?.city ?? null;
+    if (initialized && !hasUserSetCity.current && !activeCity && fallbackCity) {
+      setActiveCityState(fallbackCity);
     }
-  }, [user?.profileData?.city, initialized]);
+  }, [user?.profileData?.city, user?.city, initialized, activeCity]);
 
   const addRecentCity = useCallback((city: string) => {
     setRecentCitiesState(prev => {

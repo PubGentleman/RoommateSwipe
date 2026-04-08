@@ -3739,13 +3739,16 @@ export const ExploreScreen = () => {
       <Modal
         visible={showLocationSheet}
         animationType="slide"
-        transparent
+        presentationStyle="pageSheet"
         onRequestClose={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }}
       >
-        <Pressable style={styles.locSheetOverlay} onPress={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Close location picker" accessibilityRole="button" />
-        <View style={styles.locSheet}>
-          <View style={styles.locSheetHandle} />
-          <Text style={styles.locSheetTitle}>Search Location</Text>
+        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#161616' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={styles.locSheetHeader}>
+            <Text style={styles.locSheetTitle}>Search Location</Text>
+            <Pressable onPress={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Close location picker" accessibilityRole="button" style={styles.locSheetCloseBtn}>
+              <Feather name="x" size={20} color="rgba(255,255,255,0.6)" />
+            </Pressable>
+          </View>
 
           <View style={styles.locSearchInputWrap}>
             <Feather name="search" size={16} color="rgba(255,255,255,0.4)" />
@@ -3757,6 +3760,9 @@ export const ExploreScreen = () => {
               onChangeText={handleLocationSearch}
               autoFocus
               returnKeyType="search"
+              autoCorrect={false}
+              spellCheck={false}
+              textContentType="none"
               accessibilityLabel="Search by city, neighborhood, or zip code"
               accessibilityRole="search"
             />
@@ -3774,67 +3780,69 @@ export const ExploreScreen = () => {
             </View>
           ) : null}
 
-          {locationSearchResults.length > 0 ? (
-            <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {locationSearchResults.map((result, idx) => (
-                <Pressable key={`${result.label}-${idx}`} style={styles.locSearchResult} onPress={() => selectLocationResult(result)} accessibilityLabel={`${result.label}, ${result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}`} accessibilityRole="button">
-                  <Feather
-                    name={result.type === 'city' ? 'map' : result.type === 'zip' ? 'hash' : 'map-pin'}
-                    size={16}
-                    color={ACCENT}
-                  />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.locSearchResultLabel}>{result.label}</Text>
-                    <Text style={styles.locSearchResultType}>
-                      {result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}
-                    </Text>
-                  </View>
-                  <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : locationSearchQuery.length === 0 ? (
-            <View style={{ paddingHorizontal: 20 }}>
-              <Text style={styles.locSheetSectionLabel}>Popular Cities</Text>
-              <View style={styles.locNeighborhoodGrid}>
-                {getAllCities().slice(0, 8).map((city) => (
-                  <Pressable
-                    key={city}
-                    style={[styles.locCityChip, activeCity === city && styles.locCityChipActive]}
-                    onPress={() => selectLocationResult({ label: city, city, neighborhood: null, type: 'city' })}
-                    accessibilityLabel={`${city}${activeCity === city ? ', selected' : ''}`}
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.locCityText, activeCity === city && styles.locCityTextActive]}>{city}</Text>
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+            {locationSearchResults.length > 0 ? (
+              <>
+                {locationSearchResults.map((result, idx) => (
+                  <Pressable key={`${result.label}-${idx}`} style={styles.locSearchResult} onPress={() => selectLocationResult(result)} accessibilityLabel={`${result.label}, ${result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}`} accessibilityRole="button">
+                    <Feather
+                      name={result.type === 'city' ? 'map' : result.type === 'zip' ? 'hash' : 'map-pin'}
+                      size={16}
+                      color={ACCENT}
+                    />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={styles.locSearchResultLabel}>{result.label}</Text>
+                      <Text style={styles.locSearchResultType}>
+                        {result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}
+                      </Text>
+                    </View>
+                    <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
                   </Pressable>
                 ))}
-              </View>
+              </>
+            ) : locationSearchQuery.length === 0 ? (
+              <View style={{ paddingHorizontal: 20 }}>
+                <Text style={styles.locSheetSectionLabel}>Popular Cities</Text>
+                <View style={styles.locNeighborhoodGrid}>
+                  {getAllCities().slice(0, 8).map((city) => (
+                    <Pressable
+                      key={city}
+                      style={[styles.locCityChip, activeCity === city && styles.locCityChipActive]}
+                      onPress={() => selectLocationResult({ label: city, city, neighborhood: null, type: 'city' })}
+                      accessibilityLabel={`${city}${activeCity === city ? ', selected' : ''}`}
+                      accessibilityRole="button"
+                    >
+                      <Text style={[styles.locCityText, activeCity === city && styles.locCityTextActive]}>{city}</Text>
+                    </Pressable>
+                  ))}
+                </View>
 
-              {activeCity ? (
-                <Pressable
-                  style={styles.locClearBtn}
-                  onPress={() => {
-                    setActiveCity(null);
-                    setSelectedNeighborhood(null);
-                    setActiveSubArea(null);
-                    setShowLocationSheet(false);
-                  }}
-                  accessibilityLabel="Clear location filter"
-                  accessibilityRole="button"
-                >
-                  <Feather name="x-circle" size={14} color={ACCENT} />
-                  <Text style={styles.locClearBtnText}>Clear location filter</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : !isGeocodingZip ? (
-            <View style={styles.locSearchEmpty}>
-              <Feather name="search" size={24} color="rgba(255,255,255,0.15)" />
-              <Text style={styles.locSearchEmptyText}>No results found</Text>
-              <Text style={styles.locSearchEmptyHint}>Try a different city, neighborhood, or 5-digit zip code</Text>
-            </View>
-          ) : null}
-        </View>
+                {activeCity ? (
+                  <Pressable
+                    style={styles.locClearBtn}
+                    onPress={() => {
+                      setActiveCity(null);
+                      setSelectedNeighborhood(null);
+                      setActiveSubArea(null);
+                      setShowLocationSheet(false);
+                    }}
+                    accessibilityLabel="Clear location filter"
+                    accessibilityRole="button"
+                  >
+                    <Feather name="x-circle" size={14} color={ACCENT} />
+                    <Text style={styles.locClearBtnText}>Clear location filter</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : !isGeocodingZip ? (
+              <View style={styles.locSearchEmpty}>
+                <Feather name="search" size={24} color="rgba(255,255,255,0.15)" />
+                <Text style={styles.locSearchEmptyText}>No results found</Text>
+                <Text style={styles.locSearchEmptyHint}>Try a different city, neighborhood, or 5-digit zip code</Text>
+              </View>
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
 
       <InterestConfirmationModal
@@ -4202,6 +4210,22 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     maxHeight: '75%',
   },
+  locSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  locSheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   locSheetHandle: {
     width: 36,
     height: 4,
@@ -4215,8 +4239,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: '#fff',
-    paddingHorizontal: 20,
-    marginBottom: 20,
     letterSpacing: -0.3,
   },
   locSheetSectionLabel: {
