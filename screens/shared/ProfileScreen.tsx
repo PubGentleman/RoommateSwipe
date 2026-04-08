@@ -12,6 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { ProfileCompletionCard } from '../../components/ProfileCompletionCard';
+import { getCompletionPercentage, getProfileGaps } from '../../utils/profileReminderUtils';
 import { getVerificationLevel } from '../../components/VerificationBadge';
 import { calculateTrustScore } from '../../utils/trustScore';
 import { TrustBadge } from '../../components/TrustBadge';
@@ -384,28 +385,15 @@ export const ProfileScreen = () => {
   }, [gateStatus.tier]);
 
   const profileCompletion = useMemo(() => {
-    let filled = 0;
-    const total = 10;
-    if (user?.full_name || user?.name) filled++;
-    if (user?.avatar_url || user?.profilePicture || user?.photos?.[0]) filled++;
-    if (user?.profileData?.bio) filled++;
-    if (user?.profileData?.occupation) filled++;
-    if (user?.profileData?.city || user?.city) filled++;
-    if (user?.profileData?.preferences?.sleepSchedule) filled++;
-    if (user?.profileData?.preferences?.cleanliness) filled++;
-    if (user?.profileData?.preferences?.smoking) filled++;
-    if (user?.profileData?.budget) filled++;
-    if ((user?.profileData?.photos?.length || user?.photos?.length || 0) >= 2) filled++;
-    return Math.round((filled / total) * 100);
+    if (!user) return 0;
+    return getCompletionPercentage(user);
   }, [user]);
 
   const nextImprovement = useMemo(() => {
-    if (!user?.profileData?.bio) return 'Add a bio to boost your match score by ~8%';
-    if (!user?.profileData?.preferences?.sleepSchedule) return 'Add your sleep schedule for +5% accuracy';
-    if (!user?.profileData?.preferences?.cleanliness) return 'Set your cleanliness level for +5% accuracy';
-    if ((user?.profileData?.photos?.length || user?.photos?.length || 0) < 3) return 'Add more photos — profiles with 3+ get 40% more interest';
-    if (!user?.profileData?.occupation) return 'Add your occupation for better work-style matching';
-    return null;
+    if (!user) return null;
+    const gaps = getProfileGaps(user);
+    if (gaps.length === 0) return null;
+    return `Add your ${gaps[0].label.toLowerCase()} for better work-style matching`;
   }, [user]);
 
   if (!ready) {

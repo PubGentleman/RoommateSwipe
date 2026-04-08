@@ -373,8 +373,16 @@ export const ProfileQuestionnaireScreen = () => {
     switch (stepName) {
       case 'photos':
         return (Array.isArray(user.photos) && user.photos.length > 0) || !!user.profile_picture;
+      case 'basicInfo':
+        return !!(
+          user.name?.trim() &&
+          user.email?.trim() &&
+          (pd.bio?.trim()?.length ?? 0) >= 20 &&
+          pd.gender &&
+          user.birthday
+        );
       case 'budgetLocation':
-        return !!((pd.budget || pd.budgetMin || pd.budgetMax) && (pd.city || user.city));
+        return !!((pd.budget || pd.budgetMin || pd.budgetMax) && (pd.city || user.city) && pd.occupation?.trim());
       case 'houseRules':
         return !!(prefs.sleepSchedule && prefs.cleanliness && prefs.smoking && prefs.pets);
       case 'dealbreakers':
@@ -388,9 +396,9 @@ export const ProfileQuestionnaireScreen = () => {
         return !!(prefs.workLocation && prefs.guestPolicy && prefs.noiseTolerance);
       case 'interests':
         if (isPlaceSeekerUser) return true;
-        return false;
+        return Array.isArray(pd.interests) && pd.interests.length >= 3;
       case 'personality':
-        return false;
+        return !!(pd.personalityAnswers && Object.keys(pd.personalityAnswers).length >= 5);
       default:
         return false;
     }
@@ -414,6 +422,13 @@ export const ProfileQuestionnaireScreen = () => {
     let steps = allStepsForType.filter(s => !shouldSkipStep(s));
     if (isHostUser) {
       steps = steps.filter(s => !HOST_EXCLUDED_STEPS.includes(s));
+    }
+    if (steps.length === 0) {
+      let fallback = [...allStepsForType];
+      if (isHostUser) {
+        fallback = fallback.filter(s => !HOST_EXCLUDED_STEPS.includes(s));
+      }
+      return fallback;
     }
     return steps;
   }, [allStepsForType, user, isHostUser]);
