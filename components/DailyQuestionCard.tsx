@@ -35,11 +35,16 @@ export function DailyQuestionCard({ onAnswered }: Props) {
 
   async function loadQuestion() {
     setLoading(true);
-    const q = await getDailyQuestion();
-    setQuestion(q);
-    if (q?.selected_value) {
-      setSelected(q.selected_value);
-      setAnswered(true);
+    try {
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000));
+      const q = await Promise.race([getDailyQuestion(), timeout]);
+      setQuestion(q);
+      if (q?.selected_value) {
+        setSelected(q.selected_value);
+        setAnswered(true);
+      }
+    } catch {
+      setQuestion(null);
     }
     setLoading(false);
   }
