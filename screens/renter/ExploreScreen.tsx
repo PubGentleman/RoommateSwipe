@@ -2120,16 +2120,16 @@ export const ExploreScreen = () => {
         }
         bottomContent={
           <View style={{ paddingHorizontal: 16 }}>
-            <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select City'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
-              <Feather name="map-pin" size={14} color={ACCENT} />
+            <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
+              <Feather name="map-pin" size={18} color={ACCENT} />
               <View style={styles.locationPickerText}>
-                <Text style={styles.locationCity} numberOfLines={1}>{activeCity || 'Select City'}</Text>
+                <Text style={styles.locationCity} numberOfLines={1}>{activeCity || 'Select your location'}</Text>
                 {selectedNeighborhood
                   ? <Text style={styles.locationNeighborhood} numberOfLines={1}>{selectedNeighborhood}</Text>
                   : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
                 }
               </View>
-              <Feather name="chevron-down" size={14} color="rgba(255,255,255,0.4)" />
+              <Feather name="chevron-down" size={18} color="rgba(255,255,255,0.5)" />
             </Pressable>
           </View>
         }
@@ -4154,27 +4154,29 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    gap: 10,
+    backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    minHeight: 48,
+    paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: 'rgba(255,255,255,0.12)',
   },
   locationPickerText: {
     flex: 1,
   },
   locationCity: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     color: '#fff',
-    lineHeight: 18,
+    lineHeight: 20,
   },
   locationNeighborhood: {
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.45)',
     fontWeight: '500',
+    marginTop: 1,
   },
   headerIconBtn: {
     width: 40,
