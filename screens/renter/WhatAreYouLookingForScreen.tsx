@@ -11,6 +11,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { withTimeout } from '../../utils/asyncHelpers';
 import { RhomeLogo } from '../../components/RhomeLogo';
 
 type SearchType = 'solo' | 'with_partner' | 'with_roommates' | 'have_group' | 'entire_apartment';
@@ -78,8 +79,16 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 
     try {
       const [usersResult, profilesResult] = await Promise.allSettled([
-        supabase.from('users').update(updates).eq('id', user.id),
-        supabase.from('profiles').update(updates).eq('user_id', user.id),
+        withTimeout(
+          supabase.from('users').update(updates).eq('id', user.id),
+          8000,
+          'intentUpdateUsers'
+        ),
+        withTimeout(
+          supabase.from('profiles').update(updates).eq('user_id', user.id),
+          8000,
+          'intentUpdateProfiles'
+        ),
       ]);
 
       const usersError = usersResult.status === 'fulfilled' ? usersResult.value.error : usersResult.reason;
@@ -87,8 +96,6 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 
       if (usersError && profilesError) {
         console.warn('[Intent] Both table updates failed:', { usersError, profilesError });
-        const { error: retryError } = await supabase.from('profiles').update(updates).eq('user_id', user.id);
-        if (retryError) console.warn('[Intent] Profile retry also failed:', retryError);
       } else {
         if (usersError) console.warn('[Intent] Users table update failed (profiles succeeded):', usersError);
         if (profilesError) console.warn('[Intent] Profiles table update failed (users succeeded):', profilesError);
@@ -99,26 +106,18 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 
     try {
       await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates));
+    } catch (_) {}
 
-      updateUser({
-        profileData: {
-          ...user.profileData,
-          apartment_search_type: path.searchType,
-          listing_type_preference: path.listingPref,
-        },
-      });
+    updateUser({
+      profileData: {
+        ...user.profileData,
+        apartment_search_type: path.searchType,
+        listing_type_preference: path.listingPref,
+      },
+    });
 
-      onComplete(path.searchType === 'with_roommates' ? 'find_roommates' : 'browse_listings');
-    } catch (err) {
-      console.error('[Intent] Save failed:', err);
-      setConfirmAction({
-        title: 'Something went wrong',
-        message: 'Could not save your preference. Please try again.',
-        onConfirm: () => setConfirmAction(null),
-      });
-    } finally {
-      setSaving(false);
-    }
+    setSaving(false);
+    onComplete(path.searchType === 'with_roommates' ? 'find_roommates' : 'browse_listings');
   };
 
   const handleSelect = async (path: typeof PATHS[0]) => {
