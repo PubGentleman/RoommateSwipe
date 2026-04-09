@@ -1,10 +1,8 @@
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '../hooks/useTheme';
 
-const logoDark = require('../assets/rhome-logo-dark.png');
-const logoLight = require('../assets/rhome-logo-light.png');
 const iconImage = require('../assets/rhome-icon.png');
 
 interface RhomeLogoProps {
@@ -14,9 +12,13 @@ interface RhomeLogoProps {
   onPress?: () => void;
 }
 
-const ICON_SIZES = { sm: 32, md: 48, lg: 64 };
-const LOGO_HEIGHTS = { sm: 28, md: 40, lg: 52 };
-const LOGO_ASPECT = 3.8;
+const SIZES = {
+  sm: { icon: 32, fontSize: 18, spacing: 8 },
+  md: { icon: 48, fontSize: 26, spacing: 12 },
+  lg: { icon: 64, fontSize: 34, spacing: 16 },
+};
+
+const ACCENT = '#FF6B6B';
 
 export const RhomeLogo: React.FC<RhomeLogoProps> = ({
   variant = 'horizontal',
@@ -26,18 +28,27 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
 }) => {
   const { isDark } = useTheme();
   const useDark = darkBackground !== undefined ? darkBackground : isDark;
-  const iconSize = ICON_SIZES[size] || ICON_SIZES.md;
-  const logoHeight = LOGO_HEIGHTS[size] || LOGO_HEIGHTS.md;
-  const logoWidth = logoHeight * LOGO_ASPECT;
+  const sizeConfig = SIZES[size] || SIZES.md;
+  const { icon: iconSize, fontSize, spacing } = sizeConfig;
+  const rColor = useDark ? '#FFFFFF' : '#1A1A2E';
+
+  const PinIcon = () => (
+    <Image
+      source={iconImage}
+      style={{ width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 }}
+      contentFit="contain"
+    />
+  );
+
+  const Wordmark = () => (
+    <Text style={[styles.wordmark, { fontSize }]}>
+      <Text style={{ color: rColor }}>r</Text>
+      <Text style={{ color: ACCENT }}>home</Text>
+    </Text>
+  );
 
   if (variant === 'icon-only') {
-    const content = (
-      <Image
-        source={iconImage}
-        style={{ width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 }}
-        contentFit="contain"
-      />
-    );
+    const content = <PinIcon />;
     return onPress ? (
       <Pressable onPress={onPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         {content}
@@ -45,35 +56,24 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
     ) : content;
   }
 
-  const logoSource = useDark ? logoDark : logoLight;
-
-  const content = (
-    <Image
-      source={logoSource}
-      style={{ width: logoWidth, height: logoHeight }}
-      contentFit="contain"
-    />
-  );
+  const Wrapper = onPress ? Pressable : View;
+  const wrapperProps = onPress ? { onPress, hitSlop: { top: 8, bottom: 8, left: 8, right: 8 } } : {};
 
   if (variant === 'stacked') {
-    const Wrapper = onPress ? Pressable : View;
-    const wrapperProps = onPress ? { onPress, hitSlop: { top: 8, bottom: 8, left: 8, right: 8 } } : {};
     return (
-      <Wrapper {...(wrapperProps as any)} style={styles.stackedContainer}>
-        {content}
+      <Wrapper {...(wrapperProps as any)} style={[styles.stackedContainer, { gap: spacing * 0.6 }]}>
+        <PinIcon />
+        <Wordmark />
       </Wrapper>
     );
   }
 
-  if (onPress) {
-    return (
-      <Pressable onPress={onPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={styles.horizontalContainer}>
-        {content}
-      </Pressable>
-    );
-  }
-
-  return <View style={styles.horizontalContainer}>{content}</View>;
+  return (
+    <Wrapper {...(wrapperProps as any)} style={[styles.horizontalContainer, { gap: spacing }]}>
+      <PinIcon />
+      <Wordmark />
+    </Wrapper>
+  );
 };
 
 const styles = StyleSheet.create({
@@ -84,6 +84,10 @@ const styles = StyleSheet.create({
   stackedContainer: {
     flexDirection: 'column',
     alignItems: 'center',
+  },
+  wordmark: {
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
 });
 
