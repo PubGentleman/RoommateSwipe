@@ -38,6 +38,7 @@ import { ChatScreen } from '../screens/shared/ChatScreen';
 import { HostMessagesStackNavigator } from './HostMessagesStackNavigator';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
+import { AdminStackNavigator } from './AdminStackNavigator';
 import { TeamManagementScreen } from '../screens/host/TeamManagementScreen';
 import { HostListingDetailScreen } from '../screens/host/HostListingDetailScreen';
 import { ListingPerformanceScreen } from '../screens/host/ListingPerformanceScreen';
@@ -259,6 +260,7 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   AgentGroups: { icon: 'users', label: 'My Groups' },
   Messages: { icon: 'message-circle', label: 'Messages' },
   Profile: { icon: 'user', label: 'Profile' },
+  Admin: { icon: 'shield', label: 'Admin' },
 };
 
 const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail'];
@@ -435,6 +437,11 @@ export const HostTabNavigator = () => {
         <Tab.Screen name="Profile">
           {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
         </Tab.Screen>
+        {user?.role === 'admin' ? (
+          <Tab.Screen name="Admin">
+            {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
+          </Tab.Screen>
+        ) : null}
       </Tab.Navigator>
       </>
     );
@@ -469,6 +476,11 @@ export const HostTabNavigator = () => {
         <Tab.Screen name="Profile">
           {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
         </Tab.Screen>
+        {user?.role === 'admin' ? (
+          <Tab.Screen name="Admin">
+            {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
+          </Tab.Screen>
+        ) : null}
       </Tab.Navigator>
       </>
     );
@@ -505,6 +517,11 @@ export const HostTabNavigator = () => {
       <Tab.Screen name="Profile">
         {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
       </Tab.Screen>
+      {user?.role === 'admin' ? (
+        <Tab.Screen name="Admin">
+          {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
+        </Tab.Screen>
+      ) : null}
     </Tab.Navigator>
     </>
   );

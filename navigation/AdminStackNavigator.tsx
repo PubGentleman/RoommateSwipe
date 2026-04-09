@@ -1,0 +1,34 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTheme } from '../hooks/useTheme';
+import { getCommonScreenOptions } from './screenOptions';
+import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import AdminSupportScreen from '../screens/admin/AdminSupportScreen';
+import AdminUsersScreen from '../screens/admin/AdminUsersScreen';
+import AdminModerationScreen from '../screens/admin/AdminModerationScreen';
+import AdminNotificationsScreen from '../screens/admin/AdminNotificationsScreen';
+import AdminSettingsScreen from '../screens/admin/AdminSettingsScreen';
+import PromotionsScreen from '../screens/admin/PromotionsScreen';
+import ModerationQueueScreen from '../screens/admin/ModerationQueueScreen';
+import { ChatScreen } from '../screens/shared/ChatScreen';
+
+const Stack = createNativeStackNavigator();
+
+export function AdminStackNavigator() {
+  const { theme } = useTheme();
+  const common = getCommonScreenOptions(theme);
+
+  return (
+    <Stack.Navigator screenOptions={{ ...common, headerShown: true }}>
+      <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: 'Admin' }} />
+      <Stack.Screen name="AdminSupport" component={AdminSupportScreen} options={{ title: 'Support' }} />
+      <Stack.Screen name="AdminUsers" component={AdminUsersScreen} options={{ title: 'Users' }} />
+      <Stack.Screen name="AdminModeration" component={AdminModerationScreen} options={{ title: 'Moderation' }} />
+      <Stack.Screen name="AdminNotifications" component={AdminNotificationsScreen} options={{ title: 'Notifications' }} />
+      <Stack.Screen name="AdminSettings" component={AdminSettingsScreen} options={{ title: 'Settings' }} />
+      <Stack.Screen name="AdminPromotions" component={PromotionsScreen} options={{ title: 'Promotions' }} />
+      <Stack.Screen name="AdminModerationQueue" component={ModerationQueueScreen} options={{ title: 'Moderation Queue' }} />
+      <Stack.Screen name="AdminChatView" component={ChatScreen} options={{ title: 'Support Chat', headerShown: false }} />
+    </Stack.Navigator>
+  );
+}

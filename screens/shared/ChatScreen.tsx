@@ -42,6 +42,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
+import { closeSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { VisitRequestModal } from '../../components/VisitRequestModal';
 import { BookingOfferModal } from '../../components/BookingOfferModal';
 import { sendStructuredMessage, updateMessageMetadata } from '../../services/messageService';
@@ -193,8 +194,10 @@ type ChatScreenProps = {
 };
 
 export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
-  const { conversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId } = route.params as any;
-  const isInquiryChat = !!inquiryGroup || conversationId.startsWith('inquiry_');
+  const { conversationId: rawConversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId, isSupportChat: routeIsSupportChat } = route.params as any;
+  const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
+  const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));
+  const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
   const { theme } = useTheme();
   const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, watchAdForCredit, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
@@ -1677,6 +1680,23 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     });
   };
 
+  const handleEndSupportChat = async () => {
+    const shouldEnd = await confirm({
+      title: 'End Support Chat',
+      message: 'Are you sure you want to close this support conversation? You can start a new one anytime from Settings.',
+      confirmText: 'End Chat',
+      cancelText: 'Cancel',
+      variant: 'destructive',
+    });
+    if (!shouldEnd || !user || !matchIdFromConversation) return;
+    try {
+      await closeSupportThread(matchIdFromConversation, user.id, false);
+      navigation.goBack();
+    } catch (_e) {
+      alert({ title: 'Error', message: 'Could not close the conversation. Please try again.', variant: 'error' });
+    }
+  };
+
   const handleSendVisitRequest = async (data: { proposedDate: string; proposedTime: string; note: string }) => {
     if (!user) return;
     const address = addressRevealed
@@ -2442,7 +2462,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
           <View style={styles.headerCenter}>
-            {otherUser ? (
+            {isSupportChat ? (
+              <>
+                <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Feather name="headphones" size={18} color="#fff" />
+                </View>
+                <View style={{ flex: 1, marginLeft: Spacing.md }}>
+                  <ThemedText style={[Typography.h3]}>Rhome Support</ThemedText>
+                  <ThemedText style={[Typography.caption, { color: '#3ECF8E' }]}>We typically reply within a few hours</ThemedText>
+                </View>
+              </>
+            ) : otherUser ? (
               <>
                 <View style={styles.avatarWrapper}>
                   <Image source={{ uri: otherUser.photos?.[0] }} style={styles.headerAvatar} accessibilityLabel={`${otherUser.name} avatar`} accessibilityRole="image" />
@@ -2551,8 +2581,18 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               </View>
             )}
           </View>
-          <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" />
-          {conversationId.startsWith('group-') && !isInquiryChat ? (
+          {!isSupportChat ? <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" /> : null}
+          {isSupportChat ? (
+            <Pressable
+              onPress={handleEndSupportChat}
+              style={[styles.moreButton, { backgroundColor: 'rgba(239,68,68,0.1)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }]}
+              accessibilityLabel="End support chat"
+              accessibilityRole="button"
+            >
+              <Feather name="x-circle" size={16} color="#ef4444" />
+              <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '700', marginLeft: 4 }}>End Chat</Text>
+            </Pressable>
+          ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
               <Pressable onPress={handleGroupMuteToggle} style={styles.moreButton} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
                 <Feather name={isGroupMuted ? 'bell-off' : 'bell'} size={18} color={isGroupMuted ? '#ef4444' : theme.textSecondary} />

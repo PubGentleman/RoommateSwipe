@@ -23,7 +23,7 @@
     .login-error { color: #ef4444; font-size: 13px; text-align: center; margin-top: 12px; }
 
     .app { display: flex; min-height: 100vh; }
-    .sidebar { width: 240px; background: #111; border-right: 1px solid rgba(255,255,255,0.06); padding: 20px 0; flex-shrink: 0; position: fixed; top: 0; bottom: 0; overflow-y: auto; }
+    .sidebar { width: 240px; background: #111; border-right: 1px solid rgba(255,255,255,0.06); padding: 20px 0; flex-shrink: 0; position: fixed; top: 0; bottom: 0; overflow-y: auto; z-index: 10; }
     .sidebar-logo { font-size: 22px; font-weight: 800; color: #ff6b5b; padding: 0 20px; margin-bottom: 4px; }
     .sidebar-sub { font-size: 11px; color: rgba(255,255,255,0.3); padding: 0 20px; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; }
     .sidebar-section { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.2); text-transform: uppercase; letter-spacing: 1.2px; padding: 16px 20px 8px; }
@@ -31,6 +31,7 @@
     .sidebar-item:hover { background: rgba(255,255,255,0.04); color: #fff; }
     .sidebar-item.active { background: rgba(255,107,91,0.1); color: #ff6b5b; font-weight: 600; }
     .sidebar-item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar-badge { background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: auto; }
     .sidebar-bottom { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); }
     .sidebar-user { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sidebar-logout { font-size: 13px; color: #ff4d4d; cursor: pointer; background: none; border: none; padding: 0; }
@@ -40,12 +41,12 @@
     .page-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
     .page-sub { font-size: 14px; color: rgba(255,255,255,0.4); margin-bottom: 24px; }
 
-    .stats-row { display: flex; gap: 16px; margin-bottom: 24px; }
-    .stat-card { flex: 1; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 20px; }
+    .stats-row { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stat-card { flex: 1; min-width: 140px; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 20px; }
     .stat-value { font-size: 28px; font-weight: 700; color: #fff; }
     .stat-label { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 4px; }
 
-    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
     .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; }
     .btn-primary { background: #ff6b5b; color: #fff; }
     .btn-primary:hover { background: #e85a4a; }
@@ -74,6 +75,7 @@
     .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; }
     .badge-blue { background: rgba(102,126,234,0.15); color: #667eea; }
     .badge-yellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .badge-purple { background: rgba(139,92,246,0.15); color: #8b5cf6; }
 
     .editable { cursor: pointer; padding: 2px 6px; border-radius: 4px; min-width: 60px; display: inline-block; }
     .editable:hover { background: rgba(255,255,255,0.06); }
@@ -101,6 +103,8 @@
     .form-hint { font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px; }
     .form-row { display: flex; gap: 10px; }
     .form-row > * { flex: 1; }
+    .form-textarea { width: 100%; min-height: 80px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 14px; outline: none; resize: vertical; font-family: inherit; }
+    .form-textarea:focus { border-color: #ff6b5b; }
     .type-toggle { display: flex; gap: 8px; margin-top: 6px; }
     .type-btn { flex: 1; padding: 10px; text-align: center; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.5); transition: all 0.15s; }
     .type-btn.active { background: #667eea; border-color: #667eea; color: #fff; }
@@ -110,6 +114,58 @@
     .back-link:hover { color: #fff; }
 
     .bulk-assign-area { width: 100%; min-height: 100px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; color: #fff; font-size: 13px; outline: none; resize: vertical; font-family: inherit; }
+
+    .support-split { display: flex; gap: 0; height: calc(100vh - 140px); }
+    .support-list { width: 360px; border-right: 1px solid rgba(255,255,255,0.06); overflow-y: auto; flex-shrink: 0; }
+    .support-thread { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background 0.15s; }
+    .support-thread:hover { background: rgba(255,255,255,0.03); }
+    .support-thread.active { background: rgba(255,107,91,0.08); border-left: 3px solid #ff6b5b; }
+    .support-thread-name { font-size: 14px; font-weight: 600; color: #fff; }
+    .support-thread-preview { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .support-thread-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .support-thread-time { font-size: 11px; color: rgba(255,255,255,0.3); }
+    .support-unread { background: #ff6b5b; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; }
+    .support-chat { flex: 1; display: flex; flex-direction: column; background: #0d0d0d; }
+    .support-chat-header { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center; }
+    .support-chat-name { font-size: 16px; font-weight: 700; color: #fff; }
+    .support-chat-messages { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+    .support-msg { max-width: 70%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.4; }
+    .support-msg.incoming { background: #1a1a1a; color: #e0e0e0; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .support-msg.outgoing { background: #ff6b5b; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .support-msg.system { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.4); align-self: center; font-size: 12px; font-style: italic; max-width: 80%; text-align: center; }
+    .support-msg-time { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 4px; }
+    .support-compose { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); display: flex; gap: 10px; }
+    .support-compose input { flex: 1; height: 40px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 0 14px; color: #fff; font-size: 14px; outline: none; }
+    .support-compose input:focus { border-color: #ff6b5b; }
+    .support-compose button { height: 40px; padding: 0 20px; border-radius: 10px; background: #ff6b5b; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    .support-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.3); font-size: 14px; }
+
+    .flag-row { display: flex; align-items: center; padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); gap: 14px; }
+    .flag-row:last-child { border-bottom: none; }
+    .flag-info { flex: 1; }
+    .flag-name { font-size: 14px; font-weight: 600; color: #fff; }
+    .flag-desc { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+    .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle .slider { position: absolute; inset: 0; background: #333; border-radius: 12px; transition: 0.2s; }
+    .toggle .slider::before { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: 0.2s; }
+    .toggle input:checked + .slider { background: #ff6b5b; }
+    .toggle input:checked + .slider::before { transform: translateX(20px); }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+    .quick-card { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.15s; }
+    .quick-card:hover { border-color: rgba(255,107,91,0.3); background: rgba(255,107,91,0.04); }
+    .quick-card-icon { font-size: 24px; margin-bottom: 8px; }
+    .quick-card-label { font-size: 14px; font-weight: 600; color: #fff; }
+    .quick-card-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .support-list { width: 100%; }
+      .support-chat { display: none; }
+      .stats-row { flex-direction: column; }
+    }
 
     @media print {
       .sidebar, .toolbar, .btn, .modal-overlay { display: none !important; }
@@ -127,12 +183,13 @@
 
   <script>
     const SUPABASE_URL = 'https://lnjupgvvsbdooomvdjho.supabase.co';
-    const SUPABASE_ANON_KEY = window.__SUPABASE_ANON_KEY || '';
-
+    const SUPPORT_USER_ID = '00000000-0000-0000-0000-000000000001';
     let sb = null;
     let currentUser = null;
+    let supportSubscription = null;
     let state = {
-      view: 'promotions',
+      view: 'dashboard',
+      dashboardStats: null,
       promotions: [],
       selectedPromo: null,
       codes: [],
@@ -142,6 +199,18 @@
       showCreateModal: false,
       showBulkAssignModal: false,
       editingAssignment: null,
+      supportThreads: [],
+      supportFilter: 'open',
+      selectedThread: null,
+      supportMessages: [],
+      users: [],
+      userSearch: '',
+      userFilter: 'all',
+      reports: [],
+      reportFilter: 'pending',
+      flags: [],
+      notifications: [],
+      showNotifModal: false,
     };
 
     function getAnonKey() {
@@ -162,14 +231,14 @@
     }
 
     async function checkAdminAndLoad(authUser) {
-      const { data: profile } = await sb.from('users').select('id, email, role, name').eq('id', authUser.id).single();
+      const { data: profile } = await sb.from('users').select('id, email, role, full_name').eq('id', authUser.id).single();
       if (!profile || profile.role !== 'admin') {
         renderLogin('Access denied. Admin role required.');
         await sb.auth.signOut();
         return;
       }
       currentUser = profile;
-      await loadPromotions();
+      await loadDashboard();
       render();
     }
 
@@ -181,9 +250,147 @@
     }
 
     async function handleLogout() {
+      if (supportSubscription) supportSubscription.unsubscribe();
       await sb.auth.signOut();
       currentUser = null;
       renderLogin();
+    }
+
+    async function loadDashboard() {
+      const now = new Date();
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000).toISOString();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      const [totalUsers, activeUsers, newToday, newMonth, totalMatches, openSupport] = await Promise.all([
+        sb.from('users').select('id', { count: 'exact', head: true }),
+        sb.from('users').select('id', { count: 'exact', head: true }).gte('last_active_at', sevenDaysAgo),
+        sb.from('users').select('id', { count: 'exact', head: true }).gte('created_at', todayStart),
+        sb.from('users').select('id', { count: 'exact', head: true }).gte('created_at', monthStart),
+        sb.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'matched'),
+        sb.from('matches').select('id', { count: 'exact', head: true }).eq('is_support_thread', true).eq('support_status', 'open'),
+      ]);
+      state.dashboardStats = {
+        totalUsers: totalUsers.count || 0,
+        activeUsers: activeUsers.count || 0,
+        newToday: newToday.count || 0,
+        newMonth: newMonth.count || 0,
+        totalMatches: totalMatches.count || 0,
+        openSupport: openSupport.count || 0,
+      };
+    }
+
+    async function loadSupportThreads() {
+      let query = sb.from('matches').select(`id, support_status, created_at, closed_at, user_id_1, user_id_2`).eq('is_support_thread', true).order('created_at', { ascending: false });
+      if (state.supportFilter !== 'all') query = query.eq('support_status', state.supportFilter);
+      const { data: threads } = await query;
+      if (!threads || threads.length === 0) { state.supportThreads = []; return; }
+      const userIds = [...new Set(threads.flatMap(t => [t.user_id_1, t.user_id_2]).filter(id => id !== SUPPORT_USER_ID))];
+      const { data: users } = await sb.from('users').select('id, full_name, email, avatar_url').in('id', userIds);
+      const userMap = {};
+      (users || []).forEach(u => userMap[u.id] = u);
+      const threadIds = threads.map(t => t.id);
+      const { data: lastMsgs } = await sb.from('messages').select('match_id, content, sender_id, created_at, read').in('match_id', threadIds).order('created_at', { ascending: false });
+      const lastMsgMap = {};
+      const unreadMap = {};
+      (lastMsgs || []).forEach(m => {
+        if (!lastMsgMap[m.match_id]) lastMsgMap[m.match_id] = m;
+        if (!m.read && m.sender_id !== SUPPORT_USER_ID) unreadMap[m.match_id] = (unreadMap[m.match_id] || 0) + 1;
+      });
+      state.supportThreads = threads.map(t => {
+        const userId = t.user_id_1 === SUPPORT_USER_ID ? t.user_id_2 : t.user_id_1;
+        return {
+          id: t.id, status: t.support_status, user: userMap[userId] || { full_name: 'Unknown', email: '' },
+          lastMessage: lastMsgMap[t.id]?.content || '', lastMessageAt: lastMsgMap[t.id]?.created_at || t.created_at,
+          unreadCount: unreadMap[t.id] || 0, createdAt: t.created_at,
+        };
+      });
+    }
+
+    async function loadMessages(threadId) {
+      const { data } = await sb.from('messages').select('id, content, sender_id, created_at, message_type, read').eq('match_id', threadId).order('created_at', { ascending: true });
+      state.supportMessages = data || [];
+      await sb.from('messages').update({ read: true }).eq('match_id', threadId).neq('sender_id', SUPPORT_USER_ID).eq('read', false);
+    }
+
+    async function sendSupportMessage(threadId, content) {
+      if (!content.trim()) return;
+      await sb.from('messages').insert({ match_id: threadId, sender_id: SUPPORT_USER_ID, content: content.trim(), message_type: 'text' });
+      await loadMessages(threadId);
+      render();
+    }
+
+    async function resolveThread(threadId) {
+      await sb.from('messages').insert({ match_id: threadId, sender_id: SUPPORT_USER_ID, content: 'This conversation has been resolved and closed. If you need more help, tap Contact Support in Settings.', message_type: 'system' });
+      await sb.from('matches').update({ support_status: 'closed', closed_at: new Date().toISOString(), closed_by: currentUser.id }).eq('id', threadId);
+      state.selectedThread = null;
+      await loadSupportThreads();
+      render();
+    }
+
+    async function reopenThread(threadId) {
+      await sb.from('matches').update({ support_status: 'open', closed_at: null, closed_by: null }).eq('id', threadId);
+      await sb.from('messages').insert({ match_id: threadId, sender_id: SUPPORT_USER_ID, content: 'This conversation has been reopened. How can we help?', message_type: 'system' });
+      await loadSupportThreads();
+      render();
+    }
+
+    async function loadUsers() {
+      let query = sb.from('users').select('id, email, full_name, role, status, created_at, last_active_at, premium_until, city, state').neq('id', SUPPORT_USER_ID).order('created_at', { ascending: false }).limit(200);
+      if (state.userSearch) query = query.or(`full_name.ilike.%${state.userSearch}%,email.ilike.%${state.userSearch}%`);
+      if (state.userFilter === 'suspended') query = query.eq('status', 'suspended');
+      else if (state.userFilter === 'banned') query = query.eq('status', 'banned');
+      else if (state.userFilter === 'premium') query = query.not('premium_until', 'is', null);
+      const { data } = await query;
+      state.users = data || [];
+    }
+
+    async function updateUserStatus(userId, status) {
+      await sb.from('users').update({ status }).eq('id', userId);
+      await loadUsers();
+      render();
+    }
+
+    async function grantPremium(userId) {
+      const d = new Date(); d.setFullYear(d.getFullYear() + 1);
+      await sb.from('users').update({ premium_until: d.toISOString() }).eq('id', userId);
+      await loadUsers();
+      render();
+    }
+
+    async function loadReports() {
+      let query = sb.from('reports').select('*, reporter:users!reporter_id(id, full_name, email), reported_user:users!reported_user_id(id, full_name, email)').order('created_at', { ascending: false }).limit(100);
+      if (state.reportFilter !== 'all') query = query.eq('status', state.reportFilter);
+      const { data } = await query;
+      state.reports = data || [];
+    }
+
+    async function updateReport(reportId, status) {
+      await sb.from('reports').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: currentUser.id }).eq('id', reportId);
+      await loadReports();
+      render();
+    }
+
+    async function loadFlags() {
+      const { data } = await sb.from('app_config').select('*').order('key');
+      state.flags = data || [];
+    }
+
+    async function toggleFlag(key, value) {
+      await sb.from('app_config').upsert({ key, value, updated_at: new Date().toISOString(), updated_by: currentUser.id });
+      await loadFlags();
+      render();
+    }
+
+    async function loadNotifications() {
+      const { data } = await sb.from('notifications_log').select('*').order('created_at', { ascending: false }).limit(50);
+      state.notifications = data || [];
+    }
+
+    async function sendNotification(title, body, target) {
+      await sb.from('notifications_log').insert({ title, body, target, sent_at: new Date().toISOString(), created_by: currentUser.id });
+      await loadNotifications();
+      state.showNotifModal = false;
+      render();
     }
 
     async function loadPromotions() {
@@ -277,25 +484,21 @@
         codes = codes.filter(c => c.code.toLowerCase().includes(q) || (c.assigned_to || '').toLowerCase().includes(q) || (c.redeemed_by_email || '').toLowerCase().includes(q));
       }
       const { col, asc } = state.codeSort;
-      codes.sort((a, b) => {
-        const av = a[col] || ''; const bv = b[col] || '';
-        return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
-      });
+      codes.sort((a, b) => { const av = a[col] || ''; const bv = b[col] || ''; return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av)); });
       return codes;
     }
 
     function exportCSV() {
       const codes = getFilteredCodes();
-      const header = 'Code,Assigned To,Status,Redeemed By,Redeemed Email,Redeemed Date';
+      const header = 'Code,Assigned To,Status,Redeemed By,Redeemed Date';
       const rows = codes.map(c => {
         const st = c.current_uses > 0 ? 'Redeemed' : (c.is_active ? 'Available' : 'Disabled');
-        return `${c.code},${(c.assigned_to||'').replace(/,/g,';')},${st},${(c.redeemed_by_email||'').replace(/,/g,';')},${(c.redeemed_by_email||'')},${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}`;
+        return `${c.code},${(c.assigned_to||'').replace(/,/g,';')},${st},${(c.redeemed_by_email||'')},${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}`;
       });
       const csv = [header, ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `${state.selectedPromo?.name || 'promo'}_codes.csv`; a.click();
+      const a = document.createElement('a'); a.href = url; a.download = `${state.selectedPromo?.name || 'promo'}_codes.csv`; a.click();
       URL.revokeObjectURL(url);
     }
 
@@ -305,6 +508,22 @@
     }
 
     function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    function timeAgo(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr); const now = new Date(); const diff = now - d;
+      if (diff < 60000) return 'Just now';
+      if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+      return d.toLocaleDateString();
+    }
+
+    const FLAG_META = {
+      groups_enabled: { label: 'Groups', desc: 'Enable group roommate feature' },
+      super_interests_enabled: { label: 'Super Interests', desc: 'Enable super interest feature' },
+      matching_enabled: { label: 'Matching', desc: 'Enable roommate matching' },
+      support_chat_enabled: { label: 'Support Chat', desc: 'Enable support chat system' },
+      maintenance_mode: { label: 'Maintenance Mode', desc: 'Show maintenance screen to all users', danger: true },
+    };
 
     function renderLogin(errorMsg) {
       const key = getAnonKey();
@@ -313,10 +532,7 @@
           <div class="login-card">
             <div class="login-logo">rhome</div>
             <div class="login-sub">Admin Dashboard</div>
-            ${!key ? `
-              <label class="login-label">Supabase Anon Key</label>
-              <input type="text" class="login-input" id="anonKeyInput" placeholder="Enter anon key" />
-            ` : ''}
+            ${!key ? `<label class="login-label">Supabase Anon Key</label><input type="text" class="login-input" id="anonKeyInput" placeholder="Enter anon key" />` : ''}
             <label class="login-label">Email</label>
             <input type="email" class="login-input" id="loginEmail" placeholder="admin@rhomeapp.io" />
             <label class="login-label">Password</label>
@@ -329,36 +545,299 @@
         const btn = document.getElementById('loginBtn');
         btn.disabled = true; btn.textContent = 'Signing in...';
         const keyInput = document.getElementById('anonKeyInput');
-        if (keyInput && keyInput.value.trim()) {
-          await initSupabase(keyInput.value.trim());
-        }
+        if (keyInput && keyInput.value.trim()) await initSupabase(keyInput.value.trim());
         if (!sb) { btn.disabled = false; btn.textContent = 'Sign In'; renderLogin('Please enter a valid Supabase anon key.'); return; }
-        const email = document.getElementById('loginEmail').value;
-        const password = document.getElementById('loginPassword').value;
-        const err = await handleLogin(email, password);
+        const err = await handleLogin(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value);
         if (err) { btn.disabled = false; btn.textContent = 'Sign In'; renderLogin(err); }
       };
       document.getElementById('loginPassword')?.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
     }
 
+    function sidebarIcon(name) {
+      const icons = {
+        grid: '<line x1="3" y1="3" x2="10" y2="3"/><line x1="14" y1="3" x2="21" y2="3"/><line x1="3" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="21" y2="8"/><line x1="3" y1="13" x2="10" y2="13"/><line x1="14" y1="13" x2="21" y2="13"/>',
+        'message-circle': '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>',
+        users: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+        bell: '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>',
+        sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>',
+        'alert-triangle': '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      };
+      return `<svg viewBox="0 0 24 24">${icons[name] || ''}</svg>`;
+    }
+
     function renderSidebar() {
+      const openCount = state.dashboardStats?.openSupport || 0;
+      const items = [
+        { id: 'dashboard', icon: 'grid', label: 'Dashboard' },
+        { id: 'support', icon: 'message-circle', label: 'Support Inbox', badge: openCount },
+        { id: 'users', icon: 'users', label: 'Users' },
+        { id: 'moderation', icon: 'shield', label: 'Moderation' },
+        { id: 'promotions', icon: 'tag', label: 'Promotions', also: 'promo-detail' },
+        { id: 'notifications', icon: 'bell', label: 'Notifications' },
+        { id: 'flags', icon: 'sliders', label: 'Feature Flags' },
+      ];
       return `
         <div class="sidebar">
           <div class="sidebar-logo">rhome</div>
           <div class="sidebar-sub">Admin Panel</div>
           <div class="sidebar-section">Management</div>
-          <div class="sidebar-item ${state.view === 'promotions' || state.view === 'promo-detail' ? 'active' : ''}" onclick="state.view='promotions';state.selectedPromo=null;render()">
-            <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            Promotions
-          </div>
-          <div class="sidebar-item ${state.view === 'moderation' ? 'active' : ''}" onclick="state.view='moderation';render()">
-            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Moderation
-          </div>
+          ${items.map(i => `
+            <div class="sidebar-item ${state.view === i.id || state.view === i.also ? 'active' : ''}" onclick="navigateTo('${i.id}')">
+              ${sidebarIcon(i.icon)}
+              ${i.label}
+              ${i.badge ? `<span class="sidebar-badge">${i.badge}</span>` : ''}
+            </div>`).join('')}
           <div class="sidebar-bottom">
             <div class="sidebar-user">${esc(currentUser?.email || '')}</div>
             <button class="sidebar-logout" onclick="handleLogout()">Sign Out</button>
           </div>
+        </div>`;
+    }
+
+    function renderDashboard() {
+      const s = state.dashboardStats || {};
+      return `
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-sub">Rhome overview</p>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value">${s.totalUsers || 0}</div><div class="stat-label">Total Users</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#22c55e">${s.activeUsers || 0}</div><div class="stat-label">Active (7 days)</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#f59e0b">${s.newToday || 0}</div><div class="stat-label">New Today</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#8b5cf6">${s.newMonth || 0}</div><div class="stat-label">New This Month</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#ef4444">${s.totalMatches || 0}</div><div class="stat-label">Total Matches</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#ff6b5b">${s.openSupport || 0}</div><div class="stat-label">Open Support</div></div>
+        </div>
+        <h2 style="font-size:18px;font-weight:700;color:#fff;margin-bottom:12px">Quick Actions</h2>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="navigateTo('support')">
+            <div class="quick-card-icon" style="color:#ff6b5b">&#9993;</div>
+            <div class="quick-card-label">Support Inbox</div>
+            <div class="quick-card-sub">${s.openSupport || 0} open tickets</div>
+          </div>
+          <div class="quick-card" onclick="navigateTo('users')">
+            <div class="quick-card-icon" style="color:#667eea">&#128101;</div>
+            <div class="quick-card-label">User Management</div>
+            <div class="quick-card-sub">${s.totalUsers || 0} total users</div>
+          </div>
+          <div class="quick-card" onclick="navigateTo('moderation')">
+            <div class="quick-card-icon" style="color:#f59e0b">&#128737;</div>
+            <div class="quick-card-label">Moderation</div>
+            <div class="quick-card-sub">Reports & content review</div>
+          </div>
+          <div class="quick-card" onclick="navigateTo('promotions')">
+            <div class="quick-card-icon" style="color:#22c55e">&#127873;</div>
+            <div class="quick-card-label">Promotions</div>
+            <div class="quick-card-sub">${state.promotions?.length || 0} campaigns</div>
+          </div>
+          <div class="quick-card" onclick="navigateTo('notifications')">
+            <div class="quick-card-icon" style="color:#8b5cf6">&#128276;</div>
+            <div class="quick-card-label">Notifications</div>
+            <div class="quick-card-sub">Send push notifications</div>
+          </div>
+          <div class="quick-card" onclick="navigateTo('flags')">
+            <div class="quick-card-icon" style="color:#3b82f6">&#9881;</div>
+            <div class="quick-card-label">Feature Flags</div>
+            <div class="quick-card-sub">Toggle app features</div>
+          </div>
+        </div>`;
+    }
+
+    function renderSupport() {
+      const threads = state.supportThreads;
+      const selected = state.selectedThread;
+      const filters = ['open', 'closed', 'all'];
+      return `
+        <h1 class="page-title">Support Inbox</h1>
+        <div class="toolbar">
+          <div class="filter-tabs">
+            ${filters.map(f => `<button class="filter-tab ${state.supportFilter === f ? 'active' : ''}" onclick="state.supportFilter='${f}';state.selectedThread=null;loadSupportThreads().then(()=>render())">${f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="support-split">
+          <div class="support-list">
+            ${threads.length === 0 ? '<div style="padding:40px;text-align:center;color:rgba(255,255,255,0.3)">No conversations</div>' :
+              threads.map(t => `
+                <div class="support-thread ${selected?.id === t.id ? 'active' : ''}" onclick="selectSupportThread('${t.id}')">
+                  <div class="support-thread-name">${esc(t.user?.full_name || t.user?.email || 'Unknown')}</div>
+                  <div class="support-thread-preview">${esc(t.lastMessage)}</div>
+                  <div class="support-thread-meta">
+                    <span class="support-thread-time">${timeAgo(t.lastMessageAt)}</span>
+                    ${t.unreadCount > 0 ? `<span class="support-unread">${t.unreadCount}</span>` : ''}
+                    <span class="badge ${t.status === 'open' ? 'badge-green' : 'badge-red'}" style="margin-left:4px">${t.status}</span>
+                  </div>
+                </div>`).join('')}
+          </div>
+          ${selected ? `
+            <div class="support-chat">
+              <div class="support-chat-header">
+                <div class="support-chat-name">${esc(selected.user?.full_name || 'Unknown')}</div>
+                <div>
+                  ${selected.status === 'open'
+                    ? `<button class="btn btn-success btn-sm" onclick="resolveThread('${selected.id}')">Resolve & Close</button>`
+                    : `<button class="btn btn-secondary btn-sm" onclick="reopenThread('${selected.id}')">Reopen</button>`}
+                </div>
+              </div>
+              <div class="support-chat-messages" id="supportMsgContainer">
+                ${state.supportMessages.map(m => {
+                  const isSystem = m.message_type === 'system';
+                  const isOutgoing = m.sender_id === SUPPORT_USER_ID && !isSystem;
+                  return `<div class="support-msg ${isSystem ? 'system' : isOutgoing ? 'outgoing' : 'incoming'}">
+                    ${esc(m.content)}
+                    <div class="support-msg-time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+              ${selected.status === 'open' ? `
+                <div class="support-compose">
+                  <input id="supportInput" placeholder="Type a reply..." onkeydown="if(event.key==='Enter'){sendSupportReply()}" />
+                  <button onclick="sendSupportReply()">Send</button>
+                </div>` : ''}
+            </div>` : '<div class="support-empty">Select a conversation</div>'}
+        </div>`;
+    }
+
+    function renderUsers() {
+      const filters = ['all', 'premium', 'suspended', 'banned'];
+      return `
+        <h1 class="page-title">Users</h1>
+        <p class="page-sub">Manage user accounts</p>
+        <div class="toolbar">
+          <input class="search-input" placeholder="Search by name or email..." value="${esc(state.userSearch)}" oninput="state.userSearch=this.value;searchUsersDebounced()" />
+          <div class="filter-tabs">
+            ${filters.map(f => `<button class="filter-tab ${state.userFilter === f ? 'active' : ''}" onclick="state.userFilter='${f}';loadUsers().then(()=>render())">${f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last Active</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${state.users.length === 0 ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:rgba(255,255,255,0.3)">No users found</td></tr>' :
+                state.users.map(u => {
+                  const isPremium = u.premium_until && new Date(u.premium_until) > new Date();
+                  return `<tr>
+                    <td><strong style="color:#fff">${esc(u.full_name || 'No Name')}</strong><br><span style="color:rgba(255,255,255,0.4);font-size:11px">${esc(u.email || '')}</span></td>
+                    <td><span class="badge badge-blue">${u.role || 'renter'}</span>${isPremium ? ' <span class="badge badge-yellow">Premium</span>' : ''}</td>
+                    <td><span class="badge ${u.status === 'active' ? 'badge-green' : u.status === 'banned' ? 'badge-red' : 'badge-yellow'}">${u.status || 'active'}</span></td>
+                    <td>${u.created_at ? new Date(u.created_at).toLocaleDateString() : '-'}</td>
+                    <td>${u.last_active_at ? timeAgo(u.last_active_at) : '-'}</td>
+                    <td>
+                      ${u.status === 'active' || !u.status
+                        ? `<button class="btn btn-sm btn-secondary" onclick="if(confirm('Suspend this user?'))updateUserStatus('${u.id}','suspended')">Suspend</button>
+                           <button class="btn btn-sm btn-danger" onclick="if(confirm('Ban this user?'))updateUserStatus('${u.id}','banned')">Ban</button>`
+                        : `<button class="btn btn-sm btn-success" onclick="updateUserStatus('${u.id}','active')">Reactivate</button>`}
+                      ${!isPremium ? `<button class="btn btn-sm btn-secondary" onclick="if(confirm('Grant 1 year premium?'))grantPremium('${u.id}')">Grant Premium</button>` : ''}
+                    </td>
+                  </tr>`;
+                }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderModeration() {
+      const filters = ['pending', 'reviewed', 'dismissed', 'actioned', 'all'];
+      return `
+        <h1 class="page-title">Moderation</h1>
+        <p class="page-sub">Review reports and flagged content</p>
+        <div class="toolbar">
+          <div class="filter-tabs">
+            ${filters.map(f => `<button class="filter-tab ${state.reportFilter === f ? 'active' : ''}" onclick="state.reportFilter='${f}';loadReports().then(()=>render())">${f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>Reported User</th><th>Reporter</th><th>Reason</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${state.reports.length === 0 ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:rgba(255,255,255,0.3)">No reports</td></tr>' :
+                state.reports.map(r => `<tr>
+                  <td><strong style="color:#fff">${esc(r.reported_user?.full_name || 'Unknown')}</strong></td>
+                  <td>${esc(r.reporter?.full_name || 'Anonymous')}</td>
+                  <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.reason || '')}</td>
+                  <td>${r.created_at ? new Date(r.created_at).toLocaleDateString() : '-'}</td>
+                  <td><span class="badge ${r.status === 'pending' ? 'badge-yellow' : r.status === 'actioned' ? 'badge-red' : 'badge-green'}">${r.status}</span></td>
+                  <td>
+                    ${r.status === 'pending' ? `
+                      <button class="btn btn-sm btn-secondary" onclick="updateReport('${r.id}','dismissed')">Dismiss</button>
+                      <button class="btn btn-sm btn-secondary" onclick="updateReport('${r.id}','reviewed')">Review</button>
+                      <button class="btn btn-sm btn-danger" onclick="updateReport('${r.id}','actioned')">Action</button>
+                    ` : ''}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderNotifications() {
+      return `
+        <h1 class="page-title">Notifications</h1>
+        <p class="page-sub">Send and manage push notifications</p>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="state.showNotifModal=true;render()">+ New Notification</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>Title</th><th>Message</th><th>Target</th><th>Sent</th></tr></thead>
+            <tbody>
+              ${state.notifications.length === 0 ? '<tr><td colspan="4" style="text-align:center;padding:30px;color:rgba(255,255,255,0.3)">No notifications sent yet</td></tr>' :
+                state.notifications.map(n => `<tr>
+                  <td><strong style="color:#fff">${esc(n.title)}</strong></td>
+                  <td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.body)}</td>
+                  <td><span class="badge badge-blue">${n.target}</span></td>
+                  <td>${n.sent_at ? new Date(n.sent_at).toLocaleString() : 'Scheduled'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderNotifModal() {
+      if (!state.showNotifModal) return '';
+      return `
+        <div class="modal-overlay" onclick="if(event.target===this){state.showNotifModal=false;render()}">
+          <div class="modal">
+            <div class="modal-title">Send Notification</div>
+            <label class="form-label">Title</label>
+            <input class="form-input" id="notifTitle" placeholder="Notification title" />
+            <label class="form-label">Message</label>
+            <textarea class="form-textarea" id="notifBody" placeholder="Message body"></textarea>
+            <label class="form-label">Target Audience</label>
+            <div class="type-toggle" id="notifTargetToggle">
+              <div class="type-btn active" onclick="selectNotifTarget('all')">All Users</div>
+              <div class="type-btn" onclick="selectNotifTarget('premium')">Premium</div>
+              <div class="type-btn" onclick="selectNotifTarget('free')">Free</div>
+              <div class="type-btn" onclick="selectNotifTarget('inactive')">Inactive</div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-secondary" onclick="state.showNotifModal=false;render()">Cancel</button>
+              <button class="btn btn-primary" id="sendNotifBtn" onclick="submitNotification()">Send Now</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderFlags() {
+      return `
+        <h1 class="page-title">Feature Flags</h1>
+        <p class="page-sub">Toggle features without deploying a new build</p>
+        <div class="table-card">
+          ${state.flags.length === 0 ? '<div style="padding:40px;text-align:center;color:rgba(255,255,255,0.3)">No feature flags configured</div>' :
+            state.flags.map(f => {
+              const meta = FLAG_META[f.key] || { label: f.key, desc: '' };
+              return `<div class="flag-row">
+                <div class="flag-info">
+                  <div class="flag-name">${esc(meta.label)}</div>
+                  <div class="flag-desc">${esc(meta.desc)}</div>
+                  ${f.updated_at ? `<div style="font-size:10px;color:rgba(255,255,255,0.25);margin-top:2px">Updated ${new Date(f.updated_at).toLocaleDateString()}</div>` : ''}
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" ${f.value ? 'checked' : ''} onchange="toggleFlag('${f.key}', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>`;
+            }).join('')}
         </div>`;
     }
 
@@ -403,7 +882,6 @@
       const available = state.codes.filter(c => c.current_uses === 0 && c.is_active).length;
       const rate = totalCodes > 0 ? Math.round((redeemed / totalCodes) * 100) : 0;
       const sortIcon = (col) => state.codeSort.col === col ? (state.codeSort.asc ? ' &#9650;' : ' &#9660;') : '';
-
       return `
         <div class="back-link" onclick="state.view='promotions';state.selectedPromo=null;render()">&#8592; Back to Promotions</div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
@@ -422,9 +900,8 @@
           <button class="btn btn-success" onclick="exportCSV()">Export CSV</button>
           <button class="btn btn-secondary" onclick="state.showBulkAssignModal=true;render()">Bulk Assign</button>
           <button class="btn ${p.is_active ? 'btn-danger' : 'btn-success'}" onclick="togglePromoActive(state.selectedPromo).then(()=>render())">${p.is_active ? 'Disable' : 'Enable'} Promotion</button>
-          <button class="btn btn-secondary" onclick="window.print()">Print</button>
           <div style="flex:1"></div>
-          <input class="search-input" placeholder="Search codes, assignees..." value="${esc(state.codeSearch)}" oninput="state.codeSearch=this.value;render()" />
+          <input class="search-input" placeholder="Search codes..." value="${esc(state.codeSearch)}" oninput="state.codeSearch=this.value;render()" />
           <div class="filter-tabs">
             ${['all','available','redeemed','expired'].map(f => `<button class="filter-tab ${state.codeFilter===f?'active':''}" onclick="state.codeFilter='${f}';render()">${f.charAt(0).toUpperCase()+f.slice(1)}</button>`).join('')}
           </div>
@@ -451,8 +928,8 @@
                     <td><span class="code-text">${esc(c.code)}</span></td>
                     <td>${assignCell}</td>
                     <td>${statusBadge}</td>
-                    <td>${c.redeemed_by_email ? esc(c.redeemed_by_email) : '<span class="empty-text">—</span>'}</td>
-                    <td>${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : '<span class="empty-text">—</span>'}</td>
+                    <td>${c.redeemed_by_email ? esc(c.redeemed_by_email) : '<span class="empty-text">&#8212;</span>'}</td>
+                    <td>${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : '<span class="empty-text">&#8212;</span>'}</td>
                   </tr>`;
                 }).join('')}
             </tbody>
@@ -469,14 +946,8 @@
             <label class="form-label">Promotion Name</label>
             <input class="form-input" id="createName" placeholder="e.g., Instagram Paid Subscribers" />
             <div class="form-row">
-              <div>
-                <label class="form-label">Duration (months)</label>
-                <input class="form-input" id="createDuration" type="number" value="12" min="1" />
-              </div>
-              <div>
-                <label class="form-label">Expiration (optional)</label>
-                <input class="form-input" id="createExpiry" type="date" />
-              </div>
+              <div><label class="form-label">Duration (months)</label><input class="form-input" id="createDuration" type="number" value="12" min="1" /></div>
+              <div><label class="form-label">Expiration (optional)</label><input class="form-input" id="createExpiry" type="date" /></div>
             </div>
             <label class="form-label">Code Type</label>
             <div class="type-toggle">
@@ -491,14 +962,8 @@
             </div>
             <div id="createBulkFields">
               <div class="form-row">
-                <div>
-                  <label class="form-label">Number of Codes</label>
-                  <input class="form-input" id="createCount" type="number" value="50" min="1" max="500" />
-                </div>
-                <div>
-                  <label class="form-label">Code Prefix (optional)</label>
-                  <input class="form-input" id="createPrefix" placeholder="e.g., GYPSY" style="text-transform:uppercase" />
-                </div>
+                <div><label class="form-label">Number of Codes</label><input class="form-input" id="createCount" type="number" value="50" min="1" max="500" /></div>
+                <div><label class="form-label">Code Prefix (optional)</label><input class="form-input" id="createPrefix" placeholder="e.g., GYPSY" style="text-transform:uppercase" /></div>
               </div>
               <div class="form-hint">Codes: PREFIX-XXXX (e.g., GYPSY-A7X2). Leave prefix blank for random 8-character codes.</div>
             </div>
@@ -517,7 +982,7 @@
         <div class="modal-overlay" onclick="if(event.target===this){state.showBulkAssignModal=false;render()}">
           <div class="modal">
             <div class="modal-title">Bulk Assign</div>
-            <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:16px">${available} available unassigned codes. Paste one username per line — each will be assigned to an available code in order.</p>
+            <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:16px">${available} available unassigned codes. Paste one username per line.</p>
             <textarea class="bulk-assign-area" id="bulkAssignText" placeholder="@username1&#10;@username2&#10;@username3"></textarea>
             <div class="modal-actions">
               <button class="btn btn-secondary" onclick="state.showBulkAssignModal=false;render()">Cancel</button>
@@ -527,20 +992,16 @@
         </div>`;
     }
 
-    function renderModeration() {
-      return `
-        <h1 class="page-title">Moderation</h1>
-        <p class="page-sub">Content moderation is available in the mobile app under Privacy & Safety.</p>
-        <div class="table-card" style="padding:40px;text-align:center;color:rgba(255,255,255,0.3)">
-          Moderation queue is managed through the Rhome app. Sign in with your admin account to access it.
-        </div>`;
-    }
-
     function render() {
       let content = '';
-      if (state.view === 'promotions') content = renderPromotionsList();
-      else if (state.view === 'promo-detail') content = renderPromoDetail();
+      if (state.view === 'dashboard') content = renderDashboard();
+      else if (state.view === 'support') content = renderSupport();
+      else if (state.view === 'users') content = renderUsers();
       else if (state.view === 'moderation') content = renderModeration();
+      else if (state.view === 'promotions') content = renderPromotionsList();
+      else if (state.view === 'promo-detail') content = renderPromoDetail();
+      else if (state.view === 'notifications') content = renderNotifications();
+      else if (state.view === 'flags') content = renderFlags();
 
       document.getElementById('app').innerHTML = `
         <div class="app">
@@ -548,8 +1009,64 @@
           <div class="main">${content}</div>
         </div>
         ${renderCreateModal()}
-        ${renderBulkAssignModal()}`;
+        ${renderBulkAssignModal()}
+        ${renderNotifModal()}`;
+
+      const msgContainer = document.getElementById('supportMsgContainer');
+      if (msgContainer) msgContainer.scrollTop = msgContainer.scrollHeight;
     }
+
+    let _searchTimeout;
+    window.searchUsersDebounced = function() {
+      clearTimeout(_searchTimeout);
+      _searchTimeout = setTimeout(() => loadUsers().then(() => render()), 300);
+    };
+
+    window._notifTarget = 'all';
+    window.selectNotifTarget = function(t) {
+      window._notifTarget = t;
+      const btns = document.querySelectorAll('#notifTargetToggle .type-btn');
+      btns.forEach(b => b.className = 'type-btn');
+      btns[['all','premium','free','inactive'].indexOf(t)].className = 'type-btn active';
+    };
+
+    window.submitNotification = async function() {
+      const title = document.getElementById('notifTitle')?.value?.trim();
+      const body = document.getElementById('notifBody')?.value?.trim();
+      if (!title || !body) { alert('Please enter title and message.'); return; }
+      const btn = document.getElementById('sendNotifBtn');
+      btn.disabled = true; btn.textContent = 'Sending...';
+      await sendNotification(title, body, window._notifTarget || 'all');
+    };
+
+    window.navigateTo = async function(view) {
+      state.view = view;
+      state.selectedThread = null;
+      if (view === 'dashboard') await loadDashboard();
+      else if (view === 'support') await loadSupportThreads();
+      else if (view === 'users') await loadUsers();
+      else if (view === 'moderation') await loadReports();
+      else if (view === 'promotions') { state.selectedPromo = null; await loadPromotions(); }
+      else if (view === 'notifications') await loadNotifications();
+      else if (view === 'flags') await loadFlags();
+      render();
+    };
+
+    window.selectSupportThread = async function(threadId) {
+      const thread = state.supportThreads.find(t => t.id === threadId);
+      if (!thread) return;
+      state.selectedThread = thread;
+      await loadMessages(threadId);
+      render();
+    };
+
+    window.sendSupportReply = function() {
+      const input = document.getElementById('supportInput');
+      if (!input || !input.value.trim() || !state.selectedThread) return;
+      const msg = input.value;
+      input.value = '';
+      sendSupportMessage(state.selectedThread.id, msg);
+    };
 
     window.selectPromo = async function(id) {
       const promo = state.promotions.find(p => p.id === id);
@@ -569,10 +1086,7 @@
       render();
     };
 
-    window.startEditAssignment = function(codeId) {
-      state.editingAssignment = codeId;
-      render();
-    };
+    window.startEditAssignment = function(codeId) { state.editingAssignment = codeId; render(); };
 
     window.saveAssignment = async function(codeId, value) {
       state.editingAssignment = null;

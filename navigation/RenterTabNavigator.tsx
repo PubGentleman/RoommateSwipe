@@ -13,6 +13,7 @@ import { MyGroupStackNavigator } from './MyGroupStackNavigator';
 import { ApartmentGroupStackNavigator } from './ApartmentGroupStackNavigator';
 import { MessagesStackNavigator } from './MessagesStackNavigator';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
+import { AdminStackNavigator } from './AdminStackNavigator';
 import SavedListingsScreen from '../screens/renter/SavedListingsScreen';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
@@ -31,6 +32,7 @@ export type RenterTabParamList = {
   Messages: undefined;
   Profile: undefined;
   Saved: undefined;
+  Admin: undefined;
 };
 
 const Tab = createBottomTabNavigator<RenterTabParamList>();
@@ -43,6 +45,7 @@ const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Profile: { icon: 'user', label: 'Profile' },
   Saved: { icon: 'bookmark', label: 'Saved' },
   MyGroup: { icon: 'users', label: 'My Group' },
+  Admin: { icon: 'shield', label: 'Admin' },
 };
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -407,6 +410,11 @@ export const RenterTabNavigator = () => {
       <Tab.Screen name="Profile">
         {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
       </Tab.Screen>
+      {user?.role === 'admin' ? (
+        <Tab.Screen name="Admin">
+          {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
+        </Tab.Screen>
+      ) : null}
     </Tab.Navigator>
     <TypeOnboardingNudge />
     </>

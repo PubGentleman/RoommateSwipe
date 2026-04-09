@@ -459,8 +459,10 @@ export interface User {
   age?: number;
   birthday?: string;
   zodiacSign?: ZodiacSign;
-  role: 'renter' | 'host';
+  role: 'renter' | 'host' | 'admin' | 'support';
   emailVerified?: boolean;
+  status?: 'active' | 'suspended' | 'banned';
+  premium_until?: string;
   onboardingStep?: 'profile' | 'hostType' | 'plan' | 'complete';
   hostType?: 'individual' | 'company' | 'agent';
   companyName?: string;

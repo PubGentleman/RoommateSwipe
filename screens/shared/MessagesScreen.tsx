@@ -25,6 +25,8 @@ import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { isUserOnline, subscribeToPresence } from '../../services/presenceService';
 import { OnlineDot } from '../../components/OnlineDot';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { findOpenSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
+import { supabase } from '../../lib/supabase';
 
 function safeDate(value: any): Date {
   if (value instanceof Date && !isNaN(value.getTime())) return value;
@@ -95,6 +97,7 @@ export const MessagesScreen = () => {
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [inquiryGroups, setInquiryGroups] = useState<Group[]>([]);
   const [chatFilter, setChatFilter] = useState<ChatFilterKey>('all');
+  const [supportThread, setSupportThread] = useState<{ id: string; lastMessage?: string; unread?: number } | null>(null);
   const messagesTour = useTourSetup('messages', TOUR_CONTENT.messages);
 
   const [, forcePresenceUpdate] = useState(0);
@@ -354,6 +357,32 @@ export const MessagesScreen = () => {
         }
       } else {
         setInquiryGroups([]);
+      }
+
+      if (!isHostMode && user?.id) {
+        try {
+          const openThread = await findOpenSupportThread(user.id);
+          if (openThread) {
+            const { data: lastMsg } = await supabase
+              .from('messages')
+              .select('content, sender_id, read')
+              .eq('match_id', openThread.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .single();
+            const { count: unreadCount } = await supabase
+              .from('messages')
+              .select('id', { count: 'exact', head: true })
+              .eq('match_id', openThread.id)
+              .eq('sender_id', SUPPORT_USER_ID)
+              .eq('read', false);
+            setSupportThread({ id: openThread.id, lastMessage: lastMsg?.content || 'Tap to continue', unread: unreadCount || 0 });
+          } else {
+            setSupportThread(null);
+          }
+        } catch (_e) {
+          setSupportThread(null);
+        }
       }
     } catch (error) {
       console.error('Error loading conversations:', error);
@@ -849,6 +878,38 @@ export const MessagesScreen = () => {
               </View>
               <Text style={styles.aiConvSubtitle}>
                 {isPlaceSeeker() ? 'Apartment advice, neighborhoods, pricing...' : 'Roommate tips, compatibility, co-living advice...'}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.25)" />
+          </Pressable>
+        ) : null}
+
+        {supportThread && (chatFilter === 'all' || chatFilter === 'direct') ? (
+          <Pressable
+            style={styles.aiConvRow}
+            onPress={() => {
+              navigation.navigate('Chat', {
+                conversationId: `conv_${supportThread.id}`,
+                matchId: supportThread.id,
+                otherUser: { id: SUPPORT_USER_ID, name: 'Rhome Support', photos: [] },
+                isSupportChat: true,
+              } as any);
+            }}
+          >
+            <View style={[styles.aiConvAvatar, { backgroundColor: '#3ECF8E' }]}>
+              <Feather name="headphones" size={20} color="#fff" />
+            </View>
+            <View style={styles.aiConvContent}>
+              <View style={styles.convTopRow}>
+                <Text style={styles.aiConvName}>Rhome Support</Text>
+                {(supportThread.unread || 0) > 0 ? (
+                  <View style={{ backgroundColor: '#ff6b5b', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.aiConvSubtitle} numberOfLines={1}>
+                {supportThread.lastMessage || 'Tap to continue your conversation'}
               </Text>
             </View>
             <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.25)" />

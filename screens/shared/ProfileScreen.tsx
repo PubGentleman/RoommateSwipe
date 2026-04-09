@@ -1091,27 +1091,19 @@ export const ProfileScreen = () => {
                     : "We'll get back to you as soon as possible")
               }
               onPress={async () => {
-                const emailAddress = 'hello@rhomeapp.io';
-                let subject: string;
-                if (isHost) {
-                  const plan = getHostPlan() || 'standard';
-                  const hostType = user?.hostType || 'individual';
-                  const roleLabel = hostType === 'company' ? 'COMPANY' : hostType === 'agent' ? 'AGENT' : 'HOST';
-                  subject = encodeURIComponent(`[${roleLabel}][${plan.toUpperCase()}] Support Request`);
-                } else {
-                  const plan = renterLimits.plan ?? 'free';
-                  subject = encodeURIComponent(`[${plan.toUpperCase()}] Support Request`);
-                }
-                const url = `mailto:${emailAddress}?subject=${subject}`;
                 try {
-                  if (Platform.OS === 'web') {
-                    window.location.href = url;
-                  } else {
-                    await Linking.openURL(url);
-                  }
+                  const { findOrCreateSupportThread, SUPPORT_USER_ID } = await import('../../services/supportChatService');
+                  const threadId = await findOrCreateSupportThread(user?.id || '');
+                  navigation.navigate('SupportChat', {
+                    conversationId: `conv_${threadId}`,
+                    matchId: threadId,
+                    isSupportChat: true,
+                    otherUser: { id: SUPPORT_USER_ID, name: 'Rhome Support', photos: [] },
+                  });
                 } catch {
+                  const emailAddress = 'support@rhomeapp.io';
                   await alert({
-                    title: 'Email not available',
+                    title: 'Unable to open support chat',
                     message: `Please email us at ${emailAddress}`,
                     variant: 'info',
                   });

@@ -50,6 +50,7 @@ import { ActivityFeedScreen } from '../screens/shared/ActivityFeedScreen';
 import TestimonialsScreen from '../screens/shared/TestimonialsScreen';
 import WriteTestimonialScreen from '../screens/shared/WriteTestimonialScreen';
 import InviteFriendsScreen from '../screens/shared/InviteFriendsScreen';
+import { ChatScreen } from '../screens/shared/ChatScreen';
 
 export type ProfileStackParamList = {
   ProfileMain: undefined;
@@ -98,6 +99,7 @@ export type ProfileStackParamList = {
   Testimonials: undefined;
   WriteTestimonial: { recipientId: string; recipientName: string; recipientPhoto?: string; relationship?: string };
   InviteFriends: undefined;
+  SupportChat: { conversationId: string; matchId: string; isSupportChat?: boolean; otherUser?: any };
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -489,6 +491,11 @@ export const ProfileStackNavigator = () => {
       <Stack.Screen
         name="InviteFriends"
         component={InviteFriendsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="SupportChat"
+        component={ChatScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>
