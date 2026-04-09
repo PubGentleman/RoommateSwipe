@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
+import { useThemePreference } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -42,8 +43,9 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamLi
 const AnimatedScrollView = Animated.ScrollView;
 
 export const ProfileScreen = () => {
-  const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker } = useAuth();
+  const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme, isDark } = useTheme();
+  const { preference: themePref, setPreference: setThemePref } = useThemePreference();
   const { unreadCount } = useNotificationContext();
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const insets = useSafeAreaInsets();
@@ -891,13 +893,43 @@ export const ProfileScreen = () => {
               )}
             </View>
           ) : null}
+          <View style={styles.settingsCard}>
+            <SettingsItem
+              iconName="credit-card"
+              iconColor="#667eea"
+              iconBgColor="rgba(102,126,234,0.15)"
+              iconBorderColor="rgba(102,126,234,0.2)"
+              title="Payment"
+              subtitle="Manage payment methods"
+              onPress={() => navigation.navigate('Payment')}
+            />
+            <SettingsItem
+              iconName="columns"
+              iconColor="#6C5CE7"
+              iconBgColor="rgba(108,92,231,0.12)"
+              iconBorderColor="rgba(108,92,231,0.18)"
+              title="Compare Plans"
+              subtitle="Side-by-side feature comparison"
+              onPress={() => navigation.navigate('PlanComparison')}
+            />
+            <SettingsItem
+              iconName="file-text"
+              iconColor="#3b82f6"
+              iconBgColor="rgba(59,130,246,0.12)"
+              iconBorderColor="rgba(59,130,246,0.18)"
+              title="Billing History"
+              subtitle="Payments, receipts, invoices"
+              onPress={() => navigation.navigate('BillingHistory')}
+              isLast
+            />
+          </View>
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <View style={styles.sectionTitleBar} />
-              <Text style={styles.sectionTitle}>Account</Text>
+              <Text style={styles.sectionTitle}>Your Profile</Text>
             </View>
           </View>
           <View style={styles.settingsCard}>
@@ -969,120 +1001,8 @@ export const ProfileScreen = () => {
                 );
                 return ts.overall > 0 ? <TrustBadge trustScore={ts} size="small" /> : null;
               })()}
-            />
-            {!isHost ? null : (
-              <SettingsItem
-                iconName="credit-card"
-                iconColor="#667eea"
-                iconBgColor="rgba(102,126,234,0.15)"
-                iconBorderColor="rgba(102,126,234,0.2)"
-                title="Payment"
-                subtitle="Manage payment methods"
-                onPress={() => navigation.navigate(isHost ? 'HostSubscription' : 'Plans')}
-              />
-            )}
-            <SettingsItem
-              iconName="columns"
-              iconColor="#6C5CE7"
-              iconBgColor="rgba(108,92,231,0.12)"
-              iconBorderColor="rgba(108,92,231,0.18)"
-              title="Compare Plans"
-              subtitle="Side-by-side feature comparison"
-              onPress={() => navigation.navigate('PlanComparison')}
-            />
-            <SettingsItem
-              iconName="file-text"
-              iconColor="#3b82f6"
-              iconBgColor="rgba(59,130,246,0.12)"
-              iconBorderColor="rgba(59,130,246,0.18)"
-              title="Billing History"
-              subtitle="Payments, receipts, invoices"
-              onPress={() => navigation.navigate('BillingHistory')}
               isLast
             />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <View style={styles.sectionTitleBar} />
-              <Text style={styles.sectionTitle}>Activity</Text>
-            </View>
-          </View>
-          <View style={styles.settingsCard}>
-            {!isHost ? (
-              <SettingsItem
-                iconName="heart"
-                iconColor="#ff6b5b"
-                iconBgColor="rgba(255,107,91,0.12)"
-                iconBorderColor="rgba(255,107,91,0.18)"
-                title="My Interests"
-                subtitle="Interest cards you've sent"
-                onPress={() => navigation.navigate('MyInterests')}
-                badge={pendingInterestCount}
-              />
-            ) : null}
-            <SettingsItem
-              iconName="bell"
-              iconColor="#2ecc71"
-              iconBgColor="rgba(46,204,113,0.12)"
-              iconBorderColor="rgba(46,204,113,0.18)"
-              title="Notifications"
-              subtitle={isHost ? 'Inquiries, messages, activity' : 'Matches, messages, activity'}
-              onPress={() => navigation.navigate('Notifications')}
-              badge={unreadCount}
-              isLast
-            />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <View style={styles.sectionTitleBar} />
-              <Text style={styles.sectionTitle}>Settings</Text>
-            </View>
-          </View>
-          <View style={styles.settingsCard}>
-            <SettingsItem
-              iconName={user?.emailVerified ? 'check-circle' : 'alert-circle'}
-              iconColor={user?.emailVerified ? '#22c55e' : '#ff6b5b'}
-              iconBgColor={user?.emailVerified ? 'rgba(34,197,94,0.12)' : 'rgba(255,107,91,0.12)'}
-              iconBorderColor={user?.emailVerified ? 'rgba(34,197,94,0.18)' : 'rgba(255,107,91,0.18)'}
-              title="Email Verification"
-              subtitle={user?.emailVerified ? 'Verified' : 'Not verified - some features are locked'}
-              onPress={async () => {
-                if (!user?.emailVerified) {
-                  try {
-                    const { supabase } = await import('../../lib/supabase');
-                    await supabase.auth.resend({ type: 'signup', email: user?.email ?? '' });
-                  } catch {}
-                }
-              }}
-            />
-            <SettingsItem
-              iconName="lock"
-              iconColor="orange"
-              iconBgColor="rgba(255,165,0,0.12)"
-              iconBorderColor="rgba(255,165,0,0.18)"
-              title="Privacy & Safety"
-              subtitle="Blocked users, data, visibility"
-              onPress={() => navigation.navigate('PrivacySecurity')}
-              isLast={isHost}
-            />
-            {!isHost ? (
-              <SettingsItem
-                iconName="credit-card"
-                iconColor="#667eea"
-                iconBgColor="rgba(102,126,234,0.15)"
-                iconBorderColor="rgba(102,126,234,0.2)"
-                title="Payment"
-                subtitle="Manage payment methods"
-                onPress={() => navigation.navigate('Plans')}
-                isLast
-              />
-            ) : null}
           </View>
         </View>
 
@@ -1142,10 +1062,134 @@ export const ProfileScreen = () => {
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <View style={styles.sectionTitleBar} />
-              <Text style={styles.sectionTitle}>More</Text>
+              <Text style={styles.sectionTitle}>Settings & Support</Text>
             </View>
           </View>
           <View style={styles.settingsCard}>
+            <SettingsItem
+              iconName="mail"
+              iconColor="#667eea"
+              iconBgColor="rgba(102,126,234,0.15)"
+              iconBorderColor="rgba(102,126,234,0.2)"
+              title="Contact Support"
+              subtitle={
+                isHost
+                  ? (['business', 'agent_business', 'company_enterprise'].includes(getHostPlan()) || user?.hostType === 'company'
+                    ? 'Priority support — we respond faster'
+                    : "We'll get back to you as soon as possible")
+                  : (renterLimits.plan === 'elite' || renterLimits.plan === 'plus'
+                    ? 'Priority support — we respond faster'
+                    : "We'll get back to you as soon as possible")
+              }
+              onPress={async () => {
+                const emailAddress = 'hello@rhomeapp.io';
+                let subject: string;
+                if (isHost) {
+                  const plan = getHostPlan() || 'standard';
+                  const hostType = user?.hostType || 'individual';
+                  const roleLabel = hostType === 'company' ? 'COMPANY' : hostType === 'agent' ? 'AGENT' : 'HOST';
+                  subject = encodeURIComponent(`[${roleLabel}][${plan.toUpperCase()}] Support Request`);
+                } else {
+                  const plan = renterLimits.plan ?? 'free';
+                  subject = encodeURIComponent(`[${plan.toUpperCase()}] Support Request`);
+                }
+                const url = `mailto:${emailAddress}?subject=${subject}`;
+                try {
+                  if (Platform.OS === 'web') {
+                    window.location.href = url;
+                  } else {
+                    await Linking.openURL(url);
+                  }
+                } catch {
+                  await alert({
+                    title: 'Email not available',
+                    message: `Please email us at ${emailAddress}`,
+                    variant: 'info',
+                  });
+                }
+              }}
+            />
+            <SettingsItem
+              iconName="bell"
+              iconColor="#2ecc71"
+              iconBgColor="rgba(46,204,113,0.12)"
+              iconBorderColor="rgba(46,204,113,0.18)"
+              title="Notifications"
+              subtitle={isHost ? 'Inquiries, messages, activity' : 'Matches, messages, activity'}
+              onPress={() => navigation.navigate('Notifications')}
+              badge={unreadCount}
+              isLast={isHost}
+            />
+            {!isHost ? (
+              <SettingsItem
+                iconName="heart"
+                iconColor="#ff6b5b"
+                iconBgColor="rgba(255,107,91,0.12)"
+                iconBorderColor="rgba(255,107,91,0.18)"
+                title="My Interests"
+                subtitle="Interest cards you've sent"
+                onPress={() => navigation.navigate('MyInterests')}
+                badge={pendingInterestCount}
+                isLast
+              />
+            ) : null}
+          </View>
+
+          <View style={[styles.themeToggleCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}>
+            <View style={styles.themeToggleLabel}>
+              <View style={[styles.settingsIcon, { backgroundColor: 'rgba(108,92,231,0.12)', borderColor: 'rgba(108,92,231,0.18)', borderWidth: 1 }]}>
+                <Feather name={isDark ? 'moon' : 'sun'} size={16} color="#6C5CE7" />
+              </View>
+              <Text style={[styles.themeToggleTitle, { color: theme.text }]}>Theme</Text>
+            </View>
+            <View style={styles.themeToggleRow}>
+              {(['light', 'dark', 'system'] as const).map((opt) => (
+                <Pressable
+                  key={opt}
+                  onPress={() => setThemePref(opt)}
+                  style={[
+                    styles.themeOption,
+                    { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' },
+                    themePref === opt && styles.themeOptionActive,
+                  ]}
+                >
+                  <Text style={[
+                    styles.themeOptionText,
+                    { color: themePref === opt ? '#fff' : (isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)') },
+                  ]}>
+                    {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.settingsCard}>
+            <SettingsItem
+              iconName={user?.emailVerified ? 'check-circle' : 'alert-circle'}
+              iconColor={user?.emailVerified ? '#22c55e' : '#ff6b5b'}
+              iconBgColor={user?.emailVerified ? 'rgba(34,197,94,0.12)' : 'rgba(255,107,91,0.12)'}
+              iconBorderColor={user?.emailVerified ? 'rgba(34,197,94,0.18)' : 'rgba(255,107,91,0.18)'}
+              title="Email Verification"
+              subtitle={user?.emailVerified ? 'Verified' : 'Not verified - some features are locked'}
+              onPress={async () => {
+                if (!user?.emailVerified) {
+                  try {
+                    const { supabase } = await import('../../lib/supabase');
+                    await supabase.auth.resend({ type: 'signup', email: user?.email ?? '' });
+                  } catch {}
+                }
+              }}
+            />
+            <SettingsItem
+              iconName="lock"
+              iconColor="orange"
+              iconBgColor="rgba(255,165,0,0.12)"
+              iconBorderColor="rgba(255,165,0,0.18)"
+              title="Privacy & Safety"
+              subtitle="Blocked users, data, visibility"
+              onPress={() => navigation.navigate('PrivacySecurity')}
+            />
             <SettingsItem
               iconName="gift"
               iconColor="#ff6b5b"
@@ -1165,62 +1209,19 @@ export const ProfileScreen = () => {
               onPress={() => navigation.navigate(hasAffiliate ? 'AffiliateDashboard' : 'AffiliateApply')}
             />
             <SettingsItem
-                iconName="mail"
-                iconColor="#667eea"
-                iconBgColor="rgba(102,126,234,0.15)"
-                iconBorderColor="rgba(102,126,234,0.2)"
-                title="Contact Support"
-                subtitle={
-                  isHost
-                    ? (['business', 'agent_business', 'company_enterprise'].includes(getHostPlan()) || user?.hostType === 'company'
-                      ? 'Priority support — we respond faster'
-                      : "We'll get back to you as soon as possible")
-                    : (renterLimits.plan === 'elite' || renterLimits.plan === 'plus'
-                      ? 'Priority support — we respond faster'
-                      : "We'll get back to you as soon as possible")
-                }
-                onPress={async () => {
-                  const emailAddress = 'hello@rhomeapp.io';
-                  let subject: string;
-                  if (isHost) {
-                    const plan = getHostPlan() || 'standard';
-                    const hostType = user?.hostType || 'individual';
-                    const roleLabel = hostType === 'company' ? 'COMPANY' : hostType === 'agent' ? 'AGENT' : 'HOST';
-                    subject = encodeURIComponent(`[${roleLabel}][${plan.toUpperCase()}] Support Request`);
-                  } else {
-                    const plan = renterLimits.plan ?? 'free';
-                    subject = encodeURIComponent(`[${plan.toUpperCase()}] Support Request`);
-                  }
-                  const url = `mailto:${emailAddress}?subject=${subject}`;
-                  try {
-                    if (Platform.OS === 'web') {
-                      window.location.href = url;
-                    } else {
-                      await Linking.openURL(url);
-                    }
-                  } catch {
-                    await alert({
-                      title: 'Email not available',
-                      message: `Please email us at ${emailAddress}`,
-                      variant: 'info',
-                    });
-                  }
-                }}
-              />
-            <SettingsItem
               iconName="file-text"
-              iconColor="rgba(255,255,255,0.5)"
-              iconBgColor="rgba(255,255,255,0.06)"
-              iconBorderColor="rgba(255,255,255,0.08)"
+              iconColor={isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}
+              iconBgColor={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}
+              iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
               title="Terms of Service"
               subtitle="Rules and conditions"
               onPress={() => navigation.navigate('TermsOfService')}
             />
             <SettingsItem
               iconName="info"
-              iconColor="rgba(255,255,255,0.5)"
-              iconBgColor="rgba(255,255,255,0.06)"
-              iconBorderColor="rgba(255,255,255,0.08)"
+              iconColor={isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}
+              iconBgColor={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}
+              iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
               title="About Rhome"
               subtitle="Version and info"
               onPress={() => navigation.navigate('About')}
@@ -1307,6 +1308,28 @@ export const ProfileScreen = () => {
           <Pressable style={styles.signoutBtn} onPress={logout}>
             <Feather name="log-out" size={16} color="#ff4d4d" />
             <Text style={styles.signoutText}>Sign Out</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.deleteAccountBtn}
+            onPress={async () => {
+              const ok = await confirm({
+                title: 'Delete Account',
+                message: 'Are you sure you want to delete your account? Your data will be permanently removed after 30 days. You can contact support to recover it during that period.',
+                confirmText: 'Delete My Account',
+                cancelText: 'Cancel',
+                variant: 'danger',
+              });
+              if (!ok) return;
+              try {
+                await softDeleteAccount();
+              } catch {
+                await alert({ title: 'Error', message: 'Something went wrong. Please try again or contact support.', variant: 'warning' });
+              }
+            }}
+          >
+            <Feather name="trash-2" size={16} color="rgba(255,77,77,0.6)" />
+            <Text style={styles.deleteAccountText}>Delete Account</Text>
           </Pressable>
         </View>
 
@@ -2395,6 +2418,60 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#ff4d4d',
+  },
+  deleteAccountBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 44,
+    marginTop: 6,
+  },
+  deleteAccountText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: 'rgba(255,77,77,0.6)',
+  },
+  themeToggleCard: {
+    marginTop: 10,
+    marginBottom: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  themeToggleLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  themeToggleTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  themeToggleRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  themeOption: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  themeOptionActive: {
+    backgroundColor: '#6C5CE7',
+    borderColor: '#6C5CE7',
+  },
+  themeOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   navBadge: {
     backgroundColor: '#ff4d4d',
