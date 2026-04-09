@@ -4,7 +4,9 @@ import { Image } from 'expo-image';
 import { useTheme } from '../hooks/useTheme';
 
 const logoDark = require('../assets/rhome-logo-dark.png');
-const iconImage = require('../assets/rhome-icon.png');
+const logoLight = require('../assets/rhome-logo-light.png');
+const iconDark = require('../assets/rhome-icon.png');
+const iconLight = require('../assets/rhome-icon-light.png');
 
 interface RhomeLogoProps {
   variant?: 'horizontal' | 'stacked' | 'icon-only';
@@ -24,6 +26,7 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
   onPress,
 }) => {
   const { isDark } = useTheme();
+  const useDark = darkBackground !== undefined ? darkBackground : isDark;
   const iconSize = ICON_SIZES[size] || ICON_SIZES.md;
   const logoHeight = LOGO_HEIGHTS[size] || LOGO_HEIGHTS.md;
   const logoWidth = logoHeight * LOGO_ASPECT;
@@ -31,7 +34,7 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
   if (variant === 'icon-only') {
     const content = (
       <Image
-        source={iconImage}
+        source={useDark ? iconDark : iconLight}
         style={{ width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 }}
         contentFit="contain"
       />
@@ -45,7 +48,7 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
 
   const content = (
     <Image
-      source={logoDark}
+      source={useDark ? logoDark : logoLight}
       style={{
         width: logoWidth,
         height: logoHeight,
