@@ -14,7 +14,7 @@ if (fs.existsSync(distIndex)) {
 
   const webDir = path.join(__dirname, "..", "web");
   const distDir = path.join(__dirname, "..", "dist");
-  const pages = ["privacy.html", "terms.html", "support.html", "roommate-profile.html", "landing.html"];
+  const pages = ["privacy.html", "terms.html", "support.html", "roommate-profile.html", "landing.html", "admin.html"];
   for (const page of pages) {
     const src = path.join(webDir, page);
     const dest = path.join(distDir, page);
@@ -22,6 +22,14 @@ if (fs.existsSync(distIndex)) {
       fs.copyFileSync(src, dest);
       console.log(`Copied ${page} to dist/`);
     }
+  }
+
+  const adminSrc = path.join(webDir, "admin.html");
+  const adminDir = path.join(distDir, "admin");
+  if (fs.existsSync(adminSrc)) {
+    if (!fs.existsSync(adminDir)) fs.mkdirSync(adminDir, { recursive: true });
+    fs.copyFileSync(adminSrc, path.join(adminDir, "index.html"));
+    console.log("Copied admin.html to dist/admin/index.html");
   }
 
   console.log("Ready to deploy");

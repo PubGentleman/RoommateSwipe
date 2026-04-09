@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Rhome</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d0d0d; color: #e0e0e0; min-height: 100vh; }
+    a { color: #ff6b5b; text-decoration: none; }
+
+    .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-card { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 40px; width: 380px; max-width: 90vw; }
+    .login-logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; color: #ff6b5b; text-align: center; margin-bottom: 8px; }
+    .login-sub { color: rgba(255,255,255,0.4); text-align: center; font-size: 14px; margin-bottom: 28px; }
+    .login-label { display: block; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; }
+    .login-input { width: 100%; height: 44px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 0 14px; color: #fff; font-size: 15px; outline: none; margin-bottom: 16px; }
+    .login-input:focus { border-color: #ff6b5b; }
+    .login-btn { width: 100%; height: 46px; background: #ff6b5b; border: none; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .login-btn:hover { background: #e85a4a; }
+    .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .login-error { color: #ef4444; font-size: 13px; text-align: center; margin-top: 12px; }
+
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: #111; border-right: 1px solid rgba(255,255,255,0.06); padding: 20px 0; flex-shrink: 0; position: fixed; top: 0; bottom: 0; overflow-y: auto; }
+    .sidebar-logo { font-size: 22px; font-weight: 800; color: #ff6b5b; padding: 0 20px; margin-bottom: 4px; }
+    .sidebar-sub { font-size: 11px; color: rgba(255,255,255,0.3); padding: 0 20px; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; }
+    .sidebar-section { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.2); text-transform: uppercase; letter-spacing: 1.2px; padding: 16px 20px 8px; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; font-size: 14px; color: rgba(255,255,255,0.5); cursor: pointer; transition: all 0.15s; }
+    .sidebar-item:hover { background: rgba(255,255,255,0.04); color: #fff; }
+    .sidebar-item.active { background: rgba(255,107,91,0.1); color: #ff6b5b; font-weight: 600; }
+    .sidebar-item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar-bottom { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .sidebar-user { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-logout { font-size: 13px; color: #ff4d4d; cursor: pointer; background: none; border: none; padding: 0; }
+    .sidebar-logout:hover { text-decoration: underline; }
+
+    .main { margin-left: 240px; flex: 1; padding: 32px; min-height: 100vh; }
+    .page-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .page-sub { font-size: 14px; color: rgba(255,255,255,0.4); margin-bottom: 24px; }
+
+    .stats-row { display: flex; gap: 16px; margin-bottom: 24px; }
+    .stat-card { flex: 1; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 20px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #fff; }
+    .stat-label { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; }
+    .btn-primary { background: #ff6b5b; color: #fff; }
+    .btn-primary:hover { background: #e85a4a; }
+    .btn-secondary { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.08); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .search-input { height: 38px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 0 12px; color: #fff; font-size: 13px; outline: none; min-width: 200px; }
+    .search-input:focus { border-color: #ff6b5b; }
+    .search-input::placeholder { color: rgba(255,255,255,0.3); }
+
+    .filter-tabs { display: flex; gap: 4px; background: rgba(255,255,255,0.04); border-radius: 8px; padding: 3px; }
+    .filter-tab { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.5); cursor: pointer; border: none; background: none; }
+    .filter-tab.active { background: #667eea; color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; user-select: none; }
+    th:hover { color: rgba(255,255,255,0.6); }
+    td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .code-text { font-family: 'SF Mono', Monaco, Consolas, monospace; font-weight: 600; color: #fff; font-size: 13px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge-blue { background: rgba(102,126,234,0.15); color: #667eea; }
+    .badge-yellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+
+    .editable { cursor: pointer; padding: 2px 6px; border-radius: 4px; min-width: 60px; display: inline-block; }
+    .editable:hover { background: rgba(255,255,255,0.06); }
+    .editable-input { background: rgba(255,255,255,0.08); border: 1px solid #667eea; border-radius: 4px; padding: 2px 6px; color: #fff; font-size: 13px; outline: none; width: 140px; }
+    .empty-text { color: rgba(255,255,255,0.2); font-style: italic; }
+
+    .table-card { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; overflow: hidden; }
+
+    .promo-list-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background 0.15s; }
+    .promo-list-item:hover { background: rgba(255,255,255,0.03); }
+    .promo-list-item:last-child { border-bottom: none; }
+    .promo-name { font-size: 15px; font-weight: 600; color: #fff; }
+    .promo-meta { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+    .promo-stats-inline { display: flex; gap: 16px; align-items: center; }
+    .promo-stat { text-align: center; }
+    .promo-stat-val { font-size: 16px; font-weight: 700; color: #fff; }
+    .promo-stat-lbl { font-size: 10px; color: rgba(255,255,255,0.35); }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 32px; width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
+    .modal-title { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; margin-top: 14px; }
+    .form-input { width: 100%; height: 42px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0 12px; color: #fff; font-size: 14px; outline: none; }
+    .form-input:focus { border-color: #ff6b5b; }
+    .form-hint { font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px; }
+    .form-row { display: flex; gap: 10px; }
+    .form-row > * { flex: 1; }
+    .type-toggle { display: flex; gap: 8px; margin-top: 6px; }
+    .type-btn { flex: 1; padding: 10px; text-align: center; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.5); transition: all 0.15s; }
+    .type-btn.active { background: #667eea; border-color: #667eea; color: #fff; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+    .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(255,255,255,0.5); cursor: pointer; margin-bottom: 16px; }
+    .back-link:hover { color: #fff; }
+
+    .bulk-assign-area { width: 100%; min-height: 100px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; color: #fff; font-size: 13px; outline: none; resize: vertical; font-family: inherit; }
+
+    @media print {
+      .sidebar, .toolbar, .btn, .modal-overlay { display: none !important; }
+      .main { margin-left: 0 !important; }
+      body { background: #fff; color: #000; }
+      .table-card { border: 1px solid #ddd; }
+      td, th { color: #000; border-color: #ddd; }
+      .badge { border: 1px solid #999; }
+      .code-text { color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://lnjupgvvsbdooomvdjho.supabase.co';
+    const SUPABASE_ANON_KEY = window.__SUPABASE_ANON_KEY || '';
+
+    let sb = null;
+    let currentUser = null;
+    let state = {
+      view: 'promotions',
+      promotions: [],
+      selectedPromo: null,
+      codes: [],
+      codeFilter: 'all',
+      codeSearch: '',
+      codeSort: { col: 'code', asc: true },
+      showCreateModal: false,
+      showBulkAssignModal: false,
+      editingAssignment: null,
+    };
+
+    function getAnonKey() {
+      const meta = document.querySelector('meta[name="supabase-anon-key"]');
+      if (meta) return meta.content;
+      return localStorage.getItem('rhome_admin_anon_key') || '';
+    }
+
+    async function initSupabase(anonKey) {
+      sb = supabase.createClient(SUPABASE_URL, anonKey);
+      localStorage.setItem('rhome_admin_anon_key', anonKey);
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.user) {
+        await checkAdminAndLoad(data.session.user);
+      } else {
+        renderLogin();
+      }
+    }
+
+    async function checkAdminAndLoad(authUser) {
+      const { data: profile } = await sb.from('users').select('id, email, role, name').eq('id', authUser.id).single();
+      if (!profile || profile.role !== 'admin') {
+        renderLogin('Access denied. Admin role required.');
+        await sb.auth.signOut();
+        return;
+      }
+      currentUser = profile;
+      await loadPromotions();
+      render();
+    }
+
+    async function handleLogin(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return error.message;
+      await checkAdminAndLoad(data.user);
+      return null;
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      currentUser = null;
+      renderLogin();
+    }
+
+    async function loadPromotions() {
+      const { data: promos } = await sb.from('promotions').select('*').order('created_at', { ascending: false });
+      if (!promos) { state.promotions = []; return; }
+      const ids = promos.map(p => p.id);
+      let statsMap = {};
+      if (ids.length) {
+        const { data: codes } = await sb.from('promo_codes').select('promotion_id, current_uses').in('promotion_id', ids);
+        (codes || []).forEach(c => {
+          if (!statsMap[c.promotion_id]) statsMap[c.promotion_id] = { total: 0, redeemed: 0 };
+          statsMap[c.promotion_id].total++;
+          if (c.current_uses > 0) statsMap[c.promotion_id].redeemed++;
+        });
+      }
+      state.promotions = promos.map(p => ({ ...p, total_codes: statsMap[p.id]?.total || 0, redeemed_count: statsMap[p.id]?.redeemed || 0 }));
+    }
+
+    async function loadCodes(promoId) {
+      const { data: codes } = await sb.from('promo_codes').select('*').eq('promotion_id', promoId).order('created_at', { ascending: true });
+      const codeIds = (codes || []).map(c => c.id);
+      let redemptionMap = {};
+      if (codeIds.length) {
+        const { data: redemptions } = await sb.from('promo_code_redemptions').select('promo_code_id, user_email, redeemed_at').in('promo_code_id', codeIds);
+        (redemptions || []).forEach(r => { redemptionMap[r.promo_code_id] = { user_email: r.user_email, redeemed_at: r.redeemed_at }; });
+      }
+      state.codes = (codes || []).map(c => ({ ...c, redeemed_by_email: redemptionMap[c.id]?.user_email || '', redeemed_at: redemptionMap[c.id]?.redeemed_at || '' }));
+    }
+
+    const SAFE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    function randomCode(len) { let r = ''; for (let i = 0; i < len; i++) r += SAFE_CHARS[Math.floor(Math.random() * SAFE_CHARS.length)]; return r; }
+    function genCode(prefix) { return prefix ? `${prefix}-${randomCode(4)}` : randomCode(8); }
+
+    async function createPromotion(form) {
+      const { data: promo, error } = await sb.from('promotions').insert({ name: form.name, duration_months: form.duration, expires_at: form.expiry || null, created_by: currentUser.id }).select('*').single();
+      if (error) throw new Error(error.message);
+      if (form.type === 'single') {
+        const { error: cErr } = await sb.from('promo_codes').insert({ code: form.singleCode.toUpperCase().trim(), promotion_id: promo.id, discount_type: 'subscription', discount_value: 0, duration_months: form.duration, max_uses: form.maxUses, expires_at: form.expiry || null });
+        if (cErr) throw new Error(cErr.message);
+      } else {
+        const codes = []; const used = new Set();
+        for (let i = 0; i < form.count; i++) {
+          let c = genCode(form.prefix.toUpperCase().trim()); let a = 0;
+          while (used.has(c) && a < 100) { c = genCode(form.prefix.toUpperCase().trim()); a++; }
+          used.add(c);
+          codes.push({ code: c, promotion_id: promo.id, discount_type: 'subscription', discount_value: 0, duration_months: form.duration, max_uses: 1, expires_at: form.expiry || null });
+        }
+        for (let i = 0; i < codes.length; i += 50) {
+          const { error: bErr } = await sb.from('promo_codes').insert(codes.slice(i, i + 50));
+          if (bErr) throw new Error(bErr.message);
+        }
+      }
+      return promo;
+    }
+
+    async function togglePromoActive(promo) {
+      const newState = !promo.is_active;
+      await sb.from('promotions').update({ is_active: newState }).eq('id', promo.id);
+      await sb.from('promo_codes').update({ is_active: newState }).eq('promotion_id', promo.id);
+      await loadPromotions();
+      if (state.selectedPromo?.id === promo.id) {
+        state.selectedPromo.is_active = newState;
+        await loadCodes(promo.id);
+      }
+    }
+
+    async function updateAssignment(codeId, value) {
+      await sb.from('promo_codes').update({ assigned_to: value }).eq('id', codeId);
+      const c = state.codes.find(x => x.id === codeId);
+      if (c) c.assigned_to = value;
+    }
+
+    async function bulkAssign(usernames) {
+      const names = usernames.split('\n').map(s => s.trim()).filter(Boolean);
+      const available = state.codes.filter(c => c.current_uses === 0 && c.is_active && !c.assigned_to);
+      const count = Math.min(names.length, available.length);
+      for (let i = 0; i < count; i++) {
+        await sb.from('promo_codes').update({ assigned_to: names[i] }).eq('id', available[i].id);
+        available[i].assigned_to = names[i];
+      }
+      return count;
+    }
+
+    function getFilteredCodes() {
+      let codes = [...state.codes];
+      if (state.codeFilter === 'available') codes = codes.filter(c => c.current_uses === 0 && c.is_active);
+      else if (state.codeFilter === 'redeemed') codes = codes.filter(c => c.current_uses > 0);
+      else if (state.codeFilter === 'expired') codes = codes.filter(c => !c.is_active || (c.expires_at && new Date(c.expires_at) < new Date()));
+      if (state.codeSearch) {
+        const q = state.codeSearch.toLowerCase();
+        codes = codes.filter(c => c.code.toLowerCase().includes(q) || (c.assigned_to || '').toLowerCase().includes(q) || (c.redeemed_by_email || '').toLowerCase().includes(q));
+      }
+      const { col, asc } = state.codeSort;
+      codes.sort((a, b) => {
+        const av = a[col] || ''; const bv = b[col] || '';
+        return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+      });
+      return codes;
+    }
+
+    function exportCSV() {
+      const codes = getFilteredCodes();
+      const header = 'Code,Assigned To,Status,Redeemed By,Redeemed Email,Redeemed Date';
+      const rows = codes.map(c => {
+        const st = c.current_uses > 0 ? 'Redeemed' : (c.is_active ? 'Available' : 'Disabled');
+        return `${c.code},${(c.assigned_to||'').replace(/,/g,';')},${st},${(c.redeemed_by_email||'').replace(/,/g,';')},${(c.redeemed_by_email||'')},${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}`;
+      });
+      const csv = [header, ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${state.selectedPromo?.name || 'promo'}_codes.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyAllCodes() {
+      const codes = getFilteredCodes().map(c => c.code).join('\n');
+      navigator.clipboard.writeText(codes).then(() => alert('Codes copied to clipboard!'));
+    }
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    function renderLogin(errorMsg) {
+      const key = getAnonKey();
+      document.getElementById('app').innerHTML = `
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="login-logo">rhome</div>
+            <div class="login-sub">Admin Dashboard</div>
+            ${!key ? `
+              <label class="login-label">Supabase Anon Key</label>
+              <input type="text" class="login-input" id="anonKeyInput" placeholder="Enter anon key" />
+            ` : ''}
+            <label class="login-label">Email</label>
+            <input type="email" class="login-input" id="loginEmail" placeholder="admin@rhomeapp.io" />
+            <label class="login-label">Password</label>
+            <input type="password" class="login-input" id="loginPassword" placeholder="Password" />
+            <button class="login-btn" id="loginBtn">Sign In</button>
+            ${errorMsg ? `<div class="login-error">${esc(errorMsg)}</div>` : ''}
+          </div>
+        </div>`;
+      document.getElementById('loginBtn').onclick = async () => {
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true; btn.textContent = 'Signing in...';
+        const keyInput = document.getElementById('anonKeyInput');
+        if (keyInput && keyInput.value.trim()) {
+          await initSupabase(keyInput.value.trim());
+        }
+        if (!sb) { btn.disabled = false; btn.textContent = 'Sign In'; renderLogin('Please enter a valid Supabase anon key.'); return; }
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        const err = await handleLogin(email, password);
+        if (err) { btn.disabled = false; btn.textContent = 'Sign In'; renderLogin(err); }
+      };
+      document.getElementById('loginPassword')?.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
+    }
+
+    function renderSidebar() {
+      return `
+        <div class="sidebar">
+          <div class="sidebar-logo">rhome</div>
+          <div class="sidebar-sub">Admin Panel</div>
+          <div class="sidebar-section">Management</div>
+          <div class="sidebar-item ${state.view === 'promotions' || state.view === 'promo-detail' ? 'active' : ''}" onclick="state.view='promotions';state.selectedPromo=null;render()">
+            <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Promotions
+          </div>
+          <div class="sidebar-item ${state.view === 'moderation' ? 'active' : ''}" onclick="state.view='moderation';render()">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Moderation
+          </div>
+          <div class="sidebar-bottom">
+            <div class="sidebar-user">${esc(currentUser?.email || '')}</div>
+            <button class="sidebar-logout" onclick="handleLogout()">Sign Out</button>
+          </div>
+        </div>`;
+    }
+
+    function renderPromotionsList() {
+      const promos = state.promotions;
+      return `
+        <h1 class="page-title">Promotions</h1>
+        <p class="page-sub">Manage promo codes and promotions</p>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="state.showCreateModal=true;render()">+ New Promotion</button>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value">${promos.length}</div><div class="stat-label">Total Promotions</div></div>
+          <div class="stat-card"><div class="stat-value">${promos.reduce((s,p) => s + (p.total_codes||0), 0)}</div><div class="stat-label">Total Codes</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#22c55e">${promos.reduce((s,p) => s + (p.redeemed_count||0), 0)}</div><div class="stat-label">Total Redeemed</div></div>
+          <div class="stat-card"><div class="stat-value">${promos.filter(p => p.is_active).length}</div><div class="stat-label">Active</div></div>
+        </div>
+        <div class="table-card">
+          ${promos.length === 0 ? '<div style="padding:40px;text-align:center;color:rgba(255,255,255,0.3)">No promotions yet. Create your first one.</div>' :
+            promos.map(p => `
+              <div class="promo-list-item" onclick="selectPromo('${p.id}')">
+                <div>
+                  <div class="promo-name">${esc(p.name)}</div>
+                  <div class="promo-meta">${p.duration_months} month${p.duration_months>1?'s':''} premium${p.expires_at ? ' &middot; Expires ' + new Date(p.expires_at).toLocaleDateString() : ''}</div>
+                </div>
+                <div class="promo-stats-inline">
+                  <div class="promo-stat"><div class="promo-stat-val">${p.total_codes||0}</div><div class="promo-stat-lbl">Codes</div></div>
+                  <div class="promo-stat"><div class="promo-stat-val" style="color:#22c55e">${p.redeemed_count||0}</div><div class="promo-stat-lbl">Used</div></div>
+                  <div class="promo-stat"><div class="promo-stat-val" style="color:#667eea">${(p.total_codes||0)>0 ? Math.round(((p.redeemed_count||0)/(p.total_codes||1))*100) : 0}%</div><div class="promo-stat-lbl">Rate</div></div>
+                  <span class="badge ${p.is_active ? 'badge-green' : 'badge-red'}">${p.is_active ? 'Active' : 'Disabled'}</span>
+                </div>
+              </div>`).join('')}
+        </div>`;
+    }
+
+    function renderPromoDetail() {
+      const p = state.selectedPromo;
+      if (!p) return '';
+      const codes = getFilteredCodes();
+      const totalCodes = state.codes.length;
+      const redeemed = state.codes.filter(c => c.current_uses > 0).length;
+      const available = state.codes.filter(c => c.current_uses === 0 && c.is_active).length;
+      const rate = totalCodes > 0 ? Math.round((redeemed / totalCodes) * 100) : 0;
+      const sortIcon = (col) => state.codeSort.col === col ? (state.codeSort.asc ? ' &#9650;' : ' &#9660;') : '';
+
+      return `
+        <div class="back-link" onclick="state.view='promotions';state.selectedPromo=null;render()">&#8592; Back to Promotions</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <h1 class="page-title" style="margin-bottom:0">${esc(p.name)}</h1>
+          <span class="badge ${p.is_active ? 'badge-green' : 'badge-red'}" style="font-size:13px;padding:4px 12px">${p.is_active ? 'Active' : 'Disabled'}</span>
+        </div>
+        <p class="page-sub">${p.duration_months} month${p.duration_months>1?'s':''} premium${p.expires_at ? ' &middot; Expires ' + new Date(p.expires_at).toLocaleDateString() : ''}</p>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value">${totalCodes}</div><div class="stat-label">Total Codes</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#22c55e">${redeemed}</div><div class="stat-label">Redeemed</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#667eea">${available}</div><div class="stat-label">Available</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:#ff6b5b">${rate}%</div><div class="stat-label">Redemption Rate</div></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary" onclick="copyAllCodes()">Copy All</button>
+          <button class="btn btn-success" onclick="exportCSV()">Export CSV</button>
+          <button class="btn btn-secondary" onclick="state.showBulkAssignModal=true;render()">Bulk Assign</button>
+          <button class="btn ${p.is_active ? 'btn-danger' : 'btn-success'}" onclick="togglePromoActive(state.selectedPromo).then(()=>render())">${p.is_active ? 'Disable' : 'Enable'} Promotion</button>
+          <button class="btn btn-secondary" onclick="window.print()">Print</button>
+          <div style="flex:1"></div>
+          <input class="search-input" placeholder="Search codes, assignees..." value="${esc(state.codeSearch)}" oninput="state.codeSearch=this.value;render()" />
+          <div class="filter-tabs">
+            ${['all','available','redeemed','expired'].map(f => `<button class="filter-tab ${state.codeFilter===f?'active':''}" onclick="state.codeFilter='${f}';render()">${f.charAt(0).toUpperCase()+f.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr>
+              <th onclick="sortCodes('code')">Code${sortIcon('code')}</th>
+              <th onclick="sortCodes('assigned_to')">Assigned To${sortIcon('assigned_to')}</th>
+              <th onclick="sortCodes('current_uses')">Status${sortIcon('current_uses')}</th>
+              <th onclick="sortCodes('redeemed_by_email')">Redeemed By${sortIcon('redeemed_by_email')}</th>
+              <th onclick="sortCodes('redeemed_at')">Redeemed Date${sortIcon('redeemed_at')}</th>
+            </tr></thead>
+            <tbody>
+              ${codes.length === 0 ? '<tr><td colspan="5" style="text-align:center;padding:30px;color:rgba(255,255,255,0.3)">No codes match this filter.</td></tr>' :
+                codes.map(c => {
+                  const isRedeemed = c.current_uses > 0;
+                  const isExpired = !c.is_active || (c.expires_at && new Date(c.expires_at) < new Date());
+                  const statusBadge = isRedeemed ? '<span class="badge badge-green">Redeemed</span>' : isExpired ? '<span class="badge badge-red">Expired</span>' : '<span class="badge badge-blue">Available</span>';
+                  const assignCell = state.editingAssignment === c.id
+                    ? `<input class="editable-input" value="${esc(c.assigned_to||'')}" onblur="saveAssignment('${c.id}', this.value)" onkeydown="if(event.key==='Enter'){saveAssignment('${c.id}', this.value)}" autofocus />`
+                    : `<span class="editable" onclick="startEditAssignment('${c.id}')">${c.assigned_to ? esc(c.assigned_to) : '<span class=empty-text>Click to assign</span>'}</span>`;
+                  return `<tr>
+                    <td><span class="code-text">${esc(c.code)}</span></td>
+                    <td>${assignCell}</td>
+                    <td>${statusBadge}</td>
+                    <td>${c.redeemed_by_email ? esc(c.redeemed_by_email) : '<span class="empty-text">—</span>'}</td>
+                    <td>${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : '<span class="empty-text">—</span>'}</td>
+                  </tr>`;
+                }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderCreateModal() {
+      if (!state.showCreateModal) return '';
+      return `
+        <div class="modal-overlay" onclick="if(event.target===this){state.showCreateModal=false;render()}">
+          <div class="modal">
+            <div class="modal-title">New Promotion</div>
+            <label class="form-label">Promotion Name</label>
+            <input class="form-input" id="createName" placeholder="e.g., Instagram Paid Subscribers" />
+            <div class="form-row">
+              <div>
+                <label class="form-label">Duration (months)</label>
+                <input class="form-input" id="createDuration" type="number" value="12" min="1" />
+              </div>
+              <div>
+                <label class="form-label">Expiration (optional)</label>
+                <input class="form-input" id="createExpiry" type="date" />
+              </div>
+            </div>
+            <label class="form-label">Code Type</label>
+            <div class="type-toggle">
+              <div class="type-btn" id="typeSingle" onclick="setCreateType('single')">Single Shared Code</div>
+              <div class="type-btn active" id="typeBulk" onclick="setCreateType('bulk')">Bulk Unique Codes</div>
+            </div>
+            <div id="createSingleFields" style="display:none">
+              <label class="form-label">Promo Code</label>
+              <input class="form-input" id="createSingleCode" placeholder="e.g., GYPSY2026" style="text-transform:uppercase" />
+              <label class="form-label">Max Uses</label>
+              <input class="form-input" id="createMaxUses" type="number" value="100" min="1" />
+            </div>
+            <div id="createBulkFields">
+              <div class="form-row">
+                <div>
+                  <label class="form-label">Number of Codes</label>
+                  <input class="form-input" id="createCount" type="number" value="50" min="1" max="500" />
+                </div>
+                <div>
+                  <label class="form-label">Code Prefix (optional)</label>
+                  <input class="form-input" id="createPrefix" placeholder="e.g., GYPSY" style="text-transform:uppercase" />
+                </div>
+              </div>
+              <div class="form-hint">Codes: PREFIX-XXXX (e.g., GYPSY-A7X2). Leave prefix blank for random 8-character codes.</div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-secondary" onclick="state.showCreateModal=false;render()">Cancel</button>
+              <button class="btn btn-primary" id="createSubmitBtn" onclick="submitCreate()">Create Promotion</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderBulkAssignModal() {
+      if (!state.showBulkAssignModal) return '';
+      const available = state.codes.filter(c => c.current_uses === 0 && c.is_active && !c.assigned_to).length;
+      return `
+        <div class="modal-overlay" onclick="if(event.target===this){state.showBulkAssignModal=false;render()}">
+          <div class="modal">
+            <div class="modal-title">Bulk Assign</div>
+            <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:16px">${available} available unassigned codes. Paste one username per line — each will be assigned to an available code in order.</p>
+            <textarea class="bulk-assign-area" id="bulkAssignText" placeholder="@username1&#10;@username2&#10;@username3"></textarea>
+            <div class="modal-actions">
+              <button class="btn btn-secondary" onclick="state.showBulkAssignModal=false;render()">Cancel</button>
+              <button class="btn btn-primary" onclick="submitBulkAssign()">Assign</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderModeration() {
+      return `
+        <h1 class="page-title">Moderation</h1>
+        <p class="page-sub">Content moderation is available in the mobile app under Privacy & Safety.</p>
+        <div class="table-card" style="padding:40px;text-align:center;color:rgba(255,255,255,0.3)">
+          Moderation queue is managed through the Rhome app. Sign in with your admin account to access it.
+        </div>`;
+    }
+
+    function render() {
+      let content = '';
+      if (state.view === 'promotions') content = renderPromotionsList();
+      else if (state.view === 'promo-detail') content = renderPromoDetail();
+      else if (state.view === 'moderation') content = renderModeration();
+
+      document.getElementById('app').innerHTML = `
+        <div class="app">
+          ${renderSidebar()}
+          <div class="main">${content}</div>
+        </div>
+        ${renderCreateModal()}
+        ${renderBulkAssignModal()}`;
+    }
+
+    window.selectPromo = async function(id) {
+      const promo = state.promotions.find(p => p.id === id);
+      if (!promo) return;
+      state.selectedPromo = promo;
+      state.view = 'promo-detail';
+      state.codeFilter = 'all';
+      state.codeSearch = '';
+      render();
+      await loadCodes(id);
+      render();
+    };
+
+    window.sortCodes = function(col) {
+      if (state.codeSort.col === col) state.codeSort.asc = !state.codeSort.asc;
+      else { state.codeSort.col = col; state.codeSort.asc = true; }
+      render();
+    };
+
+    window.startEditAssignment = function(codeId) {
+      state.editingAssignment = codeId;
+      render();
+    };
+
+    window.saveAssignment = async function(codeId, value) {
+      state.editingAssignment = null;
+      await updateAssignment(codeId, value.trim());
+      render();
+    };
+
+    window.setCreateType = function(type) {
+      document.getElementById('typeSingle').className = 'type-btn' + (type === 'single' ? ' active' : '');
+      document.getElementById('typeBulk').className = 'type-btn' + (type === 'bulk' ? ' active' : '');
+      document.getElementById('createSingleFields').style.display = type === 'single' ? 'block' : 'none';
+      document.getElementById('createBulkFields').style.display = type === 'bulk' ? 'block' : 'none';
+      window._createType = type;
+    };
+
+    window.submitCreate = async function() {
+      const name = document.getElementById('createName').value.trim();
+      const duration = parseInt(document.getElementById('createDuration').value) || 1;
+      const expiry = document.getElementById('createExpiry').value || null;
+      const type = window._createType || 'bulk';
+      if (!name) { alert('Please enter a promotion name.'); return; }
+      const btn = document.getElementById('createSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Creating...';
+      try {
+        const form = { name, duration, expiry, type };
+        if (type === 'single') {
+          form.singleCode = document.getElementById('createSingleCode').value;
+          form.maxUses = parseInt(document.getElementById('createMaxUses').value) || 100;
+          if (!form.singleCode.trim()) { alert('Please enter a promo code.'); btn.disabled = false; btn.textContent = 'Create Promotion'; return; }
+        } else {
+          form.count = parseInt(document.getElementById('createCount').value) || 50;
+          form.prefix = document.getElementById('createPrefix').value || '';
+          if (form.count < 1 || form.count > 500) { alert('Count must be 1-500.'); btn.disabled = false; btn.textContent = 'Create Promotion'; return; }
+        }
+        await createPromotion(form);
+        state.showCreateModal = false;
+        await loadPromotions();
+        render();
+      } catch (e) {
+        alert('Error: ' + e.message);
+        btn.disabled = false; btn.textContent = 'Create Promotion';
+      }
+    };
+
+    window.submitBulkAssign = async function() {
+      const text = document.getElementById('bulkAssignText').value;
+      if (!text.trim()) return;
+      const count = await bulkAssign(text);
+      state.showBulkAssignModal = false;
+      alert(`Assigned ${count} codes.`);
+      await loadCodes(state.selectedPromo.id);
+      render();
+    };
+
+    const savedKey = getAnonKey();
+    if (savedKey) {
+      initSupabase(savedKey);
+    } else {
+      renderLogin();
+    }
+  </script>
+</body>
+</html>
