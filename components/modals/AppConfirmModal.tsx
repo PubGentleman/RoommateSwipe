@@ -41,7 +41,7 @@ export function AppConfirmModal({
   onConfirm,
   onCancel,
 }: Props) {
-  const config = VARIANT_CONFIG[variant];
+  const config = VARIANT_CONFIG[variant] || VARIANT_CONFIG.info;
 
   return (
     <Modal
