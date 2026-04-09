@@ -2087,7 +2087,7 @@ export const ExploreScreen = () => {
   return (
     <View style={[styles.container, { backgroundColor: BG }]}>
       <AppHeader
-        title=""
+        title="Explore"
         role="renter"
         hideSeparator
         rightActions={
