@@ -14,6 +14,8 @@ import {
   ScrollView,
   Linking,
   Image,
+  Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -149,6 +151,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const dragAnim = useRef(new Animated.Value(0)).current;
 
   const goForward = useCallback(() => {
+    Keyboard.dismiss();
     const nextStep = currentStep + 1;
     Animated.timing(slideAnim, {
       toValue: -SCREEN_WIDTH,
@@ -244,6 +247,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   };
 
   const handleCredentialsSubmit = async () => {
+    Keyboard.dismiss();
     setError('');
     setPersonalEmailBlocked(false);
     if (!state.firstName.trim()) { setError('Please enter your first name'); return; }
@@ -256,9 +260,6 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       return;
     }
     if (!state.password || state.password.length < 6) { setError('Password must be at least 6 characters'); return; }
-
-    // Duplicate email check happens server-side in supabase.auth.signUp()
-    // Pre-checking via users table doesn't work for unauthenticated users (RLS)
 
     goForward();
   };
@@ -496,7 +497,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       company: 'Set up your company account',
     };
     return (
-      <View style={styles.stepContainer}>
+      <KeyboardAvoidingView style={styles.stepContainer} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}>
         <OnboardingHeader
           showBack={currentStep > 0}
           onBack={goBack}
@@ -508,6 +509,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          keyboardDismissMode="interactive"
         >
           <Text style={styles.headline}>{headlines[state.accountType!]}</Text>
           <View style={styles.formFields}>
@@ -599,10 +601,12 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   value={state.password}
                   onChangeText={(v) => updateState({ password: v })}
                   secureTextEntry={!showPassword}
-                  textContentType="none"
+                  textContentType="oneTimeCode"
                   autoComplete="off"
                   autoCorrect={false}
                   spellCheck={false}
+                  returnKeyType="done"
+                  onSubmitEditing={handleCredentialsSubmit}
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
                   <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
@@ -710,7 +714,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             </>
           )}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     );
   };
 

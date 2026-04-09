@@ -16,6 +16,7 @@ import {
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { Image } from 'expo-image';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { formatDate, isAtLeast18, getTierLimit } from '../../utils/dateUtils';
@@ -462,6 +463,7 @@ export const ProfileQuestionnaireScreen = () => {
   }, []);
 
   const [photos, setPhotos] = useState<string[]>(user?.photos || (user?.profilePicture ? [user.profilePicture] : []));
+  const [isPickingImage, setIsPickingImage] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [licenseNumber, setLicenseNumber] = useState(user?.licenseNumber || '');
@@ -587,6 +589,7 @@ export const ProfileQuestionnaireScreen = () => {
   };
 
   const pickImage = async () => {
+    if (isPickingImage) return;
     if (photos.length >= 6) {
       await showAlert({ title: 'Maximum Reached', message: 'You can upload up to 6 photos', variant: 'warning' });
       return;
@@ -613,23 +616,44 @@ export const ProfileQuestionnaireScreen = () => {
       input.click();
       return;
     }
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permissionResult.granted) {
-      await showAlert({ title: 'Permission Required', message: 'Photo library access is required to add photos.', variant: 'warning' });
-      return;
-    }
+    setIsPickingImage(true);
     try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        await showAlert({ title: 'Permission Required', message: 'Photo library access is required to add photos.', variant: 'warning' });
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [4, 5],
-        quality: 0.8,
+        quality: 0.7,
       });
       if (!result.canceled && result.assets[0]) {
-        setPhotos(prev => [...prev, result.assets[0].uri]);
+        const asset = result.assets[0];
+        const w = asset.width || 0;
+        const h = asset.height || 0;
+        const needsResize = w > 1200 || h > 1500;
+        if (needsResize && Platform.OS !== 'web') {
+          try {
+            const resizeOp = w > 1200 ? { resize: { width: 1200 } as { width: number } } : { resize: { height: 1500 } as { height: number } };
+            const manipulated = await ImageManipulator.manipulateAsync(
+              asset.uri,
+              [resizeOp],
+              { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+            );
+            setPhotos(prev => [...prev, manipulated.uri]);
+          } catch {
+            setPhotos(prev => [...prev, asset.uri]);
+          }
+        } else {
+          setPhotos(prev => [...prev, asset.uri]);
+        }
       }
     } catch {
-      await showAlert({ title: 'Error', message: 'Failed to pick image.', variant: 'warning' });
+      await showAlert({ title: 'Error', message: 'Failed to pick image. Please try again.', variant: 'warning' });
+    } finally {
+      setIsPickingImage(false);
     }
   };
 
@@ -943,19 +967,24 @@ export const ProfileQuestionnaireScreen = () => {
                         style={[styles.removeBtn, { width: 22, height: 22, top: 4, right: 4 }]}
                         onPress={(e) => { e.stopPropagation(); setPhotos(photos.filter((_, i) => i !== idx)); }}
                         hitSlop={6}
+                        disabled={isPickingImage}
                       >
                         <Feather name="x" size={11} color="#fff" />
                       </Pressable>
                     </View>
                   ) : (
-                    <Pressable onPress={pickImage} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                      <Feather name="plus" size={18} color="rgba(255,255,255,0.2)" />
+                    <Pressable onPress={pickImage} disabled={isPickingImage} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                      {isPickingImage ? (
+                        <ActivityIndicator size="small" color="rgba(255,255,255,0.3)" />
+                      ) : (
+                        <Feather name="plus" size={18} color="rgba(255,255,255,0.2)" />
+                      )}
                     </Pressable>
                   )}
                 </View>
               ))}
             </View>
-            <Text style={styles.photoHint}>{photos.length}/6 photos added</Text>
+            <Text style={styles.photoHint}>{isPickingImage ? 'Processing photo...' : `${photos.length}/6 photos added`}</Text>
           </View>
         );
 
