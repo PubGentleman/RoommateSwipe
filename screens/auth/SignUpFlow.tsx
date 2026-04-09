@@ -445,7 +445,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const renderAccountType = () => (
     <View style={styles.stepContainer}>
       <View style={styles.stepHeader}>
-        <RhomeLogo variant="horizontal" size="sm" />
+        <RhomeLogo variant="horizontal" size="sm" darkBackground />
       </View>
       <View style={styles.stepContent}>
         <Text style={styles.headline}>Who are you?</Text>

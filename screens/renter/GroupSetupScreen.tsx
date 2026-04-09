@@ -293,7 +293,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.logoWrap}>
-        <RhomeLogo size="sm" />
+        <RhomeLogo size="sm" darkBackground />
       </View>
 
       <Text style={styles.headline}>Set up your group</Text>
