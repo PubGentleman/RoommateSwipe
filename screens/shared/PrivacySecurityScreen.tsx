@@ -427,6 +427,14 @@ export const PrivacySecurityScreen = () => {
             onPress={() => navigation.navigate('ModerationQueue' as any)}
           />
         ) : null}
+
+        {user?.role === 'admin' ? (
+          <MenuItem
+            icon="tag"
+            label="Promotions"
+            onPress={() => navigation.navigate('Promotions' as any)}
+          />
+        ) : null}
       </View>
 
       <View style={styles.section}>

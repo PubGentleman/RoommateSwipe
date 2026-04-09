@@ -92,6 +92,15 @@ The architecture includes a Babel module resolver, platform-specific UI, perform
 - `Property` uses `zip_code` (snake_case); all `property.zipCode` references fixed.
 - All date fields are `string` (ISO 8601). Never assign `new Date()` directly — always use `.toISOString()`.
 
+## Promotions & Promo Codes
+
+*   **Tables**: `promotions` (groups of codes), `promo_codes` (individual codes), `promo_code_redemptions` (usage tracking).
+*   **Service**: `services/promoCodeService.ts` — CRUD, bulk code generation, redemption with atomic usage guard, CSV export.
+*   **Admin Screen**: `screens/admin/PromotionsScreen.tsx` — create promotions (single shared code or bulk unique codes), view/filter codes, assign labels, disable promotions, export CSV, copy all codes. Accessed from Privacy & Security > Promotions (admin role only).
+*   **User Screen**: `screens/shared/RedeemPromoScreen.tsx` — enter promo code to unlock premium. Accessed from Profile > Subscription > Redeem Code.
+*   **Migration**: 108 (`supabase/migrations/108_promotions_promo_codes.sql`).
+*   **Next migration**: 109.
+
 # External Dependencies
 
 *   Expo

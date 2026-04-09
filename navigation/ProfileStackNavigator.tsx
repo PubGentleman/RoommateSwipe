@@ -18,6 +18,8 @@ import { DownloadDataScreen } from '../screens/shared/DownloadDataScreen';
 import { BlockedUsersScreen } from '../screens/shared/BlockedUsersScreen';
 import { MyReportsScreen } from '../screens/shared/MyReportsScreen';
 import { ModerationQueueScreen } from '../screens/admin/ModerationQueueScreen';
+import { PromotionsScreen } from '../screens/admin/PromotionsScreen';
+import { RedeemPromoScreen } from '../screens/shared/RedeemPromoScreen';
 import { NotificationPreferencesScreen } from '../screens/shared/NotificationPreferencesScreen';
 import { VerificationScreen } from '../screens/shared/VerificationScreen';
 import { BackgroundCheckScreen } from '../screens/shared/BackgroundCheckScreen';
@@ -71,6 +73,8 @@ export type ProfileStackParamList = {
   BlockedUsers: undefined;
   MyReports: undefined;
   ModerationQueue: undefined;
+  Promotions: undefined;
+  RedeemPromo: undefined;
   NotificationPreferences: undefined;
   Verification: { fromHostPurchase?: boolean } | undefined;
   BackgroundCheck: undefined;
@@ -358,6 +362,20 @@ export const ProfileStackNavigator = () => {
             </Pressable>
           ),
         })}
+      />
+      <Stack.Screen 
+        name="Promotions" 
+        component={PromotionsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen 
+        name="RedeemPromo" 
+        component={RedeemPromoScreen}
+        options={{
+          headerShown: false,
+        }}
       />
       <Stack.Screen 
         name="NotificationPreferences" 

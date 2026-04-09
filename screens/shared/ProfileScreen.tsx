@@ -920,6 +920,15 @@ export const ProfileScreen = () => {
               title="Billing History"
               subtitle="Payments, receipts, invoices"
               onPress={() => navigation.navigate('BillingHistory')}
+            />
+            <SettingsItem
+              iconName="gift"
+              iconColor="#ff6b5b"
+              iconBgColor="rgba(255,107,91,0.12)"
+              iconBorderColor="rgba(255,107,91,0.18)"
+              title="Redeem Code"
+              subtitle="Enter a promo code"
+              onPress={() => navigation.navigate('RedeemPromo')}
               isLast
             />
           </View>
