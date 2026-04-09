@@ -32,12 +32,25 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
   const { icon: iconSize, fontSize, spacing } = sizeConfig;
   const rColor = useDark ? '#FFFFFF' : '#1A1A2E';
 
+  const borderCrop = iconSize * 0.12;
   const PinIcon = () => (
-    <Image
-      source={iconImage}
-      style={{ width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 }}
-      contentFit="contain"
-    />
+    <View style={{
+      width: iconSize,
+      height: iconSize,
+      borderRadius: iconSize * 0.22,
+      overflow: 'hidden',
+    }}>
+      <Image
+        source={iconImage}
+        style={{
+          width: iconSize + borderCrop * 2,
+          height: iconSize + borderCrop * 2,
+          marginLeft: -borderCrop,
+          marginTop: -borderCrop,
+        }}
+        contentFit="cover"
+      />
+    </View>
   );
 
   const Wordmark = () => (
