@@ -18,6 +18,7 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -64,6 +65,8 @@ interface SignUpState {
   propertyType: string;
   profilePhoto: string | null;
   referralCode: string;
+  renterIntent: 'with_roommates' | 'entire_apartment' | null;
+  renterListingPref: 'room' | 'entire_apartment' | null;
 }
 
 const PROPERTY_TYPES = [
@@ -116,13 +119,15 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     propertyType: '',
     profilePhoto: null,
     referralCode: '',
+    renterIntent: null,
+    renterListingPref: null,
   });
 
-  type StepId = 'accountType' | 'credentials' | 'location' | 'details' | 'complete';
+  type StepId = 'accountType' | 'intent' | 'credentials' | 'location' | 'details' | 'complete';
 
   const getSteps = (): StepId[] => {
     if (state.accountType === 'renter') {
-      return ['accountType', 'credentials', 'location', 'complete'];
+      return ['accountType', 'intent', 'credentials', 'location', 'complete'];
     }
     return ['accountType', 'credentials', 'location', 'details', 'complete'];
   };
@@ -139,7 +144,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const [autoCompleting, setAutoCompleting] = useState(false);
 
   useEffect(() => {
-    if (currentStepId === 'complete' && state.accountType === 'renter' && !isLoading && !autoCompleting) {
+    if (currentStepId === 'complete' && state.accountType === 'renter' && !isLoading && !autoCompleting && state.renterIntent) {
       setAutoCompleting(true);
       handleComplete().catch(() => {
         setAutoCompleting(false);
@@ -223,7 +228,12 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
 
   const handleAccountTypeSelect = (type: AccountType) => {
     setSelectedCard(type);
-    updateState({ accountType: type });
+    const updates: Partial<SignUpState> = { accountType: type };
+    if (type !== 'renter') {
+      updates.renterIntent = null;
+      updates.renterListingPref = null;
+    }
+    updateState(updates);
     if (type === 'agent' || type === 'company') {
       setAgentNotice(true);
       setTimeout(() => {
@@ -330,15 +340,35 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       try {
         const { supabase: sb } = await import('../../lib/supabase');
         const { data: { user: authUser } } = await sb.auth.getUser();
-        if (authUser && state.city) {
-          await sb.from('users').update({
-            city: state.city,
-            state: state.locationState,
-            neighborhood: state.locationNeighborhood,
-            borough: state.locationBorough,
-            lat: state.locationLat,
-            lng: state.locationLng,
-          }).eq('id', authUser.id);
+        if (authUser) {
+          const userUpdates: Record<string, any> = {};
+          if (state.city) {
+            userUpdates.city = state.city;
+            userUpdates.state = state.locationState;
+            userUpdates.neighborhood = state.locationNeighborhood;
+            userUpdates.borough = state.locationBorough;
+            userUpdates.lat = state.locationLat;
+            userUpdates.lng = state.locationLng;
+          }
+          if (state.accountType === 'renter' && state.renterIntent) {
+            userUpdates.apartment_search_type = state.renterIntent;
+            userUpdates.listing_type_preference = state.renterListingPref;
+          }
+          if (Object.keys(userUpdates).length > 0) {
+            await sb.from('users').update(userUpdates).eq('id', authUser.id);
+          }
+          if (state.accountType === 'renter' && state.renterIntent) {
+            await sb.from('profiles').update({
+              apartment_search_type: state.renterIntent,
+              listing_type_preference: state.renterListingPref,
+            }).eq('user_id', authUser.id);
+            try {
+              await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify({
+                apartment_search_type: state.renterIntent,
+                listing_type_preference: state.renterListingPref,
+              }));
+            } catch (_intentStorage) {}
+          }
         }
       } catch (_) {}
       if (state.profilePhoto) {
@@ -435,6 +465,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const renderStep = () => {
     switch (currentStepId) {
       case 'accountType': return renderAccountType();
+      case 'intent': return renderIntent();
       case 'credentials': return renderCredentials();
       case 'location': return renderLocation();
       case 'details': return renderDetails();
@@ -442,6 +473,72 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       default: return null;
     }
   };
+
+  const INTENT_OPTIONS = [
+    {
+      id: 'roommates',
+      icon: 'users' as const,
+      label: 'Roommates',
+      description: 'Find compatible people to share a place with',
+      color: '#ff6b5b',
+      searchType: 'with_roommates' as const,
+      listingPref: 'room' as const,
+    },
+    {
+      id: 'entire_apartment',
+      icon: 'home' as const,
+      label: 'Entire Apartment',
+      description: 'Get a whole apartment for yourself or your group',
+      color: '#4a9eff',
+      searchType: 'entire_apartment' as const,
+      listingPref: 'entire_apartment' as const,
+    },
+  ];
+
+  const handleIntentSelect = (option: typeof INTENT_OPTIONS[0]) => {
+    setSelectedCard(option.id);
+    updateState({ renterIntent: option.searchType, renterListingPref: option.listingPref });
+    setTimeout(() => {
+      setSelectedCard(null);
+      goForward();
+    }, 150);
+  };
+
+  const renderIntent = () => (
+    <View style={styles.stepContainer}>
+      <OnboardingHeader
+        showBack={currentStep > 0}
+        onBack={goBack}
+        step={currentStep}
+        totalSteps={totalProgressSteps}
+      />
+      <View style={styles.stepContent}>
+        <Text style={styles.headline}>What are you looking for?</Text>
+        <Text style={styles.subheadline}>This helps us personalize your experience</Text>
+        <View style={styles.typeGrid}>
+          {INTENT_OPTIONS.map((option) => {
+            const isSelected = selectedCard === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                style={[
+                  styles.typeCard,
+                  isSelected ? { borderColor: option.color, backgroundColor: `${option.color}15` } : null,
+                ]}
+                onPress={() => handleIntentSelect(option)}
+              >
+                <View style={[styles.typeIconWrap, { backgroundColor: `${option.color}20` }]}>
+                  <Feather name={option.icon} size={22} color={option.color} />
+                </View>
+                <Text style={styles.typeLabel}>{option.label}</Text>
+                <Text style={styles.typeDesc}>{option.description}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
 
   const renderAccountType = () => (
     <View style={styles.stepContainer}>
@@ -937,8 +1034,11 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   };
 
   const renderComplete = () => {
+    const renterSubheadline = state.renterIntent === 'entire_apartment'
+      ? 'Start browsing apartments'
+      : 'Start finding your perfect roommate';
     const subheadlines: Record<AccountType, string> = {
-      renter: 'Start finding your perfect roommate',
+      renter: renterSubheadline,
       individual: "Let's set up your first listing",
       agent: 'Your professional dashboard is ready',
       company: 'Manage your portfolio with ease',
@@ -962,6 +1062,13 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               <Text style={styles.summaryLabel}>Account</Text>
               <Text style={styles.summaryValue}>{ACCOUNT_TYPES.find(t => t.id === state.accountType)?.label}</Text>
             </View>
+            {state.accountType === 'renter' && state.renterIntent ? (
+              <View style={styles.summaryRow}>
+                <Feather name={state.renterIntent === 'with_roommates' ? 'users' : 'home'} size={14} color="rgba(255,255,255,0.5)" />
+                <Text style={styles.summaryLabel}>Looking for</Text>
+                <Text style={styles.summaryValue}>{state.renterIntent === 'with_roommates' ? 'Roommates' : 'Entire Apartment'}</Text>
+              </View>
+            ) : null}
             <View style={styles.summaryRow}>
               <Feather name="map-pin" size={14} color="rgba(255,255,255,0.5)" />
               <Text style={styles.summaryLabel}>Location</Text>
