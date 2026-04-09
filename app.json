@@ -4,7 +4,7 @@
     "slug": "rhome",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/rhome-icon.png",
     "scheme": "rhome",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -33,13 +33,13 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/rhome-icon.png"
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/rhome-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#141414",
