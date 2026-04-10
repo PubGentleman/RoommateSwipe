@@ -248,7 +248,8 @@ export const PiClaimedGroupDetailScreen = () => {
         .from('pi_group_claims')
         .update({ listing_id: listing.id })
         .eq('id', claim.id)
-        .then(() => {});
+        .then(() => {})
+        .catch((e: any) => console.warn('[PiClaim] update listing failed:', e));
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, Modal } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '../components/VectorIcons';
@@ -345,6 +345,36 @@ function WebTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+const ExploreTab = () => (
+  <FeatureErrorBoundary featureName="Explore"><ExploreStackNavigator /></FeatureErrorBoundary>
+);
+const RoommatesTab = () => (
+  <FeatureErrorBoundary featureName="Roommates"><RoommatesStackNavigator /></FeatureErrorBoundary>
+);
+const GroupsTab = () => (
+  <FeatureErrorBoundary featureName="Groups"><GroupsStackNavigator /></FeatureErrorBoundary>
+);
+const MyGroupTab = () => (
+  <FeatureErrorBoundary featureName="My Group"><MyGroupStackNavigator /></FeatureErrorBoundary>
+);
+const ApartmentGroupTab = () => (
+  <FeatureErrorBoundary featureName="My Group"><ApartmentGroupStackNavigator /></FeatureErrorBoundary>
+);
+const SavedTab = () => (
+  <FeatureErrorBoundary featureName="Saved Listings"><SavedListingsScreen /></FeatureErrorBoundary>
+);
+const MessagesTab = () => (
+  <FeatureErrorBoundary featureName="Messages"><MessagesStackNavigator /></FeatureErrorBoundary>
+);
+const ProfileTab = () => (
+  <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>
+);
+const AdminTab = () => (
+  <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>
+);
+
+const MemoCustomTabBar = React.memo(CustomTabBar);
+
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
@@ -358,9 +388,16 @@ export const RenterTabNavigator = () => {
 
   const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isDesktop ? '-web' : '');
 
-  const renderTabBar = isDesktop
+  const renderTabBar = useMemo(() => isDesktop
     ? (props: BottomTabBarProps) => <WebTabBar {...props} />
-    : (props: BottomTabBarProps) => <CustomTabBar {...props} />;
+    : (props: BottomTabBarProps) => <MemoCustomTabBar {...props} />,
+    [isDesktop]);
+
+  const screenOptions = useMemo(() => ({
+    headerShown: false,
+    lazy: true,
+    freezeOnBlur: true,
+  }), []);
 
   return (
     <>
@@ -370,50 +407,28 @@ export const RenterTabNavigator = () => {
       initialRouteName={showRoommates ? 'Roommates' : 'Explore'}
       tabBar={renderTabBar}
       backBehavior="history"
-      screenOptions={{
-        headerShown: false,
-        lazy: true,
-        freezeOnBlur: true,
-      }}
+      screenOptions={screenOptions}
     >
-      <Tab.Screen name="Explore">
-        {() => <FeatureErrorBoundary featureName="Explore"><ExploreStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
+      <Tab.Screen name="Explore" component={ExploreTab} />
       {showRoommates ? (
-        <Tab.Screen name="Roommates">
-          {() => <FeatureErrorBoundary featureName="Roommates"><RoommatesStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Roommates" component={RoommatesTab} />
       ) : null}
       {showRoommates ? (
-        <Tab.Screen name="Groups">
-          {() => <FeatureErrorBoundary featureName="Groups"><GroupsStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Groups" component={GroupsTab} />
       ) : null}
       {showMyGroup ? (
-        <Tab.Screen name="MyGroup">
-          {() => <FeatureErrorBoundary featureName="My Group"><MyGroupStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="MyGroup" component={MyGroupTab} />
       ) : null}
       {showApartmentGroup && !showMyGroup ? (
-        <Tab.Screen name="MyGroup">
-          {() => <FeatureErrorBoundary featureName="My Group"><ApartmentGroupStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="MyGroup" component={ApartmentGroupTab} />
       ) : null}
       {(showSaved || showMyGroup || showApartmentGroup) ? (
-        <Tab.Screen name="Saved">
-          {() => <FeatureErrorBoundary featureName="Saved Listings"><SavedListingsScreen /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Saved" component={SavedTab} />
       ) : null}
-      <Tab.Screen name="Messages">
-        {() => <FeatureErrorBoundary featureName="Messages"><MessagesStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Profile">
-        {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
+      <Tab.Screen name="Messages" component={MessagesTab} />
+      <Tab.Screen name="Profile" component={ProfileTab} />
       {user?.role === 'admin' ? (
-        <Tab.Screen name="Admin">
-          {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Admin" component={AdminTab} />
       ) : null}
     </Tab.Navigator>
     <TypeOnboardingNudge />

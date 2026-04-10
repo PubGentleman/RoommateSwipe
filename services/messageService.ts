@@ -57,38 +57,48 @@ export async function getConversations(userId: string) {
 
   if (!matches || matches.length === 0) return [];
 
-  const conversationData = await Promise.all(
-    matches.map(async (match: any) => {
-      const [lastMsgResult, unreadResult] = await Promise.all([
-        supabase
-          .from('messages')
-          .select('id, content, created_at, sender_id')
-          .eq('match_id', match.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from('messages')
-          .select('*', { count: 'exact', head: true })
-          .eq('match_id', match.id)
-          .neq('sender_id', userId)
-          .eq('read', false),
-      ]);
+  const matchIds = matches.map((m: any) => m.id);
 
-      const otherUser = match.user_id_1 === userId ? match.user2 : match.user1;
-      const lastMsg = lastMsgResult.data;
+  const [lastMsgsResult, unreadResult] = await Promise.all([
+    supabase
+      .from('messages')
+      .select('id, content, created_at, sender_id, match_id')
+      .in('match_id', matchIds)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('messages')
+      .select('match_id', { count: 'exact' })
+      .in('match_id', matchIds)
+      .neq('sender_id', userId)
+      .eq('read', false),
+  ]);
 
-      return {
-        matchId: match.id,
-        matchType: match.match_type,
-        compatibilityScore: match.compatibility_score,
-        participant: otherUser,
-        lastMessage: lastMsg?.content || null,
-        lastMessageAt: lastMsg?.created_at || match.created_at,
-        unreadCount: unreadResult.count || 0,
-      };
-    })
-  );
+  const lastMsgByMatch = new Map<string, any>();
+  for (const msg of (lastMsgsResult.data || [])) {
+    if (!lastMsgByMatch.has(msg.match_id)) {
+      lastMsgByMatch.set(msg.match_id, msg);
+    }
+  }
+
+  const unreadByMatch = new Map<string, number>();
+  for (const row of (unreadResult.data || [])) {
+    unreadByMatch.set(row.match_id, (unreadByMatch.get(row.match_id) || 0) + 1);
+  }
+
+  const conversationData = matches.map((match: any) => {
+    const otherUser = match.user_id_1 === userId ? match.user2 : match.user1;
+    const lastMsg = lastMsgByMatch.get(match.id);
+
+    return {
+      matchId: match.id,
+      matchType: match.match_type,
+      compatibilityScore: match.compatibility_score,
+      participant: otherUser,
+      lastMessage: lastMsg?.content || null,
+      lastMessageAt: lastMsg?.created_at || match.created_at,
+      unreadCount: unreadByMatch.get(match.id) || 0,
+    };
+  });
 
   return conversationData.sort((a: any, b: any) =>
     new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
@@ -362,49 +372,58 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
       .order('updated_at', { ascending: false })
       .limit(50);
 
-    if (error || !inquiryGroups) return [];
+    if (error || !inquiryGroups || inquiryGroups.length === 0) return [];
 
-    const results = await Promise.all(
-      inquiryGroups.map(async (group: any) => {
-        const [lastMsgResult, unreadResult] = await Promise.all([
-          supabase
-            .from('group_messages')
-            .select('id, content, sender_id, created_at')
-            .eq('group_id', group.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-          supabase
-            .from('group_messages')
-            .select('id, read_by')
-            .eq('group_id', group.id)
-            .neq('sender_id', hostId),
-        ]);
+    const groupIds = inquiryGroups.map((g: any) => g.id);
 
-        const lastMsg = lastMsgResult.data;
-        const unreadMsgs = unreadResult.data || [];
-        const unread = unreadMsgs.filter(
-          (m: any) => !m.read_by || !m.read_by.includes(hostId)
-        ).length;
-        const memberUser = group.members?.[0]?.users;
+    const [lastMsgsResult, unreadMsgsResult] = await Promise.all([
+      supabase
+        .from('group_messages')
+        .select('id, content, sender_id, created_at, group_id')
+        .in('group_id', groupIds)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('group_messages')
+        .select('id, read_by, group_id')
+        .in('group_id', groupIds)
+        .neq('sender_id', hostId),
+    ]);
 
-        return {
-          id: `conv-interest-${group.id}`,
-          hostId: group.host_id,
-          listingId: group.listing_id,
-          listingAddress: group.listing_address,
-          isInquiryThread: true,
-          inquiryStatus: group.inquiry_status,
-          name: memberUser?.full_name || 'Renter',
-          avatar: memberUser?.avatar_url || null,
-          participant: memberUser || null,
-          lastMessage: lastMsg?.content || '',
-          timestamp: lastMsg?.created_at || group.updated_at,
-          unread,
-          messages: [],
-        };
-      })
-    );
+    const lastMsgByGroup = new Map<string, any>();
+    for (const msg of (lastMsgsResult.data || [])) {
+      if (!lastMsgByGroup.has(msg.group_id)) {
+        lastMsgByGroup.set(msg.group_id, msg);
+      }
+    }
+
+    const unreadByGroup = new Map<string, number>();
+    for (const msg of (unreadMsgsResult.data || [])) {
+      if (!msg.read_by || !msg.read_by.includes(hostId)) {
+        unreadByGroup.set(msg.group_id, (unreadByGroup.get(msg.group_id) || 0) + 1);
+      }
+    }
+
+    const results = inquiryGroups.map((group: any) => {
+      const lastMsg = lastMsgByGroup.get(group.id);
+      const unread = unreadByGroup.get(group.id) || 0;
+      const memberUser = group.members?.[0]?.users;
+
+      return {
+        id: `conv-interest-${group.id}`,
+        hostId: group.host_id,
+        listingId: group.listing_id,
+        listingAddress: group.listing_address,
+        isInquiryThread: true,
+        inquiryStatus: group.inquiry_status,
+        name: memberUser?.full_name || 'Renter',
+        avatar: memberUser?.avatar_url || null,
+        participant: memberUser || null,
+        lastMessage: lastMsg?.content || '',
+        timestamp: lastMsg?.created_at || group.updated_at,
+        unread,
+        messages: [],
+      };
+    });
 
     return results;
   } catch (e) {

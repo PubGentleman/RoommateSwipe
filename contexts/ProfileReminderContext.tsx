@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { getCompletionPercentage } from '../utils/profileReminderUtils';
 
@@ -27,7 +27,7 @@ export const ProfileReminderProvider = ({ children }: { children: React.ReactNod
   const dismissReminder = useCallback(() => {}, []);
 
   return (
-    <ProfileReminderContext.Provider value={{ showReminder, reminderStage, dismissReminder }}>
+    <ProfileReminderContext.Provider value={useMemo(() => ({ showReminder, reminderStage, dismissReminder }), [showReminder, reminderStage, dismissReminder])}>
       {children}
     </ProfileReminderContext.Provider>
   );

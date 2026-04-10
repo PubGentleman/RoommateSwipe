@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useCallback, useState, useRef } from 'react';
+import React, { createContext, useContext, useCallback, useState, useRef, useMemo } from 'react';
 import { AppConfirmModal, ConfirmOptions } from '../components/modals/AppConfirmModal';
 
 interface ConfirmContextValue {
@@ -45,7 +45,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ConfirmContext.Provider value={{ confirm, alert }}>
+    <ConfirmContext.Provider value={useMemo(() => ({ confirm, alert }), [confirm, alert])}>
       {children}
       <AppConfirmModal
         visible={visible}

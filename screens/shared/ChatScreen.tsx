@@ -2922,7 +2922,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           otherUserName={otherUser?.name || 'your match'}
           onDismiss={() => {
             setSuggestionDismissed(true);
-            supabase.from('meetup_suggestions').update({ status: 'dismissed' }).eq('id', meetupSuggestion.id).then(() => {});
+            supabase.from('meetup_suggestions').update({ status: 'dismissed' }).eq('id', meetupSuggestion.id).then(() => {}).catch((e: any) => console.warn('[Chat] dismiss meetup failed:', e));
           }}
         />
       ) : null}

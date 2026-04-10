@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Platform, AppState, AppStateStatus } from 'react-native';
 import {
   initRevenueCat,
@@ -160,21 +160,11 @@ export const RevenueCatProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [customerInfo]);
 
   return (
-    <RevenueCatContext.Provider value={{
-      isReady,
-      customerInfo,
-      renterOffering,
-      hostOffering,
-      agentOffering,
-      companyOffering,
-      purchase,
-      restore,
-      refreshCustomerInfo,
-      identifyRevenueCatUser,
-      logoutRevenueCatUser,
-      getActiveRenterPlan,
-      getActiveHostPlan,
-    }}>
+    <RevenueCatContext.Provider value={useMemo(() => ({
+      isReady, customerInfo, renterOffering, hostOffering, agentOffering, companyOffering,
+      purchase, restore, refreshCustomerInfo, identifyRevenueCatUser, logoutRevenueCatUser,
+      getActiveRenterPlan, getActiveHostPlan,
+    }), [isReady, customerInfo, renterOffering, hostOffering, agentOffering, companyOffering, purchase, restore, refreshCustomerInfo, identifyRevenueCatUser, logoutRevenueCatUser, getActiveRenterPlan, getActiveHostPlan])}>
       {children}
     </RevenueCatContext.Provider>
   );

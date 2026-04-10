@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TOUR_KEY = '@rhome/completed_tours';
@@ -28,24 +28,26 @@ export const TourProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }).catch(() => setLoaded(true));
   }, []);
 
-  const hasSeenTour = (tourId: string) => !loaded || seenTours.has(tourId);
+  const hasSeenTour = useCallback((tourId: string) => !loaded || seenTours.has(tourId), [loaded, seenTours]);
 
-  const markTourSeen = (tourId: string) => {
+  const markTourSeen = useCallback((tourId: string) => {
     setSeenTours(prev => {
       const next = new Set(prev);
       next.add(tourId);
       AsyncStorage.setItem(TOUR_KEY, JSON.stringify([...next]));
       return next;
     });
-  };
+  }, []);
 
-  const resetTours = () => {
+  const resetTours = useCallback(() => {
     setSeenTours(new Set());
     AsyncStorage.removeItem(TOUR_KEY);
-  };
+  }, []);
+
+  const tourValue = useMemo(() => ({ hasSeenTour, markTourSeen, resetTours, loaded }), [hasSeenTour, markTourSeen, resetTours, loaded]);
 
   return (
-    <TourContext.Provider value={{ hasSeenTour, markTourSeen, resetTours, loaded }}>
+    <TourContext.Provider value={tourValue}>
       {children}
     </TourContext.Provider>
   );

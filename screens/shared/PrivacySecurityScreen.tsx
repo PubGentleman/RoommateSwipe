@@ -71,20 +71,23 @@ export const PrivacySecurityScreen = () => {
         .from('agent_shortlists')
         .delete()
         .eq('renter_id', user.id)
-        .then(() => {});
+        .then(() => {})
+        .catch((e: any) => console.warn('[Privacy] delete shortlists failed:', e));
 
       supabase
         .from('company_shortlisted_renters')
         .delete()
         .eq('renter_id', user.id)
-        .then(() => {});
+        .then(() => {})
+        .catch((e: any) => console.warn('[Privacy] delete company shortlists failed:', e));
 
       supabase
         .from('agent_group_invites')
         .update({ status: 'cancelled' })
         .eq('renter_id', user.id)
         .eq('status', 'pending')
-        .then(() => {});
+        .then(() => {})
+        .catch((e: any) => console.warn('[Privacy] cancel invites failed:', e));
     }
   };
 

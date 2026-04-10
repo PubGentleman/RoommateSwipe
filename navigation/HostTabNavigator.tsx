@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -51,9 +51,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 
-const ChatScreenWithBoundary = (props: any) => (
+const ChatScreenWithBoundary = React.memo((props: any) => (
   <FeatureErrorBoundary featureName="Chat"><ChatScreen {...props} /></FeatureErrorBoundary>
-);
+));
 
 export type HostListingsStackParamList = {
   MyListings: undefined;
@@ -400,13 +400,50 @@ function HostWebTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+const HostDashboardTab = () => (
+  <FeatureErrorBoundary featureName="Dashboard"><DashboardStackNavigator /></FeatureErrorBoundary>
+);
+const HostBrowseRentersTab = () => (
+  <FeatureErrorBoundary featureName="Browse Renters"><AgentBrowseStackNavigator /></FeatureErrorBoundary>
+);
+const HostAgentGroupsTab = () => (
+  <FeatureErrorBoundary featureName="Groups"><AgentGroupsStackNavigator /></FeatureErrorBoundary>
+);
+const HostMessagesTab = () => (
+  <FeatureErrorBoundary featureName="Messages"><HostMessagesStackNavigator /></FeatureErrorBoundary>
+);
+const HostProfileTab = () => (
+  <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>
+);
+const HostAdminTab = () => (
+  <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>
+);
+const HostListingsTab = () => (
+  <FeatureErrorBoundary featureName="Listings"><ListingsStackNavigator /></FeatureErrorBoundary>
+);
+const HostRoommatesTab = () => (
+  <FeatureErrorBoundary featureName="Roommates"><RoommatesScreen /></FeatureErrorBoundary>
+);
+const HostGroupsScreenTab = () => (
+  <FeatureErrorBoundary featureName="Groups"><HostGroupsStackNavigator /></FeatureErrorBoundary>
+);
+
+const MemoHostCustomTabBar = React.memo(HostCustomTabBar);
+
+const HOST_SCREEN_OPTIONS = {
+  headerShown: false,
+  lazy: true,
+  freezeOnBlur: true,
+} as const;
+
 export const HostTabNavigator = () => {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
   const hostType = user?.hostType;
-  const renderTabBar = isDesktop
+  const renderTabBar = useMemo(() => isDesktop
     ? (props: BottomTabBarProps) => <HostWebTabBar {...props} />
-    : (props: BottomTabBarProps) => <HostCustomTabBar {...props} />;
+    : (props: BottomTabBarProps) => <MemoHostCustomTabBar {...props} />,
+    [isDesktop]);
 
   if (hostType === 'agent') {
     return (
@@ -416,31 +453,15 @@ export const HostTabNavigator = () => {
         initialRouteName="Dashboard"
         tabBar={renderTabBar}
         backBehavior="history"
-        screenOptions={{
-          headerShown: false,
-          lazy: true,
-          freezeOnBlur: true,
-        }}
+        screenOptions={HOST_SCREEN_OPTIONS}
       >
-        <Tab.Screen name="Dashboard">
-          {() => <FeatureErrorBoundary featureName="Dashboard"><DashboardStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="BrowseRenters">
-          {() => <FeatureErrorBoundary featureName="Browse Renters"><AgentBrowseStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="AgentGroups">
-          {() => <FeatureErrorBoundary featureName="Groups"><AgentGroupsStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="Messages" initialParams={{ role: 'agent' }}>
-          {() => <FeatureErrorBoundary featureName="Messages"><HostMessagesStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="Profile">
-          {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+        <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
+        <Tab.Screen name="AgentGroups" component={HostAgentGroupsTab} />
+        <Tab.Screen name="Messages" component={HostMessagesTab} initialParams={{ role: 'agent' }} />
+        <Tab.Screen name="Profile" component={HostProfileTab} />
         {user?.role === 'admin' ? (
-          <Tab.Screen name="Admin">
-            {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
-          </Tab.Screen>
+          <Tab.Screen name="Admin" component={HostAdminTab} />
         ) : null}
       </Tab.Navigator>
       </>
@@ -455,31 +476,15 @@ export const HostTabNavigator = () => {
         initialRouteName="Dashboard"
         tabBar={renderTabBar}
         backBehavior="history"
-        screenOptions={{
-          headerShown: false,
-          lazy: true,
-          freezeOnBlur: true,
-        }}
+        screenOptions={HOST_SCREEN_OPTIONS}
       >
-        <Tab.Screen name="Dashboard">
-          {() => <FeatureErrorBoundary featureName="Dashboard"><DashboardStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="BrowseRenters">
-          {() => <FeatureErrorBoundary featureName="Browse Renters"><AgentBrowseStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="AgentGroups">
-          {() => <FeatureErrorBoundary featureName="Groups"><AgentGroupsStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="Messages" initialParams={{ role: 'company' }}>
-          {() => <FeatureErrorBoundary featureName="Messages"><HostMessagesStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
-        <Tab.Screen name="Profile">
-          {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+        <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
+        <Tab.Screen name="AgentGroups" component={HostAgentGroupsTab} />
+        <Tab.Screen name="Messages" component={HostMessagesTab} initialParams={{ role: 'company' }} />
+        <Tab.Screen name="Profile" component={HostProfileTab} />
         {user?.role === 'admin' ? (
-          <Tab.Screen name="Admin">
-            {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
-          </Tab.Screen>
+          <Tab.Screen name="Admin" component={HostAdminTab} />
         ) : null}
       </Tab.Navigator>
       </>
@@ -493,34 +498,16 @@ export const HostTabNavigator = () => {
       initialRouteName="Dashboard"
       tabBar={renderTabBar}
       backBehavior="history"
-      screenOptions={{
-        headerShown: false,
-        lazy: true,
-        freezeOnBlur: true,
-      }}
+      screenOptions={HOST_SCREEN_OPTIONS}
     >
-      <Tab.Screen name="Dashboard">
-        {() => <FeatureErrorBoundary featureName="Dashboard"><DashboardStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Listings">
-        {() => <FeatureErrorBoundary featureName="Listings"><ListingsStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Roommates">
-        {() => <FeatureErrorBoundary featureName="Roommates"><RoommatesScreen /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Groups">
-        {() => <FeatureErrorBoundary featureName="Groups"><HostGroupsStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Messages">
-        {() => <FeatureErrorBoundary featureName="Messages"><HostMessagesStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
-      <Tab.Screen name="Profile">
-        {() => <FeatureErrorBoundary featureName="Profile"><ProfileStackNavigator /></FeatureErrorBoundary>}
-      </Tab.Screen>
+      <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+      <Tab.Screen name="Listings" component={HostListingsTab} />
+      <Tab.Screen name="Roommates" component={HostRoommatesTab} />
+      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
+      <Tab.Screen name="Messages" component={HostMessagesTab} />
+      <Tab.Screen name="Profile" component={HostProfileTab} />
       {user?.role === 'admin' ? (
-        <Tab.Screen name="Admin">
-          {() => <FeatureErrorBoundary featureName="Admin"><AdminStackNavigator /></FeatureErrorBoundary>}
-        </Tab.Screen>
+        <Tab.Screen name="Admin" component={HostAdminTab} />
       ) : null}
     </Tab.Navigator>
     </>

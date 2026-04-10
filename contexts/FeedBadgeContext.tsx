@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { getUnreadFeedCount, subscribeToFeed } from '../services/activityFeedService';
 import { createErrorHandler } from '../utils/errorLogger';
@@ -34,10 +34,12 @@ export const FeedBadgeProvider = ({ children }: { children: React.ReactNode }) =
       refreshFeedCount();
     });
     return unsub;
-  }, [user?.id, refreshFeedCount]);
+  }, [user?.id]);
+
+  const feedBadgeValue = useMemo(() => ({ unreadFeedCount, refreshFeedCount }), [unreadFeedCount, refreshFeedCount]);
 
   return (
-    <FeedBadgeContext.Provider value={{ unreadFeedCount, refreshFeedCount }}>
+    <FeedBadgeContext.Provider value={feedBadgeValue}>
       {children}
     </FeedBadgeContext.Provider>
   );

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { createErrorHandler } from '../utils/errorLogger';
@@ -103,7 +103,7 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [addRecentCity, setActiveSubArea]);
 
   return (
-    <CityContext.Provider value={{ activeCity, activeSubArea, recentCities, initialized, setActiveCity, setActiveSubArea, addRecentCity }}>
+    <CityContext.Provider value={useMemo(() => ({ activeCity, activeSubArea, recentCities, initialized, setActiveCity, setActiveSubArea, addRecentCity }), [activeCity, activeSubArea, recentCities, initialized, setActiveCity, setActiveSubArea, addRecentCity])}>
       {children}
     </CityContext.Provider>
   );

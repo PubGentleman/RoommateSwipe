@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
@@ -3118,8 +3118,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const canDeleteListings = teamRole === 'owner' || teamRole === 'admin';
   const canRespondToInquiries = teamRole !== null;
 
+  const authValue = useMemo(() => ({
+    user, isLoading, login, register, logout, abandonSignup, resetPassword,
+    passwordRecoveryMode, clearPasswordRecovery, upgradeToPlus, upgradeToElite,
+    downgradeToPlan, cancelSubscription, cancelSubscriptionAtPeriodEnd,
+    reactivateSubscription, getSubscriptionDetails, updateUser,
+    blockUser: blockUserAction, unblockUser: unblockUserAction,
+    reportUser: reportUserAction, isUserBlocked: isUserBlockedCheck,
+    incrementMessageCount, canSendMessage, activateBoost, canBoost,
+    checkAndUpdateBoostStatus, purchaseBoost, purchaseUndoPass, hasActiveUndoPass,
+    getActiveChatLimit, canStartNewChat, incrementActiveChatCount,
+    canRewind, useRewind, canSuperLike, useSuperLike,
+    watchAdForCredit, getAdCredits, useAdCredit, isBasicUser, isPlaceSeeker,
+    canViewListing, useListingView, canSendInterest, canSendSuperInterest,
+    useSuperInterestCredit, canSendColdMessage, useColdMessage,
+    canAskPi, incrementPiUsage, getSuperInterestCount,
+    upgradeHostPlan, downgradeHostPlan, getHostPlan,
+    canAddListing, canRespondToInquiry, useInquiryResponse,
+    purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest,
+    completeOnboardingStep, cancelHostSubscriptionAtPeriodEnd,
+    reactivateHostSubscription, softDeleteAccount, recoverDeletedAccount,
+    updateLastActive, activeMode: effectiveMode, canSwitchMode, isFirstTimeHost,
+    switchMode, completeHostOnboarding, getTeamMembers, inviteTeamMember,
+    resendTeamInvite, removeTeamMember, updateTeamMemberRole, getTeamSeatLimit,
+    teamRole, canInviteMembers, canManageBilling, canDeleteListings,
+    canRespondToInquiries, refreshSession: loadUserFromSupabase,
+  }), [user, isLoading, effectiveMode, teamRole, canInviteMembers, canManageBilling, canDeleteListings, canRespondToInquiries]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, abandonSignup, resetPassword, passwordRecoveryMode, clearPasswordRecovery, upgradeToPlus, upgradeToElite, downgradeToPlan, cancelSubscription, cancelSubscriptionAtPeriodEnd, reactivateSubscription, getSubscriptionDetails, updateUser, blockUser: blockUserAction, unblockUser: unblockUserAction, reportUser: reportUserAction, isUserBlocked: isUserBlockedCheck, incrementMessageCount, canSendMessage, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, purchaseUndoPass, hasActiveUndoPass, getActiveChatLimit, canStartNewChat, incrementActiveChatCount, canRewind, useRewind, canSuperLike, useSuperLike, watchAdForCredit, getAdCredits, useAdCredit, isBasicUser, isPlaceSeeker, canViewListing, useListingView, canSendInterest, canSendSuperInterest, useSuperInterestCredit, canSendColdMessage, useColdMessage, canAskPi, incrementPiUsage, getSuperInterestCount, upgradeHostPlan, downgradeHostPlan, getHostPlan, canAddListing, canRespondToInquiry, useInquiryResponse, purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest, completeOnboardingStep, cancelHostSubscriptionAtPeriodEnd, reactivateHostSubscription, softDeleteAccount, recoverDeletedAccount, updateLastActive, activeMode: effectiveMode, canSwitchMode, isFirstTimeHost, switchMode, completeHostOnboarding, getTeamMembers, inviteTeamMember, resendTeamInvite, removeTeamMember, updateTeamMemberRole, getTeamSeatLimit, teamRole, canInviteMembers, canManageBilling, canDeleteListings, canRespondToInquiries, refreshSession: loadUserFromSupabase }}>
+    <AuthContext.Provider value={authValue}>
       {children}
     </AuthContext.Provider>
   );

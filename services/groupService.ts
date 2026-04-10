@@ -1194,7 +1194,7 @@ export async function promoteMember(callerUserId: string, groupId: string, userI
     data: { group_id: groupId },
     read: false,
     created_at: new Date().toISOString(),
-  }).then(() => {});
+  }).then(() => {}).catch((e: any) => console.warn('[Group] promote notification failed:', e));
 }
 
 export async function removeMember(userId: string, groupId: string, targetUserId: string): Promise<void> {
@@ -1233,7 +1233,7 @@ export async function removeMember(userId: string, groupId: string, targetUserId
     data: { group_id: groupId },
     read: false,
     created_at: new Date().toISOString(),
-  }).then(() => {});
+  }).then(() => {}).catch((e: any) => console.warn('[Group] remove notification failed:', e));
 }
 
 export async function setGroupDiscoverable(groupId: string, discoverable: boolean): Promise<void> {
@@ -1374,7 +1374,7 @@ export async function respondToJoinRequest(
         data: { group_id: groupId },
         read: false,
         created_at: new Date().toISOString(),
-      }).then(() => {});
+      }).then(() => {}).catch((e: any) => console.warn('[Group] join request full notification failed:', e));
       return;
     }
 
@@ -1392,7 +1392,7 @@ export async function respondToJoinRequest(
       data: { group_id: groupId },
       read: false,
       created_at: new Date().toISOString(),
-    }).then(() => {});
+    }).then(() => {}).catch((e: any) => console.warn('[Group] join approved notification failed:', e));
   } else {
     const { data: group2 } = await supabase
       .from('groups').select('name').eq('id', groupId).single();
@@ -1405,7 +1405,7 @@ export async function respondToJoinRequest(
       data: { group_id: groupId },
       read: false,
       created_at: new Date().toISOString(),
-    }).then(() => {});
+    }).then(() => {}).catch((e: any) => console.warn('[Group] join declined notification failed:', e));
   }
 }
 

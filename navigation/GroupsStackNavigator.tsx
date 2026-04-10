@@ -4,9 +4,9 @@ import { GroupsScreen } from '../screens/renter/GroupsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 
-const ChatScreenWithBoundary = (props: any) => (
+const ChatScreenWithBoundary = React.memo((props: any) => (
   <FeatureErrorBoundary featureName="Chat"><ChatScreen {...props} /></FeatureErrorBoundary>
-);
+));
 import { CreateGroupScreen } from '../screens/shared/CreateGroupScreen';
 import { GroupInviteScreen } from '../screens/shared/GroupInviteScreen';
 import { PromoteAdminScreen } from '../screens/shared/PromoteAdminScreen';

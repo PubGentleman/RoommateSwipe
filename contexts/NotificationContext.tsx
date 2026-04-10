@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { StorageService } from '../utils/storage';
 import { useAuth } from './AuthContext';
@@ -169,7 +169,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
   }, [user?.id, user?.onboardingStep]);
 
   return (
-    <NotificationContext.Provider value={{ unreadCount, refreshUnreadCount, showToast, lastNotificationId }}>
+    <NotificationContext.Provider value={useMemo(() => ({ unreadCount, refreshUnreadCount, showToast, lastNotificationId }), [unreadCount, refreshUnreadCount, showToast, lastNotificationId])}>
       {children}
       <NotificationToast notification={currentToast} onDismiss={handleDismissToast} />
     </NotificationContext.Provider>

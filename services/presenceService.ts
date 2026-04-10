@@ -76,13 +76,16 @@ export function startPresenceHeartbeat(userId: string) {
     .from('users')
     .update({ last_seen_at: new Date().toISOString(), is_online: true })
     .eq('id', userId)
-    .then(() => {});
+    .then(() => {})
+    .catch((e: any) => console.warn('[Presence] heartbeat start failed:', e));
 
-  heartbeatInterval = setInterval(async () => {
-    await supabase
+  heartbeatInterval = setInterval(() => {
+    supabase
       .from('users')
       .update({ last_seen_at: new Date().toISOString(), is_online: true })
-      .eq('id', userId);
+      .eq('id', userId)
+      .then(() => {})
+      .catch((e: any) => console.warn('[Presence] heartbeat tick failed:', e));
   }, 60000);
 }
 
@@ -95,7 +98,8 @@ export function stopPresenceHeartbeat(userId: string) {
     .from('users')
     .update({ is_online: false, last_seen_at: new Date().toISOString() })
     .eq('id', userId)
-    .then(() => {});
+    .then(() => {})
+    .catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
 }
 
 const typingChannels = new Map<string, any>();

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useColorScheme as useSystemColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -50,7 +50,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       : preference;
 
   return (
-    <ThemeContext.Provider value={{ preference, resolvedTheme, setPreference, initialized }}>
+    <ThemeContext.Provider value={useMemo(() => ({ preference, resolvedTheme, setPreference, initialized }), [preference, resolvedTheme, setPreference, initialized])}>
       {children}
     </ThemeContext.Provider>
   );
