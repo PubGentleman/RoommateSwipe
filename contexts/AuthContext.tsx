@@ -1414,180 +1414,173 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : user.profileData,
     };
 
-    if (updates.activeMode !== undefined && updatedUser.id) {
-      await AsyncStorage.setItem(`@rhome/active_mode:${updatedUser.id}`, updates.activeMode);
-      console.log(`[Auth] Persisted active_mode key: ${updates.activeMode}`);
-    }
-
-    if (updatedUser.id && (updates.role === 'host' || updates.hostType || updates.hasCompletedHostOnboarding)) {
-      const hostBackup = {
-        role: updatedUser.role,
-        hostType: updatedUser.hostType || null,
-        hasCompletedHostOnboarding: updatedUser.hasCompletedHostOnboarding || false,
-        hostTypeLockedAt: updatedUser.hostTypeLockedAt || null,
-        activeMode: updatedUser.activeMode || 'host',
-      };
-      await AsyncStorage.setItem(`@rhome/host_backup:${updatedUser.id}`, JSON.stringify(hostBackup));
-      console.log('[Auth] Saved host backup data:', hostBackup);
-    }
-
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-
-    // Sync photos, zodiacSign, and profile data with RoommateProfile if user is a renter
-    if (updatedUser.role === 'renter' && (updates.photos || updates.zodiacSign !== undefined || updates.profileData)) {
-      const roommateProfiles = await StorageService.getRoommateProfiles();
-      const profileIndex = roommateProfiles.findIndex(p => p.id === updatedUser.id);
-
-      if (profileIndex >= 0) {
-        console.log('[Auth] Syncing User data with RoommateProfile for user:', updatedUser.id);
-        const updatedProfile = {
-          ...roommateProfiles[profileIndex],
-          ...(updates.photos && { photos: updates.photos }),
-          ...(updates.zodiacSign !== undefined && { zodiacSign: updates.zodiacSign }),
-          ...(updates.profileData?.bio && { bio: updates.profileData.bio }),
-          ...(updates.profileData?.budget && { budget: updates.profileData.budget }),
-          ...(updates.profileData?.lookingFor !== undefined && { lookingFor: updates.profileData.lookingFor }),
-          ...(updates.profileData?.occupation && { occupation: updates.profileData.occupation }),
-          ...(updates.profileData?.location && { 
-            preferences: {
-              ...roommateProfiles[profileIndex].preferences,
-              location: updates.profileData.location,
-            }
-          }),
-        };
-        roommateProfiles[profileIndex] = updatedProfile;
-        await StorageService.setRoommateProfiles(roommateProfiles);
-        console.log('[Auth] RoommateProfile synced');
-      }
-    }
-
     setUser(updatedUser);
 
-    const supabaseFields: Record<string, any> = {};
-    if (updates.verification !== undefined) supabaseFields.verification = updates.verification;
-    if (updates.acceptAgentOffers !== undefined) supabaseFields.accept_agent_offers = updates.acceptAgentOffers;
-    if (updates.privacySettings !== undefined) supabaseFields.privacy_settings = updates.privacySettings;
-    if (updates.name !== undefined) supabaseFields.full_name = updates.name;
-    if (updates.profilePicture !== undefined) supabaseFields.avatar_url = updates.profilePicture;
-    if (updates.profileData?.bio !== undefined) supabaseFields.bio = updates.profileData.bio;
-    if (updates.profileData?.occupation !== undefined) supabaseFields.occupation = updates.profileData.occupation;
-    if (updates.profileData?.location !== undefined) supabaseFields.location = updates.profileData.location;
-    if (updates.profileData?.neighborhood !== undefined) supabaseFields.neighborhood = updates.profileData.neighborhood;
-    if (updates.profileData?.city !== undefined) supabaseFields.city = updates.profileData.city;
-    if (updates.profileData?.state !== undefined) supabaseFields.state = updates.profileData.state;
-    if (updates.age !== undefined) supabaseFields.age = updates.age;
-    if (updates.birthday !== undefined) supabaseFields.birthday = updates.birthday;
-    if (updates.zodiacSign !== undefined) supabaseFields.zodiac_sign = updates.zodiacSign;
-    if (updates.gender !== undefined) supabaseFields.gender = updates.gender;
-    if (updates.role !== undefined) supabaseFields.role = updates.role;
-    if (updates.hostType !== undefined) supabaseFields.host_type = updates.hostType;
-    if (updates.hostTypeLockedAt !== undefined) supabaseFields.host_type_locked_at = updates.hostTypeLockedAt;
-    if (updates.hostTypeChangeRequested !== undefined) supabaseFields.host_type_change_requested = updates.hostTypeChangeRequested;
-    if (updates.licenseNumber !== undefined) supabaseFields.license_number = updates.licenseNumber;
-    if (updates.licenseState !== undefined) supabaseFields.license_state = updates.licenseState;
-    if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
-    if (updates.licenseVerified !== undefined) supabaseFields.license_verified = updates.licenseVerified;
-    if (updates.licenseVerifiedAt !== undefined) supabaseFields.license_verified_at = updates.licenseVerifiedAt;
-    if (updates.licenseVerificationStatus !== undefined) supabaseFields.license_verification_status = updates.licenseVerificationStatus;
-    if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
-    if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
-    if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
-    if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
-    if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
-
-    if (Object.keys(supabaseFields).length > 0) {
-      supabaseFields.updated_at = new Date().toISOString();
-
-      const hostOnlyFields = ['host_type', 'host_type_locked_at', 'host_type_change_requested'];
-      const hasHostFields = hostOnlyFields.some(f => f in supabaseFields);
-      const hasOtherFields = Object.keys(supabaseFields).some(f => !hostOnlyFields.includes(f) && f !== 'updated_at');
-
-      if (hasHostFields && hasOtherFields) {
-        const coreFields: Record<string, any> = {};
-        const hostFields: Record<string, any> = {};
-        for (const [k, v] of Object.entries(supabaseFields)) {
-          if (hostOnlyFields.includes(k)) {
-            hostFields[k] = v;
-          } else {
-            coreFields[k] = v;
-          }
-        }
-        try {
-          const { error } = await supabase.from('users').update(coreFields).eq('id', user.id);
-          if (error) {
-            console.log('[Auth] Supabase core sync failed:', error.message);
-          } else {
-            console.log('[Auth] Synced core fields to Supabase:', Object.keys(coreFields).join(', '));
-          }
-        } catch (err) {
-          console.log('[Auth] Supabase core sync error:', err);
-        }
-        try {
-          hostFields.updated_at = supabaseFields.updated_at;
-          const { error } = await supabase.from('users').update(hostFields).eq('id', user.id);
-          if (error) {
-            console.log('[Auth] Supabase host fields sync failed (expected if column missing):', error.message);
-          } else {
-            console.log('[Auth] Synced host fields to Supabase:', Object.keys(hostFields).join(', '));
-          }
-        } catch (err) {
-          console.log('[Auth] Supabase host fields sync error:', err);
-        }
-      } else {
-        try {
-          const { error } = await supabase.from('users').update(supabaseFields).eq('id', user.id);
-          if (error) {
-            console.log('[Auth] Supabase user sync failed:', error.message);
-          } else {
-            console.log('[Auth] Synced to Supabase:', Object.keys(supabaseFields).join(', '));
-          }
-        } catch (err) {
-          console.log('[Auth] Supabase user sync error:', err);
-        }
-      }
-    }
-
-    const profileFields: Record<string, any> = {};
-    if (updates.activeMode !== undefined) profileFields.active_mode = updates.activeMode;
-    if (updates.hasCompletedHostOnboarding !== undefined) profileFields.has_completed_host_onboarding = updates.hasCompletedHostOnboarding;
-    if (Object.keys(profileFields).length > 0 && isSupabaseConfigured && user.id) {
-      supabase.from('profiles').update(profileFields).eq('user_id', user.id)
-        .then(({ error }) => {
-          if (error) console.log('[Auth] Profile sync for host fields failed:', error.message);
-          else console.log('[Auth] Synced host fields to profiles:', Object.keys(profileFields).join(', '));
-        })
-        .catch(createErrorHandler('AuthContext', 'syncProfileHostFields'));
-    }
-
-    if (updates.profileData?.profileNote !== undefined) {
+    setTimeout(async () => {
       try {
-        const noteValue = updates.profileData.profileNote?.trim() || null;
-        await supabase
-          .from('profiles')
-          .update({
-            profile_note: noteValue,
-            profile_note_updated_at: noteValue ? new Date().toISOString() : null,
-          })
-          .eq('user_id', user.id);
-        console.log('[Auth] Synced profile_note to Supabase');
-      } catch (err) {
-        console.log('[Auth] profile_note sync error:', err);
-      }
-    }
+        const storagePromises: Promise<any>[] = [
+          StorageService.setCurrentUser(updatedUser),
+          StorageService.addOrUpdateUser(updatedUser),
+        ];
 
-    if (updates.ideal_roommate_text !== undefined) {
-      try {
-        const textValue = updates.ideal_roommate_text?.trim() || null;
-        await supabase
-          .from('profiles')
-          .update({ ideal_roommate_text: textValue })
-          .eq('user_id', user.id);
-        console.log('[Auth] Synced ideal_roommate_text to Supabase');
+        if (updates.activeMode !== undefined && updatedUser.id) {
+          storagePromises.push(
+            AsyncStorage.setItem(`@rhome/active_mode:${updatedUser.id}`, updates.activeMode)
+          );
+        }
+
+        if (updatedUser.id && (updates.role === 'host' || updates.hostType || updates.hasCompletedHostOnboarding)) {
+          const hostBackup = {
+            role: updatedUser.role,
+            hostType: updatedUser.hostType || null,
+            hasCompletedHostOnboarding: updatedUser.hasCompletedHostOnboarding || false,
+            hostTypeLockedAt: updatedUser.hostTypeLockedAt || null,
+            activeMode: updatedUser.activeMode || 'host',
+          };
+          storagePromises.push(
+            AsyncStorage.setItem(`@rhome/host_backup:${updatedUser.id}`, JSON.stringify(hostBackup))
+          );
+        }
+
+        await Promise.allSettled(storagePromises);
+
+        if (updatedUser.role === 'renter' && (updates.photos || updates.zodiacSign !== undefined || updates.profileData)) {
+          const roommateProfiles = await StorageService.getRoommateProfiles();
+          const profileIndex = roommateProfiles.findIndex(p => p.id === updatedUser.id);
+
+          if (profileIndex >= 0) {
+            const updatedProfile = {
+              ...roommateProfiles[profileIndex],
+              ...(updates.photos && { photos: updates.photos }),
+              ...(updates.zodiacSign !== undefined && { zodiacSign: updates.zodiacSign }),
+              ...(updates.profileData?.bio && { bio: updates.profileData.bio }),
+              ...(updates.profileData?.budget && { budget: updates.profileData.budget }),
+              ...(updates.profileData?.lookingFor !== undefined && { lookingFor: updates.profileData.lookingFor }),
+              ...(updates.profileData?.occupation && { occupation: updates.profileData.occupation }),
+              ...(updates.profileData?.location && {
+                preferences: {
+                  ...roommateProfiles[profileIndex].preferences,
+                  location: updates.profileData.location,
+                }
+              }),
+            };
+            roommateProfiles[profileIndex] = updatedProfile;
+            await StorageService.setRoommateProfiles(roommateProfiles);
+          }
+        }
+        const supabaseFields: Record<string, any> = {};
+        if (updates.verification !== undefined) supabaseFields.verification = updates.verification;
+        if (updates.acceptAgentOffers !== undefined) supabaseFields.accept_agent_offers = updates.acceptAgentOffers;
+        if (updates.privacySettings !== undefined) supabaseFields.privacy_settings = updates.privacySettings;
+        if (updates.name !== undefined) supabaseFields.full_name = updates.name;
+        if (updates.profilePicture !== undefined) supabaseFields.avatar_url = updates.profilePicture;
+        if (updates.profileData?.bio !== undefined) supabaseFields.bio = updates.profileData.bio;
+        if (updates.profileData?.occupation !== undefined) supabaseFields.occupation = updates.profileData.occupation;
+        if (updates.profileData?.location !== undefined) supabaseFields.location = updates.profileData.location;
+        if (updates.profileData?.neighborhood !== undefined) supabaseFields.neighborhood = updates.profileData.neighborhood;
+        if (updates.profileData?.city !== undefined) supabaseFields.city = updates.profileData.city;
+        if (updates.profileData?.state !== undefined) supabaseFields.state = updates.profileData.state;
+        if (updates.age !== undefined) supabaseFields.age = updates.age;
+        if (updates.birthday !== undefined) supabaseFields.birthday = updates.birthday;
+        if (updates.zodiacSign !== undefined) supabaseFields.zodiac_sign = updates.zodiacSign;
+        if (updates.gender !== undefined) supabaseFields.gender = updates.gender;
+        if (updates.role !== undefined) supabaseFields.role = updates.role;
+        if (updates.hostType !== undefined) supabaseFields.host_type = updates.hostType;
+        if (updates.hostTypeLockedAt !== undefined) supabaseFields.host_type_locked_at = updates.hostTypeLockedAt;
+        if (updates.hostTypeChangeRequested !== undefined) supabaseFields.host_type_change_requested = updates.hostTypeChangeRequested;
+        if (updates.licenseNumber !== undefined) supabaseFields.license_number = updates.licenseNumber;
+        if (updates.licenseState !== undefined) supabaseFields.license_state = updates.licenseState;
+        if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
+        if (updates.licenseVerified !== undefined) supabaseFields.license_verified = updates.licenseVerified;
+        if (updates.licenseVerifiedAt !== undefined) supabaseFields.license_verified_at = updates.licenseVerifiedAt;
+        if (updates.licenseVerificationStatus !== undefined) supabaseFields.license_verification_status = updates.licenseVerificationStatus;
+        if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
+        if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
+        if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
+        if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
+        if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
+
+        if (Object.keys(supabaseFields).length > 0) {
+          supabaseFields.updated_at = new Date().toISOString();
+
+          const hostOnlyFields = ['host_type', 'host_type_locked_at', 'host_type_change_requested'];
+          const hasHostFields = hostOnlyFields.some(f => f in supabaseFields);
+          const hasOtherFields = Object.keys(supabaseFields).some(f => !hostOnlyFields.includes(f) && f !== 'updated_at');
+
+          if (hasHostFields && hasOtherFields) {
+            const coreFields: Record<string, any> = {};
+            const hostFields: Record<string, any> = {};
+            for (const [k, v] of Object.entries(supabaseFields)) {
+              if (hostOnlyFields.includes(k)) {
+                hostFields[k] = v;
+              } else {
+                coreFields[k] = v;
+              }
+            }
+            try {
+              const { error } = await supabase.from('users').update(coreFields).eq('id', user.id);
+              if (error) console.log('[Auth] Supabase core sync failed:', error.message);
+            } catch (err) {
+              console.log('[Auth] Supabase core sync error:', err);
+            }
+            try {
+              hostFields.updated_at = supabaseFields.updated_at;
+              const { error } = await supabase.from('users').update(hostFields).eq('id', user.id);
+              if (error) console.log('[Auth] Supabase host fields sync failed:', error.message);
+            } catch (err) {
+              console.log('[Auth] Supabase host fields sync error:', err);
+            }
+          } else {
+            try {
+              const { error } = await supabase.from('users').update(supabaseFields).eq('id', user.id);
+              if (error) console.log('[Auth] Supabase user sync failed:', error.message);
+            } catch (err) {
+              console.log('[Auth] Supabase user sync error:', err);
+            }
+          }
+        }
+
+        const profileFields: Record<string, any> = {};
+        if (updates.activeMode !== undefined) profileFields.active_mode = updates.activeMode;
+        if (updates.hasCompletedHostOnboarding !== undefined) profileFields.has_completed_host_onboarding = updates.hasCompletedHostOnboarding;
+        if (Object.keys(profileFields).length > 0 && isSupabaseConfigured && user.id) {
+          supabase.from('profiles').update(profileFields).eq('user_id', user.id)
+            .then(({ error }) => {
+              if (error) console.log('[Auth] Profile sync for host fields failed:', error.message);
+            })
+            .catch(createErrorHandler('AuthContext', 'syncProfileHostFields'));
+        }
+
+        if (updates.profileData?.profileNote !== undefined) {
+          try {
+            const noteValue = updates.profileData.profileNote?.trim() || null;
+            await supabase
+              .from('profiles')
+              .update({
+                profile_note: noteValue,
+                profile_note_updated_at: noteValue ? new Date().toISOString() : null,
+              })
+              .eq('user_id', user.id);
+          } catch (err) {
+            console.log('[Auth] profile_note sync error:', err);
+          }
+        }
+
+        if (updates.ideal_roommate_text !== undefined) {
+          try {
+            const textValue = updates.ideal_roommate_text?.trim() || null;
+            await supabase
+              .from('profiles')
+              .update({ ideal_roommate_text: textValue })
+              .eq('user_id', user.id);
+          } catch (err) {
+            console.log('[Auth] ideal_roommate_text sync error:', err);
+          }
+        }
       } catch (err) {
-        console.log('[Auth] ideal_roommate_text sync error:', err);
+        console.warn('[Auth] Background sync error:', err);
       }
-    }
+    }, 0);
   };
 
   const resetDailyMessagesIfNeeded = async (u: User): Promise<User> => {

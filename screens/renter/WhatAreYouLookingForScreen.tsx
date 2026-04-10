@@ -77,37 +77,6 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
       listing_type_preference: path.listingPref,
     };
 
-    try {
-      const [usersResult, profilesResult] = await Promise.allSettled([
-        withTimeout(
-          supabase.from('users').update(updates).eq('id', user.id),
-          8000,
-          'intentUpdateUsers'
-        ),
-        withTimeout(
-          supabase.from('profiles').update(updates).eq('user_id', user.id),
-          8000,
-          'intentUpdateProfiles'
-        ),
-      ]);
-
-      const usersError = usersResult.status === 'fulfilled' ? usersResult.value.error : usersResult.reason;
-      const profilesError = profilesResult.status === 'fulfilled' ? profilesResult.value.error : profilesResult.reason;
-
-      if (usersError && profilesError) {
-        console.warn('[Intent] Both table updates failed:', { usersError, profilesError });
-      } else {
-        if (usersError) console.warn('[Intent] Users table update failed (profiles succeeded):', usersError);
-        if (profilesError) console.warn('[Intent] Profiles table update failed (users succeeded):', profilesError);
-      }
-    } catch (err) {
-      console.warn('[Intent] Save to database failed:', err);
-    }
-
-    try {
-      await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates));
-    } catch (_) {}
-
     updateUser({
       profileData: {
         ...user.profileData,
@@ -116,8 +85,13 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
       },
     });
 
-    setSaving(false);
     onComplete(path.searchType === 'with_roommates' ? 'find_roommates' : 'browse_listings');
+
+    Promise.allSettled([
+      supabase.from('users').update(updates).eq('id', user.id),
+      supabase.from('profiles').update(updates).eq('user_id', user.id),
+      AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates)),
+    ]).catch(err => console.warn('[Intent] Background sync failed:', err));
   };
 
   const handleSelect = async (path: typeof PATHS[0]) => {
