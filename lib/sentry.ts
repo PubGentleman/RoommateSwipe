@@ -6,6 +6,10 @@ export function initSentry() {
     enabled: !__DEV__,
     tracesSampleRate: 0.2,
     debug: false,
+    enableAppHangTracking: true,
+    appHangTimeoutInterval: 2,
+    enableAutoPerformanceTracing: true,
+    enableUserInteractionTracing: true,
     beforeSend(event) {
       if (event.user) {
         delete event.user.email;
