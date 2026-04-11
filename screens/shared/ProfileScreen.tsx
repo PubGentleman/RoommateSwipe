@@ -88,7 +88,7 @@ export const ProfileScreen = () => {
     if (devTapTimer) clearTimeout(devTapTimer);
     if (newCount >= 5) {
       setDevTapCount(0);
-      navigation.navigate('Diagnostic');
+      navigateToSub('Diagnostic');
       return;
     }
     setDevTapCount(newCount);
@@ -125,16 +125,33 @@ export const ProfileScreen = () => {
   const [agentPlacementCount, setAgentPlacementCount] = useState(0);
 
   const scrollRef = useRef<any>(null);
+  const navigatedToSubScreen = useRef(false);
 
   const userId = user?.id;
   const userRole = user?.role;
   const profileLastLoadedRef = React.useRef<number>(0);
   const PROFILE_STALE_MS = 30000;
 
+  const navigateToSub = React.useCallback((screen: string, params?: any) => {
+    navigatedToSubScreen.current = true;
+    (navigation as any).navigate(screen, params);
+  }, [navigation]);
+
+  React.useEffect(() => {
+    const tabPressUnsub = navigation.getParent?.()?.addListener?.('tabPress', () => {
+      navigatedToSubScreen.current = false;
+      scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+    });
+    return () => { tabPressUnsub?.(); };
+  }, [navigation]);
+
   useFocusEffect(
     React.useCallback(() => {
       let isMounted = true;
-      scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+      if (!navigatedToSubScreen.current) {
+        scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+      }
+      navigatedToSubScreen.current = false;
       checkAndUpdateBoostStatus();
 
       if (!userId || !ready) return () => { isMounted = false; };
@@ -410,7 +427,7 @@ export const ProfileScreen = () => {
               <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
               <HeaderIconButton
                 icon="settings"
-                onPress={() => navigation.navigate('PrivacySecurity')}
+                onPress={() => navigateToSub('PrivacySecurity')}
               />
             </>
           }
@@ -440,7 +457,7 @@ export const ProfileScreen = () => {
             <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
             <HeaderIconButton
               icon="settings"
-              onPress={() => navigation.navigate('PrivacySecurity')}
+              onPress={() => navigateToSub('PrivacySecurity')}
             />
           </>
         }
@@ -464,7 +481,7 @@ export const ProfileScreen = () => {
                   <Text style={styles.avatarInitial}>{userInitial}</Text>
                 </LinearGradient>
               )}
-              <Pressable style={styles.cameraBtn} onPress={() => navigation.navigate('ProfileQuestionnaire')}>
+              <Pressable style={styles.cameraBtn} onPress={() => navigateToSub('ProfileQuestionnaire')}>
                 <Feather name="camera" size={13} color="#fff" />
               </Pressable>
             </View>
@@ -552,7 +569,7 @@ export const ProfileScreen = () => {
               <>
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('SavedListings')}
+                  onPress={() => navigateToSub('SavedListings')}
                 >
                   <Text style={[styles.statValue, styles.statCoral]}>{savedCount}</Text>
                   <Text style={styles.statLabel}>Saved</Text>
@@ -560,7 +577,7 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('MyInterests')}
+                  onPress={() => navigateToSub('MyInterests')}
                 >
                   <Text style={styles.statValue}>{inquirySentCount}</Text>
                   <Text style={styles.statLabel}>Inquiries</Text>
@@ -570,7 +587,7 @@ export const ProfileScreen = () => {
               <>
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('MatchesList')}
+                  onPress={() => navigateToSub('MatchesList')}
                 >
                   <Text style={[styles.statValue, styles.statCoral]}>{matchCount}</Text>
                   <Text style={styles.statLabel}>Matches</Text>
@@ -578,7 +595,7 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('ProfileViews')}
+                  onPress={() => navigateToSub('ProfileViews')}
                 >
                   <Text style={styles.statValue}>{profileViewCount}</Text>
                   <Text style={styles.statLabel}>Likes</Text>
@@ -586,7 +603,7 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigation.navigate('WhoLikedMe')}
+                  onPress={() => navigateToSub('WhoLikedMe')}
                 >
                   <Text style={[styles.statValue, styles.statCoral]}>{likesCount}</Text>
                   <Text style={styles.statLabel}>Super Likes</Text>
@@ -614,7 +631,7 @@ export const ProfileScreen = () => {
               )}
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Plans')} style={styles.boostBtnWrap}>
+            <TouchableOpacity activeOpacity={0.7} onPress={() => navigateToSub('Plans')} style={styles.boostBtnWrap}>
               <View style={[styles.boostBtn, { backgroundColor: 'rgba(168,85,247,0.15)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.3)' }]}>
                 <Feather name="lock" size={12} color="#a855f7" />
                 <Text style={[styles.boostBtnText, { color: '#a855f7' }]}>Boost Profile</Text>
@@ -625,7 +642,7 @@ export const ProfileScreen = () => {
         {!isHost ? (
           <View style={styles.renterProfileCard}>
             <View style={styles.rpPhotoGrid}>
-              <Pressable style={styles.rpMainPhoto} onPress={() => navigation.navigate('ProfileQuestionnaire')}>
+              <Pressable style={styles.rpMainPhoto} onPress={() => navigateToSub('ProfileQuestionnaire')}>
                 {(user?.photos?.[0] || user?.profilePicture || user?.avatar_url) ? (
                   <Image source={{ uri: user?.photos?.[0] || user?.profilePicture || user?.avatar_url }} style={styles.rpMainPhotoImg} contentFit="cover" />
                 ) : (
@@ -644,7 +661,7 @@ export const ProfileScreen = () => {
                   <Image key={i} source={{ uri: photo }} style={styles.rpThumbPhoto} contentFit="cover" />
                 ))}
                 {(user?.photos || user?.profileData?.photos || []).length < 4 ? (
-                  <Pressable style={styles.rpAddPhotoThumb} onPress={() => navigation.navigate('ProfileQuestionnaire')}>
+                  <Pressable style={styles.rpAddPhotoThumb} onPress={() => navigateToSub('ProfileQuestionnaire')}>
                     <Feather name="plus" size={18} color="rgba(255,255,255,0.3)" />
                   </Pressable>
                 ) : null}
@@ -696,7 +713,7 @@ export const ProfileScreen = () => {
                 </Text>
               </View>
             ) : (
-              <Pressable style={styles.rpAddBioPrompt} onPress={() => navigation.navigate('ProfileQuestionnaire')}>
+              <Pressable style={styles.rpAddBioPrompt} onPress={() => navigateToSub('ProfileQuestionnaire')}>
                 <Feather name="edit-2" size={14} color="#ff6b5b" />
                 <Text style={styles.rpAddBioText}>Add a bio to help roommates get to know you</Text>
               </Pressable>
@@ -762,7 +779,7 @@ export const ProfileScreen = () => {
             </View>
 
             {testimonials.length > 0 ? (
-              <Pressable style={styles.spTestimonialsSection} onPress={() => navigation.navigate('Testimonials' as any)}>
+              <Pressable style={styles.spTestimonialsSection} onPress={() => navigateToSub('Testimonials' as any)}>
                 <Text style={styles.spSectionTitle}>Testimonials ({testimonials.length})</Text>
                 {testimonials.slice(0, 2).map((t: any) => (
                   <View key={t.id} style={styles.spTestimonialPreview}>
@@ -821,7 +838,7 @@ export const ProfileScreen = () => {
               <Text style={styles.sectionTitle}>Subscription</Text>
             </View>
           </View>
-          <Pressable style={styles.subCard} onPress={() => navigation.navigate(isHost ? 'HostSubscription' : 'Plans')}>
+          <Pressable style={styles.subCard} onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
             <View style={styles.subLeft}>
               <Text style={styles.subLabel}>Current Plan</Text>
               <Text style={styles.subPlan}>
@@ -838,7 +855,7 @@ export const ProfileScreen = () => {
               </Text>
             </View>
             {(isHost ? hostPlanInfo.isFree : user?.subscription?.plan === 'basic') ? (
-              <Pressable onPress={() => navigation.navigate(isHost ? 'HostSubscription' : 'Plans')}>
+              <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
                 <LinearGradient colors={['#ff6b5b', '#e83a2a']} style={styles.upgradeBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.upgradeBtnText}>Upgrade</Text>
                 </LinearGradient>
@@ -884,7 +901,7 @@ export const ProfileScreen = () => {
                   <Text style={styles.superInterestTrackerText}>
                     Super Interests: {getSuperInterestCount()} remaining
                   </Text>
-                  <Pressable onPress={() => navigation.navigate(isHost ? 'HostSubscription' : 'Plans')}>
+                  <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
                     <Text style={{ color: '#4A90E2', fontWeight: '600', fontSize: 13 }}>Buy more</Text>
                   </Pressable>
                 </View>
@@ -899,7 +916,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(102,126,234,0.2)"
               title="Payment"
               subtitle="Manage payment methods"
-              onPress={() => navigation.navigate('Payment')}
+              onPress={() => navigateToSub('Payment')}
             />
             <SettingsItem
               iconName="columns"
@@ -908,7 +925,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(108,92,231,0.18)"
               title="Compare Plans"
               subtitle="Side-by-side feature comparison"
-              onPress={() => navigation.navigate('PlanComparison')}
+              onPress={() => navigateToSub('PlanComparison')}
             />
             <SettingsItem
               iconName="file-text"
@@ -917,7 +934,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(59,130,246,0.18)"
               title="Billing History"
               subtitle="Payments, receipts, invoices"
-              onPress={() => navigation.navigate('BillingHistory')}
+              onPress={() => navigateToSub('BillingHistory')}
             />
             <SettingsItem
               iconName="gift"
@@ -926,7 +943,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(255,107,91,0.18)"
               title="Redeem Code"
               subtitle="Enter a promo code"
-              onPress={() => navigation.navigate('RedeemPromo')}
+              onPress={() => navigateToSub('RedeemPromo')}
               isLast
             />
           </View>
@@ -947,7 +964,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(102,126,234,0.2)"
               title="Edit Profile"
               subtitle="Name, bio, photos, preferences"
-              onPress={() => navigation.navigate('ProfileQuestionnaire')}
+              onPress={() => navigateToSub('ProfileQuestionnaire')}
             />
             {isHost && user?.hostType === 'company' ? (
               <SettingsItem
@@ -957,7 +974,7 @@ export const ProfileScreen = () => {
                 iconBorderColor="rgba(34, 197, 94, 0.2)"
                 title="Manage Team"
                 subtitle="Invite agents, manage roles and permissions"
-                onPress={() => navigation.navigate('TeamManagement')}
+                onPress={() => navigateToSub('TeamManagement')}
               />
             ) : null}
             {user?.role === 'renter' ? (
@@ -979,7 +996,7 @@ export const ProfileScreen = () => {
                   if (st === 'with_roommates') return `Open to roommates${rmLabel}`;
                   return 'Set your search preference';
                 })()}
-                onPress={() => navigation.navigate('SearchIntent')}
+                onPress={() => navigateToSub('SearchIntent')}
               />
             ) : null}
             {!isHost ? (
@@ -990,7 +1007,7 @@ export const ProfileScreen = () => {
                 iconBorderColor="rgba(108,92,231,0.18)"
                 title="Match Priorities"
                 subtitle="Adjust what matters most in matches"
-                onPress={() => navigation.navigate('MatchPriorities')}
+                onPress={() => navigateToSub('MatchPriorities')}
               />
             ) : null}
             <SettingsItem
@@ -1000,7 +1017,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(62,207,142,0.18)"
               title="Verify Identity"
               subtitle="Phone, ID, social verification"
-              onPress={() => navigation.navigate('Verification')}
+              onPress={() => navigateToSub('Verification')}
               rightElement={(() => {
                 const ts = calculateTrustScore(
                   user?.verification, user?.background_check_status,
@@ -1092,7 +1109,7 @@ export const ProfileScreen = () => {
                 try {
                   const { findOrCreateSupportThread, SUPPORT_USER_ID } = await import('../../services/supportChatService');
                   const threadId = await findOrCreateSupportThread(user?.id || '');
-                  navigation.navigate('SupportChat', {
+                  navigateToSub('SupportChat', {
                     conversationId: `conv_${threadId}`,
                     matchId: threadId,
                     isSupportChat: true,
@@ -1115,7 +1132,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(46,204,113,0.18)"
               title="Notifications"
               subtitle={isHost ? 'Inquiries, messages, activity' : 'Matches, messages, activity'}
-              onPress={() => navigation.navigate('Notifications')}
+              onPress={() => navigateToSub('Notifications')}
               badge={unreadCount}
               isLast={isHost}
             />
@@ -1127,7 +1144,7 @@ export const ProfileScreen = () => {
                 iconBorderColor="rgba(255,107,91,0.18)"
                 title="My Interests"
                 subtitle="Interest cards you've sent"
-                onPress={() => navigation.navigate('MyInterests')}
+                onPress={() => navigateToSub('MyInterests')}
                 badge={pendingInterestCount}
                 isLast
               />
@@ -1158,7 +1175,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(255,165,0,0.18)"
               title="Privacy & Safety"
               subtitle="Blocked users, data, visibility"
-              onPress={() => navigation.navigate('PrivacySecurity')}
+              onPress={() => navigateToSub('PrivacySecurity')}
             />
             <SettingsItem
               iconName="gift"
@@ -1167,7 +1184,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(255,107,91,0.18)"
               title="Invite Friends"
               subtitle="Earn credits when friends join Rhome"
-              onPress={() => navigation.navigate('InviteFriends')}
+              onPress={() => navigateToSub('InviteFriends')}
             />
             <SettingsItem
               iconName="users"
@@ -1176,7 +1193,7 @@ export const ProfileScreen = () => {
               iconBorderColor="rgba(255,107,91,0.18)"
               title="Affiliate Program"
               subtitle={hasAffiliate ? 'View dashboard & earnings' : 'Earn by referring friends'}
-              onPress={() => navigation.navigate(hasAffiliate ? 'AffiliateDashboard' : 'AffiliateApply')}
+              onPress={() => navigateToSub(hasAffiliate ? 'AffiliateDashboard' : 'AffiliateApply')}
             />
             <SettingsItem
               iconName="file-text"
@@ -1185,7 +1202,7 @@ export const ProfileScreen = () => {
               iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
               title="Terms of Service"
               subtitle="Rules and conditions"
-              onPress={() => navigation.navigate('TermsOfService')}
+              onPress={() => navigateToSub('TermsOfService')}
             />
             <SettingsItem
               iconName="info"
@@ -1194,7 +1211,7 @@ export const ProfileScreen = () => {
               iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
               title="About Rhome"
               subtitle="Version and info"
-              onPress={() => navigation.navigate('About')}
+              onPress={() => navigateToSub('About')}
               isLast
             />
           </View>
@@ -1535,7 +1552,7 @@ export const ProfileScreen = () => {
           },
         } : undefined}
         onNavigate={(screen, params) => {
-          navigation.navigate(screen as any, params);
+          navigateToSub(screen as any, params);
         }}
       />
     </View>
