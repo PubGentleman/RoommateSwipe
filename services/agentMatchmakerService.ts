@@ -1265,8 +1265,9 @@ export async function addMemberToGroup(groupId: string, renterId: string, agentI
     return { success: true };
   }
 
-  const { data: group } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
-  if (!group || !['assembling', 'invited'].includes(group.group_status)) {
+  const { data: group, error: groupError } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
+  if (groupError || !group) { console.error('[agentMatchmaker] Group not found:', groupId); return { success: false, error: 'Group not found' }; }
+  if (!['assembling', 'invited'].includes(group.group_status)) {
     return { success: false, error: 'Group cannot be modified in current status' };
   }
 
@@ -1287,8 +1288,9 @@ export async function removeMemberFromGroup(groupId: string, renterId: string): 
     return { success: true };
   }
 
-  const { data: group } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
-  if (!group || !['assembling', 'invited'].includes(group.group_status)) {
+  const { data: group, error: groupError } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
+  if (groupError || !group) { console.error('[agentMatchmaker] Group not found:', groupId); return { success: false, error: 'Group not found' }; }
+  if (!['assembling', 'invited'].includes(group.group_status)) {
     return { success: false, error: 'Group cannot be modified in current status' };
   }
 
@@ -1306,8 +1308,9 @@ export async function changeGroupListing(groupId: string, newListingId: string):
     return { success: true };
   }
 
-  const { data: group } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
-  if (!group || !['assembling', 'invited', 'active'].includes(group.group_status)) {
+  const { data: group, error: groupError } = await supabase.from('groups').select('group_status').eq('id', groupId).single();
+  if (groupError || !group) { console.error('[agentMatchmaker] Group not found:', groupId); return { success: false, error: 'Group not found' }; }
+  if (!['assembling', 'invited', 'active'].includes(group.group_status)) {
     return { success: false, error: 'Group cannot be modified in current status' };
   }
 
