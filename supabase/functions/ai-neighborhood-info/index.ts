@@ -361,12 +361,18 @@ For follow-up questions, answer directly and conversationally.`;
           { role: 'user', content: userMessage },
         ];
 
-    const response = await anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
-      system: systemPrompt,
-      messages,
-    });
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Anthropic timeout')), 25000)
+    );
+    const response = await Promise.race([
+      anthropic.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 600,
+        system: systemPrompt,
+        messages,
+      }),
+      timeoutPromise,
+    ]) as any;
 
     const reply = response.content[0].type === 'text' ? response.content[0].text : '';
 
