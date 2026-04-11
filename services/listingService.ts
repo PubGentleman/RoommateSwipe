@@ -658,7 +658,16 @@ export async function reassignConversation(
 export async function uploadListingPhoto(userId: string, uri: string, fileName: string) {
   if (!userId) throw new Error('Not authenticated');
 
-  const response = await fetch(uri);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  let response: Response;
+  try {
+    response = await fetch(uri, { signal: controller.signal });
+    clearTimeout(timeout);
+  } catch {
+    clearTimeout(timeout);
+    throw new Error('Image fetch timed out');
+  }
   const blob = await response.blob();
   const filePath = `${userId}/${fileName}`;
 

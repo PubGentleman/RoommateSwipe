@@ -646,7 +646,16 @@ export async function sendVoiceMessage(
   const fileName = `voice_${userId}_${Date.now()}.m4a`;
   const filePath = `voice-messages/${matchId}/${fileName}`;
 
-  const response = await fetch(audioUri);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  let response: Response;
+  try {
+    response = await fetch(audioUri, { signal: controller.signal });
+    clearTimeout(timeout);
+  } catch {
+    clearTimeout(timeout);
+    throw new Error('Audio fetch timed out');
+  }
   const blob = await response.blob();
 
   const { error: uploadError } = await supabase.storage

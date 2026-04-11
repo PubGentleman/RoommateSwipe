@@ -208,7 +208,10 @@ export async function fetchAreaInfo(lat: number, lng: number): Promise<AreaInfo 
           result.restaurants.slice(0, 10).map(async (place) => {
             try {
               const searchUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${place.lat},${place.lng}&radius=50&keyword=${encodeURIComponent(place.name)}&key=${GOOGLE_KEY}`;
-              const res = await fetch(searchUrl);
+              const placesController = new AbortController();
+              const placesTimeout = setTimeout(() => placesController.abort(), 15000);
+              const res = await fetch(searchUrl, { signal: placesController.signal });
+              clearTimeout(placesTimeout);
               const data = await res.json();
               const photoRef = data?.results?.[0]?.photos?.[0]?.photo_reference;
               if (photoRef) {

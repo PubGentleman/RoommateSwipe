@@ -75,7 +75,10 @@ export async function submitDetailedReport(params: {
     for (const uri of params.evidenceUris) {
       const filename = `${params.reporterId}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
       try {
-        const response = await fetch(uri);
+        const evidenceController = new AbortController();
+        const evidenceTimeout = setTimeout(() => evidenceController.abort(), 15000);
+        const response = await fetch(uri, { signal: evidenceController.signal });
+        clearTimeout(evidenceTimeout);
         const blob = await response.blob();
         const { error } = await supabase.storage
           .from('report-evidence')
