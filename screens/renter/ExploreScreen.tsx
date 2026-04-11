@@ -2120,7 +2120,7 @@ export const ExploreScreen = () => {
           </>
         }
       />
-      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: '#111' }]}>
+      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: '#0d0d0d' }]}>
         <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
           <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
             <Feather name="map-pin" size={18} color={ACCENT} />
