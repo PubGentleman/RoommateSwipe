@@ -426,7 +426,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (mappedUser.role === 'renter' && mappedUser.onboardingStep === 'profile') {
         mappedUser.onboardingStep = 'complete';
-        supabase.from('users').update({ onboarding_step: 'complete' }).eq('id', session.user.id).catch(createErrorHandler('AuthContext', 'updateOnboardingStep'));
+        supabase.from('users').update({ onboarding_step: 'complete' }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateOnboardingStep'));
       }
 
       if (userData.is_deleted) {
@@ -449,7 +449,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
       } else {
-        supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateLastActive'));
+        supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateLastActiveAt'));
       }
 
       const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${mappedUser.id}`);
