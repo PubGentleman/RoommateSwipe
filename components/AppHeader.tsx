@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   bottomContent: {
-    paddingBottom: 6,
+    paddingBottom: 10,
   },
   iconBtn: {
     width: 36,

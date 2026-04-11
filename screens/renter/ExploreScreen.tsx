@@ -2121,7 +2121,7 @@ export const ExploreScreen = () => {
           </>
         }
         bottomContent={
-          <View style={{ paddingHorizontal: 16 }}>
+          <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
             <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
               <Feather name="map-pin" size={18} color={ACCENT} />
               <View style={styles.locationPickerText}>
@@ -4450,6 +4450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 16,
     gap: 8,
+    marginTop: 10,
     marginBottom: 8,
   },
   tabActive: {
