@@ -4450,7 +4450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 16,
     gap: 8,
-    marginTop: 14,
+    marginTop: 24,
     marginBottom: 8,
   },
   tabActive: {
