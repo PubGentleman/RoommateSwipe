@@ -25,14 +25,14 @@ export const useThemePreference = () => useContext(ThemeContext);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemScheme = useSystemColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [preference, setPreferenceState] = useState<ThemePreference>('dark');
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(THEME_PREF_KEY)
       .then((saved) => {
-        if (saved === 'light' || saved === 'dark' || saved === 'system') {
-          setPreferenceState(saved);
+        if (saved === 'dark') {
+          setPreferenceState('dark');
         }
       })
       .catch(() => {})
