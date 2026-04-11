@@ -576,7 +576,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     checkOnline();
     const interval = setInterval(checkOnline, 30000);
     return () => { clearInterval(interval); };
-  }, [conversationId, isInquiryChat, groupMembers.length]);
+  }, [conversationId, isInquiryChat, groupMembers]);
 
   useEffect(() => {
     const isGroupChat = conversationId.startsWith('group-') && !isInquiryChat;
