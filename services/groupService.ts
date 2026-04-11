@@ -234,7 +234,7 @@ export async function createGroup(userId: string, group: GroupData) {
   const GROUP_RULES: Record<string, { required?: boolean; maxLength?: number; allowedValues?: string[] }> = {
     name: { required: true, maxLength: 100 },
     description: { maxLength: 500 },
-    max_members: { allowedValues: ['2', '3', '4', '5', '6'] },
+    max_members: { allowedValues: [2, 3, 4, 5, 6] },
   };
   const sanitizedGroup = validateAndSanitize(group as unknown as Record<string, unknown>, ALLOWED_GROUP_FIELDS, GROUP_RULES);
 
