@@ -304,11 +304,15 @@ export const ExploreScreen = () => {
   }, [saved]);
 
   useEffect(() => {
+    let cancelled = false;
     if (filteredProperties.length > 0 && user) {
-      generateRecommendations(filteredProperties, user).then(setRecommendations);
+      generateRecommendations(filteredProperties, user)
+        .then(result => { if (!cancelled) setRecommendations(result); })
+        .catch(() => { if (!cancelled) setRecommendations([]); });
     } else {
       setRecommendations([]);
     }
+    return () => { cancelled = true; };
   }, [filteredProperties, user?.id]);
 
   useEffect(() => {
@@ -380,7 +384,6 @@ export const ExploreScreen = () => {
             setProperties(prev => [...prev, ...mapped]);
           } else {
             setProperties(mapped);
-            setFilteredProperties(mapped);
           }
           setIsLoading(false);
           usedSupabase = true;
@@ -397,7 +400,6 @@ export const ExploreScreen = () => {
         const localProperties = (await StorageService.getProperties())
           .filter((p: Property) => p.hostId !== user?.id);
         setProperties(localProperties);
-        setFilteredProperties(localProperties);
         setHasMoreListings(false);
         setIsLoading(false);
       }
