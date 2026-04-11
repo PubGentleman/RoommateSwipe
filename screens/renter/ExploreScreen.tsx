@@ -242,7 +242,7 @@ export const ExploreScreen = () => {
     return Math.round((filled / total) * 100);
   }, [user]);
 
-  const COLLAPSIBLE_HEIGHT = 120;
+  const COLLAPSIBLE_HEIGHT = 190;
   const exploreScrollY = useSharedValue(0);
   const exploreScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => { exploreScrollY.value = event.contentOffset.y; },
@@ -2120,23 +2120,21 @@ export const ExploreScreen = () => {
             </View>
           </>
         }
-        bottomContent={
-          <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-            <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
-              <Feather name="map-pin" size={18} color={ACCENT} />
-              <View style={styles.locationPickerText}>
-                <Text style={styles.locationCity} numberOfLines={1}>{activeCity || 'Select your location'}</Text>
-                {selectedNeighborhood
-                  ? <Text style={styles.locationNeighborhood} numberOfLines={1}>{selectedNeighborhood}</Text>
-                  : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
-                }
-              </View>
-              <Feather name="chevron-down" size={18} color="rgba(255,255,255,0.5)" />
-            </Pressable>
-          </View>
-        }
       />
       <Animated.View style={collapsibleAnimStyle}>
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
+          <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
+            <Feather name="map-pin" size={18} color={ACCENT} />
+            <View style={styles.locationPickerText}>
+              <Text style={styles.locationCity} numberOfLines={1}>{activeCity || 'Select your location'}</Text>
+              {selectedNeighborhood
+                ? <Text style={styles.locationNeighborhood} numberOfLines={1}>{selectedNeighborhood}</Text>
+                : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
+              }
+            </View>
+            <Feather name="chevron-down" size={18} color="rgba(255,255,255,0.5)" />
+          </Pressable>
+        </View>
 
         <View style={styles.tabsRow}>
           <Pressable
