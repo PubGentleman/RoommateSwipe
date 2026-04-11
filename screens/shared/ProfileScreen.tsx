@@ -8,7 +8,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
-import { useThemePreference } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -45,7 +44,6 @@ const AnimatedScrollView = Animated.ScrollView;
 export const ProfileScreen = () => {
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme, isDark } = useTheme();
-  const { preference: themePref, setPreference: setThemePref } = useThemePreference();
   const { unreadCount } = useNotificationContext();
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const insets = useSafeAreaInsets();
@@ -1134,35 +1132,6 @@ export const ProfileScreen = () => {
                 isLast
               />
             ) : null}
-          </View>
-
-          <View style={[styles.themeToggleCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}>
-            <View style={styles.themeToggleLabel}>
-              <View style={[styles.settingsIcon, { backgroundColor: 'rgba(108,92,231,0.12)', borderColor: 'rgba(108,92,231,0.18)', borderWidth: 1 }]}>
-                <Feather name={isDark ? 'moon' : 'sun'} size={16} color="#6C5CE7" />
-              </View>
-              <Text style={[styles.themeToggleTitle, { color: theme.text }]}>Theme</Text>
-            </View>
-            <View style={styles.themeToggleRow}>
-              {(['light', 'dark', 'system'] as const).map((opt) => (
-                <Pressable
-                  key={opt}
-                  onPress={() => setThemePref(opt)}
-                  style={[
-                    styles.themeOption,
-                    { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' },
-                    themePref === opt && styles.themeOptionActive,
-                  ]}
-                >
-                  <Text style={[
-                    styles.themeOptionText,
-                    { color: themePref === opt ? '#fff' : (isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)') },
-                  ]}>
-                    {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
           </View>
 
           <View style={styles.settingsCard}>
