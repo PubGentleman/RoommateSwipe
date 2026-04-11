@@ -344,7 +344,8 @@ export async function createListingInquiryGroup(
       status: 'active',
     });
 
-    await supabase.from('group_members').insert(memberInserts);
+    const { error: insertError } = await supabase.from('group_members').insert(memberInserts);
+    if (insertError) { console.error('[groupService] Insert failed:', insertError); throw insertError; }
 
     return group;
   } catch (supaError) {

@@ -62,7 +62,7 @@ export async function createPreformedGroup(userId: string, params: {
         name: 'You (Group Lead)',
         status: 'joined',
         joined_at: new Date().toISOString(),
-      }).then(() => {}).catch((e: any) => console.warn('[PreformedGroup] insert lead failed:', e));
+      }).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
 
       const memberInserts = params.memberNames.filter(n => n.trim()).map(name => ({
         preformed_group_id: supabaseGroup!.id,
@@ -72,10 +72,10 @@ export async function createPreformedGroup(userId: string, params: {
       }));
 
       if (memberInserts.length > 0) {
-        supabase.from('preformed_group_members').insert(memberInserts).then(() => {}).catch((e: any) => console.warn('[PreformedGroup] insert members failed:', e));
+        supabase.from('preformed_group_members').insert(memberInserts).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
       }
 
-      supabase.from('profiles').update({ is_group_lead: true }).eq('user_id', userId).then(() => {}).catch((e: any) => console.warn('[PreformedGroup] update lead flag failed:', e));
+      supabase.from('profiles').update({ is_group_lead: true }).eq('user_id', userId).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
 
       return supabaseGroup;
     }
