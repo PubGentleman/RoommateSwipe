@@ -496,13 +496,13 @@ export async function joinGroup(userId: string, groupId: string) {
       for (const inquiryGroup of inquiryGroups) {
         await supabase
           .from('group_members')
-          .insert({
+          .upsert({
             group_id: inquiryGroup.id,
             user_id: userId,
             role: 'member',
             status: 'active',
             joined_at: new Date().toISOString(),
-          })
+          }, { onConflict: 'group_id,user_id' })
           .select()
           .single();
 
