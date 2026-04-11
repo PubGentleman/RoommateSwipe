@@ -156,11 +156,13 @@ export async function sendMessage(userId: string, matchId: string, content: stri
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from('messages')
       .select('*', { count: 'exact', head: true })
       .eq('sender_id', userId)
       .gte('created_at', todayStart.toISOString());
+
+    if (countError) throw new Error('Failed to check message limit');
 
     if (count !== null && count >= limit) {
       throw new Error('Daily message limit reached. Upgrade your plan for more messages.');
