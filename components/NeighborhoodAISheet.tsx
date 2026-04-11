@@ -103,24 +103,33 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return null;
 
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/ai-neighborhood-info`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          listingId,
-          requestType: 'briefing',
-          commuteAddress: commuteAddress || undefined,
-        }),
-      }
-    );
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
 
-    if (!response.ok) return null;
-    return await response.json();
+      const response = await fetch(
+        `${SUPABASE_URL}/functions/v1/ai-neighborhood-info`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            listingId,
+            requestType: 'briefing',
+            commuteAddress: commuteAddress || undefined,
+          }),
+          signal: controller.signal,
+        }
+      );
+
+      clearTimeout(timeout);
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    }
   }
 
   async function callChat(userMessage: string) {
