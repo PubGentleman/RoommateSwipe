@@ -4,12 +4,16 @@ export function initSentry() {
   Sentry.init({
     dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
     enabled: !__DEV__,
-    tracesSampleRate: 0.2,
+    tracesSampleRate: 1.0,
     debug: false,
     enableAppHangTracking: true,
     appHangTimeoutInterval: 2,
     enableAutoPerformanceTracing: true,
     enableUserInteractionTracing: true,
+    attachScreenshot: true,
+    enableCaptureFailedRequests: true,
+    enableNdk: true,
+    profilesSampleRate: 0.5,
     beforeSend(event) {
       if (event.user) {
         delete event.user.email;
