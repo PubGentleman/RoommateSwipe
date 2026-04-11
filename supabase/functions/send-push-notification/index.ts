@@ -14,6 +14,11 @@ serve(async (req) => {
     });
   }
 
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Content-Type': 'application/json',
+  };
+
   try {
     const payload = await req.json();
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -21,6 +26,21 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     if (payload.userId && payload.type && payload.title && payload.body) {
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader) {
+        return new Response(JSON.stringify({ error: 'Missing authorization' }), {
+          status: 401, headers: corsHeaders,
+        });
+      }
+
+      const { data: { user }, error: authError } = await supabase.auth.getUser(
+        authHeader.replace('Bearer ', '')
+      );
+      if (authError || !user) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401, headers: corsHeaders,
+        });
+      }
       await notifyUser(supabase, payload.userId, {
         type: payload.type,
         title: payload.title,
