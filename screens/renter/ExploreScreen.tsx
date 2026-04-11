@@ -2121,7 +2121,7 @@ export const ExploreScreen = () => {
           </>
         }
       />
-      <Animated.View style={collapsibleAnimStyle}>
+      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: '#111' }]}>
         <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
           <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
             <Feather name="map-pin" size={18} color={ACCENT} />
@@ -2243,6 +2243,7 @@ export const ExploreScreen = () => {
           })}
         </ScrollView>
       </Animated.View>
+      <View style={{ flex: 1, zIndex: 1 }}>
       {advancedFilterChips.length > 0 ? (
         <ScrollView
           horizontal
@@ -2496,6 +2497,7 @@ export const ExploreScreen = () => {
           }
         />
       )}
+      </View>
 
       <AdvancedFilterSheet
         visible={showFilterModal}
