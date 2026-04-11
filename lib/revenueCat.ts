@@ -7,9 +7,8 @@ import Purchases, {
   PRODUCT_CATEGORY,
 } from 'react-native-purchases';
 
-const RC_TEST_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY || '';
-const RC_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY || '';
-const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY || '';
+const RC_IOS_KEY = 'appl_TEBrLjKZRBzOJnqAIUQhtKDdZQs';
+const RC_ANDROID_KEY = 'goog_bQJLyySFQHwCerKZtVyrnKtrxqf';
 
 export const RC_ENTITLEMENTS = {
   PLUS: 'plus',
@@ -69,10 +68,9 @@ const RC_PRODUCT_TO_PLAN: Record<string, { plan: string; billingCycle: 'monthly'
 };
 
 function getApiKey(): string {
-  if (__DEV__ || RC_TEST_KEY) return RC_TEST_KEY;
   if (Platform.OS === 'ios') return RC_IOS_KEY;
   if (Platform.OS === 'android') return RC_ANDROID_KEY;
-  return RC_TEST_KEY;
+  return RC_IOS_KEY;
 }
 
 let isConfigured = false;
