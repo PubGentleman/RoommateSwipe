@@ -128,6 +128,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
       if (!response.ok) return null;
       return await response.json();
     } catch {
+      clearTimeout(timeout);
       return null;
     }
   }
