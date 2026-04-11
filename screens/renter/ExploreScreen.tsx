@@ -248,10 +248,9 @@ export const ExploreScreen = () => {
     onScroll: (event) => { exploreScrollY.value = event.contentOffset.y; },
   });
   const collapsibleAnimStyle = useAnimatedStyle(() => {
-    const translateY = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT], [0, -COLLAPSIBLE_HEIGHT], Extrapolation.CLAMP);
     const opacity = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT * 0.6], [1, 0], Extrapolation.CLAMP);
     const maxH = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT], [COLLAPSIBLE_HEIGHT, 0], Extrapolation.CLAMP);
-    return { transform: [{ translateY }], opacity, maxHeight: maxH, overflow: 'hidden' as const };
+    return { opacity, maxHeight: maxH, overflow: 'hidden' as const };
   });
   const eligibleGroups = userGroups.filter(g => {
     if (g.type !== 'roommate' && g.type) return false;
