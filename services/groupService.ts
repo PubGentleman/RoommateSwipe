@@ -295,7 +295,7 @@ export async function createListingInquiryGroup(
         if (hostUser?.host_type) {
           hostType = hostUser.host_type;
         }
-      } catch (e) {}
+      } catch (err) { console.error('[groupService] Error:', err); }
     }
 
     let renterIds: string[] = [];

@@ -44,7 +44,7 @@ export async function trackListingEvent(
       viewer_id: viewerId || null,
       metadata: metadata || {},
     });
-  } catch (_) {}
+  } catch (err) { console.error('[listingAnalytics] Error:', err); }
 }
 
 export async function getListingPerformance(

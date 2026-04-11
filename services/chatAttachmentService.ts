@@ -165,7 +165,7 @@ export async function uploadChatAttachment(
         .upload(thumbPath, thumbBytes.buffer, { contentType: 'image/jpeg', upsert: false });
       const { data: thumbUrlData } = supabase.storage.from(BUCKET).getPublicUrl(thumbPath);
       thumbnailUrl = thumbUrlData.publicUrl;
-    } catch (_e) {}
+    } catch (err) { console.error('[chatAttachment] Error:', err); }
   }
 
   return {

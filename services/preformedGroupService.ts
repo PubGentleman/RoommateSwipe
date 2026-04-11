@@ -373,7 +373,7 @@ export async function getGroupById(groupId: string): Promise<PreformedGroup | nu
           if (g.id === groupId) return g as PreformedGroup;
         }
       }
-    } catch (_) {}
+    } catch (err) { console.error('[preformedGroup] Error:', err); }
   }
 
   return null;
@@ -409,7 +409,7 @@ export async function updateGroupPreferences(groupId: string, updates: {
           }
         }
       }
-    } catch (_) {}
+    } catch (err) { console.error('[preformedGroup] Error:', err); }
   }
 
   return !error;
