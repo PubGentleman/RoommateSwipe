@@ -779,20 +779,18 @@ export const RoommatesScreen = () => {
   }, [currentProfile?.id]);
 
   const advanceCard = () => {
-    InteractionManager.runAfterInteractions(() => {
-      swipingOutId.current = null;
-      setCurrentPhotoIndex(0);
-      setCurrentIndex(prev => {
-        const next = prev + 1;
-        prefetchNextImages(profiles, next + 1);
-        return next;
-      });
-      translateX.value = 0;
-      translateY.value = 0;
-      rotation.value = 0;
-      cardOpacity.value = 1;
-      isAnimatingSwipe.value = false;
+    swipingOutId.current = null;
+    setCurrentPhotoIndex(0);
+    setCurrentIndex(prev => {
+      const next = prev + 1;
+      prefetchNextImages(profiles, next + 1);
+      return next;
     });
+    translateX.value = 0;
+    translateY.value = 0;
+    rotation.value = 0;
+    cardOpacity.value = 1;
+    isAnimatingSwipe.value = false;
   };
 
   const handleInviteToGroup = async () => {
@@ -891,12 +889,12 @@ export const RoommatesScreen = () => {
     const direction = action === 'like' ? 1 : action === 'nope' ? -1 : 0;
     const toX = direction * SCREEN_WIDTH * 1.5;
     const toY = action === 'superlike' ? -SCREEN_HEIGHT : 0;
-    const exitDuration = 250;
+    const exitDuration = 200;
 
-    cardOpacity.value = 0;
     translateX.value = withTiming(toX, { duration: exitDuration });
     translateY.value = withTiming(toY, { duration: exitDuration });
-    rotation.value = withTiming(direction * 15, { duration: exitDuration }, () => {
+    rotation.value = withTiming(direction * 15, { duration: exitDuration });
+    cardOpacity.value = withTiming(0, { duration: exitDuration }, () => {
       runOnJS(advanceCard)();
     });
 
@@ -1244,15 +1242,15 @@ export const RoommatesScreen = () => {
     .maxDistance(10)
     .maxDuration(200)
     .requireExternalGestureToFail(pan)
-    .onEnd(() => {
-      runOnJS(setCurrentPhotoIndex)(0);
+    .onEnd((_event, success) => {
+      if (!success) return;
       runOnJS(setShowProfileDetail)(true);
       if (currentProfile && user && currentProfile.id !== user.id) {
         runOnJS(trackProfileView)(currentProfile.id, user.id);
       }
     });
 
-  const composedGesture = Gesture.Exclusive(tap, pan);
+  const composedGesture = Gesture.Exclusive(pan, tap);
 
   const handleApplyFilters = async (newFilters: MatchFilters) => {
     setMatchFilters(newFilters);
@@ -2026,14 +2024,22 @@ export const RoommatesScreen = () => {
           ]}>
             <Image source={{ uri: photosArray[currentPhotoIndex] || photosArray[0] }} resizeMode="cover" style={styles.cardImage} />
             {photosArray.length > 1 ? (
-              <View style={styles.photoTapZones}>
+              <View style={styles.photoTapZones} pointerEvents="box-none">
                 <Pressable
                   style={styles.photoTapLeft}
-                  onPress={() => setCurrentPhotoIndex(Math.max(0, currentPhotoIndex - 1))}
+                  onPress={() => {
+                    if (currentPhotoIndex > 0) {
+                      setCurrentPhotoIndex(currentPhotoIndex - 1);
+                    }
+                  }}
                 />
                 <Pressable
                   style={styles.photoTapRight}
-                  onPress={() => setCurrentPhotoIndex(Math.min(photosArray.length - 1, currentPhotoIndex + 1))}
+                  onPress={() => {
+                    if (currentPhotoIndex < photosArray.length - 1) {
+                      setCurrentPhotoIndex(currentPhotoIndex + 1);
+                    }
+                  }}
                 />
               </View>
             ) : null}
@@ -2823,6 +2829,7 @@ export const RoommatesScreen = () => {
                     horizontal
                     pagingEnabled
                     showsHorizontalScrollIndicator={false}
+                    contentOffset={{ x: currentPhotoIndex * SCREEN_WIDTH, y: 0 }}
                     onMomentumScrollEnd={(e) => {
                       const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
                       setCurrentPhotoIndex(idx);
