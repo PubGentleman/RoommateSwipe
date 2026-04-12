@@ -2828,6 +2828,7 @@ export const RoommatesScreen = () => {
                   <ScrollView
                     horizontal
                     pagingEnabled
+                    nestedScrollEnabled
                     showsHorizontalScrollIndicator={false}
                     contentOffset={{ x: currentPhotoIndex * SCREEN_WIDTH, y: 0 }}
                     onMomentumScrollEnd={(e) => {
@@ -2852,6 +2853,7 @@ export const RoommatesScreen = () => {
                   <LinearGradient
                     colors={['transparent', 'rgba(0,0,0,0.85)']}
                     style={styles.pdPhotoGradient}
+                    pointerEvents="none"
                   >
                     <View style={[
                       styles.pdMatchBadge,
@@ -2884,7 +2886,7 @@ export const RoommatesScreen = () => {
                   </LinearGradient>
 
                   {photosArray.length > 1 ? (
-                    <View style={styles.pdDots}>
+                    <View style={styles.pdDots} pointerEvents="none">
                       {photosArray.map((_, i) => (
                         <View key={i} style={[styles.pdDot, i === currentPhotoIndex && styles.pdDotActive]} />
                       ))}
@@ -4123,6 +4125,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 320,
+    overflow: 'hidden',
   },
   pdPhoto: {
     width: SCREEN_WIDTH,
