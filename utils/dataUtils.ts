@@ -6,7 +6,7 @@ export { isDev } from './envUtils';
 
 export const getMockFallback = <T>(mockData: T, realData: T | null | undefined): T | null => {
   if (realData !== null && realData !== undefined) return realData;
-  if (isDev || BETA_MODE || !isSupabaseConfigured) {
+  if (!isSupabaseConfigured && (isDev || BETA_MODE)) {
     console.warn('[DEV/BETA] Using mock data fallback');
     return mockData;
   }
@@ -14,5 +14,6 @@ export const getMockFallback = <T>(mockData: T, realData: T | null | undefined):
 };
 
 export const shouldLoadMockData = (): boolean => {
-  return isDev || BETA_MODE || !isSupabaseConfigured;
+  if (isSupabaseConfigured) return false;
+  return isDev || BETA_MODE;
 };
