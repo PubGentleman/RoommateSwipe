@@ -31,7 +31,6 @@ import { PreferencesStep } from './components/PreferencesStep';
 import OnboardingHeader from '../../components/OnboardingHeader';
 import { getStateNameFromCode } from '../../utils/locationData';
 import { saveReferralCode } from '../../services/affiliateService';
-import { isPersonalEmail } from '../../constants/blockedEmailDomains';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { signInWithGoogle, signInWithApple } from '../../services/socialAuthService';
 
@@ -140,7 +139,6 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const [showPassword, setShowPassword] = useState(false);
   const [agentNotice, setAgentNotice] = useState(false);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
-  const [personalEmailBlocked, setPersonalEmailBlocked] = useState(false);
   const [autoCompleting, setAutoCompleting] = useState(false);
 
   useEffect(() => {
@@ -248,27 +246,14 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     }
   };
 
-  const handleContactSupport = () => {
-    const subject = encodeURIComponent('Agent/Company Account Verification Request');
-    const body = encodeURIComponent(
-      `Hi Rhome Support,\n\nI'd like to sign up as an agent/company but I don't have a company email.\n\nName: ${state.firstName} ${state.lastName}\nCompany/Brokerage: \nLicense Number: \nPhone: \nEmail I'd like to use: ${state.email}\n\nThank you!`
-    );
-    Linking.openURL(`mailto:hello@rhomeapp.io?subject=${subject}&body=${body}`);
-  };
-
   const handleCredentialsSubmit = async () => {
     Keyboard.dismiss();
     setError('');
-    setPersonalEmailBlocked(false);
     if (!state.firstName.trim()) { setError('Please enter your first name'); return; }
     if (!state.lastName.trim()) { setError('Please enter your last name'); return; }
     if (state.accountType === 'company' && !state.companyName.trim()) { setError('Please enter your company name'); return; }
     if (!state.email.trim()) { setError('Please enter your email'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.email.trim())) { setError('Please enter a valid email'); return; }
-    if ((state.accountType === 'agent' || state.accountType === 'company') && isPersonalEmail(state.email.trim())) {
-      setPersonalEmailBlocked(true);
-      return;
-    }
     if (!state.password || state.password.length < 6) { setError('Password must be at least 6 characters'); return; }
 
     goForward();
@@ -739,38 +724,6 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
-          {personalEmailBlocked ? (
-            <View style={styles.blockedEmailCard}>
-              <View style={styles.blockedEmailIconWrap}>
-                <Feather name="briefcase" size={28} color="#ff6b5b" />
-              </View>
-              <Text style={styles.blockedEmailTitle}>Company Email Required</Text>
-              <Text style={styles.blockedEmailDesc}>
-                To sign up as {state.accountType === 'company' ? 'a company' : 'an agent'}, please use your business email address (e.g., name@yourbrokerage.com).
-              </Text>
-              <Text style={styles.blockedEmailSubtext}>
-                This helps us verify your identity and build trust with renters on the platform.
-              </Text>
-              <Pressable style={styles.blockedEmailSupportBtn} onPress={handleContactSupport}>
-                <Feather name="mail" size={16} color="#fff" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.blockedEmailSupportTitle}>Contact Support</Text>
-                  <Text style={styles.blockedEmailSupportSub}>Don't have a company email? We can verify your account manually.</Text>
-                </View>
-              </Pressable>
-              <Pressable
-                style={styles.blockedEmailBackBtn}
-                onPress={() => {
-                  setPersonalEmailBlocked(false);
-                  updateState({ email: '' });
-                }}
-              >
-                <Feather name="arrow-left" size={14} color="rgba(255,255,255,0.5)" />
-                <Text style={styles.blockedEmailBackText}>Use a different email</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
               <Pressable onPress={handleCredentialsSubmit}>
                 <LinearGradient
                   colors={['#ff6b5b', '#e83a2a']}
@@ -808,8 +761,6 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               <Pressable onPress={onBackToLogin} hitSlop={8} style={styles.switchRowCenter}>
                 <Text style={styles.switchLink}>Already have an account? <Text style={styles.switchLinkBold}>Sign In</Text></Text>
               </Pressable>
-            </>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     );
