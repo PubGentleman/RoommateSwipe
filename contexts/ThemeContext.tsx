@@ -1,8 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { useColorScheme as useSystemColorScheme } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const THEME_PREF_KEY = 'rhome_theme_preference';
+import React, { createContext, useContext, useMemo } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -15,42 +11,24 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  preference: 'system',
+  preference: 'dark',
   resolvedTheme: 'dark',
   setPreference: () => {},
-  initialized: false,
+  initialized: true,
 });
 
 export const useThemePreference = () => useContext(ThemeContext);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const systemScheme = useSystemColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('dark');
-  const [initialized, setInitialized] = useState(false);
-
-  useEffect(() => {
-    AsyncStorage.getItem(THEME_PREF_KEY)
-      .then((saved) => {
-        if (saved === 'dark') {
-          setPreferenceState('dark');
-        }
-      })
-      .catch(() => {})
-      .finally(() => setInitialized(true));
-  }, []);
-
-  const setPreference = useCallback((pref: ThemePreference) => {
-    setPreferenceState(pref);
-    AsyncStorage.setItem(THEME_PREF_KEY, pref).catch(() => {});
-  }, []);
-
-  const resolvedTheme: ResolvedTheme =
-    preference === 'system'
-      ? (systemScheme === 'light' ? 'light' : 'dark')
-      : preference;
+  const value = useMemo(() => ({
+    preference: 'dark' as ThemePreference,
+    resolvedTheme: 'dark' as ResolvedTheme,
+    setPreference: () => {},
+    initialized: true,
+  }), []);
 
   return (
-    <ThemeContext.Provider value={useMemo(() => ({ preference, resolvedTheme, setPreference, initialized }), [preference, resolvedTheme, setPreference, initialized])}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

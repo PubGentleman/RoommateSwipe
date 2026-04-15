@@ -9,7 +9,6 @@ import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { useThemePreference, ThemePreference } from '../../contexts/ThemeContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
@@ -21,7 +20,6 @@ export const PrivacySecurityScreen = () => {
   const { theme, isDark } = useTheme();
   const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
   const { alert: showAlert } = useConfirm();
-  const { preference: themePref, setPreference: setThemePref } = useThemePreference();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();
   
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -236,38 +234,6 @@ export const PrivacySecurityScreen = () => {
           </View>
         </View>
       ) : null}
-
-      <View style={styles.section}>
-        <ThemedText style={[Typography.h3, { marginBottom: Spacing.md, color: theme.textSecondary }]}>
-          Appearance
-        </ThemedText>
-        <View style={[styles.themeToggleWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          {([
-            { key: 'light' as ThemePreference, icon: 'sun' as const, label: 'Light' },
-            { key: 'dark' as ThemePreference, icon: 'moon' as const, label: 'Dark' },
-            { key: 'system' as ThemePreference, icon: 'smartphone' as const, label: 'System' },
-          ]).map((opt) => {
-            const isActive = themePref === opt.key;
-            return (
-              <Pressable
-                key={opt.key}
-                style={[
-                  styles.themeOption,
-                  isActive && { backgroundColor: theme.primary },
-                ]}
-                onPress={() => setThemePref(opt.key)}
-                accessibilityLabel={`${opt.label} theme${opt.key === 'system' ? ' (default)' : ''}`}
-                accessibilityRole="button"
-              >
-                <Feather name={opt.icon} size={16} color={isActive ? '#fff' : theme.textSecondary} />
-                <ThemedText style={[styles.themeOptionText, isActive && { color: '#fff' }]}>
-                  {opt.label}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
 
       <View style={styles.section}>
         <ThemedText style={[Typography.h3, { marginBottom: Spacing.md, color: theme.textSecondary }]}>
