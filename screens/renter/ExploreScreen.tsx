@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Image, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicker';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -144,6 +144,8 @@ export const ExploreScreen = () => {
   const navigation = useNavigation();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const isWebDesktop = Platform.OS === 'web' && windowWidth >= 1024;
   const { unreadFeedCount } = useFeedBadge();
   const { refreshUnreadCount } = useNotificationContext();
   const { alert: showAlert, confirm } = useConfirm();
@@ -2099,16 +2101,18 @@ export const ExploreScreen = () => {
               onPress={() => (navigation as any).navigate('ActivityFeed')}
               badge={unreadFeedCount > 0}
             />
-            <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>
-              <HeaderIconButton
-                icon={displayMode === 'list' ? 'map' : 'list'}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setDisplayMode(displayMode === 'list' ? 'map' : 'list');
-                }}
-                active={displayMode === 'map'}
-              />
-            </View>
+            {!isWebDesktop ? (
+              <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>
+                <HeaderIconButton
+                  icon={displayMode === 'list' ? 'map' : 'list'}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setDisplayMode(displayMode === 'list' ? 'map' : 'list');
+                  }}
+                  active={displayMode === 'map'}
+                />
+              </View>
+            ) : null}
             <View ref={exploreTour.setRef('filter')} collapsable={false}>
               <HeaderIconButton
                 icon="sliders"
@@ -2242,7 +2246,133 @@ export const ExploreScreen = () => {
           })}
         </ScrollView>
       </Animated.View>
-      <View style={{ flex: 1, zIndex: 1 }}>
+      <View style={[{ flex: 1, zIndex: 1 }, isWebDesktop ? { flexDirection: 'row' } : null]}>
+      {isWebDesktop ? (
+        <>
+        <View style={webStyles.listPane}>
+          {advancedFilterChips.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.activeChipBar}
+              contentContainerStyle={styles.activeChipBarContent}
+            >
+              {advancedFilterChips.map((chip) => (
+                <View key={chip.key} style={styles.activeChip}>
+                  <Text style={styles.activeChipText}>{chip.label}</Text>
+                  <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
+                    <Feather name="x-circle" size={14} color="#6C5CE7" />
+                  </Pressable>
+                </View>
+              ))}
+              <Pressable style={styles.clearAllChip} onPress={handleClearFilters} accessibilityLabel="Clear all filters" accessibilityRole="button">
+                <Text style={styles.clearAllText}>Clear all</Text>
+              </Pressable>
+            </ScrollView>
+          ) : null}
+          <View style={webStyles.listPaneHeader}>
+            <Text style={webStyles.listPaneCount}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
+          </View>
+          {viewMode === 'forYou' ? (
+            forYouLoading ? (
+              <View style={styles.forYouLoadingContainer}>
+                <ActivityIndicator size="large" color="#6C5CE7" />
+                <Text style={styles.forYouLoadingText}>Finding your best matches...</Text>
+              </View>
+            ) : forYouListings.length > 0 ? (
+              <FlatList
+                data={forYouListings}
+                keyExtractor={(item) => item.listing.id}
+                numColumns={2}
+                key="forYou-web-2col"
+                columnWrapperStyle={webStyles.columnWrapper}
+                contentContainerStyle={[styles.list, { paddingBottom: 100, paddingTop: Spacing.sm }]}
+                showsVerticalScrollIndicator={false}
+                renderItem={({ item, index }) => {
+                  const limit = getForYouLimit(renterPlan);
+                  if (index >= limit) return null;
+                  return (
+                    <View style={webStyles.gridItem}>
+                      <ForYouCard
+                        item={item}
+                        onPress={() => handleForYouListingPress(item.listing)}
+                        onSave={() => toggleSave(item.listing.id)}
+                        isSaved={saved.has(item.listing.id)}
+                      />
+                    </View>
+                  );
+                }}
+              />
+            ) : (
+              <View style={styles.emptyStateInline}>
+                <Feather name="zap" size={64} color={theme.textSecondary} />
+                <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center' }]}>No Recommendations Yet</ThemedText>
+              </View>
+            )
+          ) : (
+            <FlatList
+              data={filteredProperties}
+              renderItem={(props) => (
+                <View style={webStyles.gridItem}>
+                  {renderProperty(props as any)}
+                </View>
+              )}
+              keyExtractor={(item: any, index: number) => `${item.id}-${index}`}
+              numColumns={2}
+              key="explore-web-2col"
+              columnWrapperStyle={webStyles.columnWrapper}
+              contentContainerStyle={[styles.list, { paddingBottom: 100, paddingTop: Spacing.sm }]}
+              showsVerticalScrollIndicator={false}
+              onEndReached={handleLoadMoreListings}
+              onEndReachedThreshold={0.5}
+              ListFooterComponent={loadingMore ? (
+                <View style={{ padding: 16, alignItems: 'center' }}>
+                  <ActivityIndicator size="small" color={theme.primary} />
+                </View>
+              ) : null}
+              ListEmptyComponent={
+                isLoading ? (
+                  <View style={{ padding: 40, alignItems: 'center' }}>
+                    <ActivityIndicator size="large" color={theme.primary} />
+                  </View>
+                ) : (
+                  <View style={styles.emptyStateInline}>
+                    <Feather name="search" size={64} color={theme.textSecondary} />
+                    <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center' }]}>No listings found</ThemedText>
+                    <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>Try adjusting your filters</ThemedText>
+                  </View>
+                )
+              }
+            />
+          )}
+        </View>
+        <View style={webStyles.mapPane}>
+          <InteractiveMapView
+            properties={filteredProperties}
+            savedPropertyIds={saved}
+            hostProfiles={hostProfiles}
+            currentUser={user || null}
+            onPropertySelect={(property) => {
+              const viewCheck = canViewListing();
+              if (!viewCheck.canView) {
+                setPaywallFeature('Unlimited Listing Views');
+                setPaywallPlan('plus');
+                setShowPaywall(true);
+                return;
+              }
+              useListingView();
+              setSelectedProperty(property);
+              setPhotoIndex(0);
+              setShowPropertyDetail(true);
+            }}
+            onSaveToggle={toggleSave}
+            activeFilters={filters}
+            bottomInset={0}
+          />
+        </View>
+        </>
+      ) : (
+      <>
       {advancedFilterChips.length > 0 ? (
         <ScrollView
           horizontal
@@ -2495,6 +2625,8 @@ export const ExploreScreen = () => {
             )
           }
         />
+      )}
+      </>
       )}
       </View>
 
@@ -6225,5 +6357,40 @@ const styles = StyleSheet.create({
     color: '#ff6b5b',
     fontSize: 14,
     fontWeight: '600',
+  },
+});
+
+const webStyles = StyleSheet.create({
+  listPane: {
+    flex: 1,
+    maxWidth: '50%' as any,
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255,255,255,0.08)',
+  },
+  mapPane: {
+    flex: 1,
+    ...(Platform.OS === 'web' ? { position: 'sticky' as any, top: 0 } : {}),
+  },
+  listPaneHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  listPaneCount: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  columnWrapper: {
+    gap: 12,
+    paddingHorizontal: 12,
+  },
+  gridItem: {
+    flex: 1,
+    maxWidth: '50%' as any,
   },
 });
