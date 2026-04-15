@@ -7,18 +7,17 @@ interface ScreenOptionsParams {
     backgroundRoot: string;
     text: string;
   };
-  isDark: boolean;
+  isDark?: boolean;
   transparent?: boolean;
 }
 
 export const getCommonScreenOptions = ({
   theme,
-  isDark,
   transparent = true,
 }: ScreenOptionsParams): NativeStackNavigationOptions => ({
   headerTitleAlign: "center",
   headerTransparent: transparent,
-  headerBlurEffect: isDark ? "dark" : "light",
+  headerBlurEffect: "dark",
   headerTintColor: theme.text,
   headerStyle: {
     backgroundColor: Platform.select({

@@ -42,8 +42,7 @@ function ResponseTracker() {
 }
 
 function ThemedStatusBar() {
-  const { resolvedTheme } = useThemePreference();
-  return <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />;
+  return <StatusBar style="light" />;
 }
 
 const RhomeDarkNavTheme = {
@@ -58,21 +57,8 @@ const RhomeDarkNavTheme = {
   },
 };
 
-const RhomeLightNavTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: Colors.light.primary,
-    background: Colors.light.background,
-    card: Colors.light.card,
-    text: Colors.light.text,
-    border: Colors.light.border,
-  },
-};
-
 function ThemedNavigation() {
-  const { resolvedTheme } = useThemePreference();
-  const navTheme = resolvedTheme === 'dark' ? RhomeDarkNavTheme : RhomeLightNavTheme;
+  const navTheme = RhomeDarkNavTheme;
   return (
     <NavigationContainer
       ref={navigationRef}

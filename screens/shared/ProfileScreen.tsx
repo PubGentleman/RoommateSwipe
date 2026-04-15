@@ -1197,18 +1197,18 @@ export const ProfileScreen = () => {
             />
             <SettingsItem
               iconName="file-text"
-              iconColor={isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}
-              iconBgColor={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}
-              iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
+              iconColor={'rgba(255,255,255,0.5)'}
+              iconBgColor={'rgba(255,255,255,0.06)'}
+              iconBorderColor={'rgba(255,255,255,0.08)'}
               title="Terms of Service"
               subtitle="Rules and conditions"
               onPress={() => navigateToSub('TermsOfService')}
             />
             <SettingsItem
               iconName="info"
-              iconColor={isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}
-              iconBgColor={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}
-              iconBorderColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
+              iconColor={'rgba(255,255,255,0.5)'}
+              iconBgColor={'rgba(255,255,255,0.06)'}
+              iconBorderColor={'rgba(255,255,255,0.08)'}
               title="About Rhome"
               subtitle="Version and info"
               onPress={() => navigateToSub('About')}

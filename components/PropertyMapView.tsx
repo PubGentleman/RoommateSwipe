@@ -55,13 +55,11 @@ function buildLeafletHtml(
   isDark: boolean
 ): string {
   const markersJson = JSON.stringify(properties);
-  const tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  const tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 
-  const chipBg = isDark ? '#1a1a1a' : '#fff';
-  const chipColor = isDark ? '#fff' : '#111';
-  const chipBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
+  const chipBg = '#1a1a1a';
+  const chipColor = '#fff';
+  const chipBorder = 'rgba(255,255,255,0.1)';
 
   return `<!DOCTYPE html>
 <html><head>
@@ -69,8 +67,8 @@ function buildLeafletHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body,#map{width:100%;height:100%;background:${isDark ? '#1a1a2e' : '#f0f0f0'}}
-#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:${isDark ? 'rgba(255,255,255,0.4)' : '#999'};font-family:-apple-system,system-ui,sans-serif;font-size:13px}
+html,body,#map{width:100%;height:100%;background:#1a1a2e}
+#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.4);font-family:-apple-system,system-ui,sans-serif;font-size:13px}
 </style>
 </head><body>
 <div id="map"><div id="loading">Loading map...</div></div>
@@ -278,7 +276,7 @@ export const PropertyMapView = ({
 
   const previewCard = selectedProperty && selectedMarkerData ? (
     <Pressable
-      style={[styles.previewCard, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}
+      style={[styles.previewCard, { backgroundColor: '#1a1a1a' }]}
       onPress={() => onPropertyPress(selectedProperty)}
     >
       <Image
@@ -288,7 +286,7 @@ export const PropertyMapView = ({
       />
       <View style={styles.previewInfo}>
         <View style={styles.previewHeader}>
-          <Text style={[styles.previewPrice, { color: isDark ? '#fff' : '#111' }]}>
+          <Text style={[styles.previewPrice, { color: '#fff' }]}>
             ${selectedProperty.price.toLocaleString()}/mo
           </Text>
           <Pressable
@@ -298,16 +296,16 @@ export const PropertyMapView = ({
             <Feather
               name="heart"
               size={20}
-              color={saved.has(selectedProperty.id) ? '#EF4444' : (isDark ? 'rgba(255,255,255,0.3)' : '#ccc')}
+              color={saved.has(selectedProperty.id) ? '#EF4444' : 'rgba(255,255,255,0.3)'}
             />
           </Pressable>
         </View>
-        <Text style={[styles.previewMeta, { color: isDark ? 'rgba(255,255,255,0.5)' : '#888' }]} numberOfLines={1}>
+        <Text style={[styles.previewMeta, { color: 'rgba(255,255,255,0.5)' }]} numberOfLines={1}>
           {selectedProperty.bedrooms}bd {selectedProperty.bathrooms}ba · {selectedProperty.title}
         </Text>
         {selectedMarkerData.matchPct !== null ? (
           <View style={styles.previewMatchRow}>
-            <View style={[styles.previewMatchBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#f0f0f0' }]}>
+            <View style={[styles.previewMatchBar, { backgroundColor: 'rgba(255,255,255,0.08)' }]}>
               <View style={[styles.previewMatchFill, { width: `${selectedMarkerData.matchPct}%`, backgroundColor: selectedMarkerData.matchColor }]} />
             </View>
             <Text style={[styles.previewMatchText, { color: selectedMarkerData.matchColor }]}>

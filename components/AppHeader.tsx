@@ -56,10 +56,10 @@ export function AppHeader({
     }
   };
 
-  const secondaryText = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
-  const subtitleColor = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.4)';
-  const separatorColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
-  const iconBtnBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+  const secondaryText = 'rgba(255,255,255,0.55)';
+  const subtitleColor = 'rgba(255,255,255,0.45)';
+  const separatorColor = 'rgba(255,255,255,0.06)';
+  const iconBtnBg = 'rgba(255,255,255,0.06)';
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: theme.headerBackground }]}>
@@ -108,9 +108,9 @@ interface HeaderIconButtonProps {
 
 export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active }: HeaderIconButtonProps) {
   const { theme, isDark } = useTheme();
-  const defaultColor = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
+  const defaultColor = 'rgba(255,255,255,0.55)';
   const iconColor = active ? (activeColor || '#ff6b5b') : (color || defaultColor);
-  const iconBtnBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+  const iconBtnBg = 'rgba(255,255,255,0.06)';
 
   return (
     <Pressable onPress={onPress} hitSlop={6} style={[styles.iconBtn, { backgroundColor: iconBtnBg }]}>
@@ -130,8 +130,8 @@ interface HeaderActionButtonProps {
 
 export function HeaderActionButton({ label, icon, onPress, variant = 'primary', disabled }: HeaderActionButtonProps) {
   const { isDark } = useTheme();
-  const secondaryBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
-  const secondaryBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+  const secondaryBg = 'rgba(255,255,255,0.08)';
+  const secondaryBorder = 'rgba(255,255,255,0.1)';
 
   return (
     <Pressable

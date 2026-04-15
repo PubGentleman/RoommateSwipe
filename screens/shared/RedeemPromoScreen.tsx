@@ -52,21 +52,21 @@ export const RedeemPromoScreen = () => {
     }
   };
 
-  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
-  const inputBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
+  const inputBg = 'rgba(255,255,255,0.06)';
+  const inputBorder = 'rgba(255,255,255,0.1)';
 
   return (
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <AppHeader title="Redeem Code" mode="back" />
       <View style={s.content}>
-        <View style={[s.card, { backgroundColor: isDark ? '#1a1a1a' : '#f5f5f5', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }]}>
+        <View style={[s.card, { backgroundColor: '#1a1a1a', borderColor: 'rgba(255,255,255,0.06)' }]}>
           <View style={s.iconWrap}>
             <Feather name="gift" size={32} color="#ff6b5b" />
           </View>
           <ThemedText style={[s.title, { color: theme.text }]}>
             {redeemed ? 'Code Redeemed' : 'Have a promo code?'}
           </ThemedText>
-          <ThemedText style={[s.subtitle, { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)' }]}>
+          <ThemedText style={[s.subtitle, { color: 'rgba(255,255,255,0.5)' }]}>
             {redeemed ? 'Your premium access has been activated.' : 'Enter your code below to unlock premium features.'}
           </ThemedText>
 
@@ -77,7 +77,7 @@ export const RedeemPromoScreen = () => {
                 value={code}
                 onChangeText={setCode}
                 placeholder="Enter promo code"
-                placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+                placeholderTextColor={'rgba(255,255,255,0.3)'}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 spellCheck={false}

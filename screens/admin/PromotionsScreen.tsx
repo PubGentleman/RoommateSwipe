@@ -211,10 +211,10 @@ export const PromotionsScreen = () => {
     return true;
   });
 
-  const cardBg = isDark ? '#1a1a1a' : '#f5f5f5';
-  const cardBorder = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
-  const inputBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
+  const cardBg = '#1a1a1a';
+  const cardBorder = 'rgba(255,255,255,0.06)';
+  const inputBg = 'rgba(255,255,255,0.06)';
+  const inputBorder = 'rgba(255,255,255,0.1)';
 
   const renderList = () => (
     <ScrollView
@@ -234,8 +234,8 @@ export const PromotionsScreen = () => {
         <ActivityIndicator color={theme.text} style={{ marginTop: 40 }} />
       ) : promotions.length === 0 ? (
         <View style={[s.emptyCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-          <Feather name="tag" size={32} color={isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'} />
-          <ThemedText style={[s.emptyText, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>
+          <Feather name="tag" size={32} color={'rgba(255,255,255,0.2)'} />
+          <ThemedText style={[s.emptyText, { color: 'rgba(255,255,255,0.4)' }]}>
             No promotions yet. Create your first one.
           </ThemedText>
         </View>
@@ -249,7 +249,7 @@ export const PromotionsScreen = () => {
             <View style={s.promoCardHeader}>
               <View style={{ flex: 1 }}>
                 <ThemedText style={[s.promoName, { color: theme.text }]}>{p.name}</ThemedText>
-                <ThemedText style={[s.promoMeta, { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)' }]}>
+                <ThemedText style={[s.promoMeta, { color: 'rgba(255,255,255,0.5)' }]}>
                   {p.duration_months} month{p.duration_months > 1 ? 's' : ''} premium
                   {p.expires_at ? ` · Expires ${new Date(p.expires_at).toLocaleDateString()}` : ''}
                 </ThemedText>
@@ -263,17 +263,17 @@ export const PromotionsScreen = () => {
             <View style={s.promoStats}>
               <View style={s.statItem}>
                 <ThemedText style={[s.statValue, { color: theme.text }]}>{p.total_codes || 0}</ThemedText>
-                <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Total</ThemedText>
+                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
               </View>
               <View style={s.statItem}>
                 <ThemedText style={[s.statValue, { color: '#22c55e' }]}>{p.redeemed_count || 0}</ThemedText>
-                <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Redeemed</ThemedText>
+                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
               </View>
               <View style={s.statItem}>
                 <ThemedText style={[s.statValue, { color: '#667eea' }]}>
                   {(p.total_codes || 0) > 0 ? Math.round(((p.redeemed_count || 0) / (p.total_codes || 1)) * 100) : 0}%
                 </ThemedText>
-                <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Rate</ThemedText>
+                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
               </View>
             </View>
           </Pressable>
@@ -291,7 +291,7 @@ export const PromotionsScreen = () => {
         value={formName}
         onChangeText={setFormName}
         placeholder="e.g., Instagram Paid Subscribers"
-        placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+        placeholderTextColor={'rgba(255,255,255,0.3)'}
         autoCorrect={false}
         spellCheck={false}
         textContentType="none"
@@ -303,7 +303,7 @@ export const PromotionsScreen = () => {
         value={formDuration}
         onChangeText={setFormDuration}
         placeholder="12"
-        placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+        placeholderTextColor={'rgba(255,255,255,0.3)'}
         keyboardType="number-pad"
         autoCorrect={false}
         spellCheck={false}
@@ -316,7 +316,7 @@ export const PromotionsScreen = () => {
         value={formExpiry}
         onChangeText={setFormExpiry}
         placeholder="YYYY-MM-DD"
-        placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+        placeholderTextColor={'rgba(255,255,255,0.3)'}
         autoCorrect={false}
         spellCheck={false}
         textContentType="none"
@@ -350,7 +350,7 @@ export const PromotionsScreen = () => {
             value={formSingleCode}
             onChangeText={setFormSingleCode}
             placeholder="e.g., GYPSY2026"
-            placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+            placeholderTextColor={'rgba(255,255,255,0.3)'}
             autoCapitalize="characters"
             autoCorrect={false}
             spellCheck={false}
@@ -362,7 +362,7 @@ export const PromotionsScreen = () => {
             value={formSingleMaxUses}
             onChangeText={setFormSingleMaxUses}
             placeholder="100"
-            placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+            placeholderTextColor={'rgba(255,255,255,0.3)'}
             keyboardType="number-pad"
             autoCorrect={false}
             spellCheck={false}
@@ -377,7 +377,7 @@ export const PromotionsScreen = () => {
             value={formBulkCount}
             onChangeText={setFormBulkCount}
             placeholder="50"
-            placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+            placeholderTextColor={'rgba(255,255,255,0.3)'}
             keyboardType="number-pad"
             autoCorrect={false}
             spellCheck={false}
@@ -389,13 +389,13 @@ export const PromotionsScreen = () => {
             value={formPrefix}
             onChangeText={setFormPrefix}
             placeholder="e.g., GYPSY"
-            placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+            placeholderTextColor={'rgba(255,255,255,0.3)'}
             autoCapitalize="characters"
             autoCorrect={false}
             spellCheck={false}
             textContentType="none"
           />
-          <ThemedText style={[s.fieldHint, { color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)' }]}>
+          <ThemedText style={[s.fieldHint, { color: 'rgba(255,255,255,0.35)' }]}>
             Codes will be formatted as PREFIX-XXXX (e.g., GYPSY-A7X2). Leave blank for random 8-character codes.
           </ThemedText>
         </>
@@ -436,7 +436,7 @@ export const PromotionsScreen = () => {
               </ThemedText>
             </View>
           </View>
-          <ThemedText style={[s.promoMeta, { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)', marginTop: 4 }]}>
+          <ThemedText style={[s.promoMeta, { color: 'rgba(255,255,255,0.5)', marginTop: 4 }]}>
             {selectedPromo.duration_months} month{selectedPromo.duration_months > 1 ? 's' : ''} premium
             {selectedPromo.expires_at ? ` · Expires ${new Date(selectedPromo.expires_at).toLocaleDateString()}` : ''}
           </ThemedText>
@@ -444,19 +444,19 @@ export const PromotionsScreen = () => {
           <View style={[s.promoStats, { marginTop: Spacing.md }]}>
             <View style={s.statItem}>
               <ThemedText style={[s.statValue, { color: theme.text }]}>{promoCodes.length}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Total</ThemedText>
+              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
             </View>
             <View style={s.statItem}>
               <ThemedText style={[s.statValue, { color: '#22c55e' }]}>{redeemed}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Redeemed</ThemedText>
+              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
             </View>
             <View style={s.statItem}>
               <ThemedText style={[s.statValue, { color: '#667eea' }]}>{available}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Available</ThemedText>
+              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Available</ThemedText>
             </View>
             <View style={s.statItem}>
               <ThemedText style={[s.statValue, { color: '#ff6b5b' }]}>{rate}%</ThemedText>
-              <ThemedText style={[s.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>Rate</ThemedText>
+              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
             </View>
           </View>
         </View>
@@ -496,7 +496,7 @@ export const PromotionsScreen = () => {
         {codesLoading ? (
           <ActivityIndicator color={theme.text} style={{ marginTop: 30 }} />
         ) : filteredCodes.length === 0 ? (
-          <ThemedText style={[s.emptyText, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)', textAlign: 'center', marginTop: 30 }]}>
+          <ThemedText style={[s.emptyText, { color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginTop: 30 }]}>
             No codes match this filter.
           </ThemedText>
         ) : (
@@ -526,7 +526,7 @@ export const PromotionsScreen = () => {
                       value={assignmentText}
                       onChangeText={setAssignmentText}
                       placeholder="Instagram username or label"
-                      placeholderTextColor={isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
+                      placeholderTextColor={'rgba(255,255,255,0.3)'}
                       autoCorrect={false}
                       spellCheck={false}
                       textContentType="none"
@@ -544,14 +544,14 @@ export const PromotionsScreen = () => {
                     style={s.assignLabel}
                     onPress={() => { setEditingAssignment(c.id); setAssignmentText(c.assigned_to || ''); }}
                   >
-                    <Feather name="user" size={12} color={isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)'} />
-                    <ThemedText style={[s.assignLabelText, { color: c.assigned_to ? (isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)') : (isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.2)') }]}>
+                    <Feather name="user" size={12} color={'rgba(255,255,255,0.35)'} />
+                    <ThemedText style={[s.assignLabelText, { color: c.assigned_to ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.25)' }]}>
                       {c.assigned_to || 'Tap to assign'}
                     </ThemedText>
                   </Pressable>
                 )}
                 {isRedeemed && c.redeemed_by_email ? (
-                  <ThemedText style={[s.redeemedInfo, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)' }]}>
+                  <ThemedText style={[s.redeemedInfo, { color: 'rgba(255,255,255,0.4)' }]}>
                     Redeemed by {c.redeemed_by_email} on {c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}
                   </ThemedText>
                 ) : null}

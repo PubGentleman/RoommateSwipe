@@ -279,7 +279,7 @@ function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps)
   return (
     <View style={[hostTabStyles.wrapper, { paddingBottom: insets.bottom }]}>
       {Platform.OS === 'ios' ? (
-        <BlurView intensity={100} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.tabBar }]} />
       )}
