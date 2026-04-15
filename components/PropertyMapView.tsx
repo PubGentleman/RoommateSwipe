@@ -179,7 +179,7 @@ export const PropertyMapView = ({
   onToggleSave,
   bottomInset,
 }: PropertyMapViewProps) => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);

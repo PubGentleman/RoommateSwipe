@@ -266,7 +266,7 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
 const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail'];
 
 function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
 

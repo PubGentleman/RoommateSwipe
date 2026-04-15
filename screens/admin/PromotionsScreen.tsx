@@ -24,7 +24,7 @@ import { AppHeader } from '../../components/AppHeader';
 type ScreenView = 'list' | 'create' | 'detail';
 
 export const PromotionsScreen = () => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
 

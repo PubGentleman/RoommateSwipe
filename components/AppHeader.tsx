@@ -31,7 +31,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
 
   const handleBack = () => {
     if (onBack) {
@@ -107,7 +107,7 @@ interface HeaderIconButtonProps {
 }
 
 export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active }: HeaderIconButtonProps) {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const defaultColor = 'rgba(255,255,255,0.55)';
   const iconColor = active ? (activeColor || '#ff6b5b') : (color || defaultColor);
   const iconBtnBg = 'rgba(255,255,255,0.06)';
@@ -129,7 +129,7 @@ interface HeaderActionButtonProps {
 }
 
 export function HeaderActionButton({ label, icon, onPress, variant = 'primary', disabled }: HeaderActionButtonProps) {
-  const { isDark } = useTheme();
+  const { theme } = useTheme();
   const secondaryBg = 'rgba(255,255,255,0.08)';
   const secondaryBorder = 'rgba(255,255,255,0.1)';
 

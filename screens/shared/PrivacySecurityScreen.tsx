@@ -17,7 +17,7 @@ import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
 
 export const PrivacySecurityScreen = () => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
   const { alert: showAlert } = useConfirm();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();

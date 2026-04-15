@@ -312,7 +312,7 @@ export default function InteractiveMapView({
   onPropertySelect, onSaveToggle, onRegionChange,
   activeFilters, initialCenter, bottomInset,
 }: Props) {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(false);

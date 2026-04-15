@@ -10,7 +10,7 @@ import { redeemPromoCode } from '../../services/promoCodeService';
 import { AppHeader } from '../../components/AppHeader';
 
 export const RedeemPromoScreen = () => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { user, updateUser } = useAuth();
   const { alert } = useConfirm();
   const [code, setCode] = useState('');

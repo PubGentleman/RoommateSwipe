@@ -7,7 +7,6 @@ interface ScreenOptionsParams {
     backgroundRoot: string;
     text: string;
   };
-  isDark?: boolean;
   transparent?: boolean;
 }
 
