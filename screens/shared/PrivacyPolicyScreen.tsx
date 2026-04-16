@@ -219,6 +219,8 @@ export default function PrivacyPolicyScreen() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     
   return (
     <View style={styles.section}>
@@ -231,6 +233,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function SubSection({ title, children }: { title: string; children: React.ReactNode }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     
   return (
     <View style={styles.subsection}>
@@ -243,10 +247,12 @@ function SubSection({ title, children }: { title: string; children: React.ReactN
 }
 
 function BulletPoint({ children }: { children: string }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     
   return (
     <View style={styles.bulletPoint}>
-      <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>
+      <ThemedText style={[Typography.body, { color: '#A0A0A0' }]}>
         • 
       </ThemedText>
       <ThemedText style={[Typography.body, { flex: 1, marginLeft: Spacing.sm }]}>

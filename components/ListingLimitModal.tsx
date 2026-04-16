@@ -54,6 +54,8 @@ interface OverageModalProps {
 }
 
 export function OverageModal({ visible, message, onCancel, onContinue }: OverageModalProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.overlay} onPress={onCancel}>

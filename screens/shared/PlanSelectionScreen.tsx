@@ -143,6 +143,8 @@ const getAgentMetrics = (planId: string) => {
 };
 
 export const PlanSelectionScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user, upgradeToPlus, upgradeToElite, upgradeHostPlan, completeOnboardingStep } = useAuth();

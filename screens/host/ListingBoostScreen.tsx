@@ -39,6 +39,7 @@ const BOOST_TYPE_MAP: Record<string, 'quick' | 'standard' | 'extended'> = {
 };
 
 export const ListingBoostScreen = () => {
+  const styles = createStyles(theme);
   const { theme } = useTheme();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();

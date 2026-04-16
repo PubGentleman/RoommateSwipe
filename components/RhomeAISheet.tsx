@@ -201,6 +201,8 @@ function getInsightType(insightId: string, value?: number): 'warning' | 'tip' | 
 }
 
 const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyValue, onTap, isRecalculating }: {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   icon: keyof typeof Feather.glyphMap;
   title: string;
   body: string;
@@ -285,6 +287,8 @@ const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyVal
 };
 
 export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, onNavigate, refinementQuestion, onRefinementAnswered }: RhomeAISheetProps) => {
+  const styles = createStyles(theme);
+  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());

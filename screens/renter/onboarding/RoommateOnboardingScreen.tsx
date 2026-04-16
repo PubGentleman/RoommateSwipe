@@ -74,6 +74,7 @@ const IDEAL_SNIPPETS = [
 ];
 
 function SelectionCard({
+  const styles = createStyles(theme);
   icon,
   label,
   subtitle,
@@ -112,6 +113,8 @@ function SelectionCard({
 }
 
 function OptionCard({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   icon, label, subtitle, selected, onPress, accentColor = '#ff6b5b',
 }: {
   icon: keyof typeof Feather.glyphMap; label: string; subtitle?: string; selected: boolean; onPress: () => void; accentColor?: string;
@@ -128,6 +131,8 @@ function OptionCard({
 }
 
 function ScaleSelector({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   levels, selected, onSelect, accentColor = '#ff6b5b',
 }: {
   levels: { value: string; icon: keyof typeof Feather.glyphMap; label: string; desc?: string }[];
@@ -155,6 +160,8 @@ function ScaleSelector({
 }
 
 function SectionLabel({ text }: { text: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.sectionLabelRow}>
       <View style={styles.sectionBar} />

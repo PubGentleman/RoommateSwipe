@@ -152,6 +152,8 @@ function buildChatList(messages: Message[]): ChatListItem[] {
 }
 
 const TypingDot = ({ delay }: { delay: number }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const opacity = useSharedValue(0.3);
 
   useEffect(() => {

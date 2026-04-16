@@ -53,8 +53,6 @@ const getListingStatus = (listing: Property): 'active' | 'paused' | 'rented' | '
 };
 
 const getStatusColor = (status: string) => {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   if (status === 'active') return GREEN;
   if (status === 'paused') return ORANGE;
   if (status === 'archived') return ARCHIVED_COLOR;
@@ -83,6 +81,8 @@ function formatListedAgo(listing: Property): string {
 }
 
 export const MyListingsScreen = () => {
+  const styles = createStyles(theme);
+  const { theme } = useTheme();
   const { user, getHostPlan, canAddListing } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();

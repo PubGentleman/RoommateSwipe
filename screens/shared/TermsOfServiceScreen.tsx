@@ -45,6 +45,8 @@ function BulletItem({ children }: { children: string }) {
 }
 
 function HighlightBox({ children }: { children: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.highlightBox}>
       <Text style={styles.highlightText}>{children}</Text>
@@ -53,10 +55,14 @@ function HighlightBox({ children }: { children: string }) {
 }
 
 function SubLabel({ children }: { children: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return <Text style={styles.subLabel}>{children}</Text>;
 }
 
 function Section({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -71,12 +77,16 @@ function Section({ num, title, children }: { num: string; title: string; childre
 }
 
 function P({ children }: { children: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return <Text style={styles.paragraph}>{children}</Text>;
 }
 
 export default function TermsOfServiceScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
+    <ScreenScrollView style={{ flex: 1, backgroundColor: '#0a0a0a' }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={styles.hero}>
         <View style={styles.heroLabel}>
           <Text style={styles.heroLabelText}>LEGAL</Text>

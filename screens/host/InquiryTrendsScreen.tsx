@@ -278,6 +278,8 @@ export const InquiryTrendsScreen = () => {
 };
 
 const StackedBarChart = ({ data, period }: { data: InquiryTrendData['dailyCounts']; period: number }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const aggregated = useMemo(() => {
     if (period <= 30) return data;
     const weeks: typeof data = [];
@@ -347,6 +349,8 @@ const StackedBarChart = ({ data, period }: { data: InquiryTrendData['dailyCounts
 };
 
 const MiniLineChart = ({ data, color }: { data: { date: string; hours: number }[]; color: string }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const maxVal = Math.max(...data.map(d => d.hours), 1);
   const points = data.map((d, i) => ({
     x: (i / Math.max(data.length - 1, 1)) * (SCREEN_W - 80),
@@ -398,16 +402,20 @@ const MiniLineChart = ({ data, color }: { data: { date: string; hours: number }[
   );
 };
 
-const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: string; onUpgrade: () => void }) => (
-  <View style={styles.lockedCard}>
-    <Feather name="lock" size={24} color="rgba(255,255,255,0.2)" />
-    <Text style={styles.lockedTitle}>{title}</Text>
-    <Text style={styles.lockedMsg}>{message}</Text>
-    <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
-      <Text style={styles.lockedBtnText}>Upgrade</Text>
-    </Pressable>
-  </View>
-);
+const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: string; onUpgrade: () => void }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View style={styles.lockedCard}>
+      <Feather name="lock" size={24} color="rgba(255,255,255,0.2)" />
+      <Text style={styles.lockedTitle}>{title}</Text>
+      <Text style={styles.lockedMsg}>{message}</Text>
+      <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
+        <Text style={styles.lockedBtnText}>Upgrade</Text>
+      </Pressable>
+    </View>
+  );
+};
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },

@@ -72,8 +72,6 @@ const ENTIRE_FILTER_OPTIONS: Record<string, string[]> = {
 };
 
 function isEntireSeekerFn(renter: AgentRenter) {
-  const { theme } = useTheme();
-  const st = createSt(theme);
   return renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
 }
 
@@ -154,6 +152,7 @@ function getLastActiveLabel(dateStr?: string): string {
 }
 
 export const BrowseRentersScreen = () => {
+  const { theme } = useTheme();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();

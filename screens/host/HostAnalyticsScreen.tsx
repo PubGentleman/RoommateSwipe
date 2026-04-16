@@ -780,8 +780,10 @@ function getListingHealthScore(
 }
 
 function OverviewCard({ icon, label, value, color }: { icon: any; label: string; value: number | string; color?: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
-    <View style={[styles.overviewCard, { backgroundColor: theme.card }]}>
+    <View style={[styles.overviewCard, { backgroundColor: '#1a1a1a' }]}>
       <Feather name={icon} size={20} color={color || ACCENT} />
       <ThemedText type="h2" style={{ marginTop: Spacing.sm, color: color || '#fff' }}>
         {value}
@@ -792,6 +794,8 @@ function OverviewCard({ icon, label, value, color }: { icon: any; label: string;
 }
 
 function StatusPill({ label, value, color }: { label: string; value: number; color: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={[styles.statusPill, { backgroundColor: color + '18' }]}>
       <ThemedText style={{ color, fontWeight: '700', fontSize: 14 }}>{value}</ThemedText>
@@ -817,9 +821,9 @@ function FunnelRow({
             </View>
           ) : null}
         </View>
-        <ThemedText style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
+        <ThemedText style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
       </View>
-      <View style={{ height: 6, backgroundColor: theme.backgroundDefault, borderRadius: 3, overflow: 'hidden' }}>
+      <View style={{ height: 6, backgroundColor: '#0a0a0a', borderRadius: 3, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
       </View>
     </View>

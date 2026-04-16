@@ -254,15 +254,21 @@ export const ListingPerformanceScreen = () => {
   );
 };
 
-const StatCard = ({ label, value, icon, color }: { label: string; value: number; icon: string; color: string }) => (
-  <View style={styles.statCard}>
-    <Feather name={icon as any} size={16} color={color} />
-    <Text style={styles.statValue}>{value.toLocaleString()}</Text>
-    <Text style={styles.statLabel}>{label}</Text>
-  </View>
-);
+const StatCard = ({ label, value, icon, color }: { label: string; value: number; icon: string; color: string }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View style={styles.statCard}>
+      <Feather name={icon as any} size={16} color={color} />
+      <Text style={styles.statValue}>{value.toLocaleString()}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+};
 
 const TrendBadge = ({ value }: { value: number }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const positive = value >= 0;
   return (
     <View style={[styles.trendBadge, { backgroundColor: positive ? 'rgba(62,207,142,0.12)' : 'rgba(239,68,68,0.12)' }]}>
@@ -275,6 +281,8 @@ const TrendBadge = ({ value }: { value: number }) => {
 };
 
 const MiniBarChart = ({ data, color }: { data: { date: string; count: number }[]; color: string }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const maxVal = Math.max(...data.map(d => d.count), 1);
   const barWidth = Math.max(2, Math.floor((SCREEN_W - 80) / Math.max(data.length, 1)) - 2);
   const showEveryN = data.length > 14 ? Math.ceil(data.length / 7) : data.length > 7 ? 2 : 1;
@@ -304,16 +312,20 @@ const MiniBarChart = ({ data, color }: { data: { date: string; count: number }[]
   );
 };
 
-const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: string; onUpgrade: () => void }) => (
-  <View style={styles.lockedCard}>
-    <Feather name="lock" size={24} color="rgba(255,255,255,0.2)" />
-    <Text style={styles.lockedTitle}>{title}</Text>
-    <Text style={styles.lockedMsg}>{message}</Text>
-    <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
-      <Text style={styles.lockedBtnText}>Upgrade</Text>
-    </Pressable>
-  </View>
-);
+const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: string; onUpgrade: () => void }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View style={styles.lockedCard}>
+      <Feather name="lock" size={24} color="rgba(255,255,255,0.2)" />
+      <Text style={styles.lockedTitle}>{title}</Text>
+      <Text style={styles.lockedMsg}>{message}</Text>
+      <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
+        <Text style={styles.lockedBtnText}>Upgrade</Text>
+      </Pressable>
+    </View>
+  );
+};
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },

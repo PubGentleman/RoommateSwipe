@@ -23,7 +23,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  invited: { label: 'Invited', color: theme.textSecondary, bg: 'rgba(160,160,160,0.12)' },
+  invited: { label: 'Invited', color: '#A0A0A0', bg: 'rgba(160,160,160,0.12)' },
   signed_up: { label: 'Signed Up', color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
   onboarded: { label: 'Active', color: '#22C55E', bg: 'rgba(34,197,94,0.12)' },
   subscribed: { label: 'Subscribed', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },

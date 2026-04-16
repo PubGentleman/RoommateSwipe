@@ -13,9 +13,6 @@ import { useTheme } from '@/hooks/useTheme';
 type Tab = 'received' | 'written';
 
 function relativeDate(d: string): string {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  const cardStyles = createCardStyles(theme);
   const now = Date.now();
   const diff = now - new Date(d).getTime();
   const mins = Math.floor(diff / 60000);
@@ -69,7 +66,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
 
       <View style={cardStyles.starsRow}>
         {[1, 2, 3, 4, 5].map(i => (
-          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? '#ff6b5b' : theme.borderLight} />
+          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? '#ff6b5b' : '#333'} />
         ))}
       </View>
 
@@ -104,6 +101,8 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
 }
 
 export default function TestimonialsScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation();
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
@@ -241,7 +240,7 @@ export default function TestimonialsScreen() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Feather name="message-circle" size={40} color={theme.borderLight} />
+            <Feather name="message-circle" size={40} color="#333" />
             <Text style={styles.emptyTitle}>
               {tab === 'received' ? 'No testimonials yet' : 'You haven\'t written any testimonials'}
             </Text>

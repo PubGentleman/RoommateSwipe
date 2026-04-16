@@ -177,8 +177,6 @@ function getFieldsForType(searchType: SearchType): ProfileField[] {
 }
 
 function getCompletionData(user: User, searchType?: SearchType) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   const fields = getFieldsForType(searchType);
   const totalWeight = fields.reduce((sum, f) => sum + f.weight, 0);
   let completedWeight = 0;
@@ -235,6 +233,8 @@ interface ProfileCompletionCardProps {
 }
 
 export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: ProfileCompletionCardProps) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { percentage, missing, completedCount, total } = getCompletionData(user, searchType);
 
   const progressWidth = useSharedValue(0);

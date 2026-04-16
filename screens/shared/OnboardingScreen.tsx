@@ -139,6 +139,8 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }
 };
 
 const DotIndicator = ({ index, scrollX }: { index: number; scrollX: Animated.SharedValue<number> }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const dotStyle = useAnimatedStyle(() => {
     const input = scrollX.value / SCREEN_W;
     const width = interpolate(input, [index - 1, index, index + 1], [8, 24, 8], Extrapolation.CLAMP);
@@ -149,6 +151,8 @@ const DotIndicator = ({ index, scrollX }: { index: number; scrollX: Animated.Sha
 };
 
 const WelcomeVisual = ({ active }: { active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const scale = useSharedValue(0);
   React.useEffect(() => {
     if (active) scale.value = withSpring(1, { damping: 12 });
@@ -177,6 +181,8 @@ const WelcomeVisual = ({ active }: { active: boolean }) => {
 };
 
 const MatchBar = ({ label, pct, color, delay, active }: { label: string; pct: number; color: string; delay: number; active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const width = useSharedValue(0);
   React.useEffect(() => {
     if (active) width.value = withDelay(delay, withTiming(pct, { duration: 600 }));
@@ -196,6 +202,8 @@ const MatchBar = ({ label, pct, color, delay, active }: { label: string; pct: nu
 };
 
 const MatchingVisual = ({ active }: { active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const bars = [
     { label: 'Location', pct: 85, color: '#3ECF8E' },
     { label: 'Budget', pct: 100, color: '#3ECF8E' },
@@ -213,6 +221,8 @@ const MatchingVisual = ({ active }: { active: boolean }) => {
 };
 
 const AvatarEntry = ({ colors, delay, active }: { colors: string[]; delay: number; active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const translateX = useSharedValue(100);
   React.useEffect(() => {
     if (active) translateX.value = withDelay(delay, withSpring(0, { damping: 14 }));
@@ -230,6 +240,8 @@ const AvatarEntry = ({ colors, delay, active }: { colors: string[]; delay: numbe
 };
 
 const TogetherVisual = ({ active }: { active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const avatarColors: [string, string][] = [['#667eea', '#764ba2'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']];
   const cardY = useSharedValue(60);
   const cardOpacity = useSharedValue(0);
@@ -270,6 +282,8 @@ const TogetherVisual = ({ active }: { active: boolean }) => {
 };
 
 const VerifiedVisual = ({ active }: { active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const fillHeight = useSharedValue(0);
   const checkScale = useSharedValue(0);
 
@@ -300,6 +314,8 @@ const VerifiedVisual = ({ active }: { active: boolean }) => {
 };
 
 const StartVisual = ({ active }: { active: boolean }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const scale = useSharedValue(1);
   React.useEffect(() => {
     if (active) {

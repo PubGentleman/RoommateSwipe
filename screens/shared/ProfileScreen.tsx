@@ -1588,24 +1588,28 @@ export const ProfileScreen = () => {
   );
 };
 
-const SettingsItem = ({ iconName, iconColor, iconBgColor, iconBorderColor, title, subtitle, onPress, badge, isLast, rightElement }: any) => (
-  <Pressable style={[styles.settingsItem, isLast ? null : styles.settingsItemBorder]} onPress={onPress}>
-    <View style={[styles.settingsIcon, { backgroundColor: iconBgColor, borderColor: iconBorderColor, borderWidth: 1 }]}>
-      <Feather name={iconName} size={16} color={iconColor} />
-    </View>
-    <View style={styles.settingsTextWrap}>
-      <Text style={styles.settingsTitle}>{title}</Text>
-      <Text style={styles.settingsSubtitle}>{subtitle}</Text>
-    </View>
-    {rightElement ? rightElement : null}
-    {badge > 0 ? (
-      <View style={styles.navBadge}>
-        <Text style={styles.navBadgeText}>{badge > 99 ? '99+' : badge}</Text>
+const SettingsItem = ({ iconName, iconColor, iconBgColor, iconBorderColor, title, subtitle, onPress, badge, isLast, rightElement }: any) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <Pressable style={[styles.settingsItem, isLast ? null : styles.settingsItemBorder]} onPress={onPress}>
+      <View style={[styles.settingsIcon, { backgroundColor: iconBgColor, borderColor: iconBorderColor, borderWidth: 1 }]}>
+        <Feather name={iconName} size={16} color={iconColor} />
       </View>
-    ) : null}
-    <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
-  </Pressable>
-);
+      <View style={styles.settingsTextWrap}>
+        <Text style={styles.settingsTitle}>{title}</Text>
+        <Text style={styles.settingsSubtitle}>{subtitle}</Text>
+      </View>
+      {rightElement ? rightElement : null}
+      {badge > 0 ? (
+        <View style={styles.navBadge}>
+          <Text style={styles.navBadgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      ) : null}
+      <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
+    </Pressable>
+  );
+};
 
 const createStyles = (theme: any) => StyleSheet.create({
   root: {

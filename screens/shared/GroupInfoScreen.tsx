@@ -54,6 +54,8 @@ interface Props {
 }
 
 function Section({ label, children, action, theme }: {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   label: string;
   children: React.ReactNode;
   action?: { label: string; icon?: string; onPress: () => void };
@@ -85,6 +87,8 @@ function Section({ label, children, action, theme }: {
 }
 
 function SettingRow({ icon, label, description, value, onChange, theme }: {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   icon: string; label: string; description: string;
   value: boolean; onChange: (v: boolean) => void; theme: any;
 }) {

@@ -374,7 +374,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                     <Image source={{ uri: member.photo }} style={styles.memberPhoto} />
                   ) : (
                     <View style={[styles.memberPhoto, { backgroundColor: 'rgba(123,94,167,0.2)', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text }}>{member.name[0]}</Text>
+                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#fff' }}>{member.name[0]}</Text>
                     </View>
                   )}
                   <View style={styles.memberInfo}>
@@ -547,6 +547,8 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
 });
 
 export const HostRenterGroupDetailScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();

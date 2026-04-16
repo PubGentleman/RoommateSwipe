@@ -53,8 +53,10 @@ function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; t
 }
 
 export default function AboutScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
+    <ScreenScrollView style={{ flex: 1, backgroundColor: '#0a0a0a' }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={styles.hero}>
         <View style={styles.heroLabelWrap}>
           <Text style={styles.heroLabelText}>ABOUT ROOMDR</Text>

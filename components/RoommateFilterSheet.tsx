@@ -189,12 +189,16 @@ export const applyFiltersToProfiles = (profiles: any[], filters: MatchFilters): 
   });
 };
 
-const SectionLabel = ({ icon, title }: { icon: string; title: string }) => (
-  <View style={styles.sectionLabelRow}>
-    <Feather name={icon as any} size={13} color={ACCENT} />
-    <ThemedText style={styles.sectionLabel}>{title}</ThemedText>
-  </View>
-);
+const SectionLabel = ({ icon, title }: { icon: string; title: string }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View style={styles.sectionLabelRow}>
+      <Feather name={icon as any} size={13} color={ACCENT} />
+      <ThemedText style={styles.sectionLabel}>{title}</ThemedText>
+    </View>
+  );
+};
 
 interface Props {
   visible: boolean;

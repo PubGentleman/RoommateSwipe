@@ -15,9 +15,6 @@ let _cachedGPA: any = null;
 let _gpaAttempted = false;
 
 function getGooglePlacesComponent() {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  const fallbackStyles = createFallbackStyles(theme);
   if (!_gpaAttempted) {
     _gpaAttempted = true;
     try {
@@ -113,6 +110,8 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
 };
 
 const createFallbackStyles = (theme: any) => StyleSheet.create({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   input: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     color: theme.text,
@@ -267,7 +266,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
               textInputContainer: { backgroundColor: 'transparent' },
               textInput: {
                 backgroundColor: 'rgba(255,255,255,0.06)',
-                color: theme.text,
+                color: '#fff',
                 borderRadius: BorderRadius.large,
                 paddingHorizontal: 14,
                 height: 44,

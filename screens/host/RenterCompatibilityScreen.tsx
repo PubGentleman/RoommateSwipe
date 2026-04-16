@@ -13,8 +13,6 @@ import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#f59e0b';
 
 function scoreColor(score: number) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   if (score >= 80) return '#22c55e';
   if (score >= 65) return '#f59e0b';
   if (score >= 50) return '#f97316';
@@ -173,7 +171,7 @@ const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?
   );
 };
 
-const FactorBar = ({ factor }: { factor: FactorResult }) => (
+const FactorBar = ({ factor, styles }: { factor: FactorResult; styles: any }) => (
   <View style={styles.factorRow}>
     <Feather name={factor.icon as any} size={14} color="#888" />
     <Text style={styles.factorLabel}>{factor.label}</Text>
@@ -189,6 +187,8 @@ const isEntireSeeker = (r: AgentRenter) =>
   r.roomType === 'entire_apartment' || r.roomType === 'entire' || r.roomType === 'apartment';
 
 export const RenterCompatibilityScreen = () => {
+  const styles = createStyles(theme);
+  const { theme } = useTheme();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -399,6 +399,8 @@ export const RenterCompatibilityScreen = () => {
 };
 
 const GroupBuilderBar = ({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   renters, selectedIds, analysis, onToggle, onClear, onCreateGroup,
 }: {
   renters: AgentRenter[];
@@ -474,6 +476,8 @@ const GroupBuilderBar = ({
 };
 
 const GridView = ({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   renters, gridScores, selectedForGroup, selectedPair, onToggleGroup,
   onSelectPair, onSendInvite, onAddToGroup, invitedPairs,
 }: {
@@ -574,6 +578,8 @@ const GridView = ({
 };
 
 const DetailPanel = ({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   pair, onClose, onSendInvite, onAddToGroup, invitedPairs,
 }: {
   pair: PairData;
@@ -609,7 +615,7 @@ const DetailPanel = ({
         </Pressable>
       </View>
 
-      {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} />)}
+      {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} styles={styles} />)}
 
       {shared.length > 0 ? (
         <View style={styles.sharedRow}>
@@ -648,6 +654,8 @@ const DetailPanel = ({
 };
 
 const PairsView = ({
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   pairs, expandedKey, onToggleExpand, onAddPairToGroup, onSendInvite, invitedPairs,
 }: {
   pairs: PairData[];
@@ -714,7 +722,7 @@ const PairsView = ({
 
             {isExpanded ? (
               <View style={[styles.expandedPanel, { borderColor: scoreColor(pair.score) + '40' }]}>
-                {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} />)}
+                {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} styles={styles} />)}
 
                 {shared.length > 0 ? (
                   <View style={styles.sharedRow}>
