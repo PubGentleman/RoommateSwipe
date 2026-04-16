@@ -26,6 +26,8 @@ Preferred communication style: Simple, everyday language.
 
 The application uses React Native, Expo, and TypeScript, with React Navigation for role-based access. It supports light/dark modes, animations with React Native Reanimated, and state management via React Context API and AsyncStorage. The web version includes a public-facing landing page and desktop-optimized layout with a `WebLayout` wrapper, `WebNavBar`, and `WebLandingScreen`. Tab navigators utilize bridge components for web-specific rendering.
 
+**Public Landing Page (`screens/WebLandingScreen.tsx`)** is the marketing page at rhomeapp.io for unauthenticated web visitors. It is intentionally light-themed (independent of the in-app dark theme) using the brand palette: coral `#FF6B6B` + teal `#4ECDC4`. Sections: sticky nav, gradient hero with a phone-mockup match card and floating chips, stats strip, 6-card features grid, 3-step "How it works", testimonials, gradient CTA banner, and a 4-column footer. All colors are hardcoded inline (palette `C` constant) — do not wire it to `useTheme()`.
+
 **Key Features:**
 
 *   **Matching & Profiles:** Implements compatibility algorithms, interest tags, personality quizzes, and location matching. Features an enhanced smart match scoring system with user-customizable priority sliders, learned weights, visual compatibility breakdowns, AI-powered roommate insights, and dealbreaker pre-filtering. Users can set a work/school commute address for commute estimates.
