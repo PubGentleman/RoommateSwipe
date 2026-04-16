@@ -8,13 +8,6 @@ import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
-const STATS_BG = theme.background;
-const BORDER = theme.surface2;
-const TEXT_PRIMARY = theme.text;
-const TEXT_BODY = theme.text;
-const TEXT_DIM = theme.textMuted;
-const TEXT_MUTED = theme.textFaint;
-const TEXT_FAINT = theme.textFaint;
 
 const FEATURES = [
   { icon: 'heart', title: 'Lifestyle & Habits', desc: 'Match with people who share your living style and daily rhythms.' },
@@ -178,7 +171,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroTitle: {
     fontSize: 36,
     fontWeight: '800',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     textAlign: 'center',
     letterSpacing: -1,
     lineHeight: 42,
@@ -186,7 +179,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   heroSub: {
     fontSize: 16,
-    color: TEXT_DIM,
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 24,
     maxWidth: 340,
@@ -207,10 +200,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statsBar: {
     borderTopWidth: 1,
-    borderTopColor: BORDER,
+    borderTopColor: theme.surface2,
     borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    backgroundColor: STATS_BG,
+    borderBottomColor: theme.surface2,
+    backgroundColor: theme.background,
   },
   statsInner: {
     flexDirection: 'row',
@@ -223,7 +216,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statBorder: {
     borderRightWidth: 1,
-    borderRightColor: BORDER,
+    borderRightColor: theme.surface2,
   },
   statValue: {
     fontSize: 30,
@@ -234,7 +227,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statLabel: {
     fontSize: 11,
-    color: TEXT_FAINT,
+    color: theme.textFaint,
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -248,12 +241,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   introText: {
     fontSize: 16,
-    color: TEXT_BODY,
+    color: theme.text,
     lineHeight: 28,
     marginBottom: 20,
   },
   highlight: {
-    color: TEXT_PRIMARY,
+    color: theme.text,
     fontWeight: '600',
   },
   quote: {
@@ -290,7 +283,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     letterSpacing: -0.5,
   },
   missionCard: {
@@ -303,7 +296,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   missionMain: {
     fontSize: 18,
     fontWeight: '600',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     lineHeight: 28,
     marginBottom: 12,
   },
@@ -322,19 +315,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '48%',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 20,
   },
   featureTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     marginBottom: 5,
   },
   featureDesc: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: theme.textFaint,
     lineHeight: 18,
   },
   featuresCaption: {
@@ -351,7 +344,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
@@ -359,13 +352,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   audienceTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     marginBottom: 6,
     textAlign: 'center',
   },
   audienceDesc: {
     fontSize: 11,
-    color: TEXT_MUTED,
+    color: theme.textFaint,
     lineHeight: 17,
     textAlign: 'center',
   },
@@ -383,12 +376,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   contactTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     marginBottom: 6,
   },
   contactSub: {
     fontSize: 14,
-    color: TEXT_DIM,
+    color: theme.textMuted,
   },
   contactBtn: {
     flexDirection: 'row',

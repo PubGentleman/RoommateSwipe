@@ -8,11 +8,6 @@ import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
-const BORDER = theme.surface2;
-const TEXT_PRIMARY = theme.text;
-const TEXT_BODY = theme.text;
-const TEXT_DIM = theme.textFaint;
-const TEXT_BULLET = theme.text;
 
 const TOC_ITEMS = [
   { num: '01', label: 'Eligibility' },
@@ -292,7 +287,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 48,
     paddingBottom: 36,
     borderBottomWidth: 1,
-    borderBottomColor: BORDER,
+    borderBottomColor: theme.surface2,
   },
   heroLabel: {
     alignSelf: 'flex-start',
@@ -313,13 +308,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroTitle: {
     fontSize: 32,
     fontWeight: '800',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     letterSpacing: -1,
     marginBottom: 12,
   },
   heroSub: {
     fontSize: 15,
-    color: TEXT_DIM,
+    color: theme.textFaint,
     lineHeight: 22,
   },
   tocWrapper: {
@@ -329,7 +324,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   toc: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 20,
   },
@@ -337,7 +332,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
-    color: TEXT_DIM,
+    color: theme.textFaint,
     marginBottom: 14,
   },
   tocGrid: {
@@ -395,7 +390,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     letterSpacing: -0.3,
     flex: 1,
     lineHeight: 28,
@@ -404,7 +399,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingLeft: 44,
   },
   paragraph: {
-    color: TEXT_BODY,
+    color: theme.text,
     fontSize: 14,
     lineHeight: 24,
     marginBottom: 12,
@@ -426,7 +421,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bulletText: {
     flex: 1,
-    color: TEXT_BULLET,
+    color: theme.text,
     fontSize: 14,
     lineHeight: 22,
   },
@@ -478,7 +473,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   contactName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_PRIMARY,
+    color: theme.text,
     marginBottom: 3,
   },
   contactEmail: {
