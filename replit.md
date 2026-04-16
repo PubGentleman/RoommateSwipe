@@ -49,6 +49,10 @@ The application uses React Native, Expo, and TypeScript, with React Navigation f
 *   **Promotions & Promo Codes:** Implemented with `promotions`, `promo_codes`, and `promo_code_redemptions` tables, managed by `promoCodeService.ts`, and accessible via `PromotionsScreen.tsx` for admins and `RedeemPromoScreen.tsx` for users.
 *   **Web Admin Dashboard:** A standalone HTML page (`web/admin.html`) provides an admin interface for promotions management, accessed via `/admin`.
 
+## Mock Data
+
+All mock/seed data has been removed from the app for TestFlight and production. `utils/mockData.ts` and `utils/mockSeedData.ts` have been deleted; `shouldLoadMockData()` always returns `false`; `StorageService.initializeWithMockData()`, `forceReloadMockData()`, and `seedUserSpecificMockData()` are no-ops. The app sources all data exclusively from Supabase. `supabase/seed.sql` is empty (no fixture INSERTs).
+
 ## Backend
 
 Supabase provides the complete backend infrastructure including:
