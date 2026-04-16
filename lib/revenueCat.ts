@@ -7,8 +7,8 @@ import Purchases, {
   PRODUCT_CATEGORY,
 } from 'react-native-purchases';
 
-const RC_IOS_KEY = 'appl_TEBrLjKZRBzOJnqAIUQhtKDdZQs';
-const RC_ANDROID_KEY = 'goog_bQJLyySFQHwCerKZtVyrnKtrxqf';
+const RC_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || 'appl_TEBrLjKZRBzOJnqAIUQhtKDdZQs';
+const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || 'goog_bQJLyySFQHwCerKZtVyrnKtrxqf';
 
 export const RC_ENTITLEMENTS = {
   PLUS: 'plus',
