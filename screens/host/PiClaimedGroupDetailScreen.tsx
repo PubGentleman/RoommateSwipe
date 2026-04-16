@@ -20,6 +20,7 @@ import {
 import { sendGroupMessage } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';

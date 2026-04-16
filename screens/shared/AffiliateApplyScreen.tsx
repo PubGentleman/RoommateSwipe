@@ -12,7 +12,6 @@ import { useTheme } from '@/hooks/useTheme';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList>;
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 const EARNINGS_EXAMPLES = [
@@ -264,7 +263,7 @@ const createSt = (theme: any) => StyleSheet.create({
   earningsLabel: { fontSize: 14, color: 'rgba(255,255,255,0.7)' },
   earningsAmount: { fontSize: 16, fontWeight: '700', color: ACCENT },
   tcHeader: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.5)', marginBottom: 10, textAlign: 'center', letterSpacing: 0.5, textTransform: 'uppercase' },
-  tcContainer: { backgroundColor: SURFACE, borderRadius: 14, height: 280, marginBottom: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  tcContainer: { backgroundColor: theme.card, borderRadius: 14, height: 280, marginBottom: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   tcScroll: { flex: 1, paddingHorizontal: 16, paddingVertical: 14 },
   tcText: { fontSize: 13, color: '#aaa', lineHeight: 20 },
   checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8, paddingVertical: 8 },

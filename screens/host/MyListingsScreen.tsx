@@ -25,6 +25,7 @@ import SmartUpgradePrompt from '../../components/SmartUpgradePrompt';
 import { getUpgradePromptData, type UpgradePromptData } from '../../services/upgradePromptService';
 import { PropertyReviewsScreen } from '../shared/PropertyReviewsScreen';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const GOLD = '#ffd700';

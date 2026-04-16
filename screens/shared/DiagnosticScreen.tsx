@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 const RED = '#ff4444';
 const GREEN = '#34c759';
+const ACCENT = '#FF6B6B';
 
 interface CheckResult {
   id: number;

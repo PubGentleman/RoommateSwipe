@@ -21,6 +21,7 @@ import {
 import { BUNDLE_LABELS } from '../../utils/entitlements';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GOLD = '#ffd700';
 

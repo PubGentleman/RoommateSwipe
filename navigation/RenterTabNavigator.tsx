@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Pressable, StyleSheet, Platform, Text, Modal } from 'react-native';
+import { View, Pressable, StyleSheet, Platform, Text, Modal, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '../components/VectorIcons';
 import { BlurView } from 'expo-blur';
@@ -22,7 +22,8 @@ import { needsRoommates, isPreformedGroup, isFastLane } from '../utils/renterInt
 import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
-import { useIsDesktop } from '../components/WebLayout';
+import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
+import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 export type RenterTabParamList = {
   Explore: { viewListingId?: string } | undefined;
@@ -321,7 +322,7 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
   },
 });
 
-function WebTabBar({ state, navigation }: BottomTabBarProps) {
+function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
   const items = state.routes.map((route) => {
     const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
     return { key: route.name, icon: config.icon, label: config.label };
@@ -329,7 +330,7 @@ function WebTabBar({ state, navigation }: BottomTabBarProps) {
   const activeKey = state.routes[state.index]?.name || '';
 
   return (
-    <WebNavBar
+    <WebSidebar
       items={items}
       activeKey={activeKey}
       onSelect={(key) => {
@@ -380,6 +381,8 @@ const MemoCustomTabBar = React.memo(CustomTabBar);
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
+  const isWideDesktop = useIsWideDesktop();
+  const { width } = useWindowDimensions();
   const searchType = user?.profileData?.apartment_search_type;
 
   const showRoommates = needsRoommates(searchType);
@@ -388,18 +391,27 @@ export const RenterTabNavigator = () => {
   const isApartmentSeeker = !!searchType && searchType !== 'with_roommates';
   const showApartmentGroup = isApartmentSeeker;
 
-  const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isDesktop ? '-web' : '');
+  const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isWideDesktop ? '-sidebar' : isDesktop ? '-web' : '');
 
-  const renderTabBar = useMemo(() => isDesktop
-    ? (props: BottomTabBarProps) => <WebTabBar {...props} />
-    : (props: BottomTabBarProps) => <MemoCustomTabBar {...props} />,
-    [isDesktop]);
+  const sidebarW = width >= 1280 ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
+
+  const renderTabBar = useMemo(() => isWideDesktop
+    ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
+    : isDesktop
+      ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
+      : (props: BottomTabBarProps) => <MemoCustomTabBar {...props} />,
+    [isDesktop, isWideDesktop]);
 
   const screenOptions = useMemo(() => ({
     headerShown: false,
     lazy: true,
     freezeOnBlur: true,
   }), []);
+
+  const sceneStyle = useMemo(() =>
+    isDesktop ? { marginLeft: sidebarW } : undefined,
+    [isDesktop, sidebarW]
+  );
 
   return (
     <>
@@ -410,6 +422,7 @@ export const RenterTabNavigator = () => {
       tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={screenOptions}
+      sceneContainerStyle={sceneStyle}
     >
       <Tab.Screen name="Explore" component={ExploreTab} />
       {showRoommates ? (

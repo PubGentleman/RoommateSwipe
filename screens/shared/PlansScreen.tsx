@@ -18,6 +18,7 @@ import { RENTER_PLAN_CONFIGS } from '../../constants/purchaseConfig';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../constants/renterPlanLimits';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
 

@@ -17,6 +17,7 @@ import { getImpressionStats, getBoostComparison } from '../../services/boostImpr
 import { recordBoostActivation } from '../../services/boostManagementService';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const isDev = __DEV__;
 const PURPLE = '#a855f7';
@@ -38,6 +39,7 @@ const BOOST_TYPE_MAP: Record<string, 'quick' | 'standard' | 'extended'> = {
 };
 
 export const ListingBoostScreen = () => {
+  const { theme } = useTheme();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();

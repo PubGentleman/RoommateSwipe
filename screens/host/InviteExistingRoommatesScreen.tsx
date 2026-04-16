@@ -20,6 +20,7 @@ import {
   ExistingRoommateRecord,
 } from '../../services/existingRoommateService';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export const InviteExistingRoommatesScreen = () => {
   const { theme } = useTheme();

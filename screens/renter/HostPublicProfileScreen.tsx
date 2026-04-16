@@ -21,7 +21,6 @@ import { getHostReviewSummary, getHostReviews, HostReview, ReviewSummary } from 
 import { HostReviewsScreen } from '../shared/HostReviewsScreen';
 import { useTheme } from '@/hooks/useTheme';
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 type HostPublicProfileParams = {
@@ -395,7 +394,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: SURFACE,
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -548,7 +547,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
     width: 64,
     height: 48,
     borderRadius: 8,
-    backgroundColor: SURFACE,
+    backgroundColor: theme.card,
   },
   listingInfo: {
     flex: 1,

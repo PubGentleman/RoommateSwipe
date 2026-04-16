@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFillPipeline, FillPipelineItem } from '../../services/companyMatchmakerService';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export const CompanyFillPipelineScreen = () => {
   const { theme } = useTheme();

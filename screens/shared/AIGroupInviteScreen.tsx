@@ -11,6 +11,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { StorageService } from '../../utils/storage';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export function AIGroupInviteScreen() {
   const { theme } = useTheme();

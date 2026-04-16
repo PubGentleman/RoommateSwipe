@@ -31,6 +31,7 @@ import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { Image } from 'expo-image';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';

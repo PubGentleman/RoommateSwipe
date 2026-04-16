@@ -16,12 +16,11 @@ import type { RefinementQuestion } from '../utils/refinementQuestions';
 import type { RoommateProfile, User, Message, Group, Conversation } from '../types/models';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
-const SHEET_BG = theme.card;
 const GREEN = '#2ecc71';
 const URGENCY_RED = '#FF6B6B';
 const URGENCY_GREEN = '#4CAF50';
-const URGENCY_GREY = theme.backgroundTertiary;
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.8;
 
@@ -1385,7 +1384,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sheet: {
     height: SHEET_HEIGHT,
-    backgroundColor: SHEET_BG,
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },

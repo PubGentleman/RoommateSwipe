@@ -8,8 +8,7 @@ import { INTEREST_TAGS, getTagLabel } from '../constants/interestTags';
 import { validateInterestTags } from '../utils/profileReminderUtils';
 import { Spacing } from '../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-
-const SHEET_BG = theme.card;
+const ACCENT = '#FF6B6B';
 
 const CATEGORY_ORDER = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'] as const;
 const REQUIRED_CATEGORIES = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'];
@@ -340,7 +339,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sheet: {
     maxHeight: '75%',
-    backgroundColor: SHEET_BG,
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },

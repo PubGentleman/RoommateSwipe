@@ -19,6 +19,7 @@ import { canAccessAnalytics } from '../../utils/planGates';
 import FeatureGate from '../../components/FeatureGate';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getOutreachLogForHost } from '../../services/hostOutreachService';
+const ACCENT = '#FF6B6B';
 
 const ACCENT2 = '#5B7FFF';
 const GREEN   = '#3ECF8E';

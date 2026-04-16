@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 
+const ACCENT = '#FF6B6B';
 const ACCENT_DARK = '#e83a2a';
 
 const CYCLE_LABELS: Record<string, string> = {

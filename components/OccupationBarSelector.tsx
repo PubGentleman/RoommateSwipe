@@ -7,8 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { OCCUPATION_TAGS, getTagLabel } from '../constants/interestTags';
 import { Spacing } from '../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-
-const SHEET_BG = theme.card;
+const ACCENT = '#FF6B6B';
 
 interface OccupationBarSelectorProps {
   selectedOccupation: string;
@@ -129,7 +128,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sheet: {
     maxHeight: '80%',
-    backgroundColor: SHEET_BG,
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },

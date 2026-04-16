@@ -16,6 +16,7 @@ import {
 import type { AdvancedPropertyFilter } from '../types/models';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 interface Props {
   visible: boolean;

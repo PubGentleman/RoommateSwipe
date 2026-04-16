@@ -22,6 +22,7 @@ import {
   openEnterpriseSalesContact,
 } from '../../constants/hostPlansByType';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const isDev = __DEV__;
 const GOLD = '#ffd700';

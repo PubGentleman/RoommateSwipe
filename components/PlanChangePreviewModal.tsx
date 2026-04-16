@@ -3,6 +3,7 @@ import { View, StyleSheet, Pressable, Text, Modal } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const GOLD = '#ffd700';

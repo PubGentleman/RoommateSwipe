@@ -10,6 +10,7 @@ import { reportUser, blockUser as blockUserRemote } from '../../services/moderat
 import { useAuth } from '../../contexts/AuthContext';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const BLUE = '#3b82f6';

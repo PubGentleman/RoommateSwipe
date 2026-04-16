@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { OCCUPATION_TAGS, getTagLabel } from '../../constants/interestTags';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export const OccupationPickerScreen = () => {
   const { theme } = useTheme();

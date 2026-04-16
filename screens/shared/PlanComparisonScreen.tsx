@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { RENTER_PLAN_LIMITS, type RenterPlan } from '../../constants/renterPlanLimits';
 import { PLAN_LIMITS } from '../../constants/planLimits';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const PURPLE = '#6C5CE7';
@@ -140,7 +141,7 @@ function getValue(limits: any, key: string): any {
   return val;
 }
 
-function formatValue(val: any, type: string): { text: string; color: string; isCheck: boolean; isX: boolean } {
+function formatValue(val: any, type: string, textColor: string): { text: string; color: string; isCheck: boolean; isX: boolean } {
   if (type === 'boolean') {
     return val
       ? { text: '', color: GREEN, isCheck: true, isX: false }
@@ -149,14 +150,14 @@ function formatValue(val: any, type: string): { text: string; color: string; isC
   if (type === 'number') {
     if (val === -1 || val === Infinity) return { text: '\u221E', color: GOLD, isCheck: false, isX: false };
     if (val === 0) return { text: '--', color: '#555', isCheck: false, isX: false };
-    return { text: `${val}`, color: theme.text, isCheck: false, isX: false };
+    return { text: `${val}`, color: textColor, isCheck: false, isX: false };
   }
   if (type === 'string') {
     if (!val || val === 'none') return { text: '--', color: '#555', isCheck: false, isX: false };
     const display = typeof val === 'string' ? val.charAt(0).toUpperCase() + val.slice(1) : String(val);
-    return { text: display, color: theme.text, isCheck: false, isX: false };
+    return { text: display, color: textColor, isCheck: false, isX: false };
   }
-  return { text: String(val ?? '--'), color: theme.text, isCheck: false, isX: false };
+  return { text: String(val ?? '--'), color: textColor, isCheck: false, isX: false };
 }
 
 export const PlanComparisonScreen = () => {
@@ -257,7 +258,7 @@ export const PlanComparisonScreen = () => {
                     {plans.map(plan => {
                       const limits = (limitsSource as any)[plan.key];
                       const val = limits ? getValue(limits, feature.key) : undefined;
-                      const formatted = formatValue(val, feature.type);
+                      const formatted = formatValue(val, feature.type, theme.text);
                       const isCurrent = plan.key === normalizedCurrent;
 
                       return (

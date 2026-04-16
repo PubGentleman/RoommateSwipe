@@ -82,6 +82,7 @@ import FeatureGateModal from '../../components/FeatureGateModal';
 import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
+const ACCENT = '#FF6B6B';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 

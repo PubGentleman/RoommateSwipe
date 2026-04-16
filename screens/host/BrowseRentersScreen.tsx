@@ -54,7 +54,6 @@ import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const RED = '#ef4444';
@@ -1160,7 +1159,7 @@ export const BrowseRentersScreen = () => {
               <View style={{ marginTop: 10, flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Text style={{ fontSize: 11, color: '#666' }}>Interests:</Text>
                 {item.interests.slice(0, 6).map(i => (
-                  <View key={i} style={{ backgroundColor: SURFACE, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                  <View key={i} style={{ backgroundColor: theme.card, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
                     <Text style={{ fontSize: 11, color: '#aaa' }}>{i}</Text>
                   </View>
                 ))}
@@ -1839,15 +1838,15 @@ const createSt = (theme: any) => StyleSheet.create({
   matrixNavBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(34,197,94,0.08)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
 
   searchRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  searchInput: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: SURFACE, borderRadius: 14, paddingHorizontal: 14, borderWidth: 1},
+  searchInput: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card, borderRadius: 14, paddingHorizontal: 14, borderWidth: 1},
   searchField: { flex: 1, color: theme.text, paddingVertical: 13, paddingHorizontal: 10, fontSize: 14 },
-  filterBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
+  filterBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   filterBtnActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   filterBadge: { position: 'absolute', top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
 
   filterPanel: { backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, borderColor: '#222', padding: 16, marginBottom: 14 },
   filterCatLabel: { fontSize: 11, fontWeight: '600', color: '#888', letterSpacing: 1, marginBottom: 8 },
-  filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: '#333', backgroundColor: SURFACE },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: '#333', backgroundColor: theme.card },
   filterChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   filterChipText: { fontSize: 12, color: '#aaa' },
   filterChipTextActive: { color: ACCENT },
@@ -1858,21 +1857,21 @@ const createSt = (theme: any) => StyleSheet.create({
   piGroupsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(168,85,247,0.2)', alignItems: 'center', justifyContent: 'center' },
 
   controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  roomToggle: { flexDirection: 'row', backgroundColor: SURFACE, borderRadius: 10, padding: 3 },
+  roomToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 10, padding: 3 },
   roomToggleBtn: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 8 },
   roomToggleBtnActive: { backgroundColor: ACCENT },
   roomToggleBtnText: { fontSize: 13, fontWeight: '600', color: '#888' },
   roomToggleBtnTextActive: { color: '#000' },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#333', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  viewToggle: { flexDirection: 'row', backgroundColor: SURFACE, borderRadius: 8, padding: 2 },
+  viewToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 8, padding: 2 },
   viewToggleBtn: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
   viewToggleBtnActive: { backgroundColor: '#333' },
 
-  sortDropdown: { backgroundColor: SURFACE, borderRadius: 10, borderWidth: 1, borderColor: '#333', overflow: 'hidden', marginBottom: 12 },
+  sortDropdown: { backgroundColor: theme.card, borderRadius: 10, borderWidth: 1, borderColor: '#333', overflow: 'hidden', marginBottom: 12 },
   sortOption: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#222' },
 
   groupBar: { backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 14, marginBottom: 10 },
-  groupChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  groupChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   sendInviteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 11 },
   sendInviteBtnSent: { backgroundColor: '#1a3a1a' },
   sendInviteBtnText: { fontWeight: '700', fontSize: 13, color: '#000' },
@@ -1881,12 +1880,12 @@ const createSt = (theme: any) => StyleSheet.create({
   cardAvatar: { width: 64, height: 64, borderRadius: 16 },
   cardName: { fontWeight: '700', fontSize: 16, color: theme.text },
 
-  quickTag: { backgroundColor: SURFACE, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  quickTag: { backgroundColor: theme.card, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
 
   matrixToggle: { alignItems: 'center', gap: 2, borderWidth: 1, borderColor: 'transparent', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
   matrixToggleActive: { backgroundColor: 'rgba(34,197,94,0.1)', borderColor: 'rgba(34,197,94,0.3)' },
 
-  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, backgroundColor: SURFACE, borderWidth: 1, borderColor: '#333' },
+  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333' },
   actionBtnText: { fontSize: 13, fontWeight: '600', color: '#ccc' },
   actionBtnAccent: { backgroundColor: ACCENT, borderColor: ACCENT },
   actionBtnAccentOutline: { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: ACCENT + '40' },
@@ -1894,7 +1893,7 @@ const createSt = (theme: any) => StyleSheet.create({
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '48%' },
   detailText: { fontSize: 12, color: '#aaa' },
 
-  compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: SURFACE },
+  compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.card },
   compactAvatar: { width: 40, height: 40, borderRadius: 20 },
   checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: '#444', alignItems: 'center', justifyContent: 'center' },
   checkboxActive: { backgroundColor: ACCENT, borderColor: ACCENT },
@@ -1903,7 +1902,7 @@ const createSt = (theme: any) => StyleSheet.create({
   aiPanel: { backgroundColor: 'rgba(26,26,46,1)', borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)' },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: SURFACE, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '60%' },
+  modalContent: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '60%' },
   listingPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, marginBottom: 8, backgroundColor: theme.card, borderWidth: 1},
   listingPickerThumb: { width: 36, height: 36, borderRadius: 8, overflow: 'hidden' },
   listingPickerPhoto: { width: 56, height: 56, borderRadius: 10, overflow: 'hidden' },

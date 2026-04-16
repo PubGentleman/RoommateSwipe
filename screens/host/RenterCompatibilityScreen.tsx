@@ -10,7 +10,6 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 function scoreColor(score: number) {
@@ -750,19 +749,19 @@ const PairsView = ({
 const createS = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   title: { color: theme.text, fontSize: 20, fontWeight: '700' },
   headerSub: { color: '#888', fontSize: 12, marginTop: 1 },
 
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: SURFACE, alignItems: 'center' },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.card, alignItems: 'center' },
   tabActive: { backgroundColor: ACCENT },
   tabText: { fontSize: 13, fontWeight: '600', color: '#888' },
   tabTextActive: { color: '#000' },
 
   listingBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: SURFACE, borderRadius: 10, padding: 10,
+    backgroundColor: theme.card, borderRadius: 10, padding: 10,
     marginHorizontal: 20, marginBottom: 12, borderWidth: 1, borderColor: ACCENT + '30',
   },
   listingBannerText: { color: '#ccc', fontSize: 12, flex: 1 },
@@ -774,7 +773,7 @@ const createS = (theme: any) => StyleSheet.create({
   },
   groupBarHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   groupBarTitle: { fontSize: 13, fontWeight: '600', color: ACCENT },
-  groupStat: { flex: 1, backgroundColor: SURFACE, borderRadius: 10, padding: 8, alignItems: 'center' },
+  groupStat: { flex: 1, backgroundColor: theme.card, borderRadius: 10, padding: 8, alignItems: 'center' },
   groupStatNum: { fontSize: 20, fontWeight: '700' },
   groupStatLabel: { fontSize: 10, color: '#888', marginTop: 1 },
 
@@ -795,7 +794,7 @@ const createS = (theme: any) => StyleSheet.create({
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-    borderWidth: 1, borderColor: '#333', backgroundColor: SURFACE,
+    borderWidth: 1, borderColor: '#333', backgroundColor: theme.card,
   },
   chipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   chipText: { fontSize: 12, color: '#ccc' },
@@ -807,7 +806,7 @@ const createS = (theme: any) => StyleSheet.create({
   gridHeaderCell: { backgroundColor: theme.card, gap: 2 },
   gridRowHeader: { borderRightWidth: 1, borderRightColor: '#222' },
   gridHeaderText: { color: '#999', fontSize: 10, fontWeight: '600' },
-  gridSelfCell: { width: 44, height: 44, borderRadius: 10, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
+  gridSelfCell: { width: 44, height: 44, borderRadius: 10, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   gridScoreCell: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   gridScoreText: { fontSize: 14, fontWeight: '700' },
   gridHint: { fontSize: 11, color: '#555', textAlign: 'center', marginTop: 8 },
@@ -825,7 +824,7 @@ const createS = (theme: any) => StyleSheet.create({
   factorDetail: { width: 90, fontSize: 10, color: '#777', textAlign: 'right' },
 
   sharedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, alignItems: 'center' },
-  sharedTag: { backgroundColor: SURFACE, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  sharedTag: { backgroundColor: theme.card, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
 
   inviteBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -837,7 +836,7 @@ const createS = (theme: any) => StyleSheet.create({
   addGroupBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12,
-    borderWidth: 1, borderColor: '#333', backgroundColor: SURFACE,
+    borderWidth: 1, borderColor: '#333', backgroundColor: theme.card,
   },
 
   pairCard: {

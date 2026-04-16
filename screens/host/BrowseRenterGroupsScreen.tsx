@@ -25,6 +25,7 @@ import { OUTREACH_CREDIT_CONFIGS } from '../../constants/purchaseConfig';
 import FeatureGate from '../../components/FeatureGate';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const PURPLE = '#a855f7';
 const ROOMDR_PURPLE = '#7B5EA7';

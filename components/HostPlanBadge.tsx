@@ -9,8 +9,8 @@ interface Props {
 }
 
 const PLAN_CONFIG: Record<string, { color: string; bg: string; label: string }> = {
-  free: { color: '#888', bg: theme.card, label: 'Free' },
-  none: { color: '#888', bg: theme.card, label: 'Free' },
+  free: { color: '#888', bg: 'rgba(255,255,255,0.06)', label: 'Free' },
+  none: { color: '#888', bg: 'rgba(255,255,255,0.06)', label: 'Free' },
   starter: { color: '#5b8cff', bg: 'rgba(91,140,255,0.15)', label: 'Starter' },
   pro: { color: '#a855f7', bg: 'rgba(168,85,247,0.15)', label: 'Pro' },
   business: { color: '#ffd700', bg: 'rgba(255,215,0,0.15)', label: 'Business' },

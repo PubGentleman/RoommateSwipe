@@ -8,7 +8,6 @@ import { AgentRenter } from '../services/agentMatchmakerService';
 import { generateAllInviteMessages } from '../utils/inviteMessageGenerator';
 import { useTheme } from '@/hooks/useTheme';
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 interface ListingInfo {
@@ -32,6 +31,7 @@ interface InvitePreviewSheetProps {
 export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
   visible, onClose, onSend, members, groupName, listing, agentName,
 }) => {
+  const { theme } = useTheme();
   const defaultMessages = useMemo(
     () => generateAllInviteMessages(members, listing, agentName),
     [members, listing, agentName]
@@ -94,7 +94,7 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
                 </View>
 
                 <View style={{
-                  backgroundColor: SURFACE, borderRadius: 14, padding: 14, marginBottom: 16,
+                  backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 16,
                   borderWidth: 1, borderColor: theme.border,
                 }}>
                   <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 8 }}>{groupName}</Text>
@@ -137,7 +137,7 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
                         style={{
                           flexDirection: 'row', alignItems: 'center', gap: 6,
                           paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-                          backgroundColor: isActive ? ACCENT + '20' : SURFACE,
+                          backgroundColor: isActive ? ACCENT + '20' : theme.card,
                           borderWidth: 1.5, borderColor: isActive ? ACCENT : '#333',
                         }}
                       >
@@ -157,7 +157,7 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
                 </ScrollView>
 
                 <View style={{
-                  backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: theme.border,
+                  backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border,
                   padding: 14, marginBottom: 8, minHeight: 200,
                 }}>
                   <TextInput

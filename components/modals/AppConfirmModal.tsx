@@ -4,6 +4,7 @@ import { Feather } from '../VectorIcons';
 import { ThemedText } from '../ThemedText';
 import { BorderRadius } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export type ConfirmVariant = 'danger' | 'warning' | 'info' | 'success';
 

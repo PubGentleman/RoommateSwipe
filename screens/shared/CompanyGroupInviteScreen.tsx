@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 export const CompanyGroupInviteScreen = () => {
   const { theme } = useTheme();

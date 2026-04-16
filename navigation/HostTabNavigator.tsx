@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Pressable, StyleSheet, Platform, Text } from 'react-native';
+import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
@@ -8,7 +8,8 @@ import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { WebNavBar } from '../components/WebNavBar';
-import { useIsDesktop } from '../components/WebLayout';
+import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
+import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
 import { CreateEditListingScreen } from '../screens/host/CreateEditListingScreen';
@@ -374,7 +375,7 @@ const hostTabStyles = StyleSheet.create({
   },
 });
 
-function HostWebTabBar({ state, navigation }: BottomTabBarProps) {
+function HostWebSidebarTab({ state, navigation }: BottomTabBarProps) {
   const items = state.routes.map((route) => {
     const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
     return { key: route.name, icon: config.icon, label: config.label };
@@ -382,7 +383,7 @@ function HostWebTabBar({ state, navigation }: BottomTabBarProps) {
   const activeKey = state.routes[state.index]?.name || '';
 
   return (
-    <WebNavBar
+    <WebSidebar
       items={items}
       activeKey={activeKey}
       onSelect={(key) => {
@@ -439,11 +440,20 @@ const HOST_SCREEN_OPTIONS = {
 export const HostTabNavigator = () => {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
+  const { width } = useWindowDimensions();
   const hostType = user?.hostType;
+
+  const sidebarW = width >= 1280 ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
+
   const renderTabBar = useMemo(() => isDesktop
-    ? (props: BottomTabBarProps) => <HostWebTabBar {...props} />
+    ? (props: BottomTabBarProps) => <HostWebSidebarTab {...props} />
     : (props: BottomTabBarProps) => <MemoHostCustomTabBar {...props} />,
     [isDesktop]);
+
+  const sceneStyle = useMemo(() =>
+    isDesktop ? { marginLeft: sidebarW } : undefined,
+    [isDesktop, sidebarW]
+  );
 
   if (hostType === 'agent') {
     return (
@@ -454,6 +464,7 @@ export const HostTabNavigator = () => {
         tabBar={renderTabBar}
         backBehavior="history"
         screenOptions={HOST_SCREEN_OPTIONS}
+        sceneContainerStyle={sceneStyle}
       >
         <Tab.Screen name="Dashboard" component={HostDashboardTab} />
         <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
@@ -477,6 +488,7 @@ export const HostTabNavigator = () => {
         tabBar={renderTabBar}
         backBehavior="history"
         screenOptions={HOST_SCREEN_OPTIONS}
+        sceneContainerStyle={sceneStyle}
       >
         <Tab.Screen name="Dashboard" component={HostDashboardTab} />
         <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
@@ -499,6 +511,7 @@ export const HostTabNavigator = () => {
       tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={HOST_SCREEN_OPTIONS}
+      sceneContainerStyle={sceneStyle}
     >
       <Tab.Screen name="Dashboard" component={HostDashboardTab} />
       <Tab.Screen name="Listings" component={HostListingsTab} />

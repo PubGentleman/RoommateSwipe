@@ -5,9 +5,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
-const STATS_BG = theme.background;
+const STATS_BG = '#111111';
 const BORDER = 'rgba(255,255,255,0.06)';
 const TEXT_PRIMARY = '#ffffff';
 const TEXT_BODY = 'rgba(255,255,255,0.75)';

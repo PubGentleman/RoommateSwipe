@@ -90,6 +90,7 @@ function SelectionCard({
   accentColor?: string;
   danger?: boolean;
 }) {
+  const { theme } = useTheme();
   const borderColor = danger
     ? (selected ? '#E74C3C' : theme.backgroundDefault)
     : (selected ? accentColor : theme.backgroundDefault);

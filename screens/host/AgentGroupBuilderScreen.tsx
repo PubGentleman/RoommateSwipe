@@ -29,6 +29,7 @@ import { canAgentCreateGroup, getAgentPlanLimits, type AgentPlan } from '../../c
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { useAgentPairing } from '../../hooks/useAgentPairing';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const YELLOW = '#f39c12';

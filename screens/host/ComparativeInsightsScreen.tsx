@@ -13,6 +13,7 @@ import {
   getImprovementTips, ImprovementTip,
 } from '../../services/comparativeService';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';

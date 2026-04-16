@@ -13,6 +13,7 @@ import { getHostPlans, HostType } from '../../constants/hostPlansByType';
 import { PLAN_LIMITS, COMPANY_PI_LIMITS } from '../../constants/planLimits';
 import { useTheme } from '@/hooks/useTheme';
 
+const ACCENT = '#FF6B6B';
 const ACCENT_DARK = '#e83a2a';
 const GOLD = '#FFD700';
 

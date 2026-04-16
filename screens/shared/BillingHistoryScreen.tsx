@@ -8,6 +8,7 @@ import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const RED = '#ef4444';

@@ -22,6 +22,7 @@ import { isFreePlan } from '../../utils/hostPricing';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const PURPLE = '#a855f7';
 const ROOMDR_PURPLE = '#7B5EA7';

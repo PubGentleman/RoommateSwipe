@@ -107,7 +107,8 @@ interface HeaderIconButtonProps {
 }
 
 export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active }: HeaderIconButtonProps) {
-    const defaultColor = 'rgba(255,255,255,0.55)';
+  const { theme } = useTheme();
+  const defaultColor = 'rgba(255,255,255,0.55)';
   const iconColor = active ? (activeColor || '#ff6b5b') : (color || defaultColor);
   const iconBtnBg = 'rgba(255,255,255,0.06)';
 

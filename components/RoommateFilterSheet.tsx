@@ -14,6 +14,7 @@ import {
   normalizeToOption,
 } from './PricePicker';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const FILTERS_KEY = 'rhome_match_filters';
 

@@ -25,6 +25,7 @@ import { StorageService } from '../../utils/storage';
 import { Property } from '../../types/models';
 import { Image } from 'expo-image';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';

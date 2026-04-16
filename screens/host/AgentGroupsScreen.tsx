@@ -34,7 +34,6 @@ import {
 import { GroupJoinRequest } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
 
-const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const BLUE = '#3b82f6';
@@ -865,7 +864,7 @@ const createSt = (theme: any) => StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', color: theme.text },
   newGroupBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: ACCENT, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
 
-  filterChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: SURFACE, borderWidth: 1},
+  filterChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: theme.card, borderWidth: 1},
   filterText: { fontSize: 13, fontWeight: '600', color: '#888' },
   filterBadge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: theme.backgroundDefault },
   filterBadgeText: { fontSize: 10, fontWeight: '700', color: '#666' },
@@ -874,7 +873,7 @@ const createSt = (theme: any) => StyleSheet.create({
 
   card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
 
-  memberPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  memberPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   memberAvatar: { width: 26, height: 26, borderRadius: 13 },
   addMemberBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: '#444', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
 
@@ -888,13 +887,13 @@ const createSt = (theme: any) => StyleSheet.create({
   actionRow: { paddingHorizontal: 16, paddingBottom: 14, flexDirection: 'row', gap: 8 },
   primaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 10 },
   primaryBtnText: { fontSize: 13, fontWeight: '700' },
-  secondaryBtn: { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, backgroundColor: SURFACE, borderWidth: 1, borderColor: '#333', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  secondaryBtn: { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333', flexDirection: 'row', alignItems: 'center', gap: 6 },
   secondaryBtnText: { fontSize: 12, fontWeight: '600', color: '#aaa' },
-  iconBtn: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 10, backgroundColor: SURFACE, borderWidth: 1, borderColor: '#333' },
+  iconBtn: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333' },
 
   expandedPanel: { borderTopWidth: 1, borderTopColor: '#222', padding: 14, paddingHorizontal: 16 },
   sectionLabel: { fontSize: 11, fontWeight: '600', color: '#666', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 },
-  expandedAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 8, backgroundColor: SURFACE, borderWidth: 1, borderColor: '#333' },
+  expandedAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 8, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333' },
   expandedActionText: { fontSize: 12, fontWeight: '600', color: '#aaa' },
 
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },

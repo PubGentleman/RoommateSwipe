@@ -22,7 +22,6 @@ type ScreenNavProp = NativeStackNavigationProp<GroupsStackParamList, 'PiReplacem
 const PURPLE = '#a855f7';
 const GREEN = '#4ade80';
 const RED = '#f87171';
-const BORDER = theme.backgroundDefault;
 
 interface CandidateProfile {
   memberId: string;
@@ -437,7 +436,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: theme.backgroundDefault,
   },
   cardTop: {
     flexDirection: 'row',

@@ -13,6 +13,7 @@ import {
   formatCents,
 } from '../../services/revenueService';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const SCREEN_W = Dimensions.get('window').width;

@@ -10,6 +10,7 @@ import { getListingPerformance, ListingPerformanceData } from '../../services/li
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { Property } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
+const ACCENT = '#FF6B6B';
 
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';

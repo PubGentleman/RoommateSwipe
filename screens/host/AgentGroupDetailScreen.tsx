@@ -30,7 +30,6 @@ const ACCENT = '#E53935';
 const GREEN = '#4CAF50';
 const YELLOW = '#FFB300';
 const RED = '#E53935';
-const SURFACE = theme.backgroundDefault;
 
 export const AgentGroupDetailScreen = () => {
   const { theme } = useTheme();
@@ -377,7 +376,7 @@ export const AgentGroupDetailScreen = () => {
           </>
         ) : group.groupStatus === 'invited' ? (
           <>
-            <Pressable style={[styles.actionBtn, { backgroundColor: SURFACE }]} onPress={handleDissolve}>
+            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault }]} onPress={handleDissolve}>
               <Text style={[styles.actionBtnText, { color: RED }]}>Dissolve</Text>
             </Pressable>
           </>
@@ -391,7 +390,7 @@ export const AgentGroupDetailScreen = () => {
               <Feather name="message-circle" size={16} color="#FFF" />
               <Text style={styles.actionBtnText}>Message All</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, { backgroundColor: SURFACE, marginLeft: 10 }]} onPress={handleDissolve}>
+            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault, marginLeft: 10 }]} onPress={handleDissolve}>
               <Feather name="x" size={16} color={RED} />
             </Pressable>
           </>
@@ -419,7 +418,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   statusBadge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 12, fontWeight: '600' },
   subText: { color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 6 },
-  listingCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: SURFACE, borderRadius: 10, padding: 12, marginTop: 12 },
+  listingCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.backgroundDefault, borderRadius: 10, padding: 12, marginTop: 12 },
   listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
   listingPrice: { color: ACCENT, fontSize: 13, fontWeight: '600', marginTop: 2 },
   sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 20, marginBottom: 4 },
