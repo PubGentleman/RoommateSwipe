@@ -3,7 +3,9 @@ import { View, Pressable, StyleSheet, Platform, Text, Modal, useWindowDimensions
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '../components/VectorIcons';
 import { BlurView } from 'expo-blur';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabBarVisibilityProvider, useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { ExploreStackNavigator } from './ExploreStackNavigator';
@@ -50,19 +52,25 @@ const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
 };
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const tabStyles = createTabStyles(theme);
   const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
+  const visibility = useTabBarVisibility();
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
+  }));
 
   return (
-    <View style={[tabStyles.wrapper, { paddingBottom: insets.bottom }]}>
+    <Animated.View style={[tabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
       {Platform.OS === 'ios' ? (
-        <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={90} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.tabBar }]} />
       )}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(26,26,26,0.6)' : 'rgba(242,242,247,0.85)' }]} />
       <View style={tabStyles.container}>
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
@@ -108,7 +116,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -416,7 +424,7 @@ export const RenterTabNavigator = () => {
   );
 
   return (
-    <>
+    <TabBarVisibilityProvider>
     <VerificationBanner />
     <Tab.Navigator
       key={tabKey}
@@ -449,6 +457,6 @@ export const RenterTabNavigator = () => {
       ) : null}
     </Tab.Navigator>
     <TypeOnboardingNudge />
-    </>
+    </TabBarVisibilityProvider>
   );
 };

@@ -7,6 +7,7 @@ import {
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { Spacing } from "@/constants/theme";
+import { useTabBarOnScroll } from "@/contexts/TabBarVisibilityContext";
 import { ScreenScrollView } from "./ScreenScrollView";
 
 export function ScreenKeyboardAwareScrollView({
@@ -14,10 +15,12 @@ export function ScreenKeyboardAwareScrollView({
   contentContainerStyle,
   style,
   keyboardShouldPersistTaps = "handled",
+  onScroll,
   ...scrollViewProps
 }: KeyboardAwareScrollViewProps) {
   const { theme } = useTheme();
   const { paddingTop, paddingBottom, scrollInsetBottom } = useScreenInsets();
+  const tabBarScroll = useTabBarOnScroll();
 
   /**
    * KeyboardAwareScrollView isn't compatible with web (it relies on native APIs), so the code falls back to ScreenScrollView on web to avoid runtime errors.
@@ -52,6 +55,8 @@ export function ScreenKeyboardAwareScrollView({
       ]}
       scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+      onScroll={onScroll ?? tabBarScroll}
+      scrollEventThrottle={16}
       {...scrollViewProps}
     >
       {children}

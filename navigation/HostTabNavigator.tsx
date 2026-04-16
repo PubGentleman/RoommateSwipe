@@ -5,7 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { Feather } from '../components/VectorIcons';
 import { BlurView } from 'expo-blur';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabBarVisibilityProvider, useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
@@ -267,9 +269,14 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
 const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail'];
 
 function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
+  const visibility = useTabBarVisibility();
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
+  }));
 
   const focusedRoute = state.routes[state.index];
   const focusedChildName = getFocusedRouteNameFromRoute(focusedRoute) ?? '';
@@ -278,12 +285,13 @@ function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps)
   }
 
   return (
-    <View style={[hostTabStyles.wrapper, { paddingBottom: insets.bottom }]}>
+    <Animated.View style={[hostTabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
       {Platform.OS === 'ios' ? (
-        <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={90} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.tabBar }]} />
       )}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(26,26,26,0.6)' : 'rgba(242,242,247,0.85)' }]} />
       <View style={hostTabStyles.container}>
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
@@ -327,7 +335,7 @@ function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps)
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -457,7 +465,7 @@ export const HostTabNavigator = () => {
 
   if (hostType === 'agent') {
     return (
-      <>
+      <TabBarVisibilityProvider>
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
@@ -475,13 +483,13 @@ export const HostTabNavigator = () => {
           <Tab.Screen name="Admin" component={HostAdminTab} />
         ) : null}
       </Tab.Navigator>
-      </>
+      </TabBarVisibilityProvider>
     );
   }
 
   if (hostType === 'company') {
     return (
-      <>
+      <TabBarVisibilityProvider>
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
@@ -499,12 +507,12 @@ export const HostTabNavigator = () => {
           <Tab.Screen name="Admin" component={HostAdminTab} />
         ) : null}
       </Tab.Navigator>
-      </>
+      </TabBarVisibilityProvider>
     );
   }
 
   return (
-    <>
+    <TabBarVisibilityProvider>
     <VerificationBanner />
     <Tab.Navigator
       initialRouteName="Dashboard"
@@ -523,6 +531,6 @@ export const HostTabNavigator = () => {
         <Tab.Screen name="Admin" component={HostAdminTab} />
       ) : null}
     </Tab.Navigator>
-    </>
+    </TabBarVisibilityProvider>
   );
 };

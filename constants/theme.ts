@@ -31,7 +31,7 @@ export const Colors = {
     cardShadow: "rgba(0, 0, 0, 0.1)",
     overlay: "rgba(0, 0, 0, 0.5)",
     inputBackground: "#F0F0F0",
-    tabBar: "#FFFFFF",
+    tabBar: "#F2F2F7",
     headerBackground: "#FFFFFF",
     statusBar: "dark" as const,
     surface1: "rgba(0,0,0,0.04)",
