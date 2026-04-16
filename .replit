@@ -18,6 +18,10 @@ localPort = 5000
 externalPort = 5000
 
 [[ports]]
+localPort = 5050
+externalPort = 3001
+
+[[ports]]
 localPort = 8081
 externalPort = 80
 
@@ -46,7 +50,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "EXPO_PACKAGER_PROXY_URL=https://$REPLIT_DEV_DOMAIN REACT_NATIVE_PACKAGER_HOSTNAME=$REPLIT_DEV_DOMAIN npx expo start --port 5000"
+args = "npx --yes serve -s /tmp/test-dist -l 5000"
 waitForPort = 5000
 
 [agent]
