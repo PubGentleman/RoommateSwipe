@@ -227,6 +227,7 @@ function SelectionCard({
   danger?: boolean;
 }) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const borderColor = danger
     ? (selected ? '#E74C3C' : theme.backgroundDefault)
     : (selected ? accentColor : theme.backgroundDefault);
@@ -274,6 +275,8 @@ function OptionCard({
   accentColor?: string;
   wide?: boolean;
 }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Pressable
       onPress={onPress}
@@ -307,6 +310,8 @@ function ScaleSelector({
   onSelect: (v: string) => void;
   accentColor?: string;
 }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={{ gap: 8 }}>
       {levels.map((level) => {
@@ -336,6 +341,8 @@ function ScaleSelector({
 }
 
 function MilestoneToast({ text }: { text: string }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Animated.View entering={BounceIn.duration(400)} style={styles.milestoneToast}>
       <LinearGradient
