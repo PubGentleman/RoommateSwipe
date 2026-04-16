@@ -2513,37 +2513,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
-  themeToggleLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
-  },
-  themeToggleTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  themeToggleRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  themeOption: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  themeOptionActive: {
-    backgroundColor: '#6C5CE7',
-    borderColor: '#6C5CE7',
-  },
-  themeOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   navBadge: {
     backgroundColor: '#ff4d4d',
     borderRadius: 8,
