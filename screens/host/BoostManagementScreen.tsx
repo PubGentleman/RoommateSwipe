@@ -303,7 +303,7 @@ export const BoostManagementScreen = () => {
                 <Switch
                   value={schedule.isActive}
                   onValueChange={() => handleToggleSchedule(schedule)}
-                  trackColor={{ false: '#333', true: GREEN + '60' }}
+                  trackColor={{ false: theme.borderLight, true: GREEN + '60' }}
                   thumbColor={schedule.isActive ? GREEN : '#666'}
                 />
                 <Pressable onPress={() => handleDeleteSchedule(schedule)} hitSlop={8}>
@@ -687,7 +687,7 @@ const createModalStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
     backgroundColor: theme.background,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.borderLight,
   },
   chipText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
   saveBtn: { marginTop: 24, borderRadius: 12, overflow: 'hidden' },

@@ -3439,7 +3439,7 @@ export const ExploreScreen = () => {
                               {roommateUser?.profilePicture ? (
                                 <Image source={{ uri: roommateUser.profilePicture }} style={styles.pdRoommateAvatar} />
                               ) : (
-                                <View style={[styles.pdRoommateAvatar, { backgroundColor: '#333', justifyContent: 'center', alignItems: 'center' }]}>
+                                <View style={[styles.pdRoommateAvatar, { backgroundColor: theme.borderLight, justifyContent: 'center', alignItems: 'center' }]}>
                                   <Feather name="user" size={16} color="rgba(255,255,255,0.4)" />
                                 </View>
                               )}
@@ -5097,7 +5097,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: theme.border,
     marginBottom: 16,
     height: 200,
   },
@@ -5742,7 +5742,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#222',
+    borderTopColor: theme.border,
   },
   pdTransitHeader: {
     flexDirection: 'row',
@@ -5765,7 +5765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

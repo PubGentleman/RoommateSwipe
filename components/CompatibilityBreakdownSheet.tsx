@@ -282,7 +282,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   lockedText: { color: '#6C5CE7', fontSize: 13, flex: 1 },
   aiSection: {
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     borderRadius: 12,
     padding: 14,
     marginBottom: 16,

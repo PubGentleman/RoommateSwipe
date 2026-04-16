@@ -170,7 +170,7 @@ function initMap(){
     marker._propertyId=m.id;
     marker.on('click',function(){
       if(window._activeChip){
-        window._activeChip.style.background='#1a1a1a';
+        window._activeChip.style.background=theme.card;
         window._activeChip.style.color='#fff';
         window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
         window._activeChip.style.transform='scale(1)';
@@ -204,7 +204,7 @@ function initMap(){
       return;
     }
     if(window._activeChip){
-      window._activeChip.style.background='#1a1a1a';
+      window._activeChip.style.background=theme.card;
       window._activeChip.style.color='#fff';
       window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
       window._activeChip.style.transform='scale(1)';

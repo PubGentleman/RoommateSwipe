@@ -539,7 +539,7 @@ export const PiClaimedGroupDetailScreen = () => {
                     {item.photos?.[0] ? (
                       <Image source={{ uri: item.photos[0] }} style={styles.listingOptionThumb} />
                     ) : (
-                      <View style={[styles.listingOptionThumb, { backgroundColor: '#333' }]}>
+                      <View style={[styles.listingOptionThumb, { backgroundColor: theme.borderLight }]}>
                         <Feather name="home" size={16} color="#666" />
                       </View>
                     )}
@@ -635,7 +635,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   memberHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   memberAvatar: { width: 48, height: 48, borderRadius: 24 },
   memberAvatarPlaceholder: {
-    backgroundColor: '#333', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.borderLight, alignItems: 'center', justifyContent: 'center',
   },
   memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   memberOccupation: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 1 },

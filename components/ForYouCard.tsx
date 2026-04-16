@@ -83,11 +83,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: theme.border,
     marginBottom: 16,
   },
   photo: { width: '100%', height: 180 },
-  photoPlaceholder: { backgroundColor: '#222', justifyContent: 'center', alignItems: 'center' },
+  photoPlaceholder: { backgroundColor: theme.border, justifyContent: 'center', alignItems: 'center' },
   scoreBadge: {
     position: 'absolute',
     top: 12,

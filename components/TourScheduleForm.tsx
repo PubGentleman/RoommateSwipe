@@ -190,7 +190,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: theme.border,
   },
   fieldLabel: {
     color: '#999',
@@ -214,7 +214,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
   },
   durationChipActive: {
     backgroundColor: ACCENT + '25',
@@ -233,7 +233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   input: {
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,

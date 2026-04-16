@@ -106,7 +106,7 @@ export const WhoLikedMeScreen = () => {
           numColumns={2}
           columnWrapperStyle={{ gap: 10 }}
           renderItem={({ item }) => (
-            <View style={[styles.likerCard, { backgroundColor: theme.card, borderColor: '#333333' }]}>
+            <View style={[styles.likerCard, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
               <View style={styles.avatarWrap}>
                 {item.profile?.photos?.[0] ? (
                   <Image
@@ -115,7 +115,7 @@ export const WhoLikedMeScreen = () => {
                     blurRadius={canReveal ? 0 : 20}
                   />
                 ) : (
-                  <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: '#333' }]}>
+                  <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.borderLight }]}>
                     <Feather name="user" size={32} color="#888" />
                   </View>
                 )}

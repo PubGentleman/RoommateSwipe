@@ -495,7 +495,7 @@ export const PiMatchedGroupsScreen = () => {
                 {listing.photos && listing.photos.length > 0 ? (
                   <Image source={{ uri: listing.photos[0] }} style={{ width: 32, height: 32, borderRadius: 6 }} />
                 ) : (
-                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
                     <Feather name="home" size={14} color="#555" />
                   </View>
                 )}

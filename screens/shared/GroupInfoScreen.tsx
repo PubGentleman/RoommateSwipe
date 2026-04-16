@@ -1854,7 +1854,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
   },
   suggestionName: {
     fontSize: 14,
@@ -1998,7 +1998,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   prefsCTA: {
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     borderRadius: 8,
     padding: 12,
     alignItems: 'center',

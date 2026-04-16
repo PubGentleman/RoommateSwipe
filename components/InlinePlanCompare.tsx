@@ -183,7 +183,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     maxHeight: Dimensions.get('window').height * 0.75,
   },
   sheetHandle: {
-    width: 36, height: 4, backgroundColor: '#333', borderRadius: 2,
+    width: 36, height: 4, backgroundColor: theme.borderLight, borderRadius: 2,
     alignSelf: 'center', marginTop: 8, marginBottom: 8,
   },
   sheetHeader: {
@@ -191,7 +191,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20, paddingBottom: 12,
   },
   sheetTitle: { fontSize: 18, fontWeight: '700' },
-  headerRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#333', paddingBottom: 8 },
+  headerRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.borderLight, paddingBottom: 8 },
   featureLabelCell: { width: 130, paddingHorizontal: 12, justifyContent: 'center' },
   planHeaderCell: { width: 90, alignItems: 'center', paddingVertical: 8 },
   highlightedHeader: { backgroundColor: '#6C5CE715', borderRadius: 8 },

@@ -148,7 +148,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   progressBar: {
     height: 3,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     borderRadius: 2,
     marginTop: 12,
     overflow: 'hidden',

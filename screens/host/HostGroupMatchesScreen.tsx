@@ -763,7 +763,7 @@ export const HostGroupMatchesScreen = () => {
                 {listing.photos && listing.photos.length > 0 ? (
                   <Image source={{ uri: listing.photos[0] }} style={{ width: 32, height: 32, borderRadius: 6 }} />
                 ) : (
-                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
                     <Feather name="home" size={14} color="#555" />
                   </View>
                 )}
@@ -1247,11 +1247,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   blurredProfiles: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     marginTop: 8, marginBottom: 8, paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#333',
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.borderLight,
   },
   blurredAvatar: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: '#333', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.borderLight, alignItems: 'center', justifyContent: 'center',
   },
   blurredLabel: { color: '#666', fontSize: 12, fontStyle: 'italic', flex: 1 },
   unlockBtn: {

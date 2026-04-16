@@ -1268,7 +1268,7 @@ export const GroupsScreen = () => {
               onPress={() => navigation.navigate('GroupInfo', { groupId: bestGroupId })}
             >
               <LinearGradient
-                colors={[theme.card, '#222']}
+                colors={[theme.card, theme.border]}
                 style={styles.bestGroupGradient}
               >
                 <View style={styles.bestGroupHeader}>
@@ -2513,7 +2513,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     flex: 1,
     width: '100%',
-    backgroundColor: '#1c1c1e',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
     borderRadius: 24,

@@ -78,7 +78,7 @@ export const ProfileViewsScreen = () => {
 
   const renderLikeItem = ({ item }: { item: LikeItem }) => (
     <View
-      style={[styles.viewItem, { backgroundColor: theme.card, borderColor: item.isSuperLike ? '#FFD700' : '#333333' }]}
+      style={[styles.viewItem, { backgroundColor: theme.card, borderColor: item.isSuperLike ? '#FFD700' : theme.borderLight }]}
     >
       {canSeeLikes && item.likerPhoto ? (
         <Image source={{ uri: item.likerPhoto }} style={styles.avatar} />

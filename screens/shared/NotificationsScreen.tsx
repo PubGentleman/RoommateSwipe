@@ -448,7 +448,7 @@ export const NotificationsScreen = () => {
             {members.length > 0 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                 {members.slice(0, 4).map(m => (
-                  <View key={m.id} style={{ backgroundColor: '#333', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <View key={m.id} style={{ backgroundColor: theme.borderLight, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
                     <ThemedText style={{ fontSize: 11, color: '#ccc' }}>{m.name.split(' ')[0]}</ThemedText>
                   </View>
                 ))}
@@ -469,7 +469,7 @@ export const NotificationsScreen = () => {
               <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Accept</ThemedText>
             </Pressable>
             <Pressable
-              style={{ flex: 1, backgroundColor: '#333', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+              style={{ flex: 1, backgroundColor: theme.borderLight, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
               onPress={() => handleAgentInviteResponse(item, false)}
             >
               <ThemedText style={{ color: '#aaa', fontWeight: '600', fontSize: 14 }}>Decline</ThemedText>

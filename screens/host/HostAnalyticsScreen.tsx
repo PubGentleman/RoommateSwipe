@@ -882,7 +882,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   barContainer: {
     flex: 1,
     height: 8,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     borderRadius: 4,
     overflow: 'hidden',
   },

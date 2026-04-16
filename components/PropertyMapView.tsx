@@ -57,8 +57,8 @@ function buildLeafletHtml(
   const markersJson = JSON.stringify(properties);
   const tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 
-  const chipBg = isDark ? '#1a1a1a' : '#FFFFFF';
-  const chipColor = isDark ? '#fff' : '#1A1A1A';
+  const chipBg = isDark ? theme.card : '#FFFFFF';
+  const chipColor = isDark ? '#fff' : theme.card;
   const chipBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
 
   return `<!DOCTYPE html>

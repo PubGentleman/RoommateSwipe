@@ -179,7 +179,7 @@ export const DownloadDataScreen = () => {
   };
 
   const DataItem = ({ icon, title, description }: { icon: string; title: string; description: string }) => (
-    <View style={[styles.dataItem, { backgroundColor: theme.card, borderColor: '#333333' }]}>
+    <View style={[styles.dataItem, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
       <View style={[styles.iconContainer, { backgroundColor: theme.primary + '20' }]}>
         <Feather name={icon as any} size={20} color={theme.primary} />
       </View>

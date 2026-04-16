@@ -405,12 +405,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   rewardTimeline: { width: 24, alignItems: 'center' },
   rewardDot: {
     width: 22, height: 22, borderRadius: 11,
-    backgroundColor: theme.card, borderWidth: 2, borderColor: '#333',
+    backgroundColor: theme.card, borderWidth: 2, borderColor: theme.borderLight,
     justifyContent: 'center', alignItems: 'center',
   },
   rewardDotCompleted: { backgroundColor: '#22C55E', borderColor: '#22C55E' },
   rewardLine: {
-    flex: 1, width: 2, backgroundColor: '#333', marginVertical: 2,
+    flex: 1, width: 2, backgroundColor: theme.borderLight, marginVertical: 2,
   },
   rewardLineCompleted: { backgroundColor: '#22C55E' },
   rewardContent: { flex: 1, paddingLeft: 12, paddingBottom: 14 },

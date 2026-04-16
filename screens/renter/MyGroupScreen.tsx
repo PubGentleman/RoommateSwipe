@@ -728,7 +728,7 @@ export default function MyGroupScreen() {
                       setOpenToRequests(val);
                       await toggleOpenToRequests(group.id, 'preformed', val);
                     }}
-                    trackColor={{ false: '#333', true: '#22C55E50' }}
+                    trackColor={{ false: theme.borderLight, true: '#22C55E50' }}
                     thumbColor={openToRequests ? '#22C55E' : '#888'}
                   />
                 </View>
@@ -772,7 +772,7 @@ export default function MyGroupScreen() {
                       }
                       loadData();
                     }}
-                    trackColor={{ false: '#333', true: '#22C55E50' }}
+                    trackColor={{ false: theme.borderLight, true: '#22C55E50' }}
                     thumbColor={group.needs_replacement ? '#22C55E' : '#888'}
                   />
                 </View>

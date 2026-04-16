@@ -159,7 +159,7 @@ export default function WriteTestimonialScreen() {
                     onPress={() => { setRating(i); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(createErrorHandler('WriteTestimonialScreen', 'setRating')); }}
                     style={styles.starBtn}
                   >
-                    <Feather name="star" size={36} color={i <= rating ? '#ff6b5b' : '#333'} />
+                    <Feather name="star" size={36} color={i <= rating ? '#ff6b5b' : theme.borderLight} />
                   </Pressable>
                 ))}
               </View>
@@ -251,7 +251,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
   },
   dotActive: {
     backgroundColor: '#ff6b5b',

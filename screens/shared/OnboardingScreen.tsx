@@ -326,7 +326,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: theme.background },
   skipBtn: { position: 'absolute', top: 60, right: 20, zIndex: 10, padding: 8 },
   skipText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
   slide: {

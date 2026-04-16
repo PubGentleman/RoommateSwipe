@@ -1981,7 +1981,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     bottom: 90,
     left: 24,
     right: 24,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 16,

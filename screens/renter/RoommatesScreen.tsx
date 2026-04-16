@@ -1911,7 +1911,7 @@ export const RoommatesScreen = () => {
       {canSeeAIMatch && bestMatch ? (
         <Animated.View entering={FadeInDown.duration(400)} style={styles.bestMatchBanner}>
           <LinearGradient
-            colors={[theme.card, '#222']}
+            colors={[theme.card, theme.border]}
             style={styles.bestMatchCard}
           >
             <View style={styles.bestMatchHeader}>
@@ -2244,7 +2244,7 @@ export const RoommatesScreen = () => {
                         style={styles.pairListingThumb}
                       />
                     ) : (
-                      <View style={[styles.pairListingThumb, { backgroundColor: '#333', justifyContent: 'center', alignItems: 'center' }]}>
+                      <View style={[styles.pairListingThumb, { backgroundColor: theme.borderLight, justifyContent: 'center', alignItems: 'center' }]}>
                         <Feather name="home" size={16} color="#666" />
                       </View>
                     )}
@@ -4519,7 +4519,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
   },
   bestMatchInfo: {
     flex: 1,

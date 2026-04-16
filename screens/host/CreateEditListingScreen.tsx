@@ -1942,7 +1942,7 @@ export const CreateEditListingScreen = () => {
               wiz.progressSegment,
               {
                 flex: 1,
-                backgroundColor: i <= currentStep ? '#ff6b5b' : '#222',
+                backgroundColor: i <= currentStep ? '#ff6b5b' : theme.border,
                 marginRight: i < steps.length - 1 ? 3 : 0,
               },
             ]}
@@ -2175,7 +2175,7 @@ const createAutocompleteStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#333',
+    borderBottomColor: theme.borderLight,
   },
   rowText: {
     color: '#ccc',

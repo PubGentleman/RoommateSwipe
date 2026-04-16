@@ -125,7 +125,7 @@ export default function SaveSearchSheet({ visible, onClose, filters, userId, cur
               <Switch
                 value={notifyEnabled}
                 onValueChange={setNotifyEnabled}
-                trackColor={{ true: '#6C5CE7', false: '#333' }}
+                trackColor={{ true: '#6C5CE7', false: theme.borderLight }}
                 thumbColor="#fff"
               />
             </View>
@@ -206,14 +206,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   filterChipText: { color: '#ccc', fontSize: 12 },
   noFiltersText: { color: '#666', fontSize: 12, fontStyle: 'italic' },
   label: { color: '#999', fontSize: 12, marginBottom: 6 },
-  nameInput: { backgroundColor: theme.background, color: theme.text, borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 16, borderWidth: 1, borderColor: '#333' },
+  nameInput: { backgroundColor: theme.background, color: theme.text, borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 16, borderWidth: 1, borderColor: theme.borderLight },
   notifyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   notifyInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   notifyLabel: { color: theme.text, fontSize: 15 },
   frequencyRow: { marginBottom: 16 },
   frequencyLabel: { color: '#999', fontSize: 12, marginBottom: 8 },
   frequencyOptions: { flexDirection: 'row', gap: 8 },
-  frequencyChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: '#222', borderWidth: 1, borderColor: '#333', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  frequencyChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: theme.border, borderWidth: 1, borderColor: theme.borderLight, flexDirection: 'row', alignItems: 'center', gap: 4 },
   frequencyChipSelected: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
   frequencyChipLocked: { opacity: 0.5 },
   frequencyChipText: { color: '#ccc', fontSize: 13 },
@@ -221,7 +221,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   frequencyChipTextLocked: { color: '#666' },
   usageText: { color: '#666', fontSize: 12, textAlign: 'center', marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 12 },
-  cancelButton: { flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: '#333', alignItems: 'center' },
+  cancelButton: { flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: theme.borderLight, alignItems: 'center' },
   cancelText: { color: '#999', fontSize: 15, fontWeight: '600' },
   saveButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: '#6C5CE7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   saveButtonDisabled: { opacity: 0.5 },

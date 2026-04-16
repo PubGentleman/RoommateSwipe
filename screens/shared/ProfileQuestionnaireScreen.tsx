@@ -1125,7 +1125,7 @@ export const ProfileQuestionnaireScreen = () => {
                       <Image source={{ uri: licensePhoto }} style={{ width: '100%', height: 180, borderRadius: 12 }} contentFit="cover" />
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 4 }}>
                         <Pressable
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: theme.borderLight }}
                           onPress={async () => {
                             const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.8 });
                             if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
@@ -1135,7 +1135,7 @@ export const ProfileQuestionnaireScreen = () => {
                           <Text style={{ fontSize: 13, color: '#a855f7', fontWeight: '600' }}>Replace</Text>
                         </Pressable>
                         <Pressable
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: theme.borderLight }}
                           onPress={() => { setLicensePhoto(null); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
                         >
                           <Feather name="trash-2" size={14} color="#ff6b5b" />
@@ -1145,7 +1145,7 @@ export const ProfileQuestionnaireScreen = () => {
                     </View>
                   ) : (
                     <Pressable
-                      style={{ borderWidth: 1, borderColor: '#333', borderStyle: 'dashed', borderRadius: 12, paddingVertical: 30, alignItems: 'center', gap: 8, backgroundColor: theme.card }}
+                      style={{ borderWidth: 1, borderColor: theme.borderLight, borderStyle: 'dashed', borderRadius: 12, paddingVertical: 30, alignItems: 'center', gap: 8, backgroundColor: theme.card }}
                       onPress={async () => {
                         const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.8 });
                         if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
@@ -1858,7 +1858,7 @@ export const ProfileQuestionnaireScreen = () => {
               disabled={isSaving}
             >
               <LinearGradient
-                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : ['#333', '#222']}
+                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : [theme.borderLight, theme.border]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.nextButton}
@@ -1881,7 +1881,7 @@ export const ProfileQuestionnaireScreen = () => {
               onPress={goNext}
             >
               <LinearGradient
-                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : ['#333', '#222']}
+                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : [theme.borderLight, theme.border]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.nextButton}
@@ -2440,7 +2440,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 44,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     padding: 2,
     justifyContent: 'center',
   },

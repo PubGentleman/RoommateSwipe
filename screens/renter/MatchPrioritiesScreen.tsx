@@ -136,7 +136,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
                 value={value}
                 onValueChange={(v) => handleSliderChange(factor.key, v)}
                 minimumTrackTintColor="#6C5CE7"
-                maximumTrackTintColor="#333"
+                maximumTrackTintColor={theme.borderLight}
                 thumbTintColor="#6C5CE7"
               />
               <Text style={styles.weightLabel}>{getWeightLabel(value)}</Text>
@@ -206,7 +206,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: theme.border,
   },
   factorHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
   iconCircle: {
@@ -239,7 +239,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 12,
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: '#222',
+    borderTopColor: theme.border,
   },
   saveButton: {
     backgroundColor: '#6C5CE7',

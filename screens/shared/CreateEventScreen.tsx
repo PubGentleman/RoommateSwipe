@@ -222,7 +222,7 @@ export function CreateEventScreen() {
               <Switch
                 value={isPublic}
                 onValueChange={setIsPublic}
-                trackColor={{ false: '#333', true: '#ff6b5b' }}
+                trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
                 thumbColor="#fff"
               />
             </View>
@@ -284,7 +284,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
   },
   dotActive: {
     backgroundColor: '#ff6b5b',
@@ -345,7 +345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: theme.border,
   },
   textArea: {
     minHeight: 100,
@@ -365,7 +365,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: '#222',
+    borderColor: theme.border,
   },
   dateButtonText: {
     fontSize: 14,

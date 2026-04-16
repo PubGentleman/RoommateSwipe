@@ -756,7 +756,7 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   divider: {
     height: 1,
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
   },
   featureList: {
     padding: 20,

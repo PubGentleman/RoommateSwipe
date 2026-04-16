@@ -288,7 +288,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
               <Switch
                 value={isFlexible}
                 onValueChange={setIsFlexible}
-                trackColor={{ false: '#333', true: '#ff6b5b' }}
+                trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
                 thumbColor="#fff"
               />
             </View>
@@ -587,7 +587,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tooltip: {
     position: 'absolute',
     top: -36,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,

@@ -788,7 +788,7 @@ export const ProfileScreen = () => {
                   <View key={t.id} style={styles.spTestimonialPreview}>
                     <View style={styles.spTestimonialStars}>
                       {[1, 2, 3, 4, 5].map(i => (
-                        <Feather key={i} name="star" size={10} color={i <= (t.rating || 0) ? '#ff6b5b' : '#333'} />
+                        <Feather key={i} name="star" size={10} color={i <= (t.rating || 0) ? '#ff6b5b' : theme.borderLight} />
                       ))}
                     </View>
                     <Text style={styles.spTestimonialContent} numberOfLines={2}>"{t.content}"</Text>
@@ -2362,7 +2362,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   settingsItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: theme.border,
   },
   settingsIcon: {
     width: 38,

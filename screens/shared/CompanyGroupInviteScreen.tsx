@@ -275,7 +275,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scoreLabel: { fontSize: 13, color: '#888', flex: 1 },
   scoreValueText: { fontSize: 18, fontWeight: '800', color: ACCENT, width: 44 },
-  scoreTrack: { flex: 2, height: 6, backgroundColor: '#222', borderRadius: 3, overflow: 'hidden' },
+  scoreTrack: { flex: 2, height: 6, backgroundColor: theme.border, borderRadius: 3, overflow: 'hidden' },
   scoreFill: { height: '100%', backgroundColor: ACCENT, borderRadius: 3 },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   memberAvatar: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
@@ -307,7 +307,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
   },
   offlineBackText: {
     color: theme.text,

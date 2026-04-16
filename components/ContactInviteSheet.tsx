@@ -183,7 +183,7 @@ export function ContactInviteSheet({ visible, onClose, referralCode, onInvitesSe
 
           {permissionDenied ? (
             <View style={styles.emptyState}>
-              <Feather name="lock" size={32} color="#333" />
+              <Feather name="lock" size={32} color={theme.borderLight} />
               <Text style={styles.emptyTitle}>Contacts access needed</Text>
               <Text style={styles.emptyDesc}>
                 Allow access to your contacts to invite friends directly.
@@ -254,7 +254,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   contactName: { fontSize: 14, fontWeight: '600', color: theme.text },
   contactDetail: { fontSize: 12, color: '#555', marginTop: 1 },
   checkbox: {
-    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#333',
+    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.borderLight,
     justifyContent: 'center', alignItems: 'center',
   },
   checkboxSelected: { backgroundColor: '#ff6b5b', borderColor: '#ff6b5b' },

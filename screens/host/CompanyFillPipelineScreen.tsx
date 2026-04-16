@@ -240,7 +240,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   statText: { fontSize: 12, color: '#aaa' },
   bestMatchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   bestMatchLabel: { fontSize: 11, color: '#888', width: 80 },
-  scoreTrack: { flex: 1, height: 4, backgroundColor: '#222', borderRadius: 2, overflow: 'hidden' },
+  scoreTrack: { flex: 1, height: 4, backgroundColor: theme.border, borderRadius: 2, overflow: 'hidden' },
   scoreFill: { height: '100%', backgroundColor: ACCENT, borderRadius: 2 },
   scoreValue: { fontSize: 12, fontWeight: '700', color: ACCENT, width: 32, textAlign: 'right' },
   cardActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },

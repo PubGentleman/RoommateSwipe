@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import Purchases, {
   PurchasesOffering,
   PurchasesPackage,
@@ -6,6 +7,8 @@ import Purchases, {
   LOG_LEVEL,
   PRODUCT_CATEGORY,
 } from 'react-native-purchases';
+
+const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 const RC_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || 'appl_TEBrLjKZRBzOJnqAIUQhtKDdZQs';
 const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || 'goog_bQJLyySFQHwCerKZtVyrnKtrxqf';
@@ -77,6 +80,10 @@ let isConfigured = false;
 
 export async function initRevenueCat(userId?: string): Promise<void> {
   if (Platform.OS === 'web') return;
+  if (isExpoGo) {
+    console.warn('[RevenueCat] Skipping init: not supported in Expo Go. Use a development build for in-app purchases.');
+    return;
+  }
   const apiKey = getApiKey();
   if (!apiKey) {
     console.warn('[RevenueCat] No API key found, skipping initialization');

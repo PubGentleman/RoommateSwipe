@@ -325,7 +325,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   listingThumb: { width: 56, height: 56, borderRadius: 10 },
-  thumbPlaceholder: { backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
+  thumbPlaceholder: { backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' },
   listingInfo: { flex: 1, gap: 4 },
   listingTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   listingMeta: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },

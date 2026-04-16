@@ -802,8 +802,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   voteBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center',
     justifyContent: 'center', gap: 6,
-    backgroundColor: '#222', borderRadius: 10, paddingVertical: 10,
-    borderWidth: 1, borderColor: '#333',
+    backgroundColor: theme.border, borderRadius: 10, paddingVertical: 10,
+    borderWidth: 1, borderColor: theme.borderLight,
   },
   voteBtnYes: { backgroundColor: 'rgba(76,175,80,0.3)', borderColor: '#4CAF50' },
   voteBtnMaybe: { backgroundColor: 'rgba(255,184,0,0.2)', borderColor: '#FFB800' },

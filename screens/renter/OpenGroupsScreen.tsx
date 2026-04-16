@@ -178,11 +178,11 @@ export default function OpenGroupsScreen() {
         </View>
 
         {item.groupType === 'agent' && agentRequestStatus === 'pending' ? (
-          <View style={[styles.requestBtn, { backgroundColor: '#333' }]}>
+          <View style={[styles.requestBtn, { backgroundColor: theme.borderLight }]}>
             <Text style={[styles.requestBtnText, { color: '#fbbf24' }]}>Request Pending</Text>
           </View>
         ) : item.groupType === 'agent' && agentRequestStatus === 'declined' ? (
-          <View style={[styles.requestBtn, { backgroundColor: '#333' }]}>
+          <View style={[styles.requestBtn, { backgroundColor: theme.borderLight }]}>
             <Text style={[styles.requestBtnText, { color: '#888' }]}>Request Declined</Text>
           </View>
         ) : item.groupType === 'agent' && agentRequestStatus === 'approved' ? (

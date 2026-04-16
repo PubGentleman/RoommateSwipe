@@ -213,7 +213,7 @@ export default function SavedSearchesScreen({ navigation }: any) {
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Feather name="bookmark" size={64} color="#333" />
+            <Feather name="bookmark" size={64} color={theme.borderLight} />
             <Text style={styles.emptyTitle}>No Saved Searches</Text>
             <Text style={styles.emptySubtitle}>
               Set your filters on the Explore screen, then tap "Save Search" to get notified when new listings match.
@@ -235,7 +235,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background },
   list: { padding: 16, gap: 12 },
-  searchCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#222' },
+  searchCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: theme.border },
   cardHeader: { marginBottom: 10 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   searchName: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1 },

@@ -123,7 +123,7 @@ export default function PlanChangePreviewModal({ visible, currentPlanLabel, newP
 
           <Pressable style={styles.confirmBtn} onPress={onConfirm}>
             <LinearGradient
-              colors={isUpgrade ? [ACCENT, '#e83a2a'] : ['#333', '#444']}
+              colors={isUpgrade ? [ACCENT, '#e83a2a'] : [theme.borderLight, '#444']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.confirmGradient}
@@ -165,7 +165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   breakdownLabel: { fontSize: 13, color: 'rgba(255,255,255,0.6)', flex: 1 },
   breakdownValue: { fontSize: 13, fontWeight: '600', color: theme.text },
-  totalRow: { borderTopWidth: 1, borderTopColor: '#333', marginTop: 6, paddingTop: 10 },
+  totalRow: { borderTopWidth: 1, borderTopColor: theme.borderLight, marginTop: 6, paddingTop: 10 },
   totalLabel: { fontSize: 14, fontWeight: '700', color: theme.text },
   totalValue: { fontSize: 16, fontWeight: '800', color: ACCENT },
   breakdownNote: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 4 },

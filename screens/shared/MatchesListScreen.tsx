@@ -110,13 +110,13 @@ export const MatchesListScreen = () => {
           contentContainerStyle={{ padding: Spacing.md }}
           renderItem={({ item }) => (
             <Pressable
-              style={[styles.matchItem, { backgroundColor: theme.card, borderColor: '#333333' }]}
+              style={[styles.matchItem, { backgroundColor: theme.card, borderColor: theme.borderLight }]}
               onPress={() => handleOpenChat(item)}
             >
               {item.profile?.photos?.[0] ? (
                 <Image source={{ uri: item.profile.photos[0] }} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: '#222' }]}>
+                <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.border }]}>
                   <ThemedText style={{ fontSize: 22, fontWeight: '700' }}>
                     {item.profile?.name?.charAt(0) || '?'}
                   </ThemedText>

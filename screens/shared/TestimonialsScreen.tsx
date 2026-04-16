@@ -69,7 +69,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
 
       <View style={cardStyles.starsRow}>
         {[1, 2, 3, 4, 5].map(i => (
-          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? '#ff6b5b' : '#333'} />
+          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? '#ff6b5b' : theme.borderLight} />
         ))}
       </View>
 
@@ -241,7 +241,7 @@ export default function TestimonialsScreen() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Feather name="message-circle" size={40} color="#333" />
+            <Feather name="message-circle" size={40} color={theme.borderLight} />
             <Text style={styles.emptyTitle}>
               {tab === 'received' ? 'No testimonials yet' : 'You haven\'t written any testimonials'}
             </Text>

@@ -926,7 +926,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: '#333',
+    borderColor: theme.borderLight,
     marginBottom: 20,
   },
   ctaBtnOutlinedText: { fontSize: 15, fontWeight: '700', color: theme.text },
@@ -941,7 +941,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   ctaBtnDisabledText: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.25)' },
   divider: {
     height: 1,
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     marginBottom: 16,
   },
   featuresLabel: {
@@ -1126,7 +1126,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.borderLight,
   },
   cancelSheetKeepText: { fontSize: 15, fontWeight: '700', color: theme.text },
 });

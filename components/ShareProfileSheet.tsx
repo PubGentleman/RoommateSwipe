@@ -211,7 +211,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
             <Switch
               value={publicEnabled}
               onValueChange={handleTogglePublic}
-              trackColor={{ false: '#333', true: 'rgba(255,107,91,0.4)' }}
+              trackColor={{ false: theme.borderLight, true: 'rgba(255,107,91,0.4)' }}
               thumbColor={publicEnabled ? '#ff6b5b' : '#666'}
             />
           </View>

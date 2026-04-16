@@ -318,7 +318,7 @@ export function EventDetailScreen() {
               </Text>
             </Pressable>
             <Pressable
-              style={[styles.rsvpButton, event.myRsvp === 'not_going' && { backgroundColor: '#333' }]}
+              style={[styles.rsvpButton, event.myRsvp === 'not_going' && { backgroundColor: theme.borderLight }]}
               onPress={() => handleRsvp('not_going')}
             >
               <Feather name="x" size={14} color="rgba(255,255,255,0.4)" />
@@ -605,7 +605,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.borderLight,
   },
   rsvpButtonActive: {
     backgroundColor: '#ff6b5b',

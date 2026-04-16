@@ -166,7 +166,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   cardCancelled: {
-    borderColor: '#333',
+    borderColor: theme.borderLight,
     opacity: 0.6,
   },
   header: {
@@ -223,7 +223,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.borderLight,
     alignItems: 'center',
   },
   rsvpBtnText: {

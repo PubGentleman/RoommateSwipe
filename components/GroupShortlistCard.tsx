@@ -119,7 +119,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 160,
   },
   noPhoto: {
-    backgroundColor: '#222',
+    backgroundColor: theme.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -198,7 +198,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.card,
   },
   avatarPlaceholder: {
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },

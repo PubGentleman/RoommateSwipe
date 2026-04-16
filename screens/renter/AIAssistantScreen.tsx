@@ -664,7 +664,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   completionBarTrack: {
     height: 4,
-    backgroundColor: '#333',
+    backgroundColor: theme.borderLight,
     borderRadius: 2,
     marginBottom: 4,
     overflow: 'hidden',

@@ -93,7 +93,7 @@ export const BlockedUsersScreen = () => {
   };
 
   const renderItem = ({ item }: { item: BlockedUserInfo }) => (
-    <View style={[styles.userRow, { backgroundColor: theme.card, borderColor: '#333333' }]}>
+    <View style={[styles.userRow, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
       <View style={styles.userInfo}>
         {item.photo ? (
           <Image source={{ uri: item.photo }} style={styles.avatar} />
