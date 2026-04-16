@@ -4,7 +4,37 @@ const primaryColor = "#FF6B6B";
 const secondaryColor = "#4ECDC4";
 
 export const Colors = {
-  light: {} as any,
+  light: {
+    text: "#1A1A1A",
+    textSecondary: "#6C757D",
+    buttonText: "#FFFFFF",
+    tabIconDefault: "#6C757D",
+    tabIconSelected: primaryColor,
+    link: primaryColor,
+    background: "#F8F9FA",
+    backgroundRoot: "#F8F9FA",
+    backgroundDefault: "#FFFFFF",
+    backgroundSecondary: "#F8F9FA",
+    backgroundTertiary: "#E9ECEF",
+    card: "#FFFFFF",
+    cardElevated: "#F8F9FA",
+    primary: primaryColor,
+    secondary: secondaryColor,
+    success: "#3ECF8E",
+    warning: "#FFA500",
+    error: "#FF4757",
+    info: "#5B7FFF",
+    renterBadge: "#5B7FFF",
+    hostBadge: "#3ECF8E",
+    border: "#E9ECEF",
+    borderLight: "rgba(0,0,0,0.06)",
+    cardShadow: "rgba(0, 0, 0, 0.1)",
+    overlay: "rgba(0,0,0,0.5)",
+    inputBackground: "rgba(0,0,0,0.04)",
+    tabBar: "#FFFFFF",
+    headerBackground: "#FFFFFF",
+    statusBar: "dark" as const,
+  },
   dark: {
     text: "#FFFFFF",
     textSecondary: "#A0A0A0",
@@ -94,13 +124,9 @@ export const Typography = {
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: "ui-monospace",
   },
   default: {

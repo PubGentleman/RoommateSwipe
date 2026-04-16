@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, Modal, StyleSheet, FlatList } from 'react-native';
 import { Feather } from './VectorIcons';
+import { useTheme } from '@/hooks/useTheme';
 
 interface PinnedMessage {
   id: string;
@@ -24,6 +25,8 @@ interface Props {
 }
 
 export function PinnedMessagesSheet({ visible, pinnedMessages, onClose, onJumpToMessage, onUnpin, isAdmin }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
@@ -89,14 +92,14 @@ export function PinnedMessagesSheet({ visible, pinnedMessages, onClose, onJumpTo
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -120,7 +123,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   closeBtn: {
     padding: 4,

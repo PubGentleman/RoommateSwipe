@@ -29,13 +29,11 @@ import { applyBoostRotation } from '../../utils/boostRotation';
 import { trackImpression } from '../../services/boostImpressionService';
 
 const CORAL = '#ff6b5b';
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-
 export default function GroupApartmentSuggestionsScreen() {
   const navigation = useNavigation();
   const route = useRoute<any>();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
@@ -459,7 +457,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(listing.id, 'yes')}
               >
                 <Feather name="thumbs-up" size={16} color={myVote === 'yes' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'yes' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'yes' && { color: theme.text }]}>
                   {yesCount > 0 ? yesCount.toString() : 'Love it'}
                 </ThemedText>
               </Pressable>
@@ -468,7 +466,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(listing.id, 'maybe')}
               >
                 <Feather name="minus" size={16} color={myVote === 'maybe' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'maybe' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'maybe' && { color: theme.text }]}>
                   Maybe
                 </ThemedText>
               </Pressable>
@@ -477,7 +475,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(listing.id, 'no')}
               >
                 <Feather name="thumbs-down" size={16} color={myVote === 'no' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'no' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'no' && { color: theme.text }]}>
                   {noCount > 0 ? noCount.toString() : 'Not for us'}
                 </ThemedText>
               </Pressable>
@@ -579,7 +577,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(item.listing.id, 'yes')}
               >
                 <Feather name="thumbs-up" size={16} color={myVote === 'yes' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'yes' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'yes' && { color: theme.text }]}>
                   {yesCount > 0 ? yesCount.toString() : 'Love it'}
                 </ThemedText>
               </Pressable>
@@ -588,7 +586,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(item.listing.id, 'maybe')}
               >
                 <Feather name="minus" size={16} color={myVote === 'maybe' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'maybe' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'maybe' && { color: theme.text }]}>
                   Maybe
                 </ThemedText>
               </Pressable>
@@ -597,7 +595,7 @@ export default function GroupApartmentSuggestionsScreen() {
                 onPress={() => handleVote(item.listing.id, 'no')}
               >
                 <Feather name="thumbs-down" size={16} color={myVote === 'no' ? '#fff' : '#888'} />
-                <ThemedText style={[styles.voteLabel, myVote === 'no' && { color: '#fff' }]}>
+                <ThemedText style={[styles.voteLabel, myVote === 'no' && { color: theme.text }]}>
                   {noCount > 0 ? noCount.toString() : 'Not for us'}
                 </ThemedText>
               </Pressable>
@@ -636,7 +634,7 @@ export default function GroupApartmentSuggestionsScreen() {
         <Feather name="alert-circle" size={48} color="#FF6B6B" />
         <ThemedText style={{ color: '#888', marginTop: 12, textAlign: 'center', paddingHorizontal: 32 }}>{suggestionsError}</ThemedText>
         <Pressable onPress={loadSuggestions} style={{ marginTop: 20, backgroundColor: CORAL, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
-          <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>Try Again</Text>
+          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>
         </Pressable>
       </View>
     );
@@ -692,8 +690,8 @@ export default function GroupApartmentSuggestionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center',
@@ -702,9 +700,9 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#1c1c1c', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   pinnedCard: {
     backgroundColor: 'rgba(255,107,91,0.1)',
     borderRadius: 14,
@@ -754,24 +752,24 @@ const styles = StyleSheet.create({
   },
   sharedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sharedChip: {
-    backgroundColor: '#1c1c1c', borderRadius: 10,
+    backgroundColor: theme.card, borderRadius: 10,
     paddingVertical: 8, paddingHorizontal: 12,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
   },
-  sharedChipName: { fontSize: 13, fontWeight: '600', color: '#fff' },
+  sharedChipName: { fontSize: 13, fontWeight: '600', color: theme.text },
   sharedChipTrains: { fontSize: 11, color: CORAL, marginTop: 2 },
   resultsLabel: {
     fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
     marginBottom: Spacing.md,
   },
   card: {
-    backgroundColor: CARD_BG, borderRadius: 16, padding: Spacing.lg,
-    marginBottom: Spacing.md, borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 16, padding: Spacing.lg,
+    marginBottom: Spacing.md, borderWidth: 1, borderColor: theme.border,
   },
   cardHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
   },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  cardTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   cardPrice: { fontSize: 14, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
   scoreBadge: {
     backgroundColor: 'rgba(255,107,91,0.15)', borderRadius: 10,
@@ -788,11 +786,11 @@ const styles = StyleSheet.create({
   trainText: { fontSize: 13, color: 'rgba(255,255,255,0.6)' },
   breakdownRow: {
     flexDirection: 'row', gap: 16, marginTop: 12,
-    paddingTop: 12, borderTopWidth: 1, borderTopColor: '#2a2a2a',
+    paddingTop: 12, borderTopWidth: 1, borderColor: theme.border,
   },
   breakdownItem: { alignItems: 'center' },
   breakdownLabel: { fontSize: 11, color: 'rgba(255,255,255,0.4)' },
-  breakdownValue: { fontSize: 14, fontWeight: '700', color: '#fff', marginTop: 2 },
+  breakdownValue: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 2 },
   aiReasonBox: {
     flexDirection: 'row', gap: 8, marginTop: 12,
     backgroundColor: 'rgba(255,107,91,0.08)', borderRadius: 10, padding: 12,

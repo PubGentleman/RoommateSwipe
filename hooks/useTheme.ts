@@ -1,8 +1,6 @@
-import { Colors } from "@/constants/theme";
+import { useThemeContext } from "@/contexts/ThemeContext";
 
 export function useTheme() {
-  return {
-    theme: Colors.dark,
-    isDark: true,
-  };
+  const { theme, isDark } = useThemeContext();
+  return { theme, isDark };
 }

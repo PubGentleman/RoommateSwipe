@@ -7,6 +7,7 @@ import { ThemedText } from './ThemedText';
 import { RENTER_PLAN_LIMITS } from '../constants/renterPlanLimits';
 import { PLAN_LIMITS } from '../constants/planLimits';
 import { Spacing, BorderRadius } from '../constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   role: 'renter' | 'host';
@@ -43,6 +44,8 @@ function normalizeHostPlan(plan: string): string {
 }
 
 export default function InlinePlanCompare({ role, currentPlan, highlightPlan, onClose, onSelectPlan }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const isRenter = role === 'renter';
   const normalizedCurrent = isRenter ? currentPlan : normalizeHostPlan(currentPlan);
   const normalizedHighlight = isRenter ? highlightPlan : normalizeHostPlan(highlightPlan);
@@ -170,10 +173,10 @@ export default function InlinePlanCompare({ role, currentPlan, highlightPlan, on
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingBottom: 40,
@@ -212,6 +215,6 @@ const styles = StyleSheet.create({
   },
   highlightedButton: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
   selectButtonText: { fontSize: 12, fontWeight: '600', color: '#6C5CE7' },
-  highlightedButtonText: { color: '#FFFFFF' },
+  highlightedButtonText: { color: theme.text },
   currentPlanText: { fontSize: 11, color: '#3ECF8E', fontWeight: '600' },
 });

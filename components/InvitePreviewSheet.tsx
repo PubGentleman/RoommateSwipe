@@ -6,10 +6,9 @@ import {
 import { Feather } from './VectorIcons';
 import { AgentRenter } from '../services/agentMatchmakerService';
 import { generateAllInviteMessages } from '../utils/inviteMessageGenerator';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 interface ListingInfo {
@@ -80,7 +79,7 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
       >
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
           <View style={{
-            backgroundColor: CARD_BG, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+            backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
             maxHeight: '90%', minHeight: '60%',
           }}>
             <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 8 }}>
@@ -91,14 +90,14 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
               <View style={{ paddingHorizontal: 20 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
                   <Feather name="send" size={18} color={ACCENT} />
-                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>Send Group Invite</Text>
+                  <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700' }}>Send Group Invite</Text>
                 </View>
 
                 <View style={{
                   backgroundColor: SURFACE, borderRadius: 14, padding: 14, marginBottom: 16,
-                  borderWidth: 1, borderColor: '#2a2a2a',
+                  borderWidth: 1, borderColor: theme.border,
                 }}>
-                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 8 }}>{groupName}</Text>
+                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 8 }}>{groupName}</Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginBottom: listing ? 8 : 0 }}>
                     {members.map(m => (
                       <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -158,7 +157,7 @@ export const InvitePreviewSheet: React.FC<InvitePreviewSheetProps> = ({
                 </ScrollView>
 
                 <View style={{
-                  backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: '#2a2a2a',
+                  backgroundColor: SURFACE, borderRadius: 12, borderWidth: 1, borderColor: theme.border,
                   padding: 14, marginBottom: 8, minHeight: 200,
                 }}>
                   <TextInput

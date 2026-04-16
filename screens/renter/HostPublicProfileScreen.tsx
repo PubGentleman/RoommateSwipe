@@ -19,10 +19,9 @@ import { Property, User } from '../../types/models';
 import { mapListingToProperty } from '../../services/listingService';
 import { getHostReviewSummary, getHostReviews, HostReview, ReviewSummary } from '../../services/reviewService';
 import { HostReviewsScreen } from '../shared/HostReviewsScreen';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 type HostPublicProfileParams = {
@@ -49,6 +48,8 @@ const getAvatarGradient = (id: string): [string, string] => {
 };
 
 const getInitials = (name: string) => {
+  const { theme } = useTheme();
+  const profileStyles = createProfileStyles(theme);
   const parts = name.split(' ');
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return name.substring(0, 2).toUpperCase();
@@ -378,10 +379,10 @@ export const HostPublicProfileScreen = () => {
   );
 };
 
-const profileStyles = StyleSheet.create({
+const createProfileStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -402,7 +403,7 @@ const profileStyles = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   loadingContainer: {
@@ -431,12 +432,12 @@ const profileStyles = StyleSheet.create({
   avatarText: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   displayName: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -482,7 +483,7 @@ const profileStyles = StyleSheet.create({
     fontWeight: '600',
   },
   card: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     marginHorizontal: 16,
     marginBottom: 14,
     borderRadius: 14,
@@ -491,7 +492,7 @@ const profileStyles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 12,
   },
   bioText: {
@@ -532,7 +533,7 @@ const profileStyles = StyleSheet.create({
   infoValue: {
     flex: 1,
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
     fontWeight: '500',
   },
   listingCard: {
@@ -555,7 +556,7 @@ const profileStyles = StyleSheet.create({
   listingAddress: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   listingPrice: {
@@ -610,7 +611,7 @@ const profileStyles = StyleSheet.create({
   reviewerName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   reviewText: {
     fontSize: 13,

@@ -4,11 +4,9 @@ import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const ACCENT_DARK = '#e83a2a';
-const BG = '#111111';
-const CARD_BG = '#1a1a1a';
 const BORDER = 'rgba(255,255,255,0.06)';
 const TEXT_PRIMARY = '#ffffff';
 const TEXT_BODY = 'rgba(255,255,255,0.75)';
@@ -35,6 +33,8 @@ const TOC_ITEMS = [
 ];
 
 function BulletItem({ children }: { children: string }) {
+  const { theme } = useTheme();
+  const s = createS(theme);
   return (
     <View style={s.bulletItem}>
       <View style={s.bulletDot} />
@@ -75,7 +75,7 @@ function P({ children }: { children: string }) {
 
 export default function TermsOfServiceScreen() {
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ paddingTop: 0 }}>
+    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={s.hero}>
         <View style={s.heroLabel}>
           <Text style={s.heroLabelText}>LEGAL</Text>
@@ -275,7 +275,7 @@ export default function TermsOfServiceScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   hero: {
     paddingHorizontal: 24,
     paddingTop: 48,
@@ -316,7 +316,7 @@ const s = StyleSheet.create({
     paddingTop: 28,
   },
   toc: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 16,
@@ -377,7 +377,7 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   sectionNumText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -444,7 +444,7 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   contactCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 16,
@@ -475,7 +475,7 @@ const s = StyleSheet.create({
     color: ACCENT,
   },
   footer: {
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.05)',
     paddingVertical: 28,

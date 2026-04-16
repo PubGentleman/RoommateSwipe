@@ -27,6 +27,7 @@ type RouteParams = {
 
 export function HostListingDetailScreen() {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm } = useConfirm();
   const navigation = useNavigation<any>();
@@ -427,12 +428,12 @@ const DetailRow = ({ icon, label, value, theme }: { icon: string; label: string;
   </View>
 );
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
 
   photoSection: { position: 'relative' },
   photo: { width: SCREEN_WIDTH, height: 300 },
-  photoPlaceholder: { backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
+  photoPlaceholder: { backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   topGradient: { position: 'absolute', top: 0, left: 0, right: 0, height: 100 },
   topBar: {
     position: 'absolute', top: 0, left: 0, right: 0,
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 0, left: 0, right: 0,
     height: 60, justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 12,
   },
-  priceText: { fontSize: 28, fontWeight: '800', color: '#fff' },
+  priceText: { fontSize: 28, fontWeight: '800', color: theme.text },
   pricePeriod: { fontSize: 16, fontWeight: '500', color: 'rgba(255,255,255,0.7)' },
 
   section: { paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
@@ -503,7 +504,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  transitName: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  transitName: { fontSize: 14, fontWeight: '600', color: theme.text },
   transitMeta: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
   transitLines: {
     flexDirection: 'row',
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
     height: 48, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  editBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  editBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   quickAction: {
     width: 48, height: 48, borderRadius: 14,
     borderWidth: 1, alignItems: 'center', justifyContent: 'center',

@@ -11,6 +11,7 @@ import { AppHeader } from '../../components/AppHeader';
 
 export const RedeemPromoScreen = () => {
   const { theme } = useTheme();
+  const s = createS(theme);
   const { user, updateUser } = useAuth();
   const { alert } = useConfirm();
   const [code, setCode] = useState('');
@@ -59,7 +60,7 @@ export const RedeemPromoScreen = () => {
     <View style={[s.root, { backgroundColor: theme.background }]}>
       <AppHeader title="Redeem Code" mode="back" />
       <View style={s.content}>
-        <View style={[s.card, { backgroundColor: '#1a1a1a', borderColor: 'rgba(255,255,255,0.06)' }]}>
+        <View style={[s.card, { backgroundColor: theme.card, borderColor: 'rgba(255,255,255,0.06)' }]}>
           <View style={s.iconWrap}>
             <Feather name="gift" size={32} color="#ff6b5b" />
           </View>
@@ -106,7 +107,7 @@ export const RedeemPromoScreen = () => {
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   root: { flex: 1 },
   content: { flex: 1, padding: Spacing.md, justifyContent: 'center' },
   card: {
@@ -138,6 +139,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  redeemBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  redeemBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   successIcon: { marginTop: Spacing.md },
 });

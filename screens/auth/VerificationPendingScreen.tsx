@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   email: string;
@@ -13,6 +14,8 @@ interface Props {
 }
 
 export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, onBackToLogin }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { logout } = useAuth();
   const insets = useSafeAreaInsets();
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -131,10 +134,10 @@ export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, 
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
     paddingHorizontal: 28,
     alignItems: 'center',
     justifyContent: 'center',
@@ -153,7 +156,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 12,
     textAlign: 'center',
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
   emailText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   secondaryBtn: {

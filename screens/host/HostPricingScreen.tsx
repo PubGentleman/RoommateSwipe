@@ -20,10 +20,8 @@ import {
 } from '../../constants/hostPlansByType';
 import { BUNDLE_LABELS } from '../../utils/entitlements';
 import { useEntitlements } from '../../hooks/useEntitlements';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GOLD = '#ffd700';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
@@ -62,6 +60,8 @@ const ONE_TIME_PURCHASES = [
 ];
 
 export const HostPricingScreen = () => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, getHostPlan, upgradeHostPlan, downgradeHostPlan, purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest, isFirstTimeHost, completeHostOnboarding } = useAuth();
@@ -212,7 +212,7 @@ export const HostPricingScreen = () => {
   };
 
   return (
-    <View style={[s.container, { backgroundColor: BG }]}>
+    <View style={[s.container, { backgroundColor: theme.background }]}>
       <AppHeader title="Subscription" mode="back" role="host" />
 
       <ScrollView
@@ -411,7 +411,7 @@ export const HostPricingScreen = () => {
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   subWarningBanner: {
     flexDirection: 'row',
@@ -451,7 +451,7 @@ const s = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   hostBadge: {
     marginLeft: 'auto',
@@ -477,7 +477,7 @@ const s = StyleSheet.create({
   heroTitle: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
     lineHeight: 28,
   },
@@ -503,7 +503,7 @@ const s = StyleSheet.create({
   },
   tierTile: {
     flex: 1,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 14,
@@ -536,7 +536,7 @@ const s = StyleSheet.create({
   tPrice: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
     marginTop: 1,
   },
@@ -554,11 +554,11 @@ const s = StyleSheet.create({
   tSaveText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   billingToggle: {
     flexDirection: 'row',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 14,
@@ -582,7 +582,7 @@ const s = StyleSheet.create({
   toggleActiveText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center' as const,
   },
   toggleInactiveText: {
@@ -623,10 +623,10 @@ const s = StyleSheet.create({
   saveBadgeOnText: {
     fontSize: 8,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   planCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 20,
@@ -652,7 +652,7 @@ const s = StyleSheet.create({
   planName: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   planNameCoral: {
@@ -670,7 +670,7 @@ const s = StyleSheet.create({
   planBadgePopularText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   planBadgeValue: {
     flexDirection: 'row',
@@ -697,7 +697,7 @@ const s = StyleSheet.create({
   priceBig: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -1,
   },
   pricePeriod: {
@@ -787,7 +787,7 @@ const s = StyleSheet.create({
   ctaTextWhite: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   ctaTextOutline: {
     fontSize: 13.5,
@@ -808,7 +808,7 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   oneshotCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 18,
@@ -838,7 +838,7 @@ const s = StyleSheet.create({
   oneshotName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   oneshotDesc: {
@@ -853,7 +853,7 @@ const s = StyleSheet.create({
   oneshotAmount: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   oneshotBuy: {
@@ -864,7 +864,7 @@ const s = StyleSheet.create({
   oneshotBuyText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   restoreBtn: {
     alignSelf: 'center',

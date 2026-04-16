@@ -4,12 +4,10 @@ import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const ACCENT_DARK = '#e83a2a';
-const BG = '#111111';
-const CARD_BG = '#1a1a1a';
-const STATS_BG = '#141414';
+const STATS_BG = theme.background;
 const BORDER = 'rgba(255,255,255,0.06)';
 const TEXT_PRIMARY = '#ffffff';
 const TEXT_BODY = 'rgba(255,255,255,0.75)';
@@ -41,6 +39,8 @@ const STATS = [
 ];
 
 function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; title: string }) {
+  const { theme } = useTheme();
+  const s = createS(theme);
   return (
     <View style={s.sectionLabel}>
       <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.sectionIcon}>
@@ -53,7 +53,7 @@ function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; t
 
 export default function AboutScreen() {
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ paddingTop: 0 }}>
+    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={s.hero}>
         <View style={s.heroLabelWrap}>
           <Text style={s.heroLabelText}>ABOUT ROOMDR</Text>
@@ -150,7 +150,7 @@ export default function AboutScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   hero: {
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -198,7 +198,7 @@ const s = StyleSheet.create({
     borderRadius: 100,
   },
   heroCtaText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -317,7 +317,7 @@ const s = StyleSheet.create({
   },
   featureCard: {
     width: '48%',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 16,
@@ -346,7 +346,7 @@ const s = StyleSheet.create({
   },
   audienceCard: {
     flex: 1,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 16,
@@ -367,7 +367,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   contactCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 20,
@@ -397,12 +397,12 @@ const s = StyleSheet.create({
     borderRadius: 100,
   },
   contactBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
   footer: {
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.05)',
     paddingVertical: 28,

@@ -9,6 +9,7 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from './VectorIcons';
 import type { User } from '../types/models';
+import { useTheme } from '@/hooks/useTheme';
 
 interface ProfileField {
   key: string;
@@ -176,6 +177,8 @@ function getFieldsForType(searchType: SearchType): ProfileField[] {
 }
 
 function getCompletionData(user: User, searchType?: SearchType) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const fields = getFieldsForType(searchType);
   const totalWeight = fields.reduce((sum, f) => sum + f.weight, 0);
   let completedWeight = 0;
@@ -328,9 +331,9 @@ export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: Profi
 
 export { getCompletionData, PROFILE_FIELDS, TOTAL_WEIGHT, PLACE_SEEKER_FIELDS, ROOMMATE_SEEKER_FIELDS, getFieldsForType };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 20,
@@ -356,7 +359,7 @@ const styles = StyleSheet.create({
   strengthTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   strengthSubtitle: {
@@ -414,7 +417,7 @@ const styles = StyleSheet.create({
   completionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   completionSubtitle: {
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
   completeTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   completeSubtitle: {
     fontSize: 11,

@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEntitlements } from '../../hooks/useEntitlements';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const ACCENT_DARK = '#e83a2a';
 
 const CYCLE_LABELS: Record<string, string> = {
@@ -17,6 +17,8 @@ const CYCLE_LABELS: Record<string, string> = {
 };
 
 export const ManageSubscriptionScreen = () => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, cancelSubscriptionAtPeriodEnd, reactivateSubscription, getSubscriptionDetails } = useAuth();
@@ -194,21 +196,21 @@ export const ManageSubscriptionScreen = () => {
   );
 };
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#111' },
+const createS = (theme: any) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
   backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   scroll: { flex: 1, paddingHorizontal: 16 },
 
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 60 },
   emptyText: { fontSize: 16, fontWeight: '700', color: 'rgba(255,255,255,0.5)' },
   emptySub: { fontSize: 13, color: 'rgba(255,255,255,0.3)', textAlign: 'center', paddingHorizontal: 40 },
 
-  planCard: { backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 16, marginBottom: 12 },
+  planCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 16, marginBottom: 12 },
   planRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   planLabel: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
-  planName: { fontSize: 22, fontWeight: '900', color: '#fff', letterSpacing: -0.3 },
+  planName: { fontSize: 22, fontWeight: '900', color: theme.text, letterSpacing: -0.3 },
   planBadge: { backgroundColor: 'rgba(255,107,91,0.12)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)', borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 },
   planBadgeText: { fontSize: 10, fontWeight: '800', color: '#ff7b6b' },
   divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 12 },
@@ -220,15 +222,15 @@ const s = StyleSheet.create({
   cancellingTitle: { fontSize: 14, fontWeight: '700', color: ACCENT, marginBottom: 4 },
   cancellingBody: { fontSize: 12, color: 'rgba(255,255,255,0.45)', lineHeight: 17 },
   reactivateBtn: { marginTop: 10, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', alignSelf: 'flex-start', paddingHorizontal: 20 },
-  reactivateBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  reactivateBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 
   sectionLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.3)', letterSpacing: 0.6, marginBottom: 8, marginTop: 4 },
-  historyCard: { backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden', marginBottom: 20 },
+  historyCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden', marginBottom: 20 },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14 },
   historyRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
   historyDesc: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 2 },
   historyDate: { fontSize: 11, color: 'rgba(255,255,255,0.3)' },
-  historyAmount: { fontSize: 14, fontWeight: '800', color: '#fff' },
+  historyAmount: { fontSize: 14, fontWeight: '800', color: theme.text },
   historyEmpty: { padding: 20, alignItems: 'center' },
   historyEmptyText: { fontSize: 13, color: 'rgba(255,255,255,0.25)' },
 
@@ -238,12 +240,12 @@ const s = StyleSheet.create({
   finePrint: { textAlign: 'center', fontSize: 10.5, color: 'rgba(255,255,255,0.18)', lineHeight: 16, marginBottom: 10 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheetContent: { backgroundColor: '#1a1a1a', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },
+  sheetContent: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },
   sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)', alignSelf: 'center', marginBottom: 20 },
-  sheetTitle: { fontSize: 20, fontWeight: '900', color: '#fff', marginBottom: 10 },
+  sheetTitle: { fontSize: 20, fontWeight: '900', color: theme.text, marginBottom: 10 },
   sheetBody: { fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 20, marginBottom: 24 },
   keepBtn: { height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 10 },
-  keepBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  keepBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   cancelAnyway: { height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.11)', marginBottom: 8 },
   cancelAnywayText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
 
@@ -252,7 +254,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 12,

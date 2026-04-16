@@ -19,10 +19,8 @@ import {
 } from '../../services/piAutoMatchService';
 import { sendGroupMessage } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';
 const GOLD = '#ffd700';
@@ -43,6 +41,8 @@ interface MemberProfile {
 }
 
 export const PiClaimedGroupDetailScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -141,8 +141,8 @@ export const PiClaimedGroupDetailScreen = () => {
 
   if (!groupId) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', textAlign: 'center', marginTop: 40 }}>Group not found</Text>
+      <View style={{ flex: 1, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: theme.text, textAlign: 'center', marginTop: 40 }}>Group not found</Text>
       </View>
     );
   }
@@ -565,18 +565,18 @@ export const PiClaimedGroupDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
     paddingVertical: 14, gap: 12,
   },
   backBtn: { padding: 4 },
-  headerTitle: { flex: 1, color: '#fff', fontSize: 18, fontWeight: '700' },
+  headerTitle: { flex: 1, color: theme.text, fontSize: 18, fontWeight: '700' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
   loadingText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
   statusTracker: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginBottom: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   sectionLabel: {
@@ -596,14 +596,14 @@ const styles = StyleSheet.create({
     height: 2, backgroundColor: 'rgba(255,255,255,0.1)',
   },
   summaryCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   summaryRow: {
     flexDirection: 'row', justifyContent: 'space-around', marginBottom: 12,
   },
   summaryItem: { alignItems: 'center', gap: 4 },
-  summaryValue: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  summaryValue: { color: theme.text, fontSize: 15, fontWeight: '700' },
   summaryLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 10 },
   neighborhoodRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8,
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   },
   amenityTagText: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   memberCard: {
-    backgroundColor: CARD_BG, borderRadius: 12, padding: 14, marginBottom: 10,
+    backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 10,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   memberHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   memberAvatarPlaceholder: {
     backgroundColor: '#333', alignItems: 'center', justifyContent: 'center',
   },
-  memberName: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   memberOccupation: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 1 },
   memberCity: { color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 1 },
   memberScore: {
@@ -648,12 +648,12 @@ const styles = StyleSheet.create({
   memberPiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   memberPiText: { color: PURPLE, fontSize: 11, flex: 1, lineHeight: 15 },
   matchedListingCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   listingPreview: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   listingThumb: { width: 60, height: 60, borderRadius: 10 },
-  listingTitle: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
   listingMeta: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 },
   listingPrice: { color: GREEN, fontSize: 13, fontWeight: '600', marginTop: 2 },
   actionSection: { marginTop: 24, gap: 10 },
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 14,
   },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  primaryBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
   secondaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: PURPLE + '15', borderRadius: 12, paddingVertical: 14,
@@ -678,10 +678,10 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: 20, paddingBottom: 40,
   },
-  modalTitle: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 16 },
+  modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 16 },
   noListingsText: {
     color: 'rgba(255,255,255,0.4)', fontSize: 14, textAlign: 'center',
     paddingVertical: 30,
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
   listingOptionThumb: {
     width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
   },
-  listingOptionTitle: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  listingOptionTitle: { color: theme.text, fontSize: 13, fontWeight: '600' },
   listingOptionMeta: { color: 'rgba(255,255,255,0.5)', fontSize: 11, marginTop: 2 },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 14, marginTop: 8 },
   modalCloseText: { color: 'rgba(255,255,255,0.4)', fontSize: 14 },

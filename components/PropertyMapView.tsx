@@ -57,7 +57,7 @@ function buildLeafletHtml(
   const markersJson = JSON.stringify(properties);
   const tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 
-  const chipBg = '#1a1a1a';
+  const chipBg = theme.card;
   const chipColor = '#fff';
   const chipBorder = 'rgba(255,255,255,0.1)';
 
@@ -180,6 +180,7 @@ export const PropertyMapView = ({
   bottomInset,
 }: PropertyMapViewProps) => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
@@ -276,7 +277,7 @@ export const PropertyMapView = ({
 
   const previewCard = selectedProperty && selectedMarkerData ? (
     <Pressable
-      style={[styles.previewCard, { backgroundColor: '#1a1a1a' }]}
+      style={[styles.previewCard, { backgroundColor: theme.card }]}
       onPress={() => onPropertyPress(selectedProperty)}
     >
       <Image
@@ -286,7 +287,7 @@ export const PropertyMapView = ({
       />
       <View style={styles.previewInfo}>
         <View style={styles.previewHeader}>
-          <Text style={[styles.previewPrice, { color: '#fff' }]}>
+          <Text style={[styles.previewPrice, { color: theme.text }]}>
             ${selectedProperty.price.toLocaleString()}/mo
           </Text>
           <Pressable
@@ -359,7 +360,7 @@ export const PropertyMapView = ({
   return (
     <View style={[styles.mapContainer, { paddingBottom: bottomInset }]}>
       {!mapLoaded ? (
-        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#111' }]}>
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }]}>
           <ActivityIndicator color="#ff6b5b" size="large" />
           <Text style={{ color: 'rgba(255,255,255,0.5)', marginTop: 12, fontSize: 13 }}>Loading map...</Text>
         </View>
@@ -401,7 +402,7 @@ export const PropertyMapView = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   mapContainer: {
     flex: 1,
     position: 'relative',
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
   mapErrorContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   mapErrorText: {
     color: 'rgba(255,255,255,0.5)',
@@ -506,7 +507,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
   },
   mapRetryText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },

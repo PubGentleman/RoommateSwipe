@@ -10,11 +10,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { StorageService } from '../../utils/storage';
 import { withTimeout } from '../../utils/asyncHelpers';
-
-const BG = '#111';
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export function AIGroupInviteScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -239,10 +239,10 @@ export function AIGroupInviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     paddingHorizontal: 24,
   },
   aiLabelRow: {
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 24,
     fontWeight: '800',
     marginBottom: 28,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
   },
@@ -283,12 +283,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   memberInitial: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '700',
   },
   memberName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   acceptBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '700',
   },

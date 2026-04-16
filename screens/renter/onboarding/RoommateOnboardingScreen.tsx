@@ -91,11 +91,11 @@ function SelectionCard({
   danger?: boolean;
 }) {
   const borderColor = danger
-    ? (selected ? '#E74C3C' : '#2a2a2a')
-    : (selected ? accentColor : '#2a2a2a');
+    ? (selected ? '#E74C3C' : theme.backgroundDefault)
+    : (selected ? accentColor : theme.backgroundDefault);
   const bgColor = danger
-    ? (selected ? 'rgba(231,76,60,0.08)' : '#1a1a1a')
-    : (selected ? accentColor + '12' : '#1a1a1a');
+    ? (selected ? 'rgba(231,76,60,0.08)' : theme.card)
+    : (selected ? accentColor + '12' : theme.card);
   return (
     <Pressable onPress={onPress} style={[styles.selectionCard, { borderColor, backgroundColor: bgColor }]}>
       <View style={[styles.selectionCardIcon, { backgroundColor: (danger && selected ? '#E74C3C' : accentColor) + '15' }]}>
@@ -166,6 +166,7 @@ export default function RoommateOnboardingScreen() {
   const { user, updateUser } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
   const [dealbreakers, setDealbreakers] = useState<DealbreakerId[]>([]);
@@ -620,10 +621,10 @@ export default function RoommateOnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   scrollContent: {
     padding: 24,
@@ -647,7 +648,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     letterSpacing: -0.5,
     marginBottom: 6,
@@ -674,7 +675,7 @@ const styles = StyleSheet.create({
   sectionLabelText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   chipHint: {
     fontSize: 12,
@@ -685,11 +686,10 @@ const styles = StyleSheet.create({
   selectionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   selectionCardIcon: {
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
   selectionCardLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   selectionCardSubtitle: {
     fontSize: 12,
@@ -710,9 +710,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   optionCard: {
-    backgroundColor: '#1a1a1a',
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 2, borderColor: theme.border,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 12,
@@ -730,7 +729,7 @@ const styles = StyleSheet.create({
   optionCardLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   optionCardSubtitle: {
@@ -741,11 +740,10 @@ const styles = StyleSheet.create({
   scaleItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   scaleIcon: {
@@ -758,7 +756,7 @@ const styles = StyleSheet.create({
   scaleLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   scaleDesc: {
     fontSize: 11,
@@ -820,14 +818,13 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   letterInput: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    borderWidth: 2, borderColor: theme.border,
     padding: 16,
   },
   letterTextInput: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     lineHeight: 22,
     minHeight: 120,
@@ -905,6 +902,6 @@ const styles = StyleSheet.create({
   nextButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

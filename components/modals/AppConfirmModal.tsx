@@ -3,8 +3,7 @@ import { View, Modal, Pressable, StyleSheet, Platform } from 'react-native';
 import { Feather } from '../VectorIcons';
 import { ThemedText } from '../ThemedText';
 import { BorderRadius } from '../../constants/theme';
-
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export type ConfirmVariant = 'danger' | 'warning' | 'info' | 'success';
 
@@ -30,8 +29,7 @@ const VARIANT_CONFIG: Record<ConfirmVariant, { icon: string; color: string }> = 
   success: { icon: 'check-circle', color: '#22C55E' },
 };
 
-export function AppConfirmModal({
-  visible,
+export function AppConfirmModal({ visible,
   title,
   message,
   confirmText = 'OK',
@@ -39,8 +37,9 @@ export function AppConfirmModal({
   variant = 'info',
   showCancel = true,
   onConfirm,
-  onCancel,
-}: Props) {
+  onCancel }: Props) {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const config = VARIANT_CONFIG[variant] || VARIANT_CONFIG.info;
 
   return (
@@ -84,7 +83,7 @@ export function AppConfirmModal({
   );
 }
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -93,7 +92,7 @@ const s = StyleSheet.create({
     padding: 32,
   },
   card: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 20,
     padding: 28,
     width: '100%',
@@ -113,7 +112,7 @@ const s = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -152,6 +151,6 @@ const s = StyleSheet.create({
   confirmText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

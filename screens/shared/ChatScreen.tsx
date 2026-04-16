@@ -199,6 +199,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));
   const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, watchAdForCredit, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
@@ -2331,7 +2332,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           {isHost && inquiryStatus === 'pending' ? (
             <View style={styles.hostActionBar}>
               <View style={{ flex: 1 }}>
-                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: '#fff' }}>
+                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: theme.text }}>
                   {inquiryGroup?.memberCount || 'Renters'} renter{(inquiryGroup?.memberCount || 0) !== 1 ? 's' : ''} want to view this listing
                 </ThemedText>
               </View>
@@ -2344,7 +2345,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityRole="button"
                 >
                   <Feather name="check" size={14} color="#fff" />
-                  <ThemedText style={{ fontSize: 12, fontWeight: '700', color: '#fff', marginLeft: 4 }}>
+                  <ThemedText style={{ fontSize: 12, fontWeight: '700', color: theme.text, marginLeft: 4 }}>
                     {isAccepting ? '...' : 'Accept'}
                   </ThemedText>
                 </Pressable>
@@ -2380,7 +2381,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: '#fff' }} numberOfLines={1}>
+                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: theme.text }} numberOfLines={1}>
                   {inquiryGroup.name || inquiryGroup.listingAddress}
                 </ThemedText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
@@ -2806,7 +2807,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           accessibilityRole="button"
         >
           <Feather name="users" size={20} color="#FFFFFF" />
-          <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.md }]}>
+          <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.md }]}>
             Create a group with {otherUser.name.split(' ')[0]} to find more roommates
           </ThemedText>
           <Pressable onPress={() => setShowGroupOption(false)} style={styles.dismissButton} accessibilityLabel="Dismiss" accessibilityRole="button">
@@ -2947,7 +2948,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             accessibilityLabel="Retry loading messages"
             accessibilityRole="button"
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
           </Pressable>
         </View>
       ) : null}
@@ -3427,8 +3428,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       {showEmojiPicker ? (
         <Modal transparent animationType="fade" onRequestClose={() => setShowEmojiPicker(false)}>
           <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }} onPress={() => setShowEmojiPicker(false)} accessibilityLabel="Close emoji picker" accessibilityRole="button">
-            <View style={{ backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 }}>
-              <Text style={{ color: '#fff', fontWeight: '600', fontSize: 16, marginBottom: 12 }}>Add Reaction</Text>
+            <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 }}>
+              <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16, marginBottom: 12 }}>Add Reaction</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {(userPlan === 'basic' ? QUICK_REACTIONS : EXTENDED_EMOJIS).map(emoji => (
                   <Pressable
@@ -3532,7 +3533,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               accessibilityLabel={userPlan === 'basic' ? 'Upgrade to Plus' : 'Upgrade to Elite'}
               accessibilityRole="button"
             >
-              <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+              <ThemedText style={[Typography.h3, { color: theme.text }]}>
                 {userPlan === 'basic' ? 'Upgrade to Plus (10 chats)' : 'Upgrade to Elite (Unlimited)'}
               </ThemedText>
             </Pressable>
@@ -3673,7 +3674,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -4040,7 +4041,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   unlockModalCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 20,
     padding: 28,
     alignItems: 'center' as const,
@@ -4060,7 +4061,7 @@ const styles = StyleSheet.create({
   unlockModalTitle: {
     fontSize: 20,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
   },
   unlockModalBody: {

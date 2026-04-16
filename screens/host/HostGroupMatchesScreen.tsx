@@ -30,10 +30,8 @@ import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { Image } from 'expo-image';
 import { BETA_MODE } from '../../constants/betaConfig';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';
 const GOLD = '#ffd700';
@@ -68,6 +66,8 @@ interface UnifiedGroup {
 }
 
 export const HostGroupMatchesScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -767,7 +767,7 @@ export const HostGroupMatchesScreen = () => {
                   </View>
                 )}
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '500' }} numberOfLines={1}>{listing.title}</Text>
+                  <Text style={{ color: theme.text, fontSize: 12, fontWeight: '500' }} numberOfLines={1}>{listing.title}</Text>
                   <Text style={{ color: '#888', fontSize: 11 }}>{listing.bedrooms}BR · ${listing.price ? listing.price.toLocaleString() : '?'}/mo</Text>
                 </View>
               </View>
@@ -888,8 +888,8 @@ export const HostGroupMatchesScreen = () => {
         <View style={styles.listingFilterBanner}>
           <Feather name="home" size={14} color={ACCENT} />
           <Text style={{ color: '#ccc', fontSize: 12, flex: 1 }}>
-            Showing groups of <Text style={{ color: '#fff', fontWeight: '700' }}>{passedListing.bedrooms}</Text> for{' '}
-            <Text style={{ color: '#fff', fontWeight: '600' }}>{passedListing.title}</Text>
+            Showing groups of <Text style={{ color: theme.text, fontWeight: '700' }}>{passedListing.bedrooms}</Text> for{' '}
+            <Text style={{ color: theme.text, fontWeight: '600' }}>{passedListing.title}</Text>
           </Text>
           <Pressable onPress={() => navigation.setParams({ listing: undefined })}>
             <Feather name="x" size={14} color="#666" />
@@ -1166,8 +1166,8 @@ export const HostGroupMatchesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   filterBtn: { padding: 6 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
   loadingText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
@@ -1177,7 +1177,7 @@ const styles = StyleSheet.create({
   },
   allowanceText: { flex: 1, color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   listingFilterBanner: {
-    backgroundColor: '#1a1a1a', borderRadius: 10, padding: 10, marginBottom: 10,
+    backgroundColor: theme.card, borderRadius: 10, padding: 10, marginBottom: 10,
     flexDirection: 'row', alignItems: 'center', gap: 10,
     borderWidth: 1, borderColor: ACCENT + '30',
   },
@@ -1200,7 +1200,7 @@ const styles = StyleSheet.create({
   sortChipText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '600' },
   sortChipTextActive: { color: PURPLE },
   card: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginBottom: 12,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 12,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   cardHeader: {
@@ -1257,21 +1257,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 12, marginTop: 4,
   },
-  unlockBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  unlockBtnText: { color: theme.text, fontSize: 14, fontWeight: '700' },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   memberAvatar: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: 'center', justifyContent: 'center',
   },
-  memberInitial: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  memberName: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  memberInitial: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  memberName: { color: theme.text, fontSize: 14, fontWeight: '600' },
   memberOccupation: { color: '#888', fontSize: 12 },
   unlockedActions: { flexDirection: 'row', gap: 12, marginTop: 8 },
   messageGroupBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 13,
   },
-  messageGroupText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  messageGroupText: { color: theme.text, fontSize: 14, fontWeight: '700' },
   inviteBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, backgroundColor: ACCENT + '15', borderRadius: 12, paddingVertical: 13,
@@ -1288,20 +1288,20 @@ const styles = StyleSheet.create({
     width: 72, height: 72, borderRadius: 36,
     alignItems: 'center', justifyContent: 'center', marginBottom: 16,
   },
-  emptyTitle: { color: '#fff', fontSize: 17, fontWeight: '600', marginBottom: 8 },
+  emptyTitle: { color: theme.text, fontSize: 17, fontWeight: '600', marginBottom: 8 },
   emptySubtitle: {
     color: 'rgba(255,255,255,0.4)', fontSize: 13, textAlign: 'center', lineHeight: 19,
   },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   modalContent: {
-    backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: 20, paddingBottom: 40,
   },
-  modalTitle: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 20 },
+  modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 20 },
   modalLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600', marginBottom: 8 },
   modalInput: {
     backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 12,
-    color: '#fff', fontSize: 14, marginBottom: 16, borderWidth: 1,
+    color: theme.text, fontSize: 14, marginBottom: 16, borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
   budgetRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 0 },
@@ -1324,12 +1324,12 @@ const styles = StyleSheet.create({
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
     backgroundColor: PURPLE,
   },
-  modalApplyText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  modalApplyText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 10 },
   modalCloseText: { color: 'rgba(255,255,255,0.4)', fontSize: 14 },
   quotaBar: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#1a1a1a', marginHorizontal: 16, marginTop: 8,
+    backgroundColor: theme.card, marginHorizontal: 16, marginTop: 8,
     borderRadius: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   quotaText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginRight: 4 },
@@ -1345,20 +1345,20 @@ const styles = StyleSheet.create({
   },
   suspendedText: { flex: 1, color: '#ef4444', fontSize: 12 },
   composeSheet: {
-    backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: 20, paddingBottom: 40,
   },
   composeHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: 16,
   },
-  composeTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  composeTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
   composeHint: {
     color: 'rgba(255,255,255,0.4)', fontSize: 13, lineHeight: 18, marginBottom: 14,
   },
   composeInput: {
     backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14,
-    color: '#fff', fontSize: 14, height: 120, textAlignVertical: 'top',
+    color: theme.text, fontSize: 14, height: 120, textAlignVertical: 'top',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
   charRow: {
@@ -1374,5 +1374,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 14, marginTop: 8,
   },
-  sendBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  sendBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 });

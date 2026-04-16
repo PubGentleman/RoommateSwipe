@@ -42,10 +42,8 @@ import { HostReviewsScreen } from '../shared/HostReviewsScreen';
 import { getHostReviewSummary } from '../../services/reviewService';
 import { getMonthlyUsageCount, getHostPiMonthlyLimit } from '../../services/piMatchingService';
 import { getAvailableGroups } from '../../services/piAutoMatchService';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const GOLD = '#ffd700';
 const PURPLE = '#a855f7';
@@ -96,6 +94,8 @@ function formatBudget(range?: string): string {
 }
 
 export const HostDashboardScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, getHostPlan, canAddListing, canRespondToInquiry, useInquiryResponse } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
@@ -624,7 +624,7 @@ export const HostDashboardScreen = () => {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: BG }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title={isAgent ? 'Agent Dashboard' : isCompany ? 'Company Dashboard' : 'Host Dashboard'}
         hideSeparator
@@ -755,7 +755,7 @@ export const HostDashboardScreen = () => {
 
         {listings.length === 0 ? (
           <View style={{
-            backgroundColor: '#1a1a1a',
+            backgroundColor: theme.card,
             borderRadius: 16,
             padding: 24,
             marginBottom: 20,
@@ -763,7 +763,7 @@ export const HostDashboardScreen = () => {
             borderWidth: 1,
             borderColor: 'rgba(255,107,91,0.2)',
           }}>
-            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700', marginBottom: 8 }}>
+            <Text style={{ color: theme.text, fontSize: 20, fontWeight: '700', marginBottom: 8 }}>
               Welcome to Rhome!
             </Text>
             <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, marginBottom: 20, lineHeight: 20 }}>
@@ -778,7 +778,7 @@ export const HostDashboardScreen = () => {
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600' }}>
+              <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>
                 Create Your First Listing
               </Text>
             </Pressable>
@@ -1028,7 +1028,7 @@ export const HostDashboardScreen = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {piAvailableGroups > 0 ? (
                 <View style={{ backgroundColor: PURPLE, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{piAvailableGroups}</Text>
+                  <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{piAvailableGroups}</Text>
                 </View>
               ) : null}
               <Feather name="chevron-right" size={18} color="#888" />
@@ -1089,7 +1089,7 @@ export const HostDashboardScreen = () => {
                   return (
                     <View key={pick.id || `${pick.name}-${pick.reason}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: strengthColor }} />
-                      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600', flex: 0 }} numberOfLines={1}>{pick.name}</Text>
+                      <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600', flex: 0 }} numberOfLines={1}>{pick.name}</Text>
                       <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, flex: 1 }} numberOfLines={1}>{pick.reason}</Text>
                       <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: strengthColor + '20' }}>
                         <Text style={{ color: strengthColor, fontSize: 9, fontWeight: '700', textTransform: 'capitalize' }}>{pick.strength}</Text>
@@ -1148,7 +1148,7 @@ export const HostDashboardScreen = () => {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColor }} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{alertItem.agentName}</Text>
+                      <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{alertItem.agentName}</Text>
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
                         {alertItem.renterName} waiting {Math.floor(alertItem.hoursSinceMessage)}h
                         {alertItem.listingTitle ? ` · ${alertItem.listingTitle}` : ''}
@@ -1267,7 +1267,7 @@ export const HostDashboardScreen = () => {
                 <Pressable
                   key={agent.agentId}
                   style={{
-                    backgroundColor: CARD_BG, borderRadius: 12, padding: 14, marginBottom: 8,
+                    backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 8,
                     borderWidth: 1, borderColor: expanded ? 'rgba(59,130,246,0.2)' : 'rgba(255,255,255,0.06)',
                   }}
                   onPress={handleExpand}
@@ -1280,7 +1280,7 @@ export const HostDashboardScreen = () => {
                       <Feather name="user" size={16} color="#3b82f6" />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{agent.agentName}</Text>
+                      <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{agent.agentName}</Text>
                       <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, marginTop: 2 }}>
                         {agent.activeListings} active listing{agent.activeListings !== 1 ? 's' : ''} · {agent.pendingBookings} pending · {agent.confirmedBookings} confirmed
                       </Text>
@@ -1302,7 +1302,7 @@ export const HostDashboardScreen = () => {
                                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                                     <Feather name="message-circle" size={12} color="rgba(255,255,255,0.3)" />
-                                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{conv.renterName}</Text>
+                                    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{conv.renterName}</Text>
                                   </View>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <View style={{ backgroundColor: `${statusColor(conv.status)}20`, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
@@ -1337,7 +1337,7 @@ export const HostDashboardScreen = () => {
                                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                                     <Feather name="calendar" size={12} color="rgba(255,255,255,0.3)" />
-                                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{bk.renterName}</Text>
+                                    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{bk.renterName}</Text>
                                   </View>
                                   <View style={{ backgroundColor: `${statusColor(bk.status)}20`, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                                     <Text style={{ color: statusColor(bk.status), fontSize: 10, fontWeight: '600' }}>{statusLabel(bk.status)}</Text>
@@ -1382,7 +1382,7 @@ export const HostDashboardScreen = () => {
               <Feather name="shield" size={18} color="#6C5CE7" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
+              <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
               <Text style={{ color: '#999', fontSize: 12, marginTop: 2 }}>Verified hosts get 2x more inquiries</Text>
             </View>
             <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
@@ -1478,8 +1478,8 @@ export const HostDashboardScreen = () => {
       /> : null}
       <Modal visible={showReassignModal} transparent animationType="fade" onRequestClose={() => { setShowReassignModal(false); setReassignListingId(null); setReassignConvId(null); setReassignConvListingId(null); }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ backgroundColor: '#1a1a1a', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
-            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700', marginBottom: 4 }}>
+          <View style={{ backgroundColor: theme.card, borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
+            <Text style={{ color: theme.text, fontSize: 17, fontWeight: '700', marginBottom: 4 }}>
               {reassignConvId ? 'Reassign Conversation' : 'Reassign Agent'}
             </Text>
             <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginBottom: 16 }}>
@@ -1564,7 +1564,7 @@ export const HostDashboardScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   topNav: {
     flexDirection: 'row',
@@ -1574,7 +1574,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   greetingSub: { fontSize: 12, color: 'rgba(255,255,255,0.35)', fontWeight: '500', marginBottom: 2 },
-  greetingTitle: { fontSize: 20, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
+  greetingTitle: { fontSize: 20, fontWeight: '800', color: theme.text, letterSpacing: -0.3 },
   planSummaryText: { fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
   navActions: { flexDirection: 'row', gap: 8 },
   iconBtn: {
@@ -1650,7 +1650,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4,
   },
   heroValue: {
-    fontSize: 36, fontWeight: '900', color: '#fff',
+    fontSize: 36, fontWeight: '900', color: theme.text,
     letterSpacing: -1, lineHeight: 40, marginBottom: 4,
   },
   heroSub: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
@@ -1680,7 +1680,7 @@ const styles = StyleSheet.create({
     width: '48%',
     flexGrow: 1,
     flexBasis: '45%',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 18,
@@ -1693,7 +1693,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   statValue: {
-    fontSize: 26, fontWeight: '900', color: '#fff',
+    fontSize: 26, fontWeight: '900', color: theme.text,
     letterSpacing: -0.8, lineHeight: 30, marginBottom: 3,
   },
   statLabel: {
@@ -1722,7 +1722,7 @@ const styles = StyleSheet.create({
   sectionLink: { fontSize: 12, fontWeight: '600', color: ACCENT },
 
   emptyCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 18,
@@ -1734,7 +1734,7 @@ const styles = StyleSheet.create({
   emptyText: { color: 'rgba(255,255,255,0.3)', fontSize: 13, marginTop: 8 },
 
   inquiryCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 18,
@@ -1753,7 +1753,7 @@ const styles = StyleSheet.create({
     width: 46, height: 46, borderRadius: 23,
     alignItems: 'center', justifyContent: 'center',
   },
-  inqAvatarText: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  inqAvatarText: { fontSize: 18, fontWeight: '800', color: theme.text },
   inqBody: { flex: 1, minWidth: 0 },
   inqTop: {
     flexDirection: 'row',
@@ -1761,7 +1761,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 3,
   },
-  inqName: { fontSize: 13.5, fontWeight: '700', color: '#fff', flex: 1 },
+  inqName: { fontSize: 13.5, fontWeight: '700', color: theme.text, flex: 1 },
   inqTime: { fontSize: 10.5, color: 'rgba(255,255,255,0.25)', marginLeft: 6 },
   inqListing: {
     fontSize: 11.5, color: 'rgba(255,255,255,0.35)',
@@ -1824,7 +1824,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
   },
-  qaPrimaryText: { fontSize: 11, fontWeight: '700', color: '#fff', textAlign: 'center' as const, includeFontPadding: false },
+  qaPrimaryText: { fontSize: 11, fontWeight: '700', color: theme.text, textAlign: 'center' as const, includeFontPadding: false },
   qaSecondary: {
     flex: 1,
     height: 64,
@@ -1897,7 +1897,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     marginTop: 12,
@@ -1919,7 +1919,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   groupMatchTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1945,7 +1945,7 @@ const styles = StyleSheet.create({
   completionBannerText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   completionBarTrack: {
     height: 4,

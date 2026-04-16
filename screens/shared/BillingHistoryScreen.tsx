@@ -7,10 +7,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const RED = '#ef4444';
 const BLUE = '#3b82f6';
@@ -34,6 +32,8 @@ const STATUS_CONFIG: Record<string, { icon: string; color: string; label: string
 };
 
 export const BillingHistoryScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -213,8 +213,8 @@ export const BillingHistoryScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -222,19 +222,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   scrollContent: { paddingHorizontal: 16 },
   section: { marginBottom: 24 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
   currentPlanCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
     borderColor: ACCENT + '15',
   },
   currentPlanTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  currentPlanName: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  currentPlanName: { fontSize: 18, fontWeight: '700', color: theme.text },
   currentPlanCycle: { fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
   currentPlanNext: { fontSize: 12, color: BLUE, marginTop: 4 },
   currentPlanActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
@@ -248,15 +248,15 @@ const styles = StyleSheet.create({
   },
   currentPlanBtnText: { fontSize: 13, fontWeight: '600', color: ACCENT },
   entryCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
   },
   entryTop: { flexDirection: 'row', alignItems: 'flex-start' },
   entryDate: { fontSize: 11, color: 'rgba(255,255,255,0.35)' },
-  entryDesc: { fontSize: 14, fontWeight: '600', color: '#fff', marginTop: 2 },
-  entryAmount: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  entryDesc: { fontSize: 14, fontWeight: '600', color: theme.text, marginTop: 2 },
+  entryAmount: { fontSize: 16, fontWeight: '700', color: theme.text },
   entryBottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statusText: { fontSize: 11, fontWeight: '600' },
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   typeText: { fontSize: 10, fontWeight: '600', color: BLUE },
   receiptLink: { fontSize: 11, fontWeight: '600', color: ACCENT, textDecorationLine: 'underline' },
   emptyCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 32,
     alignItems: 'center',
@@ -282,11 +282,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 16,
     marginTop: 4,
   },
   totalLabel: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
-  totalValue: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  totalValue: { fontSize: 18, fontWeight: '800', color: theme.text },
 });

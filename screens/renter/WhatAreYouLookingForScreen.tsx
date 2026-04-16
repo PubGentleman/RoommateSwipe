@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { RhomeLogo } from '../../components/RhomeLogo';
+import { useTheme } from '@/hooks/useTheme';
 
 type SearchType = 'solo' | 'with_partner' | 'with_roommates' | 'have_group' | 'entire_apartment';
 type ListingPref = 'room' | 'entire_apartment' | 'any';
@@ -47,6 +48,8 @@ interface Props {
 }
 
 export default function WhatAreYouLookingForScreen({ onComplete, isSettings, initialIntent, initialSubIntent }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -225,10 +228,10 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   header: {
     height: 44,
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 8,
   },
   subheadline: {
@@ -262,7 +265,7 @@ const styles = StyleSheet.create({
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 16,
@@ -283,7 +286,7 @@ const styles = StyleSheet.create({
   optionLabel: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 4,
   },
   optionDesc: {
@@ -304,7 +307,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   confirmBox: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 24,
     marginHorizontal: 32,
@@ -314,7 +317,7 @@ const styles = StyleSheet.create({
   confirmTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -351,6 +354,6 @@ const styles = StyleSheet.create({
   confirmOkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

@@ -10,10 +10,8 @@ import { Colors } from '../../constants/theme';
 import * as Haptics from 'expo-haptics';
 import { StorageService } from '../../utils/storage';
 import type { User } from '../../types/models';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const RED = '#ff4444';
 const GREEN = '#34c759';
 
@@ -298,6 +296,8 @@ const ChipRow = ({ label, options, value, onSelect, accentColor }: {
 };
 
 function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgradeHostPlan, switching, setSwitching }: DevModePanelProps) {
+  const { theme } = useTheme();
+  const ds = createDs(theme);
   if (!user) return null;
 
   const currentRole = user.role || 'renter';
@@ -510,15 +510,15 @@ function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgrade
   );
 }
 
-const ds = StyleSheet.create({
-  container: { marginTop: 20, marginBottom: 20, backgroundColor: CARD_BG, borderRadius: 20, borderWidth: 1, borderColor: DEV_PURPLE + '30', padding: 16, overflow: 'hidden' },
+const createDs = (theme: any) => StyleSheet.create({
+  container: { marginTop: 20, marginBottom: 20, backgroundColor: theme.card, borderRadius: 20, borderWidth: 1, borderColor: DEV_PURPLE + '30', padding: 16, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   headerIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: DEV_PURPLE + '20', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: DEV_PURPLE, flex: 1 },
   switchingLabel: { fontSize: 11, fontWeight: '600', color: '#f59e0b' },
   currentCard: { backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   currentLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 1, marginBottom: 6 },
-  currentValue: { fontSize: 15, fontWeight: '700', color: '#fff', marginBottom: 2 },
+  currentValue: { fontSize: 15, fontWeight: '700', color: theme.text, marginBottom: 2 },
   currentSub: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
   chipSection: { marginBottom: 14 },
   chipLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 1, marginBottom: 8 },
@@ -529,16 +529,16 @@ const ds = StyleSheet.create({
   noticeText: { fontSize: 11, color: 'rgba(255,255,255,0.3)', flex: 1 },
 });
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BG },
+const createS = (theme: any) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
   backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   rerunBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,107,91,0.1)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1, paddingHorizontal: 16 },
 
-  summaryCard: { backgroundColor: CARD_BG, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 12 },
-  summaryCount: { fontSize: 36, fontWeight: '900', color: '#fff', letterSpacing: -1 },
+  summaryCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 12 },
+  summaryCount: { fontSize: 36, fontWeight: '900', color: theme.text, letterSpacing: -1 },
   summaryLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)', marginBottom: 14 },
   progressTrack: { width: '100%', height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
@@ -547,9 +547,9 @@ const s = StyleSheet.create({
   statusBannerFail: { backgroundColor: 'rgba(255,68,68,0.08)', borderColor: 'rgba(255,68,68,0.2)' },
   statusText: { fontSize: 13, fontWeight: '700' },
 
-  checkCard: { backgroundColor: CARD_BG, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 14, padding: 14, marginBottom: 8 },
+  checkCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 14, padding: 14, marginBottom: 8 },
   checkHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   checkDot: { width: 8, height: 8, borderRadius: 4 },
-  checkName: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  checkName: { fontSize: 13, fontWeight: '700', color: theme.text },
   checkMsg: { fontSize: 12, lineHeight: 17, paddingLeft: 16 },
 });

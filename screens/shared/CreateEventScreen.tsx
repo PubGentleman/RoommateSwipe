@@ -8,10 +8,13 @@ import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { createEvent, EVENT_TYPES } from '../../services/eventService';
+import { useTheme } from '@/hooks/useTheme';
 
 const TOTAL_STEPS = 4;
 
 export function CreateEventScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
@@ -254,10 +257,10 @@ export function CreateEventScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -269,7 +272,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   stepDots: {
     flexDirection: 'row',
@@ -296,7 +299,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   typeGrid: {
     flexDirection: 'row',
@@ -305,7 +308,7 @@ const styles = StyleSheet.create({
   },
   typeCard: {
     width: '47%',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     alignItems: 'center',
@@ -323,7 +326,7 @@ const styles = StyleSheet.create({
   typeLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   inputGroup: {
@@ -335,11 +338,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   input: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     borderWidth: 1,
     borderColor: '#222',
@@ -357,7 +360,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -366,19 +369,19 @@ const styles = StyleSheet.create({
   },
   dateButtonText: {
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 16,
   },
   settingLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   settingDesc: {
     fontSize: 12,
@@ -392,9 +395,9 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 20,
     paddingTop: 12,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: '#1a1a1a',
+    borderTopColor: theme.card,
   },
   continueBtn: {
     flexDirection: 'row',
@@ -411,6 +414,6 @@ const styles = StyleSheet.create({
   continueBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

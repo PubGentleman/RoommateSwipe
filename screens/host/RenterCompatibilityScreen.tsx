@@ -8,13 +8,14 @@ import { AgentRenter, AgentGroup, calculatePairMatrix, analyzeGroupDynamics, cre
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 function scoreColor(score: number) {
+  const { theme } = useTheme();
+  const s = createS(theme);
   if (score >= 80) return '#22c55e';
   if (score >= 65) return '#f59e0b';
   if (score >= 50) return '#f97316';
@@ -164,7 +165,7 @@ const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?
   return (
     <View style={[{
       width: size, height: size, borderRadius: size / 2,
-      backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center',
+      backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center',
     }, borderStyle]}>
       <Text style={{ color: '#999', fontSize: size * 0.4, fontWeight: '700' }}>
         {renter.name?.charAt(0) ?? '?'}
@@ -351,7 +352,7 @@ export const RenterCompatibilityScreen = () => {
                 <Feather name="home" size={14} color={ACCENT} />
                 <Text style={s.listingBannerText}>
                   Showing {renters.length} renters for{' '}
-                  <Text style={{ color: '#fff', fontWeight: '600' }}>{listing.title}</Text>
+                  <Text style={{ color: theme.text, fontWeight: '600' }}>{listing.title}</Text>
                 </Text>
               </View>
             ) : null}
@@ -527,7 +528,7 @@ const GridView = ({
               {renters.map(col => {
                 if (row.id === col.id) {
                   return (
-                    <View key={col.id} style={[s.gridCell, { backgroundColor: BG }]}>
+                    <View key={col.id} style={[s.gridCell, { backgroundColor: theme.background }]}>
                       <View style={s.gridSelfCell}>
                         <Text style={{ color: '#444', fontSize: 10 }}>--</Text>
                       </View>
@@ -597,7 +598,7 @@ const DetailPanel = ({
           </View>
         </View>
         <View style={{ marginLeft: 10 }}>
-          <Text style={{ fontWeight: '600', fontSize: 14, color: '#fff' }}>
+          <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>
             {firstName(pair.a)} + {firstName(pair.b)}
           </Text>
           <Text style={{ fontSize: 12, color: scoreColor(pair.score), fontWeight: '600' }}>
@@ -746,11 +747,11 @@ const PairsView = ({
   );
 };
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createS = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 20, fontWeight: '700' },
   headerSub: { color: '#888', fontSize: 12, marginTop: 1 },
 
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
@@ -800,10 +801,10 @@ const s = StyleSheet.create({
   chipText: { fontSize: 12, color: '#ccc' },
   chipTextActive: { color: ACCENT, fontWeight: '600' },
 
-  gridContainer: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#111', borderWidth: 1, borderColor: '#222' },
+  gridContainer: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.background, borderWidth: 1, borderColor: '#222' },
   gridRow: { flexDirection: 'row' },
-  gridCell: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: '#1a1a1a' },
-  gridHeaderCell: { backgroundColor: CARD_BG, gap: 2 },
+  gridCell: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: theme.card },
+  gridHeaderCell: { backgroundColor: theme.card, gap: 2 },
   gridRowHeader: { borderRightWidth: 1, borderRightColor: '#222' },
   gridHeaderText: { color: '#999', fontSize: 10, fontWeight: '600' },
   gridSelfCell: { width: 44, height: 44, borderRadius: 10, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
@@ -812,13 +813,13 @@ const s = StyleSheet.create({
   gridHint: { fontSize: 11, color: '#555', textAlign: 'center', marginTop: 8 },
 
   detailPanel: {
-    marginTop: 16, backgroundColor: CARD_BG, borderRadius: 16, borderWidth: 1, padding: 16,
+    marginTop: 16, backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, padding: 16,
   },
   detailHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
 
   factorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   factorLabel: { width: 48, fontSize: 12, color: '#aaa' },
-  factorBarBg: { flex: 1, height: 6, backgroundColor: '#2a2a2a', borderRadius: 3, overflow: 'hidden' },
+  factorBarBg: { flex: 1, height: 6, backgroundColor: theme.backgroundDefault, borderRadius: 3, overflow: 'hidden' },
   factorBarFill: { height: '100%', borderRadius: 3 },
   factorPct: { width: 32, fontSize: 11, fontWeight: '600', textAlign: 'right' },
   factorDetail: { width: 90, fontSize: 10, color: '#777', textAlign: 'right' },
@@ -841,14 +842,14 @@ const s = StyleSheet.create({
 
   pairCard: {
     flexDirection: 'row', alignItems: 'center', padding: 14,
-    backgroundColor: CARD_BG, borderRadius: 14, borderWidth: 1, borderColor: '#222', gap: 10,
+    backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: '#222', gap: 10,
   },
   pairCardExpanded: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 },
   pairScoreBadge: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pairScoreNum: { fontSize: 18, fontWeight: '700', lineHeight: 20 },
   pairScoreLabel: { fontSize: 8 },
   pairAvatars: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  pairNames: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  pairNames: { fontSize: 14, fontWeight: '600', color: theme.text },
   pairGroupBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
@@ -857,7 +858,7 @@ const s = StyleSheet.create({
   pairGroupBtnText: { fontSize: 11, fontWeight: '600', color: ACCENT },
 
   expandedPanel: {
-    backgroundColor: '#131313', borderBottomLeftRadius: 14, borderBottomRightRadius: 14,
+    backgroundColor: theme.background, borderBottomLeftRadius: 14, borderBottomRightRadius: 14,
     borderWidth: 1, borderTopWidth: 1, borderTopColor: '#222', padding: 12,
   },
   expandedInviteBtn: {

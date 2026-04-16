@@ -13,8 +13,8 @@ import {
   formatPriceDisplay,
   normalizeToOption,
 } from './PricePicker';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const FILTERS_KEY = 'rhome_match_filters';
 
 export interface MatchFilters {
@@ -70,6 +70,8 @@ const COMPATIBILITY_OPTIONS = [
 ];
 
 export const getActiveFilterCount = (filters: MatchFilters): number => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   let count = 0;
   if (filters.budgetMin > BUDGET_MIN || filters.budgetMax < STANDARD_MAX_VALUE) count++;
   if (filters.moveInDate) count++;
@@ -400,13 +402,13 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '82%',
@@ -427,7 +429,7 @@ const s = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 4,
   },
   filterCountBar: {
@@ -504,7 +506,7 @@ const s = StyleSheet.create({
     color: 'rgba(255,255,255,0.55)',
   },
   filterChipTextActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   compatRow: {
@@ -592,6 +594,6 @@ const s = StyleSheet.create({
   applyBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

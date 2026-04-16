@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from './VectorIcons';
 import type { FeedEvent } from '../services/activityFeedService';
 import { createErrorHandler } from '../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   event: FeedEvent;
@@ -55,6 +56,8 @@ function getRightIcon(eventType: string): string {
 }
 
 export function FeedEventCard({ event, onPress, index = 0 }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const config = EVENT_CONFIG[event.eventType] || { icon: 'bell', iconColor: '#A0A0A0', iconBg: 'rgba(160,160,160,0.15)' };
   const photo = event.metadata?.otherUserPhoto || event.metadata?.photo || event.metadata?.memberPhoto || event.metadata?.viewerPhoto;
   const compatScore = event.metadata?.compatibilityScore;
@@ -113,13 +116,13 @@ export function FeedEventCard({ event, onPress, index = 0 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.04)',
   },
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     lineHeight: 20,
   },
   body: {

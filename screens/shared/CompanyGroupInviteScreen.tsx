@@ -10,12 +10,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export const CompanyGroupInviteScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const route = useRoute<any>();
   const { listingId, groupId } = route.params || {};
   const { user } = useAuth();
@@ -91,7 +90,7 @@ export const CompanyGroupInviteScreen = () => {
 
   if (loading) {
     return (
-      <View style={[styles.centered, { backgroundColor: BG }]}>
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={ACCENT} />
       </View>
     );
@@ -99,7 +98,7 @@ export const CompanyGroupInviteScreen = () => {
 
   if (offline) {
     return (
-      <View style={[styles.centered, { backgroundColor: BG }]}>
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <Feather name="wifi-off" size={40} color="#555" />
         <Text style={styles.offlineText}>
           Connect to Supabase to view property invites.
@@ -224,11 +223,11 @@ export const CompanyGroupInviteScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  backText: { fontSize: 15, color: '#fff' },
+  backText: { fontSize: 15, color: theme.text },
   headerSection: { padding: 24, alignItems: 'center' },
   matchBadge: {
     flexDirection: 'row',
@@ -241,11 +240,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   matchBadgeText: { color: ACCENT, fontSize: 12, fontWeight: '600' },
-  headline: { fontSize: 22, fontWeight: '800', color: '#fff', textAlign: 'center', marginBottom: 8 },
+  headline: { fontSize: 22, fontWeight: '800', color: theme.text, textAlign: 'center', marginBottom: 8 },
   subheadline: { fontSize: 14, color: '#888', textAlign: 'center', lineHeight: 20 },
-  card: { backgroundColor: CARD_BG, margin: 16, marginBottom: 0, padding: 16, borderRadius: 16 },
+  card: { backgroundColor: theme.card, margin: 16, marginBottom: 0, padding: 16, borderRadius: 16 },
   cardLabel: { fontSize: 11, fontWeight: '700', color: '#888', letterSpacing: 1, marginBottom: 10 },
-  cardAddress: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  cardAddress: { fontSize: 18, fontWeight: '700', color: theme.text },
   cardNeighborhood: { fontSize: 13, color: '#888', marginTop: 2 },
   listingStats: { flexDirection: 'row', gap: 16, marginTop: 12 },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -264,7 +263,7 @@ const styles = StyleSheet.create({
   },
   aiReasonText: { flex: 1, fontSize: 13, color: '#ccc', lineHeight: 18 },
   scoreCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     margin: 16,
     marginBottom: 0,
     padding: 16,
@@ -279,8 +278,8 @@ const styles = StyleSheet.create({
   scoreFill: { height: '100%', backgroundColor: ACCENT, borderRadius: 3 },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   memberAvatar: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
-  memberInitial: { fontSize: 14, fontWeight: '700', color: '#fff' },
-  memberName: { fontSize: 14, color: '#fff', fontWeight: '500' },
+  memberInitial: { fontSize: 14, fontWeight: '700', color: theme.text },
+  memberName: { fontSize: 14, color: theme.text, fontWeight: '500' },
   actions: { padding: 16, gap: 10 },
   acceptButton: {
     flexDirection: 'row',
@@ -291,7 +290,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
   },
-  acceptText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  acceptText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   declineButton: { padding: 14, alignItems: 'center' },
   declineText: { color: '#888', fontSize: 14 },
   offlineText: {
@@ -310,7 +309,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#222',
   },
   offlineBackText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },

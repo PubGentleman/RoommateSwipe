@@ -94,6 +94,9 @@ export const CreateEditListingScreen = () => {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'CreateEditListing'>>();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const wiz = createWiz(theme);
+  const autocompleteStyles = createAutocompleteStyles(theme);
   const { user, getHostPlan, canAddListing } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -966,7 +969,7 @@ export const CreateEditListingScreen = () => {
         <Feather name={icon as any} size={24} color={selected ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[wiz.selectionCardLabel, selected && { color: '#fff' }]}>{label}</Text>
+        <Text style={[wiz.selectionCardLabel, selected && { color: theme.text }]}>{label}</Text>
         <Text style={wiz.selectionCardDesc}>{description}</Text>
       </View>
       {selected ? <Feather name="check-circle" size={20} color="#ff6b5b" /> : null}
@@ -990,7 +993,7 @@ export const CreateEditListingScreen = () => {
         >
           <Text style={[styles.chipText, { color: 'rgba(255,255,255,0.45)' }]}>-</Text>
         </Pressable>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: '#fff', minWidth: 30, textAlign: 'center' }}>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: theme.text, minWidth: 30, textAlign: 'center' }}>
           {value}
         </Text>
         <Pressable
@@ -1179,7 +1182,7 @@ export const CreateEditListingScreen = () => {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    backgroundColor: '#1a1a1a',
+                    backgroundColor: theme.card,
                     borderRadius: 12,
                     padding: 12,
                     borderWidth: 1,
@@ -1215,7 +1218,7 @@ export const CreateEditListingScreen = () => {
                     />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
                       {stop.name}
                     </Text>
                     <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 11 }}>
@@ -1611,10 +1614,10 @@ export const CreateEditListingScreen = () => {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Feather name={category.icon} size={16} color="#888" />
-                <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }}>{category.label}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>{category.label}</Text>
                 {selectedCount > 0 ? (
                   <View style={wiz.amenityBadge}>
-                    <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{selectedCount}</Text>
+                    <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{selectedCount}</Text>
                   </View>
                 ) : null}
               </View>
@@ -1922,7 +1925,7 @@ export const CreateEditListingScreen = () => {
   }, [isEditing, isAgent]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0d0d0d' }}>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       <AppHeader
         mode="back"
         title={currentStepData?.title || (isEditing ? 'Edit Listing' : 'New Listing')}
@@ -2037,7 +2040,7 @@ export const CreateEditListingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   fieldContainer: {
     marginBottom: Spacing.lg,
   },
@@ -2053,9 +2056,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 15,
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderColor: 'rgba(255,255,255,0.1)',
-    color: '#fff',
+    color: theme.text,
   },
   multilineInput: {
     height: 100,
@@ -2098,7 +2101,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   chipUnselected: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderColor: 'rgba(255,255,255,0.08)',
   },
   chipText: {
@@ -2119,7 +2122,7 @@ const styles = StyleSheet.create({
     borderColor: '#ff6b5b',
   },
   amenityChipUnselected: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderColor: 'rgba(255,255,255,0.08)',
   },
   amenityChipText: {
@@ -2128,7 +2131,7 @@ const styles = StyleSheet.create({
   },
   toggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
@@ -2149,7 +2152,7 @@ const styles = StyleSheet.create({
   datePickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 12,
@@ -2158,9 +2161,9 @@ const styles = StyleSheet.create({
   },
 });
 
-const autocompleteStyles = StyleSheet.create({
+const createAutocompleteStyles = (theme: any) => StyleSheet.create({
   dropdown: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 12,
@@ -2180,13 +2183,13 @@ const autocompleteStyles = StyleSheet.create({
   },
 });
 
-const wiz = StyleSheet.create({
+const createWiz = (theme: any) => StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 12,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.05)',
   },
@@ -2199,7 +2202,7 @@ const wiz = StyleSheet.create({
   topBarTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.2,
   },
   topBarStepIndicator: {
@@ -2233,7 +2236,7 @@ const wiz = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 16,
@@ -2331,7 +2334,7 @@ const wiz = StyleSheet.create({
     borderRadius: 8,
   },
   coverBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -2364,7 +2367,7 @@ const wiz = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.12)',
     borderStyle: 'dashed',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2375,7 +2378,7 @@ const wiz = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.12)',
     borderStyle: 'dashed',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2398,7 +2401,7 @@ const wiz = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.05)',
   },
@@ -2410,7 +2413,7 @@ const wiz = StyleSheet.create({
     paddingHorizontal: 8,
   },
   backBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '500',
   },
@@ -2434,7 +2437,7 @@ const wiz = StyleSheet.create({
     elevation: 8,
   },
   nextBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -2447,7 +2450,7 @@ const wiz = StyleSheet.create({
     marginTop: 16,
   },
   reviewCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
@@ -2461,14 +2464,14 @@ const wiz = StyleSheet.create({
   reviewCoverPlaceholder: {
     width: '100%',
     height: 120,
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   reviewTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 4,
   },
   reviewPrice: {
@@ -2508,7 +2511,7 @@ const wiz = StyleSheet.create({
     fontWeight: '500',
   },
   reviewSection: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
@@ -2518,7 +2521,7 @@ const wiz = StyleSheet.create({
   reviewSectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   reviewEditLink: {
     fontSize: 13,

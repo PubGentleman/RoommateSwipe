@@ -12,6 +12,7 @@ import { Typography, Spacing } from '../../constants/theme';
 export const MatchesListScreen = () => {
   const { user } = useAuth();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const [matches, setMatches] = useState<any[]>([]);
@@ -109,7 +110,7 @@ export const MatchesListScreen = () => {
           contentContainerStyle={{ padding: Spacing.md }}
           renderItem={({ item }) => (
             <Pressable
-              style={[styles.matchItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}
+              style={[styles.matchItem, { backgroundColor: theme.card, borderColor: '#333333' }]}
               onPress={() => handleOpenChat(item)}
             >
               {item.profile?.photos?.[0] ? (
@@ -140,7 +141,7 @@ export const MatchesListScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, justifyContent: 'center' },

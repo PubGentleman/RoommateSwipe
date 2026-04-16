@@ -2,10 +2,8 @@ import React from 'react';
 import { View, StyleSheet, Pressable, Text, Modal } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const GOLD = '#ffd700';
 const PURPLE = '#6C5CE7';
@@ -22,12 +20,12 @@ interface Props {
   onCancel: () => void;
 }
 
-export default function PlanChangePreviewModal({
-  visible, currentPlanLabel, newPlanLabel,
+export default function PlanChangePreviewModal({ visible, currentPlanLabel, newPlanLabel,
   currentMonthlyPrice, newMonthlyPrice,
   daysRemainingInPeriod, totalDaysInPeriod,
-  onConfirm, onCancel,
-}: Props) {
+  onConfirm, onCancel }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const isUpgrade = newMonthlyPrice > currentMonthlyPrice;
   const isDowngrade = newMonthlyPrice < currentMonthlyPrice;
 
@@ -144,30 +142,30 @@ export default function PlanChangePreviewModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', paddingHorizontal: 20 },
-  modal: { backgroundColor: '#1a1a1a', borderRadius: 20, padding: 20 },
+  modal: { backgroundColor: theme.card, borderRadius: 20, padding: 20 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   planChangeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 20 },
   planBox: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
   },
   newPlanBox: { borderWidth: 1, borderColor: PURPLE + '40' },
   planBoxLabel: { fontSize: 10, fontWeight: '600', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', marginBottom: 4 },
-  planBoxName: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  planBoxName: { fontSize: 15, fontWeight: '700', color: theme.text },
   planBoxPrice: { fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
-  breakdown: { backgroundColor: BG, borderRadius: 12, padding: 14, marginBottom: 16 },
+  breakdown: { backgroundColor: theme.background, borderRadius: 12, padding: 14, marginBottom: 16 },
   breakdownTitle: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', marginBottom: 12 },
   breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   breakdownLabel: { fontSize: 13, color: 'rgba(255,255,255,0.6)', flex: 1 },
-  breakdownValue: { fontSize: 13, fontWeight: '600', color: '#fff' },
+  breakdownValue: { fontSize: 13, fontWeight: '600', color: theme.text },
   totalRow: { borderTopWidth: 1, borderTopColor: '#333', marginTop: 6, paddingTop: 10 },
-  totalLabel: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  totalLabel: { fontSize: 14, fontWeight: '700', color: theme.text },
   totalValue: { fontSize: 16, fontWeight: '800', color: ACCENT },
   breakdownNote: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 4 },
   warningBox: {
@@ -184,7 +182,7 @@ const styles = StyleSheet.create({
   warningText: { fontSize: 12, color: GOLD, flex: 1, lineHeight: 17 },
   confirmBtn: { borderRadius: 14, overflow: 'hidden', marginBottom: 10 },
   confirmGradient: { paddingVertical: 14, alignItems: 'center' },
-  confirmText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  confirmText: { fontSize: 15, fontWeight: '700', color: theme.text },
   cancelBtn: { paddingVertical: 10, alignItems: 'center' },
   cancelText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
 });

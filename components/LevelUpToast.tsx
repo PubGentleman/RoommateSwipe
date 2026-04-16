@@ -3,6 +3,7 @@ import { Text, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, withDelay, runOnJS } from 'react-native-reanimated';
 import { Feather } from './VectorIcons';
 import { TIER_INFO, ProfileTier } from '../utils/profileGate';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   tier: ProfileTier;
@@ -11,6 +12,8 @@ interface Props {
 }
 
 const LevelUpToast: React.FC<Props> = ({ tier, visible, onDismiss }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const translateY = useSharedValue(-100);
   const opacity = useSharedValue(0);
   const info = TIER_INFO[tier];
@@ -48,16 +51,16 @@ const LevelUpToast: React.FC<Props> = ({ tier, visible, onDismiss }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   toast: {
     position: 'absolute', top: 60, left: 20, right: 20,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16, padding: 16,
     borderWidth: 1, alignItems: 'center', gap: 4,
     shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12,
     elevation: 10, zIndex: 999,
   },
-  text: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  text: { fontSize: 16, fontWeight: '700', color: theme.text },
   tierName: { fontWeight: '800' },
   desc: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
 });

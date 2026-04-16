@@ -20,6 +20,7 @@ interface BlockedUserInfo {
 
 export const BlockedUsersScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const { confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -92,12 +93,12 @@ export const BlockedUsersScreen = () => {
   };
 
   const renderItem = ({ item }: { item: BlockedUserInfo }) => (
-    <View style={[styles.userRow, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+    <View style={[styles.userRow, { backgroundColor: theme.card, borderColor: '#333333' }]}>
       <View style={styles.userInfo}>
         {item.photo ? (
           <Image source={{ uri: item.photo }} style={styles.avatar} />
         ) : (
-          <View style={[styles.avatarPlaceholder, { backgroundColor: '#222222' }]}>
+          <View style={[styles.avatarPlaceholder, { backgroundColor: theme.backgroundDefault }]}>
             <Feather name="user" size={20} color={theme.textSecondary} />
           </View>
         )}
@@ -117,7 +118,7 @@ export const BlockedUsersScreen = () => {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111111' }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       {blockedUsers.length === 0 && !isLoading ? (
         <View style={styles.emptyState}>
           <Feather name="shield" size={64} color={theme.textSecondary} />
@@ -140,7 +141,7 @@ export const BlockedUsersScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },

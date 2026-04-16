@@ -19,12 +19,11 @@ import {
   sendAutoInvite,
   CompanyShortlistedRenter,
 } from '../../services/companyMatchmakerService';
-
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export const CompanyListingAIScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const route = useRoute<any>();
   const { listingId, autoRunPairing } = route.params || {};
   const { user } = useAuth();
@@ -155,7 +154,7 @@ export const CompanyListingAIScreen = () => {
 
   if (loading) {
     return (
-      <View style={[styles.centered, { backgroundColor: BG }]}>
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={ACCENT} />
       </View>
     );
@@ -356,8 +355,8 @@ export const CompanyListingAIScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
   header: {
     flexDirection: 'row',
@@ -366,10 +365,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: CARD_BG, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   listingHeader: { padding: 16, borderBottomWidth: 1, borderBottomColor: '#222' },
-  listingAddress: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  listingAddress: { fontSize: 18, fontWeight: '700', color: theme.text },
   listingDetails: { fontSize: 13, color: '#888', marginTop: 4 },
   needRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   needText: { fontSize: 13, color: ACCENT, fontWeight: '500' },
@@ -384,7 +383,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   aiButtonDisabled: { backgroundColor: '#333' },
-  aiButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  aiButtonText: { color: theme.text, fontSize: 15, fontWeight: '700' },
   aiSubtext: { fontSize: 12, color: '#888', textAlign: 'center', marginTop: 8 },
   sectionTitle: {
     fontSize: 13,
@@ -408,27 +407,27 @@ const styles = StyleSheet.create({
     backgroundColor: ACCENT,
     borderRadius: 20,
   },
-  browseButtonText: { color: '#fff', fontWeight: '600' },
+  browseButtonText: { color: theme.text, fontWeight: '600' },
   renterCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     marginHorizontal: 16,
     marginBottom: 8,
     padding: 12,
     borderRadius: 12,
   },
   avatar: { width: 48, height: 48, borderRadius: 24, marginRight: 12, justifyContent: 'center', alignItems: 'center' },
-  avatarInitial: { fontSize: 20, fontWeight: '700', color: '#fff' },
+  avatarInitial: { fontSize: 20, fontWeight: '700', color: theme.text },
   renterInfo: { flex: 1 },
-  renterName: { fontSize: 15, fontWeight: '600', color: '#fff' },
+  renterName: { fontSize: 15, fontWeight: '600', color: theme.text },
   renterOccupation: { fontSize: 12, color: '#888', marginTop: 2 },
   renterTags: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 6 },
   tag: { paddingHorizontal: 8, paddingVertical: 3, backgroundColor: '#222', borderRadius: 10 },
   tagWarning: { backgroundColor: '#3d2b00' },
   tagText: { fontSize: 11, color: '#ccc' },
   removeButton: { padding: 4 },
-  modal: { flex: 1, backgroundColor: BG },
+  modal: { flex: 1, backgroundColor: theme.background },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -437,15 +436,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#222',
   },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
-  modalClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: CARD_BG, justifyContent: 'center', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
+  modalClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center' },
   modalContent: { flex: 1, padding: 16 },
   loadingText: { marginTop: 16, color: '#888', fontSize: 14, textAlign: 'center' },
   confidenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     marginBottom: 16,
   },
@@ -459,17 +458,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  confidenceNumber: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  confidenceNumber: { fontSize: 18, fontWeight: '800', color: theme.text },
   confidenceLabel: { fontSize: 9, color: '#888', textAlign: 'center' },
   estimatedFill: { fontSize: 12, color: '#FF8C00', fontWeight: '600', marginBottom: 4 },
   aiRec: { fontSize: 13, color: '#ccc', lineHeight: 18 },
-  groupLabel: { fontSize: 14, fontWeight: '700', color: '#fff', marginTop: 16, marginBottom: 8 },
+  groupLabel: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 16, marginBottom: 8 },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 12,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 10,
     marginBottom: 6,
   },
@@ -481,7 +480,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   profileInitial: { fontSize: 14, fontWeight: '700', color: ACCENT },
-  profileName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#fff' },
+  profileName: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.text },
   profileBudget: { fontSize: 13, color: '#888' },
   reasonRow: { flexDirection: 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' },
   reasonText: { flex: 1, fontSize: 13, color: '#ccc', lineHeight: 18 },
@@ -495,5 +494,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 24,
   },
-  inviteButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  inviteButtonText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

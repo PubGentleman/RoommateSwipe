@@ -20,6 +20,7 @@ interface LikeItem {
 
 export const ProfileViewsScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
   const [likes, setLikes] = useState<LikeItem[]>([]);
@@ -77,18 +78,18 @@ export const ProfileViewsScreen = () => {
 
   const renderLikeItem = ({ item }: { item: LikeItem }) => (
     <View
-      style={[styles.viewItem, { backgroundColor: '#1a1a1a', borderColor: item.isSuperLike ? '#FFD700' : '#333333' }]}
+      style={[styles.viewItem, { backgroundColor: theme.card, borderColor: item.isSuperLike ? '#FFD700' : '#333333' }]}
     >
       {canSeeLikes && item.likerPhoto ? (
         <Image source={{ uri: item.likerPhoto }} style={styles.avatar} />
       ) : canSeeLikes ? (
-        <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: '#222222' }]}>
+        <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.backgroundDefault }]}>
           <ThemedText style={{ fontSize: 22, fontWeight: '700' }}>
             {item.likerName.charAt(0).toUpperCase()}
           </ThemedText>
         </View>
       ) : (
-        <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: '#222222' }]}>
+        <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.backgroundDefault }]}>
           <Feather name="lock" size={24} color={theme.textSecondary} />
         </View>
       )}
@@ -117,7 +118,7 @@ export const ProfileViewsScreen = () => {
   );
 
   const renderUpgradePrompt = () => (
-    <View style={[styles.upgradeContainer, { backgroundColor: '#1a1a1a' }]}>
+    <View style={[styles.upgradeContainer, { backgroundColor: theme.card }]}>
       <View style={[styles.upgradeIcon, { backgroundColor: '#ff6b5b' }]}>
         <Feather name="heart" size={32} color="#FFFFFF" />
       </View>
@@ -156,7 +157,7 @@ export const ProfileViewsScreen = () => {
         style={[styles.upgradeButton, { backgroundColor: '#ff6b5b' }]}
         onPress={() => navigation.navigate('Plans' as never)}
       >
-        <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+        <ThemedText style={[Typography.h3, { color: theme.text }]}>
           Upgrade to Plus
         </ThemedText>
       </Pressable>
@@ -177,14 +178,14 @@ export const ProfileViewsScreen = () => {
 
   if (!canSeeLikes) {
     return (
-      <ScreenScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ backgroundColor: '#111111' }}>
+      <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
         {renderUpgradePrompt()}
       </ScreenScrollView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111111' }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <FlatList
         data={likes}
         renderItem={renderLikeItem}
@@ -197,7 +198,7 @@ export const ProfileViewsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },

@@ -8,12 +8,11 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { applyForAffiliate, getAffiliateForUser, COMMISSION_TABLE } from '../../services/affiliateService';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
+import { useTheme } from '@/hooks/useTheme';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList>;
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 
 const EARNINGS_EXAMPLES = [
@@ -122,6 +121,8 @@ Upon acceptance into the Program, you will receive a unique referral code ("Code
 By tapping "I Agree & Apply," you acknowledge that you have read, understood, and agree to be bound by these Terms & Conditions.`;
 
 export const AffiliateApplyScreen = () => {
+  const { theme } = useTheme();
+  const st = createSt(theme);
   const { user } = useAuth();
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
@@ -247,17 +248,17 @@ export const AffiliateApplyScreen = () => {
   );
 };
 
-const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createSt = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 28 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: theme.text },
   scrollContent: { flex: 1 },
   heroSection: { alignItems: 'center', paddingVertical: 20 },
   heroIconWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(245,158,11,0.15)', justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
-  heroTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 8 },
+  heroTitle: { fontSize: 22, fontWeight: '700', color: theme.text, marginBottom: 8 },
   heroDesc: { fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 20, maxWidth: 320 },
-  earningsCard: { backgroundColor: CARD_BG, borderRadius: 14, overflow: 'hidden', marginBottom: 24, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
+  earningsCard: { backgroundColor: theme.card, borderRadius: 14, overflow: 'hidden', marginBottom: 24, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
   earningsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   earningsRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   earningsLabel: { fontSize: 14, color: 'rgba(255,255,255,0.7)' },

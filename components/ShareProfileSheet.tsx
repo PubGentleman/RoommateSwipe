@@ -12,6 +12,7 @@ import { getProfileShareLink, trackProfileShare, togglePublicProfile, type Publi
 import { generateResumeText } from '../utils/roommateResume';
 import { normalizeRenterPlan } from '../constants/renterPlanLimits';
 import { createErrorHandler } from '../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   visible: boolean;
@@ -36,6 +37,8 @@ function isPlanAtLeast(current: string, required: string): boolean {
 }
 
 export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [publicEnabled, setPublicEnabled] = useState(false);
   const { alert: showAlert } = useConfirm();
   const plan = normalizeRenterPlan(userPlan);
@@ -222,7 +225,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -249,13 +252,13 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 16,
   },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
     marginTop: 12,
@@ -320,7 +323,7 @@ const styles = StyleSheet.create({
   toggleTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   toggleDesc: {
     fontSize: 12,

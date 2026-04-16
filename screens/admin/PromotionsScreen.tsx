@@ -25,6 +25,7 @@ type ScreenView = 'list' | 'create' | 'detail';
 
 export const PromotionsScreen = () => {
   const { theme } = useTheme();
+  const s = createS(theme);
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
 
@@ -211,7 +212,7 @@ export const PromotionsScreen = () => {
     return true;
   });
 
-  const cardBg = '#1a1a1a';
+  const cardBg = theme.card;
   const cardBorder = 'rgba(255,255,255,0.06)';
   const inputBg = 'rgba(255,255,255,0.06)';
   const inputBorder = 'rgba(255,255,255,0.1)';
@@ -328,7 +329,7 @@ export const PromotionsScreen = () => {
           style={[s.codeTypeBtn, formCodeType === 'single' && s.codeTypeBtnActive]}
           onPress={() => setFormCodeType('single')}
         >
-          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'single' && { color: '#fff' }]}>
+          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'single' && { color: theme.text }]}>
             Single Shared Code
           </ThemedText>
         </Pressable>
@@ -336,7 +337,7 @@ export const PromotionsScreen = () => {
           style={[s.codeTypeBtn, formCodeType === 'bulk' && s.codeTypeBtnActive]}
           onPress={() => setFormCodeType('bulk')}
         >
-          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'bulk' && { color: '#fff' }]}>
+          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'bulk' && { color: theme.text }]}>
             Bulk Unique Codes
           </ThemedText>
         </Pressable>
@@ -486,7 +487,7 @@ export const PromotionsScreen = () => {
               style={[s.filterBtn, codeFilter === f && s.filterBtnActive]}
               onPress={() => setCodeFilter(f)}
             >
-              <ThemedText style={[s.filterBtnText, codeFilter === f && { color: '#fff' }]}>
+              <ThemedText style={[s.filterBtnText, codeFilter === f && { color: theme.text }]}>
                 {f.charAt(0).toUpperCase() + f.slice(1)}
               </ThemedText>
             </Pressable>
@@ -581,7 +582,7 @@ export const PromotionsScreen = () => {
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   root: { flex: 1 },
   createBtn: {
     flexDirection: 'row',
@@ -592,7 +593,7 @@ const s = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     marginBottom: Spacing.md,
   },
-  createBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  createBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -655,7 +656,7 @@ const s = StyleSheet.create({
     backgroundColor: '#ff6b5b',
     marginTop: Spacing.lg,
   },
-  submitBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  submitBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   detailHeader: {
     borderRadius: BorderRadius.lg,
     borderWidth: 1,
@@ -672,7 +673,7 @@ const s = StyleSheet.create({
     height: 38,
     borderRadius: BorderRadius.md,
   },
-  actionBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  actionBtnText: { color: theme.text, fontSize: 12, fontWeight: '600' },
   filterRow: { flexDirection: 'row', gap: 6, marginBottom: Spacing.md },
   filterBtn: {
     paddingHorizontal: 12,

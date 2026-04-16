@@ -7,6 +7,7 @@ import { Feather } from './VectorIcons';
 import {
   getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory
 } from '../services/compatibilityBreakdownService';
+import { useTheme } from '@/hooks/useTheme';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -28,10 +29,10 @@ interface Props {
   maxCategories?: number;
 }
 
-export default function CompatibilityBreakdownSheet({
-  visible, onClose, currentUser, targetProfile, userId, isPremium,
-  maxCategories,
-}: Props) {
+export default function CompatibilityBreakdownSheet({ visible, onClose, currentUser, targetProfile, userId, isPremium,
+  maxCategories }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [breakdown, setBreakdown] = useState<CompatibilityBreakdown | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -210,7 +211,7 @@ export default function CompatibilityBreakdownSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: SCREEN_HEIGHT * 0.85,
@@ -251,12 +252,12 @@ const styles = StyleSheet.create({
   overallLabel: { fontSize: 18, fontWeight: '700', marginBottom: 4 },
   targetName: { color: '#A0A0A0', fontSize: 14 },
   insightSection: { marginBottom: 20 },
-  insightTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  insightTitle: { color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
   insightRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   insightDot: { width: 6, height: 6, borderRadius: 3 },
   insightText: { color: '#ccc', fontSize: 13, flex: 1 },
   categoriesSection: { marginBottom: 20 },
-  categoriesTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 14 },
+  categoriesTitle: { color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 14 },
   categoryRow: { marginBottom: 14 },
   categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   categoryLabel: { flex: 1, color: '#ccc', fontSize: 13 },
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
   aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   aiTitle: { color: '#6C5CE7', fontSize: 14, fontWeight: '700', flex: 1 },
   confidenceBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  confidenceText: { color: '#fff', fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
+  confidenceText: { color: theme.text, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   aiSummary: { color: '#ccc', fontSize: 13, lineHeight: 18, marginBottom: 8 },
   aiHighlight: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 4 },
   aiHighlightText: { color: '#A0A0A0', fontSize: 12, flex: 1 },

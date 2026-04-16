@@ -9,13 +9,14 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { useAuth } from '../../contexts/AuthContext';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const BLUE = '#3b82f6';
 
 export const RenterProfileDetailScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -212,18 +213,18 @@ export const RenterProfileDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 18, fontWeight: '700' },
   heroImage: { width: '100%', height: 300, borderRadius: 16, marginBottom: 16 },
   placeholder: { backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
-  name: { color: '#fff', fontSize: 26, fontWeight: '800' },
+  name: { color: theme.text, fontSize: 26, fontWeight: '800' },
   occupation: { color: '#999', fontSize: 15, marginTop: 4 },
   bio: { color: '#ccc', fontSize: 14, lineHeight: 22, marginTop: 12 },
   section: { marginTop: 24 },
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   detailText: { color: '#ccc', fontSize: 14 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingTop: 12,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: '#222',
   },
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ACCENT,
   },
-  actionBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  actionBtnText: { color: theme.text, fontSize: 13, fontWeight: '600' },
   messageBtnStyle: { backgroundColor: BLUE },
   groupBtnStyle: { backgroundColor: ACCENT },
 });

@@ -8,6 +8,7 @@ import { writeTestimonial, getTraitEmoji, canWriteTestimonial } from '../../serv
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 const RELATIONSHIPS = ['Roommate', 'Group Member', 'Matched', 'Co-searcher'];
 const RATING_LABELS = ['Terrible', 'Bad', 'OK', 'Good', 'Great'];
@@ -19,6 +20,8 @@ const MAX_TRAITS = 5;
 const MAX_CONTENT = 500;
 
 export default function WriteTestimonialScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation();
   const route = useRoute();
   const { user } = useAuth();
@@ -214,10 +217,10 @@ export default function WriteTestimonialScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -236,7 +239,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   progress: {
     flexDirection: 'row',
@@ -263,7 +266,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
   },
   stepHint: {
@@ -281,7 +284,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 14,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
@@ -322,7 +325,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
@@ -339,11 +342,11 @@ const styles = StyleSheet.create({
     color: '#ff6b5b',
   },
   input: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 14,
     padding: 16,
     fontSize: 15,
-    color: '#fff',
+    color: theme.text,
     minHeight: 140,
     textAlignVertical: 'top',
     marginTop: 16,
@@ -372,7 +375,7 @@ const styles = StyleSheet.create({
   nextBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   successWrap: {
     flex: 1,
@@ -392,7 +395,7 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
   },
   successDesc: {

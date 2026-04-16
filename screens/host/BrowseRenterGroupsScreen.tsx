@@ -24,10 +24,8 @@ import { PurchaseConfirmModal } from '../../components/modals/PurchaseConfirmMod
 import { OUTREACH_CREDIT_CONFIGS } from '../../constants/purchaseConfig';
 import FeatureGate from '../../components/FeatureGate';
 import { BETA_MODE } from '../../constants/betaConfig';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const PURPLE = '#a855f7';
 const ROOMDR_PURPLE = '#7B5EA7';
 const MIN_MSG_LENGTH = 50;
@@ -50,6 +48,8 @@ interface RenterGroupCard {
 }
 
 export const BrowseRenterGroupsScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -634,8 +634,8 @@ export const BrowseRenterGroupsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
 
   header: {
     flexDirection: 'row',
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.06)',
   },
-  title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 3, letterSpacing: -0.3 },
+  title: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 3, letterSpacing: -0.3 },
   subtitle: { fontSize: 13, color: 'rgba(255,255,255,0.4)' },
   headerBadge: {
     flexDirection: 'row',
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   list: { padding: 16, paddingBottom: 100 },
 
   card: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: 2.5,
-    borderColor: CARD_BG,
+    borderColor: theme.card,
     overflow: 'hidden',
   },
   avatarCircle: {
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 30,
   },
-  avatarLetter: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  avatarLetter: { fontSize: 18, fontWeight: '800', color: theme.text },
 
   memberCountRow: {
     flexDirection: 'row',
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
   groupName: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   statLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.5 },
-  statValue: { fontSize: 14, fontWeight: '700', color: '#fff', marginTop: 1 },
+  statValue: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 1 },
 
   cardDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 14 },
 
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  ctaText: { color: '#fff', fontWeight: '700', fontSize: 15, letterSpacing: 0.3 },
+  ctaText: { color: theme.text, fontWeight: '700', fontSize: 15, letterSpacing: 0.3 },
 
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   loadingText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
@@ -873,11 +873,10 @@ const styles = StyleSheet.create({
   },
 
   composeSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     padding: 24,
   },
   composeHeader: {
@@ -886,7 +885,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  composeTitle: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   composeHint: {
     fontSize: 13,
     color: 'rgba(255,255,255,0.4)',
@@ -899,7 +898,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     minHeight: 130,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
@@ -934,14 +933,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 16,
   },
-  sendBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
 
   unlockSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     padding: 24,
     alignItems: 'center',
   },
@@ -954,7 +952,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  unlockTitle: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 8 },
+  unlockTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
   unlockDesc: {
     fontSize: 14,
     color: 'rgba(255,255,255,0.5)',
@@ -973,7 +971,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
     marginBottom: 10,
   },
-  unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   unlockPkgNote: { fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
   unlockPricePill: {
     backgroundColor: ACCENT,
@@ -981,7 +979,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
   },
-  unlockPriceText: { fontSize: 14, fontWeight: '800', color: '#fff' },
+  unlockPriceText: { fontSize: 14, fontWeight: '800', color: theme.text },
   cancelUnlock: { marginTop: 8, paddingVertical: 10 },
   cancelUnlockText: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
 });

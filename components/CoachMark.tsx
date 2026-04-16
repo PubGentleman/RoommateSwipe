@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Modal, Dimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Feather } from './VectorIcons';
+import { useTheme } from '@/hooks/useTheme';
 
 const { height: SCREEN_H } = Dimensions.get('window');
 
@@ -20,6 +21,8 @@ interface CoachMarkOverlayProps {
 }
 
 const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onComplete }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [currentStep, setCurrentStep] = React.useState(0);
 
   if (!visible || steps.length === 0) return null;
@@ -114,7 +117,7 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     position: 'relative',
@@ -132,7 +135,7 @@ const styles = StyleSheet.create({
   },
   tooltip: {
     position: 'absolute',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
@@ -146,7 +149,7 @@ const styles = StyleSheet.create({
   tooltipTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 6,
   },
   tooltipDesc: {
@@ -193,7 +196,7 @@ const styles = StyleSheet.create({
   nextText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });
 

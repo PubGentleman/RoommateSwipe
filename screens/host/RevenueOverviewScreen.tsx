@@ -12,10 +12,9 @@ import {
   getRecentTransactions, Transaction,
   formatCents,
 } from '../../services/revenueService';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
-const CARD_BG = '#1a1a1a';
 const SCREEN_W = Dimensions.get('window').width;
 
 const PERIODS = [
@@ -40,6 +39,8 @@ const CATEGORY_COLORS = {
 };
 
 export const RevenueOverviewScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const { user, getHostPlan } = useAuth();
   const hostPlan = getHostPlan() as HostPlan;
@@ -333,26 +334,26 @@ export const RevenueOverviewScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 40 },
   periodRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
   periodBtn: {
     paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 20, backgroundColor: CARD_BG,
+    borderRadius: 20, backgroundColor: theme.card,
   },
   periodBtnActive: { backgroundColor: ACCENT },
   periodLabel: { color: '#999', fontSize: 13, fontWeight: '600' },
-  periodLabelActive: { color: '#fff' },
+  periodLabelActive: { color: theme.text },
   summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
   summaryCard: {
-    flex: 1, backgroundColor: CARD_BG, borderRadius: 14,
+    flex: 1, backgroundColor: theme.card, borderRadius: 14,
     padding: 16, alignItems: 'center',
   },
   summaryCardRight: {
     borderLeftWidth: 0,
   },
   summaryLabel: { color: '#999', fontSize: 12, marginBottom: 6, fontWeight: '500' },
-  summaryValue: { color: '#fff', fontSize: 24, fontWeight: '700' },
+  summaryValue: { color: theme.text, fontSize: 24, fontWeight: '700' },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   trendText: { fontSize: 11, fontWeight: '500' },
   summarySubtext: { color: '#666', fontSize: 11, marginTop: 4 },
@@ -367,14 +368,14 @@ const styles = StyleSheet.create({
   },
   catDot: { width: 10, height: 10, borderRadius: 5 },
   breakdownLabel: { color: '#ccc', fontSize: 13, flex: 1 },
-  breakdownAmount: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  breakdownAmount: { color: theme.text, fontSize: 13, fontWeight: '600' },
   breakdownPercent: { color: '#888', fontSize: 12, width: 36, textAlign: 'right' },
   breakdownBarBg: {
     height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3,
   },
   breakdownBarFill: { height: 6, borderRadius: 3 },
   chartContainer: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
   },
   barsRow: {
     flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end',
@@ -389,25 +390,25 @@ const styles = StyleSheet.create({
   legendText: { color: '#888', fontSize: 11 },
   roiRow: { flexDirection: 'row', gap: 12 },
   roiCard: {
-    flex: 1, backgroundColor: CARD_BG, borderRadius: 14,
+    flex: 1, backgroundColor: theme.card, borderRadius: 14,
     padding: 20, alignItems: 'center',
   },
-  roiValue: { color: '#fff', fontSize: 22, fontWeight: '700' },
+  roiValue: { color: theme.text, fontSize: 22, fontWeight: '700' },
   roiLabel: { color: '#888', fontSize: 12, marginTop: 4 },
   txRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: CARD_BG, borderRadius: 12, padding: 14, marginBottom: 8,
+    backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 8,
   },
   txIcon: {
     width: 36, height: 36, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center',
   },
   txInfo: { flex: 1 },
-  txLabel: { color: '#fff', fontSize: 13, fontWeight: '500' },
+  txLabel: { color: theme.text, fontSize: 13, fontWeight: '500' },
   txDate: { color: '#666', fontSize: 11, marginTop: 2 },
   txAmount: { fontSize: 14, fontWeight: '700' },
   lockCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 24,
+    backgroundColor: theme.card, borderRadius: 14, padding: 24,
     alignItems: 'center', gap: 10,
   },
   lockText: { color: '#888', fontSize: 13, textAlign: 'center' },
@@ -415,11 +416,11 @@ const styles = StyleSheet.create({
     backgroundColor: ACCENT, borderRadius: 20,
     paddingHorizontal: 20, paddingVertical: 8, marginTop: 4,
   },
-  upgradeBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  upgradeBtnText: { color: theme.text, fontSize: 13, fontWeight: '600' },
   emptyContainer: {
     alignItems: 'center', paddingTop: 60, paddingHorizontal: 32,
   },
-  emptyTitle: { color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 16 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '600', marginTop: 16 },
   emptySubtitle: {
     color: '#888', fontSize: 13, textAlign: 'center', marginTop: 8, lineHeight: 20,
   },

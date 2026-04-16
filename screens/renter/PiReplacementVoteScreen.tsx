@@ -15,15 +15,14 @@ import {
 import { supabase } from '../../lib/supabase';
 import * as Haptics from 'expo-haptics';
 import { GroupsStackParamList } from '../../navigation/GroupsStackNavigator';
+import { useTheme } from '@/hooks/useTheme';
 
 type ScreenNavProp = NativeStackNavigationProp<GroupsStackParamList, 'PiReplacementVote'>;
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
 const PURPLE = '#a855f7';
 const GREEN = '#4ade80';
 const RED = '#f87171';
-const BORDER = '#2a2a2a';
+const BORDER = theme.backgroundDefault;
 
 interface CandidateProfile {
   memberId: string;
@@ -49,6 +48,8 @@ function getCompatibilityColor(score: number): string {
 }
 
 export function PiReplacementVoteScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavProp>();
   const route = useRoute<RouteProp<GroupsStackParamList, 'PiReplacementVote'>>();
@@ -369,10 +370,10 @@ export function PiReplacementVoteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -385,13 +386,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     ...Typography.h3,
-    color: '#fff',
+    color: theme.text,
   },
   scroll: {
     flex: 1,
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
@@ -431,7 +432,7 @@ const styles = StyleSheet.create({
     maxWidth: 280,
   },
   card: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     marginBottom: Spacing.md,
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   },
   candidateName: {
     ...Typography.h4,
-    color: '#fff',
+    color: theme.text,
   },
   candidateSub: {
     ...Typography.caption,
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
   },
   approveBtnText: {
     ...Typography.body,
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
   },
   passBtn: {

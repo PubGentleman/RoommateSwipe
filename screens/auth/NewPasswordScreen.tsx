@@ -6,12 +6,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase } from '../../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   onComplete: () => void;
 }
 
 export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const { alert: showAlert } = useConfirm();
   const [password, setPassword] = useState('');
@@ -49,7 +52,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
   return (
     <ScreenKeyboardAwareScrollView
       contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 40 }]}
-      style={{ backgroundColor: '#111111' }}
+      style={{ backgroundColor: theme.background }}
     >
       <View style={styles.content}>
         <Text style={styles.title}>Create New Password</Text>
@@ -139,7 +142,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   scrollContent: {
     paddingBottom: 40,
   },
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 28,
     textAlign: 'center',
@@ -180,7 +183,7 @@ const styles = StyleSheet.create({
     paddingLeft: 40,
     paddingRight: 12,
     fontSize: 15,
-    color: '#FFFFFF',
+    color: theme.text,
     backgroundColor: '#242538',
     borderRadius: 14,
   },
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
 });

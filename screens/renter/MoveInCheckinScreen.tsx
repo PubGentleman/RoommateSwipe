@@ -5,10 +5,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '../../components/ThemedText';
 import { supabase } from '../../lib/supabase';
-
-const BG = '#111';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function MoveInCheckinScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -77,10 +78,10 @@ export default function MoveInCheckinScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 10,
   },

@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet, Text, Modal } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Feather } from './VectorIcons';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
 type Action = {
   label: string;
@@ -20,6 +21,8 @@ type Props = {
 };
 
 export default function MessageActionsSheet({ visible, onClose, messageText, isOwnMessage, actions }: Props) {
+  const { theme } = useTheme();
+  const localStyles = createLocalStyles(theme);
   if (!visible) return null;
 
   return (
@@ -56,7 +59,7 @@ export default function MessageActionsSheet({ visible, onClose, messageText, isO
   );
 }
 
-const localStyles = StyleSheet.create({
+const createLocalStyles = (theme: any) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -65,7 +68,7 @@ const localStyles = StyleSheet.create({
     padding: 40,
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     width: '100%',
     maxWidth: 320,

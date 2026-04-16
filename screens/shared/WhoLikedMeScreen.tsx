@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 export const WhoLikedMeScreen = () => {
   const { user } = useAuth();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const [likers, setLikers] = useState<any[]>([]);
@@ -105,7 +106,7 @@ export const WhoLikedMeScreen = () => {
           numColumns={2}
           columnWrapperStyle={{ gap: 10 }}
           renderItem={({ item }) => (
-            <View style={[styles.likerCard, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+            <View style={[styles.likerCard, { backgroundColor: theme.card, borderColor: '#333333' }]}>
               <View style={styles.avatarWrap}>
                 {item.profile?.photos?.[0] ? (
                   <Image
@@ -140,14 +141,14 @@ export const WhoLikedMeScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   upgradeBanner: { marginHorizontal: 16, marginBottom: 8, borderRadius: 12, overflow: 'hidden' },
   upgradeBannerInner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
-  upgradeBannerText: { flex: 1, color: '#fff', fontWeight: '600', fontSize: 14 },
+  upgradeBannerText: { flex: 1, color: theme.text, fontWeight: '600', fontSize: 14 },
   likerCard: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12, alignItems: 'center', marginBottom: 10 },
   avatarWrap: { position: 'relative', width: 80, height: 80 },
   avatar: { width: 80, height: 80, borderRadius: 40 },

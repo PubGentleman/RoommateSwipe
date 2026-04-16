@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StorageService } from '../utils/storage';
 import { calculateCompatibility } from '../utils/matchingAlgorithm';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   onAccepted?: (groupId: string) => void;
@@ -26,6 +27,8 @@ interface Suggestion {
 }
 
 export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
@@ -230,7 +233,7 @@ export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
   return (
     <Animated.View entering={FadeInDown} exiting={FadeOutUp}>
       <LinearGradient
-        colors={['#1a0a00', '#1a1a1a']}
+        colors={['#1a0a00', theme.card]}
         style={styles.card}
       >
         <View style={styles.header}>
@@ -291,7 +294,7 @@ export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -321,12 +324,12 @@ const styles = StyleSheet.create({
   },
   photoWrapper: {
     borderWidth: 2,
-    borderColor: '#111',
+    borderColor: theme.background,
     borderRadius: 24,
   },
   photo: { width: 48, height: 48, borderRadius: 24 },
   photoPlaceholder: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -340,12 +343,12 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   scoreCircleText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '800',
   },
   namesText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '700',
     marginBottom: 4,
@@ -365,7 +368,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  acceptText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  acceptText: { color: theme.text, fontSize: 15, fontWeight: '700' },
   declineButton: {
     borderRadius: 12,
     padding: 10,

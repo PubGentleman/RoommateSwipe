@@ -19,6 +19,7 @@ interface WebNavBarProps {
 
 export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: WebNavBarProps) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { unreadCount } = useNotificationContext();
   const { width } = useWindowDimensions();
   const isCompact = width < 900;
@@ -62,11 +63,10 @@ export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: We
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   bar: {
-    backgroundColor: '#1A1A1A',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderBottomWidth: 1, borderColor: theme.border,
     ...(Platform.OS === 'web' ? { position: 'sticky' as any, top: 0, zIndex: 100 } : {}),
   },
   inner: {
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 9,
     fontWeight: '700',
   },

@@ -24,10 +24,8 @@ import {
   type AutoBoostSchedule,
 } from '../../services/boostManagementService';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const RED = '#ef4444';
 const BLUE = '#3b82f6';
@@ -59,6 +57,9 @@ const FREQUENCY_LABELS: Record<string, string> = {
 };
 
 export const BoostManagementScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const modalStyles = createModalStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -536,8 +537,8 @@ const AutoBoostSetupModal = ({ visible, onClose, listings, hostId, onCreated }: 
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   scrollContent: { paddingHorizontal: 16 },
   section: { marginBottom: 24 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
@@ -553,14 +554,14 @@ const styles = StyleSheet.create({
   creditsRow: { flexDirection: 'row', gap: 10 },
   creditCard: {
     flex: 1,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
     borderWidth: 1,
   },
   creditCount: { fontSize: 28, fontWeight: '800' },
-  creditLabel: { fontSize: 12, fontWeight: '600', color: '#fff', marginTop: 4 },
+  creditLabel: { fontSize: 12, fontWeight: '600', color: theme.text, marginTop: 4 },
   creditDuration: { fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
   buyMoreBtn: {
     flexDirection: 'row',
@@ -576,7 +577,7 @@ const styles = StyleSheet.create({
   },
   buyMoreText: { fontSize: 13, fontWeight: '600', color: ACCENT },
   emptyCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 24,
     alignItems: 'center',
@@ -585,14 +586,14 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
   emptySubtext: { fontSize: 12, color: 'rgba(255,255,255,0.3)' },
   activeBoostCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
     borderWidth: 1,
   },
   activeBoostHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  activeBoostTitle: { flex: 1, fontSize: 14, fontWeight: '600', color: '#fff' },
+  activeBoostTitle: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.text },
   typeBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   typeBadgeText: { fontSize: 10, fontWeight: '700' },
   activeBoostRemaining: { fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 8 },
@@ -606,22 +607,22 @@ const styles = StyleSheet.create({
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   statCard: {
     width: '31%',
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 10,
     padding: 12,
     alignItems: 'center',
   },
   statIconRow: { marginBottom: 6 },
-  statValue: { fontSize: 16, fontWeight: '800', color: '#fff' },
+  statValue: { fontSize: 16, fontWeight: '800', color: theme.text },
   statLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)', marginTop: 2, textAlign: 'center' },
   scheduleCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
   },
   scheduleTop: { flexDirection: 'row', alignItems: 'center' },
-  scheduleListing: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  scheduleListing: { fontSize: 14, fontWeight: '600', color: theme.text },
   scheduleInfo: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   scheduleNext: { fontSize: 11, color: BLUE, marginTop: 4 },
   scheduleActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -639,24 +640,24 @@ const styles = StyleSheet.create({
   },
   addScheduleText: { fontSize: 13, fontWeight: '600', color: ACCENT },
   historyCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
   },
   historyTop: { flexDirection: 'row', alignItems: 'flex-start' },
   historyDate: { fontSize: 11, color: 'rgba(255,255,255,0.35)' },
-  historyListing: { fontSize: 14, fontWeight: '600', color: '#fff', marginTop: 2 },
+  historyListing: { fontSize: 14, fontWeight: '600', color: theme.text, marginTop: 2 },
   historyMetrics: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   historyMetricItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   historyMetricText: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
   historyPayment: { fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 6 },
 });
 
-const modalStyles = StyleSheet.create({
+const createModalStyles = (theme: any) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '80%',
@@ -665,7 +666,7 @@ const modalStyles = StyleSheet.create({
   },
   handle: { width: 36, height: 4, backgroundColor: '#444', borderRadius: 2, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  title: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  title: { fontSize: 17, fontWeight: '700', color: theme.text },
   label: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)', marginBottom: 8, marginTop: 16, textTransform: 'uppercase' },
   optionRow: {
     flexDirection: 'row',
@@ -673,22 +674,22 @@ const modalStyles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     marginBottom: 6,
   },
   optionSelected: { borderWidth: 1, borderColor: ACCENT + '40' },
-  optionText: { fontSize: 14, color: '#fff', flex: 1 },
+  optionText: { fontSize: 14, color: theme.text, flex: 1 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     borderWidth: 1,
     borderColor: '#333',
   },
   chipText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
   saveBtn: { marginTop: 24, borderRadius: 12, overflow: 'hidden' },
   saveBtnInner: { paddingVertical: 14, alignItems: 'center' },
-  saveBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  saveBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
 });

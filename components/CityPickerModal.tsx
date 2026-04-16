@@ -5,6 +5,7 @@ import { ThemedText } from './ThemedText';
 import { BorderRadius, Spacing } from '../constants/theme';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
+import { useTheme } from '@/hooks/useTheme';
 
 const GOOGLE_PLACES_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
@@ -14,6 +15,9 @@ let _cachedGPA: any = null;
 let _gpaAttempted = false;
 
 function getGooglePlacesComponent() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const fallbackStyles = createFallbackStyles(theme);
   if (!_gpaAttempted) {
     _gpaAttempted = true;
     try {
@@ -108,10 +112,10 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
   );
 };
 
-const fallbackStyles = StyleSheet.create({
+const createFallbackStyles = (theme: any) => StyleSheet.create({
   input: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-    color: '#FFFFFF',
+    color: theme.text,
     borderRadius: BorderRadius.large,
     paddingHorizontal: 14,
     height: 44,
@@ -263,7 +267,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
               textInputContainer: { backgroundColor: 'transparent' },
               textInput: {
                 backgroundColor: 'rgba(255,255,255,0.06)',
-                color: '#FFFFFF',
+                color: theme.text,
                 borderRadius: BorderRadius.large,
                 paddingHorizontal: 14,
                 height: 44,
@@ -406,7 +410,7 @@ export const CityPillButton: React.FC<{
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -415,7 +419,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -434,7 +438,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 20,
   },
   section: {
@@ -477,7 +481,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.8)',
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontWeight: '600',
   },
   allCitiesBtn: {
@@ -512,6 +516,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

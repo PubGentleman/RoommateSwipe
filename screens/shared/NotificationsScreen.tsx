@@ -29,6 +29,7 @@ const mapSupabaseNotification = (row: any): Notification => ({
 
 export const NotificationsScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -465,7 +466,7 @@ export const NotificationsScreen = () => {
               style={{ flex: 1, backgroundColor: '#ff6b5b', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
               onPress={() => handleAgentInviteResponse(item, true)}
             >
-              <ThemedText style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Accept</ThemedText>
+              <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Accept</ThemedText>
             </Pressable>
             <Pressable
               style={{ flex: 1, backgroundColor: '#333', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
@@ -489,7 +490,7 @@ export const NotificationsScreen = () => {
         style={[
           styles.notificationCard,
           {
-            backgroundColor: item.isRead ? '#1a1a1a' : '#222222',
+            backgroundColor: item.isRead ? theme.card : theme.backgroundDefault,
             borderColor: theme.border,
           },
         ]}
@@ -534,7 +535,7 @@ export const NotificationsScreen = () => {
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
-    <ThemedView style={[styles.container, { backgroundColor: '#111111' }]}>
+    <ThemedView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backButton}>
           <Feather name="chevron-left" size={28} color={theme.primary} />
@@ -588,7 +589,7 @@ export const NotificationsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },

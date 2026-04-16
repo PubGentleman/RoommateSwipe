@@ -83,6 +83,7 @@ export default function PlaceSeekerOnboardingScreen() {
   const { user, updateUser } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
   const [selectedNeighborhoods, setSelectedNeighborhoods] = useState<string[]>([]);
@@ -280,7 +281,7 @@ export default function PlaceSeekerOnboardingScreen() {
                 onPress={() => toggleAmenity(amenity.id)}
               >
                 <Feather name={amenity.icon as any} size={14} color={isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
-                <Text style={[styles.amenityChipText, isSelected ? { color: '#fff' } : null]}>{amenity.label}</Text>
+                <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{amenity.label}</Text>
               </Pressable>
             );
           })}
@@ -331,7 +332,7 @@ export default function PlaceSeekerOnboardingScreen() {
                     onPress={() => toggleNiceToHave(item.id)}
                   >
                     <Feather name={item.icon} size={14} color={isSelected ? '#3b82f6' : 'rgba(255,255,255,0.5)'} />
-                    <Text style={[styles.amenityChipText, isSelected ? { color: '#fff' } : null]}>{item.label}</Text>
+                    <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{item.label}</Text>
                   </Pressable>
                 );
               })}
@@ -552,10 +553,10 @@ export default function PlaceSeekerOnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   scrollContent: {
     padding: 24,
@@ -579,7 +580,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     letterSpacing: -0.5,
     marginBottom: 6,
@@ -606,7 +607,7 @@ const styles = StyleSheet.create({
   sectionLabelText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   sectionHint: {
     fontSize: 13,
@@ -622,11 +623,10 @@ const styles = StyleSheet.create({
   selectionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   selectionCardIcon: {
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
   selectionCardLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   selectionCardSubtitle: {
     fontSize: 12,
@@ -669,10 +669,9 @@ const styles = StyleSheet.create({
   },
   boroughSection: {
     marginBottom: 4,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     overflow: 'hidden',
   },
   boroughHeader: {
@@ -706,12 +705,11 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   hoodChip: {
-    backgroundColor: '#1c1c1c',
+    backgroundColor: theme.card,
     borderRadius: 10,
     paddingVertical: 7,
     paddingHorizontal: 11,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
   },
   hoodChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
@@ -726,9 +724,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
-    backgroundColor: '#1a1a1a',
+    borderWidth: 1.5, borderColor: theme.border,
+    backgroundColor: theme.card,
   },
   bedroomChipText: {
     fontSize: 14,
@@ -747,9 +744,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
-    backgroundColor: '#1a1a1a',
+    borderWidth: 1.5, borderColor: theme.border,
+    backgroundColor: theme.card,
   },
   amenityChipText: {
     fontSize: 13,
@@ -759,11 +755,10 @@ const styles = StyleSheet.create({
   timelineCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   timelineCardActive: {
@@ -817,6 +812,6 @@ const styles = StyleSheet.create({
   nextBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

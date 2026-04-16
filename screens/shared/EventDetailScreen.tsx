@@ -19,8 +19,11 @@ import {
   formatEventTime,
   type RhomeEvent,
 } from '../../services/eventService';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventDetailScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
@@ -310,7 +313,7 @@ export function EventDetailScreen() {
               onPress={() => handleRsvp('maybe')}
             >
               <Feather name="help-circle" size={14} color={event.myRsvp === 'maybe' ? '#fff' : 'rgba(255,255,255,0.5)'} />
-              <Text style={[styles.rsvpButtonText, event.myRsvp === 'maybe' && { color: '#fff' }]}>
+              <Text style={[styles.rsvpButtonText, event.myRsvp === 'maybe' && { color: theme.text }]}>
                 Maybe
               </Text>
             </Pressable>
@@ -330,10 +333,10 @@ export function EventDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   loadingCenter: {
     flex: 1,
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   creatorRow: {
     flexDirection: 'row',
@@ -413,7 +416,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -435,7 +438,7 @@ const styles = StyleSheet.create({
   creatorName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   groupRow: {
     flexDirection: 'row',
@@ -448,7 +451,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   infoCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     gap: 10,
@@ -460,7 +463,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
     fontWeight: '500',
     flex: 1,
   },
@@ -498,7 +501,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -536,7 +539,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -548,7 +551,7 @@ const styles = StyleSheet.create({
   commentAuthor: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   commentContent: {
     fontSize: 13,
@@ -563,11 +566,11 @@ const styles = StyleSheet.create({
   },
   commentInput: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
   },
   commentSendBtn: {
@@ -583,9 +586,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: '#1a1a1a',
+    borderTopColor: theme.card,
     paddingHorizontal: 16,
     paddingTop: 12,
   },
@@ -618,7 +621,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   rsvpButtonTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   fullBanner: {
     flexDirection: 'row',

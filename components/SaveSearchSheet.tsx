@@ -8,6 +8,7 @@ import {
   createSavedSearch, generateSearchName, getSavedSearchLimit,
   getNotifyFrequencyOptions, SavedSearchFilters,
 } from '../services/savedSearchService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   visible: boolean;
@@ -19,9 +20,9 @@ interface Props {
   onSaved: () => void;
 }
 
-export default function SaveSearchSheet({
-  visible, onClose, filters, userId, currentPlan, currentSavedCount, onSaved,
-}: Props) {
+export default function SaveSearchSheet({ visible, onClose, filters, userId, currentPlan, currentSavedCount, onSaved }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const autoName = generateSearchName(filters);
   const [name, setName] = useState(autoName);
   const [notifyEnabled, setNotifyEnabled] = useState(true);
@@ -190,25 +191,25 @@ export default function SaveSearchSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheetContainer: { justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#1a1a1a', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
+  sheet: { backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
   handle: { width: 40, height: 4, backgroundColor: '#444', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  title: { fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 16 },
+  title: { fontSize: 20, fontWeight: '700', color: theme.text, marginBottom: 16 },
   limitBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(243,156,18,0.15)', padding: 12, borderRadius: 10, marginBottom: 16, gap: 8 },
   limitText: { flex: 1, color: '#F39C12', fontSize: 13 },
   filterSummary: { marginBottom: 16 },
   filterSummaryLabel: { color: '#999', fontSize: 12, marginBottom: 8 },
   filterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  filterChip: { backgroundColor: '#2a2a2a', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
+  filterChip: { backgroundColor: theme.backgroundDefault, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
   filterChipText: { color: '#ccc', fontSize: 12 },
   noFiltersText: { color: '#666', fontSize: 12, fontStyle: 'italic' },
   label: { color: '#999', fontSize: 12, marginBottom: 6 },
-  nameInput: { backgroundColor: '#141414', color: '#fff', borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 16, borderWidth: 1, borderColor: '#333' },
+  nameInput: { backgroundColor: theme.background, color: theme.text, borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 16, borderWidth: 1, borderColor: '#333' },
   notifyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   notifyInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  notifyLabel: { color: '#fff', fontSize: 15 },
+  notifyLabel: { color: theme.text, fontSize: 15 },
   frequencyRow: { marginBottom: 16 },
   frequencyLabel: { color: '#999', fontSize: 12, marginBottom: 8 },
   frequencyOptions: { flexDirection: 'row', gap: 8 },
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
   frequencyChipSelected: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
   frequencyChipLocked: { opacity: 0.5 },
   frequencyChipText: { color: '#ccc', fontSize: 13 },
-  frequencyChipTextSelected: { color: '#fff', fontWeight: '600' },
+  frequencyChipTextSelected: { color: theme.text, fontWeight: '600' },
   frequencyChipTextLocked: { color: '#666' },
   usageText: { color: '#666', fontSize: 12, textAlign: 'center', marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 12 },
@@ -224,5 +225,5 @@ const styles = StyleSheet.create({
   cancelText: { color: '#999', fontSize: 15, fontWeight: '600' },
   saveButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: '#6C5CE7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   saveButtonDisabled: { opacity: 0.5 },
-  saveButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  saveButtonText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 });

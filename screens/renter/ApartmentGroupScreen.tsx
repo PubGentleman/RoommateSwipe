@@ -41,12 +41,15 @@ import { TourScheduleForm } from '../../components/TourScheduleForm';
 import { PreformedGroup, PreformedGroupMember } from '../../types/models';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#4a9eff';
 
 type Tab = 'members' | 'shortlist' | 'tours';
 
 export default function ApartmentGroupScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -254,7 +257,7 @@ export default function ApartmentGroupScreen() {
             style={styles.createBtn}
             onPress={() => navigation.navigate('GroupSetup')}
           >
-            <Feather name="plus" size={18} color="#111" />
+            <Feather name="plus" size={18} color={theme.background} />
             <Text style={styles.createBtnText}>Create a Group</Text>
           </Pressable>
 
@@ -492,7 +495,7 @@ export default function ApartmentGroupScreen() {
                   style={styles.compareGoBtn}
                   onPress={() => setShowCompare(true)}
                 >
-                  <Text style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>
+                  <Text style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>
                     Compare {compareItems.length}
                   </Text>
                   <Feather name="arrow-right" size={14} color="#fff" />
@@ -551,7 +554,7 @@ export default function ApartmentGroupScreen() {
             onPress={() => setShowTourForm(!showTourForm)}
           >
             <Feather name="plus" size={16} color="#fff" />
-            <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
           </Pressable>
 
           {showTourForm ? (
@@ -610,10 +613,10 @@ export default function ApartmentGroupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -627,7 +630,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     flex: 1,
     textAlign: 'center',
   },
@@ -703,7 +706,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   liveBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -823,7 +826,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 10,
   },
@@ -847,7 +850,7 @@ const styles = StyleSheet.create({
   createBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111',
+    color: theme.background,
   },
   featuresList: {
     width: '100%',
@@ -878,7 +881,7 @@ const styles = StyleSheet.create({
   emptyTabTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     marginTop: 12,
   },
   emptyTabSubtext: {

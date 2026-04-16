@@ -44,6 +44,7 @@ const AnimatedScrollView = Animated.ScrollView;
 export const ProfileScreen = () => {
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { unreadCount } = useNotificationContext();
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const insets = useSafeAreaInsets();
@@ -1578,14 +1579,14 @@ const SettingsItem = ({ iconName, iconColor, iconBgColor, iconBorderColor, title
   </Pressable>
 );
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   renterProfileCard: {
     margin: 16,
-    backgroundColor: '#161616',
+    backgroundColor: theme.background,
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
@@ -1612,7 +1613,7 @@ const styles = StyleSheet.create({
   rpMainPhotoInitial: {
     fontSize: 48,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   rpEditPhotoOverlay: {
     position: 'absolute',
@@ -1651,7 +1652,7 @@ const styles = StyleSheet.create({
   rpProfileName: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   rpInfoRow: {
     flexDirection: 'row',
@@ -1742,12 +1743,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   spTaglineInput: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
     fontStyle: 'italic',
     textAlign: 'center',
     borderWidth: 1,
@@ -1765,7 +1766,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 14,
     marginBottom: 12,
   },
@@ -1776,7 +1777,7 @@ const styles = StyleSheet.create({
   spStatValue: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   spStatLabel: {
     fontSize: 11,
@@ -1791,14 +1792,14 @@ const styles = StyleSheet.create({
   spTestimonialsSection: {
     marginHorizontal: 16,
     marginBottom: 12,
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 14,
     padding: 14,
   },
   spSectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 10,
   },
   spTestimonialPreview: {
@@ -1859,7 +1860,7 @@ const styles = StyleSheet.create({
   rpLifestyleLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   rpLifestyleValue: {
     fontSize: 10,
@@ -1878,7 +1879,7 @@ const styles = StyleSheet.create({
   rpCompatPreviewTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   rpCompatPreviewSubtext: {
     fontSize: 11,
@@ -1964,7 +1965,7 @@ const styles = StyleSheet.create({
   topNavTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   iconBtn: {
@@ -2019,7 +2020,7 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 30,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
   },
   cameraBtn: {
     position: 'absolute',
@@ -2030,7 +2031,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#ff6b5b',
     borderWidth: 2.5,
-    borderColor: '#111',
+    borderColor: theme.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2096,7 +2097,7 @@ const styles = StyleSheet.create({
   profileName: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   profileEmail: {
@@ -2113,9 +2114,8 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 1, borderColor: theme.border,
     borderRadius: 14,
     paddingTop: 14,
     paddingBottom: 18,
@@ -2126,13 +2126,13 @@ const styles = StyleSheet.create({
   statDivider: {
     width: 1,
     height: 36,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     alignSelf: 'center',
   },
   statValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   statCoral: {
     color: '#ff6b5b',
@@ -2171,7 +2171,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.2,
   },
   sectionAction: {
@@ -2180,9 +2180,8 @@ const styles = StyleSheet.create({
     color: '#ff6b5b',
   },
   subCard: {
-    backgroundColor: '#1a1a1a',
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 1, borderColor: theme.border,
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
@@ -2203,7 +2202,7 @@ const styles = StyleSheet.create({
   subPlan: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   subDesc: {
     fontSize: 13,
@@ -2218,7 +2217,7 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   cancellingBanner: {
     flexDirection: 'row',
@@ -2268,10 +2267,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#4A90E2',
   },
   settingsCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     overflow: 'hidden',
   },
   settingsItem: {
@@ -2297,7 +2295,7 @@ const styles = StyleSheet.create({
   settingsTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   settingsSubtitle: {
     fontSize: 12,
@@ -2357,7 +2355,7 @@ const styles = StyleSheet.create({
   becomeHostTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   becomeHostSub: {
@@ -2473,7 +2471,7 @@ const styles = StyleSheet.create({
   navBadgeText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   modalOverlay: {
     flex: 1,
@@ -2502,7 +2500,7 @@ const styles = StyleSheet.create({
   boostBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   boostActiveBtn: {
     backgroundColor: 'rgba(255,215,0,0.12)',
@@ -2522,7 +2520,7 @@ const styles = StyleSheet.create({
     color: '#FFD700',
   },
   boostSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -2553,7 +2551,7 @@ const styles = StyleSheet.create({
   boostSheetTitle: {
     fontSize: 19,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -2602,7 +2600,7 @@ const styles = StyleSheet.create({
   boostSheetCtaText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   boostSheetDismiss: {
     height: 44,
@@ -2617,12 +2615,11 @@ const styles = StyleSheet.create({
   boostTierRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
   },
   boostTierRowSelected: {
     borderColor: '#ff6b5b',
@@ -2631,7 +2628,7 @@ const styles = StyleSheet.create({
   boostTierLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   boostTierSub: {
     fontSize: 12,
@@ -2651,13 +2648,12 @@ const styles = StyleSheet.create({
   boostTierBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   bgCheckCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -2682,7 +2678,7 @@ const styles = StyleSheet.create({
   bgCheckTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   bgCheckDesc: {
     fontSize: 12,
@@ -2699,7 +2695,7 @@ const styles = StyleSheet.create({
   bgCheckBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   bgCheckClearedBadge: {
     width: 32,
@@ -2745,7 +2741,7 @@ const styles = StyleSheet.create({
   pauseTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pauseSubtitle: {
     fontSize: 12,
@@ -2768,7 +2764,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   resumeButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
     fontSize: 14,
   },

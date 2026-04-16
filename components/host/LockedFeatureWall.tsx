@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { Feather } from '../VectorIcons';
+import { useTheme } from '@/hooks/useTheme';
 
 const CORAL = '#ff6b5b';
 
@@ -13,6 +14,8 @@ interface LockedFeatureWallProps {
 }
 
 export function LockedFeatureWall({ icon, title, description, requiredPlan, onUpgrade }: LockedFeatureWallProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.wall}>
       <View style={styles.lockCircle}>
@@ -38,13 +41,13 @@ export function LockedFeatureWall({ icon, title, description, requiredPlan, onUp
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   wall: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   lockCircle: {
     width: 72,
@@ -66,7 +69,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginTop: 16,
   },
@@ -107,6 +110,6 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

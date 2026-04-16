@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Modal, Pressable, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@/hooks/useTheme';
 
 interface ListingLimitModalProps {
   visible: boolean;
@@ -11,6 +12,8 @@ interface ListingLimitModalProps {
 }
 
 export function ListingLimitModal({ visible, message, onCancel, onUpgrade }: ListingLimitModalProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.overlay} onPress={onCancel}>
@@ -75,7 +78,7 @@ export function OverageModal({ visible, message, onCancel, onContinue }: Overage
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
@@ -84,13 +87,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 24,
     padding: 28,
     width: '100%',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
   },
   iconWrap: {
     width: 68,
@@ -106,7 +108,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 10,
     textAlign: 'center',
     letterSpacing: -0.3,
@@ -136,7 +138,7 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   continueBtn: {
     width: '100%',
@@ -152,7 +154,7 @@ const styles = StyleSheet.create({
   continueBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   cancelBtn: {
     height: 44,

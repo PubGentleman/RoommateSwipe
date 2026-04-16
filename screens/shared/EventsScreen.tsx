@@ -13,6 +13,7 @@ import {
   EVENT_TYPES,
   type RhomeEvent,
 } from '../../services/eventService';
+import { useTheme } from '@/hooks/useTheme';
 
 const FILTER_TABS = [
   { key: 'all', label: 'All' },
@@ -20,6 +21,8 @@ const FILTER_TABS = [
 ];
 
 export function EventsScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -246,10 +249,10 @@ export function EventsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   createBtn: {
     width: 34,
@@ -294,7 +297,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
   },
   filterChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',

@@ -170,7 +170,7 @@ function initMap(){
     marker._propertyId=m.id;
     marker.on('click',function(){
       if(window._activeChip){
-        window._activeChip.style.background='#1a1a1a';
+        window._activeChip.style.background=theme.card;
         window._activeChip.style.color='#fff';
         window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
         window._activeChip.style.transform='scale(1)';
@@ -204,7 +204,7 @@ function initMap(){
       return;
     }
     if(window._activeChip){
-      window._activeChip.style.background='#1a1a1a';
+      window._activeChip.style.background=theme.card;
       window._activeChip.style.color='#fff';
       window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
       window._activeChip.style.transform='scale(1)';
@@ -313,6 +313,7 @@ export default function InteractiveMapView({
   activeFilters, initialCenter, bottomInset,
 }: Props) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(false);
@@ -616,11 +617,11 @@ export default function InteractiveMapView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     position: 'relative',
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   map: {
     flex: 1,
@@ -628,7 +629,7 @@ const styles = StyleSheet.create({
   loadingContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   loadingText: {
     color: 'rgba(255,255,255,0.5)',
@@ -660,7 +661,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
   },
   retryBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -677,7 +678,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   countBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -709,7 +710,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
   },
   previewImage: {
     width: 110,
@@ -718,7 +719,7 @@ const styles = StyleSheet.create({
   previewImagePlaceholder: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
   },
   previewInfo: {
     flex: 1,
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   previewPrice: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   previewTitle: {
     fontSize: 14,

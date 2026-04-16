@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '../../components/VectorIcons';
 import { getConversationMedia } from '../../services/chatAttachmentService';
 import { ImageGalleryViewer } from '../../components/ImageGalleryViewer';
+import { useTheme } from '@/hooks/useTheme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const NUM_COLUMNS = 3;
@@ -19,6 +20,8 @@ interface MediaItem {
 }
 
 export default function ConversationMediaScreen({ route, navigation }: any) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { matchId, title } = route.params;
   const insets = useSafeAreaInsets();
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -95,10 +98,10 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -119,7 +122,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   emptyContainer: {
     flex: 1,

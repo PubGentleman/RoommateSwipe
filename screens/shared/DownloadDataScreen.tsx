@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 
 export const DownloadDataScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -178,7 +179,7 @@ export const DownloadDataScreen = () => {
   };
 
   const DataItem = ({ icon, title, description }: { icon: string; title: string; description: string }) => (
-    <View style={[styles.dataItem, { backgroundColor: '#1a1a1a', borderColor: '#333333' }]}>
+    <View style={[styles.dataItem, { backgroundColor: theme.card, borderColor: '#333333' }]}>
       <View style={[styles.iconContainer, { backgroundColor: theme.primary + '20' }]}>
         <Feather name={icon as any} size={20} color={theme.primary} />
       </View>
@@ -194,7 +195,7 @@ export const DownloadDataScreen = () => {
   );
 
   return (
-    <ScreenScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ paddingTop: Spacing.xl, backgroundColor: '#111111' }}>
+    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: Spacing.xl, backgroundColor: theme.background }}>
       <View style={styles.header}>
         <View style={[styles.headerIcon, { backgroundColor: theme.primary + '20' }]}>
           <Feather name="download" size={32} color={theme.primary} />
@@ -261,21 +262,21 @@ export const DownloadDataScreen = () => {
           Privacy & Security
         </ThemedText>
         
-        <View style={[styles.privacyItem, { backgroundColor: '#1a1a1a' }]}>
+        <View style={[styles.privacyItem, { backgroundColor: theme.card }]}>
           <Feather name="lock" size={16} color={theme.success} />
           <ThemedText style={[Typography.small, { marginLeft: Spacing.sm, flex: 1 }]}>
             Your data is securely packaged and never shared with third parties
           </ThemedText>
         </View>
         
-        <View style={[styles.privacyItem, { backgroundColor: '#1a1a1a' }]}>
+        <View style={[styles.privacyItem, { backgroundColor: theme.card }]}>
           <Feather name="shield" size={16} color={theme.success} />
           <ThemedText style={[Typography.small, { marginLeft: Spacing.sm, flex: 1 }]}>
             Exports are generated on-demand and not stored on our servers
           </ThemedText>
         </View>
         
-        <View style={[styles.privacyItem, { backgroundColor: '#1a1a1a' }]}>
+        <View style={[styles.privacyItem, { backgroundColor: theme.card }]}>
           <Feather name="file-text" size={16} color={theme.success} />
           <ThemedText style={[Typography.small, { marginLeft: Spacing.sm, flex: 1 }]}>
             All personal information is included as per GDPR requirements
@@ -294,14 +295,14 @@ export const DownloadDataScreen = () => {
         {isGenerating ? (
           <>
             <Feather name="loader" size={20} color="#FFFFFF" />
-            <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600', marginLeft: Spacing.sm }]}>
+            <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600', marginLeft: Spacing.sm }]}>
               Generating Export...
             </ThemedText>
           </>
         ) : (
           <>
             <Feather name="download" size={20} color="#FFFFFF" />
-            <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600', marginLeft: Spacing.sm }]}>
+            <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600', marginLeft: Spacing.sm }]}>
               Download My Data
             </ThemedText>
           </>
@@ -315,7 +316,7 @@ export const DownloadDataScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   header: {
     alignItems: 'center',
     paddingTop: Spacing.xl,

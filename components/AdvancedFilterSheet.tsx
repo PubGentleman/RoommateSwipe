@@ -15,6 +15,7 @@ import {
 } from '../constants/amenities';
 import type { AdvancedPropertyFilter } from '../types/models';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   visible: boolean;
@@ -51,9 +52,9 @@ const SUBWAY_LINES = Object.keys(SUBWAY_LINE_COLORS).filter(
   l => !['PATH', 'LIRR', 'Metro-North'].includes(l)
 );
 
-export default function AdvancedFilterSheet({
-  visible, filters, onApply, onClose, resultCount,
-}: Props) {
+export default function AdvancedFilterSheet({ visible, filters, onApply, onClose, resultCount }: Props) {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
@@ -445,18 +446,17 @@ export default function AdvancedFilterSheet({
   );
 }
 
-const ACCENT = '#ff6b5b';
 const PURPLE = '#6C5CE7';
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0d0d0d' },
+const createS = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  headerTitle: { flex: 1, textAlign: 'center', color: '#fff', fontSize: 17, fontWeight: '700' },
+  headerTitle: { flex: 1, textAlign: 'center', color: theme.text, fontSize: 17, fontWeight: '700' },
   headerRight: { width: 60, alignItems: 'flex-end' },
   resetText: { color: ACCENT, fontSize: 14, fontWeight: '600' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)' },
   sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  sectionTitle: { color: theme.text, fontSize: 15, fontWeight: '600' },
   sectionContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
   lockedBox: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   lockedText: { color: 'rgba(255,255,255,0.4)', fontSize: 13 },
@@ -465,7 +465,7 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   chipActive: { backgroundColor: PURPLE, borderColor: PURPLE },
   chipText: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '500' },
-  chipTextActive: { color: '#fff' },
+  chipTextActive: { color: theme.text },
   transitRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   transitBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   transitText: { fontSize: 14, fontWeight: '800' },
@@ -476,14 +476,14 @@ const s = StyleSheet.create({
   amenityCatLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   amenityCatLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600' },
   catBadge: { backgroundColor: PURPLE, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },
-  catBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  catBadgeText: { color: theme.text, fontSize: 10, fontWeight: '700' },
   amenityWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   amenityChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   amenityChipActive: { backgroundColor: PURPLE, borderColor: PURPLE },
   amenityText: { color: 'rgba(255,255,255,0.5)', fontSize: 12 },
-  amenityTextActive: { color: '#fff' },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#0d0d0d', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 16, paddingTop: 12 },
+  amenityTextActive: { color: theme.text },
+  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 16, paddingTop: 12 },
   resultCount: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textAlign: 'center', marginBottom: 8 },
   applyBtn: { backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  applyText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  applyText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

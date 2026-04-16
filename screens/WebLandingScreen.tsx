@@ -48,12 +48,13 @@ const STEPS = [
 
 export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
   const isNarrow = width < 600;
 
   return (
-    <ScrollView style={[styles.root, { backgroundColor: '#0d0d0d' }]} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.root, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
       <View style={[styles.nav, isMobile && styles.navMobile]} accessibilityRole="navigation">
         <Text style={styles.logo} accessibilityRole="header">Rhome</Text>
         <View style={styles.navRight}>
@@ -142,7 +143,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
   },
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   loginBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 56,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     letterSpacing: -2,
     lineHeight: 64,
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ctaPrimaryText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -263,14 +264,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ctaSecondaryText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '600',
   },
   sectionTitle: {
     fontSize: 32,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 40,
     letterSpacing: -1,
@@ -310,14 +311,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   stepNumText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 20,
     fontWeight: '700',
   },
   stepTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -328,7 +329,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   featuresBg: {
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
     width: '100%' as any,
   },
   featuresSection: {
@@ -348,7 +349,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   featureCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 28,
     borderWidth: 1,
@@ -370,7 +371,7 @@ const styles = StyleSheet.create({
   featureTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
   },
   featureDesc: {
@@ -386,7 +387,7 @@ const styles = StyleSheet.create({
   ctaSectionTitle: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 12,
   },

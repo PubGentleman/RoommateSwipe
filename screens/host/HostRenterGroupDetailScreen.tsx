@@ -21,10 +21,8 @@ import { createListingInquiryGroup } from '../../services/groupService';
 import { isFreePlan } from '../../utils/hostPricing';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const PURPLE = '#a855f7';
 const ROOMDR_PURPLE = '#7B5EA7';
 const MIN_MSG_LENGTH = 50;
@@ -134,6 +132,8 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
   };
 
   const loadMockMembers = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
     const photos = group?.memberPhotos || [];
     const names = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley'];
     const occupations = ['Software Engineer', 'Graphic Designer', 'Marketing Manager', 'Data Analyst', 'Product Designer', 'Consultant'];
@@ -373,7 +373,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                     <Image source={{ uri: member.photo }} style={styles.memberPhoto} />
                   ) : (
                     <View style={[styles.memberPhoto, { backgroundColor: 'rgba(123,94,167,0.2)', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#fff' }}>{member.name[0]}</Text>
+                      <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text }}>{member.name[0]}</Text>
                     </View>
                   )}
                   <View style={styles.memberInfo}>
@@ -701,8 +701,8 @@ export const HostRenterGroupDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)' },
   headerCenter: { flex: 1, alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#fff', textAlign: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.text, textAlign: 'center' },
   headerCounter: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.35)', marginTop: 2 },
 
   pagerDotsRow: {
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 10,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
   },
   pagerDot: {
     width: 7,
@@ -742,7 +742,7 @@ const styles = StyleSheet.create({
   photoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   heroAvatarWrap: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: BG, marginLeft: -14 },
   heroAvatar: { width: '100%', height: '100%', borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
-  heroAvatarLetter: { fontSize: 26, fontWeight: '800', color: '#fff' },
+  heroAvatarLetter: { fontSize: 26, fontWeight: '800', color: theme.text },
   heroAvatarEmpty: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderStyle: 'dashed' as any,
@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroAvatarPlus: { fontSize: 16, fontWeight: '700', color: 'rgba(255,255,255,0.35)' },
-  heroName: { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 10, textAlign: 'center' },
+  heroName: { fontSize: 24, fontWeight: '800', color: theme.text, marginBottom: 10, textAlign: 'center' },
   heroBadgeRow: { flexDirection: 'row', gap: 8 },
   heroBadge: {
     flexDirection: 'row',
@@ -767,13 +767,13 @@ const styles = StyleSheet.create({
   heroBadgeText: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontWeight: '600' },
 
   section: { paddingHorizontal: 20, marginBottom: 22 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#fff', marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: theme.text, marginBottom: 12 },
   descText: { fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 22 },
 
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   detailCard: {
     width: '48%' as any,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
   },
   detailIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   detailLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.3, marginBottom: 4 },
-  detailValue: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  detailValue: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   neighborhoodChip: {
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
   lifestyleText: { fontSize: 13, fontWeight: '500', color: PURPLE },
 
   memberCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 18,
     padding: 18,
     marginBottom: 12,
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
   memberPhoto: { width: 56, height: 56, borderRadius: 28 },
   memberInfo: { flex: 1, marginLeft: 14 },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  memberName: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  memberName: { fontSize: 17, fontWeight: '800', color: theme.text },
   verifiedBadge: {
     width: 18,
     height: 18,
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 20,
     paddingTop: 14,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.1)',
     zIndex: 10,
@@ -877,16 +877,16 @@ const styles = StyleSheet.create({
   },
   messageBtn: { borderRadius: 16, overflow: 'hidden' },
   messageBtnGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
-  messageBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  messageBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
   sentBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 },
   sentBarText: { fontSize: 15, fontWeight: '600', color: '#22c55e' },
   cooldownBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 },
   cooldownText: { fontSize: 14, color: '#f59e0b', fontWeight: '600' },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  composeSheet: { backgroundColor: '#1a1a1a', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: '#2a2a2a', padding: 24 },
+  composeSheet: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 24 },
   composeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  composeTitle: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   composeHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', lineHeight: 19, marginBottom: 16 },
   composeInput: {
     borderWidth: 1,
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     minHeight: 130,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
@@ -917,11 +917,11 @@ const styles = StyleSheet.create({
   warningText: { fontSize: 12, color: '#f59e0b' },
   sendBtn: { borderRadius: 14, overflow: 'hidden' },
   sendBtnGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
-  sendBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
 
-  unlockSheet: { backgroundColor: '#1a1a1a', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: '#2a2a2a', padding: 24, alignItems: 'center' },
+  unlockSheet: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 24, alignItems: 'center' },
   unlockIconWrap: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(255,107,91,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  unlockTitle: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 8 },
+  unlockTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
   unlockDesc: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center', lineHeight: 21, marginBottom: 20 },
   unlockPackage: {
     flexDirection: 'row',
@@ -934,10 +934,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
     marginBottom: 10,
   },
-  unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   unlockPkgNote: { fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
   unlockPricePill: { backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  unlockPriceText: { fontSize: 14, fontWeight: '800', color: '#fff' },
+  unlockPriceText: { fontSize: 14, fontWeight: '800', color: theme.text },
   cancelUnlock: { marginTop: 8, paddingVertical: 10 },
   cancelUnlockText: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
 });

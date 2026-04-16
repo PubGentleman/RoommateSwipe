@@ -33,6 +33,7 @@ import { getStateNameFromCode } from '../../utils/locationData';
 import { saveReferralCode } from '../../services/affiliateService';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { signInWithGoogle, signInWithApple } from '../../services/socialAuthService';
+import { useTheme } from '@/hooks/useTheme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 80;
@@ -88,6 +89,9 @@ const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description
 const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
 
 export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const licenseStyles = createLicenseStyles(theme);
   const { register, login } = useAuth();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -1118,7 +1122,7 @@ async function scanLicenseExpiration(
   return { status: 'unreadable', expirationDate: null };
 }
 
-const licenseStyles = StyleSheet.create({
+const createLicenseStyles = (theme: any) => StyleSheet.create({
   fieldHint: {
     fontSize: 13,
     color: 'rgba(255,255,255,0.45)',
@@ -1193,10 +1197,10 @@ const licenseStyles = StyleSheet.create({
   },
 });
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   animatedWrap: {
     flex: 1,
@@ -1232,7 +1236,7 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 8,
     textAlign: 'center',
@@ -1272,7 +1276,7 @@ const styles = StyleSheet.create({
   typeLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   typeDesc: {
     fontSize: 12,
@@ -1373,7 +1377,7 @@ const styles = StyleSheet.create({
   continueBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   orRow: {
@@ -1459,7 +1463,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.8)',
   },
   optionLabelActive: {
-    color: '#FFFFFF',
+    color: theme.text,
   },
   countChipRow: {
     flexDirection: 'row',
@@ -1485,7 +1489,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   countChipTextActive: {
-    color: '#FFFFFF',
+    color: theme.text,
   },
   skipLink: {
     alignSelf: 'center',
@@ -1553,7 +1557,7 @@ const styles = StyleSheet.create({
   blockedEmailTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 10,
     textAlign: 'center',
   },
@@ -1585,7 +1589,7 @@ const styles = StyleSheet.create({
   blockedEmailSupportTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   blockedEmailSupportSub: {
     fontSize: 12,

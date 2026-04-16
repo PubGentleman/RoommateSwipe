@@ -27,6 +27,7 @@ import { WriteReviewSheet } from '../../components/WriteReviewSheet';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
+import { useTheme } from '@/hooks/useTheme';
 
 interface HostReviewsScreenProps {
   hostId: string;
@@ -34,11 +35,11 @@ interface HostReviewsScreenProps {
   onClose: () => void;
 }
 
-export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({
-  hostId,
+export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
   hostName,
-  onClose,
-}) => {
+  onClose }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -399,14 +400,14 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({
 
 const ACCENT = '#a78bfa';
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#121212' },
+const createS = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)',
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF', flex: 1, textAlign: 'center', marginHorizontal: 12 },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1, textAlign: 'center', marginHorizontal: 12 },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scrollContent: { padding: 16 },
   typeBanner: {
@@ -417,7 +418,7 @@ const s = StyleSheet.create({
   typeBannerText: { fontSize: 12, color: ACCENT, flex: 1, lineHeight: 17 },
   summaryCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 20, marginBottom: 16 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
-  avgRating: { fontSize: 48, fontWeight: '800', color: '#FFFFFF' },
+  avgRating: { fontSize: 48, fontWeight: '800', color: theme.text },
   avgStars: { flexDirection: 'row', gap: 3, marginBottom: 4 },
   reviewCountText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
   starBars: { gap: 6 },
@@ -446,7 +447,7 @@ const s = StyleSheet.create({
   },
   reviewerInitial: { fontSize: 16, fontWeight: '700', color: ACCENT },
   reviewerInfo: { flex: 1 },
-  reviewerName: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
+  reviewerName: { fontSize: 15, fontWeight: '600', color: theme.text },
   reviewDate: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   reviewStars: { flexDirection: 'row', gap: 3, marginBottom: 10 },
   reviewText: { fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 20, marginBottom: 10 },
@@ -473,12 +474,12 @@ const s = StyleSheet.create({
   replyInputWrap: { marginTop: 10 },
   replyInput: {
     backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 10, padding: 12, color: '#FFFFFF', fontSize: 14, minHeight: 60, maxHeight: 120,
+    borderRadius: 10, padding: 12, color: theme.text, fontSize: 14, minHeight: 60, maxHeight: 120,
   },
   replyActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginTop: 8 },
   replyCancelText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
   replySendBtn: { backgroundColor: ACCENT, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
-  replySendText: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  replySendText: { fontSize: 14, fontWeight: '600', color: theme.text },
   addReplyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingVertical: 4 },
   addReplyText: { fontSize: 13, color: ACCENT, fontWeight: '500' },
 });

@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Feather } from './VectorIcons';
 import { ShortlistItemWithVotes } from '../services/groupVotingService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   item: ShortlistItemWithVotes;
@@ -14,9 +15,9 @@ interface Props {
   onLongPress?: () => void;
 }
 
-const ShortlistVoteCard: React.FC<Props> = ({
-  item, totalMembers, isSelected, onVoteUp, onVoteDown, onPress, onLongPress,
-}) => {
+const ShortlistVoteCard: React.FC<Props> = ({ item, totalMembers, isSelected, onVoteUp, onVoteDown, onPress, onLongPress }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { listing, upvotes, myVote, voters } = item;
   const votePct = totalMembers > 0 ? Math.round((upvotes / totalMembers) * 100) : 0;
   const isWinning = upvotes > (totalMembers / 2);
@@ -106,9 +107,9 @@ const ShortlistVoteCard: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#161616',
+    backgroundColor: theme.background,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
@@ -130,9 +131,9 @@ const styles = StyleSheet.create({
   },
   consensusText: { fontSize: 11, fontWeight: '700', color: '#3ECF8E' },
   body: { padding: 14, gap: 4 },
-  price: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  price: { fontSize: 18, fontWeight: '800', color: theme.text },
   pricePeriod: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.4)' },
-  title: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  title: { fontSize: 14, fontWeight: '600', color: theme.text },
   location: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
   voteProgress: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   voteBarTrack: {
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
     width: 22, height: 22, borderRadius: 11,
     backgroundColor: 'rgba(255,107,91,0.2)',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: '#161616',
+    borderWidth: 1.5, borderColor: theme.background,
     overflow: 'hidden',
   },
   miniAvatarImg: { width: 22, height: 22, borderRadius: 11 },

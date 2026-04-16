@@ -11,6 +11,7 @@ import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isAtLeast18 } from '../utils/dateUtils';
+import { useTheme } from '@/hooks/useTheme';
 
 interface DatePickerModalProps {
   visible: boolean;
@@ -40,6 +41,8 @@ const toDateStr = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 const parseDate = (str: string) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [y, m, d] = str.split('-').map(Number);
   return { year: y, month: m - 1, day: d };
 };
@@ -442,14 +445,14 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
 const { width } = Dimensions.get('window');
 const CELL_SIZE = Math.floor((width - 48) / 7);
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'flex-end',
   },
   modal: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -464,7 +467,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 16,
@@ -477,7 +480,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   flexLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -511,7 +514,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff6b5b',
   },
   yearPillText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -526,7 +529,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   monthText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -568,12 +571,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff6b5b',
   },
   dayText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '500',
   },
   dayTextSelected: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   lockIcon: {
@@ -593,7 +596,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tooltipText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     textAlign: 'center',
   },
@@ -630,7 +633,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   confirmBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },

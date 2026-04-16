@@ -7,10 +7,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { RENTER_PLAN_LIMITS, type RenterPlan } from '../../constants/renterPlanLimits';
 import { PLAN_LIMITS } from '../../constants/planLimits';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const PURPLE = '#6C5CE7';
 const GOLD = '#ffd700';
@@ -151,17 +149,19 @@ function formatValue(val: any, type: string): { text: string; color: string; isC
   if (type === 'number') {
     if (val === -1 || val === Infinity) return { text: '\u221E', color: GOLD, isCheck: false, isX: false };
     if (val === 0) return { text: '--', color: '#555', isCheck: false, isX: false };
-    return { text: `${val}`, color: '#fff', isCheck: false, isX: false };
+    return { text: `${val}`, color: theme.text, isCheck: false, isX: false };
   }
   if (type === 'string') {
     if (!val || val === 'none') return { text: '--', color: '#555', isCheck: false, isX: false };
     const display = typeof val === 'string' ? val.charAt(0).toUpperCase() + val.slice(1) : String(val);
-    return { text: display, color: '#fff', isCheck: false, isX: false };
+    return { text: display, color: theme.text, isCheck: false, isX: false };
   }
-  return { text: String(val ?? '--'), color: '#fff', isCheck: false, isX: false };
+  return { text: String(val ?? '--'), color: theme.text, isCheck: false, isX: false };
 }
 
 export const PlanComparisonScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -316,8 +316,8 @@ export const PlanComparisonScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -325,11 +325,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   roleTabs: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 10,
     padding: 3,
     marginBottom: 10,
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: '#333',
   },
@@ -364,13 +364,13 @@ const styles = StyleSheet.create({
   labelCell: { justifyContent: 'center', paddingVertical: 12, paddingRight: 8 },
   labelCellText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase' },
   planHeaderCell: { width: COL_W, alignItems: 'center', paddingVertical: 12 },
-  planHeaderName: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  planHeaderName: { fontSize: 13, fontWeight: '700', color: theme.text },
   planHeaderPrice: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   currentBadge: { fontSize: 9, fontWeight: '700', color: GREEN, marginTop: 4, textTransform: 'uppercase' },
   currentCol: { backgroundColor: 'rgba(255,107,91,0.04)' },
-  sectionHeaderRow: { paddingLeft: 16, paddingVertical: 8, backgroundColor: '#141414' },
+  sectionHeaderRow: { paddingLeft: 16, paddingVertical: 8, backgroundColor: theme.background },
   sectionHeaderText: { fontSize: 11, fontWeight: '700', color: ACCENT, textTransform: 'uppercase', letterSpacing: 0.5 },
-  featureRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: '#1a1a1a' },
+  featureRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.card },
   featureLabelText: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
   valueCell: { width: COL_W, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
   valueText: { fontSize: 12, fontWeight: '600' },
@@ -395,11 +395,11 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 16,
     paddingTop: 12,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: '#1a1a1a',
+    borderTopColor: theme.card,
   },
   ctaButton: { borderRadius: 14, overflow: 'hidden' },
   ctaGradient: { paddingVertical: 14, alignItems: 'center' },
-  ctaText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  ctaText: { fontSize: 15, fontWeight: '700', color: theme.text },
 });

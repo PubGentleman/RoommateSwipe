@@ -11,6 +11,7 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/hooks/useTheme';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -47,6 +48,8 @@ const SLIDES = [
 ];
 
 export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -322,7 +325,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0a0a0a' },
   skipBtn: { position: 'absolute', top: 60, right: 20, zIndex: 10, padding: 8 },
   skipText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
@@ -340,7 +343,7 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     lineHeight: 38,
     marginBottom: 12,
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 16,
   },
-  ctaText: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  ctaText: { fontSize: 17, fontWeight: '800', color: theme.text },
   visualCenter: { alignItems: 'center', justifyContent: 'center' },
   logoBig: {
     width: 100, height: 100, borderRadius: 50,
@@ -401,7 +404,7 @@ const styles = StyleSheet.create({
   avatarRow: { flexDirection: 'row', gap: 12 },
   avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   miniCard: {
-    width: 200, backgroundColor: '#161616', borderRadius: 14,
+    width: 200, backgroundColor: theme.background, borderRadius: 14,
     overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   miniCardPhoto: { width: '100%', height: 60, backgroundColor: 'rgba(255,255,255,0.04)' },

@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { getTraitEmoji, type PublicProfile } from '../services/socialProfileService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   profile: PublicProfile;
@@ -9,6 +10,8 @@ interface Props {
 }
 
 function VerificationIcon({ type }: { type: string }) {
+  const { theme } = useTheme();
+  const cardStyles = createCardStyles(theme);
   const icons: Record<string, string> = {
     email: 'mail',
     phone: 'phone',
@@ -108,10 +111,10 @@ export const ProfileShareCard = forwardRef<View, Props>(({ profile, compact }, r
   );
 });
 
-const cardStyles = StyleSheet.create({
+const createCardStyles = (theme: any) => StyleSheet.create({
   card: {
     width: 320,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,107,91,0.15)',
@@ -128,7 +131,7 @@ const cardStyles = StyleSheet.create({
     height: '100%',
   },
   avatarPlaceholder: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -144,7 +147,7 @@ const cardStyles = StyleSheet.create({
   photoName: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
@@ -193,7 +196,7 @@ const cardStyles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   statLabel: {
     fontSize: 11,
@@ -238,7 +241,7 @@ const cardStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     gap: 12,
   },
@@ -253,7 +256,7 @@ const cardStyles = StyleSheet.create({
   compactName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   compactTagline: {
     fontSize: 12,

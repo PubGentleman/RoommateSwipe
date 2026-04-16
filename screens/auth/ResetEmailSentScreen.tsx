@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { supabase } from '../../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   email: string;
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendMessage, setResendMessage] = useState('');
@@ -91,10 +94,10 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
     paddingHorizontal: 28,
     alignItems: 'center',
     justifyContent: 'center',
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 12,
     textAlign: 'center',
@@ -126,7 +129,7 @@ const styles = StyleSheet.create({
   emailText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   secondaryBtn: {

@@ -28,14 +28,14 @@ import {
 import { canAgentCreateGroup, getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { useAgentPairing } from '../../hooks/useAgentPairing';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const YELLOW = '#f39c12';
 
 export const AgentGroupBuilderScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -598,7 +598,7 @@ export const AgentGroupBuilderScreen = () => {
           <View style={styles.listingBanner}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#aaa', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>Building group for</Text>
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700', marginTop: 2 }}>{selectedListing.title}</Text>
+              <Text style={{ color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 2 }}>{selectedListing.title}</Text>
               <Text style={{ color: '#aaa', fontSize: 13, marginTop: 2 }}>
                 {selectedListing.bedrooms}BR · ${selectedListing.price?.toLocaleString()}/mo
                 {selectedListing.neighborhood ? ` · ${selectedListing.neighborhood}` : ''}
@@ -625,7 +625,7 @@ export const AgentGroupBuilderScreen = () => {
                   style={[styles.listingChip, styles.listingChipActive]}
                   onPress={() => setSelectedListing(l)}
                 >
-                  <Text style={[styles.listingChipText, { color: '#fff' }]}>
+                  <Text style={[styles.listingChipText, { color: theme.text }]}>
                     {l.title} ({l.bedrooms}BR · ${l.price?.toLocaleString()}/mo)
                   </Text>
                 </Pressable>
@@ -730,7 +730,7 @@ export const AgentGroupBuilderScreen = () => {
             {showCompatiblePicker ? (
               <View style={{ marginTop: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>
+                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>
                     Compatible with your group
                   </Text>
                   <Pressable onPress={() => setShowCompatiblePicker(false)}>
@@ -920,90 +920,90 @@ export const AgentGroupBuilderScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12, marginTop: 8 },
-  listingBanner: { backgroundColor: CARD_BG, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: ACCENT + '40', flexDirection: 'row', alignItems: 'center' },
-  listingChip: { backgroundColor: CARD_BG, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, borderWidth: 1, borderColor: '#333' },
+  title: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 12, marginTop: 8 },
+  listingBanner: { backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: ACCENT + '40', flexDirection: 'row', alignItems: 'center' },
+  listingChip: { backgroundColor: theme.card, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, borderWidth: 1, borderColor: '#333' },
   listingChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(255,107,91,0.15)' },
   listingChipText: { color: '#aaa', fontSize: 13, fontWeight: '600' },
   emptyText: { color: '#666', fontSize: 14 },
   statsBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   statsText: { color: '#999', fontSize: 13, fontWeight: '600' },
-  renterSelectCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: CARD_BG, borderRadius: 12, padding: 12, marginBottom: 8, gap: 10, borderWidth: 1, borderColor: 'transparent' },
+  renterSelectCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card, borderRadius: 12, padding: 12, marginBottom: 8, gap: 10, borderWidth: 1, borderColor: 'transparent' },
   renterSelectCardActive: { borderColor: ACCENT, backgroundColor: 'rgba(255,107,91,0.08)' },
   checkCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#555', alignItems: 'center', justifyContent: 'center' },
   checkCircleActive: { borderColor: ACCENT, backgroundColor: ACCENT },
   selectAvatar: { width: 44, height: 44, borderRadius: 22 },
   avatarPlaceholder: { backgroundColor: '#333', alignItems: 'center', justifyContent: 'center' },
-  selectName: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  selectName: { color: theme.text, fontSize: 14, fontWeight: '600' },
   selectMeta: { color: '#888', fontSize: 12, marginTop: 2 },
   selectBudget: { color: '#2ecc71', fontSize: 12, marginTop: 2 },
-  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#222' },
+  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: '#222' },
   reviewBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 14, paddingVertical: 14 },
-  reviewBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  listingCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginBottom: 16 },
+  reviewBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  listingCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
   listingLabel: { color: '#888', fontSize: 12 },
-  listingName: { color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 4 },
+  listingName: { color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 4 },
   listingMeta: { color: '#aaa', fontSize: 14, marginTop: 4 },
-  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: CARD_BG, borderRadius: 12, padding: 12, marginBottom: 8 },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.card, borderRadius: 12, padding: 12, marginBottom: 8 },
   memberAvatar: { width: 44, height: 44, borderRadius: 22 },
-  memberName: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  memberName: { color: theme.text, fontSize: 14, fontWeight: '600' },
   memberMeta: { color: '#888', fontSize: 12, marginTop: 2 },
-  summaryCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginTop: 16 },
+  summaryCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginTop: 16 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   summaryLabel: { color: '#aaa', fontSize: 14 },
-  summaryValue: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  messageInput: { backgroundColor: CARD_BG, borderRadius: 12, padding: 14, color: '#fff', fontSize: 14, minHeight: 100, textAlignVertical: 'top' },
+  summaryValue: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  messageInput: { backgroundColor: theme.card, borderRadius: 12, padding: 14, color: theme.text, fontSize: 14, minHeight: 100, textAlignVertical: 'top' },
   sendBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 14, paddingVertical: 14 },
   sendBtnDisabled: { opacity: 0.5 },
-  sendBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  sendBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   emptyState: { alignItems: 'center', paddingVertical: 40 },
-  emptyTitle: { color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 12 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 12 },
   emptyDesc: { color: '#888', fontSize: 14, marginTop: 4, textAlign: 'center', paddingHorizontal: 24 },
   addMoreBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, marginTop: 8, borderWidth: 1, borderColor: 'rgba(255,107,91,0.3)', borderRadius: 12, borderStyle: 'dashed' },
   addMoreText: { color: ACCENT, fontSize: 14, fontWeight: '600' },
   aiPairButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 12, marginBottom: 12 },
-  aiPairButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  aiPairButtonText: { color: theme.text, fontSize: 14, fontWeight: '700' },
   aiPairButtonLocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(255,107,91,0.08)', borderRadius: 12, paddingVertical: 10, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,107,91,0.2)' },
   aiPairLockedText: { color: '#888', fontSize: 13, fontWeight: '600' },
-  modalContainer: { flex: 1, backgroundColor: BG },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: '#222' },
-  modalTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  loadingText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  loadingText: { color: theme.text, fontSize: 16, fontWeight: '600' },
   loadingSubtext: { color: '#888', fontSize: 13 },
   resultScroll: { flex: 1 },
-  headlineCard: { margin: 16, padding: 16, backgroundColor: CARD_BG, borderRadius: 12 },
+  headlineCard: { margin: 16, padding: 16, backgroundColor: theme.card, borderRadius: 12 },
   confidenceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   confidenceText: { color: ACCENT, fontSize: 13, fontWeight: '600' },
-  headline: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  headline: { color: theme.text, fontSize: 16, fontWeight: '700' },
   modalSection: { marginHorizontal: 16, marginBottom: 16 },
-  modalSectionTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 10 },
+  modalSectionTitle: { color: theme.text, fontSize: 14, fontWeight: '700', marginBottom: 10 },
   modalMemberRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  modalMemberName: { color: '#fff', fontSize: 14 },
+  modalMemberName: { color: theme.text, fontSize: 14 },
   reasonRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
   reasonBullet: { color: ACCENT, fontSize: 14 },
   reasonText: { color: '#ccc', fontSize: 13, flex: 1 },
   concernRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 6 },
   concernText: { color: YELLOW, fontSize: 13, flex: 1 },
-  altSection: { marginHorizontal: 16, marginBottom: 16, padding: 14, backgroundColor: CARD_BG, borderRadius: 12 },
-  altTitle: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 4 },
+  altSection: { marginHorizontal: 16, marginBottom: 16, padding: 14, backgroundColor: theme.card, borderRadius: 12 },
+  altTitle: { color: theme.text, fontSize: 14, fontWeight: '600', marginBottom: 4 },
   altReason: { color: '#aaa', fontSize: 13 },
   excludedRow: { marginBottom: 8 },
   excludedName: { color: '#888', fontSize: 13, fontWeight: '600' },
   excludedReason: { color: '#555', fontSize: 12 },
   actionButtons: { marginTop: 8 },
   useGroupButton: { backgroundColor: ACCENT, borderRadius: 12, padding: 16, alignItems: 'center', marginHorizontal: 16, marginBottom: 12 },
-  useGroupText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  useGroupText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   useAltButton: { borderWidth: 1, borderColor: ACCENT, borderRadius: 12, padding: 14, alignItems: 'center', marginHorizontal: 16, marginBottom: 16 },
   useAltText: { color: ACCENT, fontSize: 15, fontWeight: '600' },
   aiFooter: { color: '#444', fontSize: 10, textAlign: 'center', marginBottom: 32 },
   errorState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   errorText: { color: '#e74c3c', fontSize: 14, textAlign: 'center', paddingHorizontal: 32 },
-  retryButton: { backgroundColor: CARD_BG, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
-  retryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  retryButton: { backgroundColor: theme.card, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
+  retryText: { color: theme.text, fontSize: 14, fontWeight: '600' },
 });

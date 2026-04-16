@@ -12,16 +12,17 @@ import {
   getAreaSnapshot, AreaSnapshot,
   getImprovementTips, ImprovementTip,
 } from '../../services/comparativeService';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
 const RED = '#ef4444';
 const PURPLE = '#6C5CE7';
-const CARD_BG = '#1a1a1a';
 const SCREEN_W = Dimensions.get('window').width;
 
 export const ComparativeInsightsScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const initialListingId = route.params?.listingId;
@@ -387,19 +388,19 @@ export const ComparativeInsightsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 40 },
   selectorRow: { marginBottom: 16 },
   selectorChip: {
     paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 20, backgroundColor: CARD_BG,
+    borderRadius: 20, backgroundColor: theme.card,
     marginRight: 8, maxWidth: 180,
   },
   selectorChipActive: { backgroundColor: ACCENT },
   selectorChipText: { color: '#999', fontSize: 13, fontWeight: '600' },
-  selectorChipTextActive: { color: '#fff' },
+  selectorChipTextActive: { color: theme.text },
   overallCard: {
-    backgroundColor: CARD_BG, borderRadius: 16, padding: 20,
+    backgroundColor: theme.card, borderRadius: 16, padding: 20,
     alignItems: 'center', marginBottom: 24,
   },
   overallBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
     color: '#aaa', fontSize: 12, fontWeight: '700',
     letterSpacing: 0.8, marginBottom: 12, textTransform: 'uppercase',
   },
-  priceCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16 },
+  priceCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16 },
   priceRange: { color: '#ccc', fontSize: 13, marginBottom: 16 },
   priceBarContainer: { height: 50, position: 'relative', marginBottom: 12 },
   priceBar: {
@@ -428,34 +429,34 @@ const styles = StyleSheet.create({
   medianLabel: { color: '#888', fontSize: 10 },
   yourPriceMarker: { position: 'absolute', top: 28, alignItems: 'center', marginLeft: -30 },
   yourPriceDot: { width: 10, height: 10, borderRadius: 5, marginBottom: 2 },
-  yourPriceLabel: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  yourPriceLabel: { color: theme.text, fontSize: 11, fontWeight: '700' },
   verdictBadge: {
     alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8,
   },
   verdictText: { fontSize: 12, fontWeight: '700' },
   metricRow: { flexDirection: 'row', gap: 12 },
   metricCard: {
-    flex: 1, backgroundColor: CARD_BG, borderRadius: 14,
+    flex: 1, backgroundColor: theme.card, borderRadius: 14,
     padding: 16, alignItems: 'center', gap: 6,
   },
-  metricValue: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  metricValue: { color: theme.text, fontSize: 20, fontWeight: '700' },
   metricLabel: { color: '#888', fontSize: 12 },
   percentileBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   percentileText: { fontSize: 11, fontWeight: '700' },
-  areaCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16, gap: 10 },
+  areaCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, gap: 10 },
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   areaDetail: { color: '#ccc', fontSize: 13, flex: 1 },
   tipCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginBottom: 10,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 10,
   },
   tipHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   tipIconBg: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   impactBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   impactText: { fontSize: 10, fontWeight: '800' },
-  tipTitle: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 4 },
+  tipTitle: { color: theme.text, fontSize: 14, fontWeight: '600', marginBottom: 4 },
   tipDescription: { color: '#888', fontSize: 12, lineHeight: 18 },
   lockCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 24,
+    backgroundColor: theme.card, borderRadius: 14, padding: 24,
     alignItems: 'center', gap: 10,
   },
   lockText: { color: '#888', fontSize: 13, textAlign: 'center' },
@@ -463,8 +464,8 @@ const styles = StyleSheet.create({
     backgroundColor: ACCENT, borderRadius: 20,
     paddingHorizontal: 20, paddingVertical: 8, marginTop: 4,
   },
-  upgradeBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  upgradeBtnText: { color: theme.text, fontSize: 13, fontWeight: '600' },
   emptyContainer: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
-  emptyTitle: { color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 16 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '600', marginTop: 16 },
   emptySubtitle: { color: '#888', fontSize: 13, textAlign: 'center', marginTop: 8, lineHeight: 20 },
 });

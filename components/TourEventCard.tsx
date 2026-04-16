@@ -2,8 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Feather } from './VectorIcons';
 import { Image } from 'expo-image';
-
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 interface TourRSVP {
   user_id: string;
@@ -31,6 +30,8 @@ interface TourEventCardProps {
 }
 
 export function TourEventCard({ tour, currentUserId, onRSVP, onCancel, isCreator }: TourEventCardProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const rsvps = tour.rsvps || [];
   const goingCount = rsvps.filter(r => r.status === 'going').length;
   const maybeCount = rsvps.filter(r => r.status === 'maybe').length;
@@ -154,9 +155,9 @@ function formatTourTime(timeStr: string): string {
   }
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerText: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
     fontSize: 14,
     flex: 1,

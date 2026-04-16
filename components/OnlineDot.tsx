@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { isUserOnline, subscribeToPresence, getLastSeen, formatLastSeen } from '../services/presenceService';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   userId: string;
@@ -15,6 +16,8 @@ const SIZE_MAP = {
 };
 
 export function OnlineDot({ userId, size = 'sm', showLastSeen = false }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [online, setOnline] = useState(isUserOnline(userId));
   const [lastSeenText, setLastSeenText] = useState('');
 
@@ -65,13 +68,13 @@ export function OnlineDot({ userId, size = 'sm', showLastSeen = false }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   dot: {
     position: 'absolute',
     bottom: 0,
     right: 0,
     backgroundColor: '#22C55E',
-    borderColor: '#0d0d0d',
+    borderColor: theme.background,
   },
   lastSeenText: {
     fontSize: 11,

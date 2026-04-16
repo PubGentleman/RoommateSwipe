@@ -11,6 +11,7 @@ import { getFeedEvents, markFeedRead, subscribeToFeed, type FeedEvent } from '..
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
 import { navigateToFeedAction } from '../../utils/feedNavigation';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 type FilterTab = 'all' | 'matches' | 'groups' | 'listings' | 'social';
 
@@ -164,6 +165,8 @@ function groupEventsIntoSections(events: FeedEvent[]): SectionItem[] {
 }
 
 export function ActivityFeedScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -348,10 +351,10 @@ export function ActivityFeedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -371,7 +374,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   unreadBadge: {
     backgroundColor: '#ff6b5b',
@@ -384,7 +387,7 @@ const styles = StyleSheet.create({
   unreadBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   markReadText: {
     fontSize: 13,
@@ -403,7 +406,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     gap: 5,
   },
   filterPillActive: {
@@ -415,7 +418,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   filterPillTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   sectionHeader: {
     paddingHorizontal: 16,
@@ -437,7 +440,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
   },
   skelCircle: {
@@ -473,7 +476,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 6,
   },
   emptyBody: {

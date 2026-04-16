@@ -27,6 +27,7 @@ import { OnlineDot } from '../../components/OnlineDot';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { findOpenSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { supabase } from '../../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
 function safeDate(value: any): Date {
   if (value instanceof Date && !isNaN(value.getTime())) return value;
@@ -75,6 +76,8 @@ const ICE_BREAKERS = [
 type ChatFilterKey = 'all' | 'people' | 'direct' | 'groups';
 
 export const MessagesScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<MessagesScreenNavigationProp>();
   const route = useRoute<any>();
   const role: 'host' | 'renter' | 'agent' | 'company' = route.params?.role || 'renter';
@@ -813,7 +816,7 @@ export const MessagesScreen = () => {
           </View>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }} numberOfLines={1}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }} numberOfLines={1}>
             {group.addressRevealed
               ? (group.name || group.listingAddress || 'Listing Inquiry')
               : (group.listingAddress?.split(',').slice(-2).join(',').trim() || group.name || 'Listing Inquiry')}
@@ -904,7 +907,7 @@ export const MessagesScreen = () => {
                 <Text style={styles.aiConvName}>Rhome Support</Text>
                 {(supportThread.unread || 0) > 0 ? (
                   <View style={{ backgroundColor: '#ff6b5b', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
-                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
+                    <Text style={{ color: theme.text, fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
                   </View>
                 ) : null}
               </View>
@@ -1070,7 +1073,7 @@ export const MessagesScreen = () => {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111' }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title={isHostMode ? 'Renter Chats' : 'Messages'}
         role={isHostMode ? 'host' : 'renter'}
@@ -1259,7 +1262,7 @@ export const MessagesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -1278,7 +1281,7 @@ const styles = StyleSheet.create({
   chatHeaderTitle: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   chatHeaderBadge: {
@@ -1293,7 +1296,7 @@ const styles = StyleSheet.create({
   chatHeaderBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   chatHeaderActions: {
     flexDirection: 'row',
@@ -1320,7 +1323,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     height: 40,
   },
@@ -1354,7 +1357,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.45)',
   },
   chatFilterTextActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   chatFilterBadge: {
@@ -1374,7 +1377,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   chatFilterBadgeTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   aiConvRow: {
     flexDirection: 'row',
@@ -1400,7 +1403,7 @@ const styles = StyleSheet.create({
   aiConvName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   aiConvSubtitle: {
     fontSize: 13,
@@ -1458,7 +1461,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,
-    borderColor: '#111',
+    borderColor: theme.background,
   },
   matchAvatarNewRing: {
     borderWidth: 0,
@@ -1470,7 +1473,7 @@ const styles = StyleSheet.create({
   matchAvatarText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   matchScoreDot: {
     position: 'absolute',
@@ -1478,7 +1481,7 @@ const styles = StyleSheet.create({
     right: 2,
     backgroundColor: '#ff6b5b',
     borderWidth: 2,
-    borderColor: '#111',
+    borderColor: theme.background,
     borderRadius: 10,
     paddingHorizontal: 5,
     paddingVertical: 1,
@@ -1486,7 +1489,7 @@ const styles = StyleSheet.create({
   matchScoreText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   matchName: {
     fontSize: 11,
@@ -1524,7 +1527,7 @@ const styles = StyleSheet.create({
   convAvatarLetter: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   onlineDot: {
     position: 'absolute',
@@ -1535,7 +1538,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#2ecc71',
     borderWidth: 2,
-    borderColor: '#111',
+    borderColor: theme.background,
   },
   convContent: {
     flex: 1,
@@ -1549,7 +1552,7 @@ const styles = StyleSheet.create({
   convName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     flex: 1,
     marginRight: 8,
   },
@@ -1594,7 +1597,7 @@ const styles = StyleSheet.create({
   unreadBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   convTagRow: {
     flexDirection: 'row',
@@ -1699,7 +1702,7 @@ const styles = StyleSheet.create({
   chatEmptyTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 10,
     letterSpacing: -0.3,
   },
@@ -1785,7 +1788,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   inquiryConvTitle: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
     fontSize: 14,
     flex: 1,
@@ -1947,7 +1950,7 @@ const styles = StyleSheet.create({
   searchResultName: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: '#fff',
+    color: theme.text,
   },
   searchResultMessage: {
     fontSize: 13,

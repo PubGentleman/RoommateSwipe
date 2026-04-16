@@ -73,7 +73,7 @@ function Section({ label, children, action, theme }: {
             accessibilityRole="button"
           >
             <Feather name={(action.icon || 'user-plus') as any} size={13} color="#fff" />
-            <ThemedText style={{ fontSize: 13, color: '#fff', fontWeight: '700', marginLeft: 5 }}>
+            <ThemedText style={{ fontSize: 13, color: theme.text, fontWeight: '700', marginLeft: 5 }}>
               {action.label}
             </ThemedText>
           </Pressable>
@@ -112,6 +112,7 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
 export function GroupInfoScreen({ route, navigation }: Props) {
   const { groupId, groupName: routeGroupName } = route.params;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, blockUser: blockUserLocal } = useAuth();
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
@@ -739,7 +740,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 <Image source={{ uri: p.uri }} style={[styles.heroAvatar, { borderWidth: 3, borderColor: '#fff' }]} accessibilityLabel="Group avatar" accessibilityRole="image" />
               ) : (
                 <View style={[styles.heroAvatar, { backgroundColor: theme.primary }]}>
-                  <ThemedText style={{ fontSize: 32, fontWeight: '800', color: '#fff' }}>{p.initial}</ThemedText>
+                  <ThemedText style={{ fontSize: 32, fontWeight: '800', color: theme.text }}>{p.initial}</ThemedText>
                 </View>
               );
             }
@@ -772,7 +773,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                           position: 'absolute', left: i * (sz - overlap), zIndex: memberPhotos.length - i,
                         }}
                       >
-                        <ThemedText style={{ fontSize: sz * 0.36, fontWeight: '800', color: '#fff' }}>{p.initial}</ThemedText>
+                        <ThemedText style={{ fontSize: sz * 0.36, fontWeight: '800', color: theme.text }}>{p.initial}</ThemedText>
                       </View>
                     )
                   )}
@@ -1208,7 +1209,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 accessibilityRole="button"
               >
                 <Feather name="share-2" size={14} color="#fff" />
-                <ThemedText style={[Typography.small, { marginLeft: 6, color: '#fff', fontWeight: '700' }]}>
+                <ThemedText style={[Typography.small, { marginLeft: 6, color: theme.text, fontWeight: '700' }]}>
                   Share Invite
                 </ThemedText>
               </Pressable>
@@ -1588,7 +1589,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   loadingContainer: { flex: 1 },
   headerBar: {
     flexDirection: 'row',
@@ -1817,7 +1818,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   suggestionsSection: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: Spacing.md,
     marginHorizontal: Spacing.md,
@@ -1832,7 +1833,7 @@ const styles = StyleSheet.create({
   suggestionsSectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   suggestionsSectionSub: {
     fontSize: 13,
@@ -1858,7 +1859,7 @@ const styles = StyleSheet.create({
   suggestionName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   suggestionReason: {
     fontSize: 12,
@@ -1880,7 +1881,7 @@ const styles = StyleSheet.create({
   suggestionInviteBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   aiFooter: {
     fontSize: 10,
@@ -1897,7 +1898,7 @@ const styles = StyleSheet.create({
   lockedSuggestions: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     borderWidth: 1,
     padding: Spacing.md,
@@ -1918,7 +1919,7 @@ const styles = StyleSheet.create({
   healthSection: {
     marginHorizontal: Spacing.md,
     marginBottom: Spacing.md,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 16,
   },
@@ -1944,7 +1945,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   healthTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '700',
     marginBottom: 4,
@@ -1966,7 +1967,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   conflictsTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 8,
@@ -1986,7 +1987,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   suggestionsTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 6,
@@ -2019,7 +2020,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   searchCTAText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },

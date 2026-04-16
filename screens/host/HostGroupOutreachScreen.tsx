@@ -29,6 +29,7 @@ export function HostGroupOutreachScreen({ route, navigation }: Props) {
   const { listingId, listingTitle } = route.params || {};
 
   const { theme } = useTheme();
+  const styles = createStyles(theme);
 
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
@@ -77,7 +78,7 @@ export function HostGroupOutreachScreen({ route, navigation }: Props) {
 
   if (!listingId) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center' }}>
         <ThemedText style={{ textAlign: 'center', marginTop: 40 }}>Listing not found</ThemedText>
       </View>
     );
@@ -331,7 +332,7 @@ export function HostGroupOutreachScreen({ route, navigation }: Props) {
                 ) : (
                   <>
                     <Feather name="send" size={16} color="#fff" />
-                    <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '700', marginLeft: 8 }]}>
+                    <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '700', marginLeft: 8 }]}>
                       Pay ${(selectedPackage.priceCents / 100).toFixed(2)} & Send
                     </ThemedText>
                   </>
@@ -345,7 +346,7 @@ export function HostGroupOutreachScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   infoCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

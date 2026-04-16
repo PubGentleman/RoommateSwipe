@@ -15,14 +15,13 @@ import { shouldRecalculate, cacheInsight, getTriggerVersion, onInsightTrigger } 
 import type { RefinementQuestion } from '../utils/refinementQuestions';
 import type { RoommateProfile, User, Message, Group, Conversation } from '../types/models';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
-const SHEET_BG = '#1a1a1a';
-const CARD_BG = '#242424';
+const SHEET_BG = theme.card;
 const GREEN = '#2ecc71';
 const URGENCY_RED = '#FF6B6B';
 const URGENCY_GREEN = '#4CAF50';
-const URGENCY_GREY = '#3A3A3A';
+const URGENCY_GREY = theme.backgroundTertiary;
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.8;
 
@@ -149,6 +148,8 @@ const FeedbackThumbs = ({ id, onFeedback }: { id: string; onFeedback?: (id: stri
   const thumbScale = useRef(new RNAnimated.Value(1)).current;
 
   const animatePulse = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
     RNAnimated.sequence([
       RNAnimated.timing(thumbScale, { toValue: 1.3, duration: 100, useNativeDriver: true }),
       RNAnimated.timing(thumbScale, { toValue: 1, duration: 100, useNativeDriver: true }),
@@ -1049,7 +1050,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
         ))}
 
         <View style={styles.reminderCompletionBar}>
-          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>
+          <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
             Your profile is {completion}% complete
           </Text>
           <View style={styles.reminderProgressTrack}>
@@ -1132,7 +1133,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <View style={{ backgroundColor: 'rgba(168,85,247,0.08)', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(168,85,247,0.15)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <Feather name="lock" size={16} color="#a855f7" />
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>AI Insights Locked</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>AI Insights Locked</Text>
             </View>
             <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 19, marginBottom: 12 }}>
               AI insights are available on Starter and above
@@ -1376,7 +1377,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
@@ -1417,7 +1418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '800',
     letterSpacing: -0.3,
@@ -1491,7 +1492,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   contextCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: Spacing.md,
     marginBottom: Spacing.sm,
@@ -1503,7 +1504,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   contextTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1611,7 +1612,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -1631,7 +1632,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   aiFeedbackRow: {
     flexDirection: 'row',
@@ -1674,7 +1675,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   groupStatValue: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -1714,7 +1715,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   profileStatValue: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1772,7 +1773,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   insightTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1842,7 +1843,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: Spacing.md,
     marginBottom: 8,
@@ -1856,7 +1857,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reminderGapLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 2,
@@ -1876,12 +1877,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   reminderFixText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '700',
   },
   reminderCompletionBar: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: Spacing.md,
     marginTop: 8,
@@ -1915,13 +1916,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   refinementBubble: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
   },
   refinementBubbleText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     lineHeight: 22,
   },
@@ -1931,7 +1932,7 @@ const styles = StyleSheet.create({
   refinementOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 14,
@@ -1953,7 +1954,7 @@ const styles = StyleSheet.create({
   },
   refinementOptionLabel: {
     flex: 1,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -1988,7 +1989,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toastText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '600',
   },

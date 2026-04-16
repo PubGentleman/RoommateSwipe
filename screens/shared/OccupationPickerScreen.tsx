@@ -7,10 +7,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { OCCUPATION_TAGS, getTagLabel } from '../../constants/interestTags';
 import * as Haptics from 'expo-haptics';
-
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export const OccupationPickerScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -107,10 +108,10 @@ export const OccupationPickerScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   subtitle: {
     fontSize: 13,
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.7)',
   },
   chipTextSelected: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontWeight: '600',
   },
   bottomBar: {
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 20,
     paddingTop: 16,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.08)',
   },
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   selectedLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   saveBtn: {
     height: 50,
@@ -219,6 +220,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

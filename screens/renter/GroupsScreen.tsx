@@ -46,6 +46,7 @@ type Tab = 'my-groups' | 'discover' | 'create';
 
 export const GroupsScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, purchaseUndoPass, hasActiveUndoPass, blockUser: blockUserLocal } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
@@ -421,10 +422,10 @@ export const GroupsScreen = () => {
                 {profile.photos && profile.photos.length > 0 ? (
                   <Image
                     source={{ uri: profile.photos[0] }}
-                    style={[styles.avatar, { borderColor: theme.backgroundDefault }]}
+                    style={[styles.avatar, { borderColor: theme.border }]}
                   />
                 ) : (
-                  <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.primary, borderColor: theme.backgroundDefault }]}>
+                  <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.primary}]}>
                     <Feather name="user" size={32} color="#FFFFFF" />
                   </View>
                 )}
@@ -444,8 +445,8 @@ export const GroupsScreen = () => {
                 }
               ]}
             >
-              <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.textSecondary, borderColor: theme.backgroundDefault }]}>
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+              <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.textSecondary}]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   +{remainingCount}
                 </ThemedText>
               </View>
@@ -959,7 +960,7 @@ export const GroupsScreen = () => {
                       { backgroundColor: theme.primary, borderColor: theme.card, zIndex: 3 - i, marginLeft: i === 0 ? 0 : -10, alignItems: 'center', justifyContent: 'center' },
                     ]}
                   >
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#fff' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: theme.text }}>
                       {(profile.name || '?').charAt(0).toUpperCase()}
                     </Text>
                   </View>
@@ -1010,7 +1011,7 @@ export const GroupsScreen = () => {
 
             {pendingCount > 0 ? (
               <View style={[styles.pendingBadge, { backgroundColor: '#F59E0B' }]}>
-                <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff' }}>{pendingCount}</Text>
+                <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text }}>{pendingCount}</Text>
               </View>
             ) : null}
             {isCreator && (groupLikeCounts.get(group.id) ?? 0) > 0 ? (
@@ -1152,7 +1153,7 @@ export const GroupsScreen = () => {
                 onPress={() => handleOpenGroupChat(group)}
               >
                 <Feather name="message-circle" size={13} color="#fff" />
-                <Text style={{ fontSize: 12, color: '#fff', fontWeight: '700', marginLeft: 4 }}>Chat</Text>
+                <Text style={{ fontSize: 12, color: theme.text, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
               </Pressable>
               <Pressable
                 style={[styles.cardActionBtn, { backgroundColor: theme.border }]}
@@ -1267,7 +1268,7 @@ export const GroupsScreen = () => {
               onPress={() => navigation.navigate('GroupInfo', { groupId: bestGroupId })}
             >
               <LinearGradient
-                colors={['#1a1a1a', '#222']}
+                colors={[theme.card, '#222']}
                 style={styles.bestGroupGradient}
               >
                 <View style={styles.bestGroupHeader}>
@@ -1558,7 +1559,7 @@ export const GroupsScreen = () => {
                               <Image source={{ uri: profile.photos[0] }} style={styles.dkMemberAvatar} />
                             ) : (
                               <LinearGradient colors={gradients[i % 3]} style={styles.dkMemberAvatar}>
-                                <Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>{profile.name[0]}</Text>
+                                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.text }}>{profile.name[0]}</Text>
                               </LinearGradient>
                             )}
                             <View>
@@ -1746,7 +1747,7 @@ export const GroupsScreen = () => {
               >
                 {savingEdit
                   ? <ActivityIndicator size="small" color="#fff" />
-                  : <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '700' }]}>Save</ThemedText>
+                  : <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '700' }]}>Save</ThemedText>
                 }
               </Pressable>
             </View>
@@ -1808,7 +1809,7 @@ export const GroupsScreen = () => {
                 onPress={handlePurchaseUndoPass}
                 disabled={processingUndoPass}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   {processingUndoPass ? 'Processing...' : 'Get 24hr Pass - $1.99'}
                 </ThemedText>
               </Pressable>
@@ -1819,7 +1820,7 @@ export const GroupsScreen = () => {
                   navigation.navigate('Settings');
                 }}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   Upgrade to Plus
                 </ThemedText>
               </Pressable>
@@ -2052,7 +2053,7 @@ export const GroupsScreen = () => {
                                 <Image source={{ uri: memberPhoto }} style={styles.gdMemberPhoto} />
                               ) : (
                                 <LinearGradient colors={gradients[i % 3]} style={[styles.gdMemberPhoto, { justifyContent: 'center', alignItems: 'center' }]}>
-                                  <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff' }}>
+                                  <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text }}>
                                     {profile.name[0].toUpperCase()}
                                   </Text>
                                 </LinearGradient>
@@ -2176,7 +2177,7 @@ export const GroupsScreen = () => {
                 onPress={handlePurchaseMessageCredit}
                 disabled={processingMessagePurchase}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   {processingMessagePurchase ? 'Processing...' : 'Send Message - $0.99'}
                 </ThemedText>
               </Pressable>
@@ -2184,7 +2185,7 @@ export const GroupsScreen = () => {
                 style={[styles.vipModalButton, { backgroundColor: theme.warning, marginTop: Spacing.md }]}
                 onPress={handleUpgradeForMessaging}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   Upgrade to Plus
                 </ThemedText>
               </Pressable>
@@ -2305,7 +2306,7 @@ export const GroupsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -2331,7 +2332,7 @@ const styles = StyleSheet.create({
   groupsAiBtnLabel: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: 0.5,
   },
   tabBar: {
@@ -2361,7 +2362,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.3)',
   },
   tabTextActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   tabIndicator: {
@@ -2553,7 +2554,7 @@ const styles = StyleSheet.create({
   dkAvatarLetter: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   dkCardHeaderGlow: {
     position: 'absolute',
@@ -2584,7 +2585,7 @@ const styles = StyleSheet.create({
   dkGroupName: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
     textAlign: 'center',
     marginBottom: 6,
@@ -2658,7 +2659,7 @@ const styles = StyleSheet.create({
   dkStatValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   dkDivider: {
     width: '100%',
@@ -2705,7 +2706,7 @@ const styles = StyleSheet.create({
   dkMemberName: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     lineHeight: 15,
   },
   dkMemberMeta: {
@@ -2782,7 +2783,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.xl,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   createForm: {
     padding: Spacing.lg,
@@ -2835,7 +2836,7 @@ const styles = StyleSheet.create({
   likedToastText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   modalOverlay: {
     flex: 1,
@@ -2893,7 +2894,7 @@ const styles = StyleSheet.create({
   },
   gdSheet: {
     height: '90%',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     overflow: 'hidden',
@@ -2940,7 +2941,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     borderWidth: 3,
-    borderColor: '#1a1a1a',
+    borderColor: theme.card,
   },
   gdAvatarEmpty: {
     width: 56,
@@ -2971,7 +2972,7 @@ const styles = StyleSheet.create({
   gdAvatarLetter: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   gdMatchBadge: {
     flexDirection: 'row',
@@ -2990,7 +2991,7 @@ const styles = StyleSheet.create({
   gdGroupName: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.4,
     textAlign: 'center',
     marginBottom: 8,
@@ -3061,7 +3062,7 @@ const styles = StyleSheet.create({
   gdInfoValue: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   gdMembersSection: {
     paddingHorizontal: 16,
@@ -3094,7 +3095,7 @@ const styles = StyleSheet.create({
   gdMemberName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   gdMemberTag: {
     backgroundColor: 'rgba(255,255,255,0.07)',
@@ -3116,7 +3117,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
   },
   gdActionLike: {
     flex: 1,
@@ -3148,7 +3149,7 @@ const styles = StyleSheet.create({
   gdActionMessageText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   avatarStackContainer: {
     height: 105,
@@ -3231,7 +3232,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   soloGroupTitle: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -3245,7 +3246,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   inviteCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
@@ -3256,7 +3257,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   inviteGroupName: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -3276,7 +3277,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   inviteAcceptText: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
     fontSize: 13,
   },
@@ -3393,7 +3394,7 @@ const styles = StyleSheet.create({
   likeBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   chipRow: {
     flexDirection: 'row',
@@ -3504,7 +3505,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   bestGroupName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '700',
     marginBottom: 4,
@@ -3537,7 +3538,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -3570,7 +3571,7 @@ const styles = StyleSheet.create({
   piCtaTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   piCtaDesc: {
     fontSize: 12,
@@ -3584,7 +3585,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   piCtaBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -3597,7 +3598,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   piCtaBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },

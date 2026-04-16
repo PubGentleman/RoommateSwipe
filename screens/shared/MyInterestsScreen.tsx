@@ -10,10 +10,13 @@ import { InterestCard } from '../../types/models';
 import { PaywallSheet } from '../../components/PaywallSheet';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getSentInterestCards, getReceivedInterestCards, sendLike } from '../../services/discoverService';
+import { useTheme } from '@/hooks/useTheme';
 
 type TabType = 'sent' | 'received';
 
 export const MyInterestsScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, canSendInterest } = useAuth();
   const { alert: showAlert } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
@@ -508,10 +511,10 @@ export const MyInterestsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -529,7 +532,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   headerBadge: {
@@ -544,7 +547,7 @@ const styles = StyleSheet.create({
   headerBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   tabBar: {
     flexDirection: 'row',
@@ -571,7 +574,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.4)',
   },
   tabTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   tabCount: {
     marginLeft: 6,
@@ -599,7 +602,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 16,
@@ -619,7 +622,7 @@ const styles = StyleSheet.create({
   propertyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.2,
   },
   statusBadge: {
@@ -702,7 +705,7 @@ const styles = StyleSheet.create({
   messageBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   resendBtn: {
     flexDirection: 'row',
@@ -738,7 +741,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -780,7 +783,7 @@ const styles = StyleSheet.create({
   senderName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.2,
   },
   receivedDate: {
@@ -844,7 +847,7 @@ const styles = StyleSheet.create({
   upgradeTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 6,
   },
   upgradeSubtitle: {
@@ -867,6 +870,6 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

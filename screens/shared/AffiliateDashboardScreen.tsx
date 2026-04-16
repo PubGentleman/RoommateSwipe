@@ -18,14 +18,15 @@ import {
   Affiliate,
   AffiliateReferral,
 } from '../../services/affiliateService';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const RED = '#ef4444';
 
 export const AffiliateDashboardScreen = () => {
+  const { theme } = useTheme();
+  const st = createSt(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -323,28 +324,28 @@ export const AffiliateDashboardScreen = () => {
   );
 };
 
-const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createSt = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: theme.text },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listContent: { paddingHorizontal: 20, paddingTop: 8 },
-  codeCard: { backgroundColor: CARD_BG, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
+  codeCard: { backgroundColor: theme.card, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
   codeLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.4)', letterSpacing: 1.2, marginBottom: 12 },
   codeText: { fontSize: 24, fontWeight: '800', color: ACCENT, letterSpacing: 2, marginBottom: 16 },
   codeBtnRow: { flexDirection: 'row', gap: 12 },
   codeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   codeBtnText: { fontSize: 13, fontWeight: '600', color: ACCENT },
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  statCard: { flex: 1, backgroundColor: CARD_BG, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
-  statValue: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 4 },
+  statCard: { flex: 1, backgroundColor: theme.card, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  statValue: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 4 },
   statLabel: { fontSize: 12, color: 'rgba(255,255,255,0.45)', fontWeight: '600' },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', marginBottom: 12, marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
-  referralCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 14, marginBottom: 8 },
+  referralCard: { backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 8 },
   referralTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   referralAvatar: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
   referralInfo: { flex: 1 },
-  referralName: { fontSize: 15, fontWeight: '600', color: '#fff' },
+  referralName: { fontSize: 15, fontWeight: '600', color: theme.text },
   referralPlan: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2 },
   referralCommission: { fontSize: 17, fontWeight: '700', color: GREEN },
   referralBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -353,17 +354,17 @@ const st = StyleSheet.create({
   statusText: { fontSize: 11, fontWeight: '700' },
   emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 12 },
   emptyText: { fontSize: 14, color: 'rgba(255,255,255,0.35)', textAlign: 'center', maxWidth: 250 },
-  payoutCard: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginBottom: 16 },
+  payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
   payoutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   payoutLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
-  payoutValue: { fontSize: 14, color: '#fff', fontWeight: '500' },
+  payoutValue: { fontSize: 14, color: theme.text, fontWeight: '500' },
   payoutDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginVertical: 8 },
   emailEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },
-  emailInput: { flex: 1, backgroundColor: '#0d0d0d', borderRadius: 10, height: 40, paddingHorizontal: 12, color: '#fff', fontSize: 14 },
+  emailInput: { flex: 1, backgroundColor: theme.background, borderRadius: 10, height: 40, paddingHorizontal: 12, color: theme.text, fontSize: 14 },
   emailSaveBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: GREEN, justifyContent: 'center', alignItems: 'center' },
   emailCancelBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center' },
   shareRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   shareItem: { alignItems: 'center', gap: 6 },
-  shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: CARD_BG, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   shareLabel: { fontSize: 11, color: 'rgba(255,255,255,0.45)', fontWeight: '500' },
 });

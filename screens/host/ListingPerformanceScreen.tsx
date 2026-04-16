@@ -9,13 +9,12 @@ import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getListingPerformance, ListingPerformanceData } from '../../services/listingAnalyticsService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { Property } from '../../types/models';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
 const RED = '#ef4444';
 const BLUE = '#3b82f6';
-const CARD_BG = '#1a1a1a';
 const SCREEN_W = Dimensions.get('window').width;
 
 const PERIODS = [
@@ -25,6 +24,8 @@ const PERIODS = [
 ];
 
 export const ListingPerformanceScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { listingId } = route.params || {};
@@ -313,19 +314,19 @@ const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: 
   </View>
 );
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { paddingBottom: 40 },
   listingHeader: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingHorizontal: 16, paddingVertical: 12,
-    backgroundColor: CARD_BG, marginHorizontal: 16, marginTop: 8,
+    backgroundColor: theme.card, marginHorizontal: 16, marginTop: 8,
     borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   listingThumb: { width: 56, height: 56, borderRadius: 10 },
   thumbPlaceholder: { backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
   listingInfo: { flex: 1, gap: 4 },
-  listingTitle: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  listingTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   listingMeta: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
   periodRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   },
   periodTabActive: { backgroundColor: ACCENT },
   periodTabText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
-  periodTabTextActive: { color: '#fff' },
+  periodTabTextActive: { color: theme.text },
   loadingWrap: { alignItems: 'center', paddingVertical: 60 },
   statsGrid: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 10,
@@ -347,19 +348,19 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1, minWidth: (SCREEN_W - 62) / 4, alignItems: 'center', gap: 6,
-    backgroundColor: CARD_BG, borderRadius: 14, paddingVertical: 16,
+    backgroundColor: theme.card, borderRadius: 14, paddingVertical: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
-  statValue: { fontSize: 22, fontWeight: '800', color: '#fff' },
+  statValue: { fontSize: 22, fontWeight: '800', color: theme.text },
   statLabel: { fontSize: 11, color: 'rgba(255,255,255,0.4)', fontWeight: '600' },
   section: { marginTop: 16, paddingHorizontal: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   card: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
-  responseValue: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 10 },
+  responseValue: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 10 },
   responseBar: {
     height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)',
     overflow: 'hidden', marginBottom: 6,
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   boostLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)', flex: 1 },
-  boostValue: { fontSize: 15, fontWeight: '700', color: '#fff', marginRight: 8 },
+  boostValue: { fontSize: 15, fontWeight: '700', color: theme.text, marginRight: 8 },
   boostValueMuted: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
   trendBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 3,
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#a855f7', borderRadius: 14, paddingVertical: 14,
     marginHorizontal: 16, marginTop: 20,
   },
-  boostCtaText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  boostCtaText: { fontSize: 15, fontWeight: '700', color: theme.text },
   compareCta: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: 'rgba(108,92,231,0.12)', borderRadius: 14, paddingVertical: 14,
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
   },
   compareCtaText: { fontSize: 15, fontWeight: '700', color: '#6C5CE7' },
   chartCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   chartBars: {
@@ -404,7 +405,7 @@ const styles = StyleSheet.create({
   lockedCard: {
     alignItems: 'center', gap: 8, paddingVertical: 32,
     marginHorizontal: 16, marginTop: 16,
-    backgroundColor: CARD_BG, borderRadius: 14,
+    backgroundColor: theme.card, borderRadius: 14,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   lockedTitle: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
     backgroundColor: ACCENT, marginTop: 4,
   },
-  lockedBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  lockedBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 });
 
 export default ListingPerformanceScreen;

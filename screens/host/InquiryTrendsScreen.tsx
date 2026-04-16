@@ -10,12 +10,11 @@ import {
   getConversionFunnel, FunnelData,
   getInquiryTrends, InquiryTrendData,
 } from '../../services/listingAnalyticsService';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
 const RED = '#ef4444';
-const CARD_BG = '#1a1a1a';
 const SCREEN_W = Dimensions.get('window').width;
 
 const PERIODS = [
@@ -33,6 +32,8 @@ const FUNNEL_COLORS = [
 ];
 
 export const InquiryTrendsScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const { user, getHostPlan } = useAuth();
   const hostPlan = getHostPlan() as HostPlan;
@@ -407,8 +408,8 @@ const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: 
   </View>
 );
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { paddingBottom: 40 },
   periodRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -422,13 +423,13 @@ const styles = StyleSheet.create({
   },
   periodTabActive: { backgroundColor: ACCENT },
   periodTabText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
-  periodTabTextActive: { color: '#fff' },
+  periodTabTextActive: { color: theme.text },
   loadingWrap: { alignItems: 'center', paddingVertical: 60 },
   section: { marginTop: 16, paddingHorizontal: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   card: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   funnelRow: { marginBottom: 10 },
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
     height: 28, borderRadius: 6, justifyContent: 'center', paddingHorizontal: 10,
     minWidth: 40,
   },
-  funnelBarText: { fontSize: 12, fontWeight: '700', color: '#fff' },
+  funnelBarText: { fontSize: 12, fontWeight: '700', color: theme.text },
   funnelLabelRow: {
     flexDirection: 'row', justifyContent: 'space-between',
     marginTop: 2, paddingHorizontal: 2,
@@ -449,14 +450,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)',
   },
   callout: { alignItems: 'center', gap: 2 },
-  calloutValue: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  calloutValue: { fontSize: 18, fontWeight: '800', color: theme.text },
   calloutLabel: { fontSize: 10, color: 'rgba(255,255,255,0.35)', fontWeight: '600' },
   statusRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusLabel: { fontSize: 13, color: 'rgba(255,255,255,0.7)', width: 70 },
-  statusCount: { fontSize: 14, fontWeight: '700', color: '#fff', width: 30, textAlign: 'right' },
+  statusCount: { fontSize: 14, fontWeight: '700', color: theme.text, width: 30, textAlign: 'right' },
   statusBarWrap: {
     flex: 1, height: 6, borderRadius: 3,
     backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden', marginHorizontal: 6,
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
   statusBar: { height: '100%', borderRadius: 3 },
   statusPercent: { fontSize: 12, color: 'rgba(255,255,255,0.35)', width: 32, textAlign: 'right' },
   chartCard: {
-    backgroundColor: CARD_BG, borderRadius: 14, padding: 16,
+    backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   chartBars: {
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
   responseBadge: {
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6,
   },
-  responseBadgeText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  responseBadgeText: { fontSize: 11, fontWeight: '700', color: theme.text },
   superCallout: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: 'rgba(255,215,0,0.08)', borderRadius: 12,
@@ -504,12 +505,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)',
   },
   topListingRank: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.3)', width: 20 },
-  topListingTitle: { flex: 1, fontSize: 13, color: '#fff' },
+  topListingTitle: { flex: 1, fontSize: 13, color: theme.text },
   topListingCount: { fontSize: 14, fontWeight: '700', color: ACCENT, marginRight: 4 },
   lockedCard: {
     alignItems: 'center', gap: 8, paddingVertical: 32,
     marginHorizontal: 16, marginTop: 16,
-    backgroundColor: CARD_BG, borderRadius: 14,
+    backgroundColor: theme.card, borderRadius: 14,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
   lockedTitle: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
     backgroundColor: ACCENT, marginTop: 4,
   },
-  lockedBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  lockedBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 });
 
 export default InquiryTrendsScreen;

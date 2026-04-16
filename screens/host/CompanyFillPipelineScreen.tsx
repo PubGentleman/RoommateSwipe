@@ -8,12 +8,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFillPipeline, FillPipelineItem } from '../../services/companyMatchmakerService';
-
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export const CompanyFillPipelineScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -53,7 +52,7 @@ export const CompanyFillPipelineScreen = () => {
 
   if (loading) {
     return (
-      <View style={[styles.centered, { backgroundColor: BG }]}>
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={ACCENT} />
       </View>
     );
@@ -175,8 +174,8 @@ export const CompanyFillPipelineScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',
@@ -185,8 +184,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: CARD_BG, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   summaryRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -197,10 +196,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     padding: 14,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 14,
   },
-  summaryNumber: { fontSize: 26, fontWeight: '800', color: '#fff' },
+  summaryNumber: { fontSize: 26, fontWeight: '800', color: theme.text },
   summaryLabel: { fontSize: 11, color: '#888', marginTop: 2 },
   sectionTitle: {
     fontSize: 13,
@@ -216,14 +215,14 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 16, color: '#888', marginTop: 12 },
   emptySubtext: { fontSize: 13, color: '#555', marginTop: 4 },
   listingCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     marginHorizontal: 16,
     marginBottom: 12,
     borderRadius: 16,
     padding: 16,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
-  listingAddress: { fontSize: 15, fontWeight: '600', color: '#fff' },
+  listingAddress: { fontSize: 15, fontWeight: '600', color: theme.text },
   listingNeighborhood: { fontSize: 12, color: '#888', marginTop: 2 },
   statusBadge: {
     flexDirection: 'row',
@@ -253,7 +252,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
   },
-  aiButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  aiButtonText: { color: theme.text, fontSize: 13, fontWeight: '600' },
   viewMatchesButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 },
   viewMatchesText: { color: ACCENT, fontSize: 13, fontWeight: '600' },
 });

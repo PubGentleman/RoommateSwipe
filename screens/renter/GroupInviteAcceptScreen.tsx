@@ -19,12 +19,15 @@ import { acceptGroupInvite, declineGroupInvite } from '../../services/groupServi
 import { supabase } from '../../lib/supabase';
 import { PreformedGroup, PreformedGroupMember } from '../../types/models';
 import { RhomeLogo } from '../../components/RhomeLogo';
+import { useTheme } from '@/hooks/useTheme';
 
 type RouteParams = {
   GroupInviteAccept: { inviteCode: string };
 };
 
 export default function GroupInviteAcceptScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'GroupInviteAccept'>>();
@@ -220,10 +223,10 @@ export default function GroupInviteAcceptScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
     alignItems: 'center',
     paddingHorizontal: 24,
   },
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   inviteCard: {
     width: '100%',
@@ -275,7 +278,7 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 4,
   },
   groupName: {
@@ -319,7 +322,7 @@ const styles = StyleSheet.create({
   },
   memberName: {
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
   },
   acceptBtn: {
     flexDirection: 'row',
@@ -338,7 +341,7 @@ const styles = StyleSheet.create({
   acceptBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   declineBtn: {
     paddingVertical: 12,

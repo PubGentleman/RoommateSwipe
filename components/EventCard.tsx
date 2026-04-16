@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from './VectorIcons';
 import { RhomeEvent, getEventTypeInfo, formatEventDate } from '../services/eventService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface EventCardProps {
   event: RhomeEvent;
@@ -12,6 +13,8 @@ interface EventCardProps {
 }
 
 export function EventCard({ event, onPress, compact, onRsvp }: EventCardProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const typeInfo = getEventTypeInfo(event.eventType);
   const d = new Date(event.startsAt);
   const dayNum = d.getDate();
@@ -114,9 +117,9 @@ export function EventCard({ event, onPress, compact, onRsvp }: EventCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     overflow: 'hidden',
     marginBottom: 16,
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
   typeBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   dateBadge: {
     position: 'absolute',
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
   dateBadgeDay: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   dateBadgeMonth: {
     fontSize: 9,
@@ -186,7 +189,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   metaRow: {
     flexDirection: 'row',
@@ -242,7 +245,7 @@ const styles = StyleSheet.create({
   compactCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
@@ -256,7 +259,7 @@ const styles = StyleSheet.create({
   compactDayNum: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   compactMonth: {
     fontSize: 9,
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   compactTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   compactMeta: {
     fontSize: 11,

@@ -11,6 +11,7 @@ import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 
 export const PaymentScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert } = useConfirm();
   const navigation = useNavigation();
@@ -29,7 +30,7 @@ export const PaymentScreen = () => {
   };
 
   return (
-    <ScreenScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ backgroundColor: '#111111' }}>
+    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
       <View style={styles.container}>
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -46,14 +47,14 @@ export const PaymentScreen = () => {
           </ThemedText>
 
           {setupLoading ? (
-            <View style={[styles.loadingState, { backgroundColor: '#1a1a1a' }]}>
+            <View style={[styles.loadingState, { backgroundColor: theme.card }]}>
               <ActivityIndicator size="large" color={theme.primary} />
               <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.md }]}>
                 Opening secure payment form...
               </ThemedText>
             </View>
           ) : (
-            <View style={[styles.emptyState, { backgroundColor: '#1a1a1a' }]}>
+            <View style={[styles.emptyState, { backgroundColor: theme.card }]}>
               <Feather name="shield" size={48} color={theme.textSecondary} />
               <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.md, textAlign: 'center' }]}>
                 Payment methods are managed securely through Stripe when you subscribe to a plan
@@ -69,7 +70,7 @@ export const PaymentScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     padding: Spacing.lg,
   },

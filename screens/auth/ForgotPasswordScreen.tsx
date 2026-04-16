@@ -5,6 +5,7 @@ import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAw
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { supabase } from '../../lib/supabase';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   onResetSent: (email: string) => void;
@@ -12,6 +13,8 @@ interface Props {
 }
 
 export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLogin }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -38,7 +41,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
   return (
     <ScreenKeyboardAwareScrollView
       contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 12 }]}
-      style={{ backgroundColor: '#111111' }}
+      style={{ backgroundColor: theme.background }}
     >
       <View style={styles.header}>
         <Pressable onPress={onBackToLogin} hitSlop={12} style={styles.backRow}>
@@ -101,7 +104,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   scrollContent: {
     paddingBottom: 40,
   },
@@ -117,7 +120,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   content: {
     paddingHorizontal: 24,
@@ -154,7 +157,7 @@ const styles = StyleSheet.create({
     paddingLeft: 40,
     paddingRight: 12,
     fontSize: 15,
-    color: '#FFFFFF',
+    color: theme.text,
     backgroundColor: '#242538',
     borderRadius: 14,
   },
@@ -191,7 +194,7 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   backLink: {

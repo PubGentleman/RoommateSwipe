@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { Feather } from './VectorIcons';
 import { RecommendedListing } from '../services/recommendationService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   item: RecommendedListing;
@@ -21,6 +22,8 @@ const REASON_ICONS: Record<string, string> = {
 };
 
 export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { listing, score, reasons } = item;
   const photo = listing.photos?.[0];
 
@@ -74,9 +77,9 @@ export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
@@ -93,7 +96,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  scoreText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  scoreText: { color: theme.text, fontSize: 12, fontWeight: '700' },
   saveButton: {
     position: 'absolute',
     top: 12,
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   body: { padding: 12 },
-  price: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 2 },
+  price: { color: theme.text, fontSize: 18, fontWeight: '800', marginBottom: 2 },
   title: { color: '#ccc', fontSize: 14, marginBottom: 2 },
   subtitle: { color: '#A0A0A0', fontSize: 12, marginBottom: 8 },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getWeightProfile, updateWeightProfile, MatchWeightProfile } from '../../services/matchWeightService';
+import { useTheme } from '@/hooks/useTheme';
 
 const PRIORITY_FACTORS = [
   { key: 'weight_location', label: 'Location Match', icon: 'map-pin' as const, description: 'How important is living in the same area?' },
@@ -22,6 +23,8 @@ const PRIORITY_FACTORS = [
 const WEIGHT_LABELS = ['Not important', 'Slightly', 'Somewhat', 'Important', 'Very', 'Critical'];
 
 export default function MatchPrioritiesScreen({ navigation }: any) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<MatchWeightProfile | null>(null);
@@ -162,9 +165,9 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0d0d0d' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0d0d0d' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -183,7 +186,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   content: { padding: 16, paddingBottom: 100 },
   headerText: { color: '#A0A0A0', fontSize: 14, lineHeight: 20, marginBottom: 20 },
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
   },
   learningText: { color: '#F39C12', fontSize: 13, flex: 1 },
   factorCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  factorLabel: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '600' },
+  factorLabel: { flex: 1, color: theme.text, fontSize: 15, fontWeight: '600' },
   factorValue: { fontSize: 15, fontWeight: '700' },
   factorDescription: { color: '#A0A0A0', fontSize: 12, marginBottom: 8, marginLeft: 42 },
   slider: { width: '100%', height: 36 },
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 16,
     paddingTop: 12,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
     borderTopWidth: 1,
     borderTopColor: '#222',
   },
@@ -247,5 +250,5 @@ const styles = StyleSheet.create({
   saveButtonDisabled: {
     opacity: 0.6,
   },
-  saveText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  saveText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

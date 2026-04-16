@@ -32,10 +32,9 @@ import {
   declineAgentGroupRequest,
 } from '../../services/groupJoinService';
 import { GroupJoinRequest } from '../../types/models';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const BLUE = '#3b82f6';
@@ -69,6 +68,8 @@ function scoreColor(s: number): string {
 }
 
 export const AgentGroupsScreen = () => {
+  const { theme } = useTheme();
+  const st = createSt(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -363,7 +364,7 @@ export const AgentGroupsScreen = () => {
             </View>
           </View>
 
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff', marginBottom: 10 }}>{item.name}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginBottom: 10 }}>{item.name}</Text>
 
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
             {item.members.slice(0, 5).map(m => {
@@ -376,12 +377,12 @@ export const AgentGroupsScreen = () => {
                     {m.photos?.[0] ? (
                       <Image source={{ uri: m.photos[0] }} style={st.memberAvatar} />
                     ) : (
-                      <View style={[st.memberAvatar, { backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }]}>
+                      <View style={[st.memberAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
                         <Feather name="user" size={11} color="#666" />
                       </View>
                     )}
                     {item.groupStatus === 'invited' && invite ? (
-                      <View style={{ position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center' }}>
                         <Feather
                           name={accepted ? 'check-circle' : declined ? 'x-circle' : 'clock'}
                           size={9}
@@ -454,7 +455,7 @@ export const AgentGroupsScreen = () => {
         {(item.groupStatus === 'assembling' || item.groupStatus === 'active') ? (
           <View style={st.discoverableRow}>
             <View style={{ flex: 1, marginRight: 12 }}>
-              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>Open to Renters</Text>
+              <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Open to Renters</Text>
               <Text style={{ color: '#888', fontSize: 12, marginTop: 2 }}>Show in renter group browser</Text>
             </View>
             <Switch
@@ -468,7 +469,7 @@ export const AgentGroupsScreen = () => {
 
         {item.isDiscoverable && pendingRequests[item.id]?.length > 0 ? (
           <View style={{ marginHorizontal: 16, marginBottom: 14 }}>
-            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 8 }}>
+            <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700', marginBottom: 8 }}>
               Join Requests ({pendingRequests[item.id].length})
             </Text>
             {pendingRequests[item.id].map((request: GroupJoinRequest) => (
@@ -480,12 +481,12 @@ export const AgentGroupsScreen = () => {
                       style={{ width: 36, height: 36, borderRadius: 18, marginRight: 10 }}
                     />
                   ) : (
-                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
                       <Feather name="user" size={14} color="#666" />
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>
+                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
                       {(request.requester as any)?.full_name || 'Renter'}
                     </Text>
                     <Text style={{ color: '#888', fontSize: 12 }}>
@@ -504,7 +505,7 @@ export const AgentGroupsScreen = () => {
                     onPress={() => handleApproveRequest(request.id, request.agent_group_id!, request.requester_id)}
                     style={{ backgroundColor: '#7B5EA7', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6, flex: 1, alignItems: 'center' }}
                   >
-                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Accept</Text>
+                    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }}>Accept</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => handleDeclineRequest(request.id)}
@@ -561,7 +562,7 @@ export const AgentGroupsScreen = () => {
                 onPress={() => navigation.navigate('Messages', { highlightGroupId: item.id })}
               >
                 <Feather name="message-circle" size={15} color="#fff" />
-                <Text style={[st.primaryBtnText, { color: '#fff' }]}>Message All</Text>
+                <Text style={[st.primaryBtnText, { color: theme.text }]}>Message All</Text>
               </Pressable>
               <Pressable style={st.secondaryBtn} onPress={() => handleSendInvites(item)}>
                 <Feather name="send" size={14} color="#aaa" />
@@ -644,12 +645,12 @@ export const AgentGroupsScreen = () => {
                   {m.photos?.[0] ? (
                     <Image source={{ uri: m.photos[0] }} style={{ width: 32, height: 32, borderRadius: 16 }} />
                   ) : (
-                    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }}>
                       <Feather name="user" size={14} color="#666" />
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#fff' }}>{m.name}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: theme.text }}>{m.name}</Text>
                     <Text style={{ fontSize: 11, color: GREEN }}>
                       ${(m.budgetMin ?? 0).toLocaleString()} - ${(m.budgetMax ?? 0).toLocaleString()}/mo
                     </Text>
@@ -858,20 +859,20 @@ export const AgentGroupsScreen = () => {
   );
 };
 
-const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createSt = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: '#fff' },
+  title: { fontSize: 28, fontWeight: '800', color: theme.text },
   newGroupBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: ACCENT, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
 
-  filterChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: SURFACE, borderWidth: 1, borderColor: '#2a2a2a' },
+  filterChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: SURFACE, borderWidth: 1},
   filterText: { fontSize: 13, fontWeight: '600', color: '#888' },
-  filterBadge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: '#2a2a2a' },
+  filterBadge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: theme.backgroundDefault },
   filterBadgeText: { fontSize: 10, fontWeight: '700', color: '#666' },
 
-  statusHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: CARD_BG, borderWidth: 1, borderColor: '#222' },
+  statusHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#222' },
 
-  card: { backgroundColor: CARD_BG, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
+  card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
 
   memberPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   memberAvatar: { width: 26, height: 26, borderRadius: 13 },
@@ -881,8 +882,8 @@ const st = StyleSheet.create({
   dissolvedBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(239,68,68,0.06)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.15)', flexDirection: 'row', alignItems: 'center', gap: 8 },
   inviteStatusBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(59,130,246,0.08)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.15)' },
 
-  discoverableRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 14, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: '#1E1E1E', borderRadius: 12 },
-  joinRequestCard: { backgroundColor: '#1E1E1E', borderRadius: 10, padding: 12, marginBottom: 6 },
+  discoverableRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 14, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: theme.card, borderRadius: 12 },
+  joinRequestCard: { backgroundColor: theme.card, borderRadius: 10, padding: 12, marginBottom: 6 },
 
   actionRow: { paddingHorizontal: 16, paddingBottom: 14, flexDirection: 'row', gap: 8 },
   primaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 10 },
@@ -897,7 +898,7 @@ const st = StyleSheet.create({
   expandedActionText: { fontSize: 12, fontWeight: '600', color: '#aaa' },
 
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 8 },
+  emptyTitle: { color: theme.text, fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 8 },
   emptyDesc: { color: '#555', fontSize: 13, textAlign: 'center', lineHeight: 20 },
   startBtn: { backgroundColor: ACCENT, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 12, marginTop: 20 },
 });

@@ -24,6 +24,7 @@ import { reportGroup } from '../../services/moderationService';
 export default function OpenGroupsScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
 
@@ -244,7 +245,7 @@ export default function OpenGroupsScreen() {
           <Feather name="alert-circle" size={48} color="#FF6B6B" />
           <Text style={[styles.emptyTitle, { color: theme.text, marginTop: 12 }]}>{error}</Text>
           <Pressable onPress={loadGroups} style={{ marginTop: 16, backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
-            <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>Try Again</Text>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>
           </Pressable>
         </View>
       ) : groups.length === 0 ? (
@@ -283,7 +284,7 @@ export default function OpenGroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
   spotsText: { fontSize: 13, fontWeight: '600' },
   membersRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
   memberAvatar: { marginRight: -4 },
-  avatarImage: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: '#111' },
+  avatarImage: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: theme.background },
   avatarPlaceholder: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: 'center', justifyContent: 'center',
@@ -338,5 +339,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  requestBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  requestBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 });

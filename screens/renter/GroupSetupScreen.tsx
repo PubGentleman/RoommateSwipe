@@ -39,6 +39,7 @@ interface Props {
 export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
 
@@ -361,10 +362,10 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   content: {
     paddingHorizontal: 24,
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 6,
   },
@@ -405,7 +406,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 10,
   },
   input: {
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: '#fff',
+    color: theme.text,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
@@ -526,7 +527,7 @@ const styles = StyleSheet.create({
   shareBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   codeBtn: {
     flexDirection: 'row',
@@ -583,7 +584,7 @@ const styles = StyleSheet.create({
   continueBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   doneBtn: {
     flexDirection: 'row',
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
   doneBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   skipBtn: {
     alignItems: 'center',

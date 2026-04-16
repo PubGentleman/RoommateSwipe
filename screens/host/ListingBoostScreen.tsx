@@ -16,11 +16,9 @@ import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getImpressionStats, getBoostComparison } from '../../services/boostImpressionService';
 import { recordBoostActivation } from '../../services/boostManagementService';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 const isDev = __DEV__;
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const PURPLE = '#a855f7';
 const GOLD = '#ffd700';
 const ROOMDR_PURPLE = '#7B5EA7';
@@ -114,11 +112,11 @@ export const ListingBoostScreen = () => {
 
   if (!planLimits.hasBoosts && !canPayPerBoost) {
     return (
-      <View style={{ flex: 1, backgroundColor: BG }}>
+      <View style={{ flex: 1, backgroundColor: theme.background }}>
         <AppHeader title="Boost Listing" mode="back" role="host" />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
           <Feather name="lock" size={40} color={PURPLE} />
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff', marginTop: 16, textAlign: 'center' }}>Boosts Available on Starter+</Text>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts Available on Starter+</Text>
           <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
             Upgrade to a paid plan to boost your listings and get more visibility.
           </Text>
@@ -349,7 +347,7 @@ export const ListingBoostScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: BG }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader title="Boost Listing" mode="back" role="host" />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -555,7 +553,7 @@ export const ListingBoostScreen = () => {
                           <View style={styles.previewItem}>
                             <View style={[styles.previewBadge, { backgroundColor: '#3b82f6' }]}>
                               <Feather name="zap" size={8} color="#fff" />
-                              <Text style={[styles.previewBadgeText, { color: '#fff' }]}>BOOSTED</Text>
+                              <Text style={[styles.previewBadgeText, { color: theme.text }]}>BOOSTED</Text>
                             </View>
                             <Text style={styles.previewItemLabel}>Blue badge on card</Text>
                           </View>
@@ -667,6 +665,8 @@ export const ListingBoostScreen = () => {
 };
 
 function BoostAnalyticsCard({ listing, isBoosted }: { listing: Property; isBoosted: boolean }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [stats, setStats] = useState({
     totalImpressions: 0, cardViews: 0, detailViews: 0,
     searchResults: 0, carouselViews: 0, uniqueViewers: 0,
@@ -783,7 +783,7 @@ function BoostAnalyticsCard({ listing, isBoosted }: { listing: Property; isBoost
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -797,13 +797,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.07)',
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   scroll: { paddingHorizontal: 16, paddingBottom: 40 },
   listingInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 16,
@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.1)',
     alignItems: 'center', justifyContent: 'center',
   },
-  listingTitle: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  listingTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   listingAddress: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   activeBoostCard: { marginBottom: 16 },
   activeBoostGradient: {
@@ -822,7 +822,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  activeBoostTitle: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  activeBoostTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   activeBoostExpiry: { fontSize: 14, color: 'rgba(255,255,255,0.8)' },
   activeBoostBadgeRow: {
     flexDirection: 'row',
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
   analyticsTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   analyticsSubtitle: {
     fontSize: 12,
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
   sectionCount: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   comparisonRow: {
     flexDirection: 'row',
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   comparisonValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   comparisonSub: {
     fontSize: 10,
@@ -1049,7 +1049,7 @@ const styles = StyleSheet.create({
   },
   creditCard: {
     flex: 1,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
@@ -1066,9 +1066,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   optionsSection: { marginBottom: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 12 },
   optionCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 10,
@@ -1093,7 +1093,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  optionLabel: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  optionLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   durationChip: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -1113,7 +1113,7 @@ const styles = StyleSheet.create({
   popularBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: 0.5,
   },
   optionDesc: { fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 18, marginBottom: 10 },
@@ -1143,7 +1143,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 6,
   },
-  purchaseBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  purchaseBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   explainerBox: {
     backgroundColor: 'rgba(255,255,255,0.03)',
     borderRadius: 12,
@@ -1211,7 +1211,7 @@ const styles = StyleSheet.create({
   bulkTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 4,
   },
   bulkSubtitle: {
@@ -1234,7 +1234,7 @@ const styles = StyleSheet.create({
   },
   bulkPackCard: {
     width: 100,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
@@ -1252,18 +1252,18 @@ const styles = StyleSheet.create({
   packBadgeText: {
     fontSize: 8,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   packSize: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 4,
   },
   packPrice: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   packPerUnit: {
     fontSize: 11,

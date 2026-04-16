@@ -14,6 +14,7 @@ import {
 import { Feather } from './VectorIcons';
 import { REVIEW_TAGS, HOST_REVIEW_TAGS, RENTER_REVIEW_TAGS } from '../services/reviewService';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
 interface WriteReviewSheetProps {
   visible: boolean;
@@ -22,12 +23,12 @@ interface WriteReviewSheetProps {
   reviewType?: 'property' | 'host' | 'renter';
 }
 
-export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({
-  visible,
+export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
   onClose,
   onSubmit,
-  reviewType = 'property',
-}) => {
+  reviewType = 'property' }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -139,7 +140,7 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -148,7 +149,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -166,7 +167,7 @@ const s = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 20,
   },
   label: {
@@ -189,7 +190,7 @@ const s = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 14,
     padding: 14,
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 15,
     minHeight: 100,
     maxHeight: 150,
@@ -239,7 +240,7 @@ const s = StyleSheet.create({
     opacity: 0.4,
   },
   submitBtnText: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },

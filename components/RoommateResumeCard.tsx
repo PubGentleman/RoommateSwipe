@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { getTraitEmoji, type PublicProfile } from '../services/socialProfileService';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   profile: PublicProfile;
@@ -117,10 +118,10 @@ export const RoommateResumeCard = forwardRef<View, Props>(({ profile }, ref) => 
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     width: 340,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,107,91,0.15)',
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
   },
   avatarFallback: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   occupation: {
     fontSize: 13,
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   statLabel: {
     fontSize: 11,

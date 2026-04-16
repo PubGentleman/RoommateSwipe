@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Feather } from './VectorIcons';
-
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 interface TourScheduleFormProps {
   listingAddress?: string;
@@ -19,6 +18,8 @@ interface TourScheduleFormProps {
 }
 
 export function TourScheduleForm({ listingAddress, onSubmit, onCancel, submitting }: TourScheduleFormProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [date, setDate] = useState(new Date(Date.now() + 86400000));
   const [time, setTime] = useState(() => {
     const d = new Date();
@@ -163,9 +164,9 @@ export function TourScheduleForm({ listingAddress, onSubmit, onCancel, submittin
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     gap: 12,
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
     fontSize: 16,
     flex: 1,
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fieldValueText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
   },
   durationRow: {
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
   },
   submitBtn: {
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   submitText: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
     fontSize: 15,
   },

@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut, Layout } from 'react-native-reanimated';
 import { Feather } from './VectorIcons';
 import { HostChecklistStatus, dismissHostChecklist } from '../utils/hostOnboardingChecklist';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   status: HostChecklistStatus;
@@ -12,6 +13,8 @@ interface Props {
 }
 
 const HostOnboardingChecklist: React.FC<Props> = ({ status, userId, onAction, onDismiss }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [expanded, setExpanded] = useState(true);
   const { steps, completedCount, totalSteps, currentStep, allComplete } = status;
 
@@ -112,11 +115,11 @@ const HostOnboardingChecklist: React.FC<Props> = ({ status, userId, onAction, on
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 12,
-    backgroundColor: '#161616',
+    backgroundColor: theme.background,
     borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
@@ -134,7 +137,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.12)',
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 15, fontWeight: '700', color: '#fff', marginBottom: 6 },
+  headerTitle: { fontSize: 15, fontWeight: '700', color: theme.text, marginBottom: 6 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   progressTrack: {
     flex: 1, height: 4, borderRadius: 2,
@@ -158,7 +161,7 @@ const styles = StyleSheet.create({
   },
   checkboxNum: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.3)' },
   stepContent: { flex: 1, gap: 2 },
-  stepTitle: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  stepTitle: { fontSize: 14, fontWeight: '600', color: theme.text },
   stepTitleDone: { color: 'rgba(255,255,255,0.35)', textDecorationLine: 'line-through' },
   stepDesc: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
   actionSection: { marginTop: 8, gap: 10 },
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff6b5b', borderRadius: 12,
     paddingVertical: 12,
   },
-  actionBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  actionBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },
   tipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tipText: { fontSize: 12, color: 'rgba(255,255,255,0.35)', fontStyle: 'italic', flex: 1 },
   dismissBtn: { alignItems: 'center', marginTop: 12 },

@@ -27,6 +27,7 @@ import { WriteReviewSheet } from '../../components/WriteReviewSheet';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
+import { useTheme } from '@/hooks/useTheme';
 
 interface PropertyReviewsScreenProps {
   listingId: string;
@@ -35,12 +36,12 @@ interface PropertyReviewsScreenProps {
   onClose: () => void;
 }
 
-export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({
-  listingId,
+export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ listingId,
   listingTitle,
   hostId,
-  onClose,
-}) => {
+  onClose }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -393,10 +394,10 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -410,7 +411,7 @@ const s = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     flex: 1,
     textAlign: 'center',
     marginHorizontal: 12,
@@ -438,7 +439,7 @@ const s = StyleSheet.create({
   avgRating: {
     fontSize: 48,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   avgStars: {
     flexDirection: 'row',
@@ -546,7 +547,7 @@ const s = StyleSheet.create({
   reviewerName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   reviewDate: {
     fontSize: 12,
@@ -665,7 +666,7 @@ const s = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 12,
     padding: 12,
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 14,
     minHeight: 60,
     maxHeight: 120,
@@ -689,6 +690,6 @@ const s = StyleSheet.create({
   replySendText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

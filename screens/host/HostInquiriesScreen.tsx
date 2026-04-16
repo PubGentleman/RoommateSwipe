@@ -23,6 +23,7 @@ type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, canRespondToInquiry, useInquiryResponse, getHostPlan } = useAuth();
   const { alert: showAlert } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
@@ -573,7 +574,7 @@ export const HostInquiriesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     paddingBottom: 40,
   },
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 26,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   aiBtn: {
@@ -610,7 +611,7 @@ const styles = StyleSheet.create({
   aiBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   statsRow: {
     flexDirection: 'row',
@@ -621,7 +622,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: 'center',
@@ -635,7 +636,7 @@ const styles = StyleSheet.create({
   statNum: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   statLabel: {
@@ -676,7 +677,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.45)',
   },
   filterTabTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   filterBadge: {
     backgroundColor: 'rgba(255,255,255,0.12)',
@@ -695,7 +696,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   filterBadgeTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   emptyWrap: {
     flex: 1,
@@ -718,7 +719,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 10,
     letterSpacing: -0.3,
@@ -748,7 +749,7 @@ const styles = StyleSheet.create({
   },
   inquiryCard: {
     flexDirection: 'column',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     marginHorizontal: 20,
@@ -794,7 +795,7 @@ const styles = StyleSheet.create({
   inquiryAvatarLetter: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   matchBadge: {
     position: 'absolute',
@@ -804,12 +805,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderWidth: 1.5,
-    borderColor: '#111',
+    borderColor: theme.background,
   },
   matchBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   inquiryInfo: {
     flex: 1,
@@ -818,7 +819,7 @@ const styles = StyleSheet.create({
   inquiryName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   inquiryListing: {
     fontSize: 12,

@@ -64,6 +64,7 @@ export default function MyGroupScreen() {
   const { user, blockUser: blockUserLocal } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
@@ -272,9 +273,9 @@ export default function MyGroupScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60, alignItems: 'center', justifyContent: 'center' }]}>
         <Feather name="alert-circle" size={48} color="#FF6B6B" />
-        <Text style={{ color: '#fff', fontSize: 16, marginTop: 16, textAlign: 'center', paddingHorizontal: 32 }}>{error}</Text>
+        <Text style={{ color: theme.text, fontSize: 16, marginTop: 16, textAlign: 'center', paddingHorizontal: 32 }}>{error}</Text>
         <Pressable onPress={loadData} style={{ marginTop: 20, backgroundColor: '#22C55E', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
-          <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>Try Again</Text>
+          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>
         </Pressable>
       </View>
     );
@@ -303,7 +304,7 @@ export default function MyGroupScreen() {
             style={styles.createGroupBtn}
             onPress={() => navigation.navigate('GroupSetup' as never)}
           >
-            <Feather name="plus" size={18} color="#111" />
+            <Feather name="plus" size={18} color={theme.background} />
             <Text style={styles.createGroupBtnText}>Create Group</Text>
           </Pressable>
 
@@ -598,7 +599,7 @@ export default function MyGroupScreen() {
             onPress={() => setShowTourForm(!showTourForm)}
           >
             <Feather name="plus" size={16} color="#fff" />
-            <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
           </Pressable>
 
           {showTourForm ? (
@@ -892,10 +893,10 @@ export default function MyGroupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -915,7 +916,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   headerAction: {
@@ -1028,7 +1029,7 @@ const styles = StyleSheet.create({
   shortlistTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   shortlistNotes: {
     fontSize: 12,
@@ -1063,7 +1064,7 @@ const styles = StyleSheet.create({
   },
   settingsValue: {
     fontSize: 15,
-    color: '#fff',
+    color: theme.text,
   },
   editRow: {
     flexDirection: 'row',
@@ -1077,7 +1078,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#fff',
+    color: theme.text,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
@@ -1125,7 +1126,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   createGroupState: {
     flex: 1,
@@ -1148,7 +1149,7 @@ const styles = StyleSheet.create({
   createGroupTitle: {
     fontSize: 22,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
     marginBottom: 8,
   },
   createGroupSubtext: {
@@ -1173,7 +1174,7 @@ const styles = StyleSheet.create({
   createGroupBtnText: {
     fontSize: 16,
     fontWeight: '700' as const,
-    color: '#111',
+    color: theme.background,
   },
   featuresList: {
     width: '100%' as const,
@@ -1235,7 +1236,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   liveBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '800' as const,
     letterSpacing: 0.5,
@@ -1287,7 +1288,7 @@ const styles = StyleSheet.create({
   compareGoBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   shortlistFilterRow: {
     flexDirection: 'row',

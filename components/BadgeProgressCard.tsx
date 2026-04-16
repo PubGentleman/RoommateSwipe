@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { BADGE_CONFIG, HostBadgeType } from '../hooks/useHostBadge';
+import { useTheme } from '@/hooks/useTheme';
 
 interface ProgressCheck {
   label: string;
@@ -15,6 +16,8 @@ interface BadgeProgressCardProps {
 }
 
 export function BadgeProgressCard({ badgeType, earned, checks }: BadgeProgressCardProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [expanded, setExpanded] = useState(false);
   const config = BADGE_CONFIG[badgeType];
   const metCount = checks.filter(c => c.met).length;
@@ -28,7 +31,7 @@ export function BadgeProgressCard({ badgeType, earned, checks }: BadgeProgressCa
           <Feather name={config.icon} size={18} color={earned ? config.color : '#666'} />
         </View>
         <View style={styles.headerText}>
-          <Text style={[styles.title, earned ? { color: config.color } : { color: '#fff' }]}>
+          <Text style={[styles.title, earned ? { color: config.color } : { color: theme.text }]}>
             {config.detailLabel}
           </Text>
           <Text style={styles.progress}>
@@ -77,9 +80,9 @@ export function BadgeProgressCard({ badgeType, earned, checks }: BadgeProgressCa
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     borderWidth: 1,
     padding: 16,

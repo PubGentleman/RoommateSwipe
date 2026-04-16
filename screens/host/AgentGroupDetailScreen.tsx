@@ -24,15 +24,17 @@ import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { getAgentPlanLimits } from '../../constants/planLimits';
 import { supabase } from '../../lib/supabase';
 import { shouldLoadMockData } from '../../utils/dataUtils';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#E53935';
 const GREEN = '#4CAF50';
 const YELLOW = '#FFB300';
 const RED = '#E53935';
-const CARD_BG = '#1E1E1E';
-const SURFACE = '#2A2A2A';
+const SURFACE = theme.backgroundDefault;
 
 export const AgentGroupDetailScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -408,29 +410,29 @@ export const AgentGroupDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#121212' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF', flex: 1, textAlign: 'center' },
-  card: { backgroundColor: CARD_BG, borderRadius: 14, padding: 16, marginTop: 12 },
-  groupName: { fontSize: 18, fontWeight: '700', color: '#FFFFFF', flex: 1, marginRight: 10 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text, flex: 1, textAlign: 'center' },
+  card: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginTop: 12 },
+  groupName: { fontSize: 18, fontWeight: '700', color: theme.text, flex: 1, marginRight: 10 },
   statusBadge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 12, fontWeight: '600' },
   subText: { color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 6 },
   listingCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: SURFACE, borderRadius: 10, padding: 12, marginTop: 12 },
-  listingTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
   listingPrice: { color: ACCENT, fontSize: 13, fontWeight: '600', marginTop: 2 },
-  sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginTop: 20, marginBottom: 4 },
-  memberRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: CARD_BG, borderRadius: 12, padding: 14, marginTop: 8 },
+  sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 20, marginBottom: 4 },
+  memberRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: theme.card, borderRadius: 12, padding: 14, marginTop: 8 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#333' },
-  memberName: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   memberAge: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
   memberDetail: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 },
   pairBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginRight: 6, marginTop: 2 },
   pairText: { fontSize: 10, fontWeight: '600' },
   inviteBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   inviteBadgeText: { fontSize: 11, fontWeight: '600' },
-  cardLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  cardLabel: { color: theme.text, fontSize: 15, fontWeight: '700' },
   progressBarBg: { height: 6, backgroundColor: '#333', borderRadius: 3, marginTop: 10, overflow: 'hidden' },
   progressBarFill: { height: 6, backgroundColor: GREEN, borderRadius: 3 },
   metricValue: { fontSize: 22, fontWeight: '700' },
@@ -443,11 +445,11 @@ const styles = StyleSheet.create({
   scoreLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, width: 90 },
   scoreBg: { flex: 1, height: 6, backgroundColor: '#333', borderRadius: 3, overflow: 'hidden', marginHorizontal: 8 },
   scoreFill: { height: 6, borderRadius: 3 },
-  scoreValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '600', width: 35, textAlign: 'right' },
+  scoreValue: { color: theme.text, fontSize: 12, fontWeight: '600', width: 35, textAlign: 'right' },
   timelineItem: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   timelineText: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginLeft: 10 },
-  actionBar: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, backgroundColor: '#121212', borderTopWidth: 1, borderTopColor: '#2A2A2A' },
+  actionBar: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.background, borderTopWidth: 1},
   actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, paddingVertical: 14, borderRadius: 12, gap: 6 },
-  actionBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  actionBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
   emptyText: { color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginTop: 60, fontSize: 16 },
 });

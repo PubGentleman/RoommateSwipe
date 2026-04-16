@@ -7,10 +7,11 @@ import { Typography, Spacing } from '../../constants/theme';
 
 export default function PrivacyPolicyScreen() {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
 
   return (
     <ScreenScrollView 
-      style={[styles.container, { backgroundColor: '#111111' }]}
+      style={[styles.container, { backgroundColor: theme.background }]}
       contentContainerStyle={{ paddingTop: Spacing.xl }}
     >
       <View style={styles.content}>
@@ -218,8 +219,7 @@ export default function PrivacyPolicyScreen() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const { theme } = useTheme();
-  
+    
   return (
     <View style={styles.section}>
       <ThemedText style={[Typography.h2, { marginBottom: Spacing.lg }]}>
@@ -231,8 +231,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function SubSection({ title, children }: { title: string; children: React.ReactNode }) {
-  const { theme } = useTheme();
-  
+    
   return (
     <View style={styles.subsection}>
       <ThemedText style={[Typography.h3, { marginBottom: Spacing.md }]}>
@@ -244,8 +243,7 @@ function SubSection({ title, children }: { title: string; children: React.ReactN
 }
 
 function BulletPoint({ children }: { children: string }) {
-  const { theme } = useTheme();
-  
+    
   return (
     <View style={styles.bulletPoint}>
       <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>
@@ -258,7 +256,7 @@ function BulletPoint({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },

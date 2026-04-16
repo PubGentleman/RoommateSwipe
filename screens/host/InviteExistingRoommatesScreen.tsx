@@ -19,12 +19,11 @@ import {
   deleteExistingRoommateInvite,
   ExistingRoommateRecord,
 } from '../../services/existingRoommateService';
-
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 export const InviteExistingRoommatesScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const route = useRoute<any>();
   const { listingId, count, listingAddress } = route.params || {};
   const { user } = useAuth();
@@ -61,8 +60,8 @@ export const InviteExistingRoommatesScreen = () => {
 
   if (!listingId) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', textAlign: 'center', marginTop: 40 }}>Listing not found</Text>
+      <View style={{ flex: 1, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: theme.text, textAlign: 'center', marginTop: 40 }}>Listing not found</Text>
       </View>
     );
   }
@@ -96,7 +95,7 @@ export const InviteExistingRoommatesScreen = () => {
 
   if (loading || creating) {
     return (
-      <View style={[styles.centered, { backgroundColor: BG }]}>
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={ACCENT} />
         {creating ? (
           <Text style={styles.loadingText}>Creating invite links...</Text>
@@ -251,8 +250,8 @@ export const InviteExistingRoommatesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { color: 'rgba(255,255,255,0.5)', marginTop: 12, fontSize: 14 },
   header: {
@@ -270,16 +269,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   introCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     marginBottom: 16,
     gap: 10,
   },
-  introTitle: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  introTitle: { color: theme.text, fontSize: 17, fontWeight: '700', textAlign: 'center' },
   introText: {
     color: 'rgba(255,255,255,0.5)',
     fontSize: 13,
@@ -318,7 +317,7 @@ const styles = StyleSheet.create({
   },
   progressText: { color: 'rgba(255,255,255,0.4)', fontSize: 12, fontWeight: '600' },
   roommateCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
@@ -332,7 +331,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roommateName: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  roommateName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   roommateStatus: { fontSize: 12, marginTop: 2 },
   statusComplete: { color: '#4CAF50' },
   statusPending: { color: 'rgba(255,255,255,0.35)' },
@@ -355,7 +354,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
   },
-  shareBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  shareBtnText: { color: theme.text, fontSize: 13, fontWeight: '700' },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',

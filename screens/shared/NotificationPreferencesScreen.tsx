@@ -104,6 +104,7 @@ const DEFAULT_PREFERENCES = {
 
 export const NotificationPreferencesScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const navigation = useNavigation();
 
@@ -157,7 +158,7 @@ export const NotificationPreferencesScreen = () => {
     .every(([_, v]) => !v);
 
   return (
-    <ScreenScrollView style={{ backgroundColor: '#111111' }} contentContainerStyle={{ backgroundColor: '#111111' }}>
+    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backButton}>
@@ -169,7 +170,7 @@ export const NotificationPreferencesScreen = () => {
 
         <View style={styles.quickActions}>
           <Pressable
-            style={[styles.quickActionButton, { backgroundColor: '#1a1a1a' }]}
+            style={[styles.quickActionButton, { backgroundColor: theme.card }]}
             onPress={handleEnableAll}
             disabled={allEnabled}
           >
@@ -183,7 +184,7 @@ export const NotificationPreferencesScreen = () => {
             </ThemedText>
           </Pressable>
           <Pressable
-            style={[styles.quickActionButton, { backgroundColor: '#1a1a1a' }]}
+            style={[styles.quickActionButton, { backgroundColor: theme.card }]}
             onPress={handleDisableAll}
             disabled={allDisabledExceptSystem}
           >
@@ -203,7 +204,7 @@ export const NotificationPreferencesScreen = () => {
             <ThemedText style={[Typography.h3, styles.sectionTitle]}>
               {section.title}
             </ThemedText>
-            <View style={[styles.sectionCard, { backgroundColor: '#1a1a1a' }]}>
+            <View style={[styles.sectionCard, { backgroundColor: theme.card }]}>
               {section.items.map((item, index) => {
                 const isEnabled = preferences[item.key as keyof typeof preferences];
                 const isSystemAlert = item.key === 'systemAlerts';
@@ -250,7 +251,7 @@ export const NotificationPreferencesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     padding: Spacing.lg,
   },

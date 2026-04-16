@@ -20,6 +20,7 @@ import {
 } from '../../services/referralService';
 import { ContactInviteSheet } from '../../components/ContactInviteSheet';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   invited: { label: 'Invited', color: '#A0A0A0', bg: 'rgba(160,160,160,0.12)' },
@@ -48,6 +49,8 @@ const REWARD_ICONS: Record<string, { icon: string; color: string }> = {
 };
 
 export default function InviteFriendsScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation();
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
@@ -310,14 +313,14 @@ export default function InviteFriendsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0d0d0d' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingTop: 56, paddingBottom: 12,
   },
   backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   creditsBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(255,107,91,0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
@@ -329,20 +332,20 @@ const styles = StyleSheet.create({
     borderRadius: 20, padding: 24, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,107,91,0.1)',
   },
-  heroTitle: { fontSize: 26, fontWeight: '800', color: '#fff', marginBottom: 8 },
+  heroTitle: { fontSize: 26, fontWeight: '800', color: theme.text, marginBottom: 8 },
   heroSubtitle: { fontSize: 14, color: 'rgba(255,255,255,0.65)', lineHeight: 20, marginBottom: 20 },
   heroShareBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#ff6b5b', borderRadius: 14, padding: 14,
   },
-  heroShareText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  heroShareText: { fontSize: 15, fontWeight: '700', color: theme.text },
   codeCard: {
-    backgroundColor: '#1a1a1a', borderRadius: 16, padding: 16, marginBottom: 16,
+    backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
   },
   codeLabel: { fontSize: 12, color: '#A0A0A0', fontWeight: '600', marginBottom: 8 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  codeText: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: 2 },
+  codeText: { fontSize: 22, fontWeight: '800', color: theme.text, letterSpacing: 2 },
   codeCopyBtn: {
     width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,107,91,0.12)',
     justifyContent: 'center', alignItems: 'center',
@@ -357,16 +360,16 @@ const styles = StyleSheet.create({
   },
   methodLabel: { fontSize: 11, color: '#A0A0A0', textAlign: 'center' },
   statsCard: {
-    backgroundColor: '#1a1a1a', borderRadius: 16, padding: 16, marginBottom: 16,
+    backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
   },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 14 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 14 },
   statsRow: {
     flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center',
     marginBottom: 14,
   },
   statItem: { alignItems: 'center' },
-  statValue: { fontSize: 22, fontWeight: '800', color: '#fff' },
+  statValue: { fontSize: 22, fontWeight: '800', color: theme.text },
   statLabel: { fontSize: 11, color: '#A0A0A0', marginTop: 2 },
   statDivider: { width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.06)' },
   milestoneProgress: { marginTop: 4 },
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
   },
   progressFill: { height: '100%', backgroundColor: '#ff6b5b', borderRadius: 3 },
   referralsCard: {
-    backgroundColor: '#1a1a1a', borderRadius: 16, padding: 16, marginBottom: 16,
+    backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
   },
   referralRow: {
@@ -389,20 +392,20 @@ const styles = StyleSheet.create({
   },
   referralAvatarText: { fontSize: 14, fontWeight: '700', color: '#ff6b5b' },
   referralInfo: { flex: 1 },
-  referralName: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  referralName: { fontSize: 14, fontWeight: '600', color: theme.text },
   referralMethod: { fontSize: 11, color: '#555', marginTop: 1, textTransform: 'capitalize' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   statusText: { fontSize: 11, fontWeight: '600' },
   rewardAmount: { fontSize: 13, fontWeight: '700', color: '#22C55E', marginLeft: 4 },
   rewardsCard: {
-    backgroundColor: '#1a1a1a', borderRadius: 16, padding: 16, marginBottom: 16,
+    backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
   },
   rewardRow: { flexDirection: 'row', minHeight: 44 },
   rewardTimeline: { width: 24, alignItems: 'center' },
   rewardDot: {
     width: 22, height: 22, borderRadius: 11,
-    backgroundColor: '#1a1a1a', borderWidth: 2, borderColor: '#333',
+    backgroundColor: theme.card, borderWidth: 2, borderColor: '#333',
     justifyContent: 'center', alignItems: 'center',
   },
   rewardDotCompleted: { backgroundColor: '#22C55E', borderColor: '#22C55E' },

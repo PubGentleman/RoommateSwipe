@@ -6,6 +6,7 @@ import { Feather } from './VectorIcons';
 import { trackInvite, getReferralLink } from '../services/referralService';
 import { useAuth } from '../contexts/AuthContext';
 import { createErrorHandler } from '../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   visible: boolean;
@@ -23,6 +24,8 @@ interface ContactItem {
 }
 
 export function ContactInviteSheet({ visible, onClose, referralCode, onInvitesSent }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const [contacts, setContacts] = useState<ContactItem[]>([]);
   const [filteredContacts, setFilteredContacts] = useState<ContactItem[]>([]);
@@ -214,11 +217,11 @@ export function ContactInviteSheet({ visible, onClose, referralCode, onInvitesSe
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
-    backgroundColor: '#111', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: theme.background, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     maxHeight: '80%', minHeight: 400,
   },
   handle: {
@@ -229,14 +232,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, marginBottom: 12,
   },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  sheetTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   selectAllText: { fontSize: 13, fontWeight: '600', color: '#ff6b5b' },
   searchRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    marginHorizontal: 20, backgroundColor: '#1a1a1a', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
+    marginHorizontal: 20, backgroundColor: theme.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
     marginBottom: 8,
   },
-  searchInput: { flex: 1, fontSize: 14, color: '#fff' },
+  searchInput: { flex: 1, fontSize: 14, color: theme.text },
   list: { flex: 1 },
   listContent: { paddingHorizontal: 20, paddingBottom: 20 },
   contactRow: {
@@ -248,7 +251,7 @@ const styles = StyleSheet.create({
   },
   contactInitial: { fontSize: 16, fontWeight: '700' },
   contactInfo: { flex: 1 },
-  contactName: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  contactName: { fontSize: 14, fontWeight: '600', color: theme.text },
   contactDetail: { fontSize: 12, color: '#555', marginTop: 1 },
   checkbox: {
     width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#333',
@@ -256,12 +259,12 @@ const styles = StyleSheet.create({
   },
   checkboxSelected: { backgroundColor: '#ff6b5b', borderColor: '#ff6b5b' },
   emptyState: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: theme.text },
   emptyDesc: { fontSize: 13, color: '#A0A0A0', textAlign: 'center', lineHeight: 18 },
   footer: { padding: 20, paddingBottom: 36 },
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#ff6b5b', borderRadius: 14, padding: 16,
   },
-  sendBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
 });

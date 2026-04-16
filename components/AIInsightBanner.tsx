@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { getAIMemory } from '../utils/aiMemory';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   onPress: () => void;
@@ -34,6 +35,8 @@ function generateInsight(rightSwipes: number, totalSwipes: number, memData: any)
 }
 
 export function AIInsightBanner({ onPress, rightSwipeCount, totalSwipeCount }: Props) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [insight, setInsight] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
   const slideAnim = useRef(new Animated.Value(-60)).current;
@@ -95,7 +98,7 @@ export function AIInsightBanner({ onPress, rightSwipeCount, totalSwipeCount }: P
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -107,13 +110,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: '#1c1c1c',
+    backgroundColor: theme.card,
   },
   text: {
     flex: 1,
     fontSize: 13,
     fontWeight: '500',
-    color: '#fff',
+    color: theme.text,
   },
   actionBtn: {
     paddingHorizontal: 12,
@@ -122,7 +125,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff6b5b',
   },
   actionText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
   },

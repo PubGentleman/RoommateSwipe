@@ -13,10 +13,13 @@ import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 import { ResetEmailSentScreen } from './ResetEmailSentScreen';
 import { VerificationPendingScreen } from './VerificationPendingScreen';
 import { signInWithGoogle, signInWithApple } from '../../services/socialAuthService';
+import { useTheme } from '@/hooks/useTheme';
 
 type AuthView = 'login' | 'signup' | 'forgot' | 'resetSent' | 'verification';
 
 export const LoginScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { login } = useAuth();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -117,7 +120,7 @@ export const LoginScreen = () => {
   return (
     <ScreenKeyboardAwareScrollView
       contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top }]}
-      style={{ backgroundColor: '#111111' }}
+      style={{ backgroundColor: theme.background }}
     >
       <View style={styles.header}>
         <View style={styles.logoWrap}>
@@ -241,7 +244,7 @@ export const LoginScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   scrollContent: {
     paddingBottom: 40,
   },
@@ -260,7 +263,7 @@ const styles = StyleSheet.create({
   headingTitle: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     lineHeight: 30,
     marginBottom: 6,
@@ -304,7 +307,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     fontSize: 15,
     fontWeight: '400' as const,
-    color: '#FFFFFF',
+    color: theme.text,
     backgroundColor: '#242538',
     borderRadius: 14,
   },
@@ -361,7 +364,7 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   orRow: {

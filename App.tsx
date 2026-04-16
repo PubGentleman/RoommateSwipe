@@ -22,7 +22,7 @@ import { ConfirmProvider } from "./contexts/ConfirmContext";
 import { StripeWrapper } from "./components/StripeWrapper";
 import { RevenueCatProvider } from "./contexts/RevenueCatContext";
 import { TourProvider } from "./contexts/TourContext";
-import { ThemeProvider, useThemePreference } from "./contexts/ThemeContext";
+import { ThemeProvider, useThemeContext } from "./contexts/ThemeContext";
 import { Colors } from "./constants/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StorageService } from "./utils/storage";
@@ -42,7 +42,8 @@ function ResponseTracker() {
 }
 
 function ThemedStatusBar() {
-  return <StatusBar style="light" />;
+  const { colorScheme } = useThemeContext();
+  return <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />;
 }
 
 const RhomeDarkNavTheme = {
@@ -57,8 +58,21 @@ const RhomeDarkNavTheme = {
   },
 };
 
+const RhomeLightNavTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: Colors.light.primary,
+    background: Colors.light.background,
+    card: Colors.light.card,
+    text: Colors.light.text,
+    border: Colors.light.border,
+  },
+};
+
 function ThemedNavigation() {
-  const navTheme = RhomeDarkNavTheme;
+  const { isDark } = useThemeContext();
+  const navTheme = isDark ? RhomeDarkNavTheme : RhomeLightNavTheme;
   return (
     <NavigationContainer
       ref={navigationRef}

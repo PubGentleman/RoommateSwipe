@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '@/hooks/useTheme';
 
 interface AdBannerProps {
   placement: 'messages_top' | 'explore_bottom' | 'groups_top' | 'chat_bottom';
@@ -8,6 +9,8 @@ interface AdBannerProps {
 }
 
 export const AdBanner = ({ placement, userPlan }: AdBannerProps) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
 
   if (userPlan !== 'basic') return null;
@@ -26,11 +29,11 @@ export const AdBanner = ({ placement, userPlan }: AdBannerProps) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     width: '100%',
     height: 60,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.06)',

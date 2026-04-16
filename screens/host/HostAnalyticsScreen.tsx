@@ -20,13 +20,9 @@ import FeatureGate from '../../components/FeatureGate';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getOutreachLogForHost } from '../../services/hostOutreachService';
 
-const ACCENT  = '#ff6b5b';
 const ACCENT2 = '#5B7FFF';
 const GREEN   = '#3ECF8E';
 const AMBER   = '#f59e0b';
-const CARD_BG = '#1a1a1a';
-const BG      = '#111';
-
 export const HostAnalyticsScreen = () => {
   const { user, getHostPlan } = useAuth();
   const navigation = useNavigation<any>();
@@ -35,6 +31,7 @@ export const HostAnalyticsScreen = () => {
   const analyticsLevel = getPlanLimits(hostPlan).analyticsLevel;
   const isAdvanced = analyticsLevel === 'advanced';
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
 
   const [properties, setProperties] = useState<Property[]>([]);
@@ -278,7 +275,7 @@ export const HostAnalyticsScreen = () => {
 
   if (analyticsLocked) {
     return (
-      <ScreenScrollView style={{ backgroundColor: BG }}>
+      <ScreenScrollView style={{ backgroundColor: theme.background }}>
         <AppHeader title="Analytics" mode="back" role="host" />
         <FeatureGate
           isUnlocked={false}
@@ -299,7 +296,7 @@ export const HostAnalyticsScreen = () => {
   }
 
   return (
-    <ScreenScrollView style={{ backgroundColor: BG }}>
+    <ScreenScrollView style={{ backgroundColor: theme.background }}>
       <AppHeader title="Analytics" mode="back" role="host" />
 
       <ThemedText type="h2" style={styles.sectionTitle}>Overview</ThemedText>
@@ -319,7 +316,7 @@ export const HostAnalyticsScreen = () => {
       </View>
 
       <ThemedText type="h2" style={styles.sectionTitle}>Conversion Funnel</ThemedText>
-      <View style={[styles.card, { backgroundColor: CARD_BG }]}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <FunnelRow
           label={displayViewsLabel}
           value={displayViews}
@@ -340,7 +337,7 @@ export const HostAnalyticsScreen = () => {
       ) : null}
 
       <Pressable
-        style={[styles.card, { backgroundColor: CARD_BG, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+        style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
         onPress={() => navigation.navigate('InquiryTrends')}
       >
         <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(139,92,246,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -354,7 +351,7 @@ export const HostAnalyticsScreen = () => {
       </Pressable>
 
       <Pressable
-        style={[styles.card, { backgroundColor: CARD_BG, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+        style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
         onPress={() => navigation.navigate('RevenueOverview')}
       >
         <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(108,92,231,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -368,7 +365,7 @@ export const HostAnalyticsScreen = () => {
       </Pressable>
 
       <Pressable
-        style={[styles.card, { backgroundColor: CARD_BG, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+        style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
         onPress={() => navigation.navigate('ComparativeInsights')}
       >
         <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(108,92,231,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -383,13 +380,13 @@ export const HostAnalyticsScreen = () => {
 
       <ThemedText type="h2" style={styles.sectionTitle}>Per-Listing Breakdown</ThemedText>
       {perListingInquiries.length === 0 ? (
-        <View style={[styles.card, { backgroundColor: CARD_BG, alignItems: 'center', paddingVertical: Spacing.xxl }]}>
+        <View style={[styles.card, { backgroundColor: theme.card, alignItems: 'center', paddingVertical: Spacing.xxl }]}>
           <Feather name="bar-chart-2" size={40} color="#666" />
           <ThemedText style={{ color: '#888', marginTop: Spacing.md }}>No listings yet</ThemedText>
         </View>
       ) : (
         perListingInquiries.map(({ property, inquiryCount, viewCount }) => (
-          <Pressable key={property.id} style={[styles.card, { backgroundColor: CARD_BG, marginBottom: Spacing.md }]}
+          <Pressable key={property.id} style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.md }]}
             onPress={() => navigation.navigate('ListingPerformance', { listingId: property.id })}
           >
             <View style={styles.listingHeader}>
@@ -444,7 +441,7 @@ export const HostAnalyticsScreen = () => {
                 style={[styles.windowBtn, trendWindow === w && styles.windowBtnActive]}
                 onPress={() => setTrendWindow(w)}
               >
-                <ThemedText style={[styles.windowBtnText, trendWindow === w && { color: '#fff' }]}>
+                <ThemedText style={[styles.windowBtnText, trendWindow === w && { color: theme.text }]}>
                   {w}d
                 </ThemedText>
               </Pressable>
@@ -452,7 +449,7 @@ export const HostAnalyticsScreen = () => {
           </View>
         ) : null}
       </View>
-      <View style={[styles.card, { backgroundColor: CARD_BG }]}>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
         <View style={styles.trendRow}>
           <Feather
             name={trendPositive ? 'trending-up' : trendNeutral ? 'minus' : 'trending-down'}
@@ -491,14 +488,14 @@ export const HostAnalyticsScreen = () => {
           </View>
 
           {totalInquiries === 0 ? (
-            <View style={[styles.card, { backgroundColor: CARD_BG, alignItems: 'center', paddingVertical: Spacing.xl }]}>
+            <View style={[styles.card, { backgroundColor: theme.card, alignItems: 'center', paddingVertical: Spacing.xl }]}>
               <Feather name="users" size={32} color="#444" />
               <ThemedText style={{ color: '#666', marginTop: 8, fontSize: 13 }}>No inquiries yet — demographics will appear here</ThemedText>
             </View>
           ) : (
             <>
               {topTags.length > 0 ? (
-                <View style={[styles.card, { backgroundColor: CARD_BG }]}>
+                <View style={[styles.card, { backgroundColor: theme.card }]}>
                   <ThemedText type="h3" style={{ marginBottom: Spacing.sm }}>Top Lifestyle Tags</ThemedText>
                   <View style={styles.tagCloud}>
                     {topTags.map(([tag, count]) => (
@@ -514,7 +511,7 @@ export const HostAnalyticsScreen = () => {
               ) : null}
 
               {topBudgets.length > 0 ? (
-                <View style={[styles.card, { backgroundColor: CARD_BG, marginTop: Spacing.md }]}>
+                <View style={[styles.card, { backgroundColor: theme.card, marginTop: Spacing.md }]}>
                   <ThemedText type="h3" style={{ marginBottom: Spacing.sm }}>Budget Ranges</ThemedText>
                   {topBudgets.map(([label, count]) => (
                     <View key={label} style={styles.barRow}>
@@ -532,7 +529,7 @@ export const HostAnalyticsScreen = () => {
               ) : null}
 
               {moveInSorted.length > 0 ? (
-                <View style={[styles.card, { backgroundColor: CARD_BG, marginTop: Spacing.md }]}>
+                <View style={[styles.card, { backgroundColor: theme.card, marginTop: Spacing.md }]}>
                   <ThemedText type="h3" style={{ marginBottom: Spacing.sm }}>Move-In Timeline</ThemedText>
                   {moveInSorted.map(([month, count]) => (
                     <View key={month} style={styles.barRow}>
@@ -591,7 +588,7 @@ export const HostAnalyticsScreen = () => {
             <OverviewCard icon="dollar-sign" label="Projected Revenue" value={`$${projectedRevenue.toLocaleString()}/mo`} color={GREEN} />
           </View>
 
-          <View style={[styles.card, { backgroundColor: CARD_BG, marginTop: Spacing.md }]}>
+          <View style={[styles.card, { backgroundColor: theme.card, marginTop: Spacing.md }]}>
             <ThemedText type="h3" style={{ marginBottom: Spacing.sm }}>Unit Status Breakdown</ThemedText>
             {[
               { label: 'Occupied', count: occupiedListings, color: GREEN },
@@ -612,7 +609,7 @@ export const HostAnalyticsScreen = () => {
           </View>
 
           {avgDaysToFill !== null ? (
-            <View style={[styles.card, { backgroundColor: CARD_BG, flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md }]}>
+            <View style={[styles.card, { backgroundColor: theme.card, flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md }]}>
               <View style={[styles.compatCircle, {
                 borderColor: avgDaysToFill <= 14 ? GREEN : avgDaysToFill <= 30 ? AMBER : ACCENT,
               }]}>
@@ -633,8 +630,8 @@ export const HostAnalyticsScreen = () => {
           ) : null}
 
           <ThemedText type="h2" style={styles.sectionTitle}>Portfolio Comparison</ThemedText>
-          <View style={[styles.card, { backgroundColor: CARD_BG, padding: 0, overflow: 'hidden' }]}>
-            <View style={[styles.tableRow, { borderBottomWidth: 1, borderBottomColor: '#2a2a2a' }]}>
+          <View style={[styles.card, { backgroundColor: theme.card, padding: 0, overflow: 'hidden' }]}>
+            <View style={[styles.tableRow, { borderBottomWidth: 1}]}>
               <ThemedText style={[styles.tableCell, styles.tableHeader, { flex: 2 }]}>Listing</ThemedText>
               <ThemedText style={[styles.tableCell, styles.tableHeader]}>Viewers</ThemedText>
               <ThemedText style={[styles.tableCell, styles.tableHeader]}>Inq.</ThemedText>
@@ -645,7 +642,7 @@ export const HostAnalyticsScreen = () => {
                 key={property.id}
                 style={[
                   styles.tableRow,
-                  idx < perListingInquiries.length - 1 && { borderBottomWidth: 1, borderBottomColor: '#1e1e1e' },
+                  idx < perListingInquiries.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.card },
                 ]}
               >
                 <ThemedText style={[styles.tableCell, { flex: 2, color: '#ccc' }]} numberOfLines={1}>
@@ -683,7 +680,7 @@ export const HostAnalyticsScreen = () => {
             </ThemedText>
           </View>
 
-          <View style={[styles.card, { backgroundColor: CARD_BG, flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md }]}>
+          <View style={[styles.card, { backgroundColor: theme.card, flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md }]}>
             <View style={[styles.compatCircle, { borderColor: responseColor }]}>
               <Feather name="clock" size={20} color={responseColor} />
             </View>
@@ -705,7 +702,7 @@ export const HostAnalyticsScreen = () => {
             Health score based on view-to-inquiry rate, accept rate, and listing age.
           </ThemedText>
           {perListingInquiries.length === 0 ? (
-            <View style={[styles.card, { backgroundColor: CARD_BG, alignItems: 'center', paddingVertical: Spacing.xl }]}>
+            <View style={[styles.card, { backgroundColor: theme.card, alignItems: 'center', paddingVertical: Spacing.xl }]}>
               <Feather name="award" size={32} color="#444" />
               <ThemedText style={{ color: '#666', marginTop: 8, fontSize: 13 }}>Add listings to see scorecards</ThemedText>
             </View>
@@ -719,7 +716,7 @@ export const HostAnalyticsScreen = () => {
               const scoreColor = score >= 70 ? GREEN : score >= 40 ? AMBER : ACCENT;
 
               return (
-                <View key={property.id} style={[styles.card, { backgroundColor: CARD_BG, marginBottom: Spacing.sm }]}>
+                <View key={property.id} style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.sm }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm }}>
                     <View style={{ flex: 1 }}>
                       <ThemedText type="h3" numberOfLines={1}>{property.title}</ThemedText>
@@ -783,7 +780,7 @@ function getListingHealthScore(
 
 function OverviewCard({ icon, label, value, color }: { icon: any; label: string; value: number | string; color?: string }) {
   return (
-    <View style={[styles.overviewCard, { backgroundColor: CARD_BG }]}>
+    <View style={[styles.overviewCard, { backgroundColor: theme.card }]}>
       <Feather name={icon} size={20} color={color || ACCENT} />
       <ThemedText type="h2" style={{ marginTop: Spacing.sm, color: color || '#fff' }}>
         {value}
@@ -819,16 +816,16 @@ function FunnelRow({
             </View>
           ) : null}
         </View>
-        <ThemedText style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
+        <ThemedText style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
       </View>
-      <View style={{ height: 6, backgroundColor: '#2a2a2a', borderRadius: 3, overflow: 'hidden' }}>
+      <View style={{ height: 6, backgroundColor: theme.backgroundDefault, borderRadius: 3, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     marginTop: Spacing.xl,
     marginBottom: Spacing.md,
@@ -904,7 +901,7 @@ const styles = StyleSheet.create({
   },
   windowToggle: {
     flexDirection: 'row',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 8,
     padding: 2,
   },
@@ -936,7 +933,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   advancedBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -948,7 +945,7 @@ const styles = StyleSheet.create({
   tagChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2a2a2a',
+    backgroundColor: theme.backgroundDefault,
     borderRadius: 20,
     paddingLeft: 10,
     paddingRight: 4,
@@ -966,7 +963,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   tagChipCountText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '600',
   },

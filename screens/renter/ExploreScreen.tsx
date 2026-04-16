@@ -83,10 +83,6 @@ import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
-
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
 const QUICK_FILTERS = [
@@ -140,6 +136,8 @@ const getAvatarGradient = (id: string): [string, string] => {
 
 export const ExploreScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const webStyles = createWebStyles(theme);
   const { user, canSendInterest, canSendSuperInterest, canViewListing, useListingView, blockUser: blockUserLocal } = useAuth();
   const navigation = useNavigation();
   const route = useRoute<any>();
@@ -1673,20 +1671,20 @@ export const ExploreScreen = () => {
               </View>
             ) : null}
             <View style={item.roomType === 'entire' ? styles.tagEntire : styles.tagRoom}>
-              <Text style={[styles.tagText, item.roomType !== 'entire' ? { color: '#2ecc71' } : { color: '#fff' }]}>
+              <Text style={[styles.tagText, item.roomType !== 'entire' ? { color: '#2ecc71' } : { color: theme.text }]}>
                 {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
             {item.preferred_tenant_gender === 'female_only' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(236,72,153,0.85)', gap: 3 }}>
                 <Feather name="user" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: '#fff' }]}>WOMEN ONLY</Text>
+                <Text style={[styles.tagText, { color: theme.text }]}>WOMEN ONLY</Text>
               </View>
             ) : null}
             {item.preferred_tenant_gender === 'male_only' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(59,130,246,0.85)', gap: 3 }}>
                 <Feather name="user" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: '#fff' }]}>MEN ONLY</Text>
+                <Text style={[styles.tagText, { color: theme.text }]}>MEN ONLY</Text>
               </View>
             ) : null}
             {item.featured ? (
@@ -1710,7 +1708,7 @@ export const ExploreScreen = () => {
              new Date(item.listingBoost.expiresAt) > new Date() ? (
               <View style={styles.quickBoostBadge}>
                 <Feather name="zap" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: '#fff', marginLeft: 2 }]}>BOOSTED</Text>
+                <Text style={[styles.tagText, { color: theme.text, marginLeft: 2 }]}>BOOSTED</Text>
               </View>
             ) : null}
             {item.listingBoost?.isActive &&
@@ -1726,7 +1724,7 @@ export const ExploreScreen = () => {
                 gap: 3,
               }}>
                 <Feather name="award" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: '#fff' }]}>TOP PICK</Text>
+                <Text style={[styles.tagText, { color: theme.text }]}>TOP PICK</Text>
               </View>
             ) : null}
           </View>
@@ -2029,7 +2027,7 @@ export const ExploreScreen = () => {
             accessibilityRole="button"
           >
             <Feather name="refresh-cw" size={20} color="#FFFFFF" />
-            <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
+            <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
               Retry
             </ThemedText>
           </Pressable>
@@ -2088,7 +2086,7 @@ export const ExploreScreen = () => {
   } : {};
 
   return (
-    <View style={[styles.container, { backgroundColor: BG }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title="Explore"
         role="renter"
@@ -2124,7 +2122,7 @@ export const ExploreScreen = () => {
           </>
         }
       />
-      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: '#0d0d0d' }]}>
+      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: theme.background }]}>
         <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
           <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
             <Feather name="map-pin" size={18} color={ACCENT} />
@@ -2528,7 +2526,7 @@ export const ExploreScreen = () => {
                   <Pressable
                     onPress={() => (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' })}
                     style={{
-                      backgroundColor: '#1a1a1a',
+                      backgroundColor: theme.card,
                       borderRadius: 16,
                       padding: 16,
                       marginHorizontal: 16,
@@ -2553,7 +2551,7 @@ export const ExploreScreen = () => {
                       <Feather name="user-plus" size={20} color="#ff6b5b" />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
                         Complete your profile
                       </Text>
                       <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
@@ -2566,7 +2564,7 @@ export const ExploreScreen = () => {
                       paddingHorizontal: 12,
                       paddingVertical: 6,
                     }}>
-                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{profileCompletion}%</Text>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 12 }}>{profileCompletion}%</Text>
                     </View>
                     <Pressable
                       onPress={(e) => {
@@ -3236,7 +3234,7 @@ export const ExploreScreen = () => {
                                   ))}
                                   {parsed.lines.length === 0 ? (
                                     <View style={[styles.pdTransitLineBadge, { backgroundColor: '#444', width: parsed.type === 'subway' ? 20 : 'auto', paddingHorizontal: parsed.type === 'subway' ? 0 : 6 }]}>
-                                      <Text style={[styles.pdTransitLineText, { color: '#fff' }]}>
+                                      <Text style={[styles.pdTransitLineText, { color: theme.text }]}>
                                         {parsed.type === 'subway' ? 'S' : parsed.type === 'bus' ? 'BUS' : parsed.type.toUpperCase()}
                                       </Text>
                                     </View>
@@ -3875,7 +3873,7 @@ export const ExploreScreen = () => {
         presentationStyle="pageSheet"
         onRequestClose={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }}
       >
-        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#161616' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.locSheetHeader}>
             <Text style={styles.locSheetTitle}>Search Location</Text>
             <Pressable onPress={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Close location picker" accessibilityRole="button" style={styles.locSheetCloseBtn}>
@@ -4020,7 +4018,7 @@ export const ExploreScreen = () => {
               accessibilityRole="button"
             />
             <View style={{
-              backgroundColor: '#1e1e1e',
+              backgroundColor: theme.card,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               paddingHorizontal: 20,
@@ -4042,7 +4040,7 @@ export const ExploreScreen = () => {
                     }}>
                       <Feather name={config.icon as any} size={15} color={ACCENT} />
                     </View>
-                    <Text style={{ fontSize: 18, fontWeight: '700', color: '#FFFFFF' }}>
+                    <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text }}>
                       {config.title}
                     </Text>
                   </View>
@@ -4094,7 +4092,7 @@ export const ExploreScreen = () => {
                           )}
                           <View style={{ flex: 1 }}>
                             <Text
-                              style={{ fontSize: 14, fontWeight: '600', color: '#FFFFFF' }}
+                              style={{ fontSize: 14, fontWeight: '600', color: theme.text }}
                               numberOfLines={1}
                             >
                               {place.name}
@@ -4254,7 +4252,7 @@ export const ExploreScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -4281,7 +4279,7 @@ const styles = StyleSheet.create({
   aiBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   locationPickerBtn: {
     flex: 1,
@@ -4302,7 +4300,7 @@ const styles = StyleSheet.create({
   locationCity: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     lineHeight: 20,
   },
   locationNeighborhood: {
@@ -4339,7 +4337,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   locSheet: {
-    backgroundColor: '#161616',
+    backgroundColor: theme.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: 40,
@@ -4373,7 +4371,7 @@ const styles = StyleSheet.create({
   locSheetTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   locSheetSectionLabel: {
@@ -4409,7 +4407,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   locCityTextActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   locNeighborhoodGrid: {
@@ -4440,7 +4438,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   locHoodTextActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   locSearchInputWrap: {
@@ -4456,7 +4454,7 @@ const styles = StyleSheet.create({
   },
   locSearchInput: {
     flex: 1,
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '500',
   },
@@ -4469,7 +4467,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   locSearchResultLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -4546,7 +4544,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   pdAreaInfoLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 3,
@@ -4610,7 +4608,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   tabActiveText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -4636,7 +4634,7 @@ const styles = StyleSheet.create({
   savedBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   filterScrollView: {
     flexGrow: 0,
@@ -4672,7 +4670,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   chipSelectedText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -4721,7 +4719,7 @@ const styles = StyleSheet.create({
   },
   propCard: {
     borderRadius: 22,
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
@@ -4805,7 +4803,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   tagText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -4842,7 +4840,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   priceText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 21,
     fontWeight: '900',
     letterSpacing: -0.5,
@@ -4981,7 +4979,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hostAvatarText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -5084,7 +5082,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   forYouHeaderTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '700',
   },
@@ -5094,7 +5092,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   forYouLockedCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
@@ -5111,7 +5109,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   forYouLockedTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -5128,7 +5126,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   forYouUpgradeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -5144,7 +5142,7 @@ const styles = StyleSheet.create({
   },
   fmContainer: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   fmHeader: {
     flexDirection: 'row',
@@ -5165,7 +5163,7 @@ const styles = StyleSheet.create({
   fmSectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     marginTop: 24,
     marginBottom: 14,
     letterSpacing: -0.3,
@@ -5177,7 +5175,7 @@ const styles = StyleSheet.create({
   },
   fmTypeCard: {
     width: '47%' as any,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1.5,
@@ -5206,7 +5204,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.5)',
   },
   fmTypeLabelActive: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
   },
   fmTypeCheck: {
@@ -5227,7 +5225,7 @@ const styles = StyleSheet.create({
   },
   fmBudgetBox: {
     flex: 1,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
   },
@@ -5240,7 +5238,7 @@ const styles = StyleSheet.create({
   fmBudgetValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   fmBudgetDash: {
     fontSize: 16,
@@ -5269,14 +5267,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     justifyContent: 'center' as const,
     alignItems: 'center' as const,
   },
   fmCounterValue: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     minWidth: 36,
     textAlign: 'center' as const,
   },
@@ -5314,7 +5312,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   fmCategoryBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -5324,7 +5322,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
@@ -5338,7 +5336,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   fmAmenityTextActive: {
-    color: '#fff',
+    color: theme.text,
   },
   fmLockedSection: {
     marginTop: 8,
@@ -5372,7 +5370,7 @@ const styles = StyleSheet.create({
   fmApplyText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   upgradeOverlay: {
     flex: 1,
@@ -5418,7 +5416,7 @@ const styles = StyleSheet.create({
   },
   pdSheet: {
     height: '93%',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     overflow: 'hidden',
@@ -5447,7 +5445,7 @@ const styles = StyleSheet.create({
   pdPrice: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   pdFeaturedBadge: {
@@ -5470,7 +5468,7 @@ const styles = StyleSheet.create({
   pdTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdLocation: {
     fontSize: 12,
@@ -5539,7 +5537,7 @@ const styles = StyleSheet.create({
   pdStatValue: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdStatLabel: {
     fontSize: 10,
@@ -5580,7 +5578,7 @@ const styles = StyleSheet.create({
   pdHostName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdHostMeta: {
     fontSize: 11,
@@ -5607,7 +5605,7 @@ const styles = StyleSheet.create({
   pdAgentDetailValue: {
     fontSize: 13,
     fontWeight: '600' as const,
-    color: '#fff',
+    color: theme.text,
     flex: 1,
   },
   pdAgentVerifiedPill: {
@@ -5716,7 +5714,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,107,91,0.2)',
   },
   pdNeighborhoodBtnTitle: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -5754,7 +5752,7 @@ const styles = StyleSheet.create({
   pdTransitTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdTransitStopRow: {
     flexDirection: 'row',
@@ -5808,7 +5806,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#1a1a1a',
+    borderTopColor: theme.card,
   },
   pdTransitManualText: {
     flex: 1,
@@ -5852,7 +5850,7 @@ const styles = StyleSheet.create({
   pdWalkLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdWalkSub: {
     fontSize: 11,
@@ -5891,7 +5889,7 @@ const styles = StyleSheet.create({
   pdRoommateName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   pdUpgradeBanner: {
     flexDirection: 'row',
@@ -5932,7 +5930,7 @@ const styles = StyleSheet.create({
   askPiFabLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdActionBar: {
     flexDirection: 'row',
@@ -5941,7 +5939,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   pdActionPrimary: {
     flex: 1,
@@ -5955,7 +5953,7 @@ const styles = StyleSheet.create({
   pdActionPrimaryText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   pdSuperToggle: {
     width: 26,
@@ -6095,7 +6093,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end' as const,
   },
   inquireSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -6113,7 +6111,7 @@ const styles = StyleSheet.create({
   inquireSheetTitle: {
     fontSize: 19,
     fontWeight: '800' as const,
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center' as const,
     marginBottom: 6,
   },
@@ -6149,7 +6147,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   renterSnapshotValue: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600' as const,
     fontSize: 13,
   },
@@ -6170,7 +6168,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 10,
     padding: 12,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     minHeight: 70,
     textAlignVertical: 'top' as const,
@@ -6196,7 +6194,7 @@ const styles = StyleSheet.create({
   inquireSendBtnText: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
   },
   inquireCancelBtn: {
     height: 44,
@@ -6327,7 +6325,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   pdNearbyTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     marginTop: 2,
   },
@@ -6360,7 +6358,7 @@ const styles = StyleSheet.create({
   },
 });
 
-const webStyles = StyleSheet.create({
+const createWebStyles = (theme: any) => StyleSheet.create({
   listPane: {
     flex: 1,
     maxWidth: '50%' as any,

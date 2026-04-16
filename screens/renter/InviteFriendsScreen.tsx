@@ -25,6 +25,7 @@ interface Props {
 export default function InviteFriendsScreen({ groupId, inviteCode, groupName, onDone }: Props) {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -107,16 +108,16 @@ export default function InviteFriendsScreen({ groupId, inviteCode, groupName, on
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
     paddingHorizontal: 24,
   },
   headline: {
     fontSize: 26,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   memberName: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   memberStatus: {
     fontSize: 12,
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
   shareBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   codeBtn: {
     flexDirection: 'row',

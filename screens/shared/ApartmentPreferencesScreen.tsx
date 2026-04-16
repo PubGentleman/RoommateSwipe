@@ -30,8 +30,6 @@ import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicke
 
 const TOTAL_STEPS = 7;
 const CORAL = '#ff6b5b';
-const BG = '#111';
-
 const BEDROOM_OPTIONS = [
   { label: 'Studio', value: 0, hint: 'Just you' },
   { label: '1BR', value: 1, hint: 'Just you or 1 roommate' },
@@ -46,6 +44,7 @@ import { getRenterPreferenceAmenities } from '../../constants/amenities';
 export default function ApartmentPreferencesScreen() {
   const navigation = useNavigation();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
 
@@ -255,14 +254,14 @@ export default function ApartmentPreferencesScreen() {
               key={line}
               style={[
                 styles.trainChip,
-                { backgroundColor: isSelected ? bgColor : '#1c1c1c' },
+                { backgroundColor: isSelected ? bgColor : theme.card },
                 isSelected && { borderColor: bgColor },
               ]}
               onPress={() => toggleTrain(line)}
             >
               <ThemedText style={[
                 styles.trainLabel,
-                isSelected && { color: '#fff', fontWeight: '700' },
+                isSelected && { color: theme.text, fontWeight: '700' },
               ]}>
                 {line === 'S' ? 'S (Shuttle)' : line}
               </ThemedText>
@@ -284,14 +283,14 @@ export default function ApartmentPreferencesScreen() {
               style={[
                 styles.trainChip,
                 styles.wideChip,
-                { backgroundColor: isSelected ? bgColor : '#1c1c1c' },
+                { backgroundColor: isSelected ? bgColor : theme.card },
                 isSelected && { borderColor: bgColor },
               ]}
               onPress={() => toggleTrain(line)}
             >
               <ThemedText style={[
                 styles.trainLabel,
-                isSelected && { color: '#fff', fontWeight: '700' },
+                isSelected && { color: theme.text, fontWeight: '700' },
               ]}>
                 {line}
               </ThemedText>
@@ -481,7 +480,7 @@ export default function ApartmentPreferencesScreen() {
         </View>
         <TextInput
           style={{
-            color: '#fff',
+            color: theme.text,
             fontSize: 15,
             lineHeight: 22,
             minHeight: 100,
@@ -560,8 +559,8 @@ export default function ApartmentPreferencesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', paddingHorizontal: Spacing.lg,
@@ -569,12 +568,12 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#1c1c1c', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   content: { flex: 1, paddingHorizontal: Spacing.xl },
   stepTitle: {
-    fontSize: 22, fontWeight: '700', color: '#fff',
+    fontSize: 22, fontWeight: '700', color: theme.text,
     marginBottom: Spacing.xs, marginTop: Spacing.md,
   },
   stepSubtitle: {
@@ -591,13 +590,13 @@ const styles = StyleSheet.create({
   },
   optionGrid: { gap: 10 },
   bedroomChip: {
-    backgroundColor: '#1c1c1c', borderRadius: 14, paddingVertical: 16,
-    paddingHorizontal: 18, borderWidth: 1.5, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 14, paddingVertical: 16,
+    paddingHorizontal: 18, borderWidth: 1.5, borderColor: theme.border,
   },
   chipSelected: {
     backgroundColor: 'rgba(255,107,91,0.1)', borderColor: CORAL,
   },
-  chipLabel: { fontSize: 16, fontWeight: '600', color: '#fff' },
+  chipLabel: { fontSize: 16, fontWeight: '600', color: theme.text },
   chipLabelSelected: { color: CORAL },
   chipHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   trainGrid: {
@@ -606,30 +605,30 @@ const styles = StyleSheet.create({
   trainChip: {
     width: 48, height: 48, borderRadius: 12,
     justifyContent: 'center', alignItems: 'center',
-    borderWidth: 1.5, borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
   },
   wideChip: { width: 'auto', paddingHorizontal: 16 },
   trainLabel: { fontSize: 16, fontWeight: '600', color: '#aaa' },
   flexOption: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#1c1c1c', borderRadius: 14, paddingVertical: 14,
-    paddingHorizontal: 16, borderWidth: 1.5, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 14, paddingVertical: 14,
+    paddingHorizontal: 16, borderWidth: 1.5, borderColor: theme.border,
     marginBottom: 8,
   },
   flexLabel: { fontSize: 15, color: '#ccc' },
   dateInputWrapper: { marginTop: Spacing.lg },
-  dateLabel: { fontSize: 16, fontWeight: '600', color: '#fff', marginBottom: 4 },
+  dateLabel: { fontSize: 16, fontWeight: '600', color: theme.text, marginBottom: 4 },
   dateHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: Spacing.md },
   dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   dateChip: {
-    backgroundColor: '#1c1c1c', borderRadius: 12, paddingVertical: 12,
-    paddingHorizontal: 20, borderWidth: 1.5, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 12, paddingVertical: 12,
+    paddingHorizontal: 20, borderWidth: 1.5, borderColor: theme.border,
   },
   dateChipLabel: { fontSize: 14, fontWeight: '600', color: '#ccc' },
   amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   amenityChip: {
-    backgroundColor: '#1c1c1c', borderRadius: 12, paddingVertical: 10,
-    paddingHorizontal: 14, borderWidth: 1.5, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 12, paddingVertical: 10,
+    paddingHorizontal: 14, borderWidth: 1.5, borderColor: theme.border,
   },
   amenityLabel: { fontSize: 14, color: '#ccc' },
   boroughSection: { marginBottom: Spacing.lg },
@@ -639,8 +638,8 @@ const styles = StyleSheet.create({
   },
   hoodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   hoodChip: {
-    backgroundColor: '#1c1c1c', borderRadius: 10, paddingVertical: 8,
-    paddingHorizontal: 12, borderWidth: 1.5, borderColor: '#2a2a2a',
+    backgroundColor: theme.card, borderRadius: 10, paddingVertical: 8,
+    paddingHorizontal: 12, borderWidth: 1.5, borderColor: theme.border,
   },
   hoodLabel: { fontSize: 13, color: '#ccc' },
   zipLabel: {
@@ -648,21 +647,20 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   zipInput: {
-    backgroundColor: '#1c1c1c', borderRadius: 12, borderWidth: 1.5,
-    borderColor: '#2a2a2a', paddingVertical: 12, paddingHorizontal: 14,
-    fontSize: 15, color: '#fff',
+    backgroundColor: theme.card, borderRadius: 12, borderWidth: 1.5, borderColor: theme.border, paddingVertical: 12, paddingHorizontal: 14,
+    fontSize: 15, color: theme.text,
   },
   footer: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     paddingHorizontal: Spacing.xl, paddingTop: Spacing.md,
-    backgroundColor: BG,
+    backgroundColor: theme.background,
   },
   nextBtn: {
     backgroundColor: CORAL, borderRadius: 14, paddingVertical: 16,
     flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8,
   },
   nextBtnDisabled: { opacity: 0.4 },
-  nextBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  nextBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
   skipBtn: { alignSelf: 'center', paddingVertical: 12 },
   skipText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
 });

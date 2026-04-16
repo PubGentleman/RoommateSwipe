@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { ProfileTier, TIER_INFO } from '../utils/profileGate';
+import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
   visible: boolean;
@@ -13,9 +14,9 @@ interface Props {
   nextItems: string[];
 }
 
-const FeatureGateModal: React.FC<Props> = ({
-  visible, onClose, onCompleteProfile, featureName, requiredTier, currentTier, nextItems,
-}) => {
+const FeatureGateModal: React.FC<Props> = ({ visible, onClose, onCompleteProfile, featureName, requiredTier, currentTier, nextItems }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const requiredInfo = TIER_INFO[requiredTier];
   const currentInfo = TIER_INFO[currentTier];
 
@@ -71,10 +72,10 @@ const FeatureGateModal: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     padding: 24, paddingBottom: 40,
     alignItems: 'center',
@@ -90,13 +91,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.03)',
     marginBottom: 16,
   },
-  title: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 6 },
+  title: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 6 },
   subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: 20, lineHeight: 20 },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 },
   tierLabel: { fontSize: 13, color: 'rgba(255,255,255,0.4)' },
   tierBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   tierBadgeText: { fontSize: 13, fontWeight: '700' },
-  toDoTitle: { fontSize: 14, fontWeight: '700', color: '#fff', alignSelf: 'flex-start', marginBottom: 12 },
+  toDoTitle: { fontSize: 14, fontWeight: '700', color: theme.text, alignSelf: 'flex-start', marginBottom: 12 },
   todoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', marginBottom: 10 },
   todoCircle: {
     width: 24, height: 24, borderRadius: 12,
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14, width: '100%',
     marginTop: 20,
   },
-  completeBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  completeBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   laterText: { fontSize: 13, color: 'rgba(255,255,255,0.3)', marginTop: 14 },
 });
 

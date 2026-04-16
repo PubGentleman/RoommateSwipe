@@ -7,9 +7,9 @@ import * as Haptics from 'expo-haptics';
 import { INTEREST_TAGS, getTagLabel } from '../constants/interestTags';
 import { validateInterestTags } from '../utils/profileReminderUtils';
 import { Spacing } from '../constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#ff6b5b';
-const SHEET_BG = '#1a1a1a';
+const SHEET_BG = theme.card;
 
 const CATEGORY_ORDER = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'] as const;
 const REQUIRED_CATEGORIES = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'];
@@ -36,6 +36,8 @@ interface InterestCategoryBarsProps {
 }
 
 export const InterestCategoryBars = ({ selectedTags: rawSelectedTags, onChange, maxTags = 10 }: InterestCategoryBarsProps) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const selectedTags = Array.isArray(rawSelectedTags) ? rawSelectedTags : [];
   const [openCategory, setOpenCategory] = useState<CategoryKey | null>(null);
   const [tempSelection, setTempSelection] = useState<string[]>([]);
@@ -201,7 +203,7 @@ export const InterestCategoryBars = ({ selectedTags: rawSelectedTags, onChange, 
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   dotsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -244,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 60,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 14,
@@ -264,7 +266,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   categoryBarName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -366,7 +368,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '700',
   },
@@ -414,12 +416,12 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 13,
     fontWeight: '500',
-    color: '#fff',
+    color: theme.text,
   },
   tagTextSelected: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   sheetFooter: {
     paddingHorizontal: Spacing.lg,
@@ -432,7 +434,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   doneButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },

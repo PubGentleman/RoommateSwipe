@@ -50,6 +50,8 @@ const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { theme } = useTheme();
+  const tabStyles = createTabStyles(theme);
+  const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
 
@@ -109,7 +111,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   );
 }
 
-const tabStyles = StyleSheet.create({
+const createTabStyles = (theme: any) => StyleSheet.create({
   wrapper: {
     position: 'absolute',
     bottom: 0,
@@ -146,7 +148,7 @@ const tabStyles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '700',
     textAlign: 'center',
@@ -257,7 +259,7 @@ function TypeOnboardingNudge() {
   );
 }
 
-const nudgeStyles = StyleSheet.create({
+const createNudgeStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -265,7 +267,7 @@ const nudgeStyles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 20,
     padding: 28,
     marginHorizontal: 32,
@@ -285,7 +287,7 @@ const nudgeStyles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -308,7 +310,7 @@ const nudgeStyles = StyleSheet.create({
   setupBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   laterBtn: {
     paddingVertical: 10,

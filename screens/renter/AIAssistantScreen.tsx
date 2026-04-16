@@ -10,6 +10,7 @@ import { StorageService } from '../../utils/storage';
 import { analyzePrice, isPriceQuestion } from '../../utils/priceAnalysis';
 import { getAreaDemand } from '../../utils/demandIntelligence';
 import { useRoute } from '@react-navigation/native';
+import { useTheme } from '@/hooks/useTheme';
 
 type PiMode = 'general' | 'listing_advisor' | 'price_analysis' | 'photo_analysis' | 'compatibility';
 
@@ -153,6 +154,8 @@ function getPiTitle(piMode: PiMode): string {
 }
 
 export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, isPlaceSeeker, canAskPi, incrementPiUsage, isBasicUser } = useAuth();
   const insets = useSafeAreaInsets();
   const route = useRoute();
@@ -561,10 +564,10 @@ export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   aiHeader: {
     flexDirection: 'row',
@@ -598,7 +601,7 @@ const styles = StyleSheet.create({
   aiTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
   },
   premiumBadge: {
@@ -657,7 +660,7 @@ const styles = StyleSheet.create({
   completionBanner: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
   },
   completionBarTrack: {
     height: 4,
@@ -701,7 +704,7 @@ const styles = StyleSheet.create({
   },
   aiBubble: {
     flex: 1,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 18,
     borderBottomLeftRadius: 4,
     paddingHorizontal: 16,
@@ -731,7 +734,7 @@ const styles = StyleSheet.create({
   },
   userBubbleText: {
     fontSize: 14,
-    color: '#fff',
+    color: theme.text,
     lineHeight: 20,
   },
   suggestionsContainer: {
@@ -777,7 +780,7 @@ const styles = StyleSheet.create({
   },
   quickCard: {
     width: '47%',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -813,11 +816,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
   },
   inputWrap: {
     flex: 1,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
@@ -828,7 +831,7 @@ const styles = StyleSheet.create({
   },
   inputField: {
     fontSize: 15,
-    color: '#fff',
+    color: theme.text,
     maxHeight: 100,
     lineHeight: 20,
   },

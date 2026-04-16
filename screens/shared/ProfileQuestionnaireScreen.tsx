@@ -227,11 +227,11 @@ function SelectionCard({
   danger?: boolean;
 }) {
   const borderColor = danger
-    ? (selected ? '#E74C3C' : '#2a2a2a')
-    : (selected ? accentColor : '#2a2a2a');
+    ? (selected ? '#E74C3C' : theme.backgroundDefault)
+    : (selected ? accentColor : theme.backgroundDefault);
   const bgColor = danger
-    ? (selected ? 'rgba(231,76,60,0.08)' : '#1a1a1a')
-    : (selected ? accentColor + '12' : '#1a1a1a');
+    ? (selected ? 'rgba(231,76,60,0.08)' : theme.card)
+    : (selected ? accentColor + '12' : theme.card);
 
   return (
     <Pressable
@@ -352,6 +352,7 @@ function MilestoneToast({ text }: { text: string }) {
 
 export const ProfileQuestionnaireScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, updateUser, completeOnboardingStep, logout, abandonSignup } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation();
@@ -1112,11 +1113,11 @@ export const ProfileQuestionnaireScreen = () => {
                     Upload a photo of your real estate license for verification
                   </Text>
                   {licensePhoto ? (
-                    <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#2a2a2a' }}>
+                    <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1}}>
                       <Image source={{ uri: licensePhoto }} style={{ width: '100%', height: 180, borderRadius: 12 }} contentFit="cover" />
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 4 }}>
                         <Pressable
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#1a1a1a', borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
                           onPress={async () => {
                             const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.8 });
                             if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
@@ -1126,7 +1127,7 @@ export const ProfileQuestionnaireScreen = () => {
                           <Text style={{ fontSize: 13, color: '#a855f7', fontWeight: '600' }}>Replace</Text>
                         </Pressable>
                         <Pressable
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#1a1a1a', borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: '#333' }}
                           onPress={() => { setLicensePhoto(null); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
                         >
                           <Feather name="trash-2" size={14} color="#ff6b5b" />
@@ -1136,7 +1137,7 @@ export const ProfileQuestionnaireScreen = () => {
                     </View>
                   ) : (
                     <Pressable
-                      style={{ borderWidth: 1, borderColor: '#333', borderStyle: 'dashed', borderRadius: 12, paddingVertical: 30, alignItems: 'center', gap: 8, backgroundColor: '#1a1a1a' }}
+                      style={{ borderWidth: 1, borderColor: '#333', borderStyle: 'dashed', borderRadius: 12, paddingVertical: 30, alignItems: 'center', gap: 8, backgroundColor: theme.card }}
                       onPress={async () => {
                         const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.8 });
                         if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
@@ -1420,7 +1421,7 @@ export const ProfileQuestionnaireScreen = () => {
                     We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
                   </Text>
                   <TextInput
-                    style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: '#fff', fontSize: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
+                    style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}
                     placeholder="e.g., 350 5th Ave, New York"
                     placeholderTextColor="rgba(255,255,255,0.3)"
                     value={commuteAddress}
@@ -1752,7 +1753,7 @@ export const ProfileQuestionnaireScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
-      <View style={{ paddingTop: insets.top + 10, backgroundColor: '#0d0d0d' }}>
+      <View style={{ paddingTop: insets.top + 10, backgroundColor: theme.background }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10, gap: 10 }}>
           <Pressable
             onPress={() => {
@@ -1773,7 +1774,7 @@ export const ProfileQuestionnaireScreen = () => {
             <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.8)" />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: '#fff' }} numberOfLines={1}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: theme.text }} numberOfLines={1}>
               {isMissingMode ? `${currentFilteredIndex + 1} of ${stepsToShow.length}` : (isOnboarding ? 'Create Profile' : 'Edit Profile')}
             </Text>
           </View>
@@ -1888,10 +1889,10 @@ export const ProfileQuestionnaireScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   navButton: {
     width: 44,
@@ -1953,7 +1954,7 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     letterSpacing: -0.5,
     marginBottom: 8,
@@ -2012,7 +2013,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mainRibbonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -2030,7 +2031,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.08)',
     borderStyle: 'dashed',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -2065,34 +2066,31 @@ const styles = StyleSheet.create({
   },
   textInput: {
     height: 52,
-    backgroundColor: '#141414',
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.background,
+    borderWidth: 1.5, borderColor: theme.border,
     borderRadius: 14,
     paddingHorizontal: 18,
     fontSize: 16,
-    color: '#fff',
+    color: theme.text,
   },
   bioInput: {
     height: 140,
-    backgroundColor: '#141414',
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.background,
+    borderWidth: 1.5, borderColor: theme.border,
     borderRadius: 14,
     paddingTop: 16,
     paddingBottom: 16,
     paddingHorizontal: 18,
     fontSize: 15,
     lineHeight: 22,
-    color: '#fff',
+    color: theme.text,
     textAlignVertical: 'top',
   },
   dateTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#141414',
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.background,
+    borderWidth: 1.5, borderColor: theme.border,
     borderRadius: 14,
     height: 52,
     paddingHorizontal: 18,
@@ -2141,12 +2139,12 @@ const styles = StyleSheet.create({
   sectionLabelText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   questionText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 14,
     marginTop: 4,
   },
@@ -2154,11 +2152,10 @@ const styles = StyleSheet.create({
   selectionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   selectionCardIcon: {
@@ -2171,7 +2168,7 @@ const styles = StyleSheet.create({
   selectionCardLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   selectionCardSubtitle: {
     fontSize: 12,
@@ -2180,9 +2177,8 @@ const styles = StyleSheet.create({
   },
 
   optionCard: {
-    backgroundColor: '#1a1a1a',
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 2, borderColor: theme.border,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 12,
@@ -2199,7 +2195,7 @@ const styles = StyleSheet.create({
   optionCardLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   optionCardSubtitle: {
@@ -2211,11 +2207,10 @@ const styles = StyleSheet.create({
   scaleItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 12,
   },
   scaleIcon: {
@@ -2228,7 +2223,7 @@ const styles = StyleSheet.create({
   scaleLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   scaleDesc: {
     fontSize: 11,
@@ -2260,7 +2255,7 @@ const styles = StyleSheet.create({
   budgetInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     borderRadius: 12,
@@ -2275,7 +2270,7 @@ const styles = StyleSheet.create({
   budgetRangeInput: {
     flex: 1,
     fontSize: 16,
-    color: '#fff',
+    color: theme.text,
   },
   budgetRangeSeparator: {
     color: '#888',
@@ -2305,10 +2300,9 @@ const styles = StyleSheet.create({
   },
   boroughSection: {
     marginBottom: 4,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: theme.border,
     overflow: 'hidden',
   },
   boroughHeader: {
@@ -2332,12 +2326,11 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   hoodChip: {
-    backgroundColor: '#1c1c1c',
+    backgroundColor: theme.card,
     borderRadius: 10,
     paddingVertical: 7,
     paddingHorizontal: 11,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
   },
   hoodChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
@@ -2376,9 +2369,8 @@ const styles = StyleSheet.create({
 
   bigCard: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 2, borderColor: theme.border,
     borderRadius: 18,
     paddingVertical: 24,
     alignItems: 'center',
@@ -2398,7 +2390,7 @@ const styles = StyleSheet.create({
   bigCardLabel: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   bigCardDesc: {
     fontSize: 12,
@@ -2409,9 +2401,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: '#1a1a1a',
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 2, borderColor: theme.border,
     borderRadius: 16,
     gap: 14,
   },
@@ -2430,7 +2421,7 @@ const styles = StyleSheet.create({
   piAutoLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   piAutoDesc: {
     fontSize: 12,
@@ -2483,17 +2474,16 @@ const styles = StyleSheet.create({
   personalityQuestion: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 10,
   },
   personalityOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
     gap: 10,
   },
   personalityOptionActive: {
@@ -2518,14 +2508,13 @@ const styles = StyleSheet.create({
   },
 
   letterInput: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#2a2a2a',
+    borderWidth: 2, borderColor: theme.border,
     padding: 16,
   },
   letterTextInput: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     lineHeight: 22,
     minHeight: 100,
@@ -2587,7 +2576,7 @@ const styles = StyleSheet.create({
   milestoneText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
     flex: 1,
   },
 
@@ -2606,6 +2595,6 @@ const styles = StyleSheet.create({
   nextButtonText: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
 });

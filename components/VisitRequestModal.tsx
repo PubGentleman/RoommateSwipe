@@ -13,6 +13,7 @@ import {
 import { Feather } from './VectorIcons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
 interface VisitRequestModalProps {
   visible: boolean;
@@ -27,14 +28,14 @@ interface VisitRequestModalProps {
   prefillTime?: string;
 }
 
-export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({
-  visible,
+export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
   onClose,
   onSubmit,
   address,
   prefillDate,
-  prefillTime,
-}) => {
+  prefillTime }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const [date, setDate] = useState<Date>(prefillDate || new Date(Date.now() + 86400000));
   const [time, setTime] = useState<Date>(() => {
     if (prefillTime) {
@@ -148,10 +149,10 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -162,7 +163,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignSelf: 'center', marginTop: 12, marginBottom: 16,
   },
-  title: { fontSize: 20, fontWeight: '700', color: '#FFFFFF', marginBottom: 20 },
+  title: { fontSize: 20, fontWeight: '700', color: theme.text, marginBottom: 20 },
   label: {
     fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
     textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8, marginTop: 12,
@@ -178,15 +179,15 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,
     padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
   },
-  pickerBtnText: { fontSize: 15, color: '#FFFFFF', fontWeight: '500' },
+  pickerBtnText: { fontSize: 15, color: theme.text, fontWeight: '500' },
   textInput: {
     backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12,
-    padding: 14, color: '#FFFFFF', fontSize: 14, minHeight: 60,
+    padding: 14, color: theme.text, fontSize: 14, minHeight: 60,
   },
   submitBtn: {
     backgroundColor: '#ff6b5b', borderRadius: 14,
     paddingVertical: 16, alignItems: 'center', marginTop: 20,
   },
-  submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  submitBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

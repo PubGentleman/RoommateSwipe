@@ -17,13 +17,11 @@ import type { PurchaseConfig } from '../../constants/purchaseConfig';
 import { RENTER_PLAN_CONFIGS } from '../../constants/purchaseConfig';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../constants/renterPlanLimits';
 import { useEntitlements } from '../../hooks/useEntitlements';
+import { useTheme } from '@/hooks/useTheme';
 
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
 const ROOMDR_CORAL = '#ff6b5b';
-const ACCENT = '#ff6b5b';
 const ACCENT_DARK = '#e83a2a';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
@@ -149,6 +147,8 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
 ];
 
 export const PlansScreen = () => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const { user, upgradeToPlus, upgradeToElite, downgradeToPlan, cancelSubscriptionAtPeriodEnd, reactivateSubscription, isPlaceSeeker } = useAuth();
   const PLAN_FEATURES = isPlaceSeeker() ? PLAN_FEATURES_PLACE : PLAN_FEATURES_ROOMMATE;
@@ -467,7 +467,7 @@ export const PlansScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: BG }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color="#fff" />
@@ -616,7 +616,7 @@ export const PlansScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.07)',
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   scroll: { paddingHorizontal: 16, paddingBottom: 40 },
 
   heroSection: { alignItems: 'center', marginBottom: 24, marginTop: 8 },
@@ -646,7 +646,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
   heroTitle: {
-    fontSize: 26, fontWeight: '800', color: '#fff',
+    fontSize: 26, fontWeight: '800', color: theme.text,
     textAlign: 'center', lineHeight: 32, marginBottom: 8,
   },
   heroSubtitle: {
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     alignSelf: 'flex-start',
   },
-  reactivateBtnText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  reactivateBtnText: { fontSize: 11, fontWeight: '700', color: theme.text },
 
   billingRow: {
     flexDirection: 'row',
@@ -686,21 +686,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     alignItems: 'center' as const,
   },
   billingChipActive: {
     backgroundColor: ROOMDR_CORAL,
   },
   billingChipText: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.5)' },
-  billingChipTextActive: { color: '#fff', fontWeight: '600' },
+  billingChipTextActive: { color: theme.text, fontWeight: '600' },
   savePill: {
     backgroundColor: '#16A34A',
     borderRadius: 20,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  savePillText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  savePillText: { fontSize: 11, fontWeight: '700', color: theme.text },
   saveBadgeInline: {
     backgroundColor: '#16A34A',
     borderRadius: 8,
@@ -708,10 +708,10 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     marginTop: 2,
   },
-  saveBadgeInlineText: { fontSize: 9, fontWeight: '700', color: '#fff' },
+  saveBadgeInlineText: { fontSize: 9, fontWeight: '700', color: theme.text },
 
   planCard: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderRadius: 20,
     marginBottom: 14,
     borderWidth: 1,
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 6,
   },
-  currentBannerText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  currentBannerText: { fontSize: 11, fontWeight: '700', color: theme.text },
   bestValueBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     gap: 4,
   },
-  bestValueBadgeText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  bestValueBadgeText: { fontSize: 11, fontWeight: '700', color: theme.text },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',

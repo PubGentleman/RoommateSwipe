@@ -2,8 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { Feather } from './VectorIcons';
-
-const ACCENT = '#ff6b5b';
+import { useTheme } from '@/hooks/useTheme';
 
 interface GroupShortlistCardProps {
   listing: {
@@ -23,14 +22,14 @@ interface GroupShortlistCardProps {
   onInquire?: () => void;
 }
 
-export function GroupShortlistCard({
-  listing,
+export function GroupShortlistCard({ listing,
   likeCount,
   totalMembers,
   likedBy,
   onPress,
-  onInquire,
-}: GroupShortlistCardProps) {
+  onInquire }: GroupShortlistCardProps) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   if (!listing) return null;
 
   const everyoneLiked = likeCount >= totalMembers && totalMembers > 0;
@@ -107,9 +106,9 @@ export function GroupShortlistCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: theme.card,
     borderRadius: 14,
     overflow: 'hidden',
     marginBottom: 12,
@@ -136,7 +135,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   likeBadgeText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -164,7 +163,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -195,7 +194,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#1A1A1A',
+    borderColor: theme.card,
   },
   avatarPlaceholder: {
     backgroundColor: '#333',
@@ -203,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarInitial: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -223,7 +222,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   inquireBtnText: {
-    color: '#fff',
+    color: theme.text,
     fontWeight: '600',
     fontSize: 13,
   },

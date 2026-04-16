@@ -8,10 +8,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { normalizeRenterPlan } from '../../constants/renterPlanLimits';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useTheme } from '@/hooks/useTheme';
 
 type Tab = 'received' | 'written';
 
 function relativeDate(d: string): string {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const cardStyles = createCardStyles(theme);
   const now = Date.now();
   const diff = now - new Date(d).getTime();
   const mins = Math.floor(diff / 60000);
@@ -253,10 +257,10 @@ export default function TestimonialsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0d0d',
+    backgroundColor: theme.background,
   },
   header: {
     flexDirection: 'row',
@@ -275,12 +279,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   tabs: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 3,
     marginBottom: 12,
@@ -316,7 +320,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginTop: 8,
   },
   emptyDesc: {
@@ -359,9 +363,9 @@ const styles = StyleSheet.create({
   },
 });
 
-const cardStyles = StyleSheet.create({
+const createCardStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -378,7 +382,7 @@ const cardStyles = StyleSheet.create({
     borderRadius: 20,
   },
   avatarFallback: {
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -388,7 +392,7 @@ const cardStyles = StyleSheet.create({
   name: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   subRow: {
     flexDirection: 'row',

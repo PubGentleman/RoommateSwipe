@@ -10,8 +10,11 @@ import {
   getSavedSearches, deleteSavedSearch, checkForNewMatches, updateSavedSearch,
   SavedSearch,
 } from '../../services/savedSearchService';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function SavedSearchesScreen({ navigation }: any) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const [searches, setSearches] = useState<SavedSearch[]>([]);
@@ -228,16 +231,16 @@ export default function SavedSearchesScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0d0d0d' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0d0d0d' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background },
   list: { padding: 16, gap: 12 },
-  searchCard: { backgroundColor: '#1a1a1a', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#222' },
+  searchCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#222' },
   cardHeader: { marginBottom: 10 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  searchName: { fontSize: 17, fontWeight: '700', color: '#fff', flex: 1 },
+  searchName: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1 },
   newBadge: { backgroundColor: '#ff6b5b', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  newBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  newBadgeText: { color: theme.text, fontSize: 11, fontWeight: '700' },
   lastChecked: { color: '#666', fontSize: 12 },
   filterChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   miniChip: { backgroundColor: '#252525', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
@@ -251,8 +254,8 @@ const styles = StyleSheet.create({
   actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4 },
   actionText: { color: '#999', fontSize: 12 },
   emptyContainer: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
-  emptyTitle: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: 16 },
+  emptyTitle: { color: theme.text, fontSize: 20, fontWeight: '700', marginTop: 16 },
   emptySubtitle: { color: '#666', fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 8, marginBottom: 24 },
   exploreButton: { backgroundColor: '#6C5CE7', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
-  exploreButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  exploreButtonText: { color: theme.text, fontSize: 15, fontWeight: '600' },
 });

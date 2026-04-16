@@ -14,6 +14,7 @@ interface Props {
 
 export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [selected, setSelected] = useState<string | null>(null);
   const [answered, setAnswered] = useState(false);
 
@@ -63,7 +64,7 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
               style={[
                 styles.option,
                 {
-                  backgroundColor: isSelected ? 'rgba(255,107,91,0.2)' : '#1a1a1a',
+                  backgroundColor: isSelected ? 'rgba(255,107,91,0.2)' : theme.card,
                   borderColor: isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.1)',
                   opacity: isOther ? 0.4 : 1,
                 },
@@ -103,14 +104,14 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     width: '100%',
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: '#141414',
+    backgroundColor: theme.background,
   },
   gradientHeader: {
     padding: 20,
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     borderRadius: 100,
   },
   aiLabelText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   questionText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '600',
     lineHeight: 24,

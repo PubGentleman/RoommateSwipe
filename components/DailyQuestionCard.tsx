@@ -65,7 +65,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
   if (loading) {
     return (
       <View style={{
-        backgroundColor: '#1c1c1c',
+        backgroundColor: theme.card,
         borderRadius: 20,
         padding: 20,
         alignItems: 'center',
@@ -85,7 +85,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
   return (
     <Animated.View style={{
       opacity: fadeAnim,
-      backgroundColor: '#1c1c1c',
+      backgroundColor: theme.card,
       borderRadius: 20,
       padding: 20,
       marginHorizontal: 16,
@@ -114,7 +114,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
       <Text style={{
         fontSize: 17,
         fontWeight: '600',
-        color: '#fff',
+        color: theme.text,
         lineHeight: 24,
         marginBottom: 16,
       }}>
@@ -138,7 +138,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
                 padding: 14,
                 backgroundColor: isSelected
                   ? theme.primary + '20'
-                  : '#141414',
+                  : theme.background,
                 borderRadius: 14,
                 borderWidth: 2,
                 borderColor: isSelected ? theme.primary : 'rgba(255,255,255,0.1)',

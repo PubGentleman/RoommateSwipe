@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
+import { useTheme } from '@/hooks/useTheme';
 
 interface ChatAttachmentPickerProps {
   visible: boolean;
@@ -10,9 +11,9 @@ interface ChatAttachmentPickerProps {
   onPickDocument: () => void;
 }
 
-const ChatAttachmentPicker: React.FC<ChatAttachmentPickerProps> = ({
-  visible, onClose, onPickImage, onTakePhoto, onPickDocument,
-}) => {
+const ChatAttachmentPicker: React.FC<ChatAttachmentPickerProps> = ({ visible, onClose, onPickImage, onTakePhoto, onPickDocument }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
@@ -59,14 +60,14 @@ const ChatAttachmentPicker: React.FC<ChatAttachmentPickerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 16,
   },
   option: {
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optionText: { flex: 1, gap: 2 },
-  optionTitle: { fontSize: 15, fontWeight: '600', color: '#fff' },
+  optionTitle: { fontSize: 15, fontWeight: '600', color: theme.text },
   optionDesc: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
   cancelBtn: {
     marginTop: 16,

@@ -159,7 +159,7 @@ const MatchInsights = ({ score }: { score: MatchScore }) => {
   );
 };
 
-const insightStyles = StyleSheet.create({
+const createInsightStyles = (theme: any) => StyleSheet.create({
   container: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   strengthChip: {
@@ -182,6 +182,8 @@ const insightStyles = StyleSheet.create({
 
 export const RoommatesScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const insightStyles = createInsightStyles(theme);
   const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -1511,7 +1513,7 @@ export const RoommatesScreen = () => {
         <AppHeader title="Roommates" role="renter" hideSeparator />
         <View style={styles.emptyState}>
           <Feather name="map-pin" size={64} color="#ff4d4d" />
-          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: '#FFFFFF' }]}>
+          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>
             Where are you looking?
           </ThemedText>
           <ThemedText style={[Typography.body, { color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: Spacing.xl }]}>
@@ -1522,7 +1524,7 @@ export const RoommatesScreen = () => {
             onPress={() => setShowCityPicker(true)}
           >
             <Feather name="map-pin" size={20} color="#FFFFFF" />
-            <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
+            <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
               Choose a City
             </ThemedText>
           </Pressable>
@@ -1547,7 +1549,7 @@ export const RoommatesScreen = () => {
         {renderCitySelector()}
         <View style={styles.emptyState}>
           <Feather name="loader" size={64} color="rgba(255,255,255,0.35)" />
-          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: '#FFFFFF' }]}>Loading...</ThemedText>
+          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>Loading...</ThemedText>
         </View>
         <CityPickerModal
           visible={showCityPicker}
@@ -1602,7 +1604,7 @@ export const RoommatesScreen = () => {
         <DailyQuestionCard />
         <View style={styles.emptyState}>
           <Feather name={getActiveFilterCount(matchFilters) > 0 ? 'filter' : 'users'} size={64} color="rgba(255,255,255,0.35)" />
-          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: '#FFFFFF' }]}>
+          <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>
             {getActiveFilterCount(matchFilters) > 0
               ? 'No matches with these filters'
               : activeCity ? `No Profiles in ${activeCity}` : 'No More Profiles'}
@@ -1620,7 +1622,7 @@ export const RoommatesScreen = () => {
               onPress={handleRelaxFilters}
             >
               <Feather name="x-circle" size={20} color="#FFFFFF" />
-              <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
+              <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
                 Relax Filters
               </ThemedText>
             </Pressable>
@@ -1630,7 +1632,7 @@ export const RoommatesScreen = () => {
             onPress={resetSwipeHistory}
           >
             <Feather name="refresh-cw" size={20} color="#FFFFFF" />
-            <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
+            <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
               Start Over
             </ThemedText>
           </Pressable>
@@ -1909,7 +1911,7 @@ export const RoommatesScreen = () => {
       {canSeeAIMatch && bestMatch ? (
         <Animated.View entering={FadeInDown.duration(400)} style={styles.bestMatchBanner}>
           <LinearGradient
-            colors={['#1a1a1a', '#222']}
+            colors={[theme.card, '#222']}
             style={styles.bestMatchCard}
           >
             <View style={styles.bestMatchHeader}>
@@ -2609,7 +2611,7 @@ export const RoommatesScreen = () => {
                     onPress={handlePurchaseUndoPass}
                     disabled={processingUndoPass}
                   >
-                    <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                    <ThemedText style={[Typography.h3, { color: theme.text }]}>
                       {processingUndoPass ? 'Processing...' : 'Get 24hr Pass - $1.99'}
                     </ThemedText>
                   </Pressable>
@@ -2620,7 +2622,7 @@ export const RoommatesScreen = () => {
                       navigation.navigate('Settings' as never);
                     }}
                   >
-                    <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                    <ThemedText style={[Typography.h3, { color: theme.text }]}>
                       Upgrade to Plus
                     </ThemedText>
                   </Pressable>
@@ -2633,7 +2635,7 @@ export const RoommatesScreen = () => {
                     navigation.navigate('Settings' as never);
                   }}
                 >
-                  <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                  <ThemedText style={[Typography.h3, { color: theme.text }]}>
                     Upgrade to Elite
                   </ThemedText>
                 </Pressable>
@@ -2713,7 +2715,7 @@ export const RoommatesScreen = () => {
                   });
                 }}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   Upgrade
                 </ThemedText>
               </Pressable>
@@ -2731,7 +2733,7 @@ export const RoommatesScreen = () => {
       {showSuperInterestConfirm ? (
         <View style={{ position: 'absolute', top: 80, alignSelf: 'center', backgroundColor: 'rgba(74,144,226,0.95)', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 20, zIndex: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="star" size={16} color="#fff" />
-          <ThemedText style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Super Interest Sent!</ThemedText>
+          <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>Super Interest Sent!</ThemedText>
         </View>
       ) : null}
 
@@ -2766,7 +2768,7 @@ export const RoommatesScreen = () => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 }}
               >
-                <ThemedText style={[Typography.h3, { color: '#FFFFFF' }]}>
+                <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   3 Super Interests for $1.99
                 </ThemedText>
               </Pressable>
@@ -2811,7 +2813,7 @@ export const RoommatesScreen = () => {
         transparent={false}
         onRequestClose={() => { setShowProfileDetail(false); setShowPhotoGrid(false); }}
       >
-        <View style={{ flex: 1, backgroundColor: '#111' }}>
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
           {(() => {
             const photosArray = Array.isArray(currentProfile.photos)
               ? currentProfile.photos
@@ -2844,7 +2846,7 @@ export const RoommatesScreen = () => {
                         resizeMode="cover"
                       />
                     )) : (
-                      <View style={[styles.pdPhoto, { backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' }]}>
+                      <View style={[styles.pdPhoto, { backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' }]}>
                         <Feather name="user" size={64} color="rgba(255,255,255,0.15)" />
                       </View>
                     )}
@@ -2915,7 +2917,7 @@ export const RoommatesScreen = () => {
                       }}
                     >
                       <Feather name="grid" size={12} color="#FFFFFF" />
-                      <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>
+                      <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600' }}>
                         {photosArray.length} photos
                       </Text>
                     </Pressable>
@@ -3110,7 +3112,7 @@ export const RoommatesScreen = () => {
                               <Feather name={tag!.icon} size={14} color={tag!.color} />
                             </View>
                             <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 14, fontWeight: '600', color: '#FFFFFF' }}>
+                              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>
                                 {tag!.value}
                               </Text>
                               <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>
@@ -3192,7 +3194,7 @@ export const RoommatesScreen = () => {
                   paddingHorizontal: 16,
                   paddingTop: 10,
                   paddingBottom: 6,
-                  backgroundColor: '#111',
+                  backgroundColor: theme.background,
                 }}>
                   {renterLimits.hasMatchBreakdown ? (
                     <Pressable
@@ -3357,7 +3359,7 @@ export const RoommatesScreen = () => {
             paddingTop: Math.max(16, insets.top + 8),
             paddingBottom: 12,
           }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
+            <Text style={{ color: theme.text, fontSize: 16, fontWeight: '700' }}>
               {currentProfile?.name?.split(' ')[0]}'s Photos
             </Text>
             <Pressable
@@ -3404,7 +3406,7 @@ export const RoommatesScreen = () => {
                     paddingVertical: 4,
                     borderRadius: 12,
                   }}>
-                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>
+                    <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600' }}>
                       {photoGridIndex + 1} / {gridPhotos.length}
                     </Text>
                   </View>
@@ -3530,7 +3532,7 @@ export const RoommatesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -3587,7 +3589,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
   filterChipsRow: {
     flexGrow: 0,
@@ -3646,7 +3648,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 24,
     overflow: 'hidden',
-    backgroundColor: '#1e1e1e',
+    backgroundColor: theme.card,
   },
   cardBoostedGlow: {
     shadowColor: '#ff6b5b',
@@ -3789,7 +3791,7 @@ const styles = StyleSheet.create({
   cardName: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.3,
     lineHeight: 30,
     marginBottom: 3,
@@ -4154,12 +4156,12 @@ const styles = StyleSheet.create({
   pdMatchText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   pdName: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   pdSubRow: {
@@ -4234,7 +4236,7 @@ const styles = StyleSheet.create({
   },
   pdStatStrip: {
     flexDirection: 'row',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     marginHorizontal: 18,
     marginTop: 16,
     borderRadius: 16,
@@ -4255,7 +4257,7 @@ const styles = StyleSheet.create({
   pdStatValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
   },
   pdStatLabel: {
@@ -4278,7 +4280,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   pdCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -4298,7 +4300,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 20,
@@ -4318,7 +4320,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.07)',
-    backgroundColor: '#111',
+    backgroundColor: theme.background,
     gap: 14,
   },
   pdActionPass: {
@@ -4344,7 +4346,7 @@ const styles = StyleSheet.create({
   pdActionInterestedText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   pdActionMessage: {
@@ -4358,7 +4360,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
   },
   boostSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -4389,7 +4391,7 @@ const styles = StyleSheet.create({
   boostSheetTitle: {
     fontSize: 19,
     fontWeight: '800' as const,
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center' as const,
     marginBottom: 6,
   },
@@ -4438,7 +4440,7 @@ const styles = StyleSheet.create({
   boostSheetCtaText: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
   },
   boostSheetDismiss: {
     height: 44,
@@ -4453,12 +4455,11 @@ const styles = StyleSheet.create({
   boostTierRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    borderWidth: 1.5, borderColor: theme.border,
   },
   boostTierRowSelected: {
     borderColor: '#ff6b5b',
@@ -4467,7 +4468,7 @@ const styles = StyleSheet.create({
   boostTierLabel: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
   },
   boostTierSub: {
     fontSize: 12,
@@ -4487,7 +4488,7 @@ const styles = StyleSheet.create({
   boostTierBadgeText: {
     fontSize: 10,
     fontWeight: '800' as const,
-    color: '#fff',
+    color: theme.text,
   },
   bestMatchBanner: {
     marginHorizontal: Spacing.md,
@@ -4526,7 +4527,7 @@ const styles = StyleSheet.create({
   bestMatchName: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
   },
   bestMatchReason: {
     fontSize: 12,
@@ -4569,7 +4570,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 12,
   },
   lockedBestMatchText: {
@@ -4597,7 +4598,7 @@ const styles = StyleSheet.create({
   completionBannerTitle: {
     fontSize: 14,
     fontWeight: '700' as const,
-    color: '#FFFFFF',
+    color: theme.text,
   },
   completionBarTrack: {
     height: 4,
@@ -4627,7 +4628,7 @@ const styles = StyleSheet.create({
   },
   firstSessionCard: {
     width: '100%' as any,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 24,
     paddingVertical: 40,
     paddingHorizontal: 28,
@@ -4657,7 +4658,7 @@ const styles = StyleSheet.create({
   firstSessionTitle: {
     fontSize: 22,
     fontWeight: '800' as const,
-    color: '#FFFFFF',
+    color: theme.text,
     marginBottom: 8,
     textAlign: 'center' as const,
   },
@@ -4683,7 +4684,7 @@ const styles = StyleSheet.create({
   firstSessionPrimaryText: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#FFFFFF',
+    color: theme.text,
   },
   swipeLimitOverlay: {
     flex: 1,
@@ -4694,7 +4695,7 @@ const styles = StyleSheet.create({
   },
   swipeLimitCard: {
     width: '100%' as any,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderRadius: 24,
     paddingVertical: 36,
     paddingHorizontal: 28,
@@ -4714,7 +4715,7 @@ const styles = StyleSheet.create({
   swipeLimitTitle: {
     fontSize: 20,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center' as const,
     marginBottom: 8,
   },
@@ -4745,7 +4746,7 @@ const styles = StyleSheet.create({
   swipeLimitUpgradeBtnText: {
     fontSize: 16,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: theme.text,
   },
   swipeLimitDismissBtn: {
     paddingVertical: 10,

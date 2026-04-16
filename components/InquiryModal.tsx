@@ -13,6 +13,7 @@ import {
 import { Feather } from './VectorIcons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/hooks/useTheme';
 
 interface InquiryModalProps {
   visible: boolean;
@@ -32,16 +33,16 @@ interface InquiryModalProps {
 
 const LEASE_OPTIONS = ['Month-to-month', '3 months', '6 months', '1 year', 'Flexible'];
 
-export const InquiryModal: React.FC<InquiryModalProps> = ({
-  visible,
+export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
   onClose,
   onSubmit,
   listingTitle,
   listingPrice,
   hasGroup,
   groupName,
-  groupSize = 1,
-}) => {
+  groupSize = 1 }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 14 * 86400000));
   const [message, setMessage] = useState('');
   const [leaseDuration, setLeaseDuration] = useState('1 year');
@@ -172,10 +173,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '85%',
@@ -183,13 +184,13 @@ const s = StyleSheet.create({
   },
   handle: { width: 36, height: 4, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 2, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
-  title: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 20, fontWeight: '700' },
   subtitle: { color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,107,91,0.1)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 16 },
   priceText: { color: '#ff6b5b', fontSize: 16, fontWeight: '700' },
   label: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600', marginBottom: 8, marginTop: 16 },
   dateBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  dateBtnText: { color: '#fff', fontSize: 15 },
+  dateBtnText: { color: theme.text, fontSize: 15 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   chipActive: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: '#ff6b5b' },
@@ -197,14 +198,14 @@ const s = StyleSheet.create({
   chipTextActive: { color: '#ff6b5b', fontWeight: '600' },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 20, alignSelf: 'flex-start' },
   counterBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
-  counterValue: { color: '#fff', fontSize: 20, fontWeight: '700', minWidth: 30, textAlign: 'center' },
+  counterValue: { color: theme.text, fontSize: 20, fontWeight: '700', minWidth: 30, textAlign: 'center' },
   groupBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,107,91,0.08)', borderRadius: 10, padding: 12, marginTop: 16, borderWidth: 1, borderColor: 'rgba(255,107,91,0.15)' },
   groupBadgeText: { color: '#ff6b5b', fontSize: 13, fontWeight: '500' },
   textInput: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
     padding: 14,
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     minHeight: 100,
     textAlignVertical: 'top',
@@ -222,5 +223,5 @@ const s = StyleSheet.create({
     paddingVertical: 16,
     marginTop: 20,
   },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  submitText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

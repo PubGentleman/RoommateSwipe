@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useTheme } from '@/hooks/useTheme';
 
 type AccountType = 'renter' | 'individual' | 'agent' | 'company';
 
@@ -74,6 +75,8 @@ const searchLocations = async (text: string): Promise<NominatimResult[]> => {
 };
 
 const extractLocation = (result: NominatimResult) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const addr = result.address || {};
   const city = addr.city || addr.town || addr.village || addr.hamlet || addr.borough || addr.county || '';
   const state = addr.state || '';
@@ -375,17 +378,17 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   );
 };
 
-const s = StyleSheet.create({
+const createS = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 24,
     paddingTop: 8,
-    backgroundColor: '#111111',
+    backgroundColor: theme.background,
   },
   headline: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 4,
     textAlign: 'center',
@@ -411,7 +414,7 @@ const s = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: '#FFFFFF',
+    color: theme.text,
     paddingVertical: 14,
     height: 52,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as any } : {}),
@@ -516,6 +519,6 @@ const s = StyleSheet.create({
   nextButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
   },
 });

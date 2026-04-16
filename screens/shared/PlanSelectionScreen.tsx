@@ -11,10 +11,8 @@ import { useStripePayment } from '../../hooks/useStripePayment';
 import { useRevenueCat } from '../../contexts/RevenueCatContext';
 import { getHostPlans, HostType } from '../../constants/hostPlansByType';
 import { PLAN_LIMITS, COMPANY_PI_LIMITS } from '../../constants/planLimits';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const ACCENT_DARK = '#e83a2a';
 const GOLD = '#FFD700';
 
@@ -104,6 +102,8 @@ function buildHostPlans(hostType: HostType): PlanOption[] {
 }
 
 const getPrice = (plan: PlanOption, cycle: BillingCycle): number => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   if (cycle === 'monthly') return plan.monthlyPrice;
   if (cycle === '3month') return plan.threeMonthPrice;
   return plan.annualPrice;
@@ -497,14 +497,14 @@ export const PlanSelectionScreen = () => {
   );
 };
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BG },
+const createS = (theme: any) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: theme.background },
   header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8, position: 'relative' as const },
   backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center' as const, justifyContent: 'center' as const },
-  headerTitle: { fontSize: 26, fontWeight: '900', color: '#fff', letterSpacing: -0.5 },
+  headerTitle: { fontSize: 26, fontWeight: '900', color: theme.text, letterSpacing: -0.5 },
   headerSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
 
-  cycleRow: { flexDirection: 'row', marginHorizontal: 16, marginVertical: 12, backgroundColor: CARD_BG, borderRadius: 12, padding: 4 },
+  cycleRow: { flexDirection: 'row', marginHorizontal: 16, marginVertical: 12, backgroundColor: theme.card, borderRadius: 12, padding: 4 },
   cycleBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
   cycleBtnActive: { backgroundColor: 'rgba(255,107,91,0.15)' },
   cycleBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
@@ -514,16 +514,16 @@ const s = StyleSheet.create({
 
   scroll: { flex: 1, paddingHorizontal: 16 },
 
-  planCard: { backgroundColor: CARD_BG, borderRadius: 20, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  planCard: { backgroundColor: theme.card, borderRadius: 20, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   planCardHighlight: { borderColor: 'rgba(255,107,91,0.3)', borderWidth: 1.5 },
 
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 10 },
-  badgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
+  badgeText: { fontSize: 10, fontWeight: '800', color: theme.text, letterSpacing: 0.5 },
 
-  planName: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 8 },
+  planName: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
 
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 4 },
-  priceMain: { fontSize: 28, fontWeight: '900', color: '#fff' },
+  priceMain: { fontSize: 28, fontWeight: '900', color: theme.text },
   pricePer: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
   perMonthNote: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 4 },
 
@@ -538,14 +538,14 @@ const s = StyleSheet.create({
   },
   metricPill: {
     flex: 1,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: theme.card,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 10,
     alignItems: 'center',
   },
   metricValue: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '800',
     marginTop: 4,
@@ -566,7 +566,7 @@ const s = StyleSheet.create({
   selectBtnFree: { backgroundColor: 'rgba(255,255,255,0.06)' },
   selectBtnAccent: { borderWidth: 0 },
   selectBtnGradient: { width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 14 },
-  selectBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  selectBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   selectBtnTextFree: { color: 'rgba(255,255,255,0.7)' },
 
   restoreBtn: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20, marginBottom: 4 },
@@ -574,14 +574,14 @@ const s = StyleSheet.create({
   footer: { textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 8, marginBottom: 20, paddingHorizontal: 20, lineHeight: 18 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: CARD_BG, borderRadius: 24, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: '#fff', marginBottom: 16 },
+  modalCard: { backgroundColor: theme.card, borderRadius: 24, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 16 },
   modalPlanName: { fontSize: 16, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  modalPrice: { fontSize: 24, fontWeight: '900', color: '#fff', marginBottom: 4 },
+  modalPrice: { fontSize: 24, fontWeight: '900', color: theme.text, marginBottom: 4 },
   modalNote: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 20 },
   modalConfirmBtn: { width: '100%', borderRadius: 14, overflow: 'hidden', marginBottom: 10 },
   modalConfirmGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
-  modalConfirmText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  modalConfirmText: { fontSize: 16, fontWeight: '700', color: theme.text },
   modalCancelBtn: { paddingVertical: 12 },
   modalCancelText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
 });

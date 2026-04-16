@@ -24,10 +24,8 @@ import { ListingLimitModal, OverageModal } from '../../components/ListingLimitMo
 import SmartUpgradePrompt from '../../components/SmartUpgradePrompt';
 import { getUpgradePromptData, type UpgradePromptData } from '../../services/upgradePromptService';
 import { PropertyReviewsScreen } from '../shared/PropertyReviewsScreen';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#111';
-const CARD_BG = '#1a1a1a';
-const ACCENT = '#ff6b5b';
 const GREEN = '#2ecc71';
 const GOLD = '#ffd700';
 const BLUE = '#5b8cff';
@@ -54,6 +52,8 @@ const getListingStatus = (listing: Property): 'active' | 'paused' | 'rented' | '
 };
 
 const getStatusColor = (status: string) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   if (status === 'active') return GREEN;
   if (status === 'paused') return ORANGE;
   if (status === 'archived') return ARCHIVED_COLOR;
@@ -673,7 +673,7 @@ export const MyListingsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: BG }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title="My Listings"
         subtitle={`${nonArchivedListings.length} listing${nonArchivedListings.length !== 1 ? 's' : ''} · ${activeCount} active`}
@@ -714,7 +714,7 @@ export const MyListingsScreen = () => {
               {tab.label}
             </Text>
             <View style={filter === tab.key ? styles.ftabCountActive : styles.ftabCountInactive}>
-              <Text style={[styles.ftabCountText, filter === tab.key ? { color: '#fff' } : { color: 'rgba(255,255,255,0.45)' }]}>
+              <Text style={[styles.ftabCountText, filter === tab.key ? { color: theme.text } : { color: 'rgba(255,255,255,0.45)' }]}>
                 {tab.count}
               </Text>
             </View>
@@ -924,7 +924,7 @@ export const MyListingsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   topNav: {
     flexDirection: 'row',
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 10,
   },
-  topTitle: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.4 },
+  topTitle: { fontSize: 22, fontWeight: '800', color: theme.text, letterSpacing: -0.4 },
   topSub: { fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 1 },
   aiGradientBtn: {
     width: 38, height: 38, borderRadius: 19,
@@ -947,7 +947,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  addBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  addBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 
   filterTabs: {
     flexDirection: 'row',
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
   },
-  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: '#fff' },
+  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: theme.text },
   ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,0.45)' },
   ftabCountActive: {
     backgroundColor: 'rgba(255,255,255,0.2)',
@@ -994,7 +994,7 @@ const styles = StyleSheet.create({
   feed: { flex: 1, paddingHorizontal: 16 },
 
   card: {
-    backgroundColor: CARD_BG,
+    backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 22,
@@ -1042,7 +1042,7 @@ const styles = StyleSheet.create({
   statusBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: 0.2,
   },
   priceOnPhoto: {
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.5,
   },
   pricePeriod: {
@@ -1110,7 +1110,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.2,
     lineHeight: 20,
     flex: 1,
@@ -1197,7 +1197,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: CARD_BG,
+    borderColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1207,7 +1207,7 @@ const styles = StyleSheet.create({
   inqMiniAvText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   inquiryRowText: {
     fontSize: 12,
@@ -1484,7 +1484,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   agentPickerSheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: theme.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -1502,7 +1502,7 @@ const styles = StyleSheet.create({
   agentPickerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 4,
   },
   agentPickerSubtitle: {
@@ -1545,7 +1545,7 @@ const styles = StyleSheet.create({
   agentPickerName: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   agentPickerEmpty: {
     alignItems: 'center',

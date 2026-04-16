@@ -52,10 +52,9 @@ import { NEIGHBORHOOD_TRAINS } from '../../constants/transitData';
 import { resolveEffectiveAgentPlan, resolveEffectiveCompanyPlan } from '../../utils/planResolver';
 import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
+import { useTheme } from '@/hooks/useTheme';
 
-const BG = '#0d0d0d';
-const CARD_BG = '#151515';
-const SURFACE = '#1a1a1a';
+const SURFACE = theme.card;
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const RED = '#ef4444';
@@ -74,6 +73,8 @@ const ENTIRE_FILTER_OPTIONS: Record<string, string[]> = {
 };
 
 function isEntireSeekerFn(renter: AgentRenter) {
+  const { theme } = useTheme();
+  const st = createSt(theme);
   return renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
 }
 
@@ -897,13 +898,13 @@ export const BrowseRentersScreen = () => {
         {photo ? (
           <Image source={{ uri: photo }} style={st.compactAvatar} />
         ) : (
-          <View style={[st.compactAvatar, { backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={[st.compactAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
             <Feather name="user" size={18} color="#666" />
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontWeight: '600', fontSize: 14, color: '#fff' }}>{item.name?.split(' ')[0]}</Text>
+            <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
             <Text style={{ fontSize: 12, color: '#888' }}>{item.age}</Text>
           </View>
           <Text style={{ fontSize: 12, color: GREEN, fontWeight: '600' }}>
@@ -952,7 +953,7 @@ export const BrowseRentersScreen = () => {
             {photo ? (
               <Image source={{ uri: photo }} style={st.cardAvatar} />
             ) : (
-              <View style={[st.cardAvatar, { backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }]}>
+              <View style={[st.cardAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
                 <Feather name="user" size={28} color="#666" />
               </View>
             )}
@@ -1206,11 +1207,11 @@ export const BrowseRentersScreen = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {s.renter.photos?.[0] ? <Image source={{ uri: s.renter.photos[0] }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : null}
               <View style={{ flex: 1 }}>
-                <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{s.renter.name}</Text>
+                <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{s.renter.name}</Text>
                 <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>{s.reason}</Text>
               </View>
               <View style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: s.listingFitScore >= 80 ? GREEN : ACCENT }}>
-                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{s.listingFitScore}%</Text>
+                <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700' }}>{s.listingFitScore}%</Text>
               </View>
             </View>
             <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-end' }} onPress={() => handleShortlist(s.renter)}>
@@ -1227,7 +1228,7 @@ export const BrowseRentersScreen = () => {
               <Feather name="users" size={16} color={ACCENT} />
               <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '700' }}>Best group suggestion</Text>
             </View>
-            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600', marginTop: 4 }}>{bestGroupSuggestion.names.join(' + ')}</Text>
+            <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 4 }}>{bestGroupSuggestion.names.join(' + ')}</Text>
             <Text style={{ color: '#aaa', fontSize: 13, marginTop: 4 }}>{bestGroupSuggestion.avgCompatibility}% avg compatibility</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <Pressable
@@ -1245,7 +1246,7 @@ export const BrowseRentersScreen = () => {
                 disabled={sendingNow}
               >
                 {sendingNow ? <ActivityIndicator color="#fff" size="small" /> : (
-                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Send Now</Text>
+                  <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Send Now</Text>
                 )}
               </Pressable>
             </View>
@@ -1331,7 +1332,7 @@ export const BrowseRentersScreen = () => {
           <Feather name="zap" size={20} color="#a855f7" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', fontSize: 14, color: '#fff' }}>{'\u03C0'} Pi Matched Groups</Text>
+          <Text style={{ fontWeight: '700', fontSize: 14, color: theme.text }}>{'\u03C0'} Pi Matched Groups</Text>
           <Text style={{ fontSize: 12, color: '#aaa', marginTop: 1 }}>Browse pre-vetted roommate groups</Text>
         </View>
         <Feather name="chevron-right" size={18} color="#666" />
@@ -1485,7 +1486,7 @@ export const BrowseRentersScreen = () => {
                   {r.photos?.[0] ? (
                     <Image source={{ uri: r.photos[0] }} style={{ width: 24, height: 24, borderRadius: 12 }} />
                   ) : (
-                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ fontSize: 10, color: '#888' }}>{r.name?.charAt(0)}</Text>
                     </View>
                   )}
@@ -1551,7 +1552,7 @@ export const BrowseRentersScreen = () => {
               </Text>
             </View>
           ) : null}
-          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700', marginTop: 8 }}>
+          <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700', marginTop: 8 }}>
             Showing {transitFilterSummary.afterDate} pre-qualified renters
           </Text>
         </View>
@@ -1590,7 +1591,7 @@ export const BrowseRentersScreen = () => {
               </View>
               {!piLoading ? (
                 <View style={{ backgroundColor: hasCallsLeft ? '#a855f7' : 'rgba(168,85,247,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
+                  <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
                 </View>
               ) : null}
             </Pressable>
@@ -1631,7 +1632,7 @@ export const BrowseRentersScreen = () => {
           ListEmptyComponent={
             <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 24 }}>
               <Feather name="search" size={48} color="rgba(255,255,255,0.3)" />
-              <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }}>
+              <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }}>
                 No renters match your filters
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, marginTop: 8, textAlign: 'center' }}>
@@ -1654,7 +1655,7 @@ export const BrowseRentersScreen = () => {
         <View style={st.modalOverlay}>
           <View style={st.modalContent}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>Your Listings</Text>
+              <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700' }}>Your Listings</Text>
               <Pressable onPress={() => setShowListingPicker(false)} style={{ padding: 4 }}>
                 <Feather name="x" size={22} color="#aaa" />
               </Pressable>
@@ -1668,7 +1669,7 @@ export const BrowseRentersScreen = () => {
                   <Feather name="globe" size={14} color="#888" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>All Renters</Text>
+                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>All Renters</Text>
                   <Text style={{ color: '#888', fontSize: 12 }}>No listing filter applied</Text>
                 </View>
                 {!selectedListing ? <Feather name="check-circle" size={18} color={GREEN} /> : null}
@@ -1695,7 +1696,7 @@ export const BrowseRentersScreen = () => {
                       </View>
                     )}
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{l.title}</Text>
+                      <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{l.title}</Text>
                       <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '600', marginTop: 2 }}>${l.price?.toLocaleString()}/mo</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
                         <Text style={{ color: '#888', fontSize: 12 }}>{l.bedrooms}BR{l.bathrooms ? ` ${l.bathrooms}BA` : ''}</Text>
@@ -1729,8 +1730,8 @@ export const BrowseRentersScreen = () => {
 
       <Modal visible={showGroupNameModal} transparent animationType="fade" onRequestClose={() => setShowGroupNameModal(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-          <View style={{ backgroundColor: '#1a1a1a', borderRadius: 18, width: '100%', maxWidth: 360, padding: 24, borderWidth: 1, borderColor: '#333' }}>
-            <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 4 }}>
+          <View style={{ backgroundColor: theme.card, borderRadius: 18, width: '100%', maxWidth: 360, padding: 24, borderWidth: 1, borderColor: '#333' }}>
+            <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 4 }}>
               {groupNameAction === 'build' ? 'Name Your Group' : 'Name & Send Invites'}
             </Text>
             <Text style={{ color: '#888', fontSize: 13, marginBottom: 16 }}>
@@ -1743,7 +1744,7 @@ export const BrowseRentersScreen = () => {
               onChangeText={setGroupNameInput}
               placeholder="Group name..."
               placeholderTextColor="#555"
-              style={{ backgroundColor: '#111', borderRadius: 10, borderWidth: 1, borderColor: '#333', color: '#fff', fontSize: 15, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}
+              style={{ backgroundColor: theme.background, borderRadius: 10, borderWidth: 1, borderColor: '#333', color: theme.text, fontSize: 15, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}
               autoFocus
               selectTextOnFocus
             />
@@ -1774,12 +1775,12 @@ export const BrowseRentersScreen = () => {
 
       <Modal visible={showPiPurchase} transparent animationType="slide" onRequestClose={() => setShowPiPurchase(false)}>
         <Pressable style={st.modalOverlay} onPress={() => setShowPiPurchase(false)}>
-          <View style={{ backgroundColor: '#1a1a1a', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }} onStartShouldSetResponder={() => true}>
+          <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }} onStartShouldSetResponder={() => true}>
             <View style={{ alignItems: 'center', marginBottom: 16 }}>
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(168,85,247,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
                 <Feather name="cpu" size={24} color="#a855f7" />
               </View>
-              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' }}>Buy More Pi Calls</Text>
+              <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>Buy More Pi Calls</Text>
               <Text style={{ color: '#888', fontSize: 13, textAlign: 'center', marginTop: 6 }}>
                 You've used all {piQuotaLimit} plan calls this month.{'\n'}Purchase extra calls to keep finding matches.
               </Text>
@@ -1807,14 +1808,14 @@ export const BrowseRentersScreen = () => {
                   style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#222', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: piPurchasing === pkg.id ? 'rgba(168,85,247,0.5)' : '#333' }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{pkg.label}</Text>
+                    <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700' }}>{pkg.label}</Text>
                     <Text style={{ color: '#888', fontSize: 12, marginTop: 2 }}>${perCall}/call</Text>
                   </View>
                   {piPurchasing === pkg.id ? (
                     <ActivityIndicator size="small" color="#a855f7" />
                   ) : (
                     <View style={{ backgroundColor: '#a855f7', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
-                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>${(pkg.priceCents / 100).toFixed(2)}</Text>
+                      <Text style={{ color: theme.text, fontSize: 14, fontWeight: '800' }}>${(pkg.priceCents / 100).toFixed(2)}</Text>
                     </View>
                   )}
                 </Pressable>
@@ -1830,28 +1831,28 @@ export const BrowseRentersScreen = () => {
   );
 };
 
-const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const createSt = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: '#fff' },
+  title: { fontSize: 28, fontWeight: '800', color: theme.text },
   buildGroupGradient: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 24 },
   matrixNavBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(34,197,94,0.08)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
 
   searchRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  searchInput: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: SURFACE, borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: '#2a2a2a' },
-  searchField: { flex: 1, color: '#fff', paddingVertical: 13, paddingHorizontal: 10, fontSize: 14 },
-  filterBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: '#2a2a2a', backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
+  searchInput: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: SURFACE, borderRadius: 14, paddingHorizontal: 14, borderWidth: 1},
+  searchField: { flex: 1, color: theme.text, paddingVertical: 13, paddingHorizontal: 10, fontSize: 14 },
+  filterBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: SURFACE, alignItems: 'center', justifyContent: 'center' },
   filterBtnActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   filterBadge: { position: 'absolute', top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
 
-  filterPanel: { backgroundColor: CARD_BG, borderRadius: 16, borderWidth: 1, borderColor: '#222', padding: 16, marginBottom: 14 },
+  filterPanel: { backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, borderColor: '#222', padding: 16, marginBottom: 14 },
   filterCatLabel: { fontSize: 11, fontWeight: '600', color: '#888', letterSpacing: 1, marginBottom: 8 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: '#333', backgroundColor: SURFACE },
   filterChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   filterChipText: { fontSize: 12, color: '#aaa' },
   filterChipTextActive: { color: ACCENT },
 
-  listingSelector: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: CARD_BG, borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 12, marginBottom: 14 },
+  listingSelector: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 12, marginBottom: 14 },
 
   piGroupsBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(168,85,247,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(168,85,247,0.3)', padding: 14, marginBottom: 14 },
   piGroupsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(168,85,247,0.2)', alignItems: 'center', justifyContent: 'center' },
@@ -1870,15 +1871,15 @@ const st = StyleSheet.create({
   sortDropdown: { backgroundColor: SURFACE, borderRadius: 10, borderWidth: 1, borderColor: '#333', overflow: 'hidden', marginBottom: 12 },
   sortOption: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#222' },
 
-  groupBar: { backgroundColor: CARD_BG, borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 14, marginBottom: 10 },
+  groupBar: { backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 14, marginBottom: 10 },
   groupChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   sendInviteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 11 },
   sendInviteBtnSent: { backgroundColor: '#1a3a1a' },
   sendInviteBtnText: { fontWeight: '700', fontSize: 13, color: '#000' },
 
-  card: { backgroundColor: CARD_BG, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
+  card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
   cardAvatar: { width: 64, height: 64, borderRadius: 16 },
-  cardName: { fontWeight: '700', fontSize: 16, color: '#fff' },
+  cardName: { fontWeight: '700', fontSize: 16, color: theme.text },
 
   quickTag: { backgroundColor: SURFACE, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
 
@@ -1903,7 +1904,7 @@ const st = StyleSheet.create({
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   modalContent: { backgroundColor: SURFACE, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '60%' },
-  listingPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, marginBottom: 8, backgroundColor: CARD_BG, borderWidth: 1, borderColor: '#2a2a2a' },
+  listingPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, marginBottom: 8, backgroundColor: theme.card, borderWidth: 1},
   listingPickerThumb: { width: 36, height: 36, borderRadius: 8, overflow: 'hidden' },
   listingPickerPhoto: { width: 56, height: 56, borderRadius: 10, overflow: 'hidden' },
 });

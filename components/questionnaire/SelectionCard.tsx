@@ -3,6 +3,7 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { Feather } from '../VectorIcons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ThemedText } from '../ThemedText';
+import { useTheme } from '@/hooks/useTheme';
 
 interface SelectionCardProps {
   icon: keyof typeof Feather.glyphMap;
@@ -14,15 +15,15 @@ interface SelectionCardProps {
   multiSelect?: boolean;
 }
 
-export const SelectionCard: React.FC<SelectionCardProps> = ({
-  icon,
+export const SelectionCard: React.FC<SelectionCardProps> = ({ icon,
   title,
   subtitle,
   isSelected,
   onPress,
   index = 0,
-  multiSelect = false,
-}) => {
+  multiSelect = false }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).duration(300)}>
       <Pressable
@@ -49,14 +50,13 @@ export const SelectionCard: React.FC<SelectionCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#1c1c1c',
-    borderWidth: 1.5,
-    borderColor: '#2a2a2a',
+    backgroundColor: theme.card,
+    borderWidth: 1.5, borderColor: theme.border,
     borderRadius: 14,
     paddingVertical: 16,
     paddingHorizontal: 18,
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: theme.text,
   },
   cardSubtitle: {
     fontSize: 13,
