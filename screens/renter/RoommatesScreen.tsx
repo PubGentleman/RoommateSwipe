@@ -3561,9 +3561,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3681,7 +3681,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 18,
     backgroundColor: 'rgba(0,0,0,0.45)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
@@ -3954,7 +3954,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   actionUndo: {
     borderColor: 'rgba(255,255,255,0.15)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface1,
   },
   actionPass: {
     borderColor: '#ff4d4d',
@@ -4233,7 +4233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     overflow: 'hidden',
   },
   pdStat: {
@@ -4244,7 +4244,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdStatBorder: {
     borderRightWidth: 1,
-    borderRightColor: 'rgba(255,255,255,0.07)',
+    borderRightColor: theme.borderSubtle,
   },
   pdStatValue: {
     fontSize: 13,
@@ -4254,7 +4254,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdStatLabel: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     fontWeight: '500',
     textTransform: 'uppercase',
     letterSpacing: 0.3,
@@ -4267,7 +4267,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdSectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -4276,11 +4276,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   pdBioText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.textMuted,
     lineHeight: 22,
   },
   pdPillWrap: {
@@ -4294,7 +4294,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.border,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -4302,7 +4302,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdLifestylePillText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.textMuted,
   },
   pdActionBar: {
     flexDirection: 'row',
@@ -4311,7 +4311,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.07)',
+    borderTopColor: theme.borderSubtle,
     backgroundColor: theme.background,
     gap: 14,
   },
@@ -4319,11 +4319,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.border,
   },
   pdActionInterested: {
     flex: 1,
@@ -4345,11 +4345,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.border,
   },
   boostSheet: {
     backgroundColor: theme.card,
@@ -4363,7 +4363,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center' as const,
     marginBottom: 20,
   },
@@ -4389,13 +4389,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostSheetDesc: {
     fontSize: 13.5,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 19,
   },
   boostSheetNote: {
     fontSize: 12.5,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center' as const,
     marginBottom: 16,
   },
@@ -4403,10 +4403,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center' as const,
     marginBottom: 18,
     paddingVertical: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   boostSheetPrice: {
     fontSize: 26,
@@ -4416,7 +4416,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostSheetPriceSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   boostSheetCta: {
     borderRadius: 14,
@@ -4442,7 +4442,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostSheetDismissText: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   boostTierRow: {
     flexDirection: 'row' as const,
@@ -4464,7 +4464,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostTierSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 3,
   },
   boostTierPrice: {
@@ -4523,7 +4523,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bestMatchReason: {
     fontSize: 12,
-    color: '#aaa',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   bestMatchScoreWrap: {
@@ -4536,7 +4536,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bestMatchScoreLabel: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontWeight: '600' as const,
   },
   findInDeckBtn: {
@@ -4567,7 +4567,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   lockedBestMatchText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     flex: 1,
   },
   completionBannerWrap: {
@@ -4595,7 +4595,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   completionBarTrack: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
     overflow: 'hidden' as const,
   },
   completionBarFill: {
@@ -4633,7 +4633,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     zIndex: 1,
@@ -4656,7 +4656,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   firstSessionSub: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 21,
     marginBottom: 28,
@@ -4713,7 +4713,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   swipeLimitMessage: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center' as const,
     lineHeight: 20,
     marginBottom: 8,
@@ -4745,7 +4745,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   swipeLimitDismissText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontWeight: '500' as const,
   },
   pairListingSuggestion: {
@@ -4794,11 +4794,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   pairListingTitle: {
     fontSize: 12,
     fontWeight: '600' as const,
-    color: '#ddd',
+    color: theme.text,
   },
   pairListingPrice: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     marginTop: 1,
   },
 });
