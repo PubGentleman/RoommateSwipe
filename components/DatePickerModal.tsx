@@ -41,8 +41,6 @@ const toDateStr = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 const parseDate = (str: string) => {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   const [y, m, d] = str.split('-').map(Number);
   return { year: y, month: m - 1, day: d };
 };
@@ -59,6 +57,8 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   minDate: minDateProp, maxDate: maxDateProp,
   showFlexible = false, tierLimit, userPlan, onUpgrade,
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const today = todayStr();
 
