@@ -1218,6 +1218,8 @@ export const RoommatesScreen = () => {
   };
 
   const pan = Gesture.Pan()
+    .activeOffsetX([-10, 10])
+    .activeOffsetY([-10, 10])
     .onChange((event) => {
       if (isAnimatingSwipe.value) return;
       translateX.value = event.translationX;
