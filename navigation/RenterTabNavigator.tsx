@@ -230,7 +230,7 @@ function TypeOnboardingNudge() {
     if (lastShownKey) {
       try { await AsyncStorage.setItem(lastShownKey, String(Date.now())); } catch {}
     }
-    (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' });
+    (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire' } });
   }, [navigation, incrementNudgeCount, lastShownKey]);
 
   if (!visible) return null;
