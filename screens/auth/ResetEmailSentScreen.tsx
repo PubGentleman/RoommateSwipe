@@ -66,7 +66,7 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
           end={{ x: 1, y: 1 }}
           style={styles.primaryBtn}
         >
-          <Feather name="external-link" size={16} color="#FFFFFF" />
+          <Feather name="external-link" size={16} color={theme.text} />
           <Text style={styles.primaryBtnText}>Open Email App</Text>
         </LinearGradient>
       </Pressable>
@@ -87,7 +87,7 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
       </Text>
 
       <Pressable onPress={onBackToLogin} style={styles.backBtn} hitSlop={8}>
-        <Feather name="arrow-left" size={14} color="rgba(255,255,255,0.5)" />
+        <Feather name="arrow-left" size={14} color={theme.textFaint} />
         <Text style={styles.backBtnText}>Back to Login</Text>
       </Pressable>
     </View>
@@ -121,7 +121,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 21,
     textAlign: 'center',
     marginBottom: 4,
@@ -180,7 +180,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hintText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     marginTop: 24,
   },
@@ -192,7 +192,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   backBtnText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     fontWeight: '500',
   },
 });

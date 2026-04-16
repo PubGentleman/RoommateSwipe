@@ -18,6 +18,7 @@ type InviteRole = 'admin' | 'member' | 'agent';
 
 export function TeamManagementScreen() {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, getTeamMembers, inviteTeamMember, resendTeamInvite, removeTeamMember, updateTeamMemberRole, getTeamSeatLimit } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation<any>();
@@ -444,8 +445,8 @@ export function TeamManagementScreen() {
                     end={{ x: 1, y: 1 }}
                     style={styles.emptyInviteBtnGrad}
                   >
-                    <Feather name="user-plus" size={16} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+                    <Feather name="user-plus" size={16} color={theme.text} />
+                    <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
                       Invite Your First Member
                     </Text>
                   </LinearGradient>
@@ -538,10 +539,10 @@ export function TeamManagementScreen() {
                 style={styles.sendBtnGrad}
               >
                 {sending ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={theme.text} size="small" />
                 ) : (
                   <>
-                    <Feather name="send" size={16} color="#FFFFFF" />
+                    <Feather name="send" size={16} color={theme.text} />
                     <Text style={styles.sendBtnText}>Send Invite</Text>
                   </>
                 )}
@@ -554,7 +555,7 @@ export function TeamManagementScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
 
   header: {
@@ -574,7 +575,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
   },
-  inviteBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  inviteBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 
   statsRow: {
     flexDirection: 'row',
@@ -618,7 +619,7 @@ const styles = StyleSheet.create({
   progressBarBg: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -712,7 +713,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
     minWidth: 180,
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: theme.text,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -773,7 +774,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginBottom: Spacing.lg,
   },
@@ -805,5 +806,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  sendBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  sendBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
 });

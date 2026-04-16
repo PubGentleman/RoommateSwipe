@@ -183,7 +183,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
           <Text style={styles.headerTitle}>Renter Reviews</Text>
           <View style={{ width: 22 }} />
@@ -199,7 +199,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onClose} hitSlop={8}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>Reviews for {renterName}</Text>
         <View style={{ width: 22 }} />
@@ -222,7 +222,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                       key={star}
                       name="star"
                       size={18}
-                      color={star <= Math.round(summary.averageRating || 0) ? ACCENT : 'rgba(255,255,255,0.15)'}
+                      color={star <= Math.round(summary.averageRating || 0) ? ACCENT : theme.surface3}
                     />
                   ))}
                 </View>
@@ -237,7 +237,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <Feather name="user-check" size={32} color="rgba(255,255,255,0.2)" />
+            <Feather name="user-check" size={32} color={theme.surface3} />
             <Text style={styles.emptyText}>No renter reviews yet</Text>
             <Text style={styles.emptySubtext}>Be the first to share your experience with this renter</Text>
           </View>
@@ -283,7 +283,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                     key={star}
                     name="star"
                     size={14}
-                    color={star <= review.rating ? ACCENT : 'rgba(255,255,255,0.15)'}
+                    color={star <= review.rating ? ACCENT : theme.surface3}
                   />
                 ))}
               </View>
@@ -307,14 +307,14 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                   style={[styles.helpfulBtn, helpedIds.has(review.id) ? styles.helpfulBtnActive : null]}
                   onPress={() => handleHelpful(review.id)}
                 >
-                  <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? ACCENT : 'rgba(255,255,255,0.4)'} />
+                  <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? ACCENT : theme.textFaint} />
                   <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: ACCENT } : null]}>
                     Helpful{review.helpful_count > 0 ? ` (${review.helpful_count})` : ''}
                   </Text>
                 </Pressable>
                 {review.reviewer_id !== user?.id ? (
                   <Pressable style={styles.reportBtn} onPress={() => showReportOptions(review.id)}>
-                    <Feather name="flag" size={14} color="rgba(255,255,255,0.3)" />
+                    <Feather name="flag" size={14} color={theme.textFaint} />
                     <Text style={styles.reportText}>Report</Text>
                   </Pressable>
                 ) : null}
@@ -333,7 +333,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                     <TextInput
                       style={styles.replyInput}
                       placeholder="Write your reply..."
-                      placeholderTextColor="rgba(255,255,255,0.3)"
+                      placeholderTextColor={theme.textFaint}
                       value={replyText}
                       onChangeText={setReplyText}
                       multiline
@@ -349,7 +349,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                         disabled={!replyText.trim() || submittingReply}
                       >
                         {submittingReply ? (
-                          <ActivityIndicator size="small" color="#fff" />
+                          <ActivityIndicator size="small" color={theme.text} />
                         ) : (
                           <Text style={styles.replySendText}>Reply</Text>
                         )}
@@ -387,7 +387,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomWidth: 1, borderBottomColor: theme.surface2,
   },
   headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1, textAlign: 'center', marginHorizontal: 12 },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -398,27 +398,27 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(62,207,142,0.2)',
   },
   typeBannerText: { fontSize: 12, color: ACCENT, flex: 1, lineHeight: 17 },
-  summaryCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 20, marginBottom: 16 },
+  summaryCard: { backgroundColor: theme.borderFaint, borderRadius: 16, padding: 20, marginBottom: 16 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   avgRating: { fontSize: 48, fontWeight: '800', color: theme.text },
   avgStars: { flexDirection: 'row', gap: 3, marginBottom: 4 },
-  reviewCountText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
+  reviewCountText: { fontSize: 14, color: theme.textMuted },
   starBars: { gap: 6 },
   starBarRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  starBarLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)', width: 12, textAlign: 'right' },
-  starBarTrack: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' },
+  starBarLabel: { fontSize: 13, color: theme.textMuted, width: 12, textAlign: 'right' },
+  starBarTrack: { flex: 1, height: 8, backgroundColor: theme.surface2, borderRadius: 4, overflow: 'hidden' },
   starBarFill: { height: '100%', backgroundColor: ACCENT, borderRadius: 4 },
-  starBarCount: { fontSize: 12, color: 'rgba(255,255,255,0.4)', width: 24, textAlign: 'right' },
+  starBarCount: { fontSize: 12, color: theme.textFaint, width: 24, textAlign: 'right' },
   emptyCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 32,
+    backgroundColor: theme.borderFaint, borderRadius: 16, padding: 32,
     alignItems: 'center', gap: 8, marginBottom: 16,
   },
-  emptyText: { fontSize: 16, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
-  emptySubtext: { fontSize: 13, color: 'rgba(255,255,255,0.3)', textAlign: 'center' },
+  emptyText: { fontSize: 16, fontWeight: '600', color: theme.textMuted },
+  emptySubtext: { fontSize: 13, color: theme.textFaint, textAlign: 'center' },
   tagCloudCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 14, marginBottom: 16,
+    backgroundColor: theme.borderFaint, borderRadius: 14, padding: 14, marginBottom: 16,
   },
-  tagCloudLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  tagCloudLabel: { fontSize: 13, fontWeight: '600', color: theme.textMuted, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
   tagCloudRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tagCloudChip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12,
@@ -431,7 +431,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(62,207,142,0.3)', backgroundColor: 'rgba(62,207,142,0.08)', marginBottom: 20,
   },
   writeBtnText: { fontSize: 15, fontWeight: '600', color: ACCENT },
-  reviewCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 16, marginBottom: 12 },
+  reviewCard: { backgroundColor: theme.borderFaint, borderRadius: 14, padding: 16, marginBottom: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   reviewerAvatar: {
     width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(62,207,142,0.2)',
@@ -440,9 +440,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewerInitial: { fontSize: 16, fontWeight: '700', color: ACCENT },
   reviewerInfo: { flex: 1 },
   reviewerName: { fontSize: 15, fontWeight: '600', color: theme.text },
-  reviewDate: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  reviewDate: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   reviewStars: { flexDirection: 'row', gap: 3, marginBottom: 10 },
-  reviewText: { fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 20, marginBottom: 10 },
+  reviewText: { fontSize: 14, color: theme.text, lineHeight: 20, marginBottom: 10 },
   reviewTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   reviewTagChip: {
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
@@ -452,22 +452,22 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   helpfulBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   helpfulBtnActive: {},
-  helpfulText: { fontSize: 13, color: 'rgba(255,255,255,0.4)' },
+  helpfulText: { fontSize: 13, color: theme.textFaint },
   reportBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  reportText: { fontSize: 13, color: 'rgba(255,255,255,0.3)' },
+  reportText: { fontSize: 13, color: theme.textFaint },
   replyBox: {
     marginTop: 12, padding: 12, borderRadius: 10,
     backgroundColor: 'rgba(62,207,142,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
   },
   replyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  replyBoxText: { fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 18 },
+  replyBoxText: { fontSize: 13, color: theme.text, lineHeight: 18 },
   replyInputWrap: { marginTop: 10 },
   replyInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.surface3,
     borderRadius: 10, padding: 12, color: theme.text, fontSize: 14, minHeight: 60, maxHeight: 120,
   },
   replyActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginTop: 8 },
-  replyCancelText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
+  replyCancelText: { fontSize: 14, color: theme.textMuted },
   replySendBtn: { backgroundColor: ACCENT, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
   replySendText: { fontSize: 14, fontWeight: '600', color: theme.text },
   addReplyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingVertical: 4 },

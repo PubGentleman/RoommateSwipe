@@ -133,9 +133,9 @@ export const MyInterestsScreen = () => {
       case 'accepted':
         return { label: 'Accepted', bg: 'rgba(46,204,113,0.15)', color: '#2ecc71', borderColor: 'rgba(46,204,113,0.3)' };
       case 'passed':
-        return { label: 'Passed', bg: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.35)', borderColor: 'rgba(255,255,255,0.1)' };
+        return { label: 'Passed', bg: theme.surface2, color: theme.textFaint, borderColor: theme.surface3 };
       case 'expired':
-        return { label: 'Expired', bg: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.25)', borderColor: 'rgba(255,255,255,0.08)' };
+        return { label: 'Expired', bg: theme.surface1, color: theme.surface3, borderColor: theme.surface2 };
     }
   };
 
@@ -247,15 +247,15 @@ export const MyInterestsScreen = () => {
 
         <View style={styles.cardDetails}>
           <View style={styles.detailRow}>
-            <Feather name="percent" size={12} color="rgba(255,255,255,0.4)" />
+            <Feather name="percent" size={12} color={theme.textFaint} />
             <Text style={styles.detailText}>{item.compatibilityScore}% match</Text>
           </View>
           <View style={styles.detailRow}>
-            <Feather name="dollar-sign" size={12} color="rgba(255,255,255,0.4)" />
+            <Feather name="dollar-sign" size={12} color={theme.textFaint} />
             <Text style={styles.detailText}>{item.budgetRange}</Text>
           </View>
           <View style={styles.detailRow}>
-            <Feather name="calendar" size={12} color="rgba(255,255,255,0.4)" />
+            <Feather name="calendar" size={12} color={theme.textFaint} />
             <Text style={styles.detailText}>{item.moveInDate}</Text>
           </View>
         </View>
@@ -273,7 +273,7 @@ export const MyInterestsScreen = () => {
 
         {item.status === 'accepted' ? (
           <Pressable style={styles.messageBtn} onPress={() => handleMessage(item)}>
-            <Feather name="message-circle" size={14} color="#fff" />
+            <Feather name="message-circle" size={14} color={theme.text} />
             <Text style={styles.messageBtnText}>Message</Text>
           </Pressable>
         ) : null}
@@ -298,7 +298,7 @@ export const MyInterestsScreen = () => {
               <Image source={{ uri: item.renterPhoto }} style={styles.senderPhoto} />
             ) : (
               <View style={styles.senderPhotoPlaceholder}>
-                <Feather name="user" size={18} color="rgba(255,255,255,0.4)" />
+                <Feather name="user" size={18} color={theme.textFaint} />
               </View>
             )}
             <View style={styles.senderDetails}>
@@ -315,11 +315,11 @@ export const MyInterestsScreen = () => {
 
         <View style={styles.cardDetails}>
           <View style={styles.detailRow}>
-            <Feather name="percent" size={12} color="rgba(255,255,255,0.4)" />
+            <Feather name="percent" size={12} color={theme.textFaint} />
             <Text style={styles.detailText}>{item.compatibilityScore}% match</Text>
           </View>
           <View style={styles.detailRow}>
-            <Feather name="dollar-sign" size={12} color="rgba(255,255,255,0.4)" />
+            <Feather name="dollar-sign" size={12} color={theme.textFaint} />
             <Text style={styles.detailText}>{item.budgetRange}</Text>
           </View>
         </View>
@@ -344,14 +344,14 @@ export const MyInterestsScreen = () => {
         <View style={styles.receivedCardHeader}>
           <View style={styles.senderInfo}>
             <View style={styles.blurredPhoto}>
-              <Feather name="user" size={18} color="rgba(255,255,255,0.2)" />
+              <Feather name="user" size={18} color={theme.surface3} />
             </View>
             <View style={styles.senderDetails}>
               <View style={styles.blurredTextLine} />
               <View style={[styles.blurredTextLine, { width: 60 }]} />
             </View>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.1)' }]}>
+          <View style={[styles.statusBadge, { backgroundColor: theme.surface2, borderColor: theme.surface3 }]}>
             <View style={[styles.blurredTextLine, { width: 40, height: 10, marginBottom: 0 }]} />
           </View>
         </View>
@@ -389,7 +389,7 @@ export const MyInterestsScreen = () => {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <Feather name="chevron-left" size={24} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>My Interests</Text>
         {pendingCount > 0 ? (
@@ -415,7 +415,7 @@ export const MyInterestsScreen = () => {
           style={[styles.tab, activeTab === 'received' ? styles.tabActive : null]}
           onPress={() => handleTabPress('received')}
         >
-          <Feather name="heart" size={14} color={activeTab === 'received' ? '#ff6b5b' : 'rgba(255,255,255,0.4)'} style={{ marginRight: 4 }} />
+          <Feather name="heart" size={14} color={activeTab === 'received' ? '#ff6b5b' : theme.textFaint} style={{ marginRight: 4 }} />
           <Text style={[styles.tabText, activeTab === 'received' ? styles.tabTextActive : null]}>Who Liked You</Text>
           {receivedCount > 0 ? (
             <View style={[styles.tabCount, activeTab === 'received' ? styles.tabCountActive : null]}>
@@ -423,7 +423,7 @@ export const MyInterestsScreen = () => {
             </View>
           ) : null}
           {!canSeeWhoLikedYou ? (
-            <Feather name="lock" size={12} color="rgba(255,255,255,0.3)" style={{ marginLeft: 4 }} />
+            <Feather name="lock" size={12} color={theme.textFaint} style={{ marginLeft: 4 }} />
           ) : null}
         </Pressable>
       </View>
@@ -439,7 +439,7 @@ export const MyInterestsScreen = () => {
             loading ? null : (
               <View style={styles.emptyState}>
                 <View style={styles.emptyIcon}>
-                  <Feather name="heart" size={32} color="rgba(255,255,255,0.15)" />
+                  <Feather name="heart" size={32} color={theme.surface3} />
                 </View>
                 <Text style={styles.emptyTitle}>No interest cards sent yet</Text>
                 <Text style={styles.emptySubtitle}>Browse properties and send interest cards to get started</Text>
@@ -459,7 +459,7 @@ export const MyInterestsScreen = () => {
               loading ? null : (
                 <View style={styles.emptyState}>
                   <View style={styles.emptyIcon}>
-                    <Feather name="heart" size={32} color="rgba(255,255,255,0.15)" />
+                    <Feather name="heart" size={32} color={theme.surface3} />
                   </View>
                   <Text style={styles.emptyTitle}>No interest cards received yet</Text>
                   <Text style={styles.emptySubtitle}>When someone sends you an interest card, it will appear here</Text>
@@ -488,7 +488,7 @@ export const MyInterestsScreen = () => {
                   : 'Upgrade to Plus to see who sends you interest cards'}
               </Text>
               <Pressable style={styles.upgradeBtn} onPress={handleUpgradePress}>
-                <Feather name="zap" size={16} color="#fff" />
+                <Feather name="zap" size={16} color={theme.text} />
                 <Text style={styles.upgradeBtnText}>Upgrade to Plus</Text>
               </Pressable>
             </View>
@@ -553,7 +553,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 18,
     marginBottom: 12,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 12,
     padding: 3,
   },
@@ -566,19 +566,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10,
   },
   tabActive: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
   },
   tabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   tabTextActive: {
     color: theme.text,
   },
   tabCount: {
     marginLeft: 6,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 8,
     minWidth: 20,
     height: 18,
@@ -592,7 +592,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabCountText: {
     fontSize: 10,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   tabCountTextActive: {
     color: '#ff6b5b',
@@ -604,7 +604,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -666,12 +666,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   detailText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     fontWeight: '500',
   },
   noteText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontStyle: 'italic',
     marginTop: 4,
     marginBottom: 4,
@@ -733,7 +733,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
@@ -747,7 +747,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -772,7 +772,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -788,20 +788,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   receivedDate: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   receivedPropertyTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginBottom: 8,
   },
   blurredPhoto: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -810,7 +810,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 12,
     width: 100,
     borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     marginBottom: 4,
   },
   lockOverlay: {
@@ -828,7 +828,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   lockText: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   upgradePrompt: {
     alignItems: 'center',
@@ -852,7 +852,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   upgradeSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 18,

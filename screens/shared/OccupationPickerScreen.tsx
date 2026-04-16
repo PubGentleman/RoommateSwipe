@@ -44,7 +44,7 @@ export const OccupationPickerScreen = () => {
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={12}>
-          <Feather name="chevron-left" size={24} color="rgba(255,255,255,0.7)" />
+          <Feather name="chevron-left" size={24} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>What do you do?</Text>
         <View style={styles.backBtn} />
@@ -60,7 +60,7 @@ export const OccupationPickerScreen = () => {
         {Object.entries(OCCUPATION_TAGS).map(([catKey, category]) => (
           <View key={catKey} style={styles.categorySection}>
             <View style={styles.categoryHeader}>
-              <Feather name={category.icon as any} size={14} color="rgba(255,255,255,0.5)" />
+              <Feather name={category.icon as any} size={14} color={theme.textMuted} />
               <Text style={styles.categoryLabel}>{category.label}</Text>
             </View>
             <View style={styles.chipGrid}>
@@ -76,7 +76,7 @@ export const OccupationPickerScreen = () => {
                       {tag.label}
                     </Text>
                     {isSelected ? (
-                      <Feather name="check" size={14} color="#fff" />
+                      <Feather name="check" size={14} color={theme.text} />
                     ) : null}
                   </Pressable>
                 );
@@ -134,7 +134,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center',
     paddingHorizontal: 24,
     marginBottom: 16,
@@ -157,7 +157,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   categoryLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     letterSpacing: 0.3,
   },
   chipGrid: {
@@ -172,9 +172,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   chipSelected: {
     backgroundColor: 'rgba(255,107,91,0.2)',
@@ -183,7 +183,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   chipText: {
     fontSize: 13,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.text,
   },
   chipTextSelected: {
     color: theme.text,
@@ -198,7 +198,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 16,
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
   },
   selectedRow: {
     flexDirection: 'row',

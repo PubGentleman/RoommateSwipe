@@ -426,7 +426,7 @@ export const GroupsScreen = () => {
                   />
                 ) : (
                   <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.primary}]}>
-                    <Feather name="user" size={32} color="#FFFFFF" />
+                    <Feather name="user" size={32} color={theme.text} />
                   </View>
                 )}
               </Pressable>
@@ -898,7 +898,7 @@ export const GroupsScreen = () => {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {group.isArchived ? (
-              <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(255,255,255,0.08)' }]}>
+              <View style={[styles.inquiryBadge, { backgroundColor: theme.surface2 }]}>
                 <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Archived</ThemedText>
               </View>
             ) : group.inquiryStatus === 'accepted' ? (
@@ -910,7 +910,7 @@ export const GroupsScreen = () => {
                 <ThemedText style={[Typography.small, { color: '#ef4444' }]}>Declined</ThemedText>
               </View>
             ) : (
-              <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(255,255,255,0.08)' }]}>
+              <View style={[styles.inquiryBadge, { backgroundColor: theme.surface2 }]}>
                 <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Pending</ThemedText>
               </View>
             )}
@@ -1219,7 +1219,7 @@ export const GroupsScreen = () => {
                         </ThemedText>
                       ) : null}
                     </View>
-                    <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+                    <Feather name="chevron-right" size={16} color={theme.surface3} />
                   </View>
                 </Pressable>
               ))}
@@ -1316,7 +1316,7 @@ export const GroupsScreen = () => {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <ThemedText style={styles.piCtaTitle}>Pi found you a match!</ThemedText>
-                <ThemedText style={[styles.piCtaDesc, { color: 'rgba(255,255,255,0.6)' }]}>
+                <ThemedText style={[styles.piCtaDesc, { color: theme.textMuted }]}>
                   {piPendingCount} pending {piPendingCount === 1 ? 'invite' : 'invites'} from Pi Auto-Match
                 </ThemedText>
               </View>
@@ -1466,7 +1466,7 @@ export const GroupsScreen = () => {
                   colors={[
                     compatibility >= 80 ? 'rgba(46,204,113,0.12)' :
                     compatibility >= 60 ? 'rgba(255,107,91,0.10)' :
-                    'rgba(255,255,255,0.04)',
+                    theme.surface1,
                     'transparent'
                   ]}
                   style={styles.dkCardHeaderGlow}
@@ -1494,7 +1494,7 @@ export const GroupsScreen = () => {
                 </View>
 
                 <View style={styles.dkMembersCount}>
-                  <Feather name="users" size={12} color="rgba(255,255,255,0.35)" />
+                  <Feather name="users" size={12} color={theme.surface3} />
                   <Text style={styles.dkMembersCountText}>
                     {currentGroup.members.length} of {currentGroup.maxMembers} filled
                   </Text>
@@ -1588,7 +1588,7 @@ export const GroupsScreen = () => {
               style={[styles.dkActBtn, styles.dkActSm, styles.dkActUndo, { opacity: lastSwipedGroup ? 1 : 0.4 }]}
               onPress={handleUndo}
             >
-              <Feather name="rotate-ccw" size={18} color="rgba(255,255,255,0.4)" />
+              <Feather name="rotate-ccw" size={18} color={theme.surface3} />
             </Pressable>
             <View style={styles.dkActGlowRed}>
               <Pressable
@@ -1610,7 +1610,7 @@ export const GroupsScreen = () => {
 
           <View style={styles.swipeHint}>
             <View style={styles.swipeHintItem}>
-              <Feather name="arrow-left" size={12} color="rgba(255,255,255,0.2)" />
+              <Feather name="arrow-left" size={12} color={theme.surface3} />
               <Text style={styles.dkHintText}>Skip</Text>
             </View>
             {mutualGroupIds.has(currentGroup?.id ?? '') ? (
@@ -1621,7 +1621,7 @@ export const GroupsScreen = () => {
             ) : (
               <View style={styles.swipeHintItem}>
                 <Text style={styles.dkHintText}>Like</Text>
-                <Feather name="arrow-right" size={12} color="rgba(255,255,255,0.2)" />
+                <Feather name="arrow-right" size={12} color={theme.surface3} />
               </View>
             )}
           </View>
@@ -1764,7 +1764,7 @@ export const GroupsScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.vipModalContainer, { backgroundColor: theme.backgroundSecondary }]}>
             <View style={[styles.vipModalHeader, { backgroundColor: theme.warning }]}>
-              <Feather name="rotate-ccw" size={32} color="#FFFFFF" />
+              <Feather name="rotate-ccw" size={32} color={theme.text} />
             </View>
             
             <View style={styles.vipModalContent}>
@@ -1851,7 +1851,7 @@ export const GroupsScreen = () => {
             <View style={styles.gdHeader}>
               <View style={{ flex: 1 }} />
               <Pressable onPress={() => setShowGroupDetail(false)} style={styles.gdCloseBtn} hitSlop={8}>
-                <Feather name="x" size={20} color="rgba(255,255,255,0.6)" />
+                <Feather name="x" size={20} color={theme.textMuted} />
               </Pressable>
             </View>
 
@@ -1874,7 +1874,7 @@ export const GroupsScreen = () => {
                       <View style={styles.gdAvatarStack}>
                         {memberProfiles.length === 0 ? (
                           <View style={styles.gdAvatarEmpty}>
-                            <Feather name="users" size={28} color="rgba(255,255,255,0.4)" />
+                            <Feather name="users" size={28} color={theme.surface3} />
                           </View>
                         ) : (
                           memberProfiles.slice(0, 4).map((profile, i) => {
@@ -1971,7 +1971,7 @@ export const GroupsScreen = () => {
                       <Text style={styles.gdGroupName}>{currentGroup.name}</Text>
 
                       <View style={styles.gdMembersRow}>
-                        <Feather name="users" size={12} color="rgba(255,255,255,0.35)" />
+                        <Feather name="users" size={12} color={theme.surface3} />
                         <Text style={styles.gdMembersText}>
                           {currentGroup.members.length} of {currentGroup.maxMembers} members
                         </Text>
@@ -2132,7 +2132,7 @@ export const GroupsScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.vipModalContainer, { backgroundColor: theme.backgroundSecondary }]}>
             <View style={[styles.vipModalHeader, { backgroundColor: theme.primary }]}>
-              <Feather name="message-circle" size={32} color="#FFFFFF" />
+              <Feather name="message-circle" size={32} color={theme.text} />
             </View>
             
             <View style={styles.vipModalContent}>
@@ -2348,7 +2348,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     left: 24,
     right: 24,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
   },
   tab: {
     flex: 1,
@@ -2359,7 +2359,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
   },
   tabTextActive: {
     color: theme.text,
@@ -2423,7 +2423,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   groupActionBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
   },
   groupChatChevron: {
     marginLeft: 2,
@@ -2515,7 +2515,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '100%',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface3,
     borderRadius: 24,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -2598,7 +2598,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dkMembersCountText: {
     fontSize: 12.5,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   dkSpotPill: {
@@ -2616,7 +2616,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dkGroupDesc: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 21,
     marginBottom: 18,
@@ -2633,9 +2633,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 14,
     padding: 12,
   },
@@ -2652,7 +2652,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkStatLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     letterSpacing: 0.5,
     marginBottom: 2,
   },
@@ -2664,7 +2664,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkDivider: {
     width: '100%',
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     marginBottom: 16,
   },
   dkMembersSection: {
@@ -2673,7 +2673,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkMembersLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     letterSpacing: 0.8,
     marginBottom: 10,
     textAlign: 'center',
@@ -2688,9 +2688,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface3,
     borderRadius: 24,
     paddingVertical: 7,
     paddingRight: 14,
@@ -2711,7 +2711,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dkMemberMeta: {
     fontSize: 10.5,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   dkActGlowRed: {
@@ -2748,8 +2748,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkActLg: { width: 60, height: 60 },
   dkActXl: { width: 72, height: 72 },
   dkActUndo: {
-    borderColor: 'rgba(255,255,255,0.12)',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.surface3,
+    backgroundColor: theme.borderFaint,
   },
   dkActPass: {
     borderColor: '#ff4d4d',
@@ -2775,7 +2775,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkHintText: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.22)',
+    color: theme.surface3,
     letterSpacing: 0.3,
   },
   emptyState: {
@@ -2903,7 +2903,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginTop: 10,
     marginBottom: 4,
@@ -2918,7 +2918,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2947,17 +2947,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     justifyContent: 'center',
     alignItems: 'center',
   },
   gdAvatarOpenSlot: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 2,
     borderStyle: 'dashed' as const,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: theme.surface3,
     justifyContent: 'center',
     alignItems: 'center',
     width: 40,
@@ -2967,7 +2967,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdAvatarPlus: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   gdAvatarLetter: {
     fontSize: 20,
@@ -3004,7 +3004,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   gdMembersText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   gdSpotPill: {
@@ -3022,7 +3022,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   gdDescription: {
     fontSize: 13.5,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 21,
     maxWidth: 300,
@@ -3035,9 +3035,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   gdInfoCard: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 16,
     padding: 14,
     gap: 4,
@@ -3056,7 +3056,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdInfoLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     letterSpacing: 0.6,
   },
   gdInfoValue: {
@@ -3071,7 +3071,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdSectionLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     letterSpacing: 0.8,
     marginBottom: 12,
     paddingLeft: 2,
@@ -3080,9 +3080,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 16,
     padding: 12,
     marginBottom: 8,
@@ -3098,9 +3098,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   gdMemberTag: {
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -3108,7 +3108,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdMemberTagText: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   gdActionBar: {
     flexDirection: 'row',
@@ -3116,7 +3116,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
     backgroundColor: theme.card,
   },
   gdActionLike: {
@@ -3237,7 +3237,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   soloGroupDesc: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 12,
     marginTop: 3,
     lineHeight: 17,
@@ -3262,7 +3262,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   inviteFrom: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 12,
     marginTop: 2,
   },
@@ -3282,13 +3282,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 13,
   },
   inviteDecline: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 8,
   },
   inviteDeclineText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontWeight: '600',
     fontSize: 13,
   },

@@ -367,7 +367,7 @@ export default function ApartmentGroupScreen() {
               <Text style={styles.liveBadgeText}>LIVE</Text>
             </View>
           ) : (
-            <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.3)" />
+            <Feather name="chevron-right" size={18} color={theme.surface3} />
           )}
         </Pressable>
       ) : hasDropout ? (
@@ -416,7 +416,7 @@ export default function ApartmentGroupScreen() {
               style={[styles.tab, activeTab === tab && styles.tabActive]}
               onPress={() => setActiveTab(tab)}
             >
-              <Feather name={icon as any} size={14} color={activeTab === tab ? ACCENT : 'rgba(255,255,255,0.5)'} />
+              <Feather name={icon as any} size={14} color={activeTab === tab ? ACCENT : theme.surface3} />
               <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>{label}</Text>
             </Pressable>
           );
@@ -485,8 +485,8 @@ export default function ApartmentGroupScreen() {
                 style={styles.compareModeBtn}
                 onPress={() => { setCompareMode(!compareMode); setCompareItems([]); }}
               >
-                <Feather name="columns" size={14} color={compareMode ? ACCENT : 'rgba(255,255,255,0.5)'} />
-                <Text style={{ color: compareMode ? ACCENT : 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '600' }}>
+                <Feather name="columns" size={14} color={compareMode ? ACCENT : theme.surface3} />
+                <Text style={{ color: compareMode ? ACCENT : theme.surface3, fontSize: 13, fontWeight: '600' }}>
                   {compareMode ? 'Cancel' : 'Compare'}
                 </Text>
               </Pressable>
@@ -529,7 +529,7 @@ export default function ApartmentGroupScreen() {
             )}
             ListEmptyComponent={
               <View style={styles.emptyTab}>
-                <Feather name="heart" size={32} color="rgba(255,255,255,0.15)" />
+                <Feather name="heart" size={32} color={theme.surface3} />
                 <Text style={styles.emptyTabTitle}>No apartments saved yet</Text>
                 <Text style={styles.emptyTabSubtext}>
                   Go to Explore and save apartments you like. They'll show up here for your group to vote on.
@@ -588,7 +588,7 @@ export default function ApartmentGroupScreen() {
 
           {tours.length === 0 && !showTourForm ? (
             <View style={styles.emptyTab}>
-              <Feather name="calendar" size={36} color="rgba(255,255,255,0.15)" />
+              <Feather name="calendar" size={36} color={theme.surface3} />
               <Text style={styles.emptyTabTitle}>No tours scheduled</Text>
               <Text style={styles.emptyTabSubtext}>
                 Schedule a tour and your group can RSVP together
@@ -625,7 +625,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   headerTitle: {
     fontSize: 20,
@@ -638,7 +638,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -649,7 +649,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   inviteCodeBtn: {
     flexDirection: 'row',
@@ -666,7 +666,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   inviteHint: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 12,
   },
   needRoommateBanner: {
@@ -695,7 +695,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   needRoommateSubtext: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 12,
     marginTop: 2,
   },
@@ -717,7 +717,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 8,
     gap: 4,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   tab: {
     flex: 1,
@@ -734,7 +734,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   tabTextActive: {
     color: '#4a9eff',
@@ -832,7 +832,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptySubtext: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 28,
@@ -864,11 +864,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   featureText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   soloHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -886,7 +886,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyTabSubtext: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     textAlign: 'center',
     marginTop: 6,
   },

@@ -79,7 +79,7 @@ export const RenterProfileDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Renter Profile" mode="back" role="host" rightActions={<Pressable onPress={() => setShowReportBlock(true)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Feather name="more-vertical" size={22} color="#999" /></Pressable>} />
+      <AppHeader title="Renter Profile" mode="back" role="host" rightActions={<Pressable onPress={() => setShowReportBlock(true)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' }}><Feather name="more-vertical" size={22} color="#999" /></Pressable>} />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 16 }}>
         {renter.photos?.[0] ? (
@@ -193,11 +193,11 @@ export const RenterProfileDetailScreen = () => {
           </Text>
         </Pressable>
         <Pressable style={[styles.actionBtn, styles.messageBtnStyle]} onPress={handleMessage}>
-          <Feather name="message-circle" size={18} color="#fff" />
+          <Feather name="message-circle" size={18} color={theme.text} />
           <Text style={styles.actionBtnText}>Message</Text>
         </Pressable>
         <Pressable style={[styles.actionBtn, styles.groupBtnStyle]} onPress={handleBuildGroup}>
-          <Feather name="users" size={18} color="#fff" />
+          <Feather name="users" size={18} color={theme.text} />
           <Text style={styles.actionBtnText}>Add to Group</Text>
         </Pressable>
       </View>

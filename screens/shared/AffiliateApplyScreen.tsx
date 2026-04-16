@@ -168,7 +168,7 @@ export const AffiliateApplyScreen = () => {
     <View style={[st.container, { paddingTop: insets.top }]}>
       <View style={st.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={st.backBtn}>
-          <Feather name="chevron-left" size={28} color="#fff" />
+          <Feather name="chevron-left" size={28} color={theme.text} />
         </Pressable>
         <Text style={st.headerTitle}>Affiliate Program</Text>
         <View style={{ width: 28 }} />
@@ -216,7 +216,7 @@ export const AffiliateApplyScreen = () => {
           onPress={() => { if (scrolledToBottom) setAgreed(!agreed); }}
         >
           <View style={[st.checkbox, agreed ? st.checkboxChecked : null]}>
-            {agreed ? <Feather name="check" size={14} color="#000" /> : null}
+            {agreed ? <Feather name="check" size={14} color={theme.background} /> : null}
           </View>
           <Text style={[st.checkboxLabel, !scrolledToBottom ? { opacity: 0.4 } : null]}>
             I have read and agree to the Terms & Conditions
@@ -232,10 +232,10 @@ export const AffiliateApplyScreen = () => {
           style={[st.applyBtn, !canApply ? st.applyBtnDisabled : null]}
         >
           {isSubmitting ? (
-            <ActivityIndicator color="#000" size="small" />
+            <ActivityIndicator color={theme.background} size="small" />
           ) : (
             <>
-              <Feather name="dollar-sign" size={18} color={canApply ? '#000' : '#666'} />
+              <Feather name="dollar-sign" size={18} color={canApply ? theme.background : '#666'} />
               <Text style={[st.applyBtnText, !canApply ? { color: '#666' } : null]}>
                 I Agree & Apply
               </Text>
@@ -256,22 +256,22 @@ const createSt = (theme: any) => StyleSheet.create({
   heroSection: { alignItems: 'center', paddingVertical: 20 },
   heroIconWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(245,158,11,0.15)', justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
   heroTitle: { fontSize: 22, fontWeight: '700', color: theme.text, marginBottom: 8 },
-  heroDesc: { fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 20, maxWidth: 320 },
+  heroDesc: { fontSize: 14, color: theme.textMuted, textAlign: 'center', lineHeight: 20, maxWidth: 320 },
   earningsCard: { backgroundColor: theme.card, borderRadius: 14, overflow: 'hidden', marginBottom: 24, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
   earningsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  earningsRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  earningsLabel: { fontSize: 14, color: 'rgba(255,255,255,0.7)' },
+  earningsRowBorder: { borderBottomWidth: 1, borderBottomColor: theme.surface2 },
+  earningsLabel: { fontSize: 14, color: theme.text },
   earningsAmount: { fontSize: 16, fontWeight: '700', color: ACCENT },
-  tcHeader: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.5)', marginBottom: 10, textAlign: 'center', letterSpacing: 0.5, textTransform: 'uppercase' },
-  tcContainer: { backgroundColor: theme.card, borderRadius: 14, height: 280, marginBottom: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  tcHeader: { fontSize: 15, fontWeight: '700', color: theme.textMuted, marginBottom: 10, textAlign: 'center', letterSpacing: 0.5, textTransform: 'uppercase' },
+  tcContainer: { backgroundColor: theme.card, borderRadius: 14, height: 280, marginBottom: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.surface2 },
   tcScroll: { flex: 1, paddingHorizontal: 16, paddingVertical: 14 },
   tcText: { fontSize: 13, color: '#aaa', lineHeight: 20 },
   checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8, paddingVertical: 8 },
-  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
+  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.surface3, justifyContent: 'center', alignItems: 'center' },
   checkboxChecked: { backgroundColor: ACCENT, borderColor: ACCENT },
-  checkboxLabel: { flex: 1, fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 20 },
+  checkboxLabel: { flex: 1, fontSize: 14, color: theme.text, lineHeight: 20 },
   scrollHint: { fontSize: 12, color: 'rgba(245,158,11,0.6)', marginBottom: 12, fontStyle: 'italic' },
   applyBtn: { height: 52, borderRadius: 14, backgroundColor: ACCENT, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 4 },
   applyBtnDisabled: { backgroundColor: '#333' },
-  applyBtnText: { fontSize: 16, fontWeight: '700', color: '#000' },
+  applyBtnText: { fontSize: 16, fontWeight: '700', color: theme.background },
 });

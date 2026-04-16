@@ -120,7 +120,7 @@ export const ListingBoostScreen = () => {
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
           <Feather name="lock" size={40} color={PURPLE} />
           <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts Available on Starter+</Text>
-          <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
+          <Text style={{ fontSize: 14, color: theme.textFaint, marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
             Upgrade to a paid plan to boost your listings and get more visibility.
           </Text>
           <Pressable
@@ -369,7 +369,7 @@ export const ListingBoostScreen = () => {
         {isBoosted && listing.listingBoost ? (
           <View style={styles.activeBoostCard}>
             <LinearGradient colors={[PURPLE, '#7c3aed']} style={styles.activeBoostGradient}>
-              <Feather name="zap" size={24} color="#fff" />
+              <Feather name="zap" size={24} color={theme.text} />
               <Text style={styles.activeBoostTitle}>
                 {listing.listingBoost.includesFeaturedBadge ? 'Featured Boost Active' : 'Boost Active'}
               </Text>
@@ -453,7 +453,7 @@ export const ListingBoostScreen = () => {
                 </View>
               </View>
               <View style={styles.payPerBoostUpgrade}>
-                <Feather name="arrow-up" size={11} color="rgba(255,255,255,0.4)" />
+                <Feather name="arrow-up" size={11} color={theme.textFaint} />
                 <Text style={styles.payPerBoostUpgradeText}>
                   Upgrade for more simultaneous boosts and free monthly boosts
                 </Text>
@@ -555,7 +555,7 @@ export const ListingBoostScreen = () => {
                         <View style={styles.previewItems}>
                           <View style={styles.previewItem}>
                             <View style={[styles.previewBadge, { backgroundColor: '#3b82f6' }]}>
-                              <Feather name="zap" size={8} color="#fff" />
+                              <Feather name="zap" size={8} color={theme.text} />
                               <Text style={[styles.previewBadgeText, { color: theme.text }]}>BOOSTED</Text>
                             </View>
                             <Text style={styles.previewItemLabel}>Blue badge on card</Text>
@@ -616,7 +616,7 @@ export const ListingBoostScreen = () => {
             {selectedId && !hasReachedBoostLimit ? (
               <Pressable onPress={() => applyBoost(selectedId, false)}>
                 <LinearGradient colors={[PURPLE, '#7c3aed']} style={styles.purchaseBtn}>
-                  <Feather name="zap" size={16} color="#fff" />
+                  <Feather name="zap" size={16} color={theme.text} />
                   <Text style={styles.purchaseBtnText}>
                     Purchase {BOOST_OPTIONS.find(o => o.id === selectedId)?.label} — ${BOOST_OPTIONS.find(o => o.id === selectedId)?.price}
                   </Text>
@@ -628,7 +628,7 @@ export const ListingBoostScreen = () => {
 
         <View style={styles.explainerBox}>
           <View style={styles.explainerHeader}>
-            <Feather name="info" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="info" size={14} color={theme.textFaint} />
             <Text style={styles.explainerTitle}>What's included?</Text>
           </View>
           <Text style={styles.explainerText}>
@@ -797,7 +797,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center', justifyContent: 'center',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
@@ -817,7 +817,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   listingTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
-  listingAddress: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  listingAddress: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   activeBoostCard: { marginBottom: 16 },
   activeBoostGradient: {
     borderRadius: 16,
@@ -826,7 +826,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   activeBoostTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
-  activeBoostExpiry: { fontSize: 14, color: 'rgba(255,255,255,0.8)' },
+  activeBoostExpiry: { fontSize: 14, color: theme.text },
   activeBoostBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -858,7 +858,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   analyticsSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 4,
     marginBottom: 14,
   },
@@ -874,14 +874,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   multiplierLabel: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     fontWeight: '600',
     marginTop: 2,
   },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     overflow: 'hidden',
   },
@@ -891,7 +891,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   statsGridValue: {
     fontSize: 20,
@@ -900,20 +900,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statsGridLabel: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 2,
     fontWeight: '600',
   },
   sectionBreakdown: {
     marginTop: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 12,
   },
   sectionBreakdownTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginBottom: 8,
   },
   sectionRow: {
@@ -930,7 +930,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionName: {
     flex: 1,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
   },
   sectionCount: {
     fontSize: 14,
@@ -941,7 +941,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 14,
   },
@@ -955,7 +955,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   comparisonLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     marginBottom: 4,
   },
   comparisonValue: {
@@ -965,19 +965,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   comparisonSub: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   previewSection: {
     marginTop: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 10,
     padding: 10,
   },
   previewTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -1006,7 +1006,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   previewItemLabel: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   warningCard: {
     flexDirection: 'row',
@@ -1038,12 +1038,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   freeBoostTitle: { fontSize: 15, fontWeight: '700', color: PURPLE },
-  freeBoostSub: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 1 },
+  freeBoostSub: { fontSize: 12, color: theme.textFaint, marginTop: 1 },
   creditsSection: { marginBottom: 16 },
   creditsSectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     marginBottom: 8,
   },
   creditsRow: {
@@ -1064,7 +1064,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   creditLabel: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     marginTop: 2,
     fontWeight: '600',
   },
@@ -1076,7 +1076,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   bestValueBadge: {
     alignSelf: 'flex-start',
@@ -1099,13 +1099,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   optionLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   durationChip: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginTop: 4,
   },
-  durationChipText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.4)', letterSpacing: 0.5 },
+  durationChipText: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.5 },
   popularBadge: {
     alignSelf: 'flex-start',
     borderRadius: 4,
@@ -1119,15 +1119,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
     letterSpacing: 0.5,
   },
-  optionDesc: { fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 18, marginBottom: 10 },
-  optionPrice: { fontSize: 20, fontWeight: '800', color: 'rgba(255,255,255,0.7)' },
+  optionDesc: { fontSize: 13, color: theme.textFaint, lineHeight: 18, marginBottom: 10 },
+  optionPrice: { fontSize: 20, fontWeight: '800', color: theme.textMuted },
   optionPerks: { gap: 6 },
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  perkText: { fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: '500' },
+  perkText: { fontSize: 12, color: theme.textMuted, fontWeight: '500' },
   useCreditBtn: {
     marginTop: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
@@ -1135,7 +1135,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   useCreditText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
   },
   purchaseBtn: {
     height: 48,
@@ -1148,12 +1148,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   purchaseBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   explainerBox: {
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 16,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   explainerHeader: {
     flexDirection: 'row',
@@ -1161,11 +1161,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     marginBottom: 10,
   },
-  explainerTitle: { fontSize: 13, fontWeight: '700', color: 'rgba(255,255,255,0.6)' },
-  explainerText: { fontSize: 12, color: 'rgba(255,255,255,0.35)', lineHeight: 17 },
+  explainerTitle: { fontSize: 13, fontWeight: '700', color: theme.textMuted },
+  explainerText: { fontSize: 12, color: theme.textFaint, lineHeight: 17 },
   notice: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     textAlign: 'center',
     marginTop: 12,
     lineHeight: 16,
@@ -1188,7 +1188,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   payPerBoostTitle: { fontSize: 14, fontWeight: '700', color: PURPLE },
-  payPerBoostSub: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2, lineHeight: 16 },
+  payPerBoostSub: { fontSize: 12, color: theme.textFaint, marginTop: 2, lineHeight: 16 },
   payPerBoostUpgrade: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1196,11 +1196,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.borderSubtle,
   },
   payPerBoostUpgradeText: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     flex: 1,
   },
   bulkSection: {
@@ -1208,7 +1208,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bulkDivider: {
     borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
     marginBottom: 16,
   },
   bulkTitle: {
@@ -1219,7 +1219,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bulkSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginBottom: 16,
   },
   bulkTierSection: {
@@ -1228,7 +1228,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   bulkTierLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     marginBottom: 8,
   },
   bulkPacksRow: {
@@ -1242,7 +1242,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   packBadge: {
     position: 'absolute',
@@ -1270,7 +1270,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   packPerUnit: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   packDiscount: {

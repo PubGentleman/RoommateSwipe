@@ -107,7 +107,7 @@ export const InviteExistingRoommatesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Roommate Profiles" mode="back" role="host" rightActions={<Pressable onPress={handleRefresh} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Feather name="refresh-cw" size={18} color="#fff" /></Pressable>} />
+      <AppHeader title="Roommate Profiles" mode="back" role="host" rightActions={<Pressable onPress={handleRefresh} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' }}><Feather name="refresh-cw" size={18} color={theme.text} /></Pressable>} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <View style={styles.introCard}>
@@ -121,7 +121,7 @@ export const InviteExistingRoommatesScreen = () => {
 
         {listingAddress ? (
           <View style={styles.listingBadge}>
-            <Feather name="home" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="home" size={14} color={theme.textFaint} />
             <Text style={styles.listingBadgeText}>{listingAddress}</Text>
           </View>
         ) : null}
@@ -147,7 +147,7 @@ export const InviteExistingRoommatesScreen = () => {
                 <Feather
                   name={roommate.profileCompleted ? 'check' : 'user'}
                   size={18}
-                  color={roommate.profileCompleted ? '#4CAF50' : 'rgba(255,255,255,0.4)'}
+                  color={roommate.profileCompleted ? '#4CAF50' : theme.textFaint}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -214,7 +214,7 @@ export const InviteExistingRoommatesScreen = () => {
                   style={styles.shareBtn}
                   onPress={() => handleShare(roommate, index)}
                 >
-                  <Feather name="share-2" size={15} color="#fff" />
+                  <Feather name="share-2" size={15} color={theme.text} />
                   <Text style={styles.shareBtnText}>Share Link</Text>
                 </Pressable>
                 <Pressable
@@ -254,7 +254,7 @@ export const InviteExistingRoommatesScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: 'rgba(255,255,255,0.5)', marginTop: 12, fontSize: 14 },
+  loadingText: { color: theme.textFaint, marginTop: 12, fontSize: 14 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,7 +266,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -281,7 +281,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   introTitle: { color: theme.text, fontSize: 17, fontWeight: '700', textAlign: 'center' },
   introText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     fontSize: 13,
     lineHeight: 20,
     textAlign: 'center',
@@ -290,14 +290,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
     marginBottom: 16,
     alignSelf: 'center',
   },
-  listingBadgeText: { color: 'rgba(255,255,255,0.5)', fontSize: 13 },
+  listingBadgeText: { color: theme.textFaint, fontSize: 13 },
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -307,7 +307,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   progressBarBg: {
     flex: 1,
     height: 6,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -316,7 +316,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: '#4CAF50',
     borderRadius: 3,
   },
-  progressText: { color: 'rgba(255,255,255,0.4)', fontSize: 12, fontWeight: '600' },
+  progressText: { color: theme.textFaint, fontSize: 12, fontWeight: '600' },
   roommateCard: {
     backgroundColor: theme.card,
     borderRadius: 14,
@@ -328,14 +328,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roommateName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   roommateStatus: { fontSize: 12, marginTop: 2 },
   statusComplete: { color: '#4CAF50' },
-  statusPending: { color: 'rgba(255,255,255,0.35)' },
+  statusPending: { color: theme.textFaint },
   prefsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   prefChip: {
     backgroundColor: 'rgba(255,107,91,0.1)',
@@ -379,19 +379,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   allDoneTitle: { color: '#4CAF50', fontSize: 16, fontWeight: '700' },
   allDoneText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     fontSize: 13,
     lineHeight: 20,
     textAlign: 'center',
   },
   doneButton: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
-  doneButtonText: { color: 'rgba(255,255,255,0.6)', fontSize: 15, fontWeight: '600' },
+  doneButtonText: { color: theme.textMuted, fontSize: 15, fontWeight: '600' },
 });
 
 export default InviteExistingRoommatesScreen;

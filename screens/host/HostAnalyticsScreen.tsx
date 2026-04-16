@@ -348,7 +348,7 @@ export const HostAnalyticsScreen = () => {
           <ThemedText type="h3">Inquiry Funnel</ThemedText>
           <ThemedText style={{ color: '#888', fontSize: 12 }}>View to Inquiry to Booking</ThemedText>
         </View>
-        <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+        <Feather name="chevron-right" size={16} color={theme.textFaint} />
       </Pressable>
 
       <Pressable
@@ -362,7 +362,7 @@ export const HostAnalyticsScreen = () => {
           <ThemedText type="h3">Revenue & Spending</ThemedText>
           <ThemedText style={{ color: '#888', fontSize: 12 }}>Costs, ROI, transactions</ThemedText>
         </View>
-        <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+        <Feather name="chevron-right" size={16} color={theme.textFaint} />
       </Pressable>
 
       <Pressable
@@ -376,7 +376,7 @@ export const HostAnalyticsScreen = () => {
           <ThemedText type="h3">How You Compare</ThemedText>
           <ThemedText style={{ color: '#888', fontSize: 12 }}>Price, engagement, response time</ThemedText>
         </View>
-        <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+        <Feather name="chevron-right" size={16} color={theme.textFaint} />
       </Pressable>
 
       <ThemedText type="h2" style={styles.sectionTitle}>Per-Listing Breakdown</ThemedText>
@@ -397,7 +397,7 @@ export const HostAnalyticsScreen = () => {
                   {getStatusLabel(property)}
                 </ThemedText>
               </View>
-              <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" style={{ marginLeft: 4 }} />
+              <Feather name="chevron-right" size={14} color={theme.textFaint} style={{ marginLeft: 4 }} />
             </View>
             <ThemedText style={{ color: '#888', marginBottom: Spacing.sm }}>${property.price}/mo</ThemedText>
 
@@ -480,7 +480,7 @@ export const HostAnalyticsScreen = () => {
         <>
           <View style={styles.advancedHeader}>
             <View style={styles.advancedBadge}>
-              <Feather name="zap" size={11} color="#fff" />
+              <Feather name="zap" size={11} color={theme.text} />
               <ThemedText style={styles.advancedBadgeText}>Business</ThemedText>
             </View>
             <ThemedText type="h2" style={[styles.sectionTitle, { marginBottom: 0, marginLeft: 8, marginTop: 0 }]}>
@@ -571,7 +571,7 @@ export const HostAnalyticsScreen = () => {
         <>
           <View style={styles.advancedHeader}>
             <View style={[styles.advancedBadge, { backgroundColor: ACCENT2 }]}>
-              <Feather name="briefcase" size={11} color="#fff" />
+              <Feather name="briefcase" size={11} color={theme.text} />
               <ThemedText style={styles.advancedBadgeText}>Company</ThemedText>
             </View>
             <ThemedText type="h2" style={[styles.sectionTitle, { marginBottom: 0, marginLeft: 8, marginTop: 0 }]}>
@@ -673,7 +673,7 @@ export const HostAnalyticsScreen = () => {
         <>
           <View style={styles.advancedHeader}>
             <View style={[styles.advancedBadge, { backgroundColor: '#9b59b6' }]}>
-              <Feather name="award" size={11} color="#fff" />
+              <Feather name="award" size={11} color={theme.text} />
               <ThemedText style={styles.advancedBadgeText}>Agent</ThemedText>
             </View>
             <ThemedText type="h2" style={[styles.sectionTitle, { marginBottom: 0, marginLeft: 8, marginTop: 0 }]}>
@@ -783,7 +783,7 @@ function OverviewCard({ icon, label, value, color }: { icon: any; label: string;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (
-    <View style={[styles.overviewCard, { backgroundColor: '#1a1a1a' }]}>
+    <View style={[styles.overviewCard, { backgroundColor: theme.card }]}>
       <Feather name={icon} size={20} color={color || ACCENT} />
       <ThemedText type="h2" style={{ marginTop: Spacing.sm, color: color || '#fff' }}>
         {value}
@@ -821,7 +821,7 @@ function FunnelRow({
             </View>
           ) : null}
         </View>
-        <ThemedText style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
+        <ThemedText style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>{value.toLocaleString()}</ThemedText>
       </View>
       <View style={{ height: 6, backgroundColor: '#0a0a0a', borderRadius: 3, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
@@ -983,7 +983,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: Spacing.xl,
   },
   disclaimer: {
-    color: 'rgba(255,255,255,0.2)',
+    color: theme.surface3,
     fontSize: 10,
     marginTop: 6,
   },

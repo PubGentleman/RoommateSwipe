@@ -485,7 +485,7 @@ export const ProfileScreen = () => {
                 </LinearGradient>
               )}
               <Pressable style={styles.cameraBtn} onPress={() => navigateToSub('ProfileQuestionnaire')}>
-                <Feather name="camera" size={13} color="#fff" />
+                <Feather name="camera" size={13} color={theme.text} />
               </Pressable>
             </View>
           </View>
@@ -628,7 +628,7 @@ export const ProfileScreen = () => {
                 </View>
               ) : (
                 <View style={[styles.boostBtn, { backgroundColor: '#ff6b5b' }]}>
-                  <Feather name="zap" size={14} color="#fff" />
+                  <Feather name="zap" size={14} color={theme.text} />
                   <Text style={styles.boostBtnText}>Boost Profile</Text>
                 </View>
               )}
@@ -656,7 +656,7 @@ export const ProfileScreen = () => {
                   </LinearGradient>
                 )}
                 <View style={styles.rpEditPhotoOverlay}>
-                  <Feather name="camera" size={14} color="#fff" />
+                  <Feather name="camera" size={14} color={theme.text} />
                 </View>
               </Pressable>
               <View style={styles.rpThumbPhotos}>
@@ -665,7 +665,7 @@ export const ProfileScreen = () => {
                 ))}
                 {(user?.photos || user?.profileData?.photos || []).length < 4 ? (
                   <Pressable style={styles.rpAddPhotoThumb} onPress={() => navigateToSub('ProfileQuestionnaire')}>
-                    <Feather name="plus" size={18} color="rgba(255,255,255,0.3)" />
+                    <Feather name="plus" size={18} color={theme.textFaint} />
                   </Pressable>
                 ) : null}
               </View>
@@ -683,7 +683,7 @@ export const ProfileScreen = () => {
               </View>
               {user?.profileData?.occupation ? (
                 <View style={styles.rpInfoRow}>
-                  <Feather name="briefcase" size={12} color="rgba(255,255,255,0.4)" />
+                  <Feather name="briefcase" size={12} color={theme.textFaint} />
                   <Text style={styles.rpInfoText}>{user.profileData.occupation}</Text>
                 </View>
               ) : null}
@@ -1057,7 +1057,7 @@ export const ProfileScreen = () => {
                   style={styles.resumeButton}
                   onPress={handleResumeSearch}
                 >
-                  <Feather name="search" size={15} color="#fff" />
+                  <Feather name="search" size={15} color={theme.text} />
                   <Text style={styles.resumeButtonText}>Resume Search</Text>
                 </Pressable>
               </>
@@ -1226,18 +1226,18 @@ export const ProfileScreen = () => {
             />
             <SettingsItem
               iconName="file-text"
-              iconColor={'rgba(255,255,255,0.5)'}
-              iconBgColor={'rgba(255,255,255,0.06)'}
-              iconBorderColor={'rgba(255,255,255,0.08)'}
+              iconColor={theme.textMuted}
+              iconBgColor={theme.surface2}
+              iconBorderColor={theme.surface2}
               title="Terms of Service"
               subtitle="Rules and conditions"
               onPress={() => navigateToSub('TermsOfService')}
             />
             <SettingsItem
               iconName="info"
-              iconColor={'rgba(255,255,255,0.5)'}
-              iconBgColor={'rgba(255,255,255,0.06)'}
-              iconBorderColor={'rgba(255,255,255,0.08)'}
+              iconColor={theme.textMuted}
+              iconBgColor={theme.surface2}
+              iconBorderColor={theme.surface2}
               title="About Rhome"
               subtitle="Version and info"
               onPress={() => navigateToSub('About')}
@@ -1298,18 +1298,18 @@ export const ProfileScreen = () => {
             >
               <View style={styles.becomeHostLeft}>
                 <View style={styles.becomeHostIcon}>
-                  <Feather name="home" size={18} color="#fff" />
+                  <Feather name="home" size={18} color={theme.text} />
                 </View>
                 <View>
                   <Text style={styles.becomeHostTitle}>Become a Host</Text>
                   <Text style={styles.becomeHostSub}>List a room and find great renters</Text>
                 </View>
               </View>
-              <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.35)" />
+              <Feather name="chevron-right" size={16} color={theme.textFaint} />
             </Pressable>
           ) : (user?.hostType === 'agent' || user?.hostType === 'company') ? (
             <View style={styles.agentLockNotice}>
-              <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
+              <Feather name="lock" size={16} color={theme.textFaint} />
               <View style={styles.agentLockTextWrap}>
                 <Text style={styles.agentLockTitle}>
                   {user?.hostType === 'agent' ? 'Agent Account' : 'Company Account'}
@@ -1524,7 +1524,7 @@ export const ProfileScreen = () => {
                     disabled={processingBoost}
                   >
                     <LinearGradient colors={['#FFD700', '#f0c000']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                      <Text style={[styles.boostSheetCtaText, { color: '#000' }]}>{processingBoost ? 'Activating...' : 'Activate Boost'}</Text>
+                      <Text style={[styles.boostSheetCtaText, { color: theme.background }]}>{processingBoost ? 'Activating...' : 'Activate Boost'}</Text>
                     </LinearGradient>
                   </Pressable>
                   <Pressable style={styles.boostSheetDismiss} onPress={() => setShowPurchaseBoostModal(false)}>
@@ -1606,7 +1606,7 @@ const SettingsItem = ({ iconName, iconColor, iconBgColor, iconBorderColor, title
           <Text style={styles.navBadgeText}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       ) : null}
-      <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
+      <Feather name="chevron-right" size={14} color={theme.surface3} />
     </Pressable>
   );
 };
@@ -1622,7 +1622,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   rpPhotoGrid: {
     flexDirection: 'row',
@@ -1669,11 +1669,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   rpAddPhotoThumb: {
     flex: 1,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderStyle: 'dashed',
   },
   rpIdentity: {
@@ -1693,7 +1693,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpInfoText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
   },
   rpBadgeRow: {
     flexDirection: 'row',
@@ -1732,7 +1732,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpBioText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.text,
     fontStyle: 'italic',
     lineHeight: 20,
   },
@@ -1756,7 +1756,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   spTagline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontStyle: 'italic',
     textAlign: 'center',
     paddingHorizontal: 20,
@@ -1819,7 +1819,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   spStatDivider: {
     width: 1,
     height: 28,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   spTestimonialsSection: {
     marginHorizontal: 16,
@@ -1844,7 +1844,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   spTestimonialContent: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontStyle: 'italic',
     lineHeight: 18,
   },
@@ -1881,13 +1881,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpLifestyleCard: {
     width: '30%',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 10,
     alignItems: 'center',
     gap: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   rpLifestyleLabel: {
     fontSize: 12,
@@ -1896,15 +1896,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpLifestyleValue: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   rpCompatPreview: {
     marginHorizontal: 16,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
     marginBottom: 16,
     gap: 6,
   },
@@ -1915,7 +1915,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpCompatPreviewSubtext: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   rpCompletionBar: {
     flexDirection: 'row',
@@ -1927,7 +1927,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     overflow: 'hidden',
   },
   rpCompletionFill: {
@@ -1954,7 +1954,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
@@ -1966,7 +1966,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpTierNextHint: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 1,
   },
   topNav: {
@@ -2004,9 +2004,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2134,7 +2134,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   profileEmail: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontWeight: '400',
     marginBottom: 18,
   },
@@ -2175,7 +2175,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   statLabel: {
     fontSize: 11,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 3,
     textAlign: 'center',
   },
@@ -2226,7 +2226,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   subLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 4,
@@ -2238,7 +2238,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subDesc: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 3,
   },
   upgradeBtn: {
@@ -2266,7 +2266,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cancellingText: {
     flex: 1,
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     lineHeight: 16,
   },
   superInterestTracker: {
@@ -2283,13 +2283,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   superInterestTrackerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     marginLeft: 10,
   },
   superInterestProgressBar: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
     marginTop: 6,
     overflow: 'hidden',
   },
@@ -2385,7 +2385,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   settingsSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 1,
   },
   modeSwitchSection: {
@@ -2394,22 +2394,22 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   modeSwitchLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 8,
   },
   modeSwitchHint: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 8,
     textAlign: 'center',
   },
@@ -2446,15 +2446,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   becomeHostSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   agentLockNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -2466,12 +2466,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   agentLockTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginBottom: 3,
   },
   agentLockSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     lineHeight: 17,
   },
   signoutBtn: {
@@ -2509,9 +2509,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   navBadge: {
     backgroundColor: '#ff4d4d',
@@ -2586,7 +2586,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginBottom: 20,
   },
@@ -2612,13 +2612,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostSheetDesc: {
     fontSize: 13.5,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 19,
   },
   boostSheetNote: {
     fontSize: 12.5,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -2626,10 +2626,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: 18,
     paddingVertical: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   boostSheetPrice: {
     fontSize: 26,
@@ -2639,7 +2639,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostSheetPriceSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   boostSheetCta: {
     borderRadius: 14,
@@ -2665,7 +2665,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostSheetDismissText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   boostTierRow: {
     flexDirection: 'row',
@@ -2687,7 +2687,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   boostTierSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 3,
   },
   boostTierPrice: {
@@ -2737,7 +2737,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bgCheckDesc: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 3,
     lineHeight: 17,
   },
@@ -2771,10 +2771,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginLeft: 12,
   },
   pauseCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     padding: 16,
     marginHorizontal: 20,
     marginBottom: 16,
@@ -2800,12 +2800,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pauseSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     marginTop: 2,
   },
   pauseSubscriptionNote: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginBottom: 12,
     lineHeight: 17,
   },

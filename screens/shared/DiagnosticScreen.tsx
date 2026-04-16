@@ -195,7 +195,7 @@ export const DiagnosticScreen = () => {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable style={s.backBtn} onPress={() => navigation.goBack()}>
-          <Feather name="chevron-left" size={15} color="rgba(255,255,255,0.65)" />
+          <Feather name="chevron-left" size={15} color={theme.textMuted} />
         </Pressable>
         <Text style={s.headerTitle}>App Diagnostics</Text>
         <Pressable style={s.rerunBtn} onPress={runChecks}>
@@ -237,7 +237,7 @@ export const DiagnosticScreen = () => {
               <View style={[s.checkDot, { backgroundColor: r.passed ? GREEN : RED }]} />
               <Text style={s.checkName}>Check {r.id} — {r.name}</Text>
             </View>
-            <Text style={[s.checkMsg, { color: r.passed ? 'rgba(255,255,255,0.6)' : RED }]}>
+            <Text style={[s.checkMsg, { color: r.passed ? theme.textMuted : RED }]}>
               {r.passed ? '\u2705' : '\u274C'} {r.message}
             </Text>
           </View>
@@ -506,7 +506,7 @@ function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgrade
       ) : null}
 
       <View style={ds.notice}>
-        <Feather name="info" size={12} color="rgba(255,255,255,0.3)" />
+        <Feather name="info" size={12} color={theme.textFaint} />
         <Text style={ds.noticeText}>
           Changes apply instantly. Subscription bypasses are local only — no payment charged.
         </Text>
@@ -521,38 +521,38 @@ const createDs = (theme: any) => StyleSheet.create({
   headerIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: DEV_PURPLE + '20', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: DEV_PURPLE, flex: 1 },
   switchingLabel: { fontSize: 11, fontWeight: '600', color: '#f59e0b' },
-  currentCard: { backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
-  currentLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 1, marginBottom: 6 },
+  currentCard: { backgroundColor: theme.surface1, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: theme.surface2 },
+  currentLabel: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 1, marginBottom: 6 },
   currentValue: { fontSize: 15, fontWeight: '700', color: theme.text, marginBottom: 2 },
-  currentSub: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
+  currentSub: { fontSize: 12, color: theme.textMuted },
   chipSection: { marginBottom: 14 },
-  chipLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 1, marginBottom: 8 },
+  chipLabel: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 1, marginBottom: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)' },
-  chipText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.6)' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: theme.surface3, backgroundColor: theme.surface1 },
+  chipText: { fontSize: 12, fontWeight: '600', color: theme.textMuted },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8 },
-  noticeText: { fontSize: 11, color: 'rgba(255,255,255,0.3)', flex: 1 },
+  noticeText: { fontSize: 11, color: theme.textFaint, flex: 1 },
 });
 
 const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.borderSubtle, borderWidth: 1, borderColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   rerunBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,107,91,0.1)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1, paddingHorizontal: 16 },
 
-  summaryCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 12 },
+  summaryCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 12 },
   summaryCount: { fontSize: 36, fontWeight: '900', color: theme.text, letterSpacing: -1 },
-  summaryLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)', marginBottom: 14 },
-  progressTrack: { width: '100%', height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' },
+  summaryLabel: { fontSize: 13, fontWeight: '600', color: theme.textFaint, marginBottom: 14 },
+  progressTrack: { width: '100%', height: 6, borderRadius: 3, backgroundColor: theme.surface2, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
 
   statusBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(52,199,89,0.08)', borderWidth: 1, borderColor: 'rgba(52,199,89,0.2)', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 16 },
   statusBannerFail: { backgroundColor: 'rgba(255,68,68,0.08)', borderColor: 'rgba(255,68,68,0.2)' },
   statusText: { fontSize: 13, fontWeight: '700' },
 
-  checkCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 14, padding: 14, marginBottom: 8 },
+  checkCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 14, padding: 14, marginBottom: 8 },
   checkHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   checkDot: { width: 8, height: 8, borderRadius: 4 },
   checkName: { fontSize: 13, fontWeight: '700', color: theme.text },

@@ -251,7 +251,7 @@ export const PlanSelectionScreen = () => {
       <View style={styles.header}>
         {canGoBack ? (
           <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={12}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
         ) : null}
         <Text style={[styles.headerTitle, canGoBack ? { paddingLeft: 44 } : null]}>Choose Your Plan</Text>
@@ -326,7 +326,7 @@ export const PlanSelectionScreen = () => {
                     <Feather
                       name={f.included ? 'check' : 'x'}
                       size={14}
-                      color={f.included ? '#34c759' : 'rgba(255,255,255,0.25)'}
+                      color={f.included ? '#34c759' : theme.surface3}
                     />
                     <Text style={[styles.featureText, !f.included ? styles.featureTextDim : null]}>{f.text}</Text>
                   </View>
@@ -480,7 +480,7 @@ export const PlanSelectionScreen = () => {
                 end={{ x: 1, y: 0 }}
               >
                 {processing ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.modalConfirmText}>Confirm & Pay</Text>
                 )}
@@ -503,21 +503,21 @@ export const PlanSelectionScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8, position: 'relative' as const },
-  backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center' as const, justifyContent: 'center' as const },
+  backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface3, alignItems: 'center' as const, justifyContent: 'center' as const },
   headerTitle: { fontSize: 26, fontWeight: '900', color: theme.text, letterSpacing: -0.5 },
-  headerSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
+  headerSub: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
 
   cycleRow: { flexDirection: 'row', marginHorizontal: 16, marginVertical: 12, backgroundColor: theme.card, borderRadius: 12, padding: 4 },
   cycleBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
   cycleBtnActive: { backgroundColor: 'rgba(255,107,91,0.15)' },
-  cycleBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  cycleBtnText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
   cycleBtnTextActive: { color: ACCENT },
-  cycleSave: { fontSize: 9, fontWeight: '700', color: 'rgba(255,255,255,0.3)', marginTop: 2 },
+  cycleSave: { fontSize: 9, fontWeight: '700', color: theme.textFaint, marginTop: 2 },
   cycleSaveActive: { color: ACCENT },
 
   scroll: { flex: 1, paddingHorizontal: 16 },
 
-  planCard: { backgroundColor: theme.card, borderRadius: 20, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  planCard: { backgroundColor: theme.card, borderRadius: 20, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: theme.surface2 },
   planCardHighlight: { borderColor: 'rgba(255,107,91,0.3)', borderWidth: 1.5 },
 
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 10 },
@@ -527,13 +527,13 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 4 },
   priceMain: { fontSize: 28, fontWeight: '900', color: theme.text },
-  pricePer: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
-  perMonthNote: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 4 },
+  pricePer: { fontSize: 14, color: theme.textFaint },
+  perMonthNote: { fontSize: 12, color: theme.textFaint, marginBottom: 4 },
 
   featureList: { marginTop: 14, marginBottom: 16, gap: 8 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  featureText: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
-  featureTextDim: { color: 'rgba(255,255,255,0.3)' },
+  featureText: { fontSize: 13, color: theme.text },
+  featureTextDim: { color: theme.textFaint },
   metricsRow: {
     flexDirection: 'row',
     gap: 8,
@@ -565,26 +565,26 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
 
-  selectBtn: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
-  selectBtnFree: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  selectBtn: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: theme.surface3, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
+  selectBtnFree: { backgroundColor: theme.surface2 },
   selectBtnAccent: { borderWidth: 0 },
   selectBtnGradient: { width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 14 },
   selectBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
-  selectBtnTextFree: { color: 'rgba(255,255,255,0.7)' },
+  selectBtnTextFree: { color: theme.text },
 
   restoreBtn: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20, marginBottom: 4 },
-  restoreBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)', textDecorationLine: 'underline' },
-  footer: { textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 8, marginBottom: 20, paddingHorizontal: 20, lineHeight: 18 },
+  restoreBtnText: { fontSize: 13, fontWeight: '600', color: theme.textFaint, textDecorationLine: 'underline' },
+  footer: { textAlign: 'center', fontSize: 12, color: theme.textFaint, marginTop: 8, marginBottom: 20, paddingHorizontal: 20, lineHeight: 18 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: theme.card, borderRadius: 24, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  modalCard: { backgroundColor: theme.card, borderRadius: 24, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
   modalTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 16 },
   modalPlanName: { fontSize: 16, fontWeight: '700', color: ACCENT, marginBottom: 4 },
   modalPrice: { fontSize: 24, fontWeight: '900', color: theme.text, marginBottom: 4 },
-  modalNote: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 20 },
+  modalNote: { fontSize: 12, color: theme.textFaint, marginBottom: 20 },
   modalConfirmBtn: { width: '100%', borderRadius: 14, overflow: 'hidden', marginBottom: 10 },
   modalConfirmGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   modalConfirmText: { fontSize: 16, fontWeight: '700', color: theme.text },
   modalCancelBtn: { paddingVertical: 12 },
-  modalCancelText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  modalCancelText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
 });

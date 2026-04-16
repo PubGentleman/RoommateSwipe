@@ -120,7 +120,7 @@ export default function WriteTestimonialScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={handleBack} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Write a Testimonial</Text>
         <View style={{ width: 40 }} />
@@ -286,7 +286,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   pillSelected: {
     backgroundColor: 'rgba(255,107,91,0.15)',
@@ -327,7 +327,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   traitPillSelected: {
     backgroundColor: 'rgba(255,107,91,0.15)',
@@ -351,7 +351,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlignVertical: 'top',
     marginTop: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   charCount: {
     textAlign: 'right',

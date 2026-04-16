@@ -550,7 +550,7 @@ export const NotificationsScreen = () => {
             </Pressable>
           ) : null}
           <Pressable onPress={() => (navigation as any).navigate('NotificationPreferences')} hitSlop={8}>
-            <Feather name="sliders" size={20} color="rgba(255,255,255,0.5)" />
+            <Feather name="sliders" size={20} color={theme.textMuted} />
           </Pressable>
         </View>
       </View>

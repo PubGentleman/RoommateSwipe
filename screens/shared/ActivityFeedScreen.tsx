@@ -273,7 +273,7 @@ export function ActivityFeedScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.backBtn}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
           <Text style={styles.headerTitle}>Activity</Text>
           {unreadCount > 0 ? (
@@ -301,7 +301,7 @@ export function ActivityFeedScreen() {
               }}
               style={[styles.filterPill, active ? styles.filterPillActive : null]}
             >
-              <Feather name={tab.icon} size={13} color={active ? '#fff' : '#A0A0A0'} />
+              <Feather name={tab.icon} size={13} color={active ? theme.text : theme.textSecondary} />
               <Text style={[styles.filterPillText, active ? styles.filterPillTextActive : null]}>{tab.label}</Text>
             </Pressable>
           );
@@ -323,7 +323,7 @@ export function ActivityFeedScreen() {
       ) : events.length === 0 ? (
         <View style={styles.emptyState}>
           <View style={styles.emptyIconWrap}>
-            <Feather name="activity" size={40} color="rgba(255,255,255,0.15)" />
+            <Feather name="activity" size={40} color={theme.surface3} />
           </View>
           <Text style={styles.emptyTitle}>No activity yet</Text>
           <Text style={styles.emptyBody}>Start swiping to see updates here!</Text>
@@ -428,7 +428,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionHeaderText: {
     fontSize: 12,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -447,7 +447,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     marginRight: 12,
   },
   skelContent: {
@@ -456,7 +456,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   skelLine: {
     height: 12,
     borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
   },
   emptyState: {
     flex: 1,
@@ -468,7 +468,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,

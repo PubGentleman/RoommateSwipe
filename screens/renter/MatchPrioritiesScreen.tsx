@@ -92,7 +92,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backBtn}>
-          <Feather name="chevron-left" size={28} color="#FFFFFF" />
+          <Feather name="chevron-left" size={28} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Match Priorities</Text>
         <View style={{ width: 40 }} />
@@ -179,7 +179,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -309,7 +309,7 @@ export const PiClaimedGroupDetailScreen = () => {
                     }}
                   >
                     {isActive ? (
-                      <Feather name="check" size={10} color="#fff" />
+                      <Feather name="check" size={10} color={theme.text} />
                     ) : null}
                   </Pressable>
                   <Text style={[styles.stepLabel, isActive ? { color: PURPLE } : null]}>
@@ -359,7 +359,7 @@ export const PiClaimedGroupDetailScreen = () => {
 
           {group.neighborhoods && group.neighborhoods.length > 0 ? (
             <View style={styles.neighborhoodRow}>
-              <Feather name="map-pin" size={13} color="rgba(255,255,255,0.5)" />
+              <Feather name="map-pin" size={13} color={theme.textFaint} />
               <Text style={styles.neighborhoodText}>
                 {group.neighborhoods.join(', ')}
               </Text>
@@ -484,7 +484,7 @@ export const PiClaimedGroupDetailScreen = () => {
 
         <View style={styles.actionSection}>
           <Pressable style={styles.primaryBtn} onPress={handleSendIntro}>
-            <Feather name="send" size={16} color="#fff" />
+            <Feather name="send" size={16} color={theme.text} />
             <Text style={styles.primaryBtnText}>Send Introduction</Text>
           </Pressable>
 
@@ -575,48 +575,48 @@ const createStyles = (theme: any) => StyleSheet.create({
   backBtn: { padding: 4 },
   headerTitle: { flex: 1, color: theme.text, fontSize: 18, fontWeight: '700' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
+  loadingText: { color: theme.textFaint, fontSize: 14 },
   statusTracker: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   sectionLabel: {
-    color: 'rgba(255,255,255,0.4)', fontSize: 11, fontWeight: '700',
+    color: theme.textFaint, fontSize: 11, fontWeight: '700',
     letterSpacing: 0.5, marginBottom: 10,
   },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   stepItem: { alignItems: 'center', flex: 1 },
   stepDot: {
     width: 24, height: 24, borderRadius: 12, borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'transparent',
+    borderColor: theme.surface3, backgroundColor: 'transparent',
     alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
-  stepLabel: { color: 'rgba(255,255,255,0.3)', fontSize: 10, fontWeight: '600' },
+  stepLabel: { color: theme.textFaint, fontSize: 10, fontWeight: '600' },
   stepLine: {
     position: 'absolute', top: 11, left: '60%', right: '-40%',
-    height: 2, backgroundColor: 'rgba(255,255,255,0.1)',
+    height: 2, backgroundColor: theme.surface3,
   },
   summaryCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   summaryRow: {
     flexDirection: 'row', justifyContent: 'space-around', marginBottom: 12,
   },
   summaryItem: { alignItems: 'center', gap: 4 },
   summaryValue: { color: theme.text, fontSize: 15, fontWeight: '700' },
-  summaryLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 10 },
+  summaryLabel: { color: theme.textFaint, fontSize: 10 },
   neighborhoodRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8,
-    paddingTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)',
+    paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.borderSubtle,
   },
-  neighborhoodText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, flex: 1 },
+  neighborhoodText: { color: theme.textMuted, fontSize: 12, flex: 1 },
   rationaleBox: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 8,
     backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, marginTop: 4,
   },
   rationaleText: {
-    color: 'rgba(255,255,255,0.5)', fontSize: 12, lineHeight: 17, flex: 1,
+    color: theme.textFaint, fontSize: 12, lineHeight: 17, flex: 1,
     fontStyle: 'italic',
   },
   amenityGrid: {
@@ -624,13 +624,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   amenityTag: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 8,
+    backgroundColor: theme.borderSubtle, borderRadius: 8,
     paddingHorizontal: 10, paddingVertical: 6,
   },
-  amenityTagText: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
+  amenityTagText: { color: theme.textMuted, fontSize: 12 },
   memberCard: {
     backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   memberHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   memberAvatar: { width: 48, height: 48, borderRadius: 24 },
@@ -638,24 +638,24 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderLight, alignItems: 'center', justifyContent: 'center',
   },
   memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
-  memberOccupation: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 1 },
-  memberCity: { color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 1 },
+  memberOccupation: { color: theme.textFaint, fontSize: 12, marginTop: 1 },
+  memberCity: { color: theme.textFaint, fontSize: 11, marginTop: 1 },
   memberScore: {
     width: 36, height: 36, borderRadius: 18, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center',
   },
   memberScoreText: { fontSize: 12, fontWeight: '700' },
-  memberBio: { color: 'rgba(255,255,255,0.5)', fontSize: 12, lineHeight: 17, marginBottom: 6 },
+  memberBio: { color: theme.textFaint, fontSize: 12, lineHeight: 17, marginBottom: 6 },
   memberPiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   memberPiText: { color: PURPLE, fontSize: 11, flex: 1, lineHeight: 15 },
   matchedListingCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   listingPreview: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   listingThumb: { width: 60, height: 60, borderRadius: 10 },
   listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
-  listingMeta: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 },
+  listingMeta: { color: theme.textFaint, fontSize: 12, marginTop: 2 },
   listingPrice: { color: GREEN, fontSize: 13, fontWeight: '600', marginTop: 2 },
   actionSection: { marginTop: 24, gap: 10 },
   primaryBtn: {
@@ -684,12 +684,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 16 },
   noListingsText: {
-    color: 'rgba(255,255,255,0.4)', fontSize: 14, textAlign: 'center',
+    color: theme.textFaint, fontSize: 14, textAlign: 'center',
     paddingVertical: 30,
   },
   listingOption: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
-    borderRadius: 10, marginBottom: 6, backgroundColor: 'rgba(255,255,255,0.04)',
+    borderRadius: 10, marginBottom: 6, backgroundColor: theme.surface1,
   },
   listingOptionActive: {
     backgroundColor: PURPLE + '15', borderWidth: 1, borderColor: PURPLE + '30',
@@ -698,7 +698,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
   },
   listingOptionTitle: { color: theme.text, fontSize: 13, fontWeight: '600' },
-  listingOptionMeta: { color: 'rgba(255,255,255,0.5)', fontSize: 11, marginTop: 2 },
+  listingOptionMeta: { color: theme.textFaint, fontSize: 11, marginTop: 2 },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 14, marginTop: 8 },
-  modalCloseText: { color: 'rgba(255,255,255,0.4)', fontSize: 14 },
+  modalCloseText: { color: theme.textFaint, fontSize: 14 },
 });

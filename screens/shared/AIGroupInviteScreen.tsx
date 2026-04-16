@@ -227,7 +227,7 @@ export function AIGroupInviteScreen() {
 
       <Pressable style={styles.acceptBtn} onPress={handleAccept} disabled={accepting}>
         {accepting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={theme.text} />
         ) : (
           <Text style={styles.acceptBtnText}>Join Group</Text>
         )}

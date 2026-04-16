@@ -570,10 +570,10 @@ export const AgentGroupBuilderScreen = () => {
             disabled={sending}
           >
             {sending ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={theme.text} />
             ) : (
               <>
-                <Feather name="send" size={18} color="#fff" />
+                <Feather name="send" size={18} color={theme.text} />
                 <Text style={styles.sendBtnText}>
                   {(() => {
                     const eligibleCount = selectedRenters.filter(r => r.acceptAgentOffers !== false).length;
@@ -640,7 +640,7 @@ export const AgentGroupBuilderScreen = () => {
 
         {planLimits.hasAIGroupSuggestions && selectedListing && selectedIds.size >= 2 ? (
           <Pressable style={styles.aiPairButton} onPress={handleAIPairing}>
-            <Feather name="zap" size={16} color="#fff" />
+            <Feather name="zap" size={16} color={theme.text} />
             <Text style={styles.aiPairButtonText}>AI Pair Group</Text>
           </Pressable>
         ) : !planLimits.hasAIGroupSuggestions ? (
@@ -676,7 +676,7 @@ export const AgentGroupBuilderScreen = () => {
               onPress={() => toggleRenter(r.id)}
             >
               <View style={[styles.checkCircle, isSelected ? styles.checkCircleActive : null]}>
-                {isSelected ? <Feather name="check" size={14} color="#fff" /> : null}
+                {isSelected ? <Feather name="check" size={14} color={theme.text} /> : null}
               </View>
               {r.photos?.[0] ? (
                 <Image source={{ uri: r.photos[0] }} style={styles.selectAvatar} />
@@ -705,7 +705,7 @@ export const AgentGroupBuilderScreen = () => {
               style={[styles.reviewBtn, { marginTop: 16, alignSelf: 'center', paddingHorizontal: 24 }]}
               onPress={() => navigation.goBack()}
             >
-              <Feather name="search" size={16} color="#fff" />
+              <Feather name="search" size={16} color={theme.text} />
               <Text style={styles.reviewBtnText}>Browse Renters</Text>
             </Pressable>
           </View>
@@ -784,7 +784,7 @@ export const AgentGroupBuilderScreen = () => {
             setStep('review');
           }}>
             <Text style={styles.reviewBtnText}>Review Group ({selectedIds.size} members)</Text>
-            <Feather name="arrow-right" size={18} color="#fff" />
+            <Feather name="arrow-right" size={18} color={theme.text} />
           </Pressable>
         </View>
       ) : null}
@@ -799,7 +799,7 @@ export const AgentGroupBuilderScreen = () => {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>AI Group Pairing</Text>
             <Pressable onPress={() => { setShowPairingModal(false); resetPairing(); }}>
-              <Feather name="x" size={22} color="#fff" />
+              <Feather name="x" size={22} color={theme.text} />
             </Pressable>
           </View>
 

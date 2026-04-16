@@ -63,7 +63,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
             <TextInput
               style={[styles.input, { paddingRight: 44 }]}
               placeholder="Enter new password"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
@@ -71,10 +71,10 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
               onBlur={() => setPwFocused(false)}
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="lock" size={16} color={pwFocused ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)'} />
+              <Feather name="lock" size={16} color={pwFocused ? theme.textMuted : theme.textFaint} />
             </View>
             <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.inputIconRight} hitSlop={8}>
-              <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color="rgba(255,255,255,0.4)" />
+              <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={theme.textFaint} />
             </Pressable>
           </View>
         </View>
@@ -85,7 +85,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
             <TextInput
               style={[styles.input, { paddingRight: 44 }]}
               placeholder="Confirm new password"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry={!showConfirm}
@@ -93,10 +93,10 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
               onBlur={() => setCfFocused(false)}
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="lock" size={16} color={cfFocused ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)'} />
+              <Feather name="lock" size={16} color={cfFocused ? theme.textMuted : theme.textFaint} />
             </View>
             <Pressable onPress={() => setShowConfirm(!showConfirm)} style={styles.inputIconRight} hitSlop={8}>
-              <Feather name={showConfirm ? 'eye-off' : 'eye'} size={18} color="rgba(255,255,255,0.4)" />
+              <Feather name={showConfirm ? 'eye-off' : 'eye'} size={18} color={theme.textFaint} />
             </Pressable>
           </View>
         </View>
@@ -105,7 +105,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
           <Feather
             name={hasMinLength ? 'check-circle' : 'circle'}
             size={14}
-            color={hasMinLength ? '#4CAF50' : 'rgba(255,255,255,0.3)'}
+            color={hasMinLength ? '#4CAF50' : theme.textFaint}
           />
           <Text style={[styles.reqText, hasMinLength && styles.reqMet]}>At least 8 characters</Text>
         </View>
@@ -113,7 +113,7 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
           <Feather
             name={passwordsMatch ? 'check-circle' : 'circle'}
             size={14}
-            color={passwordsMatch ? '#4CAF50' : 'rgba(255,255,255,0.3)'}
+            color={passwordsMatch ? '#4CAF50' : theme.textFaint}
           />
           <Text style={[styles.reqText, passwordsMatch && styles.reqMet]}>Passwords match</Text>
         </View>
@@ -163,14 +163,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginBottom: 6,
     marginLeft: 2,
   },
   inputWrap: {
     position: 'relative' as const,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     overflow: 'hidden' as const,
   },
@@ -210,7 +210,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reqText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   reqMet: {
     color: '#4CAF50',

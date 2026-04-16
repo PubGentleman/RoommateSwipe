@@ -395,7 +395,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheadline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 28,
@@ -410,14 +410,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
     color: theme.text,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   sizeRow: {
     flexDirection: 'row',
@@ -427,10 +427,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   sizeBtnActive: {
     backgroundColor: 'rgba(34,197,94,0.15)',
@@ -439,7 +439,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sizeBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   sizeBtnTextActive: {
     color: '#22C55E',
@@ -455,7 +455,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   methodToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 8,
     overflow: 'hidden',
   },
@@ -468,14 +468,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inviteInput: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
     color: theme.text,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   inviteInputSent: {
     opacity: 0.5,
@@ -489,7 +489,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   sendBtnDisabled: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
   },
   sentBadge: {
     width: 38,
@@ -508,11 +508,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
   },
   dividerText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
   shareBtn: {
     flexDirection: 'row',
@@ -547,7 +547,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#22C55E',
   },
   featuresList: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     padding: 16,
     marginBottom: 24,
@@ -555,7 +555,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   featuresTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     marginBottom: 12,
   },
   featureRow: {
@@ -566,7 +566,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   featureText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   continueBtn: {
     flexDirection: 'row',
@@ -607,11 +607,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   reminderText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     textAlign: 'center',
     marginTop: 12,
   },

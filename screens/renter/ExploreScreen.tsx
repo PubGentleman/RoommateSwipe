@@ -1739,7 +1739,7 @@ export const ExploreScreen = () => {
             <Feather
               name="heart"
               size={14}
-              color={saved.has(item.id) ? ACCENT : 'rgba(255,255,255,0.65)'}
+              color={saved.has(item.id) ? ACCENT : theme.surface3}
               fill={saved.has(item.id) ? ACCENT : 'none'}
             />
           </Pressable>
@@ -1784,16 +1784,16 @@ export const ExploreScreen = () => {
           <View style={styles.detailsRow}>
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
-                <Feather name="home" size={13} color="rgba(255,255,255,0.5)" />
+                <Feather name="home" size={13} color={theme.surface3} />
                 <Text style={styles.detailChipText}>{item.bedrooms} bd{item.rooms_available && item.rooms_available < item.bedrooms ? ` · ${item.rooms_available} avail` : ''}{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' total' : ''}</Text>
               </View>
               <View style={styles.detailChip}>
-                <Feather name="droplet" size={13} color="rgba(255,255,255,0.5)" />
+                <Feather name="droplet" size={13} color={theme.surface3} />
                 <Text style={styles.detailChipText}>{item.bathrooms} ba{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' shared' : ''}</Text>
               </View>
               {item.sqft ? (
                 <View style={styles.detailChip}>
-                  <Feather name="maximize" size={13} color="rgba(255,255,255,0.5)" />
+                  <Feather name="maximize" size={13} color={theme.surface3} />
                   <Text style={styles.detailChipText}>{item.sqft.toLocaleString()} sqft</Text>
                 </View>
               ) : null}
@@ -1830,8 +1830,8 @@ export const ExploreScreen = () => {
                     </View>
                   ))}
                   {extraCount > 0 ? (
-                    <View style={[styles.availBadge, { borderColor: 'rgba(255,255,255,0.15)' }]}>
-                      <Text style={[styles.availBadgeText, { color: 'rgba(255,255,255,0.4)' }]}>+{extraCount} more</Text>
+                    <View style={[styles.availBadge, { borderColor: theme.surface3 }]}>
+                      <Text style={[styles.availBadgeText, { color: theme.surface3 }]}>+{extraCount} more</Text>
                     </View>
                   ) : null}
                 </>
@@ -1863,7 +1863,7 @@ export const ExploreScreen = () => {
             const closestStop = item.transitInfo?.stops?.[0];
             return (
               <View style={styles.transitRow}>
-                <Feather name="navigation" size={11} color="rgba(255,255,255,0.35)" />
+                <Feather name="navigation" size={11} color={theme.surface3} />
                 {displayLines.map((line) => (
                   <View
                     key={line.line}
@@ -1959,7 +1959,7 @@ export const ExploreScreen = () => {
                     <Text style={styles.respBadgeText}>Fast reply</Text>
                   </View>
                 ) : null}
-                <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+                <Feather name="chevron-right" size={14} color={theme.surface3} />
               </View>
             </View>
           </Pressable>
@@ -2028,7 +2028,7 @@ export const ExploreScreen = () => {
             accessibilityLabel="Retry loading properties"
             accessibilityRole="button"
           >
-            <Feather name="refresh-cw" size={20} color="#FFFFFF" />
+            <Feather name="refresh-cw" size={20} color={theme.text} />
             <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
               Retry
             </ThemedText>
@@ -2135,7 +2135,7 @@ export const ExploreScreen = () => {
                 : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
               }
             </View>
-            <Feather name="chevron-down" size={18} color="rgba(255,255,255,0.5)" />
+            <Feather name="chevron-down" size={18} color={theme.surface3} />
           </Pressable>
         </View>
 
@@ -2153,7 +2153,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <>
-                <Feather name="home" size={13} color="rgba(255,255,255,0.4)" />
+                <Feather name="home" size={13} color={theme.surface3} />
                 <Text style={styles.tabInactiveText}>All Listings</Text>
               </>
             )}
@@ -2178,7 +2178,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <View style={styles.tabLabelRow}>
-                <Feather name="heart" size={13} color="rgba(255,255,255,0.4)" />
+                <Feather name="heart" size={13} color={theme.surface3} />
                 <Text style={styles.tabInactiveText}>Saved</Text>
                 {saved.size > 0 ? (
                   <View style={styles.savedBadge}>
@@ -2201,7 +2201,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <>
-                <Feather name="zap" size={13} color="rgba(255,255,255,0.4)" />
+                <Feather name="zap" size={13} color={theme.surface3} />
                 <Text style={styles.tabInactiveText}>For You</Text>
               </>
             )}
@@ -2219,7 +2219,7 @@ export const ExploreScreen = () => {
               const active = leaseTypeFilter.includes(t.key);
               return (
                 <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityLabel={`${t.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                  <Feather name={t.icon} size={11} color={active ? '#fff' : 'rgba(255,255,255,0.45)'} />
+                  <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
                   <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
                 </Pressable>
               );
@@ -2229,7 +2229,7 @@ export const ExploreScreen = () => {
               const active = listingTypeFilter.includes(t.key);
               return (
                 <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityLabel={`${t.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                  <Feather name={t.icon} size={11} color={active ? '#fff' : 'rgba(255,255,255,0.45)'} />
+                  <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
                   <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
                 </Pressable>
               );
@@ -2239,7 +2239,7 @@ export const ExploreScreen = () => {
             const active = activeQuickFilters.has(f.key);
             return (
               <Pressable key={f.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => toggleQuickFilter(f.key)} accessibilityLabel={`${f.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                {f.icon ? <Feather name={f.icon} size={10} color={active ? '#fff' : 'rgba(255,255,255,0.45)'} /> : null}
+                {f.icon ? <Feather name={f.icon} size={10} color={active ? '#fff' : theme.textFaint} /> : null}
                 <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{f.label}</Text>
               </Pressable>
             );
@@ -2556,7 +2556,7 @@ export const ExploreScreen = () => {
                       <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
                         Complete your profile
                       </Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
+                      <Text style={{ color: theme.surface3, fontSize: 12, marginTop: 2 }}>
                         Get better matches and more responses
                       </Text>
                     </View>
@@ -2577,7 +2577,7 @@ export const ExploreScreen = () => {
                       accessibilityLabel="Dismiss profile completion nudge"
                       accessibilityRole="button"
                     >
-                      <Feather name="x" size={16} color="rgba(255,255,255,0.3)" />
+                      <Feather name="x" size={16} color={theme.surface3} />
                     </Pressable>
                   </Pressable>
                 ) : null}
@@ -2603,7 +2603,7 @@ export const ExploreScreen = () => {
                         }}
                       />
                     ))}
-                    <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginHorizontal: 16, marginBottom: 16 }} />
+                    <View style={{ height: 1, backgroundColor: theme.surface2, marginHorizontal: 16, marginBottom: 16 }} />
                   </View>
                 ) : null}
               </View>
@@ -2683,7 +2683,7 @@ export const ExploreScreen = () => {
               <View style={styles.renterSnapshotCard}>
                 <View style={styles.renterSnapshotRow}>
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="dollar-sign" size={13} color="rgba(255,255,255,0.4)" />
+                    <Feather name="dollar-sign" size={13} color={theme.surface3} />
                     <Text style={styles.renterSnapshotLabel}>Budget</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {user?.profileData?.budget ? `$${user.profileData.budget}/mo` : 'Not set'}
@@ -2691,7 +2691,7 @@ export const ExploreScreen = () => {
                   </View>
                   <View style={styles.renterSnapshotDivider} />
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="calendar" size={13} color="rgba(255,255,255,0.4)" />
+                    <Feather name="calendar" size={13} color={theme.surface3} />
                     <Text style={styles.renterSnapshotLabel}>Move-in</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {user?.profileData?.preferences?.moveInDate || 'Flexible'}
@@ -2699,7 +2699,7 @@ export const ExploreScreen = () => {
                   </View>
                   <View style={styles.renterSnapshotDivider} />
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="percent" size={13} color="rgba(255,255,255,0.4)" />
+                    <Feather name="percent" size={13} color={theme.surface3} />
                     <Text style={styles.renterSnapshotLabel}>Match</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {getPropertyCompatibility(selectedProperty)}%
@@ -2711,7 +2711,7 @@ export const ExploreScreen = () => {
             <TextInput
               style={styles.inquireNoteInput}
               placeholder="Add a note to the host... (optional)"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.surface3}
               value={interestNote}
               onChangeText={(t) => setInterestNote(t.slice(0, 150))}
               multiline
@@ -2809,7 +2809,7 @@ export const ExploreScreen = () => {
                       </View>
                       <Text style={styles.pdTitle} numberOfLines={2}>{selectedProperty.title}</Text>
                       <Text style={styles.pdLocation}>
-                        <Feather name="map-pin" size={11} color="rgba(255,255,255,0.6)" /> {formatLocation(selectedProperty)}
+                        <Feather name="map-pin" size={11} color={theme.textMuted} /> {formatLocation(selectedProperty)}
                       </Text>
                     </View>
                   </LinearGradient>
@@ -2944,7 +2944,7 @@ export const ExploreScreen = () => {
                             <Feather
                               name={detailHostType === 'company' ? 'briefcase' : detailHostType === 'agent' ? 'award' : 'user'}
                               size={20}
-                              color="rgba(255,255,255,0.4)"
+                              color={theme.surface3}
                             />
                           </View>
                         )}
@@ -2958,7 +2958,7 @@ export const ExploreScreen = () => {
                                 ? detailHostUser.companyName
                                 : selectedProperty.hostName}
                             </Text>
-                            <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+                            <Feather name="chevron-right" size={14} color={theme.surface3} />
                           </View>
                           {detailHostType === 'agent' && detailHostUser?.companyName ? (
                             <Text style={styles.pdHostMeta}>{detailHostUser.companyName}</Text>
@@ -3006,27 +3006,27 @@ export const ExploreScreen = () => {
                         <View style={styles.pdAgentDetails}>
                           {detailHostType === 'agent' && selectedProperty.hostName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="user" size={13} color="rgba(255,255,255,0.5)" />
+                              <Feather name="user" size={13} color={theme.surface3} />
                               <Text style={styles.pdAgentDetailLabel}>Full Name</Text>
                               <Text style={styles.pdAgentDetailValue}>{selectedProperty.hostName}</Text>
                             </View>
                           ) : null}
                           {detailHostType === 'agent' && detailHostUser?.companyName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="briefcase" size={13} color="rgba(255,255,255,0.5)" />
+                              <Feather name="briefcase" size={13} color={theme.surface3} />
                               <Text style={styles.pdAgentDetailLabel}>Company</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.companyName}</Text>
                             </View>
                           ) : detailHostType === 'agent' && detailHostUser?.agencyName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="briefcase" size={13} color="rgba(255,255,255,0.5)" />
+                              <Feather name="briefcase" size={13} color={theme.surface3} />
                               <Text style={styles.pdAgentDetailLabel}>Agency</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.agencyName}</Text>
                             </View>
                           ) : null}
                           {detailHostUser?.licenseNumber ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="file-text" size={13} color="rgba(255,255,255,0.5)" />
+                              <Feather name="file-text" size={13} color={theme.surface3} />
                               <Text style={styles.pdAgentDetailLabel}>License #</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.licenseNumber}</Text>
                               {detailHostUser?.licenseVerified ? (
@@ -3038,7 +3038,7 @@ export const ExploreScreen = () => {
                           ) : null}
                           {detailHostType === 'company' && detailHostUser?.unitsManaged ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="home" size={13} color="rgba(255,255,255,0.5)" />
+                              <Feather name="home" size={13} color={theme.surface3} />
                               <Text style={styles.pdAgentDetailLabel}>Portfolio</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.unitsManaged} units managed</Text>
                             </View>
@@ -3122,7 +3122,7 @@ export const ExploreScreen = () => {
                           </View>
                           {detailHostUser?.avgResponseHours !== undefined ? (
                             <View style={styles.pdResponseChip}>
-                              <Feather name="clock" size={11} color="rgba(255,255,255,0.4)" />
+                              <Feather name="clock" size={11} color={theme.surface3} />
                               <Text style={styles.pdResponseChipText}>
                                 Responds in {detailHostUser.avgResponseHours < 1 ? '< 1hr' : `${Math.round(detailHostUser.avgResponseHours)}hrs`}
                               </Text>
@@ -3137,7 +3137,7 @@ export const ExploreScreen = () => {
                         onPress={() => setShowHostReport(true)}
                         style={{ alignSelf: 'flex-start', paddingVertical: 8 }}
                       >
-                        <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>Report this host</Text>
+                        <Text style={{ fontSize: 12, color: theme.surface3 }}>Report this host</Text>
                       </Pressable>
                     ) : null}
 
@@ -3187,7 +3187,7 @@ export const ExploreScreen = () => {
                               accessibilityLabel="Unlock Walk Score, upgrade to Plus"
                               accessibilityRole="button"
                             >
-                              <Feather name="lock" size={16} color="rgba(255,255,255,0.3)" />
+                              <Feather name="lock" size={16} color={theme.surface3} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
                                 <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrade to Plus to unlock</Text>
@@ -3218,7 +3218,7 @@ export const ExploreScreen = () => {
                                     'navigation'
                                   }
                                   size={12}
-                                  color="rgba(255,255,255,0.5)"
+                                  color={theme.surface3}
                                 />
                               </View>
                               <View style={styles.pdTransitStopInfo}>
@@ -3251,7 +3251,7 @@ export const ExploreScreen = () => {
                         })}
                         {selectedProperty.transitInfo.manualOverride ? (
                           <View style={styles.pdTransitManual}>
-                            <Feather name="info" size={11} color="rgba(255,255,255,0.4)" />
+                            <Feather name="info" size={11} color={theme.surface3} />
                             <Text style={styles.pdTransitManualText}>
                               {selectedProperty.transitInfo.manualOverride}
                             </Text>
@@ -3266,9 +3266,9 @@ export const ExploreScreen = () => {
                         <View style={styles.pdAreaInfoGrid}>
                           {[0, 1, 2, 3, 4].map(i => (
                             <View key={i} style={styles.pdAreaInfoCard}>
-                              <View style={[styles.pdAreaInfoIconWrap, { backgroundColor: 'rgba(255,255,255,0.04)' }]} />
-                              <View style={{ width: '60%', height: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 4, marginBottom: 6 }} />
-                              <View style={{ width: '80%', height: 11, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 4 }} />
+                              <View style={[styles.pdAreaInfoIconWrap, { backgroundColor: theme.surface1 }]} />
+                              <View style={{ width: '60%', height: 14, backgroundColor: theme.surface2, borderRadius: 4, marginBottom: 6 }} />
+                              <View style={{ width: '80%', height: 11, backgroundColor: theme.surface1, borderRadius: 4 }} />
                             </View>
                           ))}
                         </View>
@@ -3413,7 +3413,7 @@ export const ExploreScreen = () => {
                           Safety, walkability, transit, nearby spots
                         </Text>
                       </View>
-                      <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.4)" />
+                      <Feather name="chevron-right" size={16} color={theme.surface3} />
                     </Pressable>
 
                     {selectedProperty.amenities?.length > 0 ? (
@@ -3441,7 +3441,7 @@ export const ExploreScreen = () => {
                                 <Image source={{ uri: roommateUser.profilePicture }} style={styles.pdRoommateAvatar} />
                               ) : (
                                 <View style={[styles.pdRoommateAvatar, { backgroundColor: theme.borderLight, justifyContent: 'center', alignItems: 'center' }]}>
-                                  <Feather name="user" size={16} color="rgba(255,255,255,0.4)" />
+                                  <Feather name="user" size={16} color={theme.surface3} />
                                 </View>
                               )}
                               <Text style={styles.pdRoommateName}>{roommateUser?.name || 'User'}</Text>
@@ -3474,7 +3474,7 @@ export const ExploreScreen = () => {
                           <Text style={styles.pdReviewsBtnText}>
                             See all {detailReviewSummary.reviewCount} review{detailReviewSummary.reviewCount !== 1 ? 's' : ''}
                           </Text>
-                          <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.4)" />
+                          <Feather name="chevron-right" size={16} color={theme.surface3} />
                         </Pressable>
                       ) : null}
 
@@ -3492,12 +3492,12 @@ export const ExploreScreen = () => {
                                 ? 'Write a review'
                                 : 'Be the first to review'}
                             </Text>
-                            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.4)" />
+                            <Feather name="chevron-right" size={16} color={theme.surface3} />
                           </Pressable>
                         ) : (
                           detailReviewSummary?.reviewCount === 0 ? (
                             <View style={styles.pdReviewsLocked}>
-                              <Feather name="lock" size={14} color="rgba(255,255,255,0.25)" />
+                              <Feather name="lock" size={14} color={theme.surface3} />
                               <Text style={styles.pdReviewsLockedText}>
                                 Reviews can only be left after a confirmed stay or showing
                               </Text>
@@ -3659,7 +3659,7 @@ export const ExploreScreen = () => {
                           setIsSuperInterest(!isSuperInterest);
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }}
-                        style={[styles.pdSuperToggle, isSuperInterest ? { backgroundColor: 'rgba(0,0,0,0.15)' } : { backgroundColor: 'rgba(255,255,255,0.2)' }]}
+                        style={[styles.pdSuperToggle, isSuperInterest ? { backgroundColor: 'rgba(0,0,0,0.15)' } : { backgroundColor: theme.surface3 }]}
                         accessibilityLabel={isSuperInterest ? 'Disable Super Interest' : 'Enable Super Interest'}
                         accessibilityRole="button"
                       >
@@ -3737,7 +3737,7 @@ export const ExploreScreen = () => {
                 <Text style={styles.pdUpgradeBannerText}>
                   Upgrade to Plus to message {selectedProperty.hostName || 'this host'} & schedule a tour
                 </Text>
-                <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.7)" />
+                <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>
             ) : null}
 
@@ -3879,16 +3879,16 @@ export const ExploreScreen = () => {
           <View style={styles.locSheetHeader}>
             <Text style={styles.locSheetTitle}>Search Location</Text>
             <Pressable onPress={() => { setShowLocationSheet(false); setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Close location picker" accessibilityRole="button" style={styles.locSheetCloseBtn}>
-              <Feather name="x" size={20} color="rgba(255,255,255,0.6)" />
+              <Feather name="x" size={20} color={theme.textMuted} />
             </Pressable>
           </View>
 
           <View style={styles.locSearchInputWrap}>
-            <Feather name="search" size={16} color="rgba(255,255,255,0.4)" />
+            <Feather name="search" size={16} color={theme.surface3} />
             <TextInput
               style={styles.locSearchInput}
               placeholder="City, neighborhood, or zip code"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.surface3}
               value={locationSearchQuery}
               onChangeText={handleLocationSearch}
               autoFocus
@@ -3901,7 +3901,7 @@ export const ExploreScreen = () => {
             />
             {locationSearchQuery.length > 0 ? (
               <Pressable onPress={() => { setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Clear search" accessibilityRole="button">
-                <Feather name="x" size={16} color="rgba(255,255,255,0.4)" />
+                <Feather name="x" size={16} color={theme.surface3} />
               </Pressable>
             ) : null}
           </View>
@@ -3929,7 +3929,7 @@ export const ExploreScreen = () => {
                         {result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
+                    <Feather name="chevron-right" size={14} color={theme.surface3} />
                   </Pressable>
                 ))}
               </>
@@ -3969,7 +3969,7 @@ export const ExploreScreen = () => {
               </View>
             ) : !isGeocodingZip ? (
               <View style={styles.locSearchEmpty}>
-                <Feather name="search" size={24} color="rgba(255,255,255,0.15)" />
+                <Feather name="search" size={24} color={theme.surface3} />
                 <Text style={styles.locSearchEmptyText}>No results found</Text>
                 <Text style={styles.locSearchEmptyHint}>Try a different city, neighborhood, or 5-digit zip code</Text>
               </View>
@@ -4029,7 +4029,7 @@ export const ExploreScreen = () => {
             }}>
               <View style={{
                 width: 40, height: 4, borderRadius: 2,
-                backgroundColor: 'rgba(255,255,255,0.2)',
+                backgroundColor: theme.surface3,
                 alignSelf: 'center', marginTop: 12, marginBottom: 20,
               }} />
               {config ? (
@@ -4046,13 +4046,13 @@ export const ExploreScreen = () => {
                       {config.title}
                     </Text>
                   </View>
-                  <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 20 }}>
+                  <Text style={{ fontSize: 13, color: theme.surface3, marginBottom: 20 }}>
                     {selectedProperty?.neighborhood
                       ? `${selectedProperty.neighborhood}, ${selectedProperty.city}`
                       : selectedProperty?.city}
                   </Text>
                   {config.items.length === 0 ? (
-                    <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, textAlign: 'center', paddingVertical: 40 }}>
+                    <Text style={{ color: theme.surface3, fontSize: 14, textAlign: 'center', paddingVertical: 40 }}>
                       {config.emptyText}
                     </Text>
                   ) : (
@@ -4065,7 +4065,7 @@ export const ExploreScreen = () => {
                             alignItems: 'center',
                             paddingVertical: 12,
                             borderBottomWidth: 1,
-                            borderBottomColor: 'rgba(255,255,255,0.07)',
+                            borderBottomColor: theme.borderSubtle,
                             gap: 14,
                           }}
                         >
@@ -4074,7 +4074,7 @@ export const ExploreScreen = () => {
                               source={{ uri: place.photoUrl }}
                               style={{
                                 width: 48, height: 48, borderRadius: 12,
-                                backgroundColor: 'rgba(255,255,255,0.06)',
+                                backgroundColor: theme.surface2,
                               }}
                               resizeMode="cover"
                             />
@@ -4099,7 +4099,7 @@ export const ExploreScreen = () => {
                             >
                               {place.name}
                             </Text>
-                            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>
+                            <Text style={{ fontSize: 12, color: theme.textFaint, marginTop: 2 }}>
                               {place.type}
                             </Text>
                           </View>
@@ -4288,13 +4288,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 14,
     paddingHorizontal: 16,
     minHeight: 48,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.surface3,
   },
   locationPickerText: {
     flex: 1,
@@ -4307,7 +4307,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   locationNeighborhood: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     fontWeight: '500',
     marginTop: 1,
   },
@@ -4315,7 +4315,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -4357,7 +4357,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -4365,7 +4365,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 16,
@@ -4379,7 +4379,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locSheetSectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     textTransform: 'uppercase',
     letterSpacing: 1,
     paddingHorizontal: 20,
@@ -4395,9 +4395,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   locCityChipActive: {
     backgroundColor: '#ff6b5b',
@@ -4406,7 +4406,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locCityText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   locCityTextActive: {
     color: theme.text,
@@ -4423,21 +4423,21 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   locHoodChipActive: {
     backgroundColor: '#ff6b5b',
     borderColor: 'transparent',
   },
   locHoodChipAll: {
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
   },
   locHoodText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   locHoodTextActive: {
     color: theme.text,
@@ -4446,7 +4446,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locSearchInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -4466,7 +4466,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   locSearchResultLabel: {
     color: theme.text,
@@ -4474,7 +4474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   locSearchResultType: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontSize: 12,
     fontWeight: '500',
     marginTop: 2,
@@ -4487,7 +4487,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   locSearchLoadingText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4497,12 +4497,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   locSearchEmptyText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 15,
     fontWeight: '600',
   },
   locSearchEmptyHint: {
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4530,11 +4530,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAreaInfoCard: {
     width: '47%' as any,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   pdAreaInfoIconWrap: {
     width: 32,
@@ -4552,13 +4552,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 3,
   },
   pdAreaInfoValue: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 12,
     fontWeight: '500',
   },
   pdAreaInfoTapHint: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     marginTop: 4,
   },
   pdAreaInfoFallback: {
@@ -4567,13 +4567,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 24,
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface3,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.borderFaint,
   },
   pdAreaInfoFallbackText: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4597,9 +4597,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     height: 40,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   tabGradient: {
     flexDirection: 'row',
@@ -4615,7 +4615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   tabInactiveText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -4666,9 +4666,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 30,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     gap: 5,
   },
   chipSelectedText: {
@@ -4712,7 +4712,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   chipUnselectedText: {
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -4724,7 +4724,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     overflow: 'hidden',
   },
   cardPhoto: {
@@ -4765,9 +4765,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   tagEntire: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: theme.surface3,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: theme.surface3,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -4820,7 +4820,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 17,
     backgroundColor: 'rgba(0,0,0,0.4)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: theme.surface3,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -4848,7 +4848,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.5,
   },
   propNameText: {
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.surface3,
     fontSize: 12.5,
     fontWeight: '600',
     marginTop: 2,
@@ -4893,7 +4893,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   detailChipText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 12,
   },
   availBadge: {
@@ -4931,7 +4931,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   locationText: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontSize: 12,
   },
   transitRow: {
@@ -4956,12 +4956,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   transitExtraText: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginLeft: 2,
   },
   transitDistanceText: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     marginLeft: 6,
   },
   hostRow: {
@@ -4970,7 +4970,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
     gap: 8,
   },
   hostAvatar: {
@@ -4994,7 +4994,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 5,
   },
   hostName: {
-    color: 'rgba(255,255,255,0.65)',
+    color: theme.surface3,
     fontSize: 11.5,
     fontWeight: '600',
   },
@@ -5015,7 +5015,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#3ECF8E',
   },
   hostStatus: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     fontSize: 10.5,
     marginTop: 1,
   },
@@ -5181,7 +5181,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     gap: 10,
     position: 'relative' as const,
   },
@@ -5193,7 +5193,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
@@ -5203,7 +5203,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmTypeLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   fmTypeLabelActive: {
     color: theme.text,
@@ -5233,7 +5233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmBudgetLabel: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontWeight: '500',
     marginBottom: 4,
   },
@@ -5244,7 +5244,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmBudgetDash: {
     fontSize: 16,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
   },
   fmRoomsRow: {
     flexDirection: 'row',
@@ -5256,7 +5256,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmRoomLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     marginBottom: 10,
   },
   fmCounterRow: {
@@ -5326,7 +5326,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   fmAmenityChipActive: {
     backgroundColor: '#ff6b5b',
@@ -5335,7 +5335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmAmenityText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   fmAmenityTextActive: {
     color: theme.text,
@@ -5356,7 +5356,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmLockedDesc: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     marginTop: 2,
   },
   fmFooter: {
@@ -5474,7 +5474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdLocation: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   pdDots: {
@@ -5490,7 +5490,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: theme.surface3,
   },
   pdDotActive: {
     backgroundColor: '#fff',
@@ -5526,9 +5526,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdStatStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
     paddingVertical: 14,
   },
   pdStat: {
@@ -5543,20 +5543,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdStatLabel: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   pdStatDivider: {
     width: 1,
     height: 28,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   pdHostCard: {
     margin: 16,
     marginBottom: 8,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 18,
     padding: 14,
     gap: 10,
@@ -5567,13 +5567,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 23,
   },
   pdHostAvatarFallback: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   pdHostLabel: {
     fontSize: 10.5,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontWeight: '500',
     marginBottom: 1,
   },
@@ -5584,14 +5584,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdHostMeta: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginTop: 1,
   },
   pdAgentDetails: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
     gap: 8,
   },
   pdAgentDetailRow: {
@@ -5601,7 +5601,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAgentDetailLabel: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     width: 72,
   },
   pdAgentDetailValue: {
@@ -5622,17 +5622,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 4,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.04)',
+    borderTopColor: theme.surface1,
   },
   pdAgentBioLabel: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     fontWeight: '500' as const,
     marginBottom: 4,
   },
   pdAgentBioText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     lineHeight: 19,
   },
   pdHostBadge: {
@@ -5690,9 +5690,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -5700,7 +5700,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdResponseChipText: {
     fontSize: 11,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   pdNeighborhoodBtn: {
     flexDirection: 'row',
@@ -5721,7 +5721,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   pdNeighborhoodBtnSub: {
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     fontSize: 12,
     marginTop: 2,
   },
@@ -5729,12 +5729,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.05)',
+    borderTopColor: theme.borderFaint,
   },
   pdSectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
     marginBottom: 10,
@@ -5798,7 +5798,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdTransitDistance: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontWeight: '600',
   },
   pdTransitManual: {
@@ -5813,12 +5813,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdTransitManualText: {
     flex: 1,
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     lineHeight: 18,
   },
   pdDescriptionText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     lineHeight: 22,
   },
   pdAvailRow: {
@@ -5856,7 +5856,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdWalkSub: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginTop: 2,
   },
   pdAmenitiesWrap: {
@@ -5940,7 +5940,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
     backgroundColor: theme.background,
   },
   pdActionPrimary: {
@@ -6049,7 +6049,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -6106,7 +6106,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center' as const,
     marginBottom: 20,
   },
@@ -6119,13 +6119,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inquireSheetDesc: {
     fontSize: 13.5,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center' as const,
     lineHeight: 19,
     marginBottom: 16,
   },
   renterSnapshotCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 12,
     padding: 14,
     marginBottom: 14,
@@ -6142,10 +6142,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   renterSnapshotDivider: {
     width: 1,
     height: 30,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   renterSnapshotLabel: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 11,
   },
   renterSnapshotValue: {
@@ -6167,7 +6167,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700' as const,
   },
   inquireNoteInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
     padding: 12,
     color: theme.text,
@@ -6177,7 +6177,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   charCount: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     fontSize: 11,
     textAlign: 'right' as const,
     marginBottom: 14,
@@ -6207,7 +6207,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquireCancelText: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
   matchBreakdownPill: {
     flexDirection: 'row' as const,
@@ -6271,23 +6271,23 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdReviewsCount: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
   pdReviewsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     padding: 14,
   },
   pdReviewsBtnText: {
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.surface3,
   },
   pdReviewsLocked: {
     flexDirection: 'row' as const,
@@ -6296,23 +6296,23 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface3,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   pdReviewsLockedText: {
     flex: 1,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.surface3,
     lineHeight: 18,
   },
   pdNearbyCard: {
     width: 160,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     overflow: 'hidden' as const,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   pdNearbyPhoto: {
     width: 160,
@@ -6332,7 +6332,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
   pdNearbySub: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     fontSize: 11,
     marginTop: 2,
   },
@@ -6365,7 +6365,7 @@ const createWebStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     maxWidth: '50%' as any,
     borderRightWidth: 1,
-    borderRightColor: 'rgba(255,255,255,0.08)',
+    borderRightColor: theme.surface2,
   },
   mapPane: {
     flex: 1,
@@ -6378,10 +6378,10 @@ const createWebStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   listPaneCount: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 13,
     fontWeight: '600',
   },

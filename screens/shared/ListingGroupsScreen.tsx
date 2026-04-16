@@ -16,6 +16,7 @@ import {
 export function ListingGroupsScreen({ navigation, route }: any) {
   const { listingId } = route.params;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
   const [groups, setGroups] = useState<any[]>([]);
@@ -112,8 +113,8 @@ export function ListingGroupsScreen({ navigation, route }: any) {
                   disabled={requestingId === item.id}
                 >
                   {requestingId === item.id
-                    ? <ActivityIndicator size="small" color="#fff" />
-                    : <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '700' }]}>Request to Join</ThemedText>
+                    ? <ActivityIndicator size="small" color={theme.text} />
+                    : <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '700' }]}>Request to Join</ThemedText>
                   }
                 </Pressable>
               )}
@@ -125,7 +126,7 @@ export function ListingGroupsScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row', alignItems: 'center',

@@ -299,7 +299,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
             value={query}
             onChangeText={handleTextChange}
             placeholder="e.g. Brooklyn, NY or 11222"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={theme.textFaint}
             returnKeyType="search"
             autoCorrect={false}
             autoFocus
@@ -308,7 +308,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
             <ActivityIndicator style={styles.inputIcon} color="#ff6b5b" size="small" />
           ) : query.length > 0 ? (
             <Pressable onPress={handleClear} hitSlop={8} style={styles.inputIcon}>
-              <Feather name="x" size={16} color="rgba(255,255,255,0.4)" />
+              <Feather name="x" size={16} color={theme.textFaint} />
             </Pressable>
           ) : null}
         </View>
@@ -355,12 +355,12 @@ export const LocationStep: React.FC<LocationStepProps> = ({
             <Text style={styles.selectedText}>{selectedDisplay}</Text>
           </View>
           <Pressable onPress={handleClear} hitSlop={8}>
-            <Feather name="x" size={18} color="rgba(255,255,255,0.4)" />
+            <Feather name="x" size={18} color={theme.textFaint} />
           </Pressable>
         </View>
       ) : !error && !loading && !searched ? (
         <View style={styles.hintContainer}>
-          <Feather name="info" size={14} color="rgba(255,255,255,0.3)" />
+          <Feather name="info" size={14} color={theme.textFaint} />
           <Text style={styles.hintInfoText}>
             Select a suggestion, or type "City, State" and tap Next
           </Text>
@@ -395,7 +395,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -405,10 +405,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.surface2,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.surface3,
     paddingHorizontal: 16,
   },
   input: {
@@ -427,7 +427,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     marginTop: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     maxHeight: 300,
     overflow: 'hidden',
     ...(Platform.OS === 'web' ? { zIndex: 1000 } : {}),
@@ -436,15 +436,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   mainText: {
-    color: 'rgba(255,255,255,0.85)',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
   secondaryText: {
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     fontSize: 13,
     marginTop: 2,
   },
@@ -457,7 +457,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   searchingText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   errorText: {
     fontSize: 13,
@@ -467,7 +467,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hintText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 10,
     textAlign: 'center',
   },
@@ -504,7 +504,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hintInfoText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
   },
   nextButton: {
     backgroundColor: '#ff6b5b',

@@ -414,7 +414,7 @@ export const HostInquiriesScreen = () => {
         <View style={styles.inquiryInfo}>
           <Text style={styles.inquiryName} numberOfLines={1}>{card.renterName}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Feather name="home" size={11} color="rgba(255,255,255,0.3)" />
+            <Feather name="home" size={11} color={theme.textFaint} />
             <Text style={styles.inquiryListing} numberOfLines={1}>{card.propertyTitle}</Text>
           </View>
           <Text style={styles.inquiryTime}>{formatTimeAgo(card.createdAt)}</Text>
@@ -424,10 +424,10 @@ export const HostInquiriesScreen = () => {
           {card.status === 'pending' ? (
             <>
               <Pressable style={styles.actionPass} onPress={() => handlePassInterest(card)}>
-                <Feather name="x" size={16} color="rgba(255,255,255,0.4)" />
+                <Feather name="x" size={16} color={theme.textFaint} />
               </Pressable>
               <Pressable style={styles.actionAccept} onPress={() => handleAcceptInterest(card)}>
-                <Feather name="check" size={16} color="#fff" />
+                <Feather name="check" size={16} color={theme.text} />
               </Pressable>
             </>
           ) : (
@@ -448,7 +448,7 @@ export const HostInquiriesScreen = () => {
                 });
               }}
             >
-              <Feather name="message-circle" size={16} color="#fff" />
+              <Feather name="message-circle" size={16} color={theme.text} />
             </Pressable>
           )}
         </View>
@@ -490,7 +490,7 @@ export const HostInquiriesScreen = () => {
             <Text style={styles.statLabel}>Accepted</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNum, { color: 'rgba(255,255,255,0.35)' }]}>{passedCount}</Text>
+            <Text style={[styles.statNum, { color: theme.textFaint }]}>{passedCount}</Text>
             <Text style={styles.statLabel}>Passed</Text>
           </View>
         </View>
@@ -627,7 +627,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   statCardAccent: {
     borderColor: 'rgba(255,107,91,0.2)',
@@ -642,7 +642,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   statLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 2,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -663,9 +663,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   filterTabActive: {
     backgroundColor: '#ff6b5b',
@@ -674,13 +674,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   filterTabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   filterTabTextActive: {
     color: theme.text,
   },
   filterBadge: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: theme.surface3,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -688,12 +688,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   filterBadgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: theme.surface3,
   },
   filterBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
   },
   filterBadgeTextActive: {
     color: theme.text,
@@ -726,7 +726,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -755,8 +755,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
-    shadowColor: '#000',
+    borderColor: theme.borderSubtle,
+    shadowColor: theme.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -823,12 +823,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inquiryListing: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     flex: 1,
   },
   inquiryTime: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     marginTop: 1,
   },
   inquiryActions: {
@@ -840,7 +840,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -77,11 +77,11 @@ export const WhoLikedMeScreen = () => {
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
             style={styles.upgradeBannerInner}
           >
-            <Feather name="lock" size={16} color="#fff" />
+            <Feather name="lock" size={16} color={theme.text} />
             <ThemedText style={styles.upgradeBannerText}>
               Upgrade to Plus to see who super liked you
             </ThemedText>
-            <Feather name="chevron-right" size={16} color="#fff" />
+            <Feather name="chevron-right" size={16} color={theme.text} />
           </LinearGradient>
         </Pressable>
       ) : null}
@@ -121,7 +121,7 @@ export const WhoLikedMeScreen = () => {
                 )}
                 {!canReveal ? (
                   <View style={styles.lockOverlay}>
-                    <Feather name="lock" size={20} color="#fff" />
+                    <Feather name="lock" size={20} color={theme.text} />
                   </View>
                 ) : null}
               </View>

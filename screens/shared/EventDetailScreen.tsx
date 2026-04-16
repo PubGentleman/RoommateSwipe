@@ -117,7 +117,7 @@ export function EventDetailScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.headerBar}>
           <Pressable onPress={() => navigation.goBack()}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
         </View>
         <View style={styles.loadingCenter}>
@@ -151,11 +151,11 @@ export function EventDetailScreen() {
           )}
           <View style={styles.headerOverlay}>
             <Pressable onPress={() => navigation.goBack()} style={styles.headerIconBtn}>
-              <Feather name="arrow-left" size={20} color="#fff" />
+              <Feather name="arrow-left" size={20} color={theme.text} />
             </Pressable>
             {isCreator ? (
               <Pressable onPress={handleCancel} style={styles.headerIconBtn}>
-                <Feather name="more-horizontal" size={20} color="#fff" />
+                <Feather name="more-horizontal" size={20} color={theme.text} />
               </Pressable>
             ) : null}
           </View>
@@ -216,7 +216,7 @@ export function EventDetailScreen() {
                     <Text style={styles.infoSubText}>{event.locationAddress}</Text>
                   ) : null}
                 </View>
-                <Feather name="external-link" size={14} color="rgba(255,255,255,0.3)" />
+                <Feather name="external-link" size={14} color={theme.textFaint} />
               </View>
             </Pressable>
           ) : null}
@@ -275,7 +275,7 @@ export function EventDetailScreen() {
               <TextInput
                 style={styles.commentInput}
                 placeholder="Add a comment..."
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={theme.textFaint}
                 value={commentText}
                 onChangeText={setCommentText}
               />
@@ -294,7 +294,7 @@ export function EventDetailScreen() {
       <View style={[styles.rsvpBar, { paddingBottom: insets.bottom + 8 }]}>
         {isFull && event.myRsvp !== 'going' ? (
           <View style={styles.fullBanner}>
-            <Feather name="alert-circle" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="alert-circle" size={14} color={theme.textMuted} />
             <Text style={styles.fullText}>This event is full</Text>
           </View>
         ) : (
@@ -303,7 +303,7 @@ export function EventDetailScreen() {
               style={[styles.rsvpButton, event.myRsvp === 'going' && styles.rsvpButtonActive]}
               onPress={() => handleRsvp('going')}
             >
-              <Feather name="check" size={14} color={event.myRsvp === 'going' ? '#fff' : '#ff6b5b'} />
+              <Feather name="check" size={14} color={event.myRsvp === 'going' ? theme.text : '#ff6b5b'} />
               <Text style={[styles.rsvpButtonText, event.myRsvp === 'going' && styles.rsvpButtonTextActive]}>
                 Going
               </Text>
@@ -312,7 +312,7 @@ export function EventDetailScreen() {
               style={[styles.rsvpButton, event.myRsvp === 'maybe' && styles.rsvpMaybeActive]}
               onPress={() => handleRsvp('maybe')}
             >
-              <Feather name="help-circle" size={14} color={event.myRsvp === 'maybe' ? '#fff' : 'rgba(255,255,255,0.5)'} />
+              <Feather name="help-circle" size={14} color={event.myRsvp === 'maybe' ? theme.text : theme.textMuted} />
               <Text style={[styles.rsvpButtonText, event.myRsvp === 'maybe' && { color: theme.text }]}>
                 Maybe
               </Text>
@@ -321,8 +321,8 @@ export function EventDetailScreen() {
               style={[styles.rsvpButton, event.myRsvp === 'not_going' && { backgroundColor: theme.borderLight }]}
               onPress={() => handleRsvp('not_going')}
             >
-              <Feather name="x" size={14} color="rgba(255,255,255,0.4)" />
-              <Text style={[styles.rsvpButtonText, { color: 'rgba(255,255,255,0.4)' }]}>
+              <Feather name="x" size={14} color={theme.textFaint} />
+              <Text style={[styles.rsvpButtonText, { color: theme.textFaint }]}>
                 Can't Go
               </Text>
             </Pressable>
@@ -433,7 +433,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   creatorLabel: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   creatorName: {
     fontSize: 14,
@@ -469,7 +469,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   infoSubText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   section: {
@@ -478,13 +478,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   descText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     lineHeight: 22,
   },
   attendeeGrid: {
@@ -518,16 +518,16 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   attendeeName: {
     fontSize: 10,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center',
   },
   emptyText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   emptyComments: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     fontStyle: 'italic',
   },
   commentRow: {
@@ -555,7 +555,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   commentContent: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginTop: 2,
   },
   commentInputRow: {
@@ -618,7 +618,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   rsvpButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   rsvpButtonTextActive: {
     color: theme.text,
@@ -632,7 +632,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fullText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     fontWeight: '600',
   },
 });

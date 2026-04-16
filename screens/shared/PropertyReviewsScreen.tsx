@@ -209,7 +209,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
           <Text style={styles.headerTitle}>Reviews</Text>
           <View style={{ width: 22 }} />
@@ -225,7 +225,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onClose} hitSlop={8}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{listingTitle}</Text>
         <View style={{ width: 22 }} />
@@ -243,7 +243,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                       key={star}
                       name="star"
                       size={18}
-                      color={star <= Math.round(summary.averageRating || 0) ? '#ff6b5b' : 'rgba(255,255,255,0.15)'}
+                      color={star <= Math.round(summary.averageRating || 0) ? '#ff6b5b' : theme.surface3}
                     />
                   ))}
                 </View>
@@ -258,7 +258,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <Feather name="message-square" size={32} color="rgba(255,255,255,0.2)" />
+            <Feather name="message-square" size={32} color={theme.surface3} />
             <Text style={styles.emptyText}>No reviews yet</Text>
             <Text style={styles.emptySubtext}>Be the first to share your experience</Text>
           </View>
@@ -291,7 +291,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                     key={star}
                     name="star"
                     size={14}
-                    color={star <= review.rating ? '#ff6b5b' : 'rgba(255,255,255,0.15)'}
+                    color={star <= review.rating ? '#ff6b5b' : theme.surface3}
                   />
                 ))}
               </View>
@@ -322,13 +322,13 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                       style={[styles.helpfulBtn, helpedIds.has(review.id) ? styles.helpfulBtnActive : null]}
                       onPress={() => handleHelpful(review.id)}
                     >
-                      <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? '#ff6b5b' : 'rgba(255,255,255,0.4)'} />
+                      <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? '#ff6b5b' : theme.textFaint} />
                       <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: '#ff6b5b' } : null]}>
                         Helpful{review.helpful_count > 0 ? ` (${review.helpful_count})` : ''}
                       </Text>
                     </Pressable>
                     <Pressable style={styles.reportBtn} onPress={() => showReportOptions(review.id)}>
-                      <Feather name="flag" size={14} color="rgba(255,255,255,0.3)" />
+                      <Feather name="flag" size={14} color={theme.textFaint} />
                       <Text style={styles.reportText}>Report</Text>
                     </Pressable>
                   </>
@@ -348,7 +348,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                     <TextInput
                       style={styles.replyInput}
                       placeholder="Write your reply..."
-                      placeholderTextColor="rgba(255,255,255,0.3)"
+                      placeholderTextColor={theme.textFaint}
                       value={replyText}
                       onChangeText={setReplyText}
                       multiline
@@ -364,7 +364,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                         disabled={!replyText.trim() || submittingReply}
                       >
                         {submittingReply ? (
-                          <ActivityIndicator size="small" color="#fff" />
+                          <ActivityIndicator size="small" color={theme.text} />
                         ) : (
                           <Text style={styles.replySendText}>Reply</Text>
                         )}
@@ -406,7 +406,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   headerTitle: {
     fontSize: 17,
@@ -425,7 +425,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
   },
   summaryCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
@@ -448,7 +448,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reviewCountText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   starBars: {
     gap: 6,
@@ -460,14 +460,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   starBarLabel: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     width: 12,
     textAlign: 'right',
   },
   starBarTrack: {
     flex: 1,
     height: 8,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -478,12 +478,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   starBarCount: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     width: 24,
     textAlign: 'right',
   },
   emptyCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 16,
     padding: 32,
     alignItems: 'center',
@@ -493,11 +493,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyText: {
     fontSize: 16,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   emptySubtext: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
   },
   writeBtn: {
     flexDirection: 'row',
@@ -517,7 +517,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#ff6b5b',
   },
   reviewCard: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
@@ -551,7 +551,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reviewDate: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   reviewStars: {
@@ -562,7 +562,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewText: {
     fontSize: 14,
     lineHeight: 20,
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.text,
     marginBottom: 10,
   },
   reviewTags: {
@@ -575,11 +575,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   reviewTagText: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     fontWeight: '500',
   },
   reviewActions: {
@@ -597,7 +597,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   helpfulText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   reportBtn: {
     flexDirection: 'row',
@@ -607,7 +607,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reportText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
   },
   appealBtn: {
     flexDirection: 'row',
@@ -642,7 +642,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   hostReplyText: {
     fontSize: 13,
     lineHeight: 18,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.text,
   },
   addReplyBtn: {
     flexDirection: 'row',
@@ -661,9 +661,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   replyInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 12,
     padding: 12,
     color: theme.text,
@@ -679,7 +679,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   replyCancelText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   replySendBtn: {
     backgroundColor: '#ff6b5b',

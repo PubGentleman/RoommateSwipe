@@ -45,7 +45,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
     >
       <View style={styles.header}>
         <Pressable onPress={onBackToLogin} hitSlop={12} style={styles.backRow}>
-          <Feather name="arrow-left" size={20} color="#FFFFFF" />
+          <Feather name="arrow-left" size={20} color={theme.text} />
           <Text style={styles.headerTitle}>Reset Password</Text>
         </Pressable>
       </View>
@@ -61,7 +61,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -71,7 +71,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
               onBlur={() => setEmailFocused(false)}
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="mail" size={16} color={emailFocused ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)'} />
+              <Feather name="mail" size={16} color={emailFocused ? theme.textMuted : theme.textFaint} />
             </View>
           </View>
         </View>
@@ -127,7 +127,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 21,
     marginBottom: 28,
   },
@@ -137,14 +137,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginBottom: 6,
     marginLeft: 2,
   },
   inputWrap: {
     position: 'relative' as const,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     overflow: 'hidden' as const,
   },
@@ -202,7 +202,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   backLinkText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     fontWeight: '500',
   },
 });

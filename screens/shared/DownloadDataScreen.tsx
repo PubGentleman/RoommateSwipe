@@ -294,14 +294,14 @@ export const DownloadDataScreen = () => {
       >
         {isGenerating ? (
           <>
-            <Feather name="loader" size={20} color="#FFFFFF" />
+            <Feather name="loader" size={20} color={theme.text} />
             <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600', marginLeft: Spacing.sm }]}>
               Generating Export...
             </ThemedText>
           </>
         ) : (
           <>
-            <Feather name="download" size={20} color="#FFFFFF" />
+            <Feather name="download" size={20} color={theme.text} />
             <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600', marginLeft: Spacing.sm }]}>
               Download My Data
             </ThemedText>

@@ -160,8 +160,8 @@ export function HostListingDetailScreen() {
             </ScrollView>
           ) : (
             <View style={[styles.photo, styles.photoPlaceholder]}>
-              <Feather name="camera" size={40} color="rgba(255,255,255,0.2)" />
-              <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, marginTop: 8 }}>No photos yet</Text>
+              <Feather name="camera" size={40} color={theme.surface3} />
+              <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 8 }}>No photos yet</Text>
             </View>
           )}
 
@@ -172,7 +172,7 @@ export function HostListingDetailScreen() {
 
           <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
             <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={12}>
-              <Feather name="arrow-left" size={20} color="#fff" />
+              <Feather name="arrow-left" size={20} color={theme.text} />
             </Pressable>
             <View style={[styles.statusPill, { backgroundColor: status.color + '30' }]}>
               <View style={[styles.statusDot, { backgroundColor: status.color }]} />
@@ -312,7 +312,7 @@ export function HostListingDetailScreen() {
                             <SubwayLineBadge key={line} line={line} size="md" />
                           ))}
                           {lines.length > 6 ? (
-                            <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10, alignSelf: 'center' }}>+{lines.length - 6}</Text>
+                            <Text style={{ color: theme.textFaint, fontSize: 10, alignSelf: 'center' }}>+{lines.length - 6}</Text>
                           ) : null}
                         </View>
                       ) : null}
@@ -377,7 +377,7 @@ export function HostListingDetailScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.editBtnGrad}
           >
-            <Feather name="edit-2" size={16} color="#FFFFFF" />
+            <Feather name="edit-2" size={16} color={theme.text} />
             <Text style={styles.editBtnText}>Edit Listing</Text>
           </LinearGradient>
         </Pressable>
@@ -454,16 +454,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute', bottom: 50,
     flexDirection: 'row', alignSelf: 'center', gap: 4,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' },
-  dotActive: { backgroundColor: '#fff', width: 18 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.textFaint },
+  dotActive: { backgroundColor: theme.card, width: 18 },
   priceGradient: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     height: 60, justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 12,
   },
   priceText: { fontSize: 28, fontWeight: '800', color: theme.text },
-  pricePeriod: { fontSize: 16, fontWeight: '500', color: 'rgba(255,255,255,0.7)' },
+  pricePeriod: { fontSize: 16, fontWeight: '500', color: theme.textMuted },
 
-  section: { paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  section: { paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderSubtle },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 10 },
   title: { fontSize: 22, fontWeight: '700' },
   location: { fontSize: 14 },
@@ -490,11 +490,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   transitCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
     gap: 10,
   },
   transitIcon: {
@@ -505,7 +505,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   transitName: { fontSize: 14, fontWeight: '600', color: theme.text },
-  transitMeta: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
+  transitMeta: { fontSize: 12, color: theme.textFaint },
   transitLines: {
     flexDirection: 'row',
     gap: 3,

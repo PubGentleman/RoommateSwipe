@@ -18,6 +18,7 @@ type RouteParams = {
 
 export function AssignListingsScreen() {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RouteParams, 'AssignListings'>>();
@@ -84,7 +85,7 @@ export function AssignListingsScreen() {
             <Image source={{ uri: item.photos[0] }} style={styles.listingPhotoImg} />
           ) : (
             <View style={styles.listingPhotoPlaceholder}>
-              <Feather name="home" size={16} color="rgba(255,255,255,0.3)" />
+              <Feather name="home" size={16} color={theme.textFaint} />
             </View>
           )}
         </View>
@@ -109,11 +110,11 @@ export function AssignListingsScreen() {
             <ActivityIndicator size="small" color="#34C759" />
           ) : isAssigned ? (
             <View style={styles.toggleOn}>
-              <Feather name="check" size={16} color="#FFFFFF" />
+              <Feather name="check" size={16} color={theme.text} />
             </View>
           ) : isAssignedToOther ? (
             <View style={styles.toggleOther}>
-              <Feather name="user" size={14} color="rgba(255,255,255,0.3)" />
+              <Feather name="user" size={14} color={theme.textFaint} />
             </View>
           ) : (
             <View style={styles.toggleOff} />
@@ -158,7 +159,7 @@ export function AssignListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   listingPhotoPlaceholder: {
     width: 56,
     height: 56,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -235,13 +236,13 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
   },
   toggleOther: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },

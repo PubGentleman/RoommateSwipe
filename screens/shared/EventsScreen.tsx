@@ -111,7 +111,7 @@ export function EventsScreen() {
             accessibilityLabel="Create event"
             accessibilityRole="button"
           >
-            <Feather name="plus" size={18} color="#fff" />
+            <Feather name="plus" size={18} color={theme.text} />
           </Pressable>
         }
         bottomContent={
@@ -162,7 +162,7 @@ export function EventsScreen() {
             </View>
           ) : events.length === 0 ? (
             <View style={styles.center}>
-              <Feather name="calendar" size={40} color="rgba(255,255,255,0.15)" />
+              <Feather name="calendar" size={40} color={theme.surface3} />
               <Text style={styles.emptyText}>No upcoming events in your area</Text>
               <Pressable
                 style={styles.emptyBtn}
@@ -224,13 +224,13 @@ export function EventsScreen() {
               ) : null}
               {hosting.length === 0 && attending.length === 0 ? (
                 <View style={styles.center}>
-                  <Feather name="calendar" size={40} color="rgba(255,255,255,0.15)" />
+                  <Feather name="calendar" size={40} color={theme.surface3} />
                   <Text style={styles.emptyText}>You haven't joined any events yet</Text>
                 </View>
               ) : null}
               {past.length > 0 ? (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: 'rgba(255,255,255,0.35)' }]}>Past Events</Text>
+                  <Text style={[styles.sectionTitle, { color: theme.textFaint }]}>Past Events</Text>
                   {past.map(e => (
                     <EventCard
                       key={e.id}
@@ -279,7 +279,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   tabTextActive: {
     color: '#ff6b5b',
@@ -305,7 +305,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   filterChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   filterChipTextActive: {
     color: '#ff6b5b',
@@ -323,7 +323,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
   },
   emptyBtn: {
@@ -345,7 +345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 12,

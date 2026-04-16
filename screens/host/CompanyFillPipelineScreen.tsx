@@ -155,7 +155,7 @@ export const CompanyFillPipelineScreen = () => {
                   });
                 }}
               >
-                <Feather name="zap" size={14} color="#fff" />
+                <Feather name="zap" size={14} color={theme.text} />
                 <Text style={styles.aiButtonText}>AI Pair Group</Text>
               </Pressable>
               <Pressable

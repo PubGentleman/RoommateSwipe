@@ -120,7 +120,7 @@ export const ProfileViewsScreen = () => {
   const renderUpgradePrompt = () => (
     <View style={[styles.upgradeContainer, { backgroundColor: theme.card }]}>
       <View style={[styles.upgradeIcon, { backgroundColor: '#ff6b5b' }]}>
-        <Feather name="heart" size={32} color="#FFFFFF" />
+        <Feather name="heart" size={32} color={theme.text} />
       </View>
       <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
         See Who Likes You

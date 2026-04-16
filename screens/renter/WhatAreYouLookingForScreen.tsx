@@ -160,7 +160,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
       <View style={styles.header}>
         {isSettings ? (
           <Pressable onPress={() => onComplete()} style={styles.backBtn} hitSlop={12}>
-            <Feather name="arrow-left" size={20} color="rgba(255,255,255,0.7)" />
+            <Feather name="arrow-left" size={20} color={theme.textMuted} />
           </Pressable>
         ) : (
           <RhomeLogo variant="horizontal" size="sm" darkBackground />
@@ -243,7 +243,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -259,7 +259,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheadline: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     marginBottom: 32,
   },
   optionCard: {
@@ -267,7 +267,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
@@ -291,7 +291,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionDesc: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     lineHeight: 18,
   },
   currentTag: {
@@ -323,7 +323,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   confirmMessage: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
@@ -336,13 +336,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
   },
   confirmCancelText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   confirmOkBtn: {
     flex: 1,

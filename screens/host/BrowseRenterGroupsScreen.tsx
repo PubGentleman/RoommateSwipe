@@ -372,7 +372,7 @@ export const BrowseRenterGroupsScreen = () => {
         </View>
 
         <View style={styles.memberCountRow}>
-          <Feather name="users" size={12} color="rgba(255,255,255,0.35)" />
+          <Feather name="users" size={12} color={theme.textFaint} />
           <Text style={styles.memberCountText}>
             {item.memberCount} of {item.maxMembers} filled
           </Text>
@@ -428,7 +428,7 @@ export const BrowseRenterGroupsScreen = () => {
 
         {item.moveInDate ? (
           <View style={styles.moveInRow}>
-            <Feather name="calendar" size={12} color="rgba(255,255,255,0.35)" />
+            <Feather name="calendar" size={12} color={theme.textFaint} />
             <Text style={styles.moveInText}>Move-in: {item.moveInDate}</Text>
           </View>
         ) : null}
@@ -445,7 +445,7 @@ export const BrowseRenterGroupsScreen = () => {
             </View>
           ) : (
             <>
-              <Feather name="message-circle" size={16} color="#fff" />
+              <Feather name="message-circle" size={16} color={theme.text} />
               <Text style={styles.ctaText}>Message This Group</Text>
             </>
           )}
@@ -514,7 +514,7 @@ export const BrowseRenterGroupsScreen = () => {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Feather name="users" size={32} color="rgba(255,255,255,0.2)" />
+              <Feather name="users" size={32} color={theme.surface3} />
               <Text style={styles.emptyText}>No groups visible right now</Text>
               <Text style={styles.emptySubtext}>Check back soon for new renter groups.</Text>
             </View>
@@ -528,7 +528,7 @@ export const BrowseRenterGroupsScreen = () => {
             <View style={styles.composeHeader}>
               <Text style={styles.composeTitle}>Message {composeTarget?.name}</Text>
               <Pressable onPress={() => setComposeTarget(null)}>
-                <Feather name="x" size={20} color="rgba(255,255,255,0.4)" />
+                <Feather name="x" size={20} color={theme.textFaint} />
               </Pressable>
             </View>
 
@@ -540,7 +540,7 @@ export const BrowseRenterGroupsScreen = () => {
               style={styles.composeInput}
               multiline
               placeholder="Hi! I have a beautiful 3-bedroom apartment in Williamsburg that I think would be perfect for your group..."
-              placeholderTextColor="rgba(255,255,255,0.2)"
+              placeholderTextColor={theme.surface3}
               value={message}
               onChangeText={setMessage}
               maxLength={500}
@@ -549,7 +549,7 @@ export const BrowseRenterGroupsScreen = () => {
             <View style={styles.charRow}>
               <Text style={[
                 styles.charCount,
-                message.trim().length < MIN_MSG_LENGTH ? { color: '#ef4444' } : { color: 'rgba(255,255,255,0.3)' },
+                message.trim().length < MIN_MSG_LENGTH ? { color: '#ef4444' } : { color: theme.textFaint },
               ]}>
                 {message.trim().length}/{MIN_MSG_LENGTH} min
               </Text>
@@ -571,10 +571,10 @@ export const BrowseRenterGroupsScreen = () => {
               disabled={message.trim().length < MIN_MSG_LENGTH || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={theme.text} />
               ) : (
                 <>
-                  <Feather name="send" size={15} color="#fff" />
+                  <Feather name="send" size={15} color={theme.text} />
                   <Text style={styles.sendBtnText}>Send Message</Text>
                 </>
               )}
@@ -646,10 +646,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.borderSubtle,
   },
   title: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 3, letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: 'rgba(255,255,255,0.4)' },
+  subtitle: { fontSize: 13, color: theme.textFaint },
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -671,12 +671,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderColor: theme.borderSubtle,
+    backgroundColor: theme.surface1,
     gap: 8,
   },
-  quotaText: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontWeight: '600' },
-  quotaTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', flexDirection: 'row' },
+  quotaText: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
+  quotaTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: theme.surface2, overflow: 'hidden', flexDirection: 'row' },
   quotaFill: { height: 6, borderRadius: 3 },
   unlockBtn: {
     flexDirection: 'row',
@@ -719,9 +719,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     marginBottom: 14,
-    shadowColor: '#000',
+    shadowColor: theme.text,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -763,7 +763,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  memberCountText: { fontSize: 13, color: 'rgba(255,255,255,0.45)' },
+  memberCountText: { fontSize: 13, color: theme.textFaint },
   spotPill: {
     backgroundColor: 'rgba(46,204,113,0.12)',
     borderWidth: 1,
@@ -784,7 +784,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   groupDesc: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 16,
@@ -801,11 +801,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   statIcon: {
     width: 36,
@@ -814,10 +814,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statLabel: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.5 },
+  statLabel: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.5 },
   statValue: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 1 },
 
-  cardDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 14 },
+  cardDivider: { height: 1, backgroundColor: theme.borderSubtle, marginBottom: 14 },
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   lifestyleChip: {
@@ -836,7 +836,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     marginBottom: 14,
   },
-  moveInText: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
+  moveInText: { fontSize: 12, color: theme.textFaint },
 
   ctaButton: {
     flexDirection: 'row',
@@ -862,10 +862,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   ctaText: { color: theme.text, fontWeight: '700', fontSize: 15, letterSpacing: 0.3 },
 
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  loadingText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
+  loadingText: { fontSize: 14, color: theme.textFaint },
   emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 10 },
-  emptyText: { color: 'rgba(255,255,255,0.5)', fontSize: 16, fontWeight: '700' },
-  emptySubtext: { color: 'rgba(255,255,255,0.3)', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  emptyText: { color: theme.textFaint, fontSize: 16, fontWeight: '700' },
+  emptySubtext: { color: theme.textFaint, fontSize: 13, textAlign: 'center', lineHeight: 19 },
 
   modalOverlay: {
     flex: 1,
@@ -889,13 +889,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   composeHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     lineHeight: 19,
     marginBottom: 16,
   },
   composeInput: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     padding: 14,
     minHeight: 130,
@@ -903,7 +903,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface1,
   },
   charRow: {
     flexDirection: 'row',
@@ -912,7 +912,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   charCount: { fontSize: 11, fontWeight: '600' },
-  charMax: { fontSize: 11, color: 'rgba(255,255,255,0.2)' },
+  charMax: { fontSize: 11, color: theme.surface3 },
   warningRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -956,7 +956,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unlockTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
   unlockDesc: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 21,
     marginBottom: 20,
@@ -968,12 +968,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: theme.surface2,
+    backgroundColor: theme.surface1,
     marginBottom: 10,
   },
   unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
-  unlockPkgNote: { fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+  unlockPkgNote: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
   unlockPricePill: {
     backgroundColor: ACCENT,
     paddingHorizontal: 14,
@@ -982,5 +982,5 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   unlockPriceText: { fontSize: 14, fontWeight: '800', color: theme.text },
   cancelUnlock: { marginTop: 8, paddingVertical: 10 },
-  cancelUnlockText: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
+  cancelUnlockText: { fontSize: 14, color: theme.textFaint },
 });

@@ -72,7 +72,7 @@ function SelectionCard({
   return (
     <Pressable onPress={onPress} style={[styles.selectionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
       <View style={[styles.selectionCardIcon, { backgroundColor: accentColor + '15' }]}>
-        <Feather name={icon} size={20} color={selected ? accentColor : 'rgba(255,255,255,0.5)'} />
+        <Feather name={icon} size={20} color={selected ? accentColor : theme.surface3} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.selectionCardLabel, selected ? { color: accentColor } : null]}>{label}</Text>
@@ -223,7 +223,7 @@ export default function PlaceSeekerOnboardingScreen() {
                       </View>
                     ) : null}
                   </View>
-                  <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color="rgba(255,255,255,0.4)" />
+                  <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.surface3} />
                 </Pressable>
                 {isExpanded ? (
                   <View style={styles.boroughChips}>
@@ -284,7 +284,7 @@ export default function PlaceSeekerOnboardingScreen() {
                 style={[styles.amenityChip, isSelected ? { borderColor: '#ff6b5b', backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
                 onPress={() => toggleAmenity(amenity.id)}
               >
-                <Feather name={amenity.icon as any} size={14} color={isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
+                <Feather name={amenity.icon as any} size={14} color={isSelected ? '#ff6b5b' : theme.surface3} />
                 <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{amenity.label}</Text>
               </Pressable>
             );
@@ -312,7 +312,7 @@ export default function PlaceSeekerOnboardingScreen() {
                 style={[styles.timelineCard, isActive ? styles.timelineCardActive : null]}
               >
                 <View style={[styles.timelineIcon, isActive ? { backgroundColor: 'rgba(255,107,91,0.15)' } : null]}>
-                  <Feather name={option.icon} size={16} color={isActive ? '#ff6b5b' : 'rgba(255,255,255,0.4)'} />
+                  <Feather name={option.icon} size={16} color={isActive ? '#ff6b5b' : theme.surface3} />
                 </View>
                 <Text style={[styles.timelineLabel, isActive ? { color: '#ff6b5b' } : null]}>{option.label}</Text>
                 {isActive ? <Feather name="check" size={16} color="#ff6b5b" /> : null}
@@ -335,7 +335,7 @@ export default function PlaceSeekerOnboardingScreen() {
                     style={[styles.amenityChip, isSelected ? { borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)' } : null]}
                     onPress={() => toggleNiceToHave(item.id)}
                   >
-                    <Feather name={item.icon} size={14} color={isSelected ? '#3b82f6' : 'rgba(255,255,255,0.5)'} />
+                    <Feather name={item.icon} size={14} color={isSelected ? '#3b82f6' : theme.surface3} />
                     <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{item.label}</Text>
                   </Pressable>
                 );
@@ -487,7 +487,7 @@ export default function PlaceSeekerOnboardingScreen() {
         rightAction={
           step === 1 ? (
             <Pressable onPress={handleSkip} disabled={loading} hitSlop={8}>
-              <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : undefined
         }
@@ -509,7 +509,7 @@ export default function PlaceSeekerOnboardingScreen() {
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         {step > 1 ? (
           <Pressable style={styles.backButton} onPress={() => setStep(s => s - 1)}>
-            <Feather name="arrow-left" size={18} color="rgba(255,255,255,0.6)" />
+            <Feather name="arrow-left" size={18} color={theme.textMuted} />
             <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
         ) : (
@@ -591,7 +591,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -615,14 +615,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sectionHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginBottom: 12,
   },
   chipHint: {
     fontSize: 12,
     marginTop: 12,
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
   selectionCard: {
     flexDirection: 'row',
@@ -647,7 +647,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   selectionCardSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginTop: 2,
   },
   selectedChipsRow: {
@@ -734,7 +734,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   bedroomChipText: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -754,7 +754,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   amenityChipText: {
     fontSize: 13,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   timelineCard: {
     flexDirection: 'row',
@@ -773,7 +773,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -790,7 +790,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
   },
   backButton: {
     flexDirection: 'row',
@@ -802,7 +802,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   backButtonText: {
     fontSize: 15,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   nextBtn: {
     flexDirection: 'row',

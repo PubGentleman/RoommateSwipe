@@ -48,7 +48,7 @@ export default function AdminNotificationsScreen() {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Notifications</Text>
         <Pressable style={[styles.composeBtn, { backgroundColor: theme.primary }]} onPress={() => setShowCompose(!showCompose)}>
-          <Feather name={showCompose ? 'x' : 'plus'} size={18} color="#fff" />
+          <Feather name={showCompose ? 'x' : 'plus'} size={18} color={theme.text} />
         </Pressable>
       </View>
 
@@ -60,12 +60,12 @@ export default function AdminNotificationsScreen() {
           <View style={styles.targetRow}>
             {targets.map(t => (
               <Pressable key={t} style={[styles.targetBtn, target === t && { backgroundColor: theme.primary }]} onPress={() => setTarget(t)}>
-                <Text style={[styles.targetText, { color: target === t ? '#fff' : theme.textSecondary }]}>{t.charAt(0).toUpperCase() + t.slice(1)}</Text>
+                <Text style={[styles.targetText, { color: target === t ? theme.text : theme.textSecondary }]}>{t.charAt(0).toUpperCase() + t.slice(1)}</Text>
               </Pressable>
             ))}
           </View>
           <Pressable style={[styles.sendBtn, { backgroundColor: theme.primary }]} onPress={handleSend}>
-            <Text style={styles.sendText}>Send Now</Text>
+            <Text style={[styles.sendText, { color: theme.text }]}>Send Now</Text>
           </Pressable>
         </View>
       ) : null}
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   targetBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16 },
   targetText: { fontSize: 12, fontWeight: '600' },
   sendBtn: { height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  sendText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  sendText: { fontSize: 15, fontWeight: '700' },
   notifCard: { padding: 14, borderRadius: 12 },
   notifHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   notifTitle: { fontSize: 15, fontWeight: '700', flex: 1 },

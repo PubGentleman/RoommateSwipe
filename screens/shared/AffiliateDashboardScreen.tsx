@@ -175,7 +175,7 @@ export const AffiliateDashboardScreen = () => {
     return (
       <View style={[st.container, { paddingTop: insets.top }]}>
         <View style={st.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color="#fff" /></Pressable>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color={theme.text} /></Pressable>
           <Text style={st.headerTitle}>Affiliate Program</Text>
           <View style={{ width: 28 }} />
         </View>
@@ -188,12 +188,12 @@ export const AffiliateDashboardScreen = () => {
     return (
       <View style={[st.container, { paddingTop: insets.top }]}>
         <View style={st.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color="#fff" /></Pressable>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color={theme.text} /></Pressable>
           <Text style={st.headerTitle}>Affiliate Program</Text>
           <View style={{ width: 28 }} />
         </View>
         <View style={st.loadingWrap}>
-          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 15 }}>No affiliate record found.</Text>
+          <Text style={{ color: theme.textMuted, fontSize: 15 }}>No affiliate record found.</Text>
         </View>
       </View>
     );
@@ -202,7 +202,7 @@ export const AffiliateDashboardScreen = () => {
   return (
     <View style={[st.container, { paddingTop: insets.top }]}>
       <View style={st.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color="#fff" /></Pressable>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={8}><Feather name="chevron-left" size={28} color={theme.text} /></Pressable>
         <Text style={st.headerTitle}>Affiliate Program</Text>
         <View style={{ width: 28 }} />
       </View>
@@ -252,7 +252,7 @@ export const AffiliateDashboardScreen = () => {
         }
         ListEmptyComponent={
           <View style={st.emptyWrap}>
-            <Feather name="users" size={32} color="rgba(255,255,255,0.15)" />
+            <Feather name="users" size={32} color={theme.surface3} />
             <Text style={st.emptyText}>No referrals yet. Share your code to start earning!</Text>
           </View>
         }
@@ -277,15 +277,15 @@ export const AffiliateDashboardScreen = () => {
                     value={emailDraft}
                     onChangeText={setEmailDraft}
                     placeholder="your@paypal.com"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
+                    placeholderTextColor={theme.textFaint}
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
                   <Pressable onPress={handleSaveEmail} disabled={savingEmail} style={st.emailSaveBtn}>
-                    {savingEmail ? <ActivityIndicator color="#fff" size="small" /> : <Feather name="check" size={16} color="#fff" />}
+                    {savingEmail ? <ActivityIndicator color={theme.text} size="small" /> : <Feather name="check" size={16} color={theme.text} />}
                   </Pressable>
                   <Pressable onPress={() => setEditingEmail(false)} style={st.emailCancelBtn}>
-                    <Feather name="x" size={16} color="rgba(255,255,255,0.5)" />
+                    <Feather name="x" size={16} color={theme.textMuted} />
                   </Pressable>
                 </View>
               ) : (
@@ -309,7 +309,7 @@ export const AffiliateDashboardScreen = () => {
               ].map((item) => (
                 <Pressable key={item.key} style={st.shareItem} onPress={() => handleSharePlatform(item.key)}>
                   <View style={st.shareIconWrap}>
-                    <Feather name={item.icon} size={18} color="#fff" />
+                    <Feather name={item.icon} size={18} color={theme.text} />
                   </View>
                   <Text style={st.shareLabel}>{item.label}</Text>
                 </Pressable>
@@ -331,7 +331,7 @@ const createSt = (theme: any) => StyleSheet.create({
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listContent: { paddingHorizontal: 20, paddingTop: 8 },
   codeCard: { backgroundColor: theme.card, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
-  codeLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.4)', letterSpacing: 1.2, marginBottom: 12 },
+  codeLabel: { fontSize: 11, fontWeight: '700', color: theme.textFaint, letterSpacing: 1.2, marginBottom: 12 },
   codeText: { fontSize: 24, fontWeight: '800', color: ACCENT, letterSpacing: 2, marginBottom: 16 },
   codeBtnRow: { flexDirection: 'row', gap: 12 },
   codeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
@@ -339,32 +339,32 @@ const createSt = (theme: any) => StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   statCard: { flex: 1, backgroundColor: theme.card, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   statValue: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 4 },
-  statLabel: { fontSize: 12, color: 'rgba(255,255,255,0.45)', fontWeight: '600' },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', marginBottom: 12, marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  statLabel: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: theme.textMuted, marginBottom: 12, marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
   referralCard: { backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 8 },
   referralTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   referralAvatar: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
   referralInfo: { flex: 1 },
   referralName: { fontSize: 15, fontWeight: '600', color: theme.text },
-  referralPlan: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2 },
+  referralPlan: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   referralCommission: { fontSize: 17, fontWeight: '700', color: GREEN },
   referralBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  referralDate: { fontSize: 12, color: 'rgba(255,255,255,0.35)' },
+  referralDate: { fontSize: 12, color: theme.textFaint },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 11, fontWeight: '700' },
   emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 12 },
-  emptyText: { fontSize: 14, color: 'rgba(255,255,255,0.35)', textAlign: 'center', maxWidth: 250 },
+  emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 250 },
   payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
   payoutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  payoutLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
+  payoutLabel: { fontSize: 13, color: theme.textMuted },
   payoutValue: { fontSize: 14, color: theme.text, fontWeight: '500' },
-  payoutDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginVertical: 8 },
+  payoutDivider: { height: 1, backgroundColor: theme.surface2, marginVertical: 8 },
   emailEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },
   emailInput: { flex: 1, backgroundColor: theme.background, borderRadius: 10, height: 40, paddingHorizontal: 12, color: theme.text, fontSize: 14 },
   emailSaveBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: GREEN, justifyContent: 'center', alignItems: 'center' },
-  emailCancelBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center' },
+  emailCancelBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: theme.surface2, justifyContent: 'center', alignItems: 'center' },
   shareRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   shareItem: { alignItems: 'center', gap: 6 },
-  shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
-  shareLabel: { fontSize: 11, color: 'rgba(255,255,255,0.45)', fontWeight: '500' },
+  shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
+  shareLabel: { fontSize: 11, color: theme.textFaint, fontWeight: '500' },
 });

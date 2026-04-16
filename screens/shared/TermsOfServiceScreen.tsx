@@ -8,11 +8,11 @@ import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
-const BORDER = 'rgba(255,255,255,0.06)';
-const TEXT_PRIMARY = '#ffffff';
-const TEXT_BODY = 'rgba(255,255,255,0.75)';
-const TEXT_DIM = 'rgba(255,255,255,0.4)';
-const TEXT_BULLET = 'rgba(255,255,255,0.7)';
+const BORDER = theme.surface2;
+const TEXT_PRIMARY = theme.text;
+const TEXT_BODY = theme.text;
+const TEXT_DIM = theme.textFaint;
+const TEXT_BULLET = theme.text;
 
 const TOC_ITEMS = [
   { num: '01', label: 'Eligibility' },
@@ -265,7 +265,7 @@ export default function TermsOfServiceScreen() {
           <P>For questions about these Terms, contact:</P>
           <Pressable style={styles.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
             <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactIcon}>
-              <Feather name="mail" size={22} color="#fff" />
+              <Feather name="mail" size={22} color={theme.text} />
             </LinearGradient>
             <View style={styles.contactInfo}>
               <Text style={styles.contactName}>Rhome Support</Text>
@@ -359,7 +359,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tocLabel: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     flex: 1,
   },
   main: {
@@ -371,7 +371,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 44,
     paddingBottom: 44,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -415,7 +415,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
     paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.03)',
+    borderBottomColor: theme.borderFaint,
   },
   bulletDot: {
     width: 6,
@@ -441,7 +441,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginVertical: 16,
   },
   highlightText: {
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     fontSize: 14,
     lineHeight: 22,
   },
@@ -450,14 +450,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     marginTop: 20,
     marginBottom: 8,
   },
   contactCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 20,
     flexDirection: 'row',
@@ -488,12 +488,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   footer: {
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.05)',
+    borderTopColor: theme.borderFaint,
     paddingVertical: 28,
     alignItems: 'center',
   },
   footerText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
   },
 });

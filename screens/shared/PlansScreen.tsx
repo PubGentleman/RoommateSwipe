@@ -378,14 +378,14 @@ export const PlansScreen = () => {
       >
         {isCurrent ? (
           <View style={[styles.currentBanner, { backgroundColor: accent }]}>
-            <Feather name="check-circle" size={12} color="#fff" />
+            <Feather name="check-circle" size={12} color={theme.text} />
             <Text style={styles.currentBannerText}>Your Current Plan</Text>
           </View>
         ) : null}
 
         {plan === 'elite' && !isCurrent ? (
           <View style={[styles.bestValueBadge, { backgroundColor: '#F59E0B' }]}>
-            <Feather name="zap" size={11} color="#fff" />
+            <Feather name="zap" size={11} color={theme.text} />
             <Text style={styles.bestValueBadgeText}>Best Value</Text>
           </View>
         ) : null}
@@ -426,7 +426,7 @@ export const PlansScreen = () => {
             style={[
               styles.ctaBtn,
               {
-                backgroundColor: isCurrent ? 'rgba(255,255,255,0.05)' : accent,
+                backgroundColor: isCurrent ? theme.borderFaint : accent,
                 opacity: isCurrent ? 0.6 : 1,
               },
             ]}
@@ -436,13 +436,13 @@ export const PlansScreen = () => {
             <Text
               style={[
                 styles.ctaBtnText,
-                { color: isCurrent ? 'rgba(255,255,255,0.25)' : '#fff' },
+                { color: isCurrent ? theme.surface3 : theme.text },
               ]}
             >
               {processing && !isCurrent ? 'Processing...' : cta}
             </Text>
             {!isCurrent ? (
-              <Feather name="arrow-right" size={16} color="#fff" style={{ marginLeft: 6 }} />
+              <Feather name="arrow-right" size={16} color={theme.text} style={{ marginLeft: 6 }} />
             ) : null}
           </Pressable>
         ) : null}
@@ -471,7 +471,7 @@ export const PlansScreen = () => {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Renter Plans</Text>
         <View style={{ width: 38 }} />
@@ -628,7 +628,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center', justifyContent: 'center',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
@@ -651,7 +651,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlign: 'center', lineHeight: 32, marginBottom: 8,
   },
   heroSubtitle: {
-    fontSize: 14, color: 'rgba(255,255,255,0.45)',
+    fontSize: 14, color: theme.textFaint,
     textAlign: 'center', lineHeight: 20, paddingHorizontal: 10,
   },
 
@@ -665,7 +665,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 14,
   },
   scheduledTitle: { fontSize: 13, fontWeight: '700', color: ACCENT, marginBottom: 3 },
-  scheduledBody: { fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 17 },
+  scheduledBody: { fontSize: 12, color: theme.textMuted, lineHeight: 17 },
   reactivateBtn: {
     backgroundColor: ACCENT,
     borderRadius: 8,
@@ -693,7 +693,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   billingChipActive: {
     backgroundColor: ROOMDR_CORAL,
   },
-  billingChipText: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.5)' },
+  billingChipText: { fontSize: 13, fontWeight: '500', color: theme.textMuted },
   billingChipTextActive: { color: theme.text, fontWeight: '600' },
   savePill: {
     backgroundColor: '#16A34A',
@@ -750,9 +750,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   planLabel: { fontSize: 15, fontWeight: '800' },
-  planSubtitle: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  planSubtitle: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   planBigPrice: { fontSize: 24, fontWeight: '800' },
-  planPricePeriod: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
+  planPricePeriod: { fontSize: 12, color: theme.textFaint },
 
   divider: {
     height: 1,
@@ -788,7 +788,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   manageRow: { paddingHorizontal: 20, paddingBottom: 16, gap: 6 },
   manageBtn: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.11)',
+    borderColor: theme.surface3,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
@@ -819,14 +819,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   restoreBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textDecorationLine: 'underline',
   },
 
   finePrint: {
     textAlign: 'center',
     fontSize: 10.5,
-    color: 'rgba(255,255,255,0.18)',
+    color: theme.surface3,
     lineHeight: 16,
     marginTop: 4,
   },
@@ -849,7 +849,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hostBundleBody: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 17,
   },
 });

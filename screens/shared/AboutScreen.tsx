@@ -8,13 +8,13 @@ import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
-const STATS_BG = '#111111';
-const BORDER = 'rgba(255,255,255,0.06)';
-const TEXT_PRIMARY = '#ffffff';
-const TEXT_BODY = 'rgba(255,255,255,0.75)';
-const TEXT_DIM = 'rgba(255,255,255,0.5)';
-const TEXT_MUTED = 'rgba(255,255,255,0.45)';
-const TEXT_FAINT = 'rgba(255,255,255,0.4)';
+const STATS_BG = theme.background;
+const BORDER = theme.surface2;
+const TEXT_PRIMARY = theme.text;
+const TEXT_BODY = theme.text;
+const TEXT_DIM = theme.textMuted;
+const TEXT_MUTED = theme.textFaint;
+const TEXT_FAINT = theme.textFaint;
 
 const FEATURES = [
   { icon: 'heart', title: 'Lifestyle & Habits', desc: 'Match with people who share your living style and daily rhythms.' },
@@ -45,7 +45,7 @@ function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; t
   return (
     <View style={styles.sectionLabel}>
       <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.sectionIcon}>
-        <Feather name={icon} size={18} color="#fff" />
+        <Feather name={icon} size={18} color={theme.text} />
       </LinearGradient>
       <Text style={styles.sectionTitle}>{title}</Text>
     </View>
@@ -66,7 +66,7 @@ export default function AboutScreen() {
         <Pressable onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
           <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.heroCta}>
             <Text style={styles.heroCtaText}>Get in Touch</Text>
-            <Feather name="arrow-right" size={15} color="#fff" />
+            <Feather name="arrow-right" size={15} color={theme.text} />
           </LinearGradient>
         </Pressable>
       </View>
@@ -141,7 +141,7 @@ export default function AboutScreen() {
           </View>
           <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactBtn}>
             <Text style={styles.contactBtnText}>Contact Support</Text>
-            <Feather name="arrow-right" size={14} color="#fff" />
+            <Feather name="arrow-right" size={14} color={theme.text} />
           </LinearGradient>
         </Pressable>
       </View>
@@ -268,7 +268,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quoteText: {
     fontSize: 15,
     fontStyle: 'italic',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     lineHeight: 24,
   },
   section: {
@@ -309,7 +309,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   missionSub: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     lineHeight: 24,
   },
   featuresGrid: {
@@ -339,7 +339,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   featuresCaption: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     lineHeight: 24,
   },
   audienceGrid: {
@@ -372,7 +372,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   contactCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 20,
     padding: 28,
     gap: 20,
@@ -407,12 +407,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   footer: {
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.05)',
+    borderTopColor: theme.borderFaint,
     paddingVertical: 28,
     alignItems: 'center',
   },
   footerText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
   },
 });

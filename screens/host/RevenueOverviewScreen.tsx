@@ -372,7 +372,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   breakdownAmount: { color: theme.text, fontSize: 13, fontWeight: '600' },
   breakdownPercent: { color: '#888', fontSize: 12, width: 36, textAlign: 'right' },
   breakdownBarBg: {
-    height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3,
+    height: 6, backgroundColor: theme.surface2, borderRadius: 3,
   },
   breakdownBarFill: { height: 6, borderRadius: 3 },
   chartContainer: {

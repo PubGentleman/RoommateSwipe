@@ -190,7 +190,7 @@ export const PlanComparisonScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Compare Plans</Text>
         <View style={{ width: 22 }} />
@@ -342,7 +342,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   roleTabActive: { backgroundColor: ACCENT + '20' },
-  roleTabText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  roleTabText: { fontSize: 13, fontWeight: '600', color: theme.textFaint },
   roleTabTextActive: { color: ACCENT },
   billingRow: {
     flexDirection: 'row',
@@ -359,20 +359,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.borderLight,
   },
   billingChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE },
-  billingChipText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  billingChipText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
   billingChipTextActive: { color: PURPLE },
   tableHeaderRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
   labelCell: { justifyContent: 'center', paddingVertical: 12, paddingRight: 8 },
-  labelCellText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase' },
+  labelCellText: { fontSize: 11, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase' },
   planHeaderCell: { width: COL_W, alignItems: 'center', paddingVertical: 12 },
   planHeaderName: { fontSize: 13, fontWeight: '700', color: theme.text },
-  planHeaderPrice: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  planHeaderPrice: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
   currentBadge: { fontSize: 9, fontWeight: '700', color: GREEN, marginTop: 4, textTransform: 'uppercase' },
   currentCol: { backgroundColor: 'rgba(255,107,91,0.04)' },
   sectionHeaderRow: { paddingLeft: 16, paddingVertical: 8, backgroundColor: theme.background },
   sectionHeaderText: { fontSize: 11, fontWeight: '700', color: ACCENT, textTransform: 'uppercase', letterSpacing: 0.5 },
   featureRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.card },
-  featureLabelText: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
+  featureLabelText: { fontSize: 12, color: theme.textMuted },
   valueCell: { width: COL_W, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
   valueText: { fontSize: 12, fontWeight: '600' },
   savingsBanner: {

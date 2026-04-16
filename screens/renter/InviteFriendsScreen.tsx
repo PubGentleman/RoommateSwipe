@@ -70,7 +70,7 @@ export default function InviteFriendsScreen({ groupId, inviteCode, groupName, on
             <View key={member.id} style={styles.memberRow}>
               <View style={[
                 styles.memberIcon,
-                { backgroundColor: member.status === 'joined' ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.08)' },
+                { backgroundColor: member.status === 'joined' ? 'rgba(34,197,94,0.2)' : theme.surface2 },
               ]}>
                 <Feather
                   name={member.status === 'joined' ? 'check-circle' : 'clock'}
@@ -130,7 +130,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheadline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 28,
@@ -143,7 +143,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   memberIcon: {
     width: 36,
@@ -163,7 +163,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   memberStatus: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   shareBtn: {
@@ -204,6 +204,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
 });

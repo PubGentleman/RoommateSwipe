@@ -369,7 +369,7 @@ export const HostSubscriptionScreen = () => {
       >
         {display.isPopular ? (
           <View style={styles.popularBadge}>
-            <Feather name="star" size={10} color="#fff" />
+            <Feather name="star" size={10} color={theme.text} />
             <Text style={styles.popularBadgeText}>Most Popular</Text>
           </View>
         ) : null}
@@ -512,12 +512,12 @@ export const HostSubscriptionScreen = () => {
                 size={14}
                 color={isFreePlan(planKey as HostPlanType) ? '#555' : planKey.includes('business') || planKey.includes('enterprise') ? GOLD : ROOMDR_PURPLE}
               />
-              <Text style={[styles.featureText, isFreePlan(planKey as HostPlanType) ? { color: 'rgba(255,255,255,0.5)' } : null]}>{f}</Text>
+              <Text style={[styles.featureText, isFreePlan(planKey as HostPlanType) ? { color: theme.textFaint } : null]}>{f}</Text>
             </View>
           ))}
           {planFeatures.locked.map((f, i) => (
             <View key={`locked-${i}`} style={styles.featureRow}>
-              <Feather name="x" size={14} color="rgba(255,255,255,0.15)" />
+              <Feather name="x" size={14} color={theme.surface3} />
               <Text style={styles.lockedFeatureText}>{f}</Text>
             </View>
           ))}
@@ -742,7 +742,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     alignItems: 'center', justifyContent: 'center',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
@@ -765,7 +765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlign: 'center', lineHeight: 32, marginBottom: 8,
   },
   heroSubtitle: {
-    fontSize: 14, color: 'rgba(255,255,255,0.45)',
+    fontSize: 14, color: theme.textFaint,
     textAlign: 'center', lineHeight: 20, paddingHorizontal: 10,
   },
 
@@ -786,7 +786,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   billingChipActive: {
     backgroundColor: ROOMDR_PURPLE,
   },
-  billingChipText: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.5)' },
+  billingChipText: { fontSize: 14, fontWeight: '500', color: theme.textFaint },
   billingChipTextActive: { color: theme.text, fontWeight: '600' },
   saveBadge: {
     backgroundColor: '#16A34A',
@@ -854,7 +854,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   planPrice: { fontSize: 36, fontWeight: '800', color: theme.text, letterSpacing: -2 },
   pricePeriod: { fontSize: 15, color: theme.textSecondary, fontWeight: '400' },
-  billedTotal: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  billedTotal: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   noCreditCard: { fontSize: 13, color: '#555', marginBottom: 16 },
   overageNote: {
     flexDirection: 'row',
@@ -935,10 +935,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     marginBottom: 20,
   },
-  ctaBtnDisabledText: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.25)' },
+  ctaBtnDisabledText: { fontSize: 15, fontWeight: '700', color: theme.surface3 },
   divider: {
     height: 1,
     backgroundColor: theme.border,
@@ -951,7 +951,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   featureList: { gap: 10 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 2 },
   featureText: { fontSize: 13.5, color: '#ccc', flex: 1, lineHeight: 19 },
-  lockedFeatureText: { fontSize: 13.5, color: 'rgba(255,255,255,0.2)', flex: 1 },
+  lockedFeatureText: { fontSize: 13.5, color: theme.surface3, flex: 1 },
   upgradeNudge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1018,12 +1018,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   costTotal: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
     marginTop: 6,
     paddingTop: 10,
   },
-  costLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
-  costValue: { fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: '600' },
+  costLabel: { fontSize: 13, color: theme.textFaint },
+  costValue: { fontSize: 14, color: theme.textMuted, fontWeight: '600' },
 
   cancelledBanner: {
     backgroundColor: 'rgba(245,158,11,0.08)',
@@ -1070,7 +1070,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   restoreBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textDecorationLine: 'underline' as const,
   },
   cancelOverlay: {

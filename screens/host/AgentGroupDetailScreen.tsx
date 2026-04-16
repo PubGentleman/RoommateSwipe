@@ -201,7 +201,7 @@ export const AgentGroupDetailScreen = () => {
                 <Text style={styles.listingTitle} numberOfLines={1}>{(group.targetListing as any).title}</Text>
                 <Text style={styles.listingPrice}>${(group.targetListing as any).price?.toLocaleString()}/mo</Text>
               </View>
-              <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.4)" />
+              <Feather name="chevron-right" size={18} color={theme.textFaint} />
             </Pressable>
           ) : null}
         </View>
@@ -248,7 +248,7 @@ export const AgentGroupDetailScreen = () => {
                   ) : null}
                   <View style={{ flexDirection: 'row', marginTop: 8 }}>
                     <Pressable onPress={() => navigation.navigate('Chat', { conversationId: `agent-renter-${member.id}`, otherUser: { id: member.id, name: member.name } })} hitSlop={8}>
-                      <Feather name="message-circle" size={18} color="rgba(255,255,255,0.5)" />
+                      <Feather name="message-circle" size={18} color={theme.textFaint} />
                     </Pressable>
                     {canModify ? (
                       <Pressable onPress={() => handleRemoveMember(member.id, member.name)} hitSlop={8} style={{ marginLeft: 16 }}>
@@ -336,12 +336,12 @@ export const AgentGroupDetailScreen = () => {
         <View style={styles.card}>
           <Text style={styles.cardLabel}>Timeline</Text>
           <View style={styles.timelineItem}>
-            <Feather name="plus-circle" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="plus-circle" size={14} color={theme.textFaint} />
             <Text style={styles.timelineText}>Created {group.createdAt ? new Date(group.createdAt).toLocaleDateString() : 'N/A'}</Text>
           </View>
           {totalInvites > 0 ? (
             <View style={styles.timelineItem}>
-              <Feather name="send" size={14} color="rgba(255,255,255,0.5)" />
+              <Feather name="send" size={14} color={theme.textFaint} />
               <Text style={styles.timelineText}>Invites sent to {totalInvites} renters</Text>
             </View>
           ) : null}
@@ -383,11 +383,11 @@ export const AgentGroupDetailScreen = () => {
         ) : group.groupStatus === 'active' ? (
           <>
             <Pressable style={[styles.actionBtn, { backgroundColor: GREEN }]} onPress={handleMarkPlaced}>
-              <Feather name="check" size={16} color="#FFF" />
+              <Feather name="check" size={16} color={theme.text} />
               <Text style={styles.actionBtnText}>Mark Placed</Text>
             </Pressable>
             <Pressable style={[styles.actionBtn, { backgroundColor: '#42A5F5', marginLeft: 10 }]} onPress={handleMessageAll}>
-              <Feather name="message-circle" size={16} color="#FFF" />
+              <Feather name="message-circle" size={16} color={theme.text} />
               <Text style={styles.actionBtnText}>Message All</Text>
             </Pressable>
             <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault, marginLeft: 10 }]} onPress={handleDissolve}>
@@ -417,7 +417,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   groupName: { fontSize: 18, fontWeight: '700', color: theme.text, flex: 1, marginRight: 10 },
   statusBadge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 12, fontWeight: '600' },
-  subText: { color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 6 },
+  subText: { color: theme.textFaint, fontSize: 13, marginTop: 6 },
   listingCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.backgroundDefault, borderRadius: 10, padding: 12, marginTop: 12 },
   listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
   listingPrice: { color: ACCENT, fontSize: 13, fontWeight: '600', marginTop: 2 },
@@ -425,8 +425,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   memberRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: theme.card, borderRadius: 12, padding: 14, marginTop: 8 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.borderLight },
   memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
-  memberAge: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
-  memberDetail: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 },
+  memberAge: { color: theme.textFaint, fontSize: 14 },
+  memberDetail: { color: theme.textFaint, fontSize: 12, marginTop: 2 },
   pairBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginRight: 6, marginTop: 2 },
   pairText: { fontSize: 10, fontWeight: '600' },
   inviteBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
@@ -435,20 +435,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   progressBarBg: { height: 6, backgroundColor: theme.borderLight, borderRadius: 3, marginTop: 10, overflow: 'hidden' },
   progressBarFill: { height: 6, backgroundColor: GREEN, borderRadius: 3 },
   metricValue: { fontSize: 22, fontWeight: '700' },
-  metricLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 11, marginTop: 2 },
+  metricLabel: { color: theme.textFaint, fontSize: 11, marginTop: 2 },
   conflictRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   conflictText: { color: YELLOW, fontSize: 12, marginLeft: 8, flex: 1 },
   strengthRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   strengthText: { color: GREEN, fontSize: 12, marginLeft: 8, flex: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  scoreLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, width: 90 },
+  scoreLabel: { color: theme.textMuted, fontSize: 12, width: 90 },
   scoreBg: { flex: 1, height: 6, backgroundColor: theme.borderLight, borderRadius: 3, overflow: 'hidden', marginHorizontal: 8 },
   scoreFill: { height: 6, borderRadius: 3 },
   scoreValue: { color: theme.text, fontSize: 12, fontWeight: '600', width: 35, textAlign: 'right' },
   timelineItem: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  timelineText: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginLeft: 10 },
+  timelineText: { color: theme.textMuted, fontSize: 13, marginLeft: 10 },
   actionBar: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.background, borderTopWidth: 1},
   actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, paddingVertical: 14, borderRadius: 12, gap: 6 },
   actionBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
-  emptyText: { color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginTop: 60, fontSize: 16 },
+  emptyText: { color: theme.textFaint, textAlign: 'center', marginTop: 60, fontSize: 16 },
 });

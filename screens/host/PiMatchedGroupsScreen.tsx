@@ -359,7 +359,7 @@ export const PiMatchedGroupsScreen = () => {
             style={[styles.claimBtn, { marginTop: 24, paddingHorizontal: 32 }]}
             onPress={() => navigation.navigate('Profile', { screen: 'HostSubscription' })}
           >
-            <Feather name="arrow-up-circle" size={16} color="#fff" />
+            <Feather name="arrow-up-circle" size={16} color={theme.text} />
             <Text style={styles.claimBtnText}>View Plans</Text>
           </Pressable>
         </View>
@@ -428,7 +428,7 @@ export const PiMatchedGroupsScreen = () => {
 
         {item.city || (item.neighborhoods && item.neighborhoods.length > 0) ? (
           <View style={styles.locationRow}>
-            <Feather name="map-pin" size={12} color="rgba(255,255,255,0.5)" />
+            <Feather name="map-pin" size={12} color={theme.textFaint} />
             <Text style={styles.locationText} numberOfLines={1}>
               {item.neighborhoods && item.neighborhoods.length > 0
                 ? item.neighborhoods.slice(0, 3).join(', ')
@@ -440,21 +440,21 @@ export const PiMatchedGroupsScreen = () => {
 
         {item.budget_min > 0 && item.budget_max > 0 ? (
           <View style={styles.infoRow}>
-            <Feather name="dollar-sign" size={12} color="rgba(255,255,255,0.5)" />
+            <Feather name="dollar-sign" size={12} color={theme.textFaint} />
             <Text style={styles.infoText}>{formatBudget(item.budget_min, item.budget_max)}/mo</Text>
           </View>
         ) : null}
 
         {moveIn ? (
           <View style={styles.infoRow}>
-            <Feather name="calendar" size={12} color="rgba(255,255,255,0.5)" />
+            <Feather name="calendar" size={12} color={theme.textFaint} />
             <Text style={styles.infoText}>Move-in: {moveIn}</Text>
           </View>
         ) : null}
 
         {item.gender_composition ? (
           <View style={styles.infoRow}>
-            <Feather name="user" size={12} color="rgba(255,255,255,0.5)" />
+            <Feather name="user" size={12} color={theme.textFaint} />
             <Text style={styles.infoText}>{item.gender_composition}</Text>
           </View>
         ) : null}
@@ -465,7 +465,7 @@ export const PiMatchedGroupsScreen = () => {
               const iconName = AMENITY_ICONS[amenity.toLowerCase()] || 'check';
               return (
                 <View key={amenity} style={styles.amenityChip}>
-                  <Feather name={iconName as string} size={10} color="rgba(255,255,255,0.5)" />
+                  <Feather name={iconName as string} size={10} color={theme.textFaint} />
                   <Text style={styles.amenityChipText}>{amenity}</Text>
                 </View>
               );
@@ -475,7 +475,7 @@ export const PiMatchedGroupsScreen = () => {
 
         {item.location_preferences && item.location_preferences.length > 0 ? (
           <View style={styles.infoRow}>
-            <Feather name="navigation" size={12} color="rgba(255,255,255,0.5)" />
+            <Feather name="navigation" size={12} color={theme.textFaint} />
             <Text style={styles.infoText} numberOfLines={1}>
               Near: {item.location_preferences.slice(0, 3).join(', ')}
             </Text>
@@ -549,7 +549,7 @@ export const PiMatchedGroupsScreen = () => {
             style={[styles.claimBtn, { backgroundColor: GREEN }]}
             onPress={() => handleContactPreformedGroup(item)}
           >
-            <Feather name="message-circle" size={16} color="#fff" />
+            <Feather name="message-circle" size={16} color={theme.text} />
             <Text style={styles.claimBtnText}>Contact Group</Text>
           </Pressable>
         ) : isForming ? (
@@ -566,10 +566,10 @@ export const PiMatchedGroupsScreen = () => {
             disabled={isClaiming}
           >
             {isClaiming ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={theme.text} />
             ) : (
               <>
-                <Feather name="check-circle" size={16} color="#fff" />
+                <Feather name="check-circle" size={16} color={theme.text} />
                 <Text style={styles.claimBtnText}>Claim Group</Text>
               </>
             )}
@@ -704,7 +704,7 @@ export const PiMatchedGroupsScreen = () => {
               value={tempCity}
               onChangeText={setTempCity}
               placeholder="e.g. New York"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
             />
 
             <Text style={styles.modalLabel}>Neighborhood</Text>
@@ -713,7 +713,7 @@ export const PiMatchedGroupsScreen = () => {
               value={tempNeighborhood}
               onChangeText={setTempNeighborhood}
               placeholder="e.g. Williamsburg"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
             />
 
             <Text style={styles.modalLabel}>Budget Range</Text>
@@ -723,16 +723,16 @@ export const PiMatchedGroupsScreen = () => {
                 value={tempBudgetMin}
                 onChangeText={setTempBudgetMin}
                 placeholder="Min"
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={theme.textFaint}
                 keyboardType="numeric"
               />
-              <Text style={{ color: 'rgba(255,255,255,0.3)', paddingHorizontal: 8 }}>-</Text>
+              <Text style={{ color: theme.textFaint, paddingHorizontal: 8 }}>-</Text>
               <TextInput
                 style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
                 value={tempBudgetMax}
                 onChangeText={setTempBudgetMax}
                 placeholder="Max"
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={theme.textFaint}
                 keyboardType="numeric"
               />
             </View>
@@ -790,24 +790,24 @@ const createStyles = (theme: any) => StyleSheet.create({
   headerTitle: { flex: 1, color: theme.text, fontSize: 18, fontWeight: '700' },
   filterBtn: { padding: 6 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
+  loadingText: { color: theme.textFaint, fontSize: 14 },
   allowanceBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: PURPLE + '12', borderRadius: 10, padding: 12, marginBottom: 12,
   },
-  allowanceText: { flex: 1, color: 'rgba(255,255,255,0.6)', fontSize: 12 },
+  allowanceText: { flex: 1, color: theme.textMuted, fontSize: 12 },
   sortRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   sortChip: {
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.borderSubtle, borderWidth: 1,
+    borderColor: theme.surface2,
   },
   sortChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE + '40' },
-  sortChipText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '600' },
+  sortChipText: { color: theme.textFaint, fontSize: 12, fontWeight: '600' },
   sortChipTextActive: { color: PURPLE },
   card: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 12,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   cardHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -825,11 +825,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scoreText: { fontSize: 14, fontWeight: '700' },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  locationText: { color: 'rgba(255,255,255,0.6)', fontSize: 13, flex: 1 },
+  locationText: { color: theme.textMuted, fontSize: 13, flex: 1 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  infoText: { color: 'rgba(255,255,255,0.5)', fontSize: 12 },
+  infoText: { color: theme.textFaint, fontSize: 12 },
   rationale: {
-    color: 'rgba(255,255,255,0.4)', fontSize: 12, lineHeight: 17,
+    color: theme.textFaint, fontSize: 12, lineHeight: 17,
     marginTop: 6, marginBottom: 8, fontStyle: 'italic',
   },
   claimBtn: {
@@ -842,15 +842,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   amenityChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 6,
+    backgroundColor: theme.borderFaint, borderRadius: 6,
     paddingHorizontal: 6, paddingVertical: 3,
   },
-  amenityChipText: { color: 'rgba(255,255,255,0.4)', fontSize: 10 },
+  amenityChipText: { color: theme.textFaint, fontSize: 10 },
   progressSection: { marginTop: 8, marginBottom: 4 },
   progressHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  progressLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: '500' },
+  progressLabel: { color: theme.textMuted, fontSize: 12, fontWeight: '500' },
   progressBar: {
-    height: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 2,
+    height: 4, backgroundColor: theme.surface2, borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: { height: '100%', borderRadius: 2 },
@@ -866,7 +866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyTitle: { color: theme.text, fontSize: 17, fontWeight: '600', marginBottom: 8 },
   emptySubtitle: {
-    color: 'rgba(255,255,255,0.4)', fontSize: 13, textAlign: 'center', lineHeight: 19,
+    color: theme.textFaint, fontSize: 13, textAlign: 'center', lineHeight: 19,
   },
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end',
@@ -876,11 +876,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 20, paddingBottom: 40,
   },
   modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 20 },
-  modalLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  modalLabel: { color: theme.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
   modalInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 12,
+    backgroundColor: theme.borderSubtle, borderRadius: 10, padding: 12,
     color: theme.text, fontSize: 14, marginBottom: 16, borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   budgetRow: {
     flexDirection: 'row', alignItems: 'center', marginBottom: 0,
@@ -888,23 +888,23 @@ const createStyles = (theme: any) => StyleSheet.create({
   sizeFilterRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
   sizeChip: {
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.borderSubtle, borderWidth: 1,
+    borderColor: theme.surface2,
   },
   sizeChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE },
-  sizeChipText: { color: 'rgba(255,255,255,0.5)', fontSize: 13 },
+  sizeChipText: { color: theme.textFaint, fontSize: 13 },
   sizeChipTextActive: { color: PURPLE, fontWeight: '600' },
   modalActions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   modalClearBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
   },
-  modalClearText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: '600' },
+  modalClearText: { color: theme.textMuted, fontSize: 14, fontWeight: '600' },
   modalApplyBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
     backgroundColor: PURPLE,
   },
   modalApplyText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 10 },
-  modalCloseText: { color: 'rgba(255,255,255,0.4)', fontSize: 14 },
+  modalCloseText: { color: theme.textFaint, fontSize: 14 },
 });

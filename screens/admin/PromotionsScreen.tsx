@@ -213,9 +213,9 @@ export const PromotionsScreen = () => {
   });
 
   const cardBg = theme.card;
-  const cardBorder = 'rgba(255,255,255,0.06)';
-  const inputBg = 'rgba(255,255,255,0.06)';
-  const inputBorder = 'rgba(255,255,255,0.1)';
+  const cardBorder = theme.surface2;
+  const inputBg = theme.surface2;
+  const inputBorder = theme.surface3;
 
   const renderList = () => (
     <ScrollView
@@ -227,7 +227,7 @@ export const PromotionsScreen = () => {
         style={[styles.createBtn, { backgroundColor: '#ff6b5b' }]}
         onPress={() => setView('create')}
       >
-        <Feather name="plus" size={16} color="#fff" />
+        <Feather name="plus" size={16} color={theme.text} />
         <ThemedText style={styles.createBtnText}>New Promotion</ThemedText>
       </Pressable>
 
@@ -235,8 +235,8 @@ export const PromotionsScreen = () => {
         <ActivityIndicator color={theme.text} style={{ marginTop: 40 }} />
       ) : promotions.length === 0 ? (
         <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-          <Feather name="tag" size={32} color={'rgba(255,255,255,0.2)'} />
-          <ThemedText style={[styles.emptyText, { color: 'rgba(255,255,255,0.4)' }]}>
+          <Feather name="tag" size={32} color={theme.textFaint} />
+          <ThemedText style={[styles.emptyText, { color: theme.textFaint }]}>
             No promotions yet. Create your first one.
           </ThemedText>
         </View>
@@ -250,7 +250,7 @@ export const PromotionsScreen = () => {
             <View style={styles.promoCardHeader}>
               <View style={{ flex: 1 }}>
                 <ThemedText style={[styles.promoName, { color: theme.text }]}>{p.name}</ThemedText>
-                <ThemedText style={[styles.promoMeta, { color: 'rgba(255,255,255,0.5)' }]}>
+                <ThemedText style={[styles.promoMeta, { color: theme.textFaint }]}>
                   {p.duration_months} month{p.duration_months > 1 ? 'styles' : ''} premium
                   {p.expires_at ? ` · Expires ${new Date(p.expires_at).toLocaleDateString()}` : ''}
                 </ThemedText>
@@ -264,17 +264,17 @@ export const PromotionsScreen = () => {
             <View style={styles.promoStats}>
               <View style={styles.statItem}>
                 <ThemedText style={[styles.statValue, { color: theme.text }]}>{p.total_codes || 0}</ThemedText>
-                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Total</ThemedText>
               </View>
               <View style={styles.statItem}>
                 <ThemedText style={[styles.statValue, { color: '#22c55e' }]}>{p.redeemed_count || 0}</ThemedText>
-                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Redeemed</ThemedText>
               </View>
               <View style={styles.statItem}>
                 <ThemedText style={[styles.statValue, { color: '#667eea' }]}>
                   {(p.total_codes || 0) > 0 ? Math.round(((p.redeemed_count || 0) / (p.total_codes || 1)) * 100) : 0}%
                 </ThemedText>
-                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Rate</ThemedText>
               </View>
             </View>
           </Pressable>
@@ -292,7 +292,7 @@ export const PromotionsScreen = () => {
         value={formName}
         onChangeText={setFormName}
         placeholder="e.g., Instagram Paid Subscribers"
-        placeholderTextColor={'rgba(255,255,255,0.3)'}
+        placeholderTextColor={theme.textFaint}
         autoCorrect={false}
         spellCheck={false}
         textContentType="none"
@@ -304,7 +304,7 @@ export const PromotionsScreen = () => {
         value={formDuration}
         onChangeText={setFormDuration}
         placeholder="12"
-        placeholderTextColor={'rgba(255,255,255,0.3)'}
+        placeholderTextColor={theme.textFaint}
         keyboardType="number-pad"
         autoCorrect={false}
         spellCheck={false}
@@ -317,7 +317,7 @@ export const PromotionsScreen = () => {
         value={formExpiry}
         onChangeText={setFormExpiry}
         placeholder="YYYY-MM-DD"
-        placeholderTextColor={'rgba(255,255,255,0.3)'}
+        placeholderTextColor={theme.textFaint}
         autoCorrect={false}
         spellCheck={false}
         textContentType="none"
@@ -351,7 +351,7 @@ export const PromotionsScreen = () => {
             value={formSingleCode}
             onChangeText={setFormSingleCode}
             placeholder="e.g., GYPSY2026"
-            placeholderTextColor={'rgba(255,255,255,0.3)'}
+            placeholderTextColor={theme.textFaint}
             autoCapitalize="characters"
             autoCorrect={false}
             spellCheck={false}
@@ -363,7 +363,7 @@ export const PromotionsScreen = () => {
             value={formSingleMaxUses}
             onChangeText={setFormSingleMaxUses}
             placeholder="100"
-            placeholderTextColor={'rgba(255,255,255,0.3)'}
+            placeholderTextColor={theme.textFaint}
             keyboardType="number-pad"
             autoCorrect={false}
             spellCheck={false}
@@ -378,7 +378,7 @@ export const PromotionsScreen = () => {
             value={formBulkCount}
             onChangeText={setFormBulkCount}
             placeholder="50"
-            placeholderTextColor={'rgba(255,255,255,0.3)'}
+            placeholderTextColor={theme.textFaint}
             keyboardType="number-pad"
             autoCorrect={false}
             spellCheck={false}
@@ -390,13 +390,13 @@ export const PromotionsScreen = () => {
             value={formPrefix}
             onChangeText={setFormPrefix}
             placeholder="e.g., GYPSY"
-            placeholderTextColor={'rgba(255,255,255,0.3)'}
+            placeholderTextColor={theme.textFaint}
             autoCapitalize="characters"
             autoCorrect={false}
             spellCheck={false}
             textContentType="none"
           />
-          <ThemedText style={[styles.fieldHint, { color: 'rgba(255,255,255,0.35)' }]}>
+          <ThemedText style={[styles.fieldHint, { color: theme.textFaint }]}>
             Codes will be formatted as PREFIX-XXXX (e.g., GYPSY-A7X2). Leave blank for random 8-character codes.
           </ThemedText>
         </>
@@ -408,10 +408,10 @@ export const PromotionsScreen = () => {
         disabled={creating}
       >
         {creating ? (
-          <ActivityIndicator color="#fff" size="small" />
+          <ActivityIndicator color={theme.text} size="small" />
         ) : (
           <>
-            <Feather name="check" size={16} color="#fff" />
+            <Feather name="check" size={16} color={theme.text} />
             <ThemedText style={styles.submitBtnText}>Create Promotion</ThemedText>
           </>
         )}
@@ -437,7 +437,7 @@ export const PromotionsScreen = () => {
               </ThemedText>
             </View>
           </View>
-          <ThemedText style={[styles.promoMeta, { color: 'rgba(255,255,255,0.5)', marginTop: 4 }]}>
+          <ThemedText style={[styles.promoMeta, { color: theme.textFaint, marginTop: 4 }]}>
             {selectedPromo.duration_months} month{selectedPromo.duration_months > 1 ? 'styles' : ''} premium
             {selectedPromo.expires_at ? ` · Expires ${new Date(selectedPromo.expires_at).toLocaleDateString()}` : ''}
           </ThemedText>
@@ -445,37 +445,37 @@ export const PromotionsScreen = () => {
           <View style={[styles.promoStats, { marginTop: Spacing.md }]}>
             <View style={styles.statItem}>
               <ThemedText style={[styles.statValue, { color: theme.text }]}>{promoCodes.length}</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Total</ThemedText>
             </View>
             <View style={styles.statItem}>
               <ThemedText style={[styles.statValue, { color: '#22c55e' }]}>{redeemed}</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Redeemed</ThemedText>
             </View>
             <View style={styles.statItem}>
               <ThemedText style={[styles.statValue, { color: '#667eea' }]}>{available}</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Available</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Available</ThemedText>
             </View>
             <View style={styles.statItem}>
               <ThemedText style={[styles.statValue, { color: '#ff6b5b' }]}>{rate}%</ThemedText>
-              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Rate</ThemedText>
             </View>
           </View>
         </View>
 
         <View style={styles.actionRow}>
           <Pressable style={[styles.actionBtn, { backgroundColor: '#667eea' }]} onPress={handleCopyAll}>
-            <Feather name="copy" size={14} color="#fff" />
+            <Feather name="copy" size={14} color={theme.text} />
             <ThemedText style={styles.actionBtnText}>Copy All</ThemedText>
           </Pressable>
           <Pressable style={[styles.actionBtn, { backgroundColor: '#22c55e' }]} onPress={handleExportCSV}>
-            <Feather name="download" size={14} color="#fff" />
+            <Feather name="download" size={14} color={theme.text} />
             <ThemedText style={styles.actionBtnText}>Export CSV</ThemedText>
           </Pressable>
           <Pressable
             style={[styles.actionBtn, { backgroundColor: selectedPromo.is_active ? '#ef4444' : '#22c55e' }]}
             onPress={() => handleToggleActive(selectedPromo)}
           >
-            <Feather name={selectedPromo.is_active ? 'x-circle' : 'check-circle'} size={14} color="#fff" />
+            <Feather name={selectedPromo.is_active ? 'x-circle' : 'check-circle'} size={14} color={theme.text} />
             <ThemedText style={styles.actionBtnText}>{selectedPromo.is_active ? 'Disable' : 'Enable'}</ThemedText>
           </Pressable>
         </View>
@@ -497,7 +497,7 @@ export const PromotionsScreen = () => {
         {codesLoading ? (
           <ActivityIndicator color={theme.text} style={{ marginTop: 30 }} />
         ) : filteredCodes.length === 0 ? (
-          <ThemedText style={[styles.emptyText, { color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginTop: 30 }]}>
+          <ThemedText style={[styles.emptyText, { color: theme.textFaint, textAlign: 'center', marginTop: 30 }]}>
             No codes match this filter.
           </ThemedText>
         ) : (
@@ -527,14 +527,14 @@ export const PromotionsScreen = () => {
                       value={assignmentText}
                       onChangeText={setAssignmentText}
                       placeholder="Instagram username or label"
-                      placeholderTextColor={'rgba(255,255,255,0.3)'}
+                      placeholderTextColor={theme.textFaint}
                       autoCorrect={false}
                       spellCheck={false}
                       textContentType="none"
                       autoFocus
                     />
                     <Pressable style={styles.assignSaveBtn} onPress={() => handleSaveAssignment(c.id)}>
-                      <Feather name="check" size={14} color="#fff" />
+                      <Feather name="check" size={14} color={theme.text} />
                     </Pressable>
                     <Pressable style={styles.assignCancelBtn} onPress={() => setEditingAssignment(null)}>
                       <Feather name="x" size={14} color="#ff6b5b" />
@@ -545,14 +545,14 @@ export const PromotionsScreen = () => {
                     style={styles.assignLabel}
                     onPress={() => { setEditingAssignment(c.id); setAssignmentText(c.assigned_to || ''); }}
                   >
-                    <Feather name="user" size={12} color={'rgba(255,255,255,0.35)'} />
-                    <ThemedText style={[styles.assignLabelText, { color: c.assigned_to ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.25)' }]}>
+                    <Feather name="user" size={12} color={theme.textFaint} />
+                    <ThemedText style={[styles.assignLabelText, { color: c.assigned_to ? theme.textMuted : theme.textFaint }]}>
                       {c.assigned_to || 'Tap to assign'}
                     </ThemedText>
                   </Pressable>
                 )}
                 {isRedeemed && c.redeemed_by_email ? (
-                  <ThemedText style={[styles.redeemedInfo, { color: 'rgba(255,255,255,0.4)' }]}>
+                  <ThemedText style={[styles.redeemedInfo, { color: theme.textFaint }]}>
                     Redeemed by {c.redeemed_by_email} on {c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}
                   </ThemedText>
                 ) : null}
@@ -640,12 +640,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderRadius: BorderRadius.md,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   codeTypeBtnActive: { backgroundColor: '#667eea', borderColor: '#667eea' },
-  codeTypeBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.6)' },
+  codeTypeBtnText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -679,10 +679,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
   },
   filterBtnActive: { backgroundColor: '#667eea' },
-  filterBtnText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  filterBtnText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
   codeRow: {
     borderRadius: BorderRadius.md,
     borderWidth: 1,

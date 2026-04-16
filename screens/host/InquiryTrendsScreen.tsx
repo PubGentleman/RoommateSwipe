@@ -262,7 +262,7 @@ export const InquiryTrendsScreen = () => {
                           <Text style={styles.topListingRank}>{i + 1}.</Text>
                           <Text style={styles.topListingTitle} numberOfLines={1}>{listing.title}</Text>
                           <Text style={styles.topListingCount}>{listing.count}</Text>
-                          <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+                          <Feather name="chevron-right" size={14} color={theme.textFaint} />
                         </Pressable>
                       ))}
                     </View>
@@ -321,7 +321,7 @@ const StackedBarChart = ({ data, period }: { data: InquiryTrendData['dailyCounts
                     <View key={si} style={{ height: segH, backgroundColor: seg.color }} />
                   ) : null;
                 }) : (
-                  <View style={{ height: 2, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+                  <View style={{ height: 2, backgroundColor: theme.borderSubtle }} />
                 )}
               </View>
               {i % showEveryN === 0 ? (
@@ -407,7 +407,7 @@ const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: 
   const styles = createStyles(theme);
   return (
     <View style={styles.lockedCard}>
-      <Feather name="lock" size={24} color="rgba(255,255,255,0.2)" />
+      <Feather name="lock" size={24} color={theme.surface3} />
       <Text style={styles.lockedTitle}>{title}</Text>
       <Text style={styles.lockedMsg}>{message}</Text>
       <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
@@ -424,14 +424,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
   },
-  periodLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
+  periodLabel: { fontSize: 13, color: theme.textFaint },
   periodTabs: { flexDirection: 'row', gap: 6 },
   periodTab: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
   },
   periodTabActive: { backgroundColor: ACCENT },
-  periodTabText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  periodTabText: { fontSize: 13, fontWeight: '600', color: theme.textFaint },
   periodTabTextActive: { color: theme.text },
   loadingWrap: { alignItems: 'center', paddingVertical: 60 },
   section: { marginTop: 16, paddingHorizontal: 16 },
@@ -439,7 +439,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: '700', color: theme.text },
   card: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   funnelRow: { marginBottom: 10 },
   funnelBar: {
@@ -451,52 +451,52 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between',
     marginTop: 2, paddingHorizontal: 2,
   },
-  funnelLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
-  funnelRate: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.35)' },
+  funnelLabel: { fontSize: 12, color: theme.textFaint },
+  funnelRate: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
   conversionCallouts: {
     flexDirection: 'row', justifyContent: 'space-around',
     marginTop: 16, paddingTop: 14,
-    borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopWidth: 1, borderTopColor: theme.borderSubtle,
   },
   callout: { alignItems: 'center', gap: 2 },
   calloutValue: { fontSize: 18, fontWeight: '800', color: theme.text },
-  calloutLabel: { fontSize: 10, color: 'rgba(255,255,255,0.35)', fontWeight: '600' },
+  calloutLabel: { fontSize: 10, color: theme.textFaint, fontWeight: '600' },
   statusRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusLabel: { fontSize: 13, color: 'rgba(255,255,255,0.7)', width: 70 },
+  statusLabel: { fontSize: 13, color: theme.textMuted, width: 70 },
   statusCount: { fontSize: 14, fontWeight: '700', color: theme.text, width: 30, textAlign: 'right' },
   statusBarWrap: {
     flex: 1, height: 6, borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden', marginHorizontal: 6,
+    backgroundColor: theme.borderSubtle, overflow: 'hidden', marginHorizontal: 6,
   },
   statusBar: { height: '100%', borderRadius: 3 },
-  statusPercent: { fontSize: 12, color: 'rgba(255,255,255,0.35)', width: 32, textAlign: 'right' },
+  statusPercent: { fontSize: 12, color: theme.textFaint, width: 32, textAlign: 'right' },
   chartCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
   chartBars: {
     flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between',
     height: 100,
   },
   chartBarCol: { alignItems: 'center', gap: 4 },
-  chartLabel: { fontSize: 8, color: 'rgba(255,255,255,0.25)' },
+  chartLabel: { fontSize: 8, color: theme.surface3 },
   chartLegend: {
     flexDirection: 'row', justifyContent: 'center', gap: 14,
     marginTop: 12, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopWidth: 1, borderTopColor: theme.borderSubtle,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot: { width: 6, height: 6, borderRadius: 3 },
-  legendText: { fontSize: 10, color: 'rgba(255,255,255,0.4)' },
+  legendText: { fontSize: 10, color: theme.textFaint },
   lineChartWrap: { marginBottom: 12 },
   responseAvg: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)',
+    paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.borderSubtle,
   },
-  responseAvgText: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
+  responseAvgText: { fontSize: 13, color: theme.textFaint },
   responseBadge: {
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6,
   },
@@ -511,19 +511,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   superCalloutText: { fontSize: 13, fontWeight: '600', color: '#ffd700' },
   topListingRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)',
+    borderBottomWidth: 1, borderBottomColor: theme.surface1,
   },
-  topListingRank: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.3)', width: 20 },
+  topListingRank: { fontSize: 14, fontWeight: '700', color: theme.textFaint, width: 20 },
   topListingTitle: { flex: 1, fontSize: 13, color: theme.text },
   topListingCount: { fontSize: 14, fontWeight: '700', color: ACCENT, marginRight: 4 },
   lockedCard: {
     alignItems: 'center', gap: 8, paddingVertical: 32,
     marginHorizontal: 16, marginTop: 16,
     backgroundColor: theme.card, borderRadius: 14,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1, borderColor: theme.borderSubtle,
   },
-  lockedTitle: { fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
-  lockedMsg: { fontSize: 12, color: 'rgba(255,255,255,0.25)', textAlign: 'center', paddingHorizontal: 32 },
+  lockedTitle: { fontSize: 15, fontWeight: '700', color: theme.textFaint },
+  lockedMsg: { fontSize: 12, color: theme.surface3, textAlign: 'center', paddingHorizontal: 32 },
   lockedBtn: {
     paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
     backgroundColor: ACCENT, marginTop: 4,

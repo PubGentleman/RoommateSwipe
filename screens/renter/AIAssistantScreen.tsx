@@ -526,7 +526,7 @@ export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
             <Feather name="cpu" size={12} color="#fff" />
           </LinearGradient>
           <View style={styles.aiBubble}>
-            <Text style={[styles.aiBubbleText, { color: 'rgba(255,255,255,0.4)' }]}>Thinking...</Text>
+            <Text style={[styles.aiBubbleText, { color: theme.surface3 }]}>Thinking...</Text>
           </View>
         </View>
       ) : null}
@@ -542,7 +542,7 @@ export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
           <TextInput
             style={styles.inputField}
             placeholder="Ask me anything..."
-            placeholderTextColor="rgba(255,255,255,0.25)"
+            placeholderTextColor={theme.surface3}
             value={inputText}
             onChangeText={setInputText}
             multiline
@@ -577,7 +577,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.07)',
+    borderBottomColor: theme.borderSubtle,
   },
   aiBackBtn: {
     padding: 4,
@@ -623,7 +623,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiSubtitle: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     fontWeight: '500',
   },
   piLimitContainer: {
@@ -649,13 +649,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: 'rgba(255,107,91,0.06)',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   listingBannerText: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   completionBanner: {
     paddingHorizontal: 16,
@@ -710,7 +710,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
   },
   limitBubble: {
     borderColor: 'rgba(245,158,11,0.25)',
@@ -718,7 +718,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiBubbleText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.85)',
+    color: theme.surface3,
     lineHeight: 20,
   },
   userBubble: {
@@ -767,7 +767,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quickActionsLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 12,
@@ -784,7 +784,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     gap: 12,
   },
   quickCardIcon: {
@@ -798,7 +798,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quickCardText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.surface3,
     lineHeight: 18,
   },
   typingRow: {
@@ -815,7 +815,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
     backgroundColor: theme.background,
   },
   inputWrap: {
@@ -823,7 +823,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     paddingHorizontal: 16,
     paddingVertical: 10,
     minHeight: 44,

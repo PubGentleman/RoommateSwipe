@@ -13,6 +13,7 @@ import * as WebBrowser from 'expo-web-browser'
 
 export const BackgroundCheckScreen = ({ navigation }: any) => {
   const { theme } = useTheme()
+  const styles = createStyles(theme);
   const { user } = useAuth()
   const { alert, confirm } = useConfirm()
   const [loading, setLoading] = useState(true)
@@ -220,7 +221,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         disabled={starting}
       >
         {starting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={theme.text} />
         ) : (
           <ThemedText style={styles.startButtonText}>
             Start {selectedPlan === 'premium' ? 'Enhanced' : 'Identity'} Check — ${selectedPlan === 'premium' ? '5' : '2'}
@@ -238,7 +239,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.sm,
   },
   popularText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   startButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 17,
     fontWeight: '700',
   },

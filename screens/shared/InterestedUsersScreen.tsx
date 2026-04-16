@@ -34,6 +34,7 @@ interface Liker {
 export const InterestedUsersScreen = ({ route }: any) => {
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -137,9 +138,9 @@ export const InterestedUsersScreen = ({ route }: any) => {
             disabled={actingOn === item.userId}
           >
             {actingOn === item.userId ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={theme.text} />
             ) : (
-              <Feather name="heart" size={16} color="#fff" />
+              <Feather name="heart" size={16} color={theme.text} />
             )}
           </Pressable>
           <Pressable
@@ -203,7 +204,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   avatarLetter: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.text,
   },
   nameRow: {
     flexDirection: 'row',

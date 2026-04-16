@@ -16,6 +16,7 @@ type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected';
 
 export const ApplicationsScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
   const [filter, setFilter] = useState<FilterStatus>('all');
@@ -139,7 +140,7 @@ export const ApplicationsScreen = () => {
               <ThemedText
                 style={[
                   Typography.caption,
-                  { color: filter === tab.key ? '#FFFFFF' : theme.text, fontWeight: filter === tab.key ? '600' : '400' },
+                  { color: filter === tab.key ? theme.text : theme.text, fontWeight: filter === tab.key ? '600' : '400' },
                 ]}
               >
                 {tab.label}
@@ -176,7 +177,7 @@ export const ApplicationsScreen = () => {
                   </ThemedText>
                 </View>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(app.status) }]}>
-                  <ThemedText style={[Typography.small, { color: '#FFFFFF', fontWeight: '600' }]}>
+                  <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>
                     {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
                   </ThemedText>
                 </View>
@@ -213,8 +214,8 @@ export const ApplicationsScreen = () => {
                     style={[styles.actionButton, { backgroundColor: theme.success, flex: 1 }]}
                     onPress={() => updateApplicationStatus(app.id, 'approved')}
                   >
-                    <Feather name="check" size={20} color="#FFFFFF" />
-                    <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
+                    <Feather name="check" size={20} color={theme.text} />
+                    <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
                       Approve
                     </ThemedText>
                   </Pressable>
@@ -237,7 +238,7 @@ export const ApplicationsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     padding: Spacing.lg,
   },

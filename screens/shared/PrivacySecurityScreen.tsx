@@ -18,6 +18,7 @@ type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStac
 
 export const PrivacySecurityScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
   const { alert: showAlert } = useConfirm();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();
@@ -210,7 +211,7 @@ export const PrivacySecurityScreen = () => {
             onPress={() => navigation.navigate('HostTypeSelect' as any)}
           >
             <View style={styles.becomeHostIcon}>
-              <Feather name="home" size={18} color="#fff" />
+              <Feather name="home" size={18} color={theme.text} />
             </View>
             <View style={{ flex: 1 }}>
               <ThemedText style={styles.becomeHostTitle}>Become a Host</ThemedText>
@@ -296,7 +297,7 @@ export const PrivacySecurityScreen = () => {
               style={[styles.changePasswordButton, { backgroundColor: theme.primary }]}
               onPress={handleChangePassword}
             >
-              <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
+              <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                 Update Password
               </ThemedText>
             </Pressable>
@@ -474,7 +475,7 @@ export const PrivacySecurityScreen = () => {
                   style={[styles.modalButton, styles.deleteModalButton]}
                   onPress={confirmDeleteAccount}
                 >
-                  <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
+                  <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                     Deactivate
                   </ThemedText>
                 </Pressable>
@@ -508,7 +509,7 @@ export const PrivacySecurityScreen = () => {
                 style={[styles.modalButton, { backgroundColor: theme.primary }]}
                 onPress={() => setShowPasswordSuccessModal(false)}
               >
-                <ThemedText style={[Typography.body, { color: '#FFFFFF', fontWeight: '600' }]}>
+                <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                   OK
                 </ThemedText>
               </Pressable>
@@ -520,7 +521,7 @@ export const PrivacySecurityScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   section: {
     marginBottom: Spacing.xl,
   },
@@ -633,20 +634,20 @@ const styles = StyleSheet.create({
   becomeHostTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     marginBottom: 2,
   },
   becomeHostSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   agentLockNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -657,7 +658,7 @@ const styles = StyleSheet.create({
   agentLockTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginBottom: 3,
   },
   agentOffersRow: {
@@ -679,7 +680,7 @@ const styles = StyleSheet.create({
   },
   agentLockSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     lineHeight: 17,
   },
   themeToggleWrap: {

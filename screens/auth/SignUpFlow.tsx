@@ -606,7 +606,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   <TextInput
                     style={styles.input}
                     placeholder="First name"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
+                    placeholderTextColor={theme.textFaint}
                     value={state.firstName}
                     onChangeText={(v) => updateState({ firstName: v })}
                     autoCapitalize="words"
@@ -615,7 +615,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     textContentType="none"
                   />
                   <View style={styles.inputIconLeft} pointerEvents="none">
-                    <Feather name="user" size={16} color="rgba(255,255,255,0.35)" />
+                    <Feather name="user" size={16} color={theme.textFaint} />
                   </View>
                 </View>
               </View>
@@ -625,7 +625,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   <TextInput
                     style={styles.input}
                     placeholder="Last name"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
+                    placeholderTextColor={theme.textFaint}
                     value={state.lastName}
                     onChangeText={(v) => updateState({ lastName: v })}
                     autoCapitalize="words"
@@ -643,7 +643,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. Skyline Property Group"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
+                    placeholderTextColor={theme.textFaint}
                     value={state.companyName}
                     onChangeText={(v) => updateState({ companyName: v })}
                     autoCapitalize="words"
@@ -652,7 +652,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     textContentType="none"
                   />
                   <View style={styles.inputIconLeft} pointerEvents="none">
-                    <Feather name="briefcase" size={16} color="rgba(255,255,255,0.35)" />
+                    <Feather name="briefcase" size={16} color={theme.textFaint} />
                   </View>
                 </View>
               </View>
@@ -663,7 +663,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 <TextInput
                   style={styles.input}
                   placeholder="you@example.com"
-                  placeholderTextColor="rgba(255,255,255,0.35)"
+                  placeholderTextColor={theme.textFaint}
                   value={state.email}
                   onChangeText={(v) => updateState({ email: v })}
                   keyboardType="email-address"
@@ -673,7 +673,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   textContentType="none"
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
-                  <Feather name="mail" size={16} color="rgba(255,255,255,0.35)" />
+                  <Feather name="mail" size={16} color={theme.textFaint} />
                 </View>
               </View>
             </View>
@@ -683,7 +683,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 <TextInput
                   style={[styles.input, { paddingRight: 44 }]}
                   placeholder="Create a password"
-                  placeholderTextColor="rgba(255,255,255,0.35)"
+                  placeholderTextColor={theme.textFaint}
                   value={state.password}
                   onChangeText={(v) => updateState({ password: v })}
                   secureTextEntry={!showPassword}
@@ -695,10 +695,10 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   onSubmitEditing={handleCredentialsSubmit}
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
-                  <Feather name="lock" size={16} color="rgba(255,255,255,0.35)" />
+                  <Feather name="lock" size={16} color={theme.textFaint} />
                 </View>
                 <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.inputIconRight} hitSlop={8}>
-                  <Feather name={showPassword ? 'eye-off' : 'eye'} size={16} color="rgba(255,255,255,0.35)" />
+                  <Feather name={showPassword ? 'eye-off' : 'eye'} size={16} color={theme.textFaint} />
                 </Pressable>
               </View>
             </View>
@@ -708,7 +708,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 <TextInput
                   style={styles.input}
                   placeholder="e.g. RHOME-X7K2"
-                  placeholderTextColor="rgba(255,255,255,0.35)"
+                  placeholderTextColor={theme.textFaint}
                   value={state.referralCode}
                   onChangeText={(v) => updateState({ referralCode: v.toUpperCase() })}
                   autoCapitalize="characters"
@@ -717,7 +717,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   textContentType="none"
                 />
                 <View style={styles.inputIconLeft} pointerEvents="none">
-                  <Feather name="gift" size={16} color="rgba(255,255,255,0.35)" />
+                  <Feather name="gift" size={16} color={theme.textFaint} />
                 </View>
               </View>
             </View>
@@ -736,7 +736,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   style={styles.continueBtn}
                 >
                   <Text style={styles.continueBtnText}>Continue</Text>
-                  <Feather name="arrow-right" size={16} color="#FFFFFF" />
+                  <Feather name="arrow-right" size={16} color={theme.buttonText} />
                 </LinearGradient>
               </Pressable>
               <View style={styles.orRow}>
@@ -756,7 +756,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     const result = await signInWithApple();
                     if (result.error) showAlert({ title: 'Sign Up Failed', message: result.error, variant: 'error' });
                   }}>
-                    <Svg width={24} height={24} viewBox="0 0 24 24" fill="#FFFFFF">
+                    <Svg width={24} height={24} viewBox="0 0 24 24" fill={theme.text}>
                       <Path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.32 2.32-2.11 4.45-3.74 4.25z" />
                     </Svg>
                   </Pressable>
@@ -830,7 +830,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               onPress={() => updateState({ propertyType: pt.id })}
             >
               <View style={styles.optionIconWrap}>
-                <Feather name={pt.icon as any} size={20} color={state.propertyType === pt.id ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
+                <Feather name={pt.icon as any} size={20} color={state.propertyType === pt.id ? '#ff6b5b' : theme.textMuted} />
               </View>
               <Text style={[styles.optionLabel, state.propertyType === pt.id ? styles.optionLabelActive : null]}>{pt.label}</Text>
             </Pressable>
@@ -847,7 +847,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             <TextInput
               style={styles.input}
               placeholder="Required"
-              placeholderTextColor="rgba(255,255,255,0.35)"
+              placeholderTextColor={theme.textFaint}
               value={state.licenseNumber}
               onChangeText={(v) => updateState({ licenseNumber: v })}
               autoCapitalize="characters"
@@ -856,7 +856,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               textContentType="none"
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="hash" size={16} color="rgba(255,255,255,0.35)" />
+              <Feather name="hash" size={16} color={theme.textFaint} />
             </View>
           </View>
         </View>
@@ -866,7 +866,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             <TextInput
               style={styles.input}
               placeholder="Required"
-              placeholderTextColor="rgba(255,255,255,0.35)"
+              placeholderTextColor={theme.textFaint}
               value={state.agencyName}
               onChangeText={(v) => updateState({ agencyName: v })}
               autoCorrect={false}
@@ -874,7 +874,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               textContentType="none"
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="briefcase" size={16} color="rgba(255,255,255,0.35)" />
+              <Feather name="briefcase" size={16} color={theme.textFaint} />
             </View>
           </View>
         </View>
@@ -885,7 +885,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             <View style={licenseStyles.photoContainer}>
               <Image source={{ uri: state.licensePhoto }} style={licenseStyles.photoPreview} resizeMode="cover" />
               <Pressable style={licenseStyles.removeBtn} onPress={handleRemoveLicensePhoto}>
-                <Feather name="x" size={16} color="#fff" />
+                <Feather name="x" size={16} color={theme.buttonText} />
               </Pressable>
               {state.licensePhotoValidation === 'scanning' ? (
                 <View style={licenseStyles.statusBadge}>
@@ -916,7 +916,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           ) : (
             <Pressable style={licenseStyles.uploadBtn} onPress={handleLicensePhotoUpload}>
               <View style={licenseStyles.uploadIconWrap}>
-                <Feather name="camera" size={24} color="rgba(255,255,255,0.5)" />
+                <Feather name="camera" size={24} color={theme.textMuted} />
               </View>
               <Text style={licenseStyles.uploadText}>Tap to upload license photo</Text>
             </Pressable>
@@ -979,7 +979,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 style={styles.continueBtn}
               >
                 <Text style={styles.continueBtnText}>Continue</Text>
-                <Feather name="arrow-right" size={16} color="#FFFFFF" />
+                <Feather name="arrow-right" size={16} color={theme.buttonText} />
               </LinearGradient>
             </Pressable>
           </ScrollView>
@@ -1013,24 +1013,24 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           <Text style={styles.subheadline}>{subheadlines[state.accountType!]}</Text>
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
-              <Feather name="user" size={14} color="rgba(255,255,255,0.5)" />
+              <Feather name="user" size={14} color={theme.textMuted} />
               <Text style={styles.summaryLabel}>Account</Text>
               <Text style={styles.summaryValue}>{ACCOUNT_TYPES.find(t => t.id === state.accountType)?.label}</Text>
             </View>
             {state.accountType === 'renter' && state.renterIntent ? (
               <View style={styles.summaryRow}>
-                <Feather name={state.renterIntent === 'with_roommates' ? 'users' : 'home'} size={14} color="rgba(255,255,255,0.5)" />
+                <Feather name={state.renterIntent === 'with_roommates' ? 'users' : 'home'} size={14} color={theme.textMuted} />
                 <Text style={styles.summaryLabel}>Looking for</Text>
                 <Text style={styles.summaryValue}>{state.renterIntent === 'with_roommates' ? 'Roommates' : 'Entire Apartment'}</Text>
               </View>
             ) : null}
             <View style={styles.summaryRow}>
-              <Feather name="map-pin" size={14} color="rgba(255,255,255,0.5)" />
+              <Feather name="map-pin" size={14} color={theme.textMuted} />
               <Text style={styles.summaryLabel}>Location</Text>
               <Text style={styles.summaryValue}>{state.city || 'Not set'}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Feather name="mail" size={14} color="rgba(255,255,255,0.5)" />
+              <Feather name="mail" size={14} color={theme.textMuted} />
               <Text style={styles.summaryLabel}>Email</Text>
               <Text style={styles.summaryValue}>{state.email}</Text>
             </View>
@@ -1043,11 +1043,11 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               style={[styles.continueBtn, { marginTop: 32 }]}
             >
               {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={theme.buttonText} />
               ) : (
                 <>
                   <Text style={styles.continueBtnText}>Let's Go</Text>
-                  <Feather name="arrow-right" size={16} color="#FFFFFF" />
+                  <Feather name="arrow-right" size={16} color={theme.buttonText} />
                 </>
               )}
             </LinearGradient>
@@ -1125,37 +1125,37 @@ async function scanLicenseExpiration(
 const createLicenseStyles = (theme: any) => StyleSheet.create({
   fieldHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginBottom: 12,
     lineHeight: 18,
   },
   uploadBtn: {
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
     borderStyle: 'dashed',
     borderRadius: 14,
     paddingVertical: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
   },
   uploadIconWrap: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
   },
   uploadText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   photoContainer: {
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
   },
   photoPreview: {
     width: '100%',
@@ -1192,7 +1192,7 @@ const createLicenseStyles = (theme: any) => StyleSheet.create({
   },
   statusText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.text,
     flex: 1,
   },
 });
@@ -1243,7 +1243,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheadline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 21,
     textAlign: 'center',
     marginBottom: 24,
@@ -1256,9 +1256,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   typeCard: {
     width: '47%',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surface2,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 18,
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -1280,7 +1280,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   typeDesc: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
@@ -1315,13 +1315,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     letterSpacing: 0.6,
   },
   inputWrap: {
     position: 'relative' as const,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     overflow: 'hidden' as const,
   },
@@ -1331,8 +1331,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingLeft: 40,
     paddingRight: 12,
     fontSize: 14,
-    color: 'rgba(255,255,255,0.85)',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    color: theme.text,
+    backgroundColor: theme.surface2,
     borderRadius: 14,
   },
   inputIconLeft: {
@@ -1389,12 +1389,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   orLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.surface2,
   },
   orText: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     letterSpacing: 0.6,
   },
   socialRow: {
@@ -1407,9 +1407,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1419,7 +1419,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   switchLink: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   switchLinkBold: {
     fontWeight: '700',
@@ -1437,9 +1437,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     paddingVertical: 18,
     paddingHorizontal: 18,
@@ -1452,7 +1452,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1460,7 +1460,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
   },
   optionLabelActive: {
     color: theme.text,
@@ -1474,9 +1474,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     alignItems: 'center',
   },
   countChipActive: {
@@ -1486,7 +1486,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   countChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   countChipTextActive: {
     color: theme.text,
@@ -1497,7 +1497,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipLinkText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   checkCircle: {
     width: 96,
@@ -1512,9 +1512,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   summaryCard: {
     width: '100%',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     padding: 16,
     gap: 12,
@@ -1527,17 +1527,17 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     width: 70,
   },
   summaryValue: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.85)',
+    color: theme.text,
   },
   blockedEmailCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
     borderColor: 'rgba(255,107,91,0.2)',
     borderRadius: 16,
@@ -1563,14 +1563,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   blockedEmailDesc: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 6,
   },
   blockedEmailSubtext: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 20,
@@ -1593,7 +1593,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   blockedEmailSupportSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.text,
     marginTop: 2,
   },
   blockedEmailBackBtn: {
@@ -1604,6 +1604,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   blockedEmailBackText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
 });

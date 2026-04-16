@@ -54,12 +54,12 @@ export const ManageSubscriptionScreen = () => {
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Feather name="chevron-left" size={15} color="rgba(255,255,255,0.65)" />
+            <Feather name="chevron-left" size={15} color={theme.textMuted} />
           </Pressable>
           <Text style={styles.headerTitle}>Manage Subscription</Text>
         </View>
         <View style={styles.emptyWrap}>
-          <Feather name="credit-card" size={40} color="rgba(255,255,255,0.15)" />
+          <Feather name="credit-card" size={40} color={theme.surface3} />
           <Text style={styles.emptyText}>No active subscription</Text>
           <Text style={styles.emptySub}>Upgrade to Plus or Elite to manage your plan here.</Text>
         </View>
@@ -71,7 +71,7 @@ export const ManageSubscriptionScreen = () => {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Feather name="chevron-left" size={15} color="rgba(255,255,255,0.65)" />
+          <Feather name="chevron-left" size={15} color={theme.textMuted} />
         </Pressable>
         <Text style={styles.headerTitle}>Manage Subscription</Text>
       </View>
@@ -132,12 +132,12 @@ export const ManageSubscriptionScreen = () => {
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('PlanComparison')}>
             <Feather name="columns" size={16} color="#6C5CE7" />
             <Text style={styles.quickLinkText}>Compare All Plans</Text>
-            <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={14} color={theme.surface3} />
           </Pressable>
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('BillingHistory')}>
             <Feather name="file-text" size={16} color="#3b82f6" />
             <Text style={styles.quickLinkText}>Full Billing History</Text>
-            <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={14} color={theme.surface3} />
           </Pressable>
         </View>
 
@@ -200,55 +200,55 @@ export const ManageSubscriptionScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.borderSubtle, borderWidth: 1, borderColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   scroll: { flex: 1, paddingHorizontal: 16 },
 
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 60 },
-  emptyText: { fontSize: 16, fontWeight: '700', color: 'rgba(255,255,255,0.5)' },
-  emptySub: { fontSize: 13, color: 'rgba(255,255,255,0.3)', textAlign: 'center', paddingHorizontal: 40 },
+  emptyText: { fontSize: 16, fontWeight: '700', color: theme.textMuted },
+  emptySub: { fontSize: 13, color: theme.textFaint, textAlign: 'center', paddingHorizontal: 40 },
 
-  planCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 20, padding: 16, marginBottom: 12 },
+  planCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 20, padding: 16, marginBottom: 12 },
   planRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  planLabel: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
+  planLabel: { fontSize: 11, fontWeight: '600', color: theme.textFaint, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
   planName: { fontSize: 22, fontWeight: '900', color: theme.text, letterSpacing: -0.3 },
   planBadge: { backgroundColor: 'rgba(255,107,91,0.12)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)', borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 },
   planBadgeText: { fontSize: 10, fontWeight: '800', color: '#ff7b6b' },
-  divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 12 },
+  divider: { height: 1, backgroundColor: theme.surface2, marginBottom: 12 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  detailLabel: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.4)' },
-  detailValue: { fontSize: 13, fontWeight: '700', color: 'rgba(255,255,255,0.8)' },
+  detailLabel: { fontSize: 13, fontWeight: '500', color: theme.textFaint },
+  detailValue: { fontSize: 13, fontWeight: '700', color: theme.text },
 
   cancellingCard: { flexDirection: 'row', backgroundColor: 'rgba(255,107,91,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.2)', borderRadius: 16, padding: 14, marginBottom: 16 },
   cancellingTitle: { fontSize: 14, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  cancellingBody: { fontSize: 12, color: 'rgba(255,255,255,0.45)', lineHeight: 17 },
+  cancellingBody: { fontSize: 12, color: theme.textFaint, lineHeight: 17 },
   reactivateBtn: { marginTop: 10, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', alignSelf: 'flex-start', paddingHorizontal: 20 },
   reactivateBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
 
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.3)', letterSpacing: 0.6, marginBottom: 8, marginTop: 4 },
-  historyCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden', marginBottom: 20 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.6, marginBottom: 8, marginTop: 4 },
+  historyCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 16, overflow: 'hidden', marginBottom: 20 },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14 },
-  historyRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  historyDesc: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 2 },
-  historyDate: { fontSize: 11, color: 'rgba(255,255,255,0.3)' },
+  historyRowBorder: { borderBottomWidth: 1, borderBottomColor: theme.borderFaint },
+  historyDesc: { fontSize: 13, fontWeight: '600', color: theme.text, marginBottom: 2 },
+  historyDate: { fontSize: 11, color: theme.textFaint },
   historyAmount: { fontSize: 14, fontWeight: '800', color: theme.text },
   historyEmpty: { padding: 20, alignItems: 'center' },
-  historyEmptyText: { fontSize: 13, color: 'rgba(255,255,255,0.25)' },
+  historyEmptyText: { fontSize: 13, color: theme.surface3 },
 
   cancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(239,68,68,0.25)', borderRadius: 14, height: 48, marginBottom: 16 },
   cancelBtnText: { fontSize: 14, fontWeight: '600', color: '#EF4444' },
 
-  finePrint: { textAlign: 'center', fontSize: 10.5, color: 'rgba(255,255,255,0.18)', lineHeight: 16, marginBottom: 10 },
+  finePrint: { textAlign: 'center', fontSize: 10.5, color: theme.surface3, lineHeight: 16, marginBottom: 10 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheetContent: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },
-  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)', alignSelf: 'center', marginBottom: 20 },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: theme.surface3, alignSelf: 'center', marginBottom: 20 },
   sheetTitle: { fontSize: 20, fontWeight: '900', color: theme.text, marginBottom: 10 },
-  sheetBody: { fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 20, marginBottom: 24 },
+  sheetBody: { fontSize: 14, color: theme.textMuted, lineHeight: 20, marginBottom: 24 },
   keepBtn: { height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 10 },
   keepBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
-  cancelAnyway: { height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.11)', marginBottom: 8 },
-  cancelAnywayText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  cancelAnyway: { height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: theme.surface3, marginBottom: 8 },
+  cancelAnywayText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
 
   quickLinksRow: { gap: 8, marginBottom: 16 },
   quickLinkBtn: {
@@ -257,13 +257,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 2,
   },
-  quickLinkText: { flex: 1, fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
+  quickLinkText: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.text },
 
   bundleRow: {
     flexDirection: 'row',

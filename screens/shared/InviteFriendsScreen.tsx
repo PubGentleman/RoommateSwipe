@@ -23,7 +23,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  invited: { label: 'Invited', color: '#A0A0A0', bg: 'rgba(160,160,160,0.12)' },
+  invited: { label: 'Invited', color: theme.textSecondary, bg: 'rgba(160,160,160,0.12)' },
   signed_up: { label: 'Signed Up', color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
   onboarded: { label: 'Active', color: '#22C55E', bg: 'rgba(34,197,94,0.12)' },
   subscribed: { label: 'Subscribed', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
@@ -148,7 +148,7 @@ export default function InviteFriendsScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Invite Friends</Text>
         <View style={styles.creditsBadge}>
@@ -169,7 +169,7 @@ export default function InviteFriendsScreen() {
             Invite friends to Rhome. When they sign up, you both earn credits toward your subscription.
           </Text>
           <Pressable style={styles.heroShareBtn} onPress={handleNativeShare}>
-            <Feather name="share-2" size={16} color="#fff" />
+            <Feather name="share-2" size={16} color={theme.text} />
             <Text style={styles.heroShareText}>Share Invite</Text>
           </Pressable>
         </LinearGradient>
@@ -274,7 +274,7 @@ export default function InviteFriendsScreen() {
                   <View style={styles.rewardTimeline}>
                     <View style={[styles.rewardDot, completed ? styles.rewardDotCompleted : null]}>
                       {completed ? (
-                        <Feather name="check" size={10} color="#fff" />
+                        <Feather name="check" size={10} color={theme.text} />
                       ) : (
                         <Feather name={iconCfg.icon} size={10} color={iconCfg.color} />
                       )}
@@ -333,7 +333,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,107,91,0.1)',
   },
   heroTitle: { fontSize: 26, fontWeight: '800', color: theme.text, marginBottom: 8 },
-  heroSubtitle: { fontSize: 14, color: 'rgba(255,255,255,0.65)', lineHeight: 20, marginBottom: 20 },
+  heroSubtitle: { fontSize: 14, color: theme.textMuted, lineHeight: 20, marginBottom: 20 },
   heroShareBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#ff6b5b', borderRadius: 14, padding: 14,
@@ -341,7 +341,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroShareText: { fontSize: 15, fontWeight: '700', color: theme.text },
   codeCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1, borderColor: theme.borderFaint,
   },
   codeLabel: { fontSize: 12, color: theme.textSecondary, fontWeight: '600', marginBottom: 8 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -361,7 +361,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   methodLabel: { fontSize: 11, color: theme.textSecondary, textAlign: 'center' },
   statsCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1, borderColor: theme.borderFaint,
   },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 14 },
   statsRow: {
@@ -371,20 +371,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   statItem: { alignItems: 'center' },
   statValue: { fontSize: 22, fontWeight: '800', color: theme.text },
   statLabel: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
-  statDivider: { width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.06)' },
+  statDivider: { width: 1, height: 30, backgroundColor: theme.surface2 },
   milestoneProgress: { marginTop: 4 },
   milestoneLabel: { fontSize: 12, color: theme.textSecondary, marginBottom: 8 },
   progressTrack: {
-    height: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden',
+    height: 6, backgroundColor: theme.surface2, borderRadius: 3, overflow: 'hidden',
   },
   progressFill: { height: '100%', backgroundColor: '#ff6b5b', borderRadius: 3 },
   referralsCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1, borderColor: theme.borderFaint,
   },
   referralRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)',
+    borderBottomWidth: 1, borderBottomColor: theme.surface1,
   },
   referralAvatar: { width: 36, height: 36, borderRadius: 18 },
   referralAvatarFallback: {
@@ -399,7 +399,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   rewardAmount: { fontSize: 13, fontWeight: '700', color: '#22C55E', marginLeft: 4 },
   rewardsCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1, borderColor: theme.borderFaint,
   },
   rewardRow: { flexDirection: 'row', minHeight: 44 },
   rewardTimeline: { width: 24, alignItems: 'center' },

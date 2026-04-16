@@ -299,7 +299,7 @@ export const HostPricingScreen = () => {
                   <Text style={[styles.planName, isRec ? styles.planNameCoral : null]}>{plan.name}</Text>
                   {isRec ? (
                     <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.planBadgePopular}>
-                      <Feather name="star" size={8} color="#fff" />
+                      <Feather name="star" size={8} color={theme.text} />
                       <Text style={styles.planBadgePopularText}>MOST POPULAR</Text>
                     </LinearGradient>
                   ) : plan.id === 'business' ? (
@@ -323,7 +323,7 @@ export const HostPricingScreen = () => {
                       <Feather
                         name={feat.included ? 'check' : 'x'}
                         size={9}
-                        color={feat.included ? ACCENT : 'rgba(255,255,255,0.18)'}
+                        color={feat.included ? ACCENT : theme.surface3}
                       />
                     </View>
                     <Text style={feat.included ? styles.featLabelOn : styles.featLabelOff}>{feat.label}</Text>
@@ -430,7 +430,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 18,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
   },
   header: {
     flexDirection: 'row',
@@ -443,9 +443,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -487,7 +487,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   heroSub: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 4,
   },
   heroHostType: {
@@ -506,7 +506,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 8,
@@ -528,7 +528,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tName: {
     fontSize: 10,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     letterSpacing: 0.4,
   },
   tNameActive: {
@@ -543,7 +543,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tPer: {
     fontSize: 9.5,
-    color: 'rgba(255,255,255,0.28)',
+    color: theme.textFaint,
     fontWeight: '500',
   },
   tSaveBadge: {
@@ -561,7 +561,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 14,
     padding: 4,
   },
@@ -589,7 +589,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   toggleInactiveText: {
     fontSize: 12,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.38)',
+    color: theme.textFaint,
     textAlign: 'center' as const,
   },
   toggleInnerRow: {
@@ -615,7 +615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: ACCENT,
   },
   saveBadgeOn: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: theme.surface3,
     borderRadius: 5,
     paddingVertical: 1,
     paddingHorizontal: 5,
@@ -629,7 +629,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   planCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 20,
     overflow: 'hidden',
   },
@@ -703,12 +703,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pricePeriod: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     fontWeight: '500',
   },
   priceNote: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.28)',
+    color: theme.textFaint,
     marginTop: 3,
     fontWeight: '500',
   },
@@ -718,7 +718,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   planDivider: {
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     marginHorizontal: 15,
   },
   planDividerCoral: {
@@ -746,18 +746,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.14)',
   },
   featIconOff: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
   },
   featLabelOn: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.78)',
+    color: theme.text,
     flex: 1,
   },
   featLabelOff: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.2)',
+    color: theme.surface3,
     textDecorationLine: 'line-through',
     flex: 1,
   },
@@ -773,10 +773,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   planCTAPrimary: {},
   planCTAOutline: {
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.11)',
+    borderColor: theme.surface3,
   },
   planCTAGhost: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
   },
   ctaGradient: {
     width: '100%',
@@ -793,17 +793,17 @@ const createStyles = (theme: any) => StyleSheet.create({
   ctaTextOutline: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   ctaTextGhost: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
   },
   sectionLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginTop: 2,
@@ -811,7 +811,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   oneshotCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 18,
     overflow: 'hidden',
   },
@@ -824,7 +824,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   oneshotRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   oneshotIcon: {
     width: 40,
@@ -844,7 +844,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   oneshotDesc: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     lineHeight: 15,
   },
   oneshotPriceCol: {
@@ -876,13 +876,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   restoreBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textDecorationLine: 'underline',
   },
   finePrint: {
     textAlign: 'center',
     fontSize: 10.5,
-    color: 'rgba(255,255,255,0.18)',
+    color: theme.surface3,
     lineHeight: 16,
     paddingBottom: 2,
   },

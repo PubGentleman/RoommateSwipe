@@ -408,7 +408,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   overallRank: { fontSize: 20, fontWeight: '800' },
   overallScoreText: { color: '#ccc', fontSize: 14, marginBottom: 12 },
   scoreBarBg: {
-    width: '100%', height: 8, backgroundColor: 'rgba(255,255,255,0.08)',
+    width: '100%', height: 8, backgroundColor: theme.surface2,
     borderRadius: 4, marginBottom: 10,
   },
   scoreBarFill: { height: 8, borderRadius: 4 },
@@ -423,7 +423,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   priceBarContainer: { height: 50, position: 'relative', marginBottom: 12 },
   priceBar: {
     position: 'absolute', top: 20, left: 0, right: 0,
-    height: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 3,
+    height: 6, backgroundColor: theme.surface3, borderRadius: 3,
   },
   priceMarker: { position: 'absolute', top: 0, alignItems: 'center', marginLeft: -20 },
   medianLine: { width: 2, height: 16, backgroundColor: '#888', marginBottom: 2 },

@@ -122,7 +122,7 @@ export const CompanyGroupInviteScreen = () => {
   return (
     <ScrollView style={[styles.container, { paddingTop: insets.top }]}>
       <Pressable onPress={() => navigation.goBack()} style={styles.backRow}>
-        <Feather name="arrow-left" size={20} color="#fff" />
+        <Feather name="arrow-left" size={20} color={theme.text} />
         <Text style={styles.backText}>Back</Text>
       </Pressable>
 
@@ -202,10 +202,10 @@ export const CompanyGroupInviteScreen = () => {
           disabled={responding}
         >
           {responding ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={theme.text} />
           ) : (
             <>
-              <Feather name="check-circle" size={18} color="#fff" />
+              <Feather name="check-circle" size={18} color={theme.text} />
               <Text style={styles.acceptText}>View This Apartment</Text>
             </>
           )}

@@ -17,6 +17,7 @@ export function JoinTeamScreen() {
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const inviteId = route.params?.inviteId;
@@ -185,10 +186,10 @@ export function JoinTeamScreen() {
             style={styles.joinBtnGrad}
           >
             {status === 'joining' ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={theme.text} size="small" />
             ) : (
               <>
-                <Feather name="check" size={16} color="#FFFFFF" />
+                <Feather name="check" size={16} color={theme.text} />
                 <Text style={styles.joinBtnText}>Join Team</Text>
               </>
             )}
@@ -205,7 +206,7 @@ export function JoinTeamScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', paddingHorizontal: Spacing.lg },
   centered: { alignItems: 'center', gap: 8 },
   iconCircle: {
@@ -221,5 +222,5 @@ const styles = StyleSheet.create({
     height: 50, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  joinBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  joinBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
 });

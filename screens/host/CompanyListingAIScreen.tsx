@@ -195,7 +195,7 @@ export const CompanyListingAIScreen = () => {
             }}
             disabled={!isReadyToPair}
           >
-            <Feather name="zap" size={18} color="#fff" />
+            <Feather name="zap" size={18} color={theme.text} />
             <Text style={styles.aiButtonText}>
               {isReadyToPair
                 ? 'Ask Pi: Who Should Move In?'
@@ -223,7 +223,7 @@ export const CompanyListingAIScreen = () => {
               onPress={() => navigation.navigate('BrowseRenters', { targetListingId: listingId })}
             >
               <Text style={styles.browseButtonText}>Browse Renters</Text>
-              <Feather name="arrow-right" size={14} color="#fff" />
+              <Feather name="arrow-right" size={14} color={theme.text} />
             </Pressable>
           </View>
         ) : null}
@@ -273,7 +273,7 @@ export const CompanyListingAIScreen = () => {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>AI Group Recommendation</Text>
             <Pressable onPress={() => setShowPairingModal(false)} style={styles.modalClose}>
-              <Feather name="x" size={22} color="#fff" />
+              <Feather name="x" size={22} color={theme.text} />
             </Pressable>
           </View>
 
@@ -338,10 +338,10 @@ export const CompanyListingAIScreen = () => {
                 disabled={inviteSending}
               >
                 {inviteSending ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={theme.text} />
                 ) : (
                   <>
-                    <Feather name="send" size={16} color="#fff" />
+                    <Feather name="send" size={16} color={theme.text} />
                     <Text style={styles.inviteButtonText}>Invite This Group to Your Listing</Text>
                   </>
                 )}

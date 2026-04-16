@@ -252,7 +252,7 @@ function BulletPoint({ children }: { children: string }) {
     
   return (
     <View style={styles.bulletPoint}>
-      <ThemedText style={[Typography.body, { color: '#A0A0A0' }]}>
+      <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>
         • 
       </ThemedText>
       <ThemedText style={[Typography.body, { flex: 1, marginLeft: Spacing.sm }]}>

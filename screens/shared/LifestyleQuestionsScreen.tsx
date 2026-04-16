@@ -116,7 +116,7 @@ export const LifestyleQuestionsScreen = () => {
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={12}>
-          <Feather name="chevron-left" size={24} color="rgba(255,255,255,0.7)" />
+          <Feather name="chevron-left" size={24} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Lifestyle preferences</Text>
         <View style={styles.backBtn} />
@@ -134,7 +134,7 @@ export const LifestyleQuestionsScreen = () => {
         {QUESTIONS.map((q) => (
           <View key={q.key} style={styles.questionSection}>
             <View style={styles.questionHeader}>
-              <Feather name={q.icon as any} size={16} color="rgba(255,255,255,0.6)" />
+              <Feather name={q.icon as any} size={16} color={theme.textMuted} />
               <Text style={styles.questionTitle}>{q.title}</Text>
             </View>
             <View style={styles.optionRow}>
@@ -147,7 +147,7 @@ export const LifestyleQuestionsScreen = () => {
                     onPress={() => handleSelect(q.key, opt.id)}
                   >
                     <View style={[styles.optionIconWrap, isSelected ? styles.optionIconWrapSelected : null]}>
-                      <Feather name={opt.icon as any} size={20} color={isSelected ? '#fff' : 'rgba(255,255,255,0.4)'} />
+                      <Feather name={opt.icon as any} size={20} color={isSelected ? theme.text : theme.textFaint} />
                     </View>
                     <Text style={[styles.optionLabel, isSelected ? styles.optionLabelSelected : null]} numberOfLines={2}>
                       {opt.label}
@@ -211,7 +211,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center',
     paddingHorizontal: 24,
     marginBottom: 20,
@@ -247,9 +247,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 8,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   optionCardSelected: {
     backgroundColor: 'rgba(255,107,91,0.15)',
@@ -259,7 +259,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -269,7 +269,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   optionLabel: {
     fontSize: 11,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 15,
   },
@@ -286,11 +286,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 16,
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
   },
   progressText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     textAlign: 'center',
     marginBottom: 10,
   },

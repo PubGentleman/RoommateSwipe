@@ -26,6 +26,7 @@ type Tab = 'matches' | 'code' | 'listing' | 'requests';
 export function GroupInviteScreen({ navigation, route }: any) {
   const { groupId, groupName, listingId } = route.params;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
   const isHost = user?.role === 'host';
@@ -266,8 +267,8 @@ export function GroupInviteScreen({ navigation, route }: any) {
                           disabled={sendingTo === item.id}
                         >
                           {sendingTo === item.id
-                            ? <ActivityIndicator size="small" color="#fff" />
-                            : <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Invite</ThemedText>
+                            ? <ActivityIndicator size="small" color={theme.text} />
+                            : <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>Invite</ThemedText>
                           }
                         </Pressable>
                       )}
@@ -314,8 +315,8 @@ export function GroupInviteScreen({ navigation, route }: any) {
                   style={[styles.actionBtn, { backgroundColor: theme.primary, flex: 1 }]}
                   onPress={handleShareCode}
                 >
-                  <Feather name="share-2" size={16} color="#fff" style={{ marginRight: 6 }} />
-                  <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '600' }]}>
+                  <Feather name="share-2" size={16} color={theme.text} style={{ marginRight: 6 }} />
+                  <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                     Share Link
                   </ThemedText>
                 </Pressable>
@@ -392,8 +393,8 @@ export function GroupInviteScreen({ navigation, route }: any) {
                         disabled={sendingTo === item.id}
                       >
                         {sendingTo === item.id
-                          ? <ActivityIndicator size="small" color="#fff" />
-                          : <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Invite</ThemedText>
+                          ? <ActivityIndicator size="small" color={theme.text} />
+                          : <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>Invite</ThemedText>
                         }
                       </Pressable>
                     </View>
@@ -459,7 +460,7 @@ export function GroupInviteScreen({ navigation, route }: any) {
                           onPress={() => handleRespondToJoinRequest(item.id, 'approved')}
                           disabled={respondingTo === item.id}
                         >
-                          <ThemedText style={[Typography.small, { color: '#fff', fontWeight: '600' }]}>Accept</ThemedText>
+                          <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>Accept</ThemedText>
                         </Pressable>
                         <Pressable
                           style={[styles.inviteBtn, { backgroundColor: theme.border, opacity: respondingTo === item.id ? 0.6 : 1 }]}
@@ -481,7 +482,7 @@ export function GroupInviteScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row', alignItems: 'center',

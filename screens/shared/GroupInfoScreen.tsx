@@ -73,7 +73,7 @@ function Section({ label, children, action, theme }: {
             accessibilityLabel={action.label}
             accessibilityRole="button"
           >
-            <Feather name={(action.icon || 'user-plus') as any} size={13} color="#fff" />
+            <Feather name={(action.icon || 'user-plus') as any} size={13} color={theme.text} />
             <ThemedText style={{ fontSize: 13, color: theme.text, fontWeight: '700', marginLeft: 5 }}>
               {action.label}
             </ThemedText>
@@ -103,7 +103,7 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
         value={value}
         onValueChange={onChange}
         trackColor={{ false: theme.border, true: theme.primary }}
-        thumbColor="#fff"
+        thumbColor=theme.text
         accessibilityLabel={`${label}${value ? ', enabled' : ', disabled'}`}
         accessibilityRole="switch"
       />
@@ -732,14 +732,14 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             if (memberPhotos.length === 0 || memberPhotos.every((p: any) => !p.uri)) {
               return (
                 <View style={[styles.heroAvatar, { backgroundColor: theme.primary }]}>
-                  <Feather name="users" size={36} color="#fff" />
+                  <Feather name="users" size={36} color={theme.text} />
                 </View>
               );
             }
             if (memberPhotos.length === 1) {
               const p = memberPhotos[0];
               return p.uri ? (
-                <Image source={{ uri: p.uri }} style={[styles.heroAvatar, { borderWidth: 3, borderColor: '#fff' }]} accessibilityLabel="Group avatar" accessibilityRole="image" />
+                <Image source={{ uri: p.uri }} style={[styles.heroAvatar, { borderWidth: 3, borderColor: theme.text }]} accessibilityLabel="Group avatar" accessibilityRole="image" />
               ) : (
                 <View style={[styles.heroAvatar, { backgroundColor: theme.primary }]}>
                   <ThemedText style={{ fontSize: 32, fontWeight: '800', color: theme.text }}>{p.initial}</ThemedText>
@@ -759,7 +759,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                         source={{ uri: p.uri }}
                         style={{
                           width: sz, height: sz, borderRadius: sz / 2,
-                          borderWidth: 2, borderColor: '#fff',
+                          borderWidth: 2, borderColor: theme.text,
                           position: 'absolute', left: i * (sz - overlap), zIndex: memberPhotos.length - i,
                         }}
                         accessibilityLabel="Group member photo"
@@ -770,7 +770,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                         key={i}
                         style={{
                           width: sz, height: sz, borderRadius: sz / 2,
-                          backgroundColor: theme.primary, borderWidth: 2, borderColor: '#fff',
+                          backgroundColor: theme.primary, borderWidth: 2, borderColor: theme.text,
                           alignItems: 'center', justifyContent: 'center',
                           position: 'absolute', left: i * (sz - overlap), zIndex: memberPhotos.length - i,
                         }}
@@ -934,14 +934,14 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             ) : (
               <Pressable onPress={() => navigation.navigate('Plans' as never)} style={[styles.healthSummary, { opacity: 0.5 }]} accessibilityLabel="Upgrade to see compatibility scores" accessibilityRole="button">
                 <View style={styles.healthScoreBlock}>
-                  <Feather name="lock" size={22} color="rgba(255,255,255,0.3)" />
+                  <Feather name="lock" size={22} color={theme.textFaint} />
                 </View>
                 <View style={styles.healthSummaryRight}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <ThemedText style={styles.healthTitle}>Group Compatibility</ThemedText>
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
-                  <ThemedText style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, marginTop: 2 }}>
+                  <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 2 }}>
                     Upgrade to see compatibility scores
                   </ThemedText>
                 </View>
@@ -962,10 +962,10 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               ) : (
                 <Pressable onPress={() => navigation.navigate('Plans' as never)} style={[styles.conflictsBlock, { opacity: 0.5 }]} accessibilityLabel="Upgrade to see group conflicts" accessibilityRole="button">
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <ThemedText style={[styles.conflictsTitle, { color: 'rgba(255,255,255,0.4)' }]}>Conflicts to resolve</ThemedText>
+                    <ThemedText style={[styles.conflictsTitle, { color: theme.textFaint }]}>Conflicts to resolve</ThemedText>
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
-                  <ThemedText style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 4 }}>
+                  <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 4 }}>
                     Upgrade to Elite to see group conflicts
                   </ThemedText>
                 </Pressable>
@@ -1002,7 +1002,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   accessibilityLabel="See AI apartment suggestions"
                   accessibilityRole="button"
                 >
-                  <Feather name="search" size={15} color="#fff" />
+                  <Feather name="search" size={15} color={theme.text} />
                   <ThemedText style={styles.searchCTAText}>See AI Apartment Suggestions</ThemedText>
                 </Pressable>
               ) : (
@@ -1098,7 +1098,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   {!isCurrentUser && memberPiSummaries[member.id] ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
                       <Feather name="cpu" size={10} color="#a855f7" />
-                      <ThemedText style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
+                      <ThemedText style={{ fontSize: 11, color: theme.textMuted, flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
                         {memberPiSummaries[member.id]}
                       </ThemedText>
                     </View>
@@ -1210,7 +1210,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 accessibilityLabel="Share invite link"
                 accessibilityRole="button"
               >
-                <Feather name="share-2" size={14} color="#fff" />
+                <Feather name="share-2" size={14} color={theme.text} />
                 <ThemedText style={[Typography.small, { marginLeft: 6, color: theme.text, fontWeight: '700' }]}>
                   Share Invite
                 </ThemedText>
@@ -1839,13 +1839,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   suggestionsSectionSub: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     marginBottom: Spacing.sm,
   },
   suggestionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 14,
     borderWidth: 1,
     padding: 12,
@@ -1893,7 +1893,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   noSuggestionsText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     paddingVertical: 16,
   },
@@ -1911,7 +1911,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   lockedText: {
     flex: 1,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   lockedUpgradeText: {
     fontSize: 13,

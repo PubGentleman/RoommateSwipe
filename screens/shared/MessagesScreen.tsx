@@ -574,8 +574,8 @@ export const MessagesScreen = () => {
         {item.listingPhoto ? (
           <Image source={{ uri: item.listingPhoto }} style={styles.inquiryConvThumb} />
         ) : (
-          <View style={[styles.inquiryConvThumb, { backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="home" size={20} color="rgba(255,255,255,0.3)" />
+          <View style={[styles.inquiryConvThumb, { backgroundColor: theme.surface2, alignItems: 'center', justifyContent: 'center' }]}>
+            <Feather name="home" size={20} color={theme.textFaint} />
           </View>
         )}
         <View style={styles.inquiryConvInfo}>
@@ -752,7 +752,7 @@ export const MessagesScreen = () => {
           {isUnmatched ? (
             <View style={styles.convTagRow}>
               <View style={styles.coldTag}>
-                <Feather name="send" size={9} color="rgba(255,255,255,0.4)" />
+                <Feather name="send" size={9} color={theme.textFaint} />
                 <Text style={styles.coldTagText}>Direct</Text>
               </View>
             </View>
@@ -781,7 +781,7 @@ export const MessagesScreen = () => {
                   style={styles.iceChip}
                   onPress={() => sendIceBreaker(item, ib.text)}
                 >
-                  <Feather name={ib.icon} size={12} color="rgba(255,255,255,0.45)" />
+                  <Feather name={ib.icon} size={12} color={theme.textFaint} />
                   <Text style={styles.iceChipText}>{ib.text}</Text>
                 </Pressable>
               ))}
@@ -825,10 +825,10 @@ export const MessagesScreen = () => {
             <Feather
               name={group.addressRevealed ? 'unlock' : 'lock'}
               size={9}
-              color={group.addressRevealed ? '#ff6b5b' : 'rgba(255,255,255,0.35)'}
+              color={group.addressRevealed ? '#ff6b5b' : theme.textFaint}
               style={{ marginRight: 4 }}
             />
-            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }} numberOfLines={1}>
+            <Text style={{ fontSize: 12, color: theme.textMuted }} numberOfLines={1}>
               {group.addressRevealed
                 ? (group.listingAddress || 'No address')
                 : (group.listingAddress?.split(',').slice(-2).join(',').trim() || 'No address')}
@@ -845,13 +845,13 @@ export const MessagesScreen = () => {
           </View>
         ) : (
           <View style={styles.inquiryMembersBadge}>
-            <Feather name="users" size={12} color="rgba(255,255,255,0.5)" />
-            <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginLeft: 4 }}>
+            <Feather name="users" size={12} color={theme.textMuted} />
+            <Text style={{ fontSize: 11, color: theme.textMuted, marginLeft: 4 }}>
               {count}
             </Text>
           </View>
         )}
-        <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" style={{ marginLeft: 8 }} />
+        <Feather name="chevron-right" size={16} color={theme.textFaint} style={{ marginLeft: 8 }} />
       </Pressable>
     );
   };
@@ -873,7 +873,7 @@ export const MessagesScreen = () => {
             onPress={handleAIAssistantPress}
           >
             <LinearGradient colors={['#ff6b5b', '#ff8c7a']} style={styles.aiConvAvatar}>
-              <Feather name="cpu" size={22} color="#fff" />
+              <Feather name="cpu" size={22} color={theme.text} />
             </LinearGradient>
             <View style={styles.aiConvContent}>
               <View style={styles.convTopRow}>
@@ -883,7 +883,7 @@ export const MessagesScreen = () => {
                 {isPlaceSeeker() ? 'Apartment advice, neighborhoods, pricing...' : 'Roommate tips, compatibility, co-living advice...'}
               </Text>
             </View>
-            <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={18} color={theme.surface3} />
           </Pressable>
         ) : null}
 
@@ -900,7 +900,7 @@ export const MessagesScreen = () => {
             }}
           >
             <View style={[styles.aiConvAvatar, { backgroundColor: '#3ECF8E' }]}>
-              <Feather name="headphones" size={20} color="#fff" />
+              <Feather name="headphones" size={20} color={theme.text} />
             </View>
             <View style={styles.aiConvContent}>
               <View style={styles.convTopRow}>
@@ -915,7 +915,7 @@ export const MessagesScreen = () => {
                 {supportThread.lastMessage || 'Tap to continue your conversation'}
               </Text>
             </View>
-            <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={18} color={theme.surface3} />
           </Pressable>
         ) : null}
 
@@ -1099,18 +1099,18 @@ export const MessagesScreen = () => {
       {isSearchVisible ? (
         <Animated.View style={msgCollapsibleStyle}>
           <View style={styles.searchBarContainer}>
-            <Feather name="search" size={14} color="rgba(255,255,255,0.4)" />
+            <Feather name="search" size={14} color={theme.textFaint} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search conversations..."
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={searchQuery}
               onChangeText={handleSearchChange}
               autoFocus
             />
             {searchQuery.length > 0 ? (
               <Pressable onPress={() => handleSearchChange('')} hitSlop={8}>
-                <Feather name="x-circle" size={14} color="rgba(255,255,255,0.4)" />
+                <Feather name="x-circle" size={14} color={theme.textFaint} />
               </Pressable>
             ) : null}
           </View>
@@ -1228,7 +1228,7 @@ export const MessagesScreen = () => {
 
               {messageResults.length === 0 && groupMessageResults.length === 0 ? (
                 <View style={styles.noSearchResults}>
-                  <Feather name="search" size={32} color="rgba(255,255,255,0.15)" />
+                  <Feather name="search" size={32} color={theme.surface3} />
                   <Text style={styles.noSearchText}>No messages found for "{searchQuery}"</Text>
                 </View>
               ) : null}
@@ -1306,14 +1306,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchBarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderRadius: 12,
     marginHorizontal: 20,
     marginBottom: 10,
@@ -1343,9 +1343,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
   chatFilterTabActive: {
     backgroundColor: '#ff6b5b',
@@ -1354,14 +1354,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   chatFilterText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   chatFilterTextActive: {
     color: theme.text,
     fontWeight: '700',
   },
   chatFilterBadge: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: theme.surface3,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -1369,12 +1369,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   chatFilterBadgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: theme.surface3,
   },
   chatFilterBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   chatFilterBadgeTextActive: {
     color: theme.text,
@@ -1386,7 +1386,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   aiConvAvatar: {
     width: 54,
@@ -1407,7 +1407,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiConvSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   proBadge: {
     backgroundColor: 'rgba(168,85,247,0.2)',
@@ -1438,7 +1438,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionLabelText: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -1494,7 +1494,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   matchName: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     textAlign: 'center',
     maxWidth: 58,
   },
@@ -1508,7 +1508,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.borderFaint,
   },
   convRowUnmatched: {
     opacity: 0.55,
@@ -1557,11 +1557,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginRight: 8,
   },
   convNameMuted: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   convTime: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     fontWeight: '500',
     flexShrink: 0,
   },
@@ -1576,12 +1576,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   convPreview: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     flex: 1,
     marginRight: 8,
   },
   convPreviewMuted: {
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     fontStyle: 'italic',
   },
   unreadBadge: {
@@ -1622,7 +1622,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1630,7 +1630,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   directTagText: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   iceRow: {
     flexDirection: 'row',
@@ -1642,9 +1642,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.borderSubtle,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1652,7 +1652,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   iceChipText: {
     fontSize: 11,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
   },
   nudgeContainer: {
     alignItems: 'center',
@@ -1675,11 +1675,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   nudgeTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   nudgeSubtitle: {
     fontSize: 12.5,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     lineHeight: 18,
     textAlign: 'center',
   },
@@ -1708,7 +1708,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   chatEmptySubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -1761,7 +1761,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
   },
   inquiryConvRow: {
     flexDirection: 'row',
@@ -1769,7 +1769,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
     gap: 12,
   },
   inquiryConvThumb: {
@@ -1812,11 +1812,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   inquiryConvPrice: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontSize: 12,
   },
   inquiryConvLastMsg: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     fontSize: 12,
   },
   superInterestRow: {
@@ -1848,7 +1848,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1856,7 +1856,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   coldTagText: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   coldDivider: {
     flexDirection: 'row',
@@ -1868,12 +1868,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   coldDividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
   },
   coldDividerLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.2)',
+    color: theme.surface3,
     letterSpacing: 0.8,
   },
   blurredPreviewContainer: {
@@ -1906,12 +1906,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   searchLoadingText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
   },
   searchSectionTitle: {
     fontSize: 12,
     fontWeight: '700' as const,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     textTransform: 'uppercase' as const,
     letterSpacing: 1,
     marginTop: 16,
@@ -1923,7 +1923,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.04)',
+    borderBottomColor: theme.surface1,
   },
   searchAvatar: {
     width: 40,
@@ -1954,12 +1954,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   searchResultMessage: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 18,
   },
   searchResultDate: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     marginTop: 2,
   },
   noSearchResults: {
@@ -1970,6 +1970,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   noSearchText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
   },
 });

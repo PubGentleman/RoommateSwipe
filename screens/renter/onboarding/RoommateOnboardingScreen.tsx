@@ -101,7 +101,7 @@ function SelectionCard({
   return (
     <Pressable onPress={onPress} style={[styles.selectionCard, { borderColor, backgroundColor: bgColor }]}>
       <View style={[styles.selectionCardIcon, { backgroundColor: (danger && selected ? '#E74C3C' : accentColor) + '15' }]}>
-        <Feather name={icon} size={20} color={danger && selected ? '#E74C3C' : (selected ? accentColor : 'rgba(255,255,255,0.5)')} />
+        <Feather name={icon} size={20} color={danger && selected ? '#E74C3C' : (selected ? accentColor : theme.surface3)} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.selectionCardLabel, selected ? { color: danger ? '#E74C3C' : accentColor } : null]}>{label}</Text>
@@ -122,7 +122,7 @@ function OptionCard({
   return (
     <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
       <View style={[styles.optionCardIconWrap, { backgroundColor: accentColor + '15' }]}>
-        <Feather name={icon} size={22} color={selected ? accentColor : 'rgba(255,255,255,0.5)'} />
+        <Feather name={icon} size={22} color={selected ? accentColor : theme.surface3} />
       </View>
       <Text style={[styles.optionCardLabel, selected ? { color: accentColor } : null]}>{label}</Text>
       {subtitle ? <Text style={styles.optionCardSubtitle}>{subtitle}</Text> : null}
@@ -145,7 +145,7 @@ function ScaleSelector({
         return (
           <Pressable key={level.value} onPress={() => onSelect(level.value)} style={[styles.scaleItem, active ? { borderColor: accentColor, backgroundColor: accentColor + '10' } : null]}>
             <View style={[styles.scaleIcon, { backgroundColor: accentColor + '15' }]}>
-              <Feather name={level.icon} size={18} color={active ? accentColor : 'rgba(255,255,255,0.4)'} />
+              <Feather name={level.icon} size={18} color={active ? accentColor : theme.surface3} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.scaleLabel, active ? { color: accentColor } : null]}>{level.label}</Text>
@@ -271,7 +271,7 @@ export default function RoommateOnboardingScreen() {
           onPress={() => { setMaxRoommates(prev => Math.max(1, prev - 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates <= 1}
         >
-          <Feather name="minus" size={24} color={maxRoommates <= 1 ? 'rgba(255,255,255,0.2)' : '#fff'} />
+          <Feather name="minus" size={24} color={maxRoommates <= 1 ? theme.surface3 : '#fff'} />
         </Pressable>
         <View style={styles.stepperValueWrap}>
           <Text style={styles.stepperValue}>{maxRoommates === 4 ? '4+' : maxRoommates}</Text>
@@ -282,7 +282,7 @@ export default function RoommateOnboardingScreen() {
           onPress={() => { setMaxRoommates(prev => Math.min(4, prev + 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates >= 4}
         >
-          <Feather name="plus" size={24} color={maxRoommates >= 4 ? 'rgba(255,255,255,0.2)' : '#fff'} />
+          <Feather name="plus" size={24} color={maxRoommates >= 4 ? theme.surface3 : '#fff'} />
         </Pressable>
       </View>
     </View>
@@ -373,7 +373,7 @@ export default function RoommateOnboardingScreen() {
         <TextInput
           style={styles.letterTextInput}
           placeholder="e.g. Someone who's tidy, respectful of quiet hours, and enjoys cooking together occasionally..."
-          placeholderTextColor="rgba(255,255,255,0.2)"
+          placeholderTextColor={theme.surface3}
           multiline
           numberOfLines={6}
           textAlignVertical="top"
@@ -554,11 +554,11 @@ export default function RoommateOnboardingScreen() {
         rightAction={
           step === 1 ? (
             <Pressable onPress={handleSkip} disabled={loading} hitSlop={8}>
-              <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : step === 5 ? (
             <Pressable onPress={() => { setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={8}>
-              <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : undefined
         }
@@ -580,7 +580,7 @@ export default function RoommateOnboardingScreen() {
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         {step > 1 ? (
           <Pressable style={styles.backButton} onPress={() => setStep(s => s - 1)}>
-            <Feather name="arrow-left" size={18} color="rgba(255,255,255,0.6)" />
+            <Feather name="arrow-left" size={18} color={theme.textMuted} />
             <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
         ) : (
@@ -663,7 +663,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -689,7 +689,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 12,
     marginTop: 16,
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
   selectionCard: {
     flexDirection: 'row',
@@ -714,7 +714,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   selectionCardSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginTop: 2,
   },
   optionCard: {
@@ -742,7 +742,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionCardSubtitle: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     textAlign: 'center',
   },
   scaleItem: {
@@ -768,7 +768,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scaleDesc: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     marginTop: 2,
   },
   dealbreakerCount: {
@@ -800,15 +800,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperButtonDisabled: {
     opacity: 0.4,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   stepperValueWrap: {
     alignItems: 'center',
@@ -823,7 +823,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     marginTop: -4,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   letterInput: {
     backgroundColor: theme.background,
@@ -839,7 +839,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlignVertical: 'top',
   },
   charCount: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     fontSize: 12,
     textAlign: 'right',
     marginTop: 8,
@@ -851,16 +851,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   snippetChip: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   snippetChipText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
   piHint: {
     flexDirection: 'row',
@@ -872,7 +872,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   piHintText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     fontSize: 13,
     flex: 1,
     lineHeight: 18,
@@ -884,7 +884,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: theme.surface2,
   },
   backButton: {
     flexDirection: 'row',
@@ -896,7 +896,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   backButtonText: {
     fontSize: 15,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   nextButton: {
     flexDirection: 'row',

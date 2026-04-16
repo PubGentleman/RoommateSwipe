@@ -113,7 +113,7 @@ export const BillingHistoryScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Billing History</Text>
         <View style={{ width: 22 }} />
@@ -195,7 +195,7 @@ export const BillingHistoryScreen = () => {
           </View>
         ) : !loading ? (
           <View style={styles.emptyCard}>
-            <Feather name="file-text" size={32} color="rgba(255,255,255,0.15)" />
+            <Feather name="file-text" size={32} color={theme.surface3} />
             <Text style={styles.emptyText}>No billing history yet</Text>
             <Text style={styles.emptySubtext}>Your payments and invoices will appear here</Text>
           </View>
@@ -226,7 +226,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   scrollContent: { paddingHorizontal: 16 },
   section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
   currentPlanCard: {
     backgroundColor: theme.card,
     borderRadius: 14,
@@ -236,7 +236,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   currentPlanTop: { flexDirection: 'row', alignItems: 'flex-start' },
   currentPlanName: { fontSize: 18, fontWeight: '700', color: theme.text },
-  currentPlanCycle: { fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 4 },
+  currentPlanCycle: { fontSize: 13, color: theme.textMuted, marginTop: 4 },
   currentPlanNext: { fontSize: 12, color: BLUE, marginTop: 4 },
   currentPlanActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   currentPlanBtn: {
@@ -255,7 +255,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   entryTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  entryDate: { fontSize: 11, color: 'rgba(255,255,255,0.35)' },
+  entryDate: { fontSize: 11, color: theme.textFaint },
   entryDesc: { fontSize: 14, fontWeight: '600', color: theme.text, marginTop: 2 },
   entryAmount: { fontSize: 16, fontWeight: '700', color: theme.text },
   entryBottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
@@ -277,8 +277,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     marginTop: 12,
   },
-  emptyText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
-  emptySubtext: { fontSize: 12, color: 'rgba(255,255,255,0.3)' },
+  emptyText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
+  emptySubtext: { fontSize: 12, color: theme.textFaint },
   totalCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -288,6 +288,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
     marginTop: 4,
   },
-  totalLabel: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  totalLabel: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
   totalValue: { fontSize: 18, fontWeight: '800', color: theme.text },
 });

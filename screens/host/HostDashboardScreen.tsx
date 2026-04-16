@@ -590,29 +590,29 @@ export const HostDashboardScreen = () => {
     if (label === 'Active') {
       return value > 0
         ? { text: `${value} listed`, color: '#3b82f6' }
-        : { text: 'No active listings', color: 'rgba(255,255,255,0.2)' };
+        : { text: 'No active listings', color: theme.surface3 };
     }
     if (label === 'Inquiries') {
       return value > 0
         ? { text: 'Awaiting review', color: GOLD }
-        : { text: 'All reviewed', color: 'rgba(255,255,255,0.2)' };
+        : { text: 'All reviewed', color: theme.surface3 };
     }
     if (label === 'Rented') {
       return value > 0
         ? { text: `${value} rented`, color: GREEN }
-        : { text: 'No rentals yet', color: 'rgba(255,255,255,0.2)' };
+        : { text: 'No rentals yet', color: theme.surface3 };
     }
     if (label === 'Placements') {
       return value > 0
         ? { text: `${value} placed`, color: GREEN }
-        : { text: 'No placements yet', color: 'rgba(255,255,255,0.2)' };
+        : { text: 'No placements yet', color: theme.surface3 };
     }
     if (label === 'Messages') {
       return value > 0
         ? { text: `${value} unread`, color: ACCENT }
-        : { text: 'All caught up', color: 'rgba(255,255,255,0.2)' };
+        : { text: 'All caught up', color: theme.surface3 };
     }
-    return { text: '', color: 'rgba(255,255,255,0.2)' };
+    return { text: '', color: theme.surface3 };
   };
 
   const statCards = [
@@ -621,7 +621,7 @@ export const HostDashboardScreen = () => {
     isAgent
       ? { icon: 'award' as const, value: agentPlacementCount, label: 'Placements', color: GREEN, iconBg: 'rgba(46,204,113,0.12)', iconBorder: 'rgba(46,204,113,0.18)', onPress: () => navigateToTab('Listings') }
       : { icon: 'check' as const, value: rentedCount, label: 'Rented', color: GREEN, iconBg: 'rgba(46,204,113,0.12)', iconBorder: 'rgba(46,204,113,0.18)', onPress: () => navigateToTab('Listings') },
-    { icon: 'message-square' as const, value: messageCount, label: 'Messages', color: 'rgba(255,255,255,0.5)', iconBg: 'rgba(255,255,255,0.06)', iconBorder: 'rgba(255,255,255,0.08)', onPress: () => navigateToTab('Messages') },
+    { icon: 'message-square' as const, value: messageCount, label: 'Messages', color: theme.textFaint, iconBg: theme.borderSubtle, iconBorder: theme.surface2, onPress: () => navigateToTab('Messages') },
   ];
 
   return (
@@ -732,7 +732,7 @@ export const HostDashboardScreen = () => {
                 setCompletionBannerDismissed(true);
               }}
             >
-              <Feather name="x" size={14} color="rgba(255,255,255,0.35)" />
+              <Feather name="x" size={14} color={theme.textFaint} />
             </Pressable>
           </Pressable>
         ) : null}
@@ -767,7 +767,7 @@ export const HostDashboardScreen = () => {
             <Text style={{ color: theme.text, fontSize: 20, fontWeight: '700', marginBottom: 8 }}>
               Welcome to Rhome!
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, marginBottom: 20, lineHeight: 20 }}>
+            <Text style={{ color: theme.textFaint, fontSize: 14, marginBottom: 20, lineHeight: 20 }}>
               Create your first listing to start receiving inquiries from verified renters.
             </Text>
             <Pressable
@@ -792,9 +792,9 @@ export const HostDashboardScreen = () => {
             <Text style={styles.hostBadgeText}>{isAgent ? 'Agent Mode' : isCompany ? 'Company Mode' : 'Host Mode'}</Text>
           </View>
           <Pressable style={styles.periodPill} onPress={() => navigation.navigate('Analytics')}>
-            <Feather name="clock" size={11} color="rgba(255,255,255,0.4)" />
+            <Feather name="clock" size={11} color={theme.textFaint} />
             <Text style={styles.periodPillText}>Last 30 days</Text>
-            <Feather name="chevron-down" size={10} color="rgba(255,255,255,0.4)" />
+            <Feather name="chevron-down" size={10} color={theme.textFaint} />
           </Pressable>
         </View>
 
@@ -812,7 +812,7 @@ export const HostDashboardScreen = () => {
               end={{ x: 1, y: 1 }}
               style={styles.heroIcon}
             >
-              <Feather name="home" size={24} color="#fff" />
+              <Feather name="home" size={24} color={theme.text} />
             </LinearGradient>
             <View style={styles.activeBadge}>
               <Text style={styles.activeBadgeText}>{activeCount} Active</Text>
@@ -829,7 +829,7 @@ export const HostDashboardScreen = () => {
                 <View style={[styles.statIcon, { backgroundColor: stat.iconBg, borderColor: stat.iconBorder, borderWidth: 1 }]}>
                   <Feather name={stat.icon} size={17} color={stat.color} />
                 </View>
-                <Text style={[styles.statValue, { color: stat.color === 'rgba(255,255,255,0.5)' ? '#fff' : stat.color }]}>
+                <Text style={[styles.statValue, { color: stat.color === theme.textFaint ? '#fff' : stat.color }]}>
                   {stat.value}
                 </Text>
                 <Text style={styles.statLabel}>{stat.label}</Text>
@@ -862,7 +862,7 @@ export const HostDashboardScreen = () => {
 
         {recentPendingInquiries.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Feather name="inbox" size={28} color="rgba(255,255,255,0.15)" />
+            <Feather name="inbox" size={28} color={theme.surface3} />
             <Text style={styles.emptyText}>No pending inquiries</Text>
           </View>
         ) : (
@@ -936,7 +936,7 @@ export const HostDashboardScreen = () => {
                     : 'Pi finds renters that fit your listings'}
                 </Text>
                 {piMonthlyLimit !== 0 ? (
-                  <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, marginTop: 2 }}>
+                  <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>
                     {piMonthlyLimit === -1 ? 'Unlimited' : `${Math.max(0, piMonthlyLimit - piUsedThisMonth)}/${piMonthlyLimit}`} Pi calls remaining this month
                   </Text>
                 ) : null}
@@ -1069,29 +1069,29 @@ export const HostDashboardScreen = () => {
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: piTopPicks.length > 0 ? 12 : 0 }}>
               <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
                 <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>{piMatchCount}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 2 }}>Total Matches</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Total Matches</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
                 <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>{piUsedThisMonth}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 2 }}>Calls Used</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Calls Used</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
                 <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>
                   {piMonthlyLimit === -1 ? '\u221E' : Math.max(0, piMonthlyLimit - piUsedThisMonth)}
                 </Text>
-                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 2 }}>Remaining</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Remaining</Text>
               </View>
             </View>
             {piTopPicks.length > 0 ? (
               <View>
-                <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: '600', marginBottom: 8 }}>TOP PICKS</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 11, fontWeight: '600', marginBottom: 8 }}>TOP PICKS</Text>
                 {piTopPicks.map((pick, idx) => {
                   const strengthColor = pick.strength === 'strong' ? GREEN : pick.strength === 'good' ? GOLD : '#3b82f6';
                   return (
                     <View key={pick.id || `${pick.name}-${pick.reason}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: strengthColor }} />
                       <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600', flex: 0 }} numberOfLines={1}>{pick.name}</Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, flex: 1 }} numberOfLines={1}>{pick.reason}</Text>
+                      <Text style={{ color: theme.textFaint, fontSize: 11, flex: 1 }} numberOfLines={1}>{pick.reason}</Text>
                       <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: strengthColor + '20' }}>
                         <Text style={{ color: strengthColor, fontSize: 9, fontWeight: '700', textTransform: 'capitalize' }}>{pick.strength}</Text>
                       </View>
@@ -1121,7 +1121,7 @@ export const HostDashboardScreen = () => {
                 <Feather name="bell" size={14} color="#ff6b5b" />
                 <Text style={styles.sectionTitle}>RESPONSE ALERTS</Text>
               </View>
-              <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>{responseAlerts.length} alert{responseAlerts.length !== 1 ? 's' : ''}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 12 }}>{responseAlerts.length} alert{responseAlerts.length !== 1 ? 's' : ''}</Text>
             </View>
             {responseAlerts.map((alertItem, idx) => {
               const isCritical = alertItem.status === 'critical';
@@ -1150,7 +1150,7 @@ export const HostDashboardScreen = () => {
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColor }} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{alertItem.agentName}</Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
+                      <Text style={{ color: theme.textFaint, fontSize: 12, marginTop: 2 }}>
                         {alertItem.renterName} waiting {Math.floor(alertItem.hoursSinceMessage)}h
                         {alertItem.listingTitle ? ` · ${alertItem.listingTitle}` : ''}
                       </Text>
@@ -1161,7 +1161,7 @@ export const HostDashboardScreen = () => {
                     }}>
                       <Text style={{ color: statusColor, fontSize: 10, fontWeight: '700' }}>{statusLabel}</Text>
                     </View>
-                    <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+                    <Feather name="chevron-right" size={14} color={theme.textFaint} />
                   </View>
                   {isCritical && alertItem.listingId ? (
                     <Pressable
@@ -1186,7 +1186,7 @@ export const HostDashboardScreen = () => {
         {user?.hostType === 'company' && agentStatsLoading ? (
           <View style={{ padding: 20, alignItems: 'center' }}>
             <ActivityIndicator size="small" color={ACCENT} />
-            <Text style={{ marginTop: 8, color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>Loading team stats...</Text>
+            <Text style={{ marginTop: 8, color: theme.textFaint, fontSize: 13 }}>Loading team stats...</Text>
           </View>
         ) : null}
         {user?.hostType === 'company' && !agentStatsLoading && agentStats.length > 0 ? (
@@ -1205,11 +1205,11 @@ export const HostDashboardScreen = () => {
                     onPress={() => setTeamFilter(f)}
                     style={{
                       paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-                      backgroundColor: teamFilter === f ? ACCENT : 'rgba(255,255,255,0.06)',
-                      borderWidth: 1, borderColor: teamFilter === f ? ACCENT : 'rgba(255,255,255,0.1)',
+                      backgroundColor: teamFilter === f ? ACCENT : theme.borderSubtle,
+                      borderWidth: 1, borderColor: teamFilter === f ? ACCENT : theme.surface3,
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: teamFilter === f ? '#fff' : 'rgba(255,255,255,0.5)' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: teamFilter === f ? '#fff' : theme.textFaint }}>
                       {f === 'all' ? 'All Agents' : f === 'active' ? 'Active Listings' : f === 'pending' ? 'Pending Requests' : 'Confirmed Bookings'}
                     </Text>
                   </Pressable>
@@ -1269,7 +1269,7 @@ export const HostDashboardScreen = () => {
                   key={agent.agentId}
                   style={{
                     backgroundColor: theme.card, borderRadius: 12, padding: 14, marginBottom: 8,
-                    borderWidth: 1, borderColor: expanded ? 'rgba(59,130,246,0.2)' : 'rgba(255,255,255,0.06)',
+                    borderWidth: 1, borderColor: expanded ? 'rgba(59,130,246,0.2)' : theme.borderSubtle,
                   }}
                   onPress={handleExpand}
                 >
@@ -1282,27 +1282,27 @@ export const HostDashboardScreen = () => {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{agent.agentName}</Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, marginTop: 2 }}>
+                      <Text style={{ color: theme.textFaint, fontSize: 12, marginTop: 2 }}>
                         {agent.activeListings} active listing{agent.activeListings !== 1 ? 's' : ''} · {agent.pendingBookings} pending · {agent.confirmedBookings} confirmed
                       </Text>
                     </View>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color="rgba(255,255,255,0.3)" />
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textFaint} />
                   </View>
                   {expanded ? (
-                    <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }}>
+                    <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.borderSubtle }}>
                       {detail?.loading ? (
-                        <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, textAlign: 'center', paddingVertical: 12 }}>Loading...</Text>
+                        <Text style={{ color: theme.textFaint, fontSize: 12, textAlign: 'center', paddingVertical: 12 }}>Loading...</Text>
                       ) : (
                         <>
-                          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8 }}>RECENT CONVERSATIONS</Text>
+                          <Text style={{ color: theme.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8 }}>RECENT CONVERSATIONS</Text>
                           {(detail?.conversations || []).length === 0 ? (
-                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, fontStyle: 'italic', marginBottom: 12 }}>No conversations yet</Text>
+                            <Text style={{ color: theme.textFaint, fontSize: 12, fontStyle: 'italic', marginBottom: 12 }}>No conversations yet</Text>
                           ) : (
                             (detail?.conversations || []).map(conv => (
-                              <View key={conv.id} style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.04)' }}>
+                              <View key={conv.id} style={{ backgroundColor: theme.surface1, borderRadius: 8, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: theme.surface1 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                                    <Feather name="message-circle" size={12} color="rgba(255,255,255,0.3)" />
+                                    <Feather name="message-circle" size={12} color={theme.textFaint} />
                                     <Text style={{ color: theme.text, fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{conv.renterName}</Text>
                                   </View>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1322,36 +1322,36 @@ export const HostDashboardScreen = () => {
                                     </Pressable>
                                   </View>
                                 </View>
-                                <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, marginTop: 4 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 4 }} numberOfLines={1}>
                                   {conv.listingTitle} · {timeAgo(conv.lastActivity)}
                                 </Text>
                               </View>
                             ))
                           )}
 
-                          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 10, marginBottom: 8 }}>BOOKINGS</Text>
+                          <Text style={{ color: theme.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 10, marginBottom: 8 }}>BOOKINGS</Text>
                           {(detail?.bookings || []).length === 0 ? (
-                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, fontStyle: 'italic' }}>No bookings yet</Text>
+                            <Text style={{ color: theme.textFaint, fontSize: 12, fontStyle: 'italic' }}>No bookings yet</Text>
                           ) : (
                             (detail?.bookings || []).map(bk => (
-                              <View key={bk.id} style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.04)' }}>
+                              <View key={bk.id} style={{ backgroundColor: theme.surface1, borderRadius: 8, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: theme.surface1 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                                    <Feather name="calendar" size={12} color="rgba(255,255,255,0.3)" />
+                                    <Feather name="calendar" size={12} color={theme.textFaint} />
                                     <Text style={{ color: theme.text, fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{bk.renterName}</Text>
                                   </View>
                                   <View style={{ backgroundColor: `${statusColor(bk.status)}20`, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                                     <Text style={{ color: statusColor(bk.status), fontSize: 10, fontWeight: '600' }}>{statusLabel(bk.status)}</Text>
                                   </View>
                                 </View>
-                                <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, marginTop: 4 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 4 }} numberOfLines={1}>
                                   {bk.listingTitle} · ${bk.monthlyRent}/mo · Move-in {bk.moveInDate ? new Date(bk.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBD'}
                                 </Text>
                               </View>
                             ))
                           )}
 
-                          <Text style={{ color: 'rgba(255,255,255,0.25)', fontSize: 10, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }}>
+                          <Text style={{ color: theme.surface3, fontSize: 10, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }}>
                             Read-only view. The agent handles all interactions directly.
                           </Text>
                         </>
@@ -1386,7 +1386,7 @@ export const HostDashboardScreen = () => {
               <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
               <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>Verified hosts get 2x more inquiries</Text>
             </View>
-            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+            <Feather name="chevron-right" size={16} color={theme.textFaint} />
           </Pressable>
         ) : null}
 
@@ -1416,16 +1416,16 @@ export const HostDashboardScreen = () => {
               end={{ x: 1, y: 1 }}
               style={styles.qaPrimaryInner}
             >
-              <Feather name="plus" size={15} color="#fff" />
+              <Feather name="plus" size={15} color={theme.text} />
               <Text style={styles.qaPrimaryText}>Add Listing</Text>
             </LinearGradient>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigateToTab('Listings')}>
-            <Feather name="grid" size={15} color="rgba(255,255,255,0.6)" />
+            <Feather name="grid" size={15} color={theme.textMuted} />
             <Text style={styles.qaSecondaryText}>My Listings</Text>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('Analytics')}>
-            <Feather name="bar-chart-2" size={15} color="rgba(255,255,255,0.6)" />
+            <Feather name="bar-chart-2" size={15} color={theme.textMuted} />
             <Text style={styles.qaSecondaryText}>Analytics</Text>
             {(() => {
               const planBase = isAgent ? agentPlanBase : hostPlan.replace(/^(agent_|company_)/, '');
@@ -1483,7 +1483,7 @@ export const HostDashboardScreen = () => {
             <Text style={{ color: theme.text, fontSize: 17, fontWeight: '700', marginBottom: 4 }}>
               {reassignConvId ? 'Reassign Conversation' : 'Reassign Agent'}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginBottom: 16 }}>
+            <Text style={{ color: theme.textFaint, fontSize: 13, marginBottom: 16 }}>
               {reassignConvId
                 ? 'Select a new agent for this conversation. The listing will also be reassigned.'
                 : 'Select a new agent for this listing'}
@@ -1494,7 +1494,7 @@ export const HostDashboardScreen = () => {
                 style={{
                   flexDirection: 'row', alignItems: 'center', gap: 10,
                   padding: 12, borderRadius: 10, marginBottom: 6,
-                  backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+                  backgroundColor: theme.borderFaint, borderWidth: 1, borderColor: theme.surface2,
                 }}
                 onPress={async () => {
                   if (reassignConvId) {
@@ -1522,15 +1522,15 @@ export const HostDashboardScreen = () => {
                 <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(59,130,246,0.15)', alignItems: 'center', justifyContent: 'center' }}>
                   <Feather name="user" size={14} color="#3b82f6" />
                 </View>
-                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, flex: 1 }}>{agent.full_name}</Text>
-                <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+                <Text style={{ color: theme.text, fontSize: 14, flex: 1 }}>{agent.full_name}</Text>
+                <Feather name="chevron-right" size={14} color={theme.textFaint} />
               </Pressable>
             ))}
             <Pressable
               onPress={() => { setShowReassignModal(false); setReassignListingId(null); setReassignConvId(null); setReassignConvListingId(null); }}
-              style={{ marginTop: 8, padding: 12, borderRadius: 10, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' }}
+              style={{ marginTop: 8, padding: 12, borderRadius: 10, alignItems: 'center', backgroundColor: theme.borderSubtle }}
             >
-              <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: '600' }}>Cancel</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 14, fontWeight: '600' }}>Cancel</Text>
             </Pressable>
           </View>
         </View>
@@ -1574,14 +1574,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 10,
   },
-  greetingSub: { fontSize: 12, color: 'rgba(255,255,255,0.35)', fontWeight: '500', marginBottom: 2 },
+  greetingSub: { fontSize: 12, color: theme.textFaint, fontWeight: '500', marginBottom: 2 },
   greetingTitle: { fontSize: 20, fontWeight: '800', color: theme.text, letterSpacing: -0.3 },
-  planSummaryText: { fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+  planSummaryText: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   navActions: { flexDirection: 'row', gap: 8 },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.borderSubtle,
+    borderWidth: 1, borderColor: theme.surface2,
     alignItems: 'center', justifyContent: 'center',
   },
   aiGradientBtn: {
@@ -1617,14 +1617,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  periodPillText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  periodPillText: { fontSize: 11, fontWeight: '600', color: theme.textFaint },
 
   heroStat: {
     backgroundColor: '#1e1212',
@@ -1647,14 +1647,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.08)',
   },
   heroLabel: {
-    fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.35)',
+    fontSize: 11, fontWeight: '600', color: theme.textFaint,
     textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4,
   },
   heroValue: {
     fontSize: 36, fontWeight: '900', color: theme.text,
     letterSpacing: -1, lineHeight: 40, marginBottom: 4,
   },
-  heroSub: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
+  heroSub: { fontSize: 12, color: theme.textFaint },
   heroRight: { alignItems: 'flex-end', gap: 8 },
   heroIcon: {
     width: 52, height: 52, borderRadius: 16,
@@ -1669,7 +1669,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10,
   },
   activeBadgeText: { fontSize: 11, fontWeight: '700', color: GREEN },
-  heroMyListings: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.5)', marginTop: 4, textAlign: 'center' },
+  heroMyListings: { fontSize: 11, fontWeight: '600', color: theme.textFaint, marginTop: 4, textAlign: 'center' },
 
   statGrid: {
     flexDirection: 'row',
@@ -1683,7 +1683,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexBasis: '45%',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 18,
     padding: 14,
     paddingHorizontal: 15,
@@ -1698,7 +1698,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.8, lineHeight: 30, marginBottom: 3,
   },
   statLabel: {
-    fontSize: 11.5, fontWeight: '500', color: 'rgba(255,255,255,0.35)',
+    fontSize: 11.5, fontWeight: '500', color: theme.textFaint,
   },
   statArrow: {
     flexDirection: 'row',
@@ -1716,7 +1716,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 13, fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
@@ -1725,19 +1725,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 18,
     padding: 30,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
   },
-  emptyText: { color: 'rgba(255,255,255,0.3)', fontSize: 13, marginTop: 8 },
+  emptyText: { color: theme.textFaint, fontSize: 13, marginTop: 8 },
 
   inquiryCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 18,
     padding: 14,
     paddingHorizontal: 15,
@@ -1763,9 +1763,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 3,
   },
   inqName: { fontSize: 13.5, fontWeight: '700', color: theme.text, flex: 1 },
-  inqTime: { fontSize: 10.5, color: 'rgba(255,255,255,0.25)', marginLeft: 6 },
+  inqTime: { fontSize: 10.5, color: theme.surface3, marginLeft: 6 },
   inqListing: {
-    fontSize: 11.5, color: 'rgba(255,255,255,0.35)',
+    fontSize: 11.5, color: theme.textFaint,
     marginBottom: 6,
   },
   inqTags: { flexDirection: 'row', gap: 6 },
@@ -1779,14 +1779,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inqTagMatchText: { fontSize: 10, fontWeight: '600', color: '#ff8070' },
   inqTagBudget: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface2,
     borderRadius: 8,
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  inqTagBudgetText: { fontSize: 10, fontWeight: '600', color: 'rgba(255,255,255,0.45)' },
+  inqTagBudgetText: { fontSize: 10, fontWeight: '600', color: theme.textFaint },
   inqActions: { gap: 6 },
   inqBtnAccept: {
     height: 30,
@@ -1803,13 +1803,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 30,
     borderRadius: 10,
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inqBtnPassText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.4)' },
+  inqBtnPassText: { fontSize: 11, fontWeight: '700', color: theme.textFaint },
 
   quickActions: {
     flexDirection: 'row',
@@ -1830,15 +1830,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     height: 64,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface2,
     flexDirection: 'column' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     gap: 5,
   },
-  qaSecondaryText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.6)', textAlign: 'center' as const, includeFontPadding: false },
+  qaSecondaryText: { fontSize: 11, fontWeight: '700', color: theme.textMuted, textAlign: 'center' as const, includeFontPadding: false },
   proBadge: {
     position: 'absolute',
     top: 4,
@@ -1871,7 +1871,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   upgradeBannerText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     flex: 1,
     lineHeight: 19,
   },
@@ -1884,9 +1884,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
   },
-  remindBtnText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
+  remindBtnText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
   seePlansBtn: {
     paddingVertical: 7,
     paddingHorizontal: 14,
@@ -1951,7 +1951,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   completionBarTrack: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
     overflow: 'hidden' as const,
   },
   completionBarFill: {

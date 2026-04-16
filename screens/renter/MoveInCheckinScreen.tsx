@@ -104,7 +104,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center',
     maxWidth: 280,
     lineHeight: 20,
@@ -154,6 +154,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionTextMuted: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
   },
 });

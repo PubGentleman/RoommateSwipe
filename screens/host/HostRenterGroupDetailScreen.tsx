@@ -275,7 +275,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
             <Text style={styles.heroName}>{group.name}</Text>
             <View style={styles.heroBadgeRow}>
               <View style={styles.heroBadge}>
-                <Feather name="users" size={12} color="rgba(255,255,255,0.5)" />
+                <Feather name="users" size={12} color={theme.textFaint} />
                 <Text style={styles.heroBadgeText}>{group.memberCount}/{group.maxMembers} members</Text>
               </View>
               {spotsLeft > 0 ? (
@@ -335,7 +335,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               <View style={styles.chipsRow}>
                 {group.neighborhoods.map((n: string) => (
                   <View key={n} style={styles.neighborhoodChip}>
-                    <Feather name="map-pin" size={11} color="rgba(255,255,255,0.4)" />
+                    <Feather name="map-pin" size={11} color={theme.textFaint} />
                     <Text style={styles.neighborhoodText}>{n}</Text>
                   </View>
                 ))}
@@ -376,7 +376,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                     <Image source={{ uri: member.photo }} style={styles.memberPhoto} />
                   ) : (
                     <View style={[styles.memberPhoto, { backgroundColor: 'rgba(123,94,167,0.2)', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#fff' }}>{member.name[0]}</Text>
+                      <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text }}>{member.name[0]}</Text>
                     </View>
                   )}
                   <View style={styles.memberInfo}>
@@ -459,7 +459,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               end={{ x: 1, y: 0 }}
               style={styles.messageBtnGradient}
             >
-              <Feather name="send" size={16} color="#fff" />
+              <Feather name="send" size={16} color={theme.text} />
               <Text style={styles.messageBtnText}>Message This Group</Text>
             </LinearGradient>
           </Pressable>
@@ -472,7 +472,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
             <View style={styles.composeHeader}>
               <Text style={styles.composeTitle}>Message {group.name}</Text>
               <Pressable onPress={() => setShowCompose(false)}>
-                <Feather name="x" size={20} color="rgba(255,255,255,0.4)" />
+                <Feather name="x" size={20} color={theme.textFaint} />
               </Pressable>
             </View>
             <Text style={styles.composeHint}>
@@ -482,13 +482,13 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               style={styles.composeInput}
               multiline
               placeholder="Hi! I have a great apartment that would be perfect for your group..."
-              placeholderTextColor="rgba(255,255,255,0.2)"
+              placeholderTextColor={theme.surface3}
               value={message}
               onChangeText={setMessage}
               maxLength={500}
             />
             <View style={styles.charRow}>
-              <Text style={[styles.charCount, message.trim().length < MIN_MSG_LENGTH ? { color: '#ef4444' } : { color: 'rgba(255,255,255,0.3)' }]}>
+              <Text style={[styles.charCount, message.trim().length < MIN_MSG_LENGTH ? { color: '#ef4444' } : { color: theme.textFaint }]}>
                 {message.trim().length}/{MIN_MSG_LENGTH} min
               </Text>
               <Text style={styles.charMax}>{message.length}/500</Text>
@@ -505,9 +505,9 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               disabled={message.trim().length < MIN_MSG_LENGTH || sending}
             >
               <LinearGradient colors={[ROOMDR_PURPLE, '#6a4d96']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sendBtnGradient}>
-                {sending ? <ActivityIndicator size="small" color="#fff" /> : (
+                {sending ? <ActivityIndicator size="small" color={theme.text} /> : (
                   <>
-                    <Feather name="send" size={15} color="#fff" />
+                    <Feather name="send" size={15} color={theme.text} />
                     <Text style={styles.sendBtnText}>Send Message</Text>
                   </>
                 )}
@@ -630,7 +630,7 @@ export const HostRenterGroupDetailScreen = () => {
                 setShowMemberReport(true);
               }
             }}
-            style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' }}
           >
             <Feather name="more-vertical" size={20} color="#999" />
           </Pressable>
@@ -714,12 +714,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.borderSubtle,
   },
-  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)' },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: theme.borderSubtle },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: theme.text, textAlign: 'center' },
-  headerCounter: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+  headerCounter: { fontSize: 12, fontWeight: '600', color: theme.textFaint, marginTop: 2 },
 
   pagerDotsRow: {
     flexDirection: 'row',
@@ -733,7 +733,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
   },
   pagerDotActive: {
     width: 20,
@@ -749,13 +749,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroAvatar: { width: '100%', height: '100%', borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   heroAvatarLetter: { fontSize: 26, fontWeight: '800', color: theme.text },
   heroAvatarEmpty: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderStyle: 'dashed' as any,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroAvatarPlus: { fontSize: 16, fontWeight: '700', color: 'rgba(255,255,255,0.35)' },
+  heroAvatarPlus: { fontSize: 16, fontWeight: '700', color: theme.textFaint },
   heroName: { fontSize: 24, fontWeight: '800', color: theme.text, marginBottom: 10, textAlign: 'center' },
   heroBadgeRow: { flexDirection: 'row', gap: 8 },
   heroBadge: {
@@ -766,14 +766,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: theme.surface3,
+    backgroundColor: theme.surface1,
   },
-  heroBadgeText: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontWeight: '600' },
+  heroBadgeText: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
 
   section: { paddingHorizontal: 20, marginBottom: 22 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: theme.text, marginBottom: 12 },
-  descText: { fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 22 },
+  descText: { fontSize: 14, color: theme.textMuted, lineHeight: 22 },
 
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   detailCard: {
@@ -782,10 +782,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   detailIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  detailLabel: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.35)', letterSpacing: 0.3, marginBottom: 4 },
+  detailLabel: { fontSize: 11, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.3, marginBottom: 4 },
   detailValue: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -796,11 +796,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
   },
-  neighborhoodText: { fontSize: 13, color: 'rgba(255,255,255,0.6)', fontWeight: '500' },
+  neighborhoodText: { fontSize: 13, color: theme.textMuted, fontWeight: '500' },
   lifestyleChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -817,7 +817,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 18,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
   },
   memberHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   memberPhoto: { width: 56, height: 56, borderRadius: 28 },
@@ -834,23 +834,23 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberOccupation: { fontSize: 13, color: 'rgba(255,255,255,0.45)', marginTop: 2 },
-  memberBio: { fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 20, marginBottom: 12 },
+  memberOccupation: { fontSize: 13, color: theme.textFaint, marginTop: 2 },
+  memberBio: { fontSize: 13, color: theme.textFaint, lineHeight: 20, marginBottom: 12 },
 
   memberTraits: {
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface1,
     borderRadius: 12,
     padding: 12,
     gap: 8,
     marginBottom: 10,
   },
   traitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  traitLabel: { fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: '600' },
-  traitValue: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: '600' },
+  traitLabel: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
+  traitValue: { fontSize: 12, color: theme.textMuted, fontWeight: '600' },
   levelDots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotFilled: { backgroundColor: PURPLE },
-  dotEmpty: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  dotEmpty: { backgroundColor: theme.surface3 },
 
   interestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   interestChip: {
@@ -872,10 +872,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 14,
     backgroundColor: theme.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: theme.surface3,
     zIndex: 10,
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: theme.text,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -892,10 +892,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   composeSheet: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 24 },
   composeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
-  composeHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', lineHeight: 19, marginBottom: 16 },
+  composeHint: { fontSize: 13, color: theme.textFaint, lineHeight: 19, marginBottom: 16 },
   composeInput: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     padding: 14,
     minHeight: 130,
@@ -903,11 +903,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface1,
   },
   charRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, marginBottom: 8 },
   charCount: { fontSize: 11, fontWeight: '600' },
-  charMax: { fontSize: 11, color: 'rgba(255,255,255,0.2)' },
+  charMax: { fontSize: 11, color: theme.surface3 },
   warningRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -927,7 +927,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unlockSheet: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 24, alignItems: 'center' },
   unlockIconWrap: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(255,107,91,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   unlockTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
-  unlockDesc: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center', lineHeight: 21, marginBottom: 20 },
+  unlockDesc: { fontSize: 14, color: theme.textFaint, textAlign: 'center', lineHeight: 21, marginBottom: 20 },
   unlockPackage: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -935,14 +935,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: theme.surface2,
+    backgroundColor: theme.surface1,
     marginBottom: 10,
   },
   unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
-  unlockPkgNote: { fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+  unlockPkgNote: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
   unlockPricePill: { backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   unlockPriceText: { fontSize: 14, fontWeight: '800', color: theme.text },
   cancelUnlock: { marginTop: 8, paddingVertical: 10 },
-  cancelUnlockText: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
+  cancelUnlockText: { fontSize: 14, color: theme.textFaint },
 });

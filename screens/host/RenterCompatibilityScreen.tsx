@@ -162,7 +162,7 @@ const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?
   return (
     <View style={[{
       width: size, height: size, borderRadius: size / 2,
-      backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center',
+      backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center',
     }, borderStyle]}>
       <Text style={{ color: '#999', fontSize: size * 0.4, fontWeight: '700' }}>
         {renter.name?.charAt(0) ?? '?'}
@@ -466,7 +466,7 @@ const GroupBuilderBar = ({
           )}
 
           <Pressable style={styles.createGroupBtn} onPress={onCreateGroup}>
-            <Feather name="users" size={14} color="#000" />
+            <Feather name="users" size={14} color={theme.text} />
             <Text style={styles.createGroupBtnText}>Create Group ({selectedIds.size} renters)</Text>
           </Pressable>
         </View>
@@ -634,7 +634,7 @@ const DetailPanel = ({
           onPress={() => onSendInvite(pair.a.id, pair.b.id)}
           disabled={alreadySent}
         >
-          <Feather name={alreadySent ? 'check-circle' : 'users'} size={16} color={alreadySent ? '#22c55e' : '#000'} />
+          <Feather name={alreadySent ? 'check-circle' : 'users'} size={16} color={alreadySent ? '#22c55e' : theme.text} />
           <Text style={[styles.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
             {alreadySent ? 'Invite Sent' : 'Send Group Invite'}
           </Text>
@@ -740,7 +740,7 @@ const PairsView = ({
                   onPress={() => onSendInvite(pair.a.id, pair.b.id)}
                   disabled={alreadySent}
                 >
-                  <Feather name={alreadySent ? 'check-circle' : 'users'} size={14} color={alreadySent ? '#22c55e' : '#000'} />
+                  <Feather name={alreadySent ? 'check-circle' : 'users'} size={14} color={alreadySent ? '#22c55e' : theme.text} />
                   <Text style={[styles.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
                     {alreadySent ? 'Invite Sent' : 'Send Group Invite'}
                   </Text>
@@ -765,7 +765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.card, alignItems: 'center' },
   tabActive: { backgroundColor: ACCENT },
   tabText: { fontSize: 13, fontWeight: '600', color: '#888' },
-  tabTextActive: { color: '#000' },
+  tabTextActive: { color: theme.text },
 
   listingBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -796,23 +796,23 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 12,
   },
-  createGroupBtnText: { color: '#000', fontWeight: '700', fontSize: 14 },
+  createGroupBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 12, alignItems: 'center' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-    borderWidth: 1, borderColor: '#333', backgroundColor: theme.card,
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card,
   },
   chipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
   chipText: { fontSize: 12, color: '#ccc' },
   chipTextActive: { color: ACCENT, fontWeight: '600' },
 
-  gridContainer: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.background, borderWidth: 1, borderColor: '#222' },
+  gridContainer: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.background, borderWidth: 1, borderColor: theme.cardElevated },
   gridRow: { flexDirection: 'row' },
   gridCell: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: theme.card },
   gridHeaderCell: { backgroundColor: theme.card, gap: 2 },
-  gridRowHeader: { borderRightWidth: 1, borderRightColor: '#222' },
+  gridRowHeader: { borderRightWidth: 1, borderRightColor: theme.cardElevated },
   gridHeaderText: { color: '#999', fontSize: 10, fontWeight: '600' },
   gridSelfCell: { width: 44, height: 44, borderRadius: 10, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   gridScoreCell: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -839,17 +839,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 12,
   },
   inviteBtnSent: { backgroundColor: '#1a3a1a' },
-  inviteBtnText: { fontWeight: '600', fontSize: 14, color: '#000' },
+  inviteBtnText: { fontWeight: '600', fontSize: 14, color: theme.text },
 
   addGroupBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12,
-    borderWidth: 1, borderColor: '#333', backgroundColor: theme.card,
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card,
   },
 
   pairCard: {
     flexDirection: 'row', alignItems: 'center', padding: 14,
-    backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: '#222', gap: 10,
+    backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.cardElevated, gap: 10,
   },
   pairCardExpanded: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 },
   pairScoreBadge: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
@@ -866,7 +866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   expandedPanel: {
     backgroundColor: theme.background, borderBottomLeftRadius: 14, borderBottomRightRadius: 14,
-    borderWidth: 1, borderTopWidth: 1, borderTopColor: '#222', padding: 12,
+    borderWidth: 1, borderTopWidth: 1, borderTopColor: theme.cardElevated, padding: 12,
   },
   expandedInviteBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,

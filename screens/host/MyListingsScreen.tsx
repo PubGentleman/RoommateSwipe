@@ -415,7 +415,7 @@ export const MyListingsScreen = () => {
               if (allLines.length === 0) return null;
               return (
                 <View style={styles.transitBadgeRow}>
-                  <Feather name="navigation" size={10} color="rgba(255,255,255,0.35)" />
+                  <Feather name="navigation" size={10} color={theme.textFaint} />
                   <View style={styles.transitBadges}>
                     {allLines.slice(0, 8).map((line) => (
                       <SubwayLineBadge key={line} line={line} size="sm" />
@@ -451,19 +451,19 @@ export const MyListingsScreen = () => {
                       <Text style={styles.agentBadgeText} numberOfLines={1}>
                         {agent?.full_name || 'Assigned Agent'}
                       </Text>
-                      <Feather name="chevron-down" size={12} color="rgba(255,255,255,0.4)" />
+                      <Feather name="chevron-down" size={12} color={theme.textFaint} />
                     </>
                   );
                 })()
               ) : (
                 <>
                   <View style={[styles.agentMiniAv, styles.agentMiniAvEmpty]}>
-                    <Feather name="user-plus" size={10} color="rgba(255,255,255,0.4)" />
+                    <Feather name="user-plus" size={10} color={theme.textFaint} />
                   </View>
-                  <Text style={[styles.agentBadgeText, { color: 'rgba(255,255,255,0.35)' }]}>
+                  <Text style={[styles.agentBadgeText, { color: theme.textFaint }]}>
                     Assign an agent
                   </Text>
-                  <Feather name="chevron-down" size={12} color="rgba(255,255,255,0.25)" />
+                  <Feather name="chevron-down" size={12} color={theme.surface3} />
                 </>
               )}
             </Pressable>
@@ -514,7 +514,7 @@ export const MyListingsScreen = () => {
               onPress={() => navigation.navigate('ListingBoost', { listingId: listing.id })}
             >
               <View style={styles.inquiryRowLeft}>
-                <Feather name="message-square" size={16} color="rgba(255,255,255,0.2)" />
+                <Feather name="message-square" size={16} color={theme.surface3} />
                 <Text style={styles.inquiryRowTextEmpty}>
                   No inquiries yet — <Text style={{ color: '#ff8070' }}>Boost to get noticed</Text>
                 </Text>
@@ -534,11 +534,11 @@ export const MyListingsScreen = () => {
 
           <View style={styles.statChips}>
             <View style={styles.chipMuted}>
-              <Feather name="eye" size={12} color="rgba(255,255,255,0.45)" />
+              <Feather name="eye" size={12} color={theme.textFaint} />
               <Text style={styles.chipMutedText}>{views} views</Text>
             </View>
             <View style={listingInquiries.length > 0 ? styles.chipCoral : styles.chipMuted}>
-              <Feather name="heart" size={12} color={listingInquiries.length > 0 ? '#ff8070' : 'rgba(255,255,255,0.45)'} />
+              <Feather name="heart" size={12} color={listingInquiries.length > 0 ? '#ff8070' : theme.textFaint} />
               <Text style={listingInquiries.length > 0 ? styles.chipCoralText : styles.chipMutedText}>
                 {listingInquiries.length} inquiries
               </Text>
@@ -550,7 +550,7 @@ export const MyListingsScreen = () => {
               </View>
             ) : (
               <View style={styles.chipMuted}>
-                <Feather name="clock" size={12} color="rgba(255,255,255,0.45)" />
+                <Feather name="clock" size={12} color={theme.textFaint} />
                 <Text style={styles.chipMutedText}>{formatListedAgo(listing) || 'New'}</Text>
               </View>
             )}
@@ -570,14 +570,14 @@ export const MyListingsScreen = () => {
             }}
           >
             <View style={styles.reviewsRowLeft}>
-              <Feather name="star" size={14} color={listing.average_rating ? '#FFD700' : 'rgba(255,255,255,0.3)'} />
+              <Feather name="star" size={14} color={listing.average_rating ? '#FFD700' : theme.textFaint} />
               <Text style={styles.reviewsRowText}>
                 {listing.average_rating
                   ? `${listing.average_rating.toFixed(1)} rating · ${listing.review_count || 0} review${(listing.review_count || 0) !== 1 ? 's' : ''}`
                   : 'No reviews yet'}
               </Text>
             </View>
-            <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
+            <Feather name="chevron-right" size={14} color={theme.textFaint} />
           </Pressable>
 
           <View style={styles.cardDivider} />
@@ -587,7 +587,7 @@ export const MyListingsScreen = () => {
               style={styles.actEdit}
               onPress={() => navigation.navigate('CreateEditListing', { propertyId: listing.id })}
             >
-              <Feather name="edit-2" size={12} color="rgba(255,255,255,0.7)" />
+              <Feather name="edit-2" size={12} color={theme.textMuted} />
               <Text style={styles.actEditText}>Edit</Text>
             </Pressable>
             {(listing.existingRoommatesCount ?? 0) > 0 ? (
@@ -715,7 +715,7 @@ export const MyListingsScreen = () => {
               {tab.label}
             </Text>
             <View style={filter === tab.key ? styles.ftabCountActive : styles.ftabCountInactive}>
-              <Text style={[styles.ftabCountText, filter === tab.key ? { color: theme.text } : { color: 'rgba(255,255,255,0.45)' }]}>
+              <Text style={[styles.ftabCountText, filter === tab.key ? { color: theme.text } : { color: theme.textFaint }]}>
                 {tab.count}
               </Text>
             </View>
@@ -730,7 +730,7 @@ export const MyListingsScreen = () => {
       >
         {filteredListings.length === 0 ? (
           <View style={styles.emptyState}>
-            <Feather name="home" size={48} color="rgba(255,255,255,0.15)" />
+            <Feather name="home" size={48} color={theme.surface3} />
             <Text style={styles.emptyTitle}>No listings found</Text>
             <Text style={styles.emptySub}>
               {filter === 'all' ? 'Tap "Add Listing" to create your first listing' : `No ${filter} listings`}
@@ -858,8 +858,8 @@ export const MyListingsScreen = () => {
                 setAgentPickerListingId(null);
               }}
             >
-              <View style={[styles.agentPickerAv, { backgroundColor: 'rgba(255,255,255,0.05)' }]}>
-                <Feather name="x" size={16} color="rgba(255,255,255,0.4)" />
+              <View style={[styles.agentPickerAv, { backgroundColor: theme.borderFaint }]}>
+                <Feather name="x" size={16} color={theme.textFaint} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.agentPickerName}>No Agent (Company handles)</Text>
@@ -912,7 +912,7 @@ export const MyListingsScreen = () => {
 
             {companyAgents.length === 0 ? (
               <View style={styles.agentPickerEmpty}>
-                <Feather name="users" size={24} color="rgba(255,255,255,0.2)" />
+                <Feather name="users" size={24} color={theme.surface3} />
                 <Text style={styles.agentPickerEmptyText}>
                   No agents on your team yet. Invite agents from your Team page.
                 </Text>
@@ -935,7 +935,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 10,
   },
   topTitle: { fontSize: 22, fontWeight: '800', color: theme.text, letterSpacing: -0.4 },
-  topSub: { fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 1 },
+  topSub: { fontSize: 12, color: theme.textFaint, marginTop: 1 },
   aiGradientBtn: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: 'center', justifyContent: 'center',
@@ -972,20 +972,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
+    borderColor: theme.surface2,
   },
   ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: theme.text },
-  ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,0.45)' },
+  ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: theme.textFaint },
   ftabCountActive: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.surface3,
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
   ftabCountInactive: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -997,7 +997,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.borderSubtle,
     borderRadius: 22,
     overflow: 'hidden',
     marginBottom: 14,
@@ -1038,7 +1038,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: theme.text,
   },
   statusBadgeText: {
     fontSize: 11,
@@ -1060,7 +1060,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pricePeriod: {
     fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   boostBadge: {
     position: 'absolute',
@@ -1140,7 +1140,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cardLocationText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     flex: 1,
   },
   transitBadgeRow: {
@@ -1156,7 +1156,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexWrap: 'wrap',
   },
   transitBadgeMore: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     fontSize: 10,
     alignSelf: 'center',
     marginLeft: 2,
@@ -1178,9 +1178,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderSubtle,
     borderRadius: 12,
     paddingVertical: 9,
     paddingHorizontal: 12,
@@ -1203,7 +1203,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   inqMiniAvMore: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.surface3,
   },
   inqMiniAvText: {
     fontSize: 9,
@@ -1213,13 +1213,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquiryRowText: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.65)',
+    color: theme.textMuted,
     flex: 1,
   },
   inquiryRowTextEmpty: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     flex: 1,
   },
 
@@ -1233,14 +1233,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 10,
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipMutedText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.45)' },
+  chipMutedText: { fontSize: 11, fontWeight: '600', color: theme.textFaint },
   chipCoral: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1310,7 +1310,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cardDivider: {
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     marginBottom: 12,
   },
 
@@ -1327,11 +1327,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
-  actEditText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
+  actEditText: { fontSize: 11, fontWeight: '700', color: theme.textMuted },
   actBoost: {
     paddingHorizontal: 10,
     height: 32,
@@ -1413,12 +1413,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 16,
   },
   emptySub: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     marginTop: 8,
     textAlign: 'center',
   },
@@ -1437,7 +1437,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reviewsRowText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontWeight: '500',
   },
 
@@ -1468,13 +1468,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#34C759',
   },
   agentMiniAvEmpty: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
   },
   agentBadgeText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontWeight: '500',
     flex: 1,
   },
@@ -1496,7 +1496,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.surface3,
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -1508,7 +1508,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   agentPickerSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textFaint,
     marginBottom: 20,
     lineHeight: 18,
   },
@@ -1555,7 +1555,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   agentPickerEmptyText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     maxWidth: 220,
     lineHeight: 18,

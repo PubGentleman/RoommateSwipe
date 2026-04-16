@@ -310,12 +310,12 @@ export default function GroupApartmentSuggestionsScreen() {
         <Animated.View entering={FadeInDown.duration(300)} style={[styles.conflictBanner, { opacity: 0.6 }]}>
           <View style={styles.conflictHeader}>
             <Feather name="alert-triangle" size={18} color="rgba(255,184,0,0.4)" />
-            <ThemedText style={[styles.conflictTitle, { color: 'rgba(255,255,255,0.4)' }]}>
+            <ThemedText style={[styles.conflictTitle, { color: theme.surface3 }]}>
               Potential Conflicts
             </ThemedText>
             <PlanBadgeInline plan="Elite" locked />
           </View>
-          <ThemedText style={[styles.conflictText, { color: 'rgba(255,255,255,0.3)' }]}>
+          <ThemedText style={[styles.conflictText, { color: theme.surface3 }]}>
             Upgrade to Elite to see group preference conflicts
           </ThemedText>
         </Animated.View>
@@ -485,8 +485,8 @@ export default function GroupApartmentSuggestionsScreen() {
               style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
-              <Feather name="lock" size={14} color="rgba(255,255,255,0.3)" />
-              <ThemedText style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginLeft: 6 }}>
+              <Feather name="lock" size={14} color={theme.surface3} />
+              <ThemedText style={{ color: theme.surface3, fontSize: 13, marginLeft: 6 }}>
                 Group Voting
               </ThemedText>
               <PlanBadgeInline plan="Plus" locked />
@@ -605,8 +605,8 @@ export default function GroupApartmentSuggestionsScreen() {
               style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
-              <Feather name="lock" size={14} color="rgba(255,255,255,0.3)" />
-              <ThemedText style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginLeft: 6 }}>
+              <Feather name="lock" size={14} color={theme.surface3} />
+              <ThemedText style={{ color: theme.surface3, fontSize: 13, marginLeft: 6 }}>
                 Group Voting
               </ThemedText>
               <PlanBadgeInline plan="Plus" locked />
@@ -744,10 +744,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8,
   },
   conflictTitle: { fontSize: 15, fontWeight: '700', color: '#FFB800' },
-  conflictText: { fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 4 },
+  conflictText: { fontSize: 13, color: theme.textMuted, marginTop: 4 },
   sharedSection: { marginBottom: Spacing.lg },
   sharedTitle: {
-    fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.6)',
+    fontSize: 14, fontWeight: '600', color: theme.textMuted,
     marginBottom: Spacing.sm,
   },
   sharedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -759,7 +759,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sharedChipName: { fontSize: 13, fontWeight: '600', color: theme.text },
   sharedChipTrains: { fontSize: 11, color: CORAL, marginTop: 2 },
   resultsLabel: {
-    fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
+    fontSize: 14, fontWeight: '600', color: theme.surface3,
     marginBottom: Spacing.md,
   },
   card: {
@@ -770,7 +770,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
   },
   cardTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
-  cardPrice: { fontSize: 14, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
+  cardPrice: { fontSize: 14, color: theme.textMuted, marginTop: 2 },
   scoreBadge: {
     backgroundColor: 'rgba(255,107,91,0.15)', borderRadius: 10,
     paddingVertical: 6, paddingHorizontal: 12,
@@ -783,19 +783,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   trainRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10,
   },
-  trainText: { fontSize: 13, color: 'rgba(255,255,255,0.6)' },
+  trainText: { fontSize: 13, color: theme.textMuted },
   breakdownRow: {
     flexDirection: 'row', gap: 16, marginTop: 12,
     paddingTop: 12, borderTopWidth: 1, borderColor: theme.border,
   },
   breakdownItem: { alignItems: 'center' },
-  breakdownLabel: { fontSize: 11, color: 'rgba(255,255,255,0.4)' },
+  breakdownLabel: { fontSize: 11, color: theme.surface3 },
   breakdownValue: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 2 },
   aiReasonBox: {
     flexDirection: 'row', gap: 8, marginTop: 12,
     backgroundColor: 'rgba(255,107,91,0.08)', borderRadius: 10, padding: 12,
   },
-  aiReasonText: { fontSize: 13, color: 'rgba(255,255,255,0.7)', flex: 1 },
+  aiReasonText: { fontSize: 13, color: theme.textMuted, flex: 1 },
   voteRow: {
     flexDirection: 'row', gap: 8, marginTop: 14,
   },

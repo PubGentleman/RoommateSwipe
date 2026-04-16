@@ -66,6 +66,7 @@ const GENDER_PREF_OPTIONS: { value: GenderPreference; label: string }[] = [
 
 export const PiAutoMatchSettingsScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -522,7 +523,7 @@ export const PiAutoMatchSettingsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -560,7 +561,7 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },

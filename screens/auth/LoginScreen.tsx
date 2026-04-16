@@ -141,7 +141,7 @@ export const LoginScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={email}
               onChangeText={(t) => { setEmail(t); if (error) setError(''); }}
               keyboardType="email-address"
@@ -154,7 +154,7 @@ export const LoginScreen = () => {
               onBlur={() => setEmailFocused(false)}
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="mail" size={16} color={emailFocused ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)'} />
+              <Feather name="mail" size={16} color={emailFocused ? theme.textMuted : theme.textFaint} />
             </View>
           </View>
         </View>
@@ -165,7 +165,7 @@ export const LoginScreen = () => {
             <TextInput
               style={[styles.input, { paddingRight: 44 }]}
               placeholder="Enter your password"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={theme.textFaint}
               value={password}
               onChangeText={(t) => { setPassword(t); if (error) setError(''); }}
               secureTextEntry={!showPassword}
@@ -177,10 +177,10 @@ export const LoginScreen = () => {
               onBlur={() => setPasswordFocused(false)}
             />
             <View style={styles.inputIconLeft} pointerEvents="none">
-              <Feather name="lock" size={16} color={passwordFocused ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)'} />
+              <Feather name="lock" size={16} color={passwordFocused ? theme.textMuted : theme.textFaint} />
             </View>
             <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.inputIconRight} hitSlop={8}>
-              <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color="rgba(255,255,255,0.4)" />
+              <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={theme.textFaint} />
             </Pressable>
           </View>
         </View>
@@ -209,7 +209,7 @@ export const LoginScreen = () => {
               {isLoading ? 'Signing In...' : 'Sign In'}
             </Text>
             {!isLoading ? (
-              <Feather name="arrow-right" size={16} color="#FFFFFF" />
+              <Feather name="arrow-right" size={16} color={theme.buttonText} />
             ) : null}
           </LinearGradient>
         </Pressable>
@@ -226,7 +226,7 @@ export const LoginScreen = () => {
           </Pressable>
           {Platform.OS !== 'android' ? (
             <Pressable style={[styles.socialIconBtn, socialLoading === 'apple' ? { opacity: 0.5 } : null]} onPress={handleAppleSignIn} disabled={socialLoading !== null}>
-              <Svg width={24} height={24} viewBox="0 0 24 24" fill="#FFFFFF">
+              <Svg width={24} height={24} viewBox="0 0 24 24" fill={theme.text}>
                 <Path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.32 2.32-2.11 4.45-3.74 4.25z" />
               </Svg>
             </Pressable>
@@ -272,7 +272,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   headingSub: {
     fontSize: 14,
     fontWeight: '400',
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     lineHeight: 21,
     textAlign: 'center',
   },
@@ -286,14 +286,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textFaint,
     marginBottom: 6,
     marginLeft: 2,
   },
   inputWrap: {
     position: 'relative' as const,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     borderRadius: 14,
     overflow: 'hidden' as const,
   },
@@ -376,11 +376,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   orLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   orText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
   },
   socialRow: {
     flexDirection: 'row',
@@ -392,9 +392,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -409,7 +409,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   switchText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   switchLink: {
     fontSize: 13,

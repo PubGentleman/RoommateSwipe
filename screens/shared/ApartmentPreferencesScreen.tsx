@@ -425,7 +425,7 @@ export default function ApartmentPreferencesScreen() {
           value={zipCode}
           onChangeText={(t) => setZipCode(t.replace(/[^0-9]/g, '').slice(0, 5))}
           placeholder="10001"
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor={theme.textFaint}
           keyboardType="numeric"
           maxLength={5}
         />
@@ -487,13 +487,13 @@ export default function ApartmentPreferencesScreen() {
             textAlignVertical: 'top',
           }}
           placeholder="e.g. I'm looking for a quiet, clean place near the L train. I work from home 3 days a week and love cooking..."
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor={theme.textFaint}
           value={piIdealText}
           onChangeText={(t) => setPiIdealText(t.slice(0, 500))}
           multiline
           maxLength={500}
         />
-        <ThemedText style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, textAlign: 'right', marginTop: 4 }}>
+        <ThemedText style={{ color: theme.textFaint, fontSize: 11, textAlign: 'right', marginTop: 4 }}>
           {piIdealText.length}/500
         </ThemedText>
       </View>
@@ -517,7 +517,7 @@ export default function ApartmentPreferencesScreen() {
     <View style={[styles.container, { paddingTop: insets.top + 10 }]}>
       <View style={styles.header}>
         <Pressable onPress={handleBack} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <ThemedText style={styles.headerTitle}>Edit Preferences</ThemedText>
         <View style={{ width: 40 }} />
@@ -546,7 +546,7 @@ export default function ApartmentPreferencesScreen() {
             {saving ? 'Saving...' : step === TOTAL_STEPS - 1 ? 'Done' : 'Continue'}
           </ThemedText>
           {step < TOTAL_STEPS - 1 ? (
-            <Feather name="arrow-right" size={18} color="#fff" />
+            <Feather name="arrow-right" size={18} color={theme.text} />
           ) : null}
         </Pressable>
         {step === 4 || step === 5 || step === 6 ? (
@@ -577,15 +577,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.xs, marginTop: Spacing.md,
   },
   stepSubtitle: {
-    fontSize: 14, color: 'rgba(255,255,255,0.6)',
+    fontSize: 14, color: theme.textMuted,
     marginBottom: Spacing.md, lineHeight: 20,
   },
   stepHint: {
-    fontSize: 14, color: 'rgba(255,255,255,0.5)',
+    fontSize: 14, color: theme.textMuted,
     marginBottom: Spacing.lg,
   },
   sectionLabel: {
-    fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
+    fontSize: 13, fontWeight: '600', color: theme.textMuted,
     marginBottom: Spacing.sm, textTransform: 'uppercase', letterSpacing: 1,
   },
   optionGrid: { gap: 10 },
@@ -598,7 +598,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   chipLabel: { fontSize: 16, fontWeight: '600', color: theme.text },
   chipLabelSelected: { color: CORAL },
-  chipHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  chipHint: { fontSize: 13, color: theme.textFaint, marginTop: 2 },
   trainGrid: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 8,
   },
@@ -618,7 +618,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   flexLabel: { fontSize: 15, color: '#ccc' },
   dateInputWrapper: { marginTop: Spacing.lg },
   dateLabel: { fontSize: 16, fontWeight: '600', color: theme.text, marginBottom: 4 },
-  dateHint: { fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: Spacing.md },
+  dateHint: { fontSize: 13, color: theme.textFaint, marginBottom: Spacing.md },
   dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   dateChip: {
     backgroundColor: theme.card, borderRadius: 12, paddingVertical: 12,
@@ -643,7 +643,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hoodLabel: { fontSize: 13, color: '#ccc' },
   zipLabel: {
-    fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
+    fontSize: 13, fontWeight: '600', color: theme.textMuted,
     marginBottom: 6,
   },
   zipInput: {
@@ -662,5 +662,5 @@ const createStyles = (theme: any) => StyleSheet.create({
   nextBtnDisabled: { opacity: 0.4 },
   nextBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
   skipBtn: { alignSelf: 'center', paddingVertical: 12 },
-  skipText: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
+  skipText: { fontSize: 14, color: theme.textMuted },
 });

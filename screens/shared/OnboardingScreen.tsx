@@ -130,7 +130,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }
             <Text style={styles.ctaText}>
               {activeIndex === SLIDES.length - 1 ? "Let's Go" : 'Next'}
             </Text>
-            <Feather name={activeIndex === SLIDES.length - 1 ? 'check' : 'arrow-right'} size={18} color="#fff" />
+            <Feather name={activeIndex === SLIDES.length - 1 ? 'check' : 'arrow-right'} size={18} color={theme.text} />
           </LinearGradient>
         </Pressable>
       </View>
@@ -163,7 +163,7 @@ const WelcomeVisual = ({ active }: { active: boolean }) => {
   return (
     <Animated.View style={[styles.visualCenter, animStyle]}>
       <LinearGradient colors={['#FF8E53', '#FF6B6B']} style={styles.logoBig}>
-        <Feather name="home" size={48} color="#fff" />
+        <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
       <View style={styles.orbitRing}>
         {['#6366f1', '#3ECF8E', '#f59e0b', '#ec4899'].map((color, i) => (
@@ -233,7 +233,7 @@ const AvatarEntry = ({ colors, delay, active }: { colors: string[]; delay: numbe
   return (
     <Animated.View style={style}>
       <LinearGradient colors={colors as [string, string]} style={styles.avatarCircle}>
-        <Feather name="user" size={20} color="#fff" />
+        <Feather name="user" size={20} color={theme.text} />
       </LinearGradient>
     </Animated.View>
   );
@@ -304,9 +304,9 @@ const VerifiedVisual = ({ active }: { active: boolean }) => {
     <View style={styles.shieldVisual}>
       <View style={styles.shieldOuter}>
         <Animated.View style={[styles.shieldFill, fillStyle]} />
-        <Feather name="shield" size={60} color="rgba(255,255,255,0.15)" style={{ position: 'absolute' }} />
+        <Feather name="shield" size={60} color={theme.surface3} style={{ position: 'absolute' }} />
         <Animated.View style={[{ position: 'absolute' }, checkStyle]}>
-          <Feather name="check" size={32} color="#fff" />
+          <Feather name="check" size={32} color={theme.text} />
         </Animated.View>
       </View>
     </View>
@@ -335,7 +335,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
   return (
     <Animated.View style={[styles.visualCenter, style]}>
       <LinearGradient colors={['#FF8E53', '#FF6B6B']} style={styles.logoBig}>
-        <Feather name="home" size={48} color="#fff" />
+        <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
     </Animated.View>
   );
@@ -344,7 +344,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   skipBtn: { position: 'absolute', top: 60, right: 20, zIndex: 10, padding: 8 },
-  skipText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
+  skipText: { fontSize: 14, color: theme.textFaint },
   slide: {
     width: SCREEN_W,
     alignItems: 'center',
@@ -366,7 +366,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtext: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     maxWidth: 300,
@@ -412,20 +412,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   barsVisual: { gap: 14, width: 260 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', width: 80 },
-  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  barLabel: { fontSize: 12, color: theme.textMuted, width: 80 },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.surface2, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 4 },
-  barPct: { fontSize: 12, color: 'rgba(255,255,255,0.35)', width: 36, textAlign: 'right' },
+  barPct: { fontSize: 12, color: theme.textFaint, width: 36, textAlign: 'right' },
   togetherVisual: { alignItems: 'center', gap: 20 },
   avatarRow: { flexDirection: 'row', gap: 12 },
   avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   miniCard: {
     width: 200, backgroundColor: theme.background, borderRadius: 14,
-    overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    overflow: 'hidden', borderWidth: 1, borderColor: theme.surface2,
   },
-  miniCardPhoto: { width: '100%', height: 60, backgroundColor: 'rgba(255,255,255,0.04)' },
+  miniCardPhoto: { width: '100%', height: 60, backgroundColor: theme.surface1 },
   miniCardLines: { padding: 10, gap: 6 },
-  miniCardLine: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)' },
+  miniCardLine: { height: 8, borderRadius: 4, backgroundColor: theme.surface2 },
   shieldVisual: { alignItems: 'center', justifyContent: 'center' },
   shieldOuter: {
     width: 100, height: 100, borderRadius: 50,

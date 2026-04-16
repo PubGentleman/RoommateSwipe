@@ -47,7 +47,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
           <Image source={{ uri: personPhoto }} style={cardStyles.avatar} />
         ) : (
           <View style={[cardStyles.avatar, cardStyles.avatarFallback]}>
-            <Feather name="user" size={16} color="#A0A0A0" />
+            <Feather name="user" size={16} color={theme.textSecondary} />
           </View>
         )}
         <View style={cardStyles.meta}>
@@ -93,7 +93,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
             <Text style={cardStyles.approveBtnText}>Approve</Text>
           </Pressable>
           <Pressable style={cardStyles.hideBtn} onPress={() => onHide(item.id)}>
-            <Feather name="eye-off" size={14} color="#A0A0A0" />
+            <Feather name="eye-off" size={14} color={theme.textSecondary} />
             <Text style={cardStyles.hideBtnText}>Hide</Text>
           </Pressable>
         </View>
@@ -180,7 +180,7 @@ export default function TestimonialsScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Testimonials</Text>
         <View style={{ width: 40 }} />
@@ -370,7 +370,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.borderFaint,
   },
   topRow: {
     flexDirection: 'row',
@@ -451,7 +451,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   content: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.text,
     fontStyle: 'italic',
     marginTop: 10,
     lineHeight: 20,
@@ -479,7 +479,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,

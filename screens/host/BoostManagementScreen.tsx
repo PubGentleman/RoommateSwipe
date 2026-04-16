@@ -204,7 +204,7 @@ export const BoostManagementScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Active Boosts</Text>
           <View style={styles.emptyCard}>
-            <Feather name="zap" size={28} color="rgba(255,255,255,0.15)" />
+            <Feather name="zap" size={28} color={theme.surface3} />
             <Text style={styles.emptyText}>No active boosts</Text>
             <Text style={styles.emptySubtext}>Boost a listing to get more visibility</Text>
           </View>
@@ -262,7 +262,7 @@ export const BoostManagementScreen = () => {
           {stats.map((stat, i) => (
             <View key={i} style={styles.statCard}>
               <View style={styles.statIconRow}>
-                <Feather name={stat.icon} size={14} color={stat.color || 'rgba(255,255,255,0.4)'} />
+                <Feather name={stat.icon} size={14} color={stat.color || theme.textFaint} />
               </View>
               <Text style={[styles.statValue, stat.color ? { color: stat.color } : null]}>{stat.value}</Text>
               <Text style={styles.statLabel}>{stat.label}</Text>
@@ -280,7 +280,7 @@ export const BoostManagementScreen = () => {
       </View>
       {schedules.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Feather name="clock" size={28} color="rgba(255,255,255,0.15)" />
+          <Feather name="clock" size={28} color={theme.surface3} />
           <Text style={styles.emptyText}>No auto-boosts configured</Text>
           <Text style={styles.emptySubtext}>Set it and forget it</Text>
         </View>
@@ -331,7 +331,7 @@ export const BoostManagementScreen = () => {
         <Text style={styles.sectionTitle}>Boost History</Text>
         {recent.map(entry => {
           const isPositive = entry.liftPercentage > 0;
-          const liftColor = isPositive ? GREEN : entry.liftPercentage < 0 ? RED : 'rgba(255,255,255,0.4)';
+          const liftColor = isPositive ? GREEN : entry.liftPercentage < 0 ? RED : theme.textFaint;
           const paymentLabel = entry.usedFreeBoost ? 'Free boost' : entry.usedCredit ? 'Credit used' : `$${(entry.pricePaidCents / 100).toFixed(2)}`;
 
           return (
@@ -350,7 +350,7 @@ export const BoostManagementScreen = () => {
               {entry.isExpired ? (
                 <View style={styles.historyMetrics}>
                   <View style={styles.historyMetricItem}>
-                    <Feather name="eye" size={12} color="rgba(255,255,255,0.4)" />
+                    <Feather name="eye" size={12} color={theme.textFaint} />
                     <Text style={styles.historyMetricText}>{entry.viewsDuring} views</Text>
                   </View>
                   <View style={styles.historyMetricItem}>
@@ -360,7 +360,7 @@ export const BoostManagementScreen = () => {
                     </Text>
                   </View>
                   <View style={styles.historyMetricItem}>
-                    <Feather name="message-circle" size={12} color="rgba(255,255,255,0.4)" />
+                    <Feather name="message-circle" size={12} color={theme.textFaint} />
                     <Text style={styles.historyMetricText}>Inq: {entry.inquiriesDuring}</Text>
                   </View>
                 </View>
@@ -456,7 +456,7 @@ const AutoBoostSetupModal = ({ visible, onClose, listings, hostId, onCreated }: 
           <View style={modalStyles.headerRow}>
             <Text style={modalStyles.title}>Set Up Auto-Boost</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Feather name="x" size={22} color="#fff" />
+              <Feather name="x" size={22} color={theme.text} />
             </Pressable>
           </View>
 
@@ -552,7 +552,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
   scrollContent: { paddingHorizontal: 16 },
   section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: 'rgba(255,255,255,0.5)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 0 },
   creditsRow: { flexDirection: 'row', gap: 10 },
   creditCard: {
@@ -565,7 +565,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   creditCount: { fontSize: 28, fontWeight: '800' },
   creditLabel: { fontSize: 12, fontWeight: '600', color: theme.text, marginTop: 4 },
-  creditDuration: { fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 2 },
+  creditDuration: { fontSize: 10, color: theme.textFaint, marginTop: 2 },
   buyMoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -586,8 +586,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  emptyText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
-  emptySubtext: { fontSize: 12, color: 'rgba(255,255,255,0.3)' },
+  emptyText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
+  emptySubtext: { fontSize: 12, color: theme.textFaint },
   activeBoostCard: {
     backgroundColor: theme.card,
     borderRadius: 12,
@@ -599,10 +599,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   activeBoostTitle: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.text },
   typeBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   typeBadgeText: { fontSize: 10, fontWeight: '700' },
-  activeBoostRemaining: { fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 8 },
+  activeBoostRemaining: { fontSize: 12, color: theme.textFaint, marginBottom: 8 },
   progressBarBg: {
     height: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.borderSubtle,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -617,7 +617,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statIconRow: { marginBottom: 6 },
   statValue: { fontSize: 16, fontWeight: '800', color: theme.text },
-  statLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)', marginTop: 2, textAlign: 'center' },
+  statLabel: { fontSize: 10, color: theme.textFaint, marginTop: 2, textAlign: 'center' },
   scheduleCard: {
     backgroundColor: theme.card,
     borderRadius: 12,
@@ -626,7 +626,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scheduleTop: { flexDirection: 'row', alignItems: 'center' },
   scheduleListing: { fontSize: 14, fontWeight: '600', color: theme.text },
-  scheduleInfo: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
+  scheduleInfo: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   scheduleNext: { fontSize: 11, color: BLUE, marginTop: 4 },
   scheduleActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   addScheduleBtn: {
@@ -649,12 +649,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   historyTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  historyDate: { fontSize: 11, color: 'rgba(255,255,255,0.35)' },
+  historyDate: { fontSize: 11, color: theme.textFaint },
   historyListing: { fontSize: 14, fontWeight: '600', color: theme.text, marginTop: 2 },
   historyMetrics: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   historyMetricItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  historyMetricText: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
-  historyPayment: { fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 6 },
+  historyMetricText: { fontSize: 12, color: theme.textFaint },
+  historyPayment: { fontSize: 11, color: theme.textFaint, marginTop: 6 },
 });
 
 const createModalStyles = (theme: any) => StyleSheet.create({
@@ -670,7 +670,7 @@ const createModalStyles = (theme: any) => StyleSheet.create({
   handle: { width: 36, height: 4, backgroundColor: '#444', borderRadius: 2, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
   title: { fontSize: 17, fontWeight: '700', color: theme.text },
-  label: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)', marginBottom: 8, marginTop: 16, textTransform: 'uppercase' },
+  label: { fontSize: 12, fontWeight: '600', color: theme.textFaint, marginBottom: 8, marginTop: 16, textTransform: 'uppercase' },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -691,7 +691,7 @@ const createModalStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.borderLight,
   },
-  chipText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  chipText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
   saveBtn: { marginTop: 24, borderRadius: 12, overflow: 'hidden' },
   saveBtnInner: { paddingVertical: 14, alignItems: 'center' },
   saveBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },

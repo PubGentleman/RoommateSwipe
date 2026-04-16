@@ -251,7 +251,7 @@ export function PiReplacementVoteScreen() {
 
         {candidates.length === 0 ? (
           <View style={styles.emptyState}>
-            <Feather name="search" size={40} color="rgba(255,255,255,0.3)" />
+            <Feather name="search" size={40} color={theme.surface3} />
             <Text style={styles.emptyText}>
               Pi is still looking for replacement candidates. Check back soon.
             </Text>
@@ -265,7 +265,7 @@ export function PiReplacementVoteScreen() {
                 <Image source={{ uri: candidate.photo }} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                  <Feather name="user" size={28} color="rgba(255,255,255,0.4)" />
+                  <Feather name="user" size={28} color={theme.surface3} />
                 </View>
               )}
               <View style={styles.cardInfo}>
@@ -293,13 +293,13 @@ export function PiReplacementVoteScreen() {
             <View style={styles.statsRow}>
               {candidate.neighborhoods && candidate.neighborhoods.length > 0 ? (
                 <View style={styles.statChip}>
-                  <Feather name="map-pin" size={11} color="rgba(255,255,255,0.5)" />
+                  <Feather name="map-pin" size={11} color={theme.surface3} />
                   <Text style={styles.statText}>{candidate.neighborhoods.slice(0, 2).join(', ')}</Text>
                 </View>
               ) : null}
               {candidate.budget ? (
                 <View style={styles.statChip}>
-                  <Feather name="dollar-sign" size={11} color="rgba(255,255,255,0.5)" />
+                  <Feather name="dollar-sign" size={11} color={theme.surface3} />
                   <Text style={styles.statText}>${candidate.budget}/mo</Text>
                 </View>
               ) : null}
@@ -399,7 +399,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheader: {
     ...Typography.body,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     marginTop: Spacing.sm,
     marginBottom: Spacing.md,
     lineHeight: 22,
@@ -426,7 +426,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: {
     ...Typography.body,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.surface3,
     textAlign: 'center',
     maxWidth: 280,
   },
@@ -463,7 +463,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   candidateSub: {
     ...Typography.caption,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     marginTop: 2,
   },
   scoreCircle: {
@@ -493,7 +493,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   insightText: {
     ...Typography.body,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     fontSize: 13,
     lineHeight: 20,
   },
@@ -514,7 +514,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statText: {
     ...Typography.caption,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontSize: 12,
   },
   voteRow: {
@@ -547,7 +547,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   passBtnText: {
     ...Typography.body,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     fontWeight: '500',
   },
   votedBanner: {
@@ -565,7 +565,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   voteCountText: {
     ...Typography.caption,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.surface3,
     marginTop: 8,
     textAlign: 'center',
   },

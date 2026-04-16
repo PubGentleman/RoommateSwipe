@@ -15,6 +15,7 @@ import { promoteMember, leaveGroup } from '../../services/groupService';
 export function PromoteAdminScreen({ navigation, route }: any) {
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert } = useConfirm();
   const [members, setMembers] = useState<any[]>([]);
@@ -117,8 +118,8 @@ export function PromoteAdminScreen({ navigation, route }: any) {
           disabled={!selected || loading}
         >
           {loading
-            ? <ActivityIndicator color="#fff" />
-            : <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '700' }]}>Promote & Leave</ThemedText>
+            ? <ActivityIndicator color={theme.text} />
+            : <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '700' }]}>Promote & Leave</ThemedText>
           }
         </Pressable>
       </View>
@@ -126,7 +127,7 @@ export function PromoteAdminScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row', alignItems: 'center',

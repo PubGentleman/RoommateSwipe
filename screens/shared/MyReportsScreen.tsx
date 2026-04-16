@@ -41,6 +41,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export function MyReportsScreen() {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const [reports, setReports] = useState<Array<{
     id: string;
@@ -146,7 +147,7 @@ export function MyReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   screen: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   reportCard: {

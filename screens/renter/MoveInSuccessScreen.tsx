@@ -70,7 +70,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     textAlign: 'center',
     maxWidth: 300,
     lineHeight: 20,
@@ -88,7 +88,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subscriptionText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     flex: 1,
     lineHeight: 18,
   },

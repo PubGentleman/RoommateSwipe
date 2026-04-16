@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
 import { Feather } from '../../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PricePickerPair, STANDARD_MAX_VALUE } from '../../../components/PricePicker';
+import { useTheme } from '@/hooks/useTheme';
 
 const ROOM_TYPES = [
   { id: 'private', icon: 'lock' as const, label: 'Private Room', desc: 'Your own space with shared common areas' },
@@ -20,6 +21,8 @@ interface PreferencesStepProps {
 }
 
 export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) => {
+  const { theme } = useTheme();
+  const s = useMemo(() => createStyles(theme), [theme]);
   const [budgetMin, setBudgetMin] = useState(1000);
   const [budgetMax, setBudgetMax] = useState(2500);
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
@@ -62,7 +65,7 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
                 onPress={() => toggleRoomType(rt.id)}
               >
                 <View style={[s.roomIconWrap, isActive ? s.roomIconWrapActive : null]}>
-                  <Feather name={rt.icon} size={20} color={isActive ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
+                  <Feather name={rt.icon} size={20} color={isActive ? '#ff6b5b' : theme.textFaint} />
                 </View>
                 <View style={s.roomTextWrap}>
                   <Text style={[s.roomLabel, isActive ? s.roomLabelActive : null]}>
@@ -89,14 +92,14 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
           style={s.continueBtn}
         >
           <Text style={s.continueBtnText}>Continue</Text>
-          <Feather name="arrow-right" size={16} color="#FFFFFF" />
+          <Feather name="arrow-right" size={16} color={theme.text} />
         </LinearGradient>
       </Pressable>
     </View>
   );
 };
 
-const s = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 24,
@@ -105,14 +108,14 @@ const s = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: -0.5,
     marginBottom: 8,
     textAlign: 'center',
   },
   subheadline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textMuted,
     textAlign: 'center',
     marginBottom: 28,
   },
@@ -122,7 +125,7 @@ const s = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
     letterSpacing: 0.6,
     marginBottom: 12,
   },
@@ -133,9 +136,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -148,7 +151,7 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -162,14 +165,14 @@ const s = StyleSheet.create({
   roomLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.textSecondary,
   },
   roomLabelActive: {
-    color: '#FFFFFF',
+    color: theme.text,
   },
   roomDesc: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     lineHeight: 16,
   },
   roomCheck: {
@@ -192,7 +195,7 @@ const s = StyleSheet.create({
   continueBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.text,
     letterSpacing: 0.2,
   },
 });

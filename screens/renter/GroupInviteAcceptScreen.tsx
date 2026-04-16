@@ -168,7 +168,7 @@ export default function GroupInviteAcceptScreen() {
         ) : null}
 
         <View style={styles.detailRow}>
-          <Feather name="users" size={14} color="rgba(255,255,255,0.5)" />
+          <Feather name="users" size={14} color={theme.surface3} />
           <Text style={styles.detailText}>
             {joinedCount}/{group.group_size} members joined
           </Text>
@@ -176,7 +176,7 @@ export default function GroupInviteAcceptScreen() {
 
         {group.city ? (
           <View style={styles.detailRow}>
-            <Feather name="map-pin" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="map-pin" size={14} color={theme.surface3} />
             <Text style={styles.detailText}>{group.city}</Text>
           </View>
         ) : null}
@@ -235,7 +235,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     marginTop: 12,
   },
   errorText: {
@@ -248,7 +248,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 20,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 10,
   },
   backBtnText: {
@@ -258,12 +258,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inviteCard: {
     width: '100%',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: theme.surface2,
     marginBottom: 28,
   },
   iconCircle: {
@@ -289,7 +289,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   leadText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
     marginBottom: 16,
   },
   detailRow: {
@@ -300,13 +300,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   detailText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   membersList: {
     width: '100%',
     marginTop: 16,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
     paddingTop: 12,
   },
   memberRow: {
@@ -348,6 +348,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   declineBtnText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.surface3,
   },
 });

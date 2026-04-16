@@ -55,6 +55,7 @@ function getCompatibilityColor(score: number): string {
 
 export const PiGroupInviteScreen = () => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, blockUser: blockUserLocal } = useAuth();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -504,20 +505,20 @@ export const PiGroupInviteScreen = () => {
           {group ? (
             <View style={styles.groupMeta}>
               <View style={styles.metaItem}>
-                <Feather name="users" size={14} color="rgba(255,255,255,0.7)" />
+                <Feather name="users" size={14} color={theme.textMuted} />
                 <Text style={styles.metaText}>
                   {group.max_members} {group.max_members === 1 ? 'person' : 'people'}
                 </Text>
               </View>
               {group.desired_bedrooms > 0 ? (
                 <View style={styles.metaItem}>
-                  <Feather name="home" size={14} color="rgba(255,255,255,0.7)" />
+                  <Feather name="home" size={14} color={theme.textMuted} />
                   <Text style={styles.metaText}>{group.desired_bedrooms}BR target</Text>
                 </View>
               ) : null}
               {group.city ? (
                 <View style={styles.metaItem}>
-                  <Feather name="map-pin" size={14} color="rgba(255,255,255,0.7)" />
+                  <Feather name="map-pin" size={14} color={theme.textMuted} />
                   <Text style={styles.metaText}>{group.city}</Text>
                 </View>
               ) : null}
@@ -690,7 +691,7 @@ export const PiGroupInviteScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -768,10 +769,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.3)',
   },
   groupScoreNumber: { fontSize: 22, fontWeight: '800' },
-  groupScoreLabel: { fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 6 },
+  groupScoreLabel: { fontSize: 12, color: theme.textMuted, marginTop: 6 },
   groupMeta: { flexDirection: 'row', gap: 16, marginTop: 16, flexWrap: 'wrap' },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  metaText: { fontSize: 13, color: theme.textMuted },
   countdownBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -786,7 +787,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.surface3,
   },
   extendBtnText: { fontSize: 12, fontWeight: '600', color: '#fbbf24' },
   extendedLabel: { fontSize: 12, fontWeight: '600' },
@@ -896,7 +897,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     backgroundColor: 'rgba(17,17,17,0.95)',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.surface2,
   },
   declineBtn: {
     flex: 1,

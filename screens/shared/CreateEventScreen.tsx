@@ -95,7 +95,7 @@ export function CreateEventScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => step > 1 ? setStep(step - 1) : navigation.goBack()}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Create Event</Text>
         <View style={{ width: 22 }} />
@@ -139,7 +139,7 @@ export function CreateEventScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Give your event a name"
-                placeholderTextColor="rgba(255,255,255,0.25)"
+                placeholderTextColor={theme.surface3}
                 value={title}
                 onChangeText={setTitle}
                 maxLength={80}
@@ -151,7 +151,7 @@ export function CreateEventScreen() {
               <TextInput
                 style={[styles.input, styles.textArea]}
                 placeholder="What should people know?"
-                placeholderTextColor="rgba(255,255,255,0.25)"
+                placeholderTextColor={theme.surface3}
                 value={description}
                 onChangeText={setDescription}
                 multiline
@@ -193,7 +193,7 @@ export function CreateEventScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Central Park, Joe's Coffee"
-                placeholderTextColor="rgba(255,255,255,0.25)"
+                placeholderTextColor={theme.surface3}
                 value={locationName}
                 onChangeText={setLocationName}
               />
@@ -203,7 +203,7 @@ export function CreateEventScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Full address"
-                placeholderTextColor="rgba(255,255,255,0.25)"
+                placeholderTextColor={theme.surface3}
                 value={locationAddress}
                 onChangeText={setLocationAddress}
               />
@@ -223,7 +223,7 @@ export function CreateEventScreen() {
                 value={isPublic}
                 onValueChange={setIsPublic}
                 trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
-                thumbColor="#fff"
+                thumbColor=theme.text
               />
             </View>
             <View style={styles.inputGroup}>
@@ -231,7 +231,7 @@ export function CreateEventScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Leave blank for no limit"
-                placeholderTextColor="rgba(255,255,255,0.25)"
+                placeholderTextColor={theme.surface3}
                 value={maxAttendees}
                 onChangeText={setMaxAttendees}
                 keyboardType="number-pad"
@@ -250,7 +250,7 @@ export function CreateEventScreen() {
           <Text style={styles.continueBtnText}>
             {step === TOTAL_STEPS ? (submitting ? 'Creating...' : 'Create Event') : 'Continue'}
           </Text>
-          {step < TOTAL_STEPS ? <Feather name="arrow-right" size={16} color="#fff" /> : null}
+          {step < TOTAL_STEPS ? <Feather name="arrow-right" size={16} color={theme.text} /> : null}
         </Pressable>
       </View>
     </View>
@@ -335,7 +335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   input: {
     backgroundColor: theme.background,
@@ -353,7 +353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     textAlign: 'right',
   },
   dateButton: {
@@ -385,7 +385,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   settingDesc: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 2,
   },
   footer: {

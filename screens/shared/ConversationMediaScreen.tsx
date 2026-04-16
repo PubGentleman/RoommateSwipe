@@ -55,7 +55,7 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.title}>{title || 'Shared Media'}</Text>
         <View style={{ width: 40 }} />
@@ -65,7 +65,7 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
         <ActivityIndicator size="large" color="#ff6b5b" style={{ marginTop: 40 }} />
       ) : media.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Feather name="image" size={48} color="rgba(255,255,255,0.15)" />
+          <Feather name="image" size={48} color={theme.surface3} />
           <Text style={styles.emptyText}>No shared media yet</Text>
           <Text style={styles.emptySubtext}>Photos shared in this conversation will appear here</Text>
         </View>
@@ -110,7 +110,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   backBtn: {
     width: 40,
@@ -134,11 +134,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyText: {
     fontSize: 17,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textMuted,
   },
   emptySubtext: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     textAlign: 'center',
     maxWidth: 260,
   },

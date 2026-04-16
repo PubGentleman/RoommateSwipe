@@ -29,6 +29,7 @@ interface InviteEntry {
 
 export const CreateGroupScreen = ({ navigation, route }: any) => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
   const [name, setName] = useState('');
@@ -248,7 +249,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
             </View>
           </View>
           <View style={[styles.coupleCheck, matchedIsCouple ? { backgroundColor: '#ec4899', borderColor: '#ec4899' } : { borderColor: theme.border }]}>
-            {matchedIsCouple ? <Feather name="check" size={12} color="#fff" /> : null}
+            {matchedIsCouple ? <Feather name="check" size={12} color={theme.text} /> : null}
           </View>
         </Pressable>
       ) : null}
@@ -256,7 +257,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
       <View style={[styles.field, nameFocused && styles.fieldFocused]}>
         <View style={styles.labelRow}>
           <View style={styles.labelIcon}>
-            <Feather name="edit-3" size={12} color={nameFocused ? ACCENT : 'rgba(255,255,255,0.4)'} />
+            <Feather name="edit-3" size={12} color={nameFocused ? ACCENT : theme.textFaint} />
           </View>
           <ThemedText style={[styles.label, nameFocused && { color: ACCENT }]}>GROUP NAME</ThemedText>
           <ThemedText style={styles.required}>Required</ThemedText>
@@ -264,7 +265,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={styles.input}
           placeholder="e.g. Looking for 2BR Downtown"
-          placeholderTextColor="rgba(255,255,255,0.2)"
+          placeholderTextColor={theme.surface3}
           value={name}
           onChangeText={setName}
           maxLength={60}
@@ -279,7 +280,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
       <View style={[styles.field, descFocused && styles.fieldFocused]}>
         <View style={styles.labelRow}>
           <View style={styles.labelIcon}>
-            <Feather name="align-left" size={12} color={descFocused ? ACCENT : 'rgba(255,255,255,0.4)'} />
+            <Feather name="align-left" size={12} color={descFocused ? ACCENT : theme.textFaint} />
           </View>
           <ThemedText style={[styles.label, descFocused && { color: ACCENT }]}>DESCRIPTION</ThemedText>
           <ThemedText style={styles.optional}>Optional</ThemedText>
@@ -287,7 +288,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
           placeholder="What is this group looking for?"
-          placeholderTextColor="rgba(255,255,255,0.2)"
+          placeholderTextColor={theme.surface3}
           value={description}
           onChangeText={setDescription}
           multiline
@@ -303,7 +304,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
       <View style={styles.divider} />
 
       <View style={styles.sectionHeader}>
-        <Feather name="mail" size={15} color="rgba(255,255,255,0.5)" />
+        <Feather name="mail" size={15} color={theme.textMuted} />
         <ThemedText style={styles.sectionTitle}>Invite Your Crew</ThemedText>
         <ThemedText style={styles.optional}>Optional</ThemedText>
       </View>
@@ -316,15 +317,15 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           style={[styles.inviteTypeBtn, newInviteType === 'email' && styles.inviteTypeBtnActive]}
           onPress={() => setNewInviteType('email')}
         >
-          <Feather name="mail" size={13} color={newInviteType === 'email' ? '#fff' : '#888'} />
-          <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'email' && { color: '#fff' }]}>Email</ThemedText>
+          <Feather name="mail" size={13} color={newInviteType === 'email' ? theme.text : '#888'} />
+          <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'email' && { color: theme.text }]}>Email</ThemedText>
         </Pressable>
         <Pressable
           style={[styles.inviteTypeBtn, newInviteType === 'phone' && styles.inviteTypeBtnActive]}
           onPress={() => setNewInviteType('phone')}
         >
-          <Feather name="phone" size={13} color={newInviteType === 'phone' ? '#fff' : '#888'} />
-          <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'phone' && { color: '#fff' }]}>Phone</ThemedText>
+          <Feather name="phone" size={13} color={newInviteType === 'phone' ? theme.text : '#888'} />
+          <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'phone' && { color: theme.text }]}>Phone</ThemedText>
         </Pressable>
       </View>
 
@@ -332,7 +333,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={styles.inviteInput}
           placeholder={newInviteType === 'email' ? 'friend@email.com' : '+1 (555) 123-4567'}
-          placeholderTextColor="rgba(255,255,255,0.2)"
+          placeholderTextColor={theme.surface3}
           value={newInviteValue}
           onChangeText={setNewInviteValue}
           keyboardType={newInviteType === 'email' ? 'email-address' : 'phone-pad'}
@@ -355,7 +356,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           Joining as a couple?
         </ThemedText>
         <View style={[styles.coupleCheck, newInviteCouple ? { backgroundColor: '#ec4899', borderColor: '#ec4899' } : { borderColor: '#444' }]}>
-          {newInviteCouple ? <Feather name="check" size={10} color="#fff" /> : null}
+          {newInviteCouple ? <Feather name="check" size={10} color={theme.text} /> : null}
         </View>
       </Pressable>
 
@@ -382,7 +383,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
       <View style={styles.divider} />
 
       <View style={styles.sectionHeader}>
-        <Feather name="home" size={15} color="rgba(255,255,255,0.5)" />
+        <Feather name="home" size={15} color={theme.textMuted} />
         <ThemedText style={styles.sectionTitle}>Link a Property</ThemedText>
         <ThemedText style={styles.optional}>Optional</ThemedText>
       </View>
@@ -418,7 +419,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
             hitSlop={8}
             style={styles.clearListingBtn}
           >
-            <Feather name="x" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="x" size={14} color={theme.textMuted} />
           </Pressable>
         </Pressable>
       ) : (
@@ -427,12 +428,12 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           onPress={() => setShowPropertySearch(true)}
         >
           <View style={styles.searchIconWrap}>
-            <Feather name="search" size={16} color="rgba(255,255,255,0.5)" />
+            <Feather name="search" size={16} color={theme.textMuted} />
           </View>
           <ThemedText style={styles.searchTriggerText}>
             Search for a listing to link...
           </ThemedText>
-          <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.2)" />
+          <Feather name="chevron-right" size={16} color={theme.surface3} />
         </Pressable>
       )}
 
@@ -441,13 +442,13 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           <Feather
             name="users"
             size={14}
-            color={selectedListing?.bedrooms ? ACCENT : 'rgba(255,255,255,0.4)'}
+            color={selectedListing?.bedrooms ? ACCENT : theme.textFaint}
           />
         </View>
         <View style={{ flex: 1 }}>
           <ThemedText style={[
             styles.memberCapLabel,
-            { color: selectedListing?.bedrooms ? '#fff' : 'rgba(255,255,255,0.5)' },
+            { color: selectedListing?.bedrooms ? theme.text : theme.textMuted },
           ]}>
             {selectedListing?.bedrooms
               ? `Up to ${selectedListing.bedrooms + 1} members`
@@ -469,7 +470,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         disabled={creating || !canCreate}
       >
         {creating ? (
-          <ActivityIndicator size="small" color="#fff" />
+          <ActivityIndicator size="small" color={theme.text} />
         ) : canCreate ? (
           <LinearGradient
             colors={[ACCENT, '#ff8a7a']}
@@ -477,13 +478,13 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
             end={{ x: 1, y: 0 }}
             style={styles.createButtonGradient}
           >
-            <Feather name="plus-circle" size={18} color="#fff" />
+            <Feather name="plus-circle" size={18} color={theme.text} />
             <ThemedText style={styles.createButtonText}>Create Group</ThemedText>
           </LinearGradient>
         ) : (
           <View style={styles.createButtonGradient}>
-            <Feather name="plus-circle" size={18} color="rgba(255,255,255,0.3)" />
-            <ThemedText style={[styles.createButtonText, { color: 'rgba(255,255,255,0.3)' }]}>Create Group</ThemedText>
+            <Feather name="plus-circle" size={18} color={theme.textFaint} />
+            <ThemedText style={[styles.createButtonText, { color: theme.textFaint }]}>Create Group</ThemedText>
           </View>
         )}
       </Pressable>
@@ -504,7 +505,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     paddingBottom: 60,
   },
@@ -529,13 +530,13 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     textAlign: 'center',
     marginBottom: 6,
   },
   heroSubtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -560,12 +561,12 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   matchBannerTitle: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
   matchBannerSub: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontSize: 12,
     marginTop: 1,
   },
@@ -577,8 +578,8 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderColor: theme.surface2,
+    backgroundColor: theme.borderFaint,
   },
   coupleToggleActive: {
     borderColor: 'rgba(236,72,153,0.3)',
@@ -598,8 +599,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.borderFaint,
+    borderColor: theme.surface2,
   },
   fieldFocused: {
     borderColor: 'rgba(255,107,91,0.35)',
@@ -615,7 +616,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -623,7 +624,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     flex: 1,
   },
   required: {
@@ -635,12 +636,12 @@ const styles = StyleSheet.create({
   optional: {
     fontSize: 10,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.2)',
+    color: theme.surface3,
     letterSpacing: 0.3,
   },
   input: {
     fontSize: 16,
-    color: '#fff',
+    color: theme.text,
     lineHeight: 22,
   },
   inputFooter: {
@@ -650,11 +651,11 @@ const styles = StyleSheet.create({
   },
   charCount: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.15)',
+    color: theme.surface3,
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     marginHorizontal: 20,
     marginTop: 6,
     marginBottom: 20,
@@ -669,12 +670,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
     flex: 1,
   },
   sectionHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     paddingHorizontal: 20,
     marginBottom: 14,
     lineHeight: 18,
@@ -697,11 +698,11 @@ const styles = StyleSheet.create({
   listingTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.text,
   },
   listingAddress: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     marginTop: 2,
   },
   listingPrice: {
@@ -717,7 +718,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 6,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
   },
   searchTrigger: {
     flexDirection: 'row',
@@ -727,21 +728,21 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderColor: theme.surface2,
+    backgroundColor: theme.borderFaint,
   },
   searchIconWrap: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchTriggerText: {
     flex: 1,
     marginLeft: 12,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textFaint,
     fontSize: 14,
   },
   memberCapNote: {
@@ -751,16 +752,16 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: theme.borderFaint,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
     gap: 10,
   },
   memberCapIconWrap: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -773,7 +774,7 @@ const styles = StyleSheet.create({
   },
   memberCapSub: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     marginTop: 1,
   },
   createButton: {
@@ -783,7 +784,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   createButtonDisabled: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 28,
   },
   createButtonGradient: {
@@ -794,7 +795,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   createButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -811,7 +812,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -831,13 +832,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: theme.surface3,
+    backgroundColor: theme.surface1,
     paddingRight: 6,
   },
   inviteInput: {
     flex: 1,
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -860,7 +861,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   inviteList: {
     marginHorizontal: 20,
@@ -874,9 +875,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.surface2,
   },
   inviteItemText: {
     color: '#ccc',

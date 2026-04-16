@@ -2148,7 +2148,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             />
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
               <Pressable onPress={() => setEditingMessageId(null)} accessibilityLabel="Cancel editing" accessibilityRole="button">
-                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>Cancel</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 12 }}>Cancel</Text>
               </Pressable>
               <Pressable onPress={handleSaveEdit} accessibilityLabel="Save edit" accessibilityRole="button">
                 <Text style={{ color: '#ff6b5b', fontSize: 12, fontWeight: '600' }}>Save</Text>
@@ -2156,10 +2156,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </View>
           </View>
         ) : isDeleted ? (
-          <View style={[styles.messageBubble, { backgroundColor: 'rgba(255,255,255,0.04)', ...bubbleRadius }]}>
+          <View style={[styles.messageBubble, { backgroundColor: theme.surface1, ...bubbleRadius }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Feather name="slash" size={12} color="rgba(255,255,255,0.3)" />
-              <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, fontStyle: 'italic' }}>
+              <Feather name="slash" size={12} color={theme.textFaint} />
+              <Text style={{ color: theme.textFaint, fontSize: 14, fontStyle: 'italic' }}>
                 This message was deleted
               </Text>
             </View>
@@ -2197,7 +2197,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
-              style={[Typography.body, { color: isOwnMessage ? '#FFFFFF' : theme.text }]}
+              style={[Typography.body, { color: isOwnMessage ? theme.text : theme.text }]}
               onUpgradePress={() => navigation.navigate('Plans' as any)}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
@@ -2219,12 +2219,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               </Pressable>
             ))}
             <Pressable
-              style={[styles.reactionBarEmoji, { backgroundColor: 'rgba(255,255,255,0.1)' }]}
+              style={[styles.reactionBarEmoji, { backgroundColor: theme.surface3 }]}
               onPress={() => { setEmojiPickerTargetId(msg.id); setShowEmojiPicker(true); setShowReactionBar(null); }}
               accessibilityLabel="More reactions"
               accessibilityRole="button"
             >
-              <Feather name="plus" size={16} color="rgba(255,255,255,0.6)" />
+              <Feather name="plus" size={16} color={theme.textMuted} />
             </Pressable>
           </Animated.View>
         ) : null}
@@ -2266,14 +2266,14 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel="Upgrade for read receipts"
                 accessibilityRole="button"
               >
-                <Feather name="check" size={12} color="rgba(255,255,255,0.2)" />
+                <Feather name="check" size={12} color={theme.surface3} />
                 <PlanBadgeInline plan="Elite" locked />
               </Pressable>
             ) : null}
-            <Text style={{ color: 'rgba(255,255,255,0.25)', fontSize: 10 }}>
+            <Text style={{ color: theme.surface3, fontSize: 10 }}>
               {formatTime(new Date(msg.timestamp))}
             </Text>
-            {isEdited ? <Text style={{ color: 'rgba(255,255,255,0.25)', fontSize: 10 }}>(edited)</Text> : null}
+            {isEdited ? <Text style={{ color: theme.surface3, fontSize: 10 }}>(edited)</Text> : null}
           </View>
         ) : null}
       </Pressable>
@@ -2346,7 +2346,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityLabel="Accept inquiry"
                   accessibilityRole="button"
                 >
-                  <Feather name="check" size={14} color="#fff" />
+                  <Feather name="check" size={14} color={theme.text} />
                   <ThemedText style={{ fontSize: 12, fontWeight: '700', color: theme.text, marginLeft: 4 }}>
                     {isAccepting ? '...' : 'Accept'}
                   </ThemedText>
@@ -2358,8 +2358,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityLabel="Decline inquiry"
                   accessibilityRole="button"
                 >
-                  <Feather name="x" size={14} color="rgba(255,255,255,0.7)" />
-                  <ThemedText style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginLeft: 4 }}>
+                  <Feather name="x" size={14} color={theme.text} />
+                  <ThemedText style={{ fontSize: 12, fontWeight: '600', color: theme.text, marginLeft: 4 }}>
                     {isDeclining ? '...' : 'Decline'}
                   </ThemedText>
                 </Pressable>
@@ -2390,17 +2390,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   <Feather
                     name={addressRevealed ? 'unlock' : 'lock'}
                     size={10}
-                    color={addressRevealed ? '#ff6b5b' : 'rgba(255,255,255,0.4)'}
+                    color={addressRevealed ? '#ff6b5b' : theme.textFaint}
                     style={{ marginRight: 4 }}
                   />
-                  <ThemedText style={{ fontSize: 12, color: addressRevealed ? '#fff' : 'rgba(255,255,255,0.5)' }} numberOfLines={1}>
+                  <ThemedText style={{ fontSize: 12, color: addressRevealed ? theme.text : theme.textMuted }} numberOfLines={1}>
                     {addressRevealed
                       ? inquiryGroup.listingAddress
                       : (inquiryGroup.listingAddress?.split(',').slice(-2).join(',').trim() || inquiryGroup.listingAddress)}
                   </ThemedText>
                 </View>
                 {!addressRevealed && inquiryStatus === 'pending' ? (
-                  <ThemedText style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
+                  <ThemedText style={{ fontSize: 10, color: theme.textFaint, marginTop: 2 }}>
                     Full address shared after host accepts
                   </ThemedText>
                 ) : null}
@@ -2452,8 +2452,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           ) : null}
           {inquiryGroup?.isArchived ? (
             <View style={styles.archivedBanner}>
-              <Feather name="archive" size={14} color="rgba(255,255,255,0.5)" />
-              <ThemedText style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginLeft: 8 }}>
+              <Feather name="archive" size={14} color={theme.textMuted} />
+              <ThemedText style={{ fontSize: 12, color: theme.textMuted, marginLeft: 8 }}>
                 This inquiry has been archived — no new messages can be sent
               </ThemedText>
             </View>
@@ -2468,7 +2468,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             {isSupportChat ? (
               <>
                 <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
-                  <Feather name="headphones" size={18} color="#fff" />
+                  <Feather name="headphones" size={18} color={theme.text} />
                 </View>
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
                   <ThemedText style={[Typography.h3]}>Rhome Support</ThemedText>
@@ -2808,12 +2808,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           accessibilityLabel={`Create a group with ${otherUser.name.split(' ')[0]}`}
           accessibilityRole="button"
         >
-          <Feather name="users" size={20} color="#FFFFFF" />
+          <Feather name="users" size={20} color={theme.text} />
           <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.md }]}>
             Create a group with {otherUser.name.split(' ')[0]} to find more roommates
           </ThemedText>
           <Pressable onPress={() => setShowGroupOption(false)} style={styles.dismissButton} accessibilityLabel="Dismiss" accessibilityRole="button">
-            <Feather name="x" size={20} color="#FFFFFF" />
+            <Feather name="x" size={20} color={theme.text} />
           </Pressable>
         </Pressable>
       ) : null}
@@ -3143,12 +3143,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <Text style={{ color: '#ff6b5b', fontSize: 12, fontWeight: '600' }}>
               Replying to {replyToMessage.senderId === user?.id ? 'yourself' : (otherUser?.name?.split(' ')[0] || 'Them')}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }} numberOfLines={1}>
+            <Text style={{ color: theme.textMuted, fontSize: 13 }} numberOfLines={1}>
               {replyToMessage.text || replyToMessage.content || ''}
             </Text>
           </View>
           <Pressable onPress={() => setReplyToMessage(null)} accessibilityLabel="Cancel reply" accessibilityRole="button">
-            <Feather name="x" size={18} color="rgba(255,255,255,0.4)" />
+            <Feather name="x" size={18} color={theme.textFaint} />
           </Pressable>
         </View>
       ) : null}
@@ -3177,7 +3177,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               {uploadingAttachment ? (
                 <ActivityIndicator size="small" color="#ff6b5b" />
               ) : (
-                <Feather name="paperclip" size={20} color="rgba(255,255,255,0.5)" />
+                <Feather name="paperclip" size={20} color={theme.textMuted} />
               )}
             </Pressable>
             {isInquiryChat && inquiryStatus === 'accepted' ? (
@@ -3242,7 +3242,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel="Send message"
                 accessibilityRole="button"
               >
-                <Feather name="send" size={20} color="#FFFFFF" />
+                <Feather name="send" size={20} color={theme.text} />
               </Pressable>
             ) : (
               <Pressable
@@ -3255,7 +3255,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel={isRecording ? 'Stop recording' : 'Record voice message'}
                 accessibilityRole="button"
               >
-                <Feather name="mic" size={20} color={isRecording ? '#FFF' : theme.text} />
+                <Feather name="mic" size={20} color={isRecording ? theme.text : theme.text} />
               </Pressable>
             )}
           </>
@@ -3272,7 +3272,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               {dailyLimit - dailyCount} messages left today
             </ThemedText>
           ) : (
-            <ThemedText style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>
+            <ThemedText style={{ fontSize: 11, color: theme.textFaint, textAlign: 'center' }}>
               {dailyCount} / {dailyLimit} messages today
             </ThemedText>
           )}
@@ -3436,7 +3436,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 {(userPlan === 'basic' ? QUICK_REACTIONS : EXTENDED_EMOJIS).map(emoji => (
                   <Pressable
                     key={emoji}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center' }}
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface2, alignItems: 'center', justifyContent: 'center' }}
                     accessibilityLabel={`React with ${emoji}`}
                     accessibilityRole="button"
                     onPress={() => {
@@ -3473,7 +3473,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel="Unlock this conversation"
                 accessibilityRole="button"
               >
-                <Feather name="unlock" size={16} color="#000" />
+                <Feather name="unlock" size={16} color={theme.background} />
                 <Text style={styles.unlockModalButtonText}>Unlock This Conversation</Text>
               </Pressable>
               <Pressable
@@ -3719,7 +3719,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: theme.text,
   },
   aiNavBtn: {
     width: 36,
@@ -3825,7 +3825,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: 'rgba(255,107,91,0.06)',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   pinnedListingThumb: {
     width: 44,
@@ -3847,9 +3847,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.surface1,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   hostBadge: {
     flexDirection: 'row',
@@ -3874,7 +3874,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: 'rgba(255,107,91,0.1)',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.surface2,
   },
   acceptButton: {
     flexDirection: 'row',
@@ -3888,7 +3888,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: theme.surface3,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -3898,7 +3898,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginVertical: 12,
   },
   systemMessageBubble: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 16,
@@ -3906,7 +3906,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   systemMessageText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
     textAlign: 'center' as const,
   },
   menuOverlay: {
@@ -4001,7 +4001,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center' as const,
   },
   paywallUpgradeText: {
-    color: '#000',
+    color: theme.background,
     fontSize: 14,
     fontWeight: '700' as const,
   },
@@ -4088,7 +4088,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unlockModalButtonText: {
     fontSize: 15,
     fontWeight: '700' as const,
-    color: '#000',
+    color: theme.background,
   },
   unlockModalSecondary: {
     paddingVertical: 10,
@@ -4113,7 +4113,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   typingBubble: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -4127,11 +4127,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.5)',
+    backgroundColor: theme.textMuted,
   },
   typingText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textFaint,
     fontStyle: 'italic' as const,
   },
   dateSeparator: {
@@ -4139,13 +4139,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginVertical: 16,
   },
   dateSeparatorPill: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 12,
   },
   dateSeparatorText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontSize: 12,
     fontWeight: '500' as const,
   },
@@ -4160,7 +4160,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: theme.surface2,
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -4175,7 +4175,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   reactionCount: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textMuted,
   },
   reactionBar: {
     flexDirection: 'row' as const,
@@ -4209,7 +4209,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   replyPreviewText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     marginTop: 1,
   },
   replyInputBar: {
@@ -4244,12 +4244,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
   },
   slideCancel: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textFaint,
     fontSize: 13,
     fontWeight: '500' as const,
   },
   editedText: {
-    color: 'rgba(255,255,255,0.25)',
+    color: theme.surface3,
     fontSize: 10,
   },
 });

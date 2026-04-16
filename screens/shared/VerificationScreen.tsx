@@ -361,7 +361,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                 await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
               }}
             >
-              <Feather name="check-circle" size={14} color="#fff" style={{ marginRight: 4 }} />
+              <Feather name="check-circle" size={14} color={theme.text} style={{ marginRight: 4 }} />
               <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>Skip All Verification</ThemedText>
             </Pressable>
           </View>
@@ -453,9 +453,9 @@ export function VerificationScreen({ navigation, route }: Props) {
                 disabled={idUploading}
               >
                 {idUploading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                  <ActivityIndicator size="small" color={theme.text} style={{ marginRight: Spacing.xs }} />
                 ) : (
-                  <Feather name="shield" size={16} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                  <Feather name="shield" size={16} color={theme.text} style={{ marginRight: Spacing.xs }} />
                 )}
                 <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                   {idUploading ? 'Starting Verification...' : 'Verify with Plaid Identity'}
@@ -498,8 +498,8 @@ export function VerificationScreen({ navigation, route }: Props) {
                 }}
                 style={[styles.actionButton, { backgroundColor: theme.backgroundDefault }]}
               >
-                <Feather name="external-link" size={14} color="rgba(255,255,255,0.6)" style={{ marginRight: Spacing.xs }} />
-                <ThemedText style={[Typography.small, { color: 'rgba(255,255,255,0.6)', fontWeight: '600' }]}>View Profile</ThemedText>
+                <Feather name="external-link" size={14} color={theme.textMuted} style={{ marginRight: Spacing.xs }} />
+                <ThemedText style={[Typography.small, { color: theme.textMuted, fontWeight: '600' }]}>View Profile</ThemedText>
               </Pressable>
             </View>
           ) : (
@@ -565,7 +565,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                     onPress={handleOpenSocialProfile}
                     disabled={!socialUsername.trim()}
                   >
-                    <Feather name="external-link" size={14} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                    <Feather name="external-link" size={14} color={theme.text} style={{ marginRight: Spacing.xs }} />
                     <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                       Open Profile to Review
                     </ThemedText>
@@ -581,9 +581,9 @@ export function VerificationScreen({ navigation, route }: Props) {
                       disabled={socialLinking}
                     >
                       {socialLinking ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                        <ActivityIndicator size="small" color={theme.text} style={{ marginRight: Spacing.xs }} />
                       ) : (
-                        <Feather name="check-circle" size={14} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                        <Feather name="check-circle" size={14} color={theme.text} style={{ marginRight: Spacing.xs }} />
                       )}
                       <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                         {socialLinking ? 'Linking...' : 'Confirm & Link Account'}
@@ -650,7 +650,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                     onPress={handleCompleteHostVerification}
                     disabled={hostIdUploading}
                   >
-                    <Feather name="shield" size={16} color="#FFFFFF" style={{ marginRight: Spacing.xs }} />
+                    <Feather name="shield" size={16} color={theme.text} style={{ marginRight: Spacing.xs }} />
                     <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
                       {hostIdUploading ? 'Activating Badge...' : 'Activate Host Verification Badge'}
                     </ThemedText>
@@ -699,7 +699,7 @@ export function VerificationScreen({ navigation, route }: Props) {
               }}
               hitSlop={12}
             >
-              <Feather name="x" size={24} color="#FFFFFF" />
+              <Feather name="x" size={24} color={theme.text} />
             </Pressable>
           </View>
           {plaidVerificationUrl ? (
@@ -725,8 +725,8 @@ export function VerificationScreen({ navigation, route }: Props) {
             />
           ) : null}
           <View style={styles.plaidWebViewFooter}>
-            <Feather name="lock" size={12} color="rgba(255,255,255,0.4)" />
-            <ThemedText style={[Typography.small, { color: 'rgba(255,255,255,0.4)', marginLeft: 6 }]}>
+            <Feather name="lock" size={12} color={theme.textFaint} />
+            <ThemedText style={[Typography.small, { color: theme.textFaint, marginLeft: 6 }]}>
               Powered by Plaid Identity. Your data is encrypted and secure.
             </ThemedText>
           </View>

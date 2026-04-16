@@ -460,7 +460,7 @@ export const AgentGroupsScreen = () => {
             <Switch
               value={item.isDiscoverable ?? false}
               onValueChange={(value) => handleToggleDiscoverable(item.id, value)}
-              trackColor={{ false: '#333', true: '#7B5EA7' }}
+              trackColor={{ false: theme.border, true: '#7B5EA7' }}
               thumbColor={item.isDiscoverable ? '#fff' : '#666'}
             />
           </View>
@@ -508,7 +508,7 @@ export const AgentGroupsScreen = () => {
                   </Pressable>
                   <Pressable
                     onPress={() => handleDeclineRequest(request.id)}
-                    style={{ backgroundColor: '#333', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6, flex: 1, alignItems: 'center' }}
+                    style={{ backgroundColor: theme.border, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6, flex: 1, alignItems: 'center' }}
                   >
                     <Text style={{ color: '#888', fontSize: 13, fontWeight: '600' }}>Decline</Text>
                   </Pressable>
@@ -527,11 +527,11 @@ export const AgentGroupsScreen = () => {
                 disabled={actionState === 'invited' || actionState === 'sending'}
               >
                 {actionState === 'sending' ? (
-                  <ActivityIndicator color="#000" size="small" />
+                  <ActivityIndicator color={theme.text} size="small" />
                 ) : (
                   <>
-                    <Feather name={actionState === 'invited' ? 'check-circle' : 'send'} size={15} color={actionState === 'invited' ? GREEN : '#000'} />
-                    <Text style={[st.primaryBtnText, actionState === 'invited' ? { color: GREEN } : { color: '#000' }]}>
+                    <Feather name={actionState === 'invited' ? 'check-circle' : 'send'} size={15} color={actionState === 'invited' ? GREEN: theme.text} />
+                    <Text style={[st.primaryBtnText, actionState === 'invited' ? { color: GREEN } : { color: theme.text }]}>
                       {actionState === 'invited' ? 'Invites Sent' : 'Send Invites'}
                     </Text>
                   </>
@@ -560,7 +560,7 @@ export const AgentGroupsScreen = () => {
                 style={[st.primaryBtn, { backgroundColor: BLUE }]}
                 onPress={() => navigation.navigate('Messages', { highlightGroupId: item.id })}
               >
-                <Feather name="message-circle" size={15} color="#fff" />
+                <Feather name="message-circle" size={15} color={theme.text} />
                 <Text style={[st.primaryBtnText, { color: theme.text }]}>Message All</Text>
               </Pressable>
               <Pressable style={st.secondaryBtn} onPress={() => handleSendInvites(item)}>
@@ -580,8 +580,8 @@ export const AgentGroupsScreen = () => {
                 onPress={() => handleMarkPlaced(item)}
                 disabled={actionState === 'placed'}
               >
-                <Feather name={actionState === 'placed' ? 'award' : 'check-circle'} size={15} color={actionState === 'placed' ? PURPLE : '#000'} />
-                <Text style={[st.primaryBtnText, actionState === 'placed' ? { color: PURPLE } : { color: '#000' }]}>
+                <Feather name={actionState === 'placed' ? 'award' : 'check-circle'} size={15} color={actionState === 'placed' ? PURPLE: theme.text} />
+                <Text style={[st.primaryBtnText, actionState === 'placed' ? { color: PURPLE } : { color: theme.text }]}>
                   {actionState === 'placed' ? 'Placed!' : 'Mark as Placed'}
                 </Text>
               </Pressable>
@@ -737,7 +737,7 @@ export const AgentGroupsScreen = () => {
     };
     return (
       <View style={st.emptyState}>
-        <Feather name="users" size={48} color="#333" />
+        <Feather name="users" size={48} color={theme.border} />
         <Text style={st.emptyTitle}>No {statusFilter} groups</Text>
         <Text style={st.emptyDesc}>{messages[statusFilter] || 'No groups match this filter.'}</Text>
       </View>
@@ -830,7 +830,7 @@ export const AgentGroupsScreen = () => {
                   else navigation.navigate('BrowseRenters' as never);
                 }}
               >
-                <Text style={{ color: '#000', fontSize: 15, fontWeight: '700' }}>Browse Renters</Text>
+                <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700' }}>Browse Renters</Text>
               </Pressable>
             </View>
           )
@@ -869,9 +869,9 @@ const createSt = (theme: any) => StyleSheet.create({
   filterBadge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: theme.backgroundDefault },
   filterBadgeText: { fontSize: 10, fontWeight: '700', color: '#666' },
 
-  statusHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#222' },
+  statusHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardElevated },
 
-  card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: '#222', marginBottom: 14, overflow: 'hidden' },
+  card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardElevated, marginBottom: 14, overflow: 'hidden' },
 
   memberPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   memberAvatar: { width: 26, height: 26, borderRadius: 13 },
@@ -887,13 +887,13 @@ const createSt = (theme: any) => StyleSheet.create({
   actionRow: { paddingHorizontal: 16, paddingBottom: 14, flexDirection: 'row', gap: 8 },
   primaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 10 },
   primaryBtnText: { fontSize: 13, fontWeight: '700' },
-  secondaryBtn: { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  secondaryBtn: { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, flexDirection: 'row', alignItems: 'center', gap: 6 },
   secondaryBtnText: { fontSize: 12, fontWeight: '600', color: '#aaa' },
-  iconBtn: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333' },
+  iconBtn: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border },
 
-  expandedPanel: { borderTopWidth: 1, borderTopColor: '#222', padding: 14, paddingHorizontal: 16 },
+  expandedPanel: { borderTopWidth: 1, borderTopColor: theme.cardElevated, padding: 14, paddingHorizontal: 16 },
   sectionLabel: { fontSize: 11, fontWeight: '600', color: '#666', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 },
-  expandedAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 8, backgroundColor: theme.card, borderWidth: 1, borderColor: '#333' },
+  expandedAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 8, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border },
   expandedActionText: { fontSize: 12, fontWeight: '600', color: '#aaa' },
 
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },

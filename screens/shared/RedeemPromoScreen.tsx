@@ -53,21 +53,21 @@ export const RedeemPromoScreen = () => {
     }
   };
 
-  const inputBg = 'rgba(255,255,255,0.06)';
-  const inputBorder = 'rgba(255,255,255,0.1)';
+  const inputBg = theme.surface2;
+  const inputBorder = theme.surface3;
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       <AppHeader title="Redeem Code" mode="back" />
       <View style={styles.content}>
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: 'rgba(255,255,255,0.06)' }]}>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.surface2 }]}>
           <View style={styles.iconWrap}>
             <Feather name="gift" size={32} color="#ff6b5b" />
           </View>
           <ThemedText style={[styles.title, { color: theme.text }]}>
             {redeemed ? 'Code Redeemed' : 'Have a promo code?'}
           </ThemedText>
-          <ThemedText style={[styles.subtitle, { color: 'rgba(255,255,255,0.5)' }]}>
+          <ThemedText style={[styles.subtitle, { color: theme.textMuted }]}>
             {redeemed ? 'Your premium access has been activated.' : 'Enter your code below to unlock premium features.'}
           </ThemedText>
 
@@ -78,7 +78,7 @@ export const RedeemPromoScreen = () => {
                 value={code}
                 onChangeText={setCode}
                 placeholder="Enter promo code"
-                placeholderTextColor={'rgba(255,255,255,0.3)'}
+                placeholderTextColor={theme.textFaint}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 spellCheck={false}
@@ -90,7 +90,7 @@ export const RedeemPromoScreen = () => {
                 disabled={redeeming}
               >
                 {redeeming ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={theme.text} size="small" />
                 ) : (
                   <ThemedText style={styles.redeemBtnText}>Redeem</ThemedText>
                 )}
