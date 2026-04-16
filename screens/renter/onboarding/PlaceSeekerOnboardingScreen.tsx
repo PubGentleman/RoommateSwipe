@@ -63,12 +63,12 @@ function SectionLabel({ text }: { text: string }) {
 }
 
 function SelectionCard({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   icon, label, subtitle, selected, onPress, accentColor = '#ff6b5b',
 }: {
   icon: keyof typeof Feather.glyphMap; label: string; subtitle?: string; selected: boolean; onPress: () => void; accentColor?: string;
 }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Pressable onPress={onPress} style={[styles.selectionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
       <View style={[styles.selectionCardIcon, { backgroundColor: accentColor + '15' }]}>

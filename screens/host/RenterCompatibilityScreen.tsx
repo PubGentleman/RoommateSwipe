@@ -399,8 +399,6 @@ export const RenterCompatibilityScreen = () => {
 };
 
 const GroupBuilderBar = ({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   renters, selectedIds, analysis, onToggle, onClear, onCreateGroup,
 }: {
   renters: AgentRenter[];
@@ -410,6 +408,8 @@ const GroupBuilderBar = ({
   onClear: () => void;
   onCreateGroup: () => void;
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const members = renters.filter(r => selectedIds.has(r.id));
   return (
     <View style={styles.groupBar}>
@@ -476,8 +476,6 @@ const GroupBuilderBar = ({
 };
 
 const GridView = ({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   renters, gridScores, selectedForGroup, selectedPair, onToggleGroup,
   onSelectPair, onSendInvite, onAddToGroup, invitedPairs,
 }: {
@@ -491,6 +489,8 @@ const GridView = ({
   onAddToGroup: (a: string, b: string) => void;
   invitedPairs: Set<string>;
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
   return (
     <View style={{ paddingHorizontal: 12 }}>
@@ -578,8 +578,6 @@ const GridView = ({
 };
 
 const DetailPanel = ({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   pair, onClose, onSendInvite, onAddToGroup, invitedPairs,
 }: {
   pair: PairData;
@@ -588,6 +586,8 @@ const DetailPanel = ({
   onAddToGroup: (a: string, b: string) => void;
   invitedPairs: Set<string>;
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const pairKey = `${pair.a.id}-${pair.b.id}`;
   const alreadySent = invitedPairs.has(pairKey);
   const shared = pair.a.interests?.filter(i => pair.b.interests?.includes(i)) ?? [];
@@ -654,8 +654,6 @@ const DetailPanel = ({
 };
 
 const PairsView = ({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   pairs, expandedKey, onToggleExpand, onAddPairToGroup, onSendInvite, invitedPairs,
 }: {
   pairs: PairData[];
@@ -665,6 +663,8 @@ const PairsView = ({
   onSendInvite: (a: string, b: string) => void;
   invitedPairs: Set<string>;
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
 
   return (

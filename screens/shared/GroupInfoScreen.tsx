@@ -54,13 +54,12 @@ interface Props {
 }
 
 function Section({ label, children, action, theme }: {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   label: string;
   children: React.ReactNode;
   action?: { label: string; icon?: string; onPress: () => void };
   theme: any;
 }) {
+  const styles = createStyles(theme);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -87,11 +86,10 @@ function Section({ label, children, action, theme }: {
 }
 
 function SettingRow({ icon, label, description, value, onChange, theme }: {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   icon: string; label: string; description: string;
   value: boolean; onChange: (v: boolean) => void; theme: any;
 }) {
+  const styles = createStyles(theme);
   return (
     <View style={[styles.settingRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={[styles.settingIcon, { backgroundColor: theme.primary + '20' }]}>

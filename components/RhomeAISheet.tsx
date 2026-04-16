@@ -143,12 +143,12 @@ const MATCH_MULTIPLIERS: Record<string, number> = {
 };
 
 const FeedbackThumbs = ({ id, onFeedback }: { id: string; onFeedback?: (id: string, positive: boolean) => void }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [selected, setSelected] = useState<'up' | 'down' | null>(null);
   const thumbScale = useRef(new RNAnimated.Value(1)).current;
 
   const animatePulse = () => {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
     RNAnimated.sequence([
       RNAnimated.timing(thumbScale, { toValue: 1.3, duration: 100, useNativeDriver: true }),
       RNAnimated.timing(thumbScale, { toValue: 1, duration: 100, useNativeDriver: true }),
@@ -201,8 +201,6 @@ function getInsightType(insightId: string, value?: number): 'warning' | 'tip' | 
 }
 
 const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyValue, onTap, isRecalculating }: {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   icon: keyof typeof Feather.glyphMap;
   title: string;
   body: string;
@@ -213,6 +211,8 @@ const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyVal
   onTap?: () => void;
   isRecalculating?: boolean;
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const slideAnim = useRef(new RNAnimated.Value(0)).current;
   const tapOpacity = useRef(new RNAnimated.Value(1)).current;
   const [removed, setRemoved] = useState(false);

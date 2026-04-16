@@ -53,6 +53,8 @@ interface GroupPageProps {
 }
 
 const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPageProps) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { alert: showAlert } = useConfirm();
   const [members, setMembers] = useState<MemberDetail[]>([]);
   const [loading, setLoading] = useState(true);

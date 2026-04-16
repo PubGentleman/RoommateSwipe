@@ -110,8 +110,6 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
 };
 
 const createFallbackStyles = (theme: any) => StyleSheet.create({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   input: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     color: theme.text,
@@ -157,6 +155,8 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
   onSubAreaSelect,
   onClose,
 }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [zipOverrideResult, setZipOverrideResult] = useState<{ label: string; city: string } | null>(null);
   const [isGeocodingZip, setIsGeocodingZip] = useState(false);
 
@@ -386,6 +386,8 @@ export const CityPillButton: React.FC<{
   activeSubArea?: string | null;
   onPress: () => void;
 }> = ({ activeCity, activeSubArea, onPress }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const displayText = activeSubArea && activeCity
     ? `${activeCity} - ${activeSubArea}`
     : activeCity || 'All Cities';

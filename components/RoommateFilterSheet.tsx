@@ -211,6 +211,8 @@ interface Props {
 }
 
 export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const isLifestyleLocked = userPlan === 'basic';
   const [filters, setFilters] = useState<MatchFilters>({ ...currentFilters });
 

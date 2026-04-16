@@ -89,6 +89,8 @@ const RecommendationSectionComponent: React.FC<Props> = ({ section, onListingPre
 };
 
 const FeaturedCard: React.FC<{ section: RecSection; onPress: () => void }> = ({ section, onPress }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const listing = section.listings[0];
   if (!listing) return null;
 

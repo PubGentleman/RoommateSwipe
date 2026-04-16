@@ -74,7 +74,6 @@ const IDEAL_SNIPPETS = [
 ];
 
 function SelectionCard({
-  const styles = createStyles(theme);
   icon,
   label,
   subtitle,
@@ -92,6 +91,7 @@ function SelectionCard({
   danger?: boolean;
 }) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const borderColor = danger
     ? (selected ? '#E74C3C' : theme.backgroundDefault)
     : (selected ? accentColor : theme.backgroundDefault);
@@ -113,12 +113,12 @@ function SelectionCard({
 }
 
 function OptionCard({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   icon, label, subtitle, selected, onPress, accentColor = '#ff6b5b',
 }: {
   icon: keyof typeof Feather.glyphMap; label: string; subtitle?: string; selected: boolean; onPress: () => void; accentColor?: string;
 }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
       <View style={[styles.optionCardIconWrap, { backgroundColor: accentColor + '15' }]}>
@@ -131,13 +131,13 @@ function OptionCard({
 }
 
 function ScaleSelector({
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
   levels, selected, onSelect, accentColor = '#ff6b5b',
 }: {
   levels: { value: string; icon: keyof typeof Feather.glyphMap; label: string; desc?: string }[];
   selected: string; onSelect: (v: string) => void; accentColor?: string;
 }) {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={{ gap: 8 }}>
       {levels.map((level) => {
