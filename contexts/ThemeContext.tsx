@@ -64,8 +64,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     colorScheme,
   }), [themePreference, setThemePreference, theme, isDark, colorScheme]);
 
-  if (!loaded) return null;
-
   return (
     <ThemeContext.Provider value={value}>
       {children}

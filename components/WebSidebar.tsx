@@ -132,8 +132,15 @@ function SidebarNavItem({ item, isActive, isCollapsed, showBadge, badgeCount, on
         isActive && styles.navItemActive,
       ]}
       onPress={onPress}
-      onHoverIn={() => setIsHovered(true)}
-      onHoverOut={() => setIsHovered(false)}
+      {...(Platform.OS === 'web'
+        ? {
+            onMouseEnter: () => setIsHovered(true),
+            onMouseLeave: () => setIsHovered(false),
+          }
+        : {
+            onHoverIn: () => setIsHovered(true),
+            onHoverOut: () => setIsHovered(false),
+          })}
       accessibilityRole="tab"
       accessibilityState={{ selected: isActive }}
       accessibilityLabel={item.label}
