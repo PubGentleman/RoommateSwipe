@@ -1244,19 +1244,7 @@ export const RoommatesScreen = () => {
     StorageService.addProfileView(viewedId, viewerId).catch(createErrorHandler('RoommatesScreen', 'addProfileView'));
   };
 
-  const tap = Gesture.Tap()
-    .maxDistance(10)
-    .maxDuration(200)
-    .requireExternalGestureToFail(pan)
-    .onEnd((_event, success) => {
-      if (!success) return;
-      runOnJS(setShowProfileDetail)(true);
-      if (currentProfile && user && currentProfile.id !== user.id) {
-        runOnJS(trackProfileView)(currentProfile.id, user.id);
-      }
-    });
-
-  const composedGesture = Gesture.Exclusive(pan, tap);
+  const composedGesture = pan;
 
   const handleApplyFilters = async (newFilters: MatchFilters) => {
     setMatchFilters(newFilters);
