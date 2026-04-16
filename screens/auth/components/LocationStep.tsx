@@ -75,8 +75,6 @@ const searchLocations = async (text: string): Promise<NominatimResult[]> => {
 };
 
 const extractLocation = (result: NominatimResult) => {
-  const { theme } = useTheme();
-  const s = createS(theme);
   const addr = result.address || {};
   const city = addr.city || addr.town || addr.village || addr.hamlet || addr.borough || addr.county || '';
   const state = addr.state || '';
@@ -96,6 +94,8 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   accountType,
   onLocationSelect,
 }) => {
+  const { theme } = useTheme();
+  const s = createS(theme);
   const { alert: showAlert } = useConfirm();
   const [query, setQuery] = useState('');
   const [predictions, setPredictions] = useState<Prediction[]>([]);
