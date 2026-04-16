@@ -42,6 +42,8 @@ class SearchErrorBoundary extends Component<{ children: React.ReactNode; fallbac
 }
 
 const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = ({ onCitySelect }) => {
+  const { theme } = useTheme();
+  const fallbackStyles = createFallbackStyles(theme);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ label: string; city: string }[]>([]);
   const [isGeocodingZip, setIsGeocodingZip] = useState(false);
@@ -157,6 +159,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
 }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
+  const fallbackStyles = createFallbackStyles(theme);
   const [zipOverrideResult, setZipOverrideResult] = useState<{ label: string; city: string } | null>(null);
   const [isGeocodingZip, setIsGeocodingZip] = useState(false);
 

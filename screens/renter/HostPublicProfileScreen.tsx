@@ -59,6 +59,8 @@ const formatMemberSince = (dateStr: string) => {
 };
 
 export const HostPublicProfileScreen = () => {
+  const { theme } = useTheme();
+  const profileStyles = createProfileStyles(theme);
   const route = useRoute<RouteType>();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();

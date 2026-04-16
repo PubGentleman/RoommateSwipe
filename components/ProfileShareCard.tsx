@@ -26,6 +26,8 @@ function VerificationIcon({ type }: { type: string }) {
 }
 
 export const ProfileShareCard = forwardRef<View, Props>(({ profile, compact }, ref) => {
+  const { theme } = useTheme();
+  const cardStyles = createCardStyles(theme);
   if (compact) {
     return (
       <View ref={ref} style={cardStyles.compactCard}>

@@ -103,10 +103,9 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return null;
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 20000);
-
       const response = await fetch(
         `${SUPABASE_URL}/functions/v1/ai-neighborhood-info`,
         {

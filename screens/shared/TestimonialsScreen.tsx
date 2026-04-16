@@ -30,6 +30,8 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
   onApprove?: (id: string) => void;
   onHide?: (id: string) => void;
 }) {
+  const { theme } = useTheme();
+  const cardStyles = createCardStyles(theme);
   const isPending = item.status === 'pending';
   const personName = tab === 'received'
     ? (item.author?.full_name || 'Unknown')

@@ -15,6 +15,7 @@ import { LockedFeatureOverlay, PlanBadgeInline } from '../../components/LockedFe
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { useTheme } from '../../hooks/useTheme';
+import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCityContext } from '../../contexts/CityContext';
 import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme';

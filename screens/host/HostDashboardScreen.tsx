@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Linking } from 'react-native';
+import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Linking, ActivityIndicator } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -1591,7 +1591,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   notifDot: {
     position: 'absolute', top: 7, right: 7,
     width: 7, height: 7, backgroundColor: ACCENT,
-    borderRadius: 4, borderWidth: 1.5, borderColor: BG,
+    borderRadius: 4, borderWidth: 1.5, borderColor: theme.background,
   },
   scroll: { flex: 1, paddingHorizontal: 16 },
 

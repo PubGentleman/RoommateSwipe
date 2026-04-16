@@ -165,6 +165,8 @@ const NUDGE_DELAY_MS = 120000;
 let sessionNudgeShown = false;
 
 function TypeOnboardingNudge() {
+  const { theme } = useTheme();
+  const nudgeStyles = createNudgeStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
   const [visible, setVisible] = useState(false);

@@ -153,6 +153,7 @@ function getLastActiveLabel(dateStr?: string): string {
 
 export const BrowseRentersScreen = () => {
   const { theme } = useTheme();
+  const st = createSt(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();

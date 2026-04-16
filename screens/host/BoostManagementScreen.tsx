@@ -412,6 +412,8 @@ interface SetupModalProps {
 }
 
 const AutoBoostSetupModal = ({ visible, onClose, listings, hostId, onCreated }: SetupModalProps) => {
+  const { theme } = useTheme();
+  const modalStyles = createModalStyles(theme);
   const [selectedListing, setSelectedListing] = useState<string | null>(null);
   const [boostType, setBoostType] = useState<'quick' | 'standard' | 'extended'>('standard');
   const [frequency, setFrequency] = useState<'daily' | 'every_3_days' | 'weekly'>('daily');

@@ -102,6 +102,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const MatchInsights = ({ score }: { score: MatchScore }) => {
+  const { theme } = useTheme();
+  const insightStyles = createInsightStyles(theme);
   const { breakdown, reasons } = score;
   const strengths = reasons.strengths.slice(0, 3);
   const topConcern = reasons.concerns[0];

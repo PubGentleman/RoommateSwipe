@@ -28,6 +28,8 @@ const safeRequire = (fn: () => any): boolean => {
 };
 
 export const DiagnosticScreen = () => {
+  const { theme } = useTheme();
+  const s = createStyles(theme);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { user, updateUser, upgradeToPlus, upgradeToElite, upgradeHostPlan, getSubscriptionDetails } = useAuth();
@@ -274,6 +276,8 @@ const ChipRow = ({ label, options, value, onSelect, accentColor }: {
   onSelect: (key: string) => void;
   accentColor?: string;
 }) => {
+  const { theme } = useTheme();
+  const ds = createDs(theme);
   const color = accentColor || ACCENT;
   return (
     <View style={ds.chipSection}>

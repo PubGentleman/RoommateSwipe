@@ -745,7 +745,7 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   heroSection: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 20 },
   photoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  heroAvatarWrap: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: BG, marginLeft: -14 },
+  heroAvatarWrap: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: theme.background, marginLeft: -14 },
   heroAvatar: { width: '100%', height: '100%', borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   heroAvatarLetter: { fontSize: 26, fontWeight: '800', color: theme.text },
   heroAvatarEmpty: {

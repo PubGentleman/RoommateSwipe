@@ -235,6 +235,7 @@ export const PropertyMapView = ({
     });
   }, [propertiesWithCoords, hostProfiles, currentUser, saved]);
 
+  const isDark = true;
   const htmlContent = buildLeafletHtml(
     mapMarkers,
     { lat: initialRegion.latitude, lng: initialRegion.longitude },
