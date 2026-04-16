@@ -287,8 +287,8 @@ const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyVal
 };
 
 export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, onNavigate, refinementQuestion, onRefinementAnswered }: RhomeAISheetProps) => {
-  const styles = createStyles(theme);
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());

@@ -187,8 +187,8 @@ const isEntireSeeker = (r: AgentRenter) =>
   r.roomType === 'entire_apartment' || r.roomType === 'entire' || r.roomType === 'apartment';
 
 export const RenterCompatibilityScreen = () => {
-  const styles = createStyles(theme);
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();

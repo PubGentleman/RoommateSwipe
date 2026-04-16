@@ -81,8 +81,8 @@ function formatListedAgo(listing: Property): string {
 }
 
 export const MyListingsScreen = () => {
-  const styles = createStyles(theme);
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user, getHostPlan, canAddListing } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
