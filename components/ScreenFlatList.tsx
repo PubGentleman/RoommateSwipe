@@ -1,15 +1,10 @@
 import React from "react";
-import { FlatListProps, StyleSheet, FlatList } from "react-native";
-import Animated from "react-native-reanimated";
+import { FlatList, FlatListProps, StyleSheet } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { Spacing } from "@/constants/theme";
-import { useTabBarScrollHandler } from "@/contexts/TabBarVisibilityContext";
-
-const AnimatedFlatList = Animated.createAnimatedComponent(FlatList) as unknown as <T>(
-  props: FlatListProps<T> & { onScroll?: any; scrollEventThrottle?: number }
-) => React.ReactElement;
+import { useTabBarOnScroll } from "@/contexts/TabBarVisibilityContext";
 
 export function ScreenFlatList<T>({
   contentContainerStyle,
@@ -19,10 +14,10 @@ export function ScreenFlatList<T>({
 }: FlatListProps<T>) {
   const { theme } = useTheme();
   const { paddingTop, paddingBottom, scrollInsetBottom } = useScreenInsets();
-  const scrollHandler = useTabBarScrollHandler();
+  const tabBarScroll = useTabBarOnScroll();
 
   return (
-    <AnimatedFlatList<T>
+    <FlatList
       style={[
         styles.container,
         { backgroundColor: theme.backgroundRoot },
@@ -37,7 +32,7 @@ export function ScreenFlatList<T>({
         contentContainerStyle,
       ]}
       scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
-      onScroll={onScroll ?? scrollHandler}
+      onScroll={onScroll ?? tabBarScroll}
       scrollEventThrottle={16}
       {...flatListProps}
     />

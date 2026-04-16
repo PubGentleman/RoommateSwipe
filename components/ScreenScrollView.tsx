@@ -1,10 +1,9 @@
-import { ScrollViewProps, StyleSheet } from "react-native";
-import Animated from "react-native-reanimated";
+import { ScrollView, ScrollViewProps, StyleSheet } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { Spacing } from "@/constants/theme";
-import { useTabBarScrollHandler } from "@/contexts/TabBarVisibilityContext";
+import { useTabBarOnScroll } from "@/contexts/TabBarVisibilityContext";
 
 export function ScreenScrollView({
   children,
@@ -15,10 +14,10 @@ export function ScreenScrollView({
 }: ScrollViewProps) {
   const { theme } = useTheme();
   const { paddingTop, paddingBottom, scrollInsetBottom } = useScreenInsets();
-  const scrollHandler = useTabBarScrollHandler();
+  const tabBarScroll = useTabBarOnScroll();
 
   return (
-    <Animated.ScrollView
+    <ScrollView
       style={[
         styles.container,
         { backgroundColor: theme.backgroundRoot },
@@ -33,12 +32,12 @@ export function ScreenScrollView({
         contentContainerStyle,
       ]}
       scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
-      onScroll={onScroll ?? scrollHandler}
+      onScroll={onScroll ?? tabBarScroll}
       scrollEventThrottle={16}
       {...scrollViewProps}
     >
       {children}
-    </Animated.ScrollView>
+    </ScrollView>
   );
 }
 
