@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
+import { useThemeContext } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -44,6 +45,7 @@ const AnimatedScrollView = Animated.ScrollView;
 export const ProfileScreen = () => {
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme } = useTheme();
+  const { themePreference, setThemePreference } = useThemeContext();
   const styles = createStyles(theme);
   const { unreadCount } = useNotificationContext();
   const navigation = useNavigation<ProfileScreenNavigationProp>();
@@ -1091,6 +1093,32 @@ export const ProfileScreen = () => {
             </View>
           </View>
           <View style={styles.settingsCard}>
+            <View style={styles.themeToggleRow}>
+              <View style={styles.themeToggleHeader}>
+                <View style={[styles.themeToggleIconBox, { backgroundColor: 'rgba(124,92,255,0.12)', borderColor: 'rgba(124,92,255,0.18)' }]}>
+                  <Feather name="sun" size={16} color="#7c5cff" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.themeToggleTitle}>Appearance</Text>
+                  <Text style={styles.themeToggleSubtitle}>Light, dark, or follow system</Text>
+                </View>
+              </View>
+              <View style={styles.themeSegment}>
+                {(['light', 'dark', 'system'] as const).map((opt) => {
+                  const active = themePreference === opt;
+                  const label = opt === 'light' ? 'Light' : opt === 'dark' ? 'Dark' : 'System';
+                  return (
+                    <Pressable
+                      key={opt}
+                      onPress={() => setThemePreference(opt)}
+                      style={[styles.themeSegmentBtn, active && styles.themeSegmentBtnActive]}
+                    >
+                      <Text style={[styles.themeSegmentText, active && styles.themeSegmentTextActive]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
             <SettingsItem
               iconName="mail"
               iconColor="#667eea"
@@ -2271,6 +2299,60 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1, borderColor: theme.border,
     overflow: 'hidden',
+  },
+  themeToggleRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.border,
+  },
+  themeToggleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  themeToggleIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  themeToggleTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: theme.text,
+  },
+  themeToggleSubtitle: {
+    fontSize: 12,
+    color: theme.textSecondary,
+    marginTop: 2,
+  },
+  themeSegment: {
+    flexDirection: 'row',
+    backgroundColor: theme.inputBackground,
+    borderRadius: 10,
+    padding: 3,
+  },
+  themeSegmentBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderRadius: 8,
+  },
+  themeSegmentBtnActive: {
+    backgroundColor: theme.card,
+  },
+  themeSegmentText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: theme.textSecondary,
+  },
+  themeSegmentTextActive: {
+    color: theme.text,
+    fontWeight: '600',
   },
   settingsItem: {
     flexDirection: 'row',
