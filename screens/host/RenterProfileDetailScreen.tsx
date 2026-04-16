@@ -222,7 +222,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroImage: { width: '100%', height: 300, borderRadius: 16, marginBottom: 16 },
   placeholder: { backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' },
   name: { color: theme.text, fontSize: 26, fontWeight: '800' },
-  occupation: { color: '#999', fontSize: 15, marginTop: 4 },
+  occupation: { color: theme.textSecondary, fontSize: 15, marginTop: 4 },
   bio: { color: '#ccc', fontSize: 14, lineHeight: 22, marginTop: 12 },
   section: { marginTop: 24 },
   sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
@@ -231,7 +231,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { backgroundColor: theme.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
   tagText: { color: '#aaa', fontSize: 12 },
-  errorText: { color: '#999', fontSize: 16, textAlign: 'center', marginTop: 40 },
+  errorText: { color: theme.textSecondary, fontSize: 16, textAlign: 'center', marginTop: 40 },
   bottomActions: {
     position: 'absolute',
     bottom: 0,

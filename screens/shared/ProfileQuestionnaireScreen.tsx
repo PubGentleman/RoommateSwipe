@@ -2353,7 +2353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dealbreakersFootnote: {
     fontSize: 12,
-    color: '#666',
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 16,
   },

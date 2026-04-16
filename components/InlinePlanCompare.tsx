@@ -198,7 +198,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   currentPlanHeader: { borderWidth: 1, borderColor: '#6C5CE730', borderRadius: 8 },
   planName: { fontSize: 14, fontWeight: '700' },
   highlightedText: { color: '#6C5CE7' },
-  planPrice: { fontSize: 11, color: '#999', marginTop: 2 },
+  planPrice: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   currentLabel: { fontSize: 9, color: '#3ECF8E', fontWeight: '600', marginTop: 2 },
   featureRow: { flexDirection: 'row', paddingVertical: 8 },
   featureRowAlt: { backgroundColor: '#14141480' },

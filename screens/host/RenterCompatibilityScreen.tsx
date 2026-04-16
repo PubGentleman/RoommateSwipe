@@ -14,7 +14,7 @@ const ACCENT = '#f59e0b';
 
 function scoreColor(score: number) {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   if (score >= 80) return '#22c55e';
   if (score >= 65) return '#f59e0b';
   if (score >= 50) return '#f97316';
@@ -164,7 +164,7 @@ const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?
   return (
     <View style={[{
       width: size, height: size, borderRadius: size / 2,
-      backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center',
     }, borderStyle]}>
       <Text style={{ color: '#999', fontSize: size * 0.4, fontWeight: '700' }}>
         {renter.name?.charAt(0) ?? '?'}
@@ -746,7 +746,7 @@ const PairsView = ({
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },

@@ -424,7 +424,7 @@ export const HostAnalyticsScreen = () => {
             </View>
 
             {isAdvanced && viewCount > 0 ? (
-              <ThemedText style={{ color: '#666', fontSize: 11, marginTop: 4 }}>
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 11, marginTop: 4 }}>
                 {Math.round((inquiryCount / viewCount) * 100)}% viewer-to-inquiry rate
               </ThemedText>
             ) : null}
@@ -491,7 +491,7 @@ export const HostAnalyticsScreen = () => {
           {totalInquiries === 0 ? (
             <View style={[styles.card, { backgroundColor: theme.card, alignItems: 'center', paddingVertical: Spacing.xl }]}>
               <Feather name="users" size={32} color="#444" />
-              <ThemedText style={{ color: '#666', marginTop: 8, fontSize: 13 }}>No inquiries yet — demographics will appear here</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary, marginTop: 8, fontSize: 13 }}>No inquiries yet — demographics will appear here</ThemedText>
             </View>
           ) : (
             <>
@@ -523,7 +523,7 @@ export const HostAnalyticsScreen = () => {
                           backgroundColor: ACCENT2,
                         }]} />
                       </View>
-                      <ThemedText style={{ color: '#666', fontSize: 12, width: 24, textAlign: 'right' }}>{count}</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 12, width: 24, textAlign: 'right' }}>{count}</ThemedText>
                     </View>
                   ))}
                 </View>
@@ -541,7 +541,7 @@ export const HostAnalyticsScreen = () => {
                           backgroundColor: GREEN,
                         }]} />
                       </View>
-                      <ThemedText style={{ color: '#666', fontSize: 12, width: 24, textAlign: 'right' }}>{count}</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 12, width: 24, textAlign: 'right' }}>{count}</ThemedText>
                     </View>
                   ))}
                 </View>
@@ -594,7 +594,7 @@ export const HostAnalyticsScreen = () => {
             {[
               { label: 'Occupied', count: occupiedListings, color: GREEN },
               { label: 'Vacant', count: activeListings, color: AMBER },
-              { label: 'Paused', count: pausedListings, color: '#666' },
+              { label: 'Paused', count: pausedListings, color: theme.textSecondary },
             ].map(({ label, count, color }) => (
               <View key={label} style={styles.barRow}>
                 <ThemedText style={{ color: '#aaa', fontSize: 12, width: 70 }}>{label}</ThemedText>
@@ -604,7 +604,7 @@ export const HostAnalyticsScreen = () => {
                     backgroundColor: color,
                   }]} />
                 </View>
-                <ThemedText style={{ color: '#666', fontSize: 12, width: 28, textAlign: 'right' }}>{count}</ThemedText>
+                <ThemedText style={{ color: theme.textSecondary, fontSize: 12, width: 28, textAlign: 'right' }}>{count}</ThemedText>
               </View>
             ))}
           </View>
@@ -690,7 +690,7 @@ export const HostAnalyticsScreen = () => {
               <ThemedText style={{ color: responseColor, fontSize: 22, fontWeight: '700', marginTop: 2 }}>
                 {responseLabel}
               </ThemedText>
-              <ThemedText style={{ color: '#666', fontSize: 11, marginTop: 2 }}>
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
                 {respondedCards.length > 0
                   ? `Based on ${respondedCards.length} responded inquiries`
                   : 'Respond to inquiries to track your response time'}
@@ -705,7 +705,7 @@ export const HostAnalyticsScreen = () => {
           {perListingInquiries.length === 0 ? (
             <View style={[styles.card, { backgroundColor: theme.card, alignItems: 'center', paddingVertical: Spacing.xl }]}>
               <Feather name="award" size={32} color="#444" />
-              <ThemedText style={{ color: '#666', marginTop: 8, fontSize: 13 }}>Add listings to see scorecards</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary, marginTop: 8, fontSize: 13 }}>Add listings to see scorecards</ThemedText>
             </View>
           ) : (
             perListingInquiries.map(({ property, inquiryCount, viewCount }) => {
@@ -721,7 +721,7 @@ export const HostAnalyticsScreen = () => {
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm }}>
                     <View style={{ flex: 1 }}>
                       <ThemedText type="h3" numberOfLines={1}>{property.title}</ThemedText>
-                      <ThemedText style={{ color: '#666', fontSize: 12 }}>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 12 }}>
                         Listed {daysListed} day{daysListed !== 1 ? 's' : ''} ago · ${property.price}/mo
                       </ThemedText>
                     </View>
@@ -732,21 +732,21 @@ export const HostAnalyticsScreen = () => {
                   <View style={{ flexDirection: 'row', gap: 16 }}>
                     <View>
                       <ThemedText style={{ color: ACCENT2, fontWeight: '700' }}>{viewCount}</ThemedText>
-                      <ThemedText style={{ color: '#666', fontSize: 11 }}>Viewers</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 11 }}>Viewers</ThemedText>
                     </View>
                     <View>
                       <ThemedText style={{ color: ACCENT, fontWeight: '700' }}>{inquiryCount}</ThemedText>
-                      <ThemedText style={{ color: '#666', fontSize: 11 }}>Inquiries</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 11 }}>Inquiries</ThemedText>
                     </View>
                     <View>
                       <ThemedText style={{ color: GREEN, fontWeight: '700' }}>{accepted}</ThemedText>
-                      <ThemedText style={{ color: '#666', fontSize: 11 }}>Accepted</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 11 }}>Accepted</ThemedText>
                     </View>
                     <View>
                       <ThemedText style={{ color: '#888', fontWeight: '700' }}>
                         {inquiryCount > 0 ? `${Math.round((accepted / inquiryCount) * 100)}%` : '\u2014'}
                       </ThemedText>
-                      <ThemedText style={{ color: '#666', fontSize: 11 }}>Accept Rate</ThemedText>
+                      <ThemedText style={{ color: theme.textSecondary, fontSize: 11 }}>Accept Rate</ThemedText>
                     </View>
                   </View>
                 </View>

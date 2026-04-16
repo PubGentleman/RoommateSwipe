@@ -23,7 +23,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  invited: { label: 'Invited', color: '#A0A0A0', bg: 'rgba(160,160,160,0.12)' },
+  invited: { label: 'Invited', color: theme.textSecondary, bg: 'rgba(160,160,160,0.12)' },
   signed_up: { label: 'Signed Up', color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
   onboarded: { label: 'Active', color: '#22C55E', bg: 'rgba(34,197,94,0.12)' },
   subscribed: { label: 'Subscribed', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
@@ -268,7 +268,7 @@ export default function InviteFriendsScreen() {
             <Text style={styles.sectionTitle}>Rewards Ladder</Text>
             {rewards.map((r, i) => {
               const completed = isMilestoneCompleted(r.milestone);
-              const iconCfg = REWARD_ICONS[r.milestone] || { icon: 'gift', color: '#A0A0A0' };
+              const iconCfg = REWARD_ICONS[r.milestone] || { icon: 'gift', color: theme.textSecondary };
               return (
                 <View key={r.milestone} style={styles.rewardRow}>
                   <View style={styles.rewardTimeline}>
@@ -343,7 +343,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
   },
-  codeLabel: { fontSize: 12, color: '#A0A0A0', fontWeight: '600', marginBottom: 8 },
+  codeLabel: { fontSize: 12, color: theme.textSecondary, fontWeight: '600', marginBottom: 8 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   codeText: { fontSize: 22, fontWeight: '800', color: theme.text, letterSpacing: 2 },
   codeCopyBtn: {
@@ -358,7 +358,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   methodIcon: {
     width: 48, height: 48, borderRadius: 16, justifyContent: 'center', alignItems: 'center',
   },
-  methodLabel: { fontSize: 11, color: '#A0A0A0', textAlign: 'center' },
+  methodLabel: { fontSize: 11, color: theme.textSecondary, textAlign: 'center' },
   statsCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
@@ -370,10 +370,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statItem: { alignItems: 'center' },
   statValue: { fontSize: 22, fontWeight: '800', color: theme.text },
-  statLabel: { fontSize: 11, color: '#A0A0A0', marginTop: 2 },
+  statLabel: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   statDivider: { width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.06)' },
   milestoneProgress: { marginTop: 4 },
-  milestoneLabel: { fontSize: 12, color: '#A0A0A0', marginBottom: 8 },
+  milestoneLabel: { fontSize: 12, color: theme.textSecondary, marginBottom: 8 },
   progressTrack: {
     height: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden',
   },
@@ -414,6 +414,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rewardLineCompleted: { backgroundColor: '#22C55E' },
   rewardContent: { flex: 1, paddingLeft: 12, paddingBottom: 14 },
-  rewardDesc: { fontSize: 13, color: '#A0A0A0', lineHeight: 18 },
+  rewardDesc: { fontSize: 13, color: theme.textSecondary, lineHeight: 18 },
   rewardDescCompleted: { color: '#22C55E', fontWeight: '600' },
 });

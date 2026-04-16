@@ -271,7 +271,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stepHint: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginBottom: 16,
   },
   pillGrid: {
@@ -294,7 +294,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pillText: {
     fontSize: 15,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   pillTextSelected: {
@@ -335,7 +335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   traitPillText: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   traitPillTextSelected: {
@@ -356,7 +356,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   charCount: {
     textAlign: 'right',
     fontSize: 12,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 6,
   },
   footer: {
@@ -400,7 +400,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   successDesc: {
     fontSize: 14,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },

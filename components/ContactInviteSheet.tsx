@@ -260,7 +260,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   checkboxSelected: { backgroundColor: '#ff6b5b', borderColor: '#ff6b5b' },
   emptyState: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: theme.text },
-  emptyDesc: { fontSize: 13, color: '#A0A0A0', textAlign: 'center', lineHeight: 18 },
+  emptyDesc: { fontSize: 13, color: theme.textSecondary, textAlign: 'center', lineHeight: 18 },
   footer: { padding: 20, paddingBottom: 36 },
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,

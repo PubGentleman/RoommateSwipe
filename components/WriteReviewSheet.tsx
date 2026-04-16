@@ -28,7 +28,7 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
   onSubmit,
   reviewType = 'property' }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -140,7 +140,7 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

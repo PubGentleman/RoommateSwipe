@@ -42,7 +42,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
   groupName,
   groupSize = 1 }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 14 * 86400000));
   const [message, setMessage] = useState('');
   const [leaseDuration, setLeaseDuration] = useState('1 year');
@@ -173,7 +173,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: theme.card,

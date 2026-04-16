@@ -41,7 +41,7 @@ const STATS = [
 
 function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; title: string }) {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   return (
     <View style={styles.sectionLabel}>
       <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.sectionIcon}>
@@ -151,7 +151,7 @@ export default function AboutScreen() {
   );
 }
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   hero: {
     alignItems: 'center',
     paddingHorizontal: 24,

@@ -343,7 +343,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20, backgroundColor: theme.card,
   },
   periodBtnActive: { backgroundColor: ACCENT },
-  periodLabel: { color: '#999', fontSize: 13, fontWeight: '600' },
+  periodLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   periodLabelActive: { color: theme.text },
   summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
   summaryCard: {
@@ -353,11 +353,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   summaryCardRight: {
     borderLeftWidth: 0,
   },
-  summaryLabel: { color: '#999', fontSize: 12, marginBottom: 6, fontWeight: '500' },
+  summaryLabel: { color: theme.textSecondary, fontSize: 12, marginBottom: 6, fontWeight: '500' },
   summaryValue: { color: theme.text, fontSize: 24, fontWeight: '700' },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   trendText: { fontSize: 11, fontWeight: '500' },
-  summarySubtext: { color: '#666', fontSize: 11, marginTop: 4 },
+  summarySubtext: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   section: { marginBottom: 24 },
   sectionTitle: {
     color: '#aaa', fontSize: 12, fontWeight: '700',
@@ -406,7 +406,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   txInfo: { flex: 1 },
   txLabel: { color: theme.text, fontSize: 13, fontWeight: '500' },
-  txDate: { color: '#666', fontSize: 11, marginTop: 2 },
+  txDate: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   txAmount: { fontSize: 14, fontWeight: '700' },
   lockCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 24,

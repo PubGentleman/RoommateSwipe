@@ -4030,7 +4030,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   lockedInputText: {
     fontSize: 14,
-    color: '#666',
+    color: theme.textSecondary,
     fontWeight: '500' as const,
   },
   unlockModalOverlay: {
@@ -4066,7 +4066,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   unlockModalBody: {
     fontSize: 14,
-    color: '#999',
+    color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 20,
     marginBottom: 24,

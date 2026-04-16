@@ -35,7 +35,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
   renterName,
   onClose }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -382,7 +382,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
 
 const ACCENT = '#3ECF8E';
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

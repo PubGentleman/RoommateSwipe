@@ -267,7 +267,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   linkText: {
     flex: 1,
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
   },
   copyBtn: {
     padding: 6,
@@ -293,7 +293,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionLabel: {
     fontSize: 11,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   lockBadge: {
@@ -327,7 +327,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   toggleDesc: {
     fontSize: 12,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 2,
   },
 });

@@ -1384,7 +1384,7 @@ export const HostDashboardScreen = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
-              <Text style={{ color: '#999', fontSize: 12, marginTop: 2 }}>Verified hosts get 2x more inquiries</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>Verified hosts get 2x more inquiries</Text>
             </View>
             <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
           </Pressable>

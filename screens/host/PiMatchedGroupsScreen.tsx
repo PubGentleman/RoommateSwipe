@@ -506,7 +506,7 @@ export const PiMatchedGroupsScreen = () => {
               </View>
             ))}
             {groupListingMatches[item.id].length > 2 ? (
-              <Text style={{ color: '#666', fontSize: 11, marginTop: 2 }}>+{groupListingMatches[item.id].length - 2} more</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>+{groupListingMatches[item.id].length - 2} more</Text>
             ) : null}
           </View>
         ) : agentListings.length > 0 ? (

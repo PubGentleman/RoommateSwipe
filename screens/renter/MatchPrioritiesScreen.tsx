@@ -189,7 +189,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   content: { padding: 16, paddingBottom: 100 },
-  headerText: { color: '#A0A0A0', fontSize: 14, lineHeight: 20, marginBottom: 20 },
+  headerText: { color: theme.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 20 },
   learningBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -219,9 +219,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   factorLabel: { flex: 1, color: theme.text, fontSize: 15, fontWeight: '600' },
   factorValue: { fontSize: 15, fontWeight: '700' },
-  factorDescription: { color: '#A0A0A0', fontSize: 12, marginBottom: 8, marginLeft: 42 },
+  factorDescription: { color: theme.textSecondary, fontSize: 12, marginBottom: 8, marginLeft: 42 },
   slider: { width: '100%', height: 36 },
-  weightLabel: { color: '#A0A0A0', fontSize: 11, textAlign: 'center' },
+  weightLabel: { color: theme.textSecondary, fontSize: 11, textAlign: 'center' },
   resetButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -229,7 +229,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     paddingVertical: 16,
   },
-  resetText: { color: '#999', fontSize: 14 },
+  resetText: { color: theme.textSecondary, fontSize: 14 },
   saveBar: {
     position: 'absolute',
     bottom: 0,

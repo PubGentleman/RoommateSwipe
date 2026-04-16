@@ -845,7 +845,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   currentLabelText: { fontSize: 11, fontWeight: '600', color: ACCENT },
   planName: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 4 },
-  planSubtitle: { fontSize: 13, color: '#666', marginBottom: 16 },
+  planSubtitle: { fontSize: 13, color: theme.textSecondary, marginBottom: 16 },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -853,7 +853,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   planPrice: { fontSize: 36, fontWeight: '800', color: theme.text, letterSpacing: -2 },
-  pricePeriod: { fontSize: 15, color: '#666', fontWeight: '400' },
+  pricePeriod: { fontSize: 15, color: theme.textSecondary, fontWeight: '400' },
   billedTotal: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 },
   noCreditCard: { fontSize: 13, color: '#555', marginBottom: 16 },
   overageNote: {
@@ -1040,7 +1040,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   cancelledBannerTitle: { fontSize: 14, fontWeight: '700', color: '#f59e0b' },
-  cancelledBannerDesc: { fontSize: 13, color: '#999', lineHeight: 18 },
+  cancelledBannerDesc: { fontSize: 13, color: theme.textSecondary, lineHeight: 18 },
   reactivateBtn: {
     backgroundColor: ROOMDR_PURPLE,
     borderRadius: 10,
@@ -1106,7 +1106,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cancelSheetDesc: {
     fontSize: 14,
-    color: '#999',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,

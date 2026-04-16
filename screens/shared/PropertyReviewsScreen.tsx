@@ -41,7 +41,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
   hostId,
   onClose }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -394,7 +394,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.background,

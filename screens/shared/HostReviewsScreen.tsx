@@ -39,7 +39,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
   hostName,
   onClose }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -400,7 +400,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
 
 const ACCENT = '#a78bfa';
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

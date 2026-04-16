@@ -43,7 +43,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
   address,
   defaultRent }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 30 * 86400000));
   const [leaseLength, setLeaseLength] = useState('12 months');
   const [rent, setRent] = useState(() => normalizeToOption(defaultRent || 2000, RENT_OPTIONS));
@@ -169,7 +169,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     backgroundColor: theme.card,

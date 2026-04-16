@@ -144,7 +144,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#ccc',
   },
   checkUnmet: {
-    color: '#666',
+    color: theme.textSecondary,
   },
   progressBar: {
     height: 3,

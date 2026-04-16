@@ -208,7 +208,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   moreAvatars: {
-    color: '#666',
+    color: theme.textSecondary,
     fontSize: 10,
     marginLeft: 4,
   },

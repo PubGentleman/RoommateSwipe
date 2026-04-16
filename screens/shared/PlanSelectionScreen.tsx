@@ -104,7 +104,7 @@ function buildHostPlans(hostType: HostType): PlanOption[] {
 
 const getPrice = (plan: PlanOption, cycle: BillingCycle): number => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   if (cycle === 'monthly') return plan.monthlyPrice;
   if (cycle === '3month') return plan.threeMonthPrice;
   return plan.annualPrice;
@@ -498,7 +498,7 @@ export const PlanSelectionScreen = () => {
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8, position: 'relative' as const },
   backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center' as const, justifyContent: 'center' as const },

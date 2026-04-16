@@ -72,7 +72,7 @@ const COMPATIBILITY_OPTIONS = [
 
 export const getActiveFilterCount = (filters: MatchFilters): number => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   let count = 0;
   if (filters.budgetMin > BUDGET_MIN || filters.budgetMax < STANDARD_MAX_VALUE) count++;
   if (filters.moveInDate) count++;
@@ -403,7 +403,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',

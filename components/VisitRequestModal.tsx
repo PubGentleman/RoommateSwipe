@@ -35,7 +35,7 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
   prefillDate,
   prefillTime }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const [date, setDate] = useState<Date>(prefillDate || new Date(Date.now() + 86400000));
   const [time, setTime] = useState<Date>(() => {
     if (prefillTime) {
@@ -149,7 +149,7 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     backgroundColor: theme.card,

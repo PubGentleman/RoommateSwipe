@@ -35,7 +35,7 @@ const TOC_ITEMS = [
 
 function BulletItem({ children }: { children: string }) {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   return (
     <View style={styles.bulletItem}>
       <View style={styles.bulletDot} />
@@ -276,7 +276,7 @@ export default function TermsOfServiceScreen() {
   );
 }
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   hero: {
     paddingHorizontal: 24,
     paddingTop: 48,

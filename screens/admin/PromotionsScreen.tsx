@@ -25,7 +25,7 @@ type ScreenView = 'list' | 'create' | 'detail';
 
 export const PromotionsScreen = () => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
 
@@ -582,7 +582,7 @@ export const PromotionsScreen = () => {
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1 },
   createBtn: {
     flexDirection: 'row',

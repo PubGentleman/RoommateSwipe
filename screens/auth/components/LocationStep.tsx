@@ -95,7 +95,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   onLocationSelect,
 }) => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { alert: showAlert } = useConfirm();
   const [query, setQuery] = useState('');
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -378,7 +378,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 24,

@@ -479,7 +479,7 @@ export default function MyGroupScreen() {
 
               {pendingInvites.length > 0 ? (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={{ color: '#999', fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
                     Pending Invites
                   </Text>
                   {pendingInvites.map((inv: any) => (
@@ -489,7 +489,7 @@ export default function MyGroupScreen() {
                         <Text style={{ color: '#ccc', fontSize: 13 }}>
                           {inv.invite_email || inv.invite_phone}
                         </Text>
-                        <Text style={{ color: '#666', fontSize: 11 }}>
+                        <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
                           Waiting to join{inv.is_couple ? ' (couple)' : ''}
                         </Text>
                       </View>

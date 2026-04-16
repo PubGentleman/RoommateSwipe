@@ -3633,7 +3633,7 @@ export const ExploreScreen = () => {
                   <View style={styles.pdActionBar}>
                     <View style={[styles.pdActionStatusBadge, { borderColor: '#555', backgroundColor: 'rgba(100,100,100,0.08)' }]}>
                       <Feather name="x-circle" size={16} color="#666" />
-                      <Text style={[styles.pdActionStatusText, { color: '#666' }]}>Passed</Text>
+                      <Text style={[styles.pdActionStatusText, { color: theme.textSecondary }]}>Passed</Text>
                     </View>
                   </View>
                 );
@@ -5069,7 +5069,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: Spacing.xxl * 3,
   },
   forYouLoadingText: {
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontSize: 14,
     marginTop: Spacing.lg,
   },
@@ -5088,7 +5088,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   forYouHeaderSubtitle: {
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
   },
@@ -5115,7 +5115,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   forYouLockedSubtitle: {
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
   },

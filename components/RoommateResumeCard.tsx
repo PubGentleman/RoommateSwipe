@@ -166,12 +166,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   occupation: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   location: {
     fontSize: 12,
-    color: '#666',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   tagline: {
@@ -186,7 +186,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 8,
@@ -263,7 +263,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statLabel: {
     fontSize: 11,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   testimonialSection: {
@@ -277,7 +277,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   testimonialAuthor: {
     fontSize: 12,
-    color: '#666',
+    color: theme.textSecondary,
     marginTop: 4,
   },
   footer: {
@@ -292,7 +292,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   footerLink: {
     fontSize: 11,
-    color: '#666',
+    color: theme.textSecondary,
     marginTop: 2,
   },
 });

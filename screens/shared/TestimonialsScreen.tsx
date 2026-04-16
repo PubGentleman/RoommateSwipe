@@ -301,7 +301,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#A0A0A0',
+    color: theme.textSecondary,
   },
   tabTextActive: {
     color: '#ff6b5b',
@@ -325,7 +325,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyDesc: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -424,7 +424,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   date: {
     fontSize: 11,
-    color: '#666',
+    color: theme.textSecondary,
   },
   starsRow: {
     flexDirection: 'row',
@@ -485,7 +485,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   hideBtnText: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
 });

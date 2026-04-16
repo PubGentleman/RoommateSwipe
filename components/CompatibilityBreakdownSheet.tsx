@@ -237,7 +237,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scrollContent: { padding: 20 },
   loadingContainer: { alignItems: 'center', paddingVertical: 60 },
-  loadingText: { color: '#A0A0A0', marginTop: 12, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
   overallSection: { alignItems: 'center', marginBottom: 24 },
   scoreCircle: {
     width: 80,
@@ -250,7 +250,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scoreNumber: { fontSize: 28, fontWeight: '800' },
   overallLabel: { fontSize: 18, fontWeight: '700', marginBottom: 4 },
-  targetName: { color: '#A0A0A0', fontSize: 14 },
+  targetName: { color: theme.textSecondary, fontSize: 14 },
   insightSection: { marginBottom: 20 },
   insightTitle: { color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
   insightRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
@@ -270,7 +270,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   barFill: { height: '100%', borderRadius: 3 },
-  categoryDetail: { color: '#666', fontSize: 11 },
+  categoryDetail: { color: theme.textSecondary, fontSize: 11 },
   lockedCategories: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -293,7 +293,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   confidenceText: { color: theme.text, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   aiSummary: { color: '#ccc', fontSize: 13, lineHeight: 18, marginBottom: 8 },
   aiHighlight: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 4 },
-  aiHighlightText: { color: '#A0A0A0', fontSize: 12, flex: 1 },
+  aiHighlightText: { color: theme.textSecondary, fontSize: 12, flex: 1 },
   aiLockedSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,6 +310,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#252525',
   },
-  closeText: { color: '#A0A0A0', fontSize: 15, fontWeight: '600' },
-  errorText: { color: '#666', textAlign: 'center', paddingVertical: 40 },
+  closeText: { color: theme.textSecondary, fontSize: 15, fontWeight: '600' },
+  errorText: { color: theme.textSecondary, textAlign: 'center', paddingVertical: 40 },
 });

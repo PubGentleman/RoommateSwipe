@@ -193,7 +193,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomColor: theme.border,
   },
   fieldLabel: {
-    color: '#999',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -222,7 +222,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: ACCENT,
   },
   durationText: {
-    color: '#999',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },

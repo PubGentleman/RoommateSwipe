@@ -1809,7 +1809,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   spStatLabel: {
     fontSize: 11,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   spStatDivider: {

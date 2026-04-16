@@ -1253,7 +1253,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: theme.borderLight, alignItems: 'center', justifyContent: 'center',
   },
-  blurredLabel: { color: '#666', fontSize: 12, fontStyle: 'italic', flex: 1 },
+  blurredLabel: { color: theme.textSecondary, fontSize: 12, fontStyle: 'italic', flex: 1 },
   unlockBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 12, marginTop: 4,

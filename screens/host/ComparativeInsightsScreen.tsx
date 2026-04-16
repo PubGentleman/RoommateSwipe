@@ -398,7 +398,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginRight: 8, maxWidth: 180,
   },
   selectorChipActive: { backgroundColor: ACCENT },
-  selectorChipText: { color: '#999', fontSize: 13, fontWeight: '600' },
+  selectorChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   selectorChipTextActive: { color: theme.text },
   overallCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 20,

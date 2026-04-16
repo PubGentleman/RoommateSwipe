@@ -820,7 +820,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyState: { alignItems: 'center', paddingTop: 60 },
   emptyText: {
-    fontSize: 15, color: '#666', textAlign: 'center',
+    fontSize: 15, color: theme.textSecondary, textAlign: 'center',
     marginTop: 16, paddingHorizontal: 20,
   },
   promotedBadge: {

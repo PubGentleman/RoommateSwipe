@@ -62,7 +62,7 @@ const ONE_TIME_PURCHASES = [
 
 export const HostPricingScreen = () => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, getHostPlan, upgradeHostPlan, downgradeHostPlan, purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest, isFirstTimeHost, completeHostOnboarding } = useAuth();
@@ -412,7 +412,7 @@ export const HostPricingScreen = () => {
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   subWarningBanner: {
     flexDirection: 'row',

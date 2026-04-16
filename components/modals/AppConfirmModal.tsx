@@ -40,7 +40,7 @@ export function AppConfirmModal({ visible,
   onConfirm,
   onCancel }: Props) {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const config = VARIANT_CONFIG[variant] || VARIANT_CONFIG.info;
 
   return (
@@ -84,7 +84,7 @@ export function AppConfirmModal({ visible,
   );
 }
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',

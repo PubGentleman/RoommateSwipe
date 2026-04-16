@@ -11,7 +11,7 @@ import { AppHeader } from '../../components/AppHeader';
 
 export const RedeemPromoScreen = () => {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const { alert } = useConfirm();
   const [code, setCode] = useState('');
@@ -107,7 +107,7 @@ export const RedeemPromoScreen = () => {
   );
 };
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   root: { flex: 1 },
   content: { flex: 1, padding: Spacing.md, justifyContent: 'center' },
   card: {

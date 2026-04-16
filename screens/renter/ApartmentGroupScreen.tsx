@@ -440,7 +440,7 @@ export default function ApartmentGroupScreen() {
           ListHeaderComponent={
             pendingInvites.length > 0 ? (
               <View style={{ marginBottom: 12 }}>
-                <Text style={{ color: '#999', fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
                   Waiting to Join
                 </Text>
                 {pendingInvites.map((inv: any) => (
@@ -450,7 +450,7 @@ export default function ApartmentGroupScreen() {
                       <Text style={{ color: '#ccc', fontSize: 13 }}>
                         {inv.invite_email || inv.invite_phone}
                       </Text>
-                      <Text style={{ color: '#666', fontSize: 11 }}>Invited — hasn't joined yet</Text>
+                      <Text style={{ color: theme.textSecondary, fontSize: 11 }}>Invited — hasn't joined yet</Text>
                     </View>
                     {isLead ? (
                       <Pressable

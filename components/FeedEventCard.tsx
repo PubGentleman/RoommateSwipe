@@ -165,7 +165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   body: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     marginTop: 2,
     lineHeight: 18,
   },
@@ -197,7 +197,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   oldPrice: {
     fontSize: 12,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textDecorationLine: 'line-through',
   },
   newPrice: {

@@ -49,7 +49,7 @@ export function TourEventCard({ tour, currentUserId, onRSVP, onCancel, isCreator
         <View style={styles.iconWrap}>
           <Feather name="calendar" size={16} color={isCancelled ? '#666' : ACCENT} />
         </View>
-        <Text style={[styles.headerText, isCancelled && { color: '#666' }]}>
+        <Text style={[styles.headerText, isCancelled && { color: theme.textSecondary }]}>
           {isCancelled ? 'Tour Cancelled' : 'Tour Scheduled'}
         </Text>
         {isCreator && !isCancelled ? (
@@ -227,12 +227,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   rsvpBtnText: {
-    color: '#999',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
   rsvpSummary: {
-    color: '#666',
+    color: theme.textSecondary,
     fontSize: 11,
     textAlign: 'center',
     marginTop: 2,

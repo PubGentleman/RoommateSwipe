@@ -414,7 +414,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   filterPillText: {
     fontSize: 13,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   filterPillTextActive: {
@@ -481,7 +481,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyBody: {
     fontSize: 14,
-    color: '#A0A0A0',
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   loadMoreWrap: {

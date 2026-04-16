@@ -73,7 +73,7 @@ export const InquiryTrendsScreen = () => {
   }, [trends]);
 
   const responseRating = useMemo(() => {
-    if (avgResponseHours === null) return { label: 'N/A', color: '#666' };
+    if (avgResponseHours === null) return { label: 'N/A', color: theme.textSecondary };
     if (avgResponseHours < 2) return { label: 'Excellent', color: GREEN };
     if (avgResponseHours <= 6) return { label: 'Good', color: AMBER };
     return { label: 'Needs Improvement', color: RED };

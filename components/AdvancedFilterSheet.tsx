@@ -55,7 +55,7 @@ const SUBWAY_LINES = Object.keys(SUBWAY_LINE_COLORS).filter(
 
 export default function AdvancedFilterSheet({ visible, filters, onApply, onClose, resultCount }: Props) {
   const { theme } = useTheme();
-  const styles = createS(theme);
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
@@ -449,7 +449,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
 const PURPLE = '#6C5CE7';
 
-const createS = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   headerTitle: { flex: 1, textAlign: 'center', color: theme.text, fontSize: 17, fontWeight: '700' },
