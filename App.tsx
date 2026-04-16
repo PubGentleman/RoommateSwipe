@@ -26,7 +26,6 @@ import { ThemeProvider, useThemeContext } from "./contexts/ThemeContext";
 import { Colors } from "./constants/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StorageService } from "./utils/storage";
-import { isDev } from "./utils/dataUtils";
 import { checkDailyTrigger } from "./utils/insightRefresh";
 import { useResponseTracking } from "./hooks/useResponseTracking";
 import { supabase } from "./lib/supabase";
@@ -196,15 +195,6 @@ function App() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      if (isDev) {
-        (window as any).reloadMockData = async () => {
-          await StorageService.forceReloadMockData();
-          console.log('Mock data reloaded! Please refresh the page to see changes.');
-        };
-        console.log('[App] Dev mode — mock data enabled. Run: window.reloadMockData()');
-      } else {
-        console.log('[App] Production mode — mock data disabled');
-      }
       (window as any).resetApp = async () => {
         await StorageService.clearAllData();
         console.log('All app data cleared! Refreshing...');
