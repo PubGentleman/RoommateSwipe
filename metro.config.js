@@ -4,14 +4,14 @@ const path = require('path');
 const config = getDefaultConfig(__dirname);
 
 const exclusionRegexes = [
-  /\.local[\\/]state[\\/].*/,
-  /\.local[\\/]tasks[\\/].*/,
-  /\.local[\\/]logs[\\/].*/,
+  /\.local[\\/].*/,
   /\/\.git\/.*/,
+  /node_modules\/.*\/node_modules\/react-native\/.*/,
 ];
 
 config.resolver = config.resolver || {};
 config.resolver.blockList = exclusionRegexes;
+config.resolver.blacklistRE = exclusionRegexes;
 
 config.watcher = config.watcher || {};
 config.watcher.additionalExts = config.watcher.additionalExts || [];
