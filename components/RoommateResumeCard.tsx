@@ -9,6 +9,8 @@ interface Props {
 }
 
 export const RoommateResumeCard = forwardRef<View, Props>(({ profile }, ref) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const memberSince = profile.stats.memberSince
     ? new Date(profile.stats.memberSince).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '';

@@ -14,7 +14,7 @@ const ACCENT = '#f59e0b';
 
 function scoreColor(score: number) {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   if (score >= 80) return '#22c55e';
   if (score >= 65) return '#f59e0b';
   if (score >= 50) return '#f97316';
@@ -174,14 +174,14 @@ const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?
 };
 
 const FactorBar = ({ factor }: { factor: FactorResult }) => (
-  <View style={s.factorRow}>
+  <View style={styles.factorRow}>
     <Feather name={factor.icon as any} size={14} color="#888" />
-    <Text style={s.factorLabel}>{factor.label}</Text>
-    <View style={s.factorBarBg}>
-      <View style={[s.factorBarFill, { width: `${factor.score}%` as any, backgroundColor: scoreColor(factor.score) }]} />
+    <Text style={styles.factorLabel}>{factor.label}</Text>
+    <View style={styles.factorBarBg}>
+      <View style={[styles.factorBarFill, { width: `${factor.score}%` as any, backgroundColor: scoreColor(factor.score) }]} />
     </View>
-    <Text style={[s.factorPct, { color: scoreColor(factor.score) }]}>{factor.score}%</Text>
-    <Text style={s.factorDetail} numberOfLines={1}>{factor.detail}</Text>
+    <Text style={[styles.factorPct, { color: scoreColor(factor.score) }]}>{factor.score}%</Text>
+    <Text style={styles.factorDetail} numberOfLines={1}>{factor.detail}</Text>
   </View>
 );
 
@@ -306,7 +306,7 @@ export const RenterCompatibilityScreen = () => {
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
 
   return (
-    <View style={s.container}>
+    <View style={styles.container}>
       <AppHeader title="Compatibility Matrix" subtitle={`${renters.length} renters · ${pairDataList.length} pairs analyzed`} mode="back" role="host" />
 
       {renters.length < 2 ? (
@@ -320,14 +320,14 @@ export const RenterCompatibilityScreen = () => {
         </View>
       ) : (
         <>
-          <View style={s.tabs}>
+          <View style={styles.tabs}>
             {(['grid', 'pairs'] as const).map(t => (
               <Pressable
                 key={t}
                 onPress={() => { setView(t); setSelectedPair(null); setExpandedPairKey(null); }}
-                style={[s.tab, view === t ? s.tabActive : null]}
+                style={[styles.tab, view === t ? styles.tabActive : null]}
               >
-                <Text style={[s.tabText, view === t ? s.tabTextActive : null]}>
+                <Text style={[styles.tabText, view === t ? styles.tabTextActive : null]}>
                   {t === 'grid' ? 'Grid View' : 'Top Pairs'}
                 </Text>
               </Pressable>
@@ -347,9 +347,9 @@ export const RenterCompatibilityScreen = () => {
 
           <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
             {listing ? (
-              <View style={s.listingBanner}>
+              <View style={styles.listingBanner}>
                 <Feather name="home" size={14} color={ACCENT} />
-                <Text style={s.listingBannerText}>
+                <Text style={styles.listingBannerText}>
                   Showing {renters.length} renters for{' '}
                   <Text style={{ color: theme.text, fontWeight: '600' }}>{listing.title}</Text>
                 </Text>
@@ -410,11 +410,11 @@ const GroupBuilderBar = ({
 }) => {
   const members = renters.filter(r => selectedIds.has(r.id));
   return (
-    <View style={s.groupBar}>
-      <View style={s.groupBarHeader}>
+    <View style={styles.groupBar}>
+      <View style={styles.groupBarHeader}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="users" size={16} color={ACCENT} />
-          <Text style={s.groupBarTitle}>Building Group ({selectedIds.size} selected)</Text>
+          <Text style={styles.groupBarTitle}>Building Group ({selectedIds.size} selected)</Text>
         </View>
         <Pressable onPress={onClear}>
           <Text style={{ color: '#888', fontSize: 12 }}>Clear</Text>
@@ -433,26 +433,26 @@ const GroupBuilderBar = ({
       {analysis ? (
         <View>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-            <View style={s.groupStat}>
-              <Text style={[s.groupStatNum, { color: scoreColor(analysis.avgScore) }]}>{analysis.avgScore}%</Text>
-              <Text style={s.groupStatLabel}>Avg Score</Text>
+            <View style={styles.groupStat}>
+              <Text style={[styles.groupStatNum, { color: scoreColor(analysis.avgScore) }]}>{analysis.avgScore}%</Text>
+              <Text style={styles.groupStatLabel}>Avg Score</Text>
             </View>
-            <View style={s.groupStat}>
-              <Text style={[s.groupStatNum, { color: scoreColor(analysis.minPairScore) }]}>{analysis.minPairScore}%</Text>
-              <Text style={s.groupStatLabel}>Weakest</Text>
+            <View style={styles.groupStat}>
+              <Text style={[styles.groupStatNum, { color: scoreColor(analysis.minPairScore) }]}>{analysis.minPairScore}%</Text>
+              <Text style={styles.groupStatLabel}>Weakest</Text>
             </View>
-            <View style={s.groupStat}>
-              <Text style={[s.groupStatNum, { color: ACCENT }]}>${analysis.budgetTotal.toLocaleString()}</Text>
-              <Text style={s.groupStatLabel}>Combined</Text>
+            <View style={styles.groupStat}>
+              <Text style={[styles.groupStatNum, { color: ACCENT }]}>${analysis.budgetTotal.toLocaleString()}</Text>
+              <Text style={styles.groupStatLabel}>Combined</Text>
             </View>
           </View>
 
           {analysis.conflicts.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
               {analysis.conflicts.map((c, i) => (
-                <View key={i} style={s.conflictChip}>
+                <View key={i} style={styles.conflictChip}>
                   <Feather name="alert-triangle" size={12} color="#ef4444" />
-                  <Text style={s.conflictText}>{c}</Text>
+                  <Text style={styles.conflictText}>{c}</Text>
                 </View>
               ))}
             </View>
@@ -463,9 +463,9 @@ const GroupBuilderBar = ({
             </View>
           )}
 
-          <Pressable style={s.createGroupBtn} onPress={onCreateGroup}>
+          <Pressable style={styles.createGroupBtn} onPress={onCreateGroup}>
             <Feather name="users" size={14} color="#000" />
-            <Text style={s.createGroupBtnText}>Create Group ({selectedIds.size} renters)</Text>
+            <Text style={styles.createGroupBtnText}>Create Group ({selectedIds.size} renters)</Text>
           </Pressable>
         </View>
       ) : null}
@@ -490,16 +490,16 @@ const GridView = ({
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
   return (
     <View style={{ paddingHorizontal: 12 }}>
-      <View style={s.chipRow}>
+      <View style={styles.chipRow}>
         <Text style={{ fontSize: 11, color: '#666', marginRight: 4 }}>Tap to add:</Text>
         {renters.map(r => (
           <Pressable
             key={r.id}
             onPress={() => onToggleGroup(r.id)}
-            style={[s.chip, selectedForGroup.has(r.id) ? s.chipActive : null]}
+            style={[styles.chip, selectedForGroup.has(r.id) ? styles.chipActive : null]}
           >
             <Avatar renter={r} size={18} />
-            <Text style={[s.chipText, selectedForGroup.has(r.id) ? s.chipTextActive : null]}>
+            <Text style={[styles.chipText, selectedForGroup.has(r.id) ? styles.chipTextActive : null]}>
               {firstName(r)}
             </Text>
           </Pressable>
@@ -507,48 +507,48 @@ const GridView = ({
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={s.gridContainer}>
-          <View style={s.gridRow}>
-            <View style={[s.gridCell, s.gridHeaderCell]} />
+        <View style={styles.gridContainer}>
+          <View style={styles.gridRow}>
+            <View style={[styles.gridCell, styles.gridHeaderCell]} />
             {renters.map(r => (
-              <View key={r.id} style={[s.gridCell, s.gridHeaderCell]}>
+              <View key={r.id} style={[styles.gridCell, styles.gridHeaderCell]}>
                 <Avatar renter={r} size={24} />
-                <Text style={s.gridHeaderText} numberOfLines={1}>{firstName(r)}</Text>
+                <Text style={styles.gridHeaderText} numberOfLines={1}>{firstName(r)}</Text>
               </View>
             ))}
           </View>
 
           {renters.map(row => (
-            <View key={row.id} style={s.gridRow}>
-              <View style={[s.gridCell, s.gridHeaderCell, s.gridRowHeader]}>
+            <View key={row.id} style={styles.gridRow}>
+              <View style={[styles.gridCell, styles.gridHeaderCell, styles.gridRowHeader]}>
                 <Avatar renter={row} size={18} />
-                <Text style={s.gridHeaderText} numberOfLines={1}>{firstName(row)}</Text>
+                <Text style={styles.gridHeaderText} numberOfLines={1}>{firstName(row)}</Text>
               </View>
               {renters.map(col => {
                 if (row.id === col.id) {
                   return (
-                    <View key={col.id} style={[s.gridCell, { backgroundColor: theme.background }]}>
-                      <View style={s.gridSelfCell}>
+                    <View key={col.id} style={[styles.gridCell, { backgroundColor: theme.background }]}>
+                      <View style={styles.gridSelfCell}>
                         <Text style={{ color: '#444', fontSize: 10 }}>--</Text>
                       </View>
                     </View>
                   );
                 }
                 const pair = gridScores[`${row.id}-${col.id}`];
-                if (!pair) return <View key={col.id} style={s.gridCell} />;
+                if (!pair) return <View key={col.id} style={styles.gridCell} />;
                 const isSelected = selectedPair?.a.id === pair.a.id && selectedPair?.b.id === pair.b.id;
                 return (
                   <Pressable
                     key={col.id}
-                    style={s.gridCell}
+                    style={styles.gridCell}
                     onPress={() => onSelectPair(isSelected ? null : pair)}
                   >
                     <View style={[
-                      s.gridScoreCell,
+                      styles.gridScoreCell,
                       { backgroundColor: scoreBg(pair.score) },
                       isSelected ? { borderWidth: 2, borderColor: scoreColor(pair.score) } : { borderWidth: 2, borderColor: 'transparent' },
                     ]}>
-                      <Text style={[s.gridScoreText, { color: scoreColor(pair.score) }]}>{pair.score}</Text>
+                      <Text style={[styles.gridScoreText, { color: scoreColor(pair.score) }]}>{pair.score}</Text>
                     </View>
                   </Pressable>
                 );
@@ -558,7 +558,7 @@ const GridView = ({
         </View>
       </ScrollView>
 
-      <Text style={s.gridHint}>Tap any score to see the full breakdown</Text>
+      <Text style={styles.gridHint}>Tap any score to see the full breakdown</Text>
 
       {selectedPair ? (
         <DetailPanel
@@ -588,8 +588,8 @@ const DetailPanel = ({
   const firstName = (r: AgentRenter) => r.name?.split(' ')[0] ?? '?';
 
   return (
-    <View style={[s.detailPanel, { borderColor: scoreColor(pair.score) + '30' }]}>
-      <View style={s.detailHeader}>
+    <View style={[styles.detailPanel, { borderColor: scoreColor(pair.score) + '30' }]}>
+      <View style={styles.detailHeader}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Avatar renter={pair.a} size={32} />
           <View style={{ marginLeft: -8 }}>
@@ -612,10 +612,10 @@ const DetailPanel = ({
       {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} />)}
 
       {shared.length > 0 ? (
-        <View style={s.sharedRow}>
+        <View style={styles.sharedRow}>
           <Text style={{ fontSize: 11, color: '#666' }}>Shared:</Text>
           {shared.slice(0, 5).map(i => (
-            <View key={i} style={s.sharedTag}>
+            <View key={i} style={styles.sharedTag}>
               <Text style={{ fontSize: 11, color: '#aaa' }}>{i}</Text>
             </View>
           ))}
@@ -624,18 +624,18 @@ const DetailPanel = ({
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
         <Pressable
-          style={[s.inviteBtn, alreadySent ? s.inviteBtnSent : null]}
+          style={[styles.inviteBtn, alreadySent ? styles.inviteBtnSent : null]}
           onPress={() => onSendInvite(pair.a.id, pair.b.id)}
           disabled={alreadySent}
         >
           <Feather name={alreadySent ? 'check-circle' : 'users'} size={16} color={alreadySent ? '#22c55e' : '#000'} />
-          <Text style={[s.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
+          <Text style={[styles.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
             {alreadySent ? 'Invite Sent' : 'Send Group Invite'}
           </Text>
         </Pressable>
         {!alreadySent ? (
           <Pressable
-            style={s.addGroupBtn}
+            style={styles.addGroupBtn}
             onPress={() => onAddToGroup(pair.a.id, pair.b.id)}
           >
             <Feather name="plus" size={16} color="#ccc" />
@@ -673,23 +673,23 @@ const PairsView = ({
             <Pressable
               onPress={() => onToggleExpand(key)}
               style={[
-                s.pairCard,
-                isExpanded ? s.pairCardExpanded : null,
+                styles.pairCard,
+                isExpanded ? styles.pairCardExpanded : null,
                 isExpanded ? { borderColor: scoreColor(pair.score) + '40' } : null,
               ]}
             >
-              <View style={[s.pairScoreBadge, { backgroundColor: scoreBg(pair.score) }]}>
-                <Text style={[s.pairScoreNum, { color: scoreColor(pair.score) }]}>{pair.score}</Text>
-                <Text style={[s.pairScoreLabel, { color: scoreColor(pair.score) }]}>{scoreLabel(pair.score)}</Text>
+              <View style={[styles.pairScoreBadge, { backgroundColor: scoreBg(pair.score) }]}>
+                <Text style={[styles.pairScoreNum, { color: scoreColor(pair.score) }]}>{pair.score}</Text>
+                <Text style={[styles.pairScoreLabel, { color: scoreColor(pair.score) }]}>{scoreLabel(pair.score)}</Text>
               </View>
 
-              <View style={s.pairAvatars}>
+              <View style={styles.pairAvatars}>
                 <Avatar renter={pair.a} size={34} />
                 <View style={{ marginLeft: -10 }}>
                   <Avatar renter={pair.b} size={34} />
                 </View>
                 <View style={{ marginLeft: 4, flex: 1 }}>
-                  <Text style={s.pairNames}>{firstName(pair.a)} + {firstName(pair.b)}</Text>
+                  <Text style={styles.pairNames}>{firstName(pair.a)} + {firstName(pair.b)}</Text>
                   <View style={{ flexDirection: 'row', gap: 4, marginTop: 2 }}>
                     {pair.breakdown.filter(f => f.score >= 80).slice(0, 3).map(f => (
                       <Feather key={f.key} name={f.icon as any} size={11} color="#22c55e" />
@@ -702,25 +702,25 @@ const PairsView = ({
               </View>
 
               <Pressable
-                style={s.pairGroupBtn}
+                style={styles.pairGroupBtn}
                 onPress={() => onAddPairToGroup(pair.a.id, pair.b.id)}
               >
                 <Feather name="plus" size={12} color={ACCENT} />
-                <Text style={s.pairGroupBtnText}>Group</Text>
+                <Text style={styles.pairGroupBtnText}>Group</Text>
               </Pressable>
 
               <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color="#666" />
             </Pressable>
 
             {isExpanded ? (
-              <View style={[s.expandedPanel, { borderColor: scoreColor(pair.score) + '40' }]}>
+              <View style={[styles.expandedPanel, { borderColor: scoreColor(pair.score) + '40' }]}>
                 {pair.breakdown.map(f => <FactorBar key={f.key} factor={f} />)}
 
                 {shared.length > 0 ? (
-                  <View style={s.sharedRow}>
+                  <View style={styles.sharedRow}>
                     <Text style={{ fontSize: 11, color: '#666' }}>Shared:</Text>
                     {shared.slice(0, 5).map(i => (
-                      <View key={i} style={s.sharedTag}>
+                      <View key={i} style={styles.sharedTag}>
                         <Text style={{ fontSize: 11, color: '#aaa' }}>{i}</Text>
                       </View>
                     ))}
@@ -728,12 +728,12 @@ const PairsView = ({
                 ) : null}
 
                 <Pressable
-                  style={[s.expandedInviteBtn, alreadySent ? s.inviteBtnSent : null]}
+                  style={[styles.expandedInviteBtn, alreadySent ? styles.inviteBtnSent : null]}
                   onPress={() => onSendInvite(pair.a.id, pair.b.id)}
                   disabled={alreadySent}
                 >
                   <Feather name={alreadySent ? 'check-circle' : 'users'} size={14} color={alreadySent ? '#22c55e' : '#000'} />
-                  <Text style={[s.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
+                  <Text style={[styles.inviteBtnText, alreadySent ? { color: '#22c55e' } : null]}>
                     {alreadySent ? 'Invite Sent' : 'Send Group Invite'}
                   </Text>
                 </Pressable>

@@ -40,7 +40,7 @@ export function AppConfirmModal({ visible,
   onConfirm,
   onCancel }: Props) {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const config = VARIANT_CONFIG[variant] || VARIANT_CONFIG.info;
 
   return (
@@ -51,31 +51,31 @@ export function AppConfirmModal({ visible,
       statusBarTranslucent
       onRequestClose={onCancel}
     >
-      <View style={s.overlay}>
+      <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={showCancel ? onCancel : undefined} />
-        <View style={s.card}>
-          <View style={[s.iconWrap, { backgroundColor: config.color + '18' }]}>
+        <View style={styles.card}>
+          <View style={[styles.iconWrap, { backgroundColor: config.color + '18' }]}>
             <Feather name={config.icon as any} size={24} color={config.color} />
           </View>
 
-          <ThemedText style={s.title}>{title}</ThemedText>
-          <ThemedText style={s.message}>{message}</ThemedText>
+          <ThemedText style={styles.title}>{title}</ThemedText>
+          <ThemedText style={styles.message}>{message}</ThemedText>
 
-          <View style={s.actions}>
+          <View style={styles.actions}>
             {showCancel ? (
-              <Pressable style={s.cancelBtn} onPress={onCancel}>
-                <ThemedText style={s.cancelText}>{cancelText}</ThemedText>
+              <Pressable style={styles.cancelBtn} onPress={onCancel}>
+                <ThemedText style={styles.cancelText}>{cancelText}</ThemedText>
               </Pressable>
             ) : null}
             <Pressable
               style={[
-                s.confirmBtn,
+                styles.confirmBtn,
                 { backgroundColor: config.color },
                 !showCancel ? { flex: 1 } : null,
               ]}
               onPress={onConfirm}
             >
-              <ThemedText style={s.confirmText}>{confirmText}</ThemedText>
+              <ThemedText style={styles.confirmText}>{confirmText}</ThemedText>
             </Pressable>
           </View>
         </View>

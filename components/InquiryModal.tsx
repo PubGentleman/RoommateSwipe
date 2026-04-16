@@ -42,7 +42,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
   groupName,
   groupSize = 1 }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 14 * 86400000));
   const [message, setMessage] = useState('');
   const [leaseDuration, setLeaseDuration] = useState('1 year');
@@ -68,14 +68,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose} />
-      <View style={s.sheet}>
-        <View style={s.handle} />
+      <Pressable style={styles.overlay} onPress={onClose} />
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}>
-          <View style={s.header}>
+          <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={s.title}>Send Inquiry</Text>
-              <Text style={s.subtitle} numberOfLines={1}>{listingTitle}</Text>
+              <Text style={styles.title}>Send Inquiry</Text>
+              <Text style={styles.subtitle} numberOfLines={1}>{listingTitle}</Text>
             </View>
             <Pressable onPress={onClose} hitSlop={8}>
               <Feather name="x" size={20} color="rgba(255,255,255,0.5)" />
@@ -83,17 +83,17 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
           </View>
 
           {listingPrice ? (
-            <View style={s.priceRow}>
+            <View style={styles.priceRow}>
               <Feather name="dollar-sign" size={14} color="#ff6b5b" />
-              <Text style={s.priceText}>${listingPrice.toLocaleString()}/mo</Text>
+              <Text style={styles.priceText}>${listingPrice.toLocaleString()}/mo</Text>
             </View>
           ) : null}
 
-          <Text style={s.label}>Desired Move-in Date</Text>
+          <Text style={styles.label}>Desired Move-in Date</Text>
           {Platform.OS === 'android' && !showDatePicker ? (
-            <Pressable style={s.dateBtn} onPress={() => setShowDatePicker(true)}>
+            <Pressable style={styles.dateBtn} onPress={() => setShowDatePicker(true)}>
               <Feather name="calendar" size={16} color="#ff6b5b" />
-              <Text style={s.dateBtnText}>{moveInDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Text>
+              <Text style={styles.dateBtnText}>{moveInDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Text>
             </Pressable>
           ) : null}
           {showDatePicker ? (
@@ -107,42 +107,42 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
             />
           ) : null}
 
-          <Text style={s.label}>Lease Duration</Text>
-          <View style={s.chipRow}>
+          <Text style={styles.label}>Lease Duration</Text>
+          <View style={styles.chipRow}>
             {LEASE_OPTIONS.map(opt => (
               <Pressable
                 key={opt}
-                style={[s.chip, leaseDuration === opt && s.chipActive]}
+                style={[styles.chip, leaseDuration === opt && styles.chipActive]}
                 onPress={() => { setLeaseDuration(opt); Haptics.selectionAsync(); }}
               >
-                <Text style={[s.chipText, leaseDuration === opt && s.chipTextActive]}>{opt}</Text>
+                <Text style={[styles.chipText, leaseDuration === opt && styles.chipTextActive]}>{opt}</Text>
               </Pressable>
             ))}
           </View>
 
           {!hasGroup ? (
             <>
-              <Text style={s.label}>Number of Tenants</Text>
-              <View style={s.counterRow}>
-                <Pressable style={s.counterBtn} onPress={() => setInquiryGroupSize(Math.max(1, inquiryGroupSize - 1))}>
+              <Text style={styles.label}>Number of Tenants</Text>
+              <View style={styles.counterRow}>
+                <Pressable style={styles.counterBtn} onPress={() => setInquiryGroupSize(Math.max(1, inquiryGroupSize - 1))}>
                   <Feather name="minus" size={16} color="#fff" />
                 </Pressable>
-                <Text style={s.counterValue}>{inquiryGroupSize}</Text>
-                <Pressable style={s.counterBtn} onPress={() => setInquiryGroupSize(Math.min(10, inquiryGroupSize + 1))}>
+                <Text style={styles.counterValue}>{inquiryGroupSize}</Text>
+                <Pressable style={styles.counterBtn} onPress={() => setInquiryGroupSize(Math.min(10, inquiryGroupSize + 1))}>
                   <Feather name="plus" size={16} color="#fff" />
                 </Pressable>
               </View>
             </>
           ) : (
-            <View style={s.groupBadge}>
+            <View style={styles.groupBadge}>
               <Feather name="users" size={14} color="#ff6b5b" />
-              <Text style={s.groupBadgeText}>Inquiring as {groupName || 'your group'} ({groupSize} member{groupSize !== 1 ? 's' : ''})</Text>
+              <Text style={styles.groupBadgeText}>Inquiring as {groupName || 'your group'} ({groupSize} member{groupSize !== 1 ? 'styles' : ''})</Text>
             </View>
           )}
 
-          <Text style={s.label}>Message to Host</Text>
+          <Text style={styles.label}>Message to Host</Text>
           <TextInput
-            style={s.textInput}
+            style={styles.textInput}
             placeholder="Introduce yourself, mention your situation, ask questions..."
             placeholderTextColor="rgba(255,255,255,0.25)"
             multiline
@@ -151,10 +151,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
             onChangeText={setMessage}
             maxLength={500}
           />
-          <Text style={s.charCount}>{message.length}/500</Text>
+          <Text style={styles.charCount}>{message.length}/500</Text>
 
           <Pressable
-            style={[s.submitBtn, submitting && { opacity: 0.6 }]}
+            style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
             onPress={handleSubmit}
             disabled={submitting}
           >
@@ -163,7 +163,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
             ) : (
               <>
                 <Feather name="send" size={18} color="#fff" />
-                <Text style={s.submitText}>Send Inquiry</Text>
+                <Text style={styles.submitText}>Send Inquiry</Text>
               </>
             )}
           </Pressable>

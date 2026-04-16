@@ -35,7 +35,7 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
   prefillDate,
   prefillTime }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const [date, setDate] = useState<Date>(prefillDate || new Date(Date.now() + 86400000));
   const [time, setTime] = useState<Date>(() => {
     if (prefillTime) {
@@ -77,21 +77,21 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose} />
-      <View style={s.sheet}>
-        <View style={s.handle} />
-        <Text style={s.title}>Schedule a Visit</Text>
+      <Pressable style={styles.overlay} onPress={onClose} />
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
+        <Text style={styles.title}>Schedule a Visit</Text>
 
-        <Text style={s.label}>Address</Text>
-        <View style={s.readOnlyField}>
+        <Text style={styles.label}>Address</Text>
+        <View style={styles.readOnlyField}>
           <Feather name="map-pin" size={14} color="rgba(255,255,255,0.4)" />
-          <Text style={s.readOnlyText} numberOfLines={2}>{address || 'Listing address'}</Text>
+          <Text style={styles.readOnlyText} numberOfLines={2}>{address || 'Listing address'}</Text>
         </View>
 
-        <Text style={s.label}>Date</Text>
-        <Pressable style={s.pickerBtn} onPress={() => setShowDatePicker(true)}>
+        <Text style={styles.label}>Date</Text>
+        <Pressable style={styles.pickerBtn} onPress={() => setShowDatePicker(true)}>
           <Feather name="calendar" size={16} color="#ff6b5b" />
-          <Text style={s.pickerBtnText}>{formatDate(date)}</Text>
+          <Text style={styles.pickerBtnText}>{formatDate(date)}</Text>
         </Pressable>
         {showDatePicker ? (
           <DateTimePicker
@@ -107,10 +107,10 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
           />
         ) : null}
 
-        <Text style={s.label}>Time</Text>
-        <Pressable style={s.pickerBtn} onPress={() => setShowTimePicker(true)}>
+        <Text style={styles.label}>Time</Text>
+        <Pressable style={styles.pickerBtn} onPress={() => setShowTimePicker(true)}>
           <Feather name="clock" size={16} color="#ff6b5b" />
-          <Text style={s.pickerBtnText}>{formatTime(time)}</Text>
+          <Text style={styles.pickerBtnText}>{formatTime(time)}</Text>
         </Pressable>
         {showTimePicker ? (
           <DateTimePicker
@@ -126,9 +126,9 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
           />
         ) : null}
 
-        <Text style={s.label}>Note (optional)</Text>
+        <Text style={styles.label}>Note (optional)</Text>
         <TextInput
-          style={s.textInput}
+          style={styles.textInput}
           placeholder="Any special requests or questions..."
           placeholderTextColor="rgba(255,255,255,0.3)"
           value={note}
@@ -137,11 +137,11 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
           multiline
         />
 
-        <Pressable style={s.submitBtn} onPress={handleSubmit} disabled={submitting}>
+        <Pressable style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={s.submitBtnText}>Send Visit Request</Text>
+            <Text style={styles.submitBtnText}>Send Visit Request</Text>
           )}
         </Pressable>
       </View>

@@ -104,7 +104,7 @@ function buildHostPlans(hostType: HostType): PlanOption[] {
 
 const getPrice = (plan: PlanOption, cycle: BillingCycle): number => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   if (cycle === 'monthly') return plan.monthlyPrice;
   if (cycle === '3month') return plan.threeMonthPrice;
   return plan.annualPrice;
@@ -245,20 +245,20 @@ export const PlanSelectionScreen = () => {
   const canGoBack = navigation.canGoBack();
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
         {canGoBack ? (
-          <Pressable onPress={() => navigation.goBack()} style={s.backBtn} hitSlop={12}>
+          <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={12}>
             <Feather name="arrow-left" size={22} color="#fff" />
           </Pressable>
         ) : null}
-        <Text style={[s.headerTitle, canGoBack ? { paddingLeft: 44 } : null]}>Choose Your Plan</Text>
-        <Text style={s.headerSub}>
+        <Text style={[styles.headerTitle, canGoBack ? { paddingLeft: 44 } : null]}>Choose Your Plan</Text>
+        <Text style={styles.headerSub}>
           {isHost ? 'Select a plan to start hosting' : 'Select a plan to start matching'}
         </Text>
       </View>
 
-      <View style={s.cycleRow}>
+      <View style={styles.cycleRow}>
         {(['monthly', '3month', 'annual'] as BillingCycle[]).map(cycle => {
           const active = billingCycle === cycle;
           const label = cycle === 'monthly' ? 'Monthly' : cycle === '3month' ? '3 Months' : 'Annual';
@@ -266,18 +266,18 @@ export const PlanSelectionScreen = () => {
           return (
             <Pressable
               key={cycle}
-              style={[s.cycleBtn, active ? s.cycleBtnActive : null]}
+              style={[styles.cycleBtn, active ? styles.cycleBtnActive : null]}
               onPress={() => setBillingCycle(cycle)}
             >
-              <Text style={[s.cycleBtnText, active ? s.cycleBtnTextActive : null]}>{label}</Text>
-              {save ? <Text style={[s.cycleSave, active ? s.cycleSaveActive : null]}>{save}</Text> : null}
+              <Text style={[styles.cycleBtnText, active ? styles.cycleBtnTextActive : null]}>{label}</Text>
+              {save ? <Text style={[styles.cycleSave, active ? styles.cycleSaveActive : null]}>{save}</Text> : null}
             </Pressable>
           );
         })}
       </View>
 
       <ScrollView
-        style={s.scroll}
+        style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
         showsVerticalScrollIndicator={false}
       >
@@ -287,46 +287,46 @@ export const PlanSelectionScreen = () => {
           const isRecommended = plan.badge === 'MOST POPULAR';
 
           return (
-            <View key={plan.id} style={[s.planCard, isRecommended ? s.planCardHighlight : null]}>
+            <View key={plan.id} style={[styles.planCard, isRecommended ? styles.planCardHighlight : null]}>
               {plan.badge ? (
-                <View style={[s.badge, { backgroundColor: plan.badgeColor }]}>
-                  <Text style={s.badgeText}>{plan.badge}</Text>
+                <View style={[styles.badge, { backgroundColor: plan.badgeColor }]}>
+                  <Text style={styles.badgeText}>{plan.badge}</Text>
                 </View>
               ) : null}
 
-              <Text style={s.planName}>{plan.name}</Text>
+              <Text style={styles.planName}>{plan.name}</Text>
 
-              <View style={s.priceRow}>
+              <View style={styles.priceRow}>
                 {plan.isContactSales ? (
                   <>
-                    <Text style={s.priceMain}>Custom</Text>
+                    <Text style={styles.priceMain}>Custom</Text>
                   </>
                 ) : plan.isFree ? (
-                  <Text style={s.priceMain}>Free</Text>
+                  <Text style={styles.priceMain}>Free</Text>
                 ) : (
                   <>
-                    <Text style={s.priceMain}>${price.toFixed(2)}</Text>
-                    <Text style={s.pricePer}>
+                    <Text style={styles.priceMain}>${price.toFixed(2)}</Text>
+                    <Text style={styles.pricePer}>
                       {billingCycle === 'monthly' ? '/month' : billingCycle === '3month' ? '/3 months' : '/year'}
                     </Text>
                   </>
                 )}
               </View>
               {plan.isContactSales ? (
-                <Text style={s.perMonthNote}>Tailored to your portfolio</Text>
+                <Text style={styles.perMonthNote}>Tailored to your portfolio</Text>
               ) : !plan.isFree && billingCycle !== 'monthly' ? (
-                <Text style={s.perMonthNote}>{perMonth}</Text>
+                <Text style={styles.perMonthNote}>{perMonth}</Text>
               ) : null}
 
-              <View style={s.featureList}>
+              <View style={styles.featureList}>
                 {plan.features.map((f, i) => (
-                  <View key={i} style={s.featureRow}>
+                  <View key={i} style={styles.featureRow}>
                     <Feather
                       name={f.included ? 'check' : 'x'}
                       size={14}
                       color={f.included ? '#34c759' : 'rgba(255,255,255,0.25)'}
                     />
-                    <Text style={[s.featureText, !f.included ? s.featureTextDim : null]}>{f.text}</Text>
+                    <Text style={[styles.featureText, !f.included ? styles.featureTextDim : null]}>{f.text}</Text>
                   </View>
                 ))}
               </View>
@@ -336,21 +336,21 @@ export const PlanSelectionScreen = () => {
                 const isEnt = plan.id.includes('enterprise');
                 const pillColor = plan.badgeColor || '#888';
                 return (
-                  <View style={s.metricsRow}>
-                    <View style={s.metricPill}>
+                  <View style={styles.metricsRow}>
+                    <View style={styles.metricPill}>
                       <Feather name="users" size={16} color={pillColor} />
-                      <Text style={[s.metricValue, isEnt ? s.metricValueSmall : null]}>{m.agentSeats}</Text>
-                      <Text style={s.metricLabel}>Agents</Text>
+                      <Text style={[styles.metricValue, isEnt ? styles.metricValueSmall : null]}>{m.agentSeats}</Text>
+                      <Text style={styles.metricLabel}>Agents</Text>
                     </View>
-                    <View style={s.metricPill}>
+                    <View style={styles.metricPill}>
                       <Feather name="zap" size={16} color={pillColor} />
-                      <Text style={[s.metricValue, isEnt ? s.metricValueSmall : null]}>{m.freeBoosts}</Text>
-                      <Text style={s.metricLabel}>Free Boosts</Text>
+                      <Text style={[styles.metricValue, isEnt ? styles.metricValueSmall : null]}>{m.freeBoosts}</Text>
+                      <Text style={styles.metricLabel}>Free Boosts</Text>
                     </View>
-                    <View style={s.metricPill}>
+                    <View style={styles.metricPill}>
                       <Feather name="message-circle" size={16} color={pillColor} />
-                      <Text style={[s.metricValue, isEnt ? s.metricValueSmall : null]}>{m.piCalls}</Text>
-                      <Text style={s.metricLabel}>PI Calls/mo</Text>
+                      <Text style={[styles.metricValue, isEnt ? styles.metricValueSmall : null]}>{m.piCalls}</Text>
+                      <Text style={styles.metricLabel}>PI Calls/mo</Text>
                     </View>
                   </View>
                 );
@@ -360,16 +360,16 @@ export const PlanSelectionScreen = () => {
                 const m = getAgentMetrics(plan.id);
                 const pillColor = plan.badgeColor || '#888';
                 return (
-                  <View style={s.metricsRow}>
-                    <View style={s.metricPill}>
+                  <View style={styles.metricsRow}>
+                    <View style={styles.metricPill}>
                       <Feather name="zap" size={16} color={pillColor} />
-                      <Text style={s.metricValue}>{m.freeBoosts}</Text>
-                      <Text style={s.metricLabel}>Free Boosts</Text>
+                      <Text style={styles.metricValue}>{m.freeBoosts}</Text>
+                      <Text style={styles.metricLabel}>Free Boosts</Text>
                     </View>
-                    <View style={s.metricPill}>
+                    <View style={styles.metricPill}>
                       <Feather name="message-circle" size={16} color={pillColor} />
-                      <Text style={s.metricValue}>{m.piCalls}</Text>
-                      <Text style={s.metricLabel}>PI Calls/mo</Text>
+                      <Text style={styles.metricValue}>{m.piCalls}</Text>
+                      <Text style={styles.metricLabel}>PI Calls/mo</Text>
                     </View>
                   </View>
                 );
@@ -378,7 +378,7 @@ export const PlanSelectionScreen = () => {
               {plan.isContactSales ? (
                 <Pressable
                   style={({ pressed }) => [
-                    s.selectBtn,
+                    styles.selectBtn,
                     { backgroundColor: 'transparent', borderWidth: 1, borderColor: GOLD },
                     pressed ? { opacity: 0.8 } : null,
                   ]}
@@ -386,14 +386,14 @@ export const PlanSelectionScreen = () => {
                     Linking.openURL('mailto:hello@rhomeapp.io?subject=Enterprise%20Plan%20Inquiry&body=Hi%2C%20I%27m%20interested%20in%20the%20Enterprise%20plan%20for%20my%20company.');
                   }}
                 >
-                  <Text style={[s.selectBtnText, { color: GOLD }]}>Contact Sales</Text>
+                  <Text style={[styles.selectBtnText, { color: GOLD }]}>Contact Sales</Text>
                 </Pressable>
               ) : (
                 <Pressable
                   style={({ pressed }) => [
-                    s.selectBtn,
-                    plan.isFree ? s.selectBtnFree : null,
-                    isRecommended ? s.selectBtnAccent : null,
+                    styles.selectBtn,
+                    plan.isFree ? styles.selectBtnFree : null,
+                    isRecommended ? styles.selectBtnAccent : null,
                     pressed ? { opacity: 0.8 } : null,
                   ]}
                   onPress={() => handleSelectPlan(plan.id)}
@@ -401,16 +401,16 @@ export const PlanSelectionScreen = () => {
                   {isRecommended ? (
                     <LinearGradient
                       colors={[ACCENT, ACCENT_DARK]}
-                      style={s.selectBtnGradient}
+                      style={styles.selectBtnGradient}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                     >
-                      <Text style={s.selectBtnText}>
+                      <Text style={styles.selectBtnText}>
                         {plan.isFree ? 'Start Free' : 'Select Plan'}
                       </Text>
                     </LinearGradient>
                   ) : (
-                    <Text style={[s.selectBtnText, plan.isFree ? s.selectBtnTextFree : null]}>
+                    <Text style={[styles.selectBtnText, plan.isFree ? styles.selectBtnTextFree : null]}>
                       {plan.isFree ? 'Start Free' : 'Select Plan'}
                     </Text>
                   )}
@@ -421,7 +421,7 @@ export const PlanSelectionScreen = () => {
         })}
 
         <Pressable
-          style={[s.restoreBtn, restoring && { opacity: 0.5 }]}
+          style={[styles.restoreBtn, restoring && { opacity: 0.5 }]}
           disabled={restoring}
           onPress={async () => {
             setRestoring(true);
@@ -439,10 +439,10 @@ export const PlanSelectionScreen = () => {
             }
           }}
         >
-          <Text style={s.restoreBtnText}>{restoring ? 'Restoring...' : 'Restore Purchases'}</Text>
+          <Text style={styles.restoreBtnText}>{restoring ? 'Restoring...' : 'Restore Purchases'}</Text>
         </Pressable>
 
-        <Text style={s.footer}>
+        <Text style={styles.footer}>
           {isHost
             ? 'You can change your plan anytime from your profile settings.'
             : 'Start with a 7-day free trial on Plus or Elite. Cancel anytime.'}
@@ -450,46 +450,46 @@ export const PlanSelectionScreen = () => {
       </ScrollView>
 
       <Modal visible={showConfirm} transparent animationType="fade">
-        <View style={s.modalOverlay}>
-          <View style={s.modalCard}>
-            <Text style={s.modalTitle}>Confirm Your Plan</Text>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Confirm Your Plan</Text>
             {selectedPlan ? (
               <>
-                <Text style={s.modalPlanName}>{selectedPlan.name}</Text>
-                <Text style={s.modalPrice}>
+                <Text style={styles.modalPlanName}>{selectedPlan.name}</Text>
+                <Text style={styles.modalPrice}>
                   ${getPrice(selectedPlan, billingCycle).toFixed(2)}
                   {billingCycle === 'monthly' ? '/month' : billingCycle === '3month' ? ' for 3 months' : '/year'}
                 </Text>
-                <Text style={s.modalNote}>
+                <Text style={styles.modalNote}>
                   {billingCycle !== 'monthly' ? `(${getPerMonth(selectedPlan, billingCycle)})` : ''}
                 </Text>
               </>
             ) : null}
 
             <Pressable
-              style={[s.modalConfirmBtn, processing ? { opacity: 0.6 } : null]}
+              style={[styles.modalConfirmBtn, processing ? { opacity: 0.6 } : null]}
               onPress={() => handleConfirmPlan()}
               disabled={processing}
             >
               <LinearGradient
                 colors={[ACCENT, ACCENT_DARK]}
-                style={s.modalConfirmGradient}
+                style={styles.modalConfirmGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
               >
                 {processing ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={s.modalConfirmText}>Confirm & Pay</Text>
+                  <Text style={styles.modalConfirmText}>Confirm & Pay</Text>
                 )}
               </LinearGradient>
             </Pressable>
 
             <Pressable
-              style={s.modalCancelBtn}
+              style={styles.modalCancelBtn}
               onPress={() => { setShowConfirm(false); setSelectedPlanId(null); }}
             >
-              <Text style={s.modalCancelText}>Go Back</Text>
+              <Text style={styles.modalCancelText}>Go Back</Text>
             </Pressable>
           </View>
         </View>

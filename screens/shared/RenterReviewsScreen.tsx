@@ -35,7 +35,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
   renterName,
   onClose }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const { user } = useAuth();
   const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
@@ -144,13 +144,13 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
   const renderStarBar = (star: number, count: number, maxCount: number) => {
     const fillPct = maxCount > 0 ? (count / maxCount) * 100 : 0;
     return (
-      <View key={star} style={s.starBarRow}>
-        <Text style={s.starBarLabel}>{star}</Text>
+      <View key={star} style={styles.starBarRow}>
+        <Text style={styles.starBarLabel}>{star}</Text>
         <Feather name="star" size={12} color={ACCENT} />
-        <View style={s.starBarTrack}>
-          <View style={[s.starBarFill, { width: `${fillPct}%` }]} />
+        <View style={styles.starBarTrack}>
+          <View style={[styles.starBarFill, { width: `${fillPct}%` }]} />
         </View>
-        <Text style={s.starBarCount}>{count}</Text>
+        <Text style={styles.starBarCount}>{count}</Text>
       </View>
     );
   };
@@ -180,15 +180,15 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
 
   if (loading) {
     return (
-      <View style={[s.container, { paddingTop: insets.top }]}>
-        <View style={s.header}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={8}>
             <Feather name="arrow-left" size={22} color="#fff" />
           </Pressable>
-          <Text style={s.headerTitle}>Renter Reviews</Text>
+          <Text style={styles.headerTitle}>Renter Reviews</Text>
           <View style={{ width: 22 }} />
         </View>
-        <View style={s.loadingWrap}>
+        <View style={styles.loadingWrap}>
           <ActivityIndicator size="large" color={ACCENT} />
         </View>
       </View>
@@ -196,27 +196,27 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
   }
 
   return (
-    <View style={[s.container, { paddingTop: insets.top }]}>
-      <View style={s.header}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
         <Pressable onPress={onClose} hitSlop={8}>
           <Feather name="arrow-left" size={22} color="#fff" />
         </Pressable>
-        <Text style={s.headerTitle} numberOfLines={1}>Reviews for {renterName}</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>Reviews for {renterName}</Text>
         <View style={{ width: 22 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
-        <View style={s.typeBanner}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.typeBanner}>
           <Feather name="user" size={14} color={ACCENT} />
-          <Text style={s.typeBannerText}>These reviews are about the renter as a tenant/roommate</Text>
+          <Text style={styles.typeBannerText}>These reviews are about the renter as a tenant/roommate</Text>
         </View>
 
         {summary && summary.reviewCount > 0 ? (
-          <View style={s.summaryCard}>
-            <View style={s.summaryTop}>
-              <Text style={s.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryTop}>
+              <Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
               <View>
-                <View style={s.avgStars}>
+                <View style={styles.avgStars}>
                   {[1, 2, 3, 4, 5].map(star => (
                     <Feather
                       key={star}
@@ -226,30 +226,30 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                     />
                   ))}
                 </View>
-                <Text style={s.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 's' : ''}</Text>
+                <Text style={styles.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 'styles' : ''}</Text>
               </View>
             </View>
-            <View style={s.starBars}>
+            <View style={styles.starBars}>
               {[5, 4, 3, 2, 1].map(star =>
                 renderStarBar(star, summary.starBreakdown[star], maxStarCount)
               )}
             </View>
           </View>
         ) : (
-          <View style={s.emptyCard}>
+          <View style={styles.emptyCard}>
             <Feather name="user-check" size={32} color="rgba(255,255,255,0.2)" />
-            <Text style={s.emptyText}>No renter reviews yet</Text>
-            <Text style={s.emptySubtext}>Be the first to share your experience with this renter</Text>
+            <Text style={styles.emptyText}>No renter reviews yet</Text>
+            <Text style={styles.emptySubtext}>Be the first to share your experience with this renter</Text>
           </View>
         )}
 
         {topTags.length > 0 ? (
-          <View style={s.tagCloudCard}>
-            <Text style={s.tagCloudLabel}>Common Tags</Text>
-            <View style={s.tagCloudRow}>
+          <View style={styles.tagCloudCard}>
+            <Text style={styles.tagCloudLabel}>Common Tags</Text>
+            <View style={styles.tagCloudRow}>
               {topTags.map(tag => (
-                <View key={tag} style={s.tagCloudChip}>
-                  <Text style={s.tagCloudText}>{tag}</Text>
+                <View key={tag} style={styles.tagCloudChip}>
+                  <Text style={styles.tagCloudText}>{tag}</Text>
                 </View>
               ))}
             </View>
@@ -257,27 +257,27 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
         ) : null}
 
         {canWrite ? (
-          <Pressable style={s.writeBtn} onPress={() => setShowWriteReview(true)}>
+          <Pressable style={styles.writeBtn} onPress={() => setShowWriteReview(true)}>
             <Feather name="edit-3" size={16} color={ACCENT} />
-            <Text style={s.writeBtnText}>Review this Renter</Text>
+            <Text style={styles.writeBtnText}>Review this Renter</Text>
           </Pressable>
         ) : null}
 
         {reviews.map(review => {
           const initial = (review.reviewer_name || 'U').charAt(0).toUpperCase();
           return (
-            <View key={review.id} style={s.reviewCard}>
-              <View style={s.reviewHeader}>
-                <View style={s.reviewerAvatar}>
-                  <Text style={s.reviewerInitial}>{initial}</Text>
+            <View key={review.id} style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                <View style={styles.reviewerAvatar}>
+                  <Text style={styles.reviewerInitial}>{initial}</Text>
                 </View>
-                <View style={s.reviewerInfo}>
-                  <Text style={s.reviewerName}>{review.reviewer_name || 'Anonymous'}</Text>
-                  <Text style={s.reviewDate}>{formatDate(review.created_at)}</Text>
+                <View style={styles.reviewerInfo}>
+                  <Text style={styles.reviewerName}>{review.reviewer_name || 'Anonymous'}</Text>
+                  <Text style={styles.reviewDate}>{formatDate(review.created_at)}</Text>
                 </View>
               </View>
 
-              <View style={s.reviewStars}>
+              <View style={styles.reviewStars}>
                 {[1, 2, 3, 4, 5].map(star => (
                   <Feather
                     key={star}
@@ -289,49 +289,49 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
               </View>
 
               {review.review_text ? (
-                <Text style={s.reviewText}>{review.review_text}</Text>
+                <Text style={styles.reviewText}>{review.review_text}</Text>
               ) : null}
 
               {review.tags && review.tags.length > 0 ? (
-                <View style={s.reviewTags}>
+                <View style={styles.reviewTags}>
                   {review.tags.map(tag => (
-                    <View key={tag} style={s.reviewTagChip}>
-                      <Text style={s.reviewTagText}>{tag}</Text>
+                    <View key={tag} style={styles.reviewTagChip}>
+                      <Text style={styles.reviewTagText}>{tag}</Text>
                     </View>
                   ))}
                 </View>
               ) : null}
 
-              <View style={s.reviewActions}>
+              <View style={styles.reviewActions}>
                 <Pressable
-                  style={[s.helpfulBtn, helpedIds.has(review.id) ? s.helpfulBtnActive : null]}
+                  style={[styles.helpfulBtn, helpedIds.has(review.id) ? styles.helpfulBtnActive : null]}
                   onPress={() => handleHelpful(review.id)}
                 >
                   <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? ACCENT : 'rgba(255,255,255,0.4)'} />
-                  <Text style={[s.helpfulText, helpedIds.has(review.id) ? { color: ACCENT } : null]}>
+                  <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: ACCENT } : null]}>
                     Helpful{review.helpful_count > 0 ? ` (${review.helpful_count})` : ''}
                   </Text>
                 </Pressable>
                 {review.reviewer_id !== user?.id ? (
-                  <Pressable style={s.reportBtn} onPress={() => showReportOptions(review.id)}>
+                  <Pressable style={styles.reportBtn} onPress={() => showReportOptions(review.id)}>
                     <Feather name="flag" size={14} color="rgba(255,255,255,0.3)" />
-                    <Text style={s.reportText}>Report</Text>
+                    <Text style={styles.reportText}>Report</Text>
                   </Pressable>
                 ) : null}
               </View>
 
               {review.renter_reply ? (
-                <View style={s.replyBox}>
-                  <Text style={s.replyLabel}>Renter Reply</Text>
-                  <Text style={s.replyBoxText}>{review.renter_reply}</Text>
+                <View style={styles.replyBox}>
+                  <Text style={styles.replyLabel}>Renter Reply</Text>
+                  <Text style={styles.replyBoxText}>{review.renter_reply}</Text>
                 </View>
               ) : null}
 
               {isRenter && !review.renter_reply ? (
                 replyingTo === review.id ? (
-                  <View style={s.replyInputWrap}>
+                  <View style={styles.replyInputWrap}>
                     <TextInput
-                      style={s.replyInput}
+                      style={styles.replyInput}
                       placeholder="Write your reply..."
                       placeholderTextColor="rgba(255,255,255,0.3)"
                       value={replyText}
@@ -339,27 +339,27 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                       multiline
                       maxLength={500}
                     />
-                    <View style={s.replyActions}>
+                    <View style={styles.replyActions}>
                       <Pressable onPress={() => { setReplyingTo(null); setReplyText(''); }}>
-                        <Text style={s.replyCancelText}>Cancel</Text>
+                        <Text style={styles.replyCancelText}>Cancel</Text>
                       </Pressable>
                       <Pressable
-                        style={[s.replySendBtn, !replyText.trim() ? { opacity: 0.4 } : null]}
+                        style={[styles.replySendBtn, !replyText.trim() ? { opacity: 0.4 } : null]}
                         onPress={() => handleSubmitRenterReply(review.id)}
                         disabled={!replyText.trim() || submittingReply}
                       >
                         {submittingReply ? (
                           <ActivityIndicator size="small" color="#fff" />
                         ) : (
-                          <Text style={s.replySendText}>Reply</Text>
+                          <Text style={styles.replySendText}>Reply</Text>
                         )}
                       </Pressable>
                     </View>
                   </View>
                 ) : (
-                  <Pressable style={s.addReplyBtn} onPress={() => setReplyingTo(review.id)}>
+                  <Pressable style={styles.addReplyBtn} onPress={() => setReplyingTo(review.id)}>
                     <Feather name="corner-down-right" size={14} color={ACCENT} />
-                    <Text style={s.addReplyText}>Reply to this review</Text>
+                    <Text style={styles.addReplyText}>Reply to this review</Text>
                   </Pressable>
                 )
               ) : null}

@@ -35,71 +35,71 @@ const TOC_ITEMS = [
 
 function BulletItem({ children }: { children: string }) {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   return (
-    <View style={s.bulletItem}>
-      <View style={s.bulletDot} />
-      <Text style={s.bulletText}>{children}</Text>
+    <View style={styles.bulletItem}>
+      <View style={styles.bulletDot} />
+      <Text style={styles.bulletText}>{children}</Text>
     </View>
   );
 }
 
 function HighlightBox({ children }: { children: string }) {
   return (
-    <View style={s.highlightBox}>
-      <Text style={s.highlightText}>{children}</Text>
+    <View style={styles.highlightBox}>
+      <Text style={styles.highlightText}>{children}</Text>
     </View>
   );
 }
 
 function SubLabel({ children }: { children: string }) {
-  return <Text style={s.subLabel}>{children}</Text>;
+  return <Text style={styles.subLabel}>{children}</Text>;
 }
 
 function Section({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
   return (
-    <View style={s.section}>
-      <View style={s.sectionHeader}>
-        <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.sectionNum}>
-          <Text style={s.sectionNumText}>{num}</Text>
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.sectionNum}>
+          <Text style={styles.sectionNumText}>{num}</Text>
         </LinearGradient>
-        <Text style={s.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionTitle}>{title}</Text>
       </View>
-      <View style={s.sectionBody}>{children}</View>
+      <View style={styles.sectionBody}>{children}</View>
     </View>
   );
 }
 
 function P({ children }: { children: string }) {
-  return <Text style={s.paragraph}>{children}</Text>;
+  return <Text style={styles.paragraph}>{children}</Text>;
 }
 
 export default function TermsOfServiceScreen() {
   return (
     <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
-      <View style={s.hero}>
-        <View style={s.heroLabel}>
-          <Text style={s.heroLabelText}>LEGAL</Text>
+      <View style={styles.hero}>
+        <View style={styles.heroLabel}>
+          <Text style={styles.heroLabelText}>LEGAL</Text>
         </View>
-        <Text style={s.heroTitle}>Terms of Service</Text>
-        <Text style={s.heroSub}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
+        <Text style={styles.heroTitle}>Terms of Service</Text>
+        <Text style={styles.heroSub}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
       </View>
 
-      <View style={s.tocWrapper}>
-        <View style={s.toc}>
-          <Text style={s.tocTitle}>CONTENTS</Text>
-          <View style={s.tocGrid}>
+      <View style={styles.tocWrapper}>
+        <View style={styles.toc}>
+          <Text style={styles.tocTitle}>CONTENTS</Text>
+          <View style={styles.tocGrid}>
             {TOC_ITEMS.map((item) => (
-              <View key={item.num} style={s.tocItem}>
-                <Text style={s.tocNum}>{item.num}</Text>
-                <Text style={s.tocLabel}>{item.label}</Text>
+              <View key={item.num} style={styles.tocItem}>
+                <Text style={styles.tocNum}>{item.num}</Text>
+                <Text style={styles.tocLabel}>{item.label}</Text>
               </View>
             ))}
           </View>
         </View>
       </View>
 
-      <View style={s.main}>
+      <View style={styles.main}>
         <HighlightBox>Welcome to Rhome ("Rhome," "we," "us," or "our"). These Terms of Service ("Terms") govern your access to and use of the Rhome mobile application, website, and related services (collectively, the "Services"). By creating an account or using the Services, you agree to be bound by these Terms. If you do not agree, do not use Rhome.</HighlightBox>
 
         <Section num="01" title="Eligibility">
@@ -253,13 +253,13 @@ export default function TermsOfServiceScreen() {
 
         <Section num="16" title="Contact Us">
           <P>For questions about these Terms, contact:</P>
-          <Pressable style={s.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
-            <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.contactIcon}>
+          <Pressable style={styles.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
+            <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactIcon}>
               <Feather name="mail" size={22} color="#fff" />
             </LinearGradient>
-            <View style={s.contactInfo}>
-              <Text style={s.contactName}>Rhome Support</Text>
-              <Text style={s.contactEmail}>hello@rhomeapp.io</Text>
+            <View style={styles.contactInfo}>
+              <Text style={styles.contactName}>Rhome Support</Text>
+              <Text style={styles.contactEmail}>hello@rhomeapp.io</Text>
             </View>
           </Pressable>
         </Section>
@@ -267,8 +267,8 @@ export default function TermsOfServiceScreen() {
         <View style={{ height: Spacing.xxl }} />
       </View>
 
-      <View style={s.footer}>
-        <Text style={s.footerText}>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
           2025 Rhome. All rights reserved.
         </Text>
       </View>

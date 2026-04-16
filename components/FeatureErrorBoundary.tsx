@@ -1,7 +1,6 @@
 import React, { Component, ReactNode } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
-import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   children: ReactNode;
@@ -57,13 +56,12 @@ export class FeatureErrorBoundary extends Component<Props, State> {
   }
 }
 
-const createStyles = (theme: any) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
-    backgroundColor: theme.background,
   },
   iconWrap: {
     width: 64,
@@ -78,7 +76,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     marginBottom: 8,
-    color: theme.text,
+    color: '#A0A0A0',
   },
   message: {
     fontSize: 14,
@@ -93,7 +91,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
   },
   buttonText: {
-    color: theme.text,
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },

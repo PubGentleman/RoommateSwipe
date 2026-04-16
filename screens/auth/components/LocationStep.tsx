@@ -95,7 +95,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   onLocationSelect,
 }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const { alert: showAlert } = useConfirm();
   const [query, setQuery] = useState('');
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -214,7 +214,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
     const trimmed = query.trim();
 
     // Option B: "City, State" format (e.g. "Brooklyn, NY")
-    const parts = trimmed.split(',').map(s => s.trim());
+    const parts = trimmed.split(',').map(styles => styles.trim());
     if (parts.length >= 2 && parts[0].length >= 2 && parts[1].length >= 1) {
       onLocationSelect({
         city: parts[0],
@@ -285,17 +285,17 @@ export const LocationStep: React.FC<LocationStepProps> = ({
   const nextDisabled = !selected && query.trim().length < 2;
 
   return (
-    <View style={s.container}>
-      <Text style={s.headline}>{headlines[accountType]}</Text>
-      <Text style={s.subtitle}>
+    <View style={styles.container}>
+      <Text style={styles.headline}>{headlines[accountType]}</Text>
+      <Text style={styles.subtitle}>
         Search by city, neighborhood, or ZIP code
       </Text>
 
-      <View style={s.autocompleteWrap}>
-        <View style={s.inputContainer}>
+      <View style={styles.autocompleteWrap}>
+        <View style={styles.inputContainer}>
           <TextInput
             ref={inputRef}
-            style={s.input}
+            style={styles.input}
             value={query}
             onChangeText={handleTextChange}
             placeholder="e.g. Brooklyn, NY or 11222"
@@ -305,24 +305,24 @@ export const LocationStep: React.FC<LocationStepProps> = ({
             autoFocus
           />
           {loading ? (
-            <ActivityIndicator style={s.inputIcon} color="#ff6b5b" size="small" />
+            <ActivityIndicator style={styles.inputIcon} color="#ff6b5b" size="small" />
           ) : query.length > 0 ? (
-            <Pressable onPress={handleClear} hitSlop={8} style={s.inputIcon}>
+            <Pressable onPress={handleClear} hitSlop={8} style={styles.inputIcon}>
               <Feather name="x" size={16} color="rgba(255,255,255,0.4)" />
             </Pressable>
           ) : null}
         </View>
 
         {predictions.length > 0 ? (
-          <View style={s.listView}>
+          <View style={styles.listView}>
             {predictions.map(item => (
               <Pressable
                 key={item.placeId}
-                style={s.row}
+                style={styles.row}
                 onPress={() => handleSelect(item)}
               >
-                <Text style={s.mainText}>{item.mainText}</Text>
-                <Text style={s.secondaryText}>{item.secondaryText}</Text>
+                <Text style={styles.mainText}>{item.mainText}</Text>
+                <Text style={styles.secondaryText}>{item.secondaryText}</Text>
               </Pressable>
             ))}
           </View>
@@ -330,49 +330,49 @@ export const LocationStep: React.FC<LocationStepProps> = ({
       </View>
 
       {loading ? (
-        <View style={s.searchingRow}>
+        <View style={styles.searchingRow}>
           <ActivityIndicator size="small" color="#ff6b5b" />
-          <Text style={s.searchingText}>Searching...</Text>
+          <Text style={styles.searchingText}>Searching...</Text>
         </View>
       ) : null}
 
       {error ? (
-        <Text style={s.errorText}>{error}</Text>
+        <Text style={styles.errorText}>{error}</Text>
       ) : null}
 
       {!loading && !error && searched && query.length >= 2 && predictions.length === 0 && !selected ? (
-        <Text style={s.hintText}>No results found. Try a different search or type "City, State".</Text>
+        <Text style={styles.hintText}>No results found. Try a different search or type "City, State".</Text>
       ) : null}
 
       {!loading && !error && !searched && query.length > 0 && query.length < 2 ? (
-        <Text style={s.hintText}>Type at least 2 characters</Text>
+        <Text style={styles.hintText}>Type at least 2 characters</Text>
       ) : null}
 
       {selected ? (
-        <View style={s.selectedCard}>
-          <View style={s.selectedInfo}>
+        <View style={styles.selectedCard}>
+          <View style={styles.selectedInfo}>
             <Feather name="map-pin" size={18} color="#ff6b5b" />
-            <Text style={s.selectedText}>{selectedDisplay}</Text>
+            <Text style={styles.selectedText}>{selectedDisplay}</Text>
           </View>
           <Pressable onPress={handleClear} hitSlop={8}>
             <Feather name="x" size={18} color="rgba(255,255,255,0.4)" />
           </Pressable>
         </View>
       ) : !error && !loading && !searched ? (
-        <View style={s.hintContainer}>
+        <View style={styles.hintContainer}>
           <Feather name="info" size={14} color="rgba(255,255,255,0.3)" />
-          <Text style={s.hintInfoText}>
+          <Text style={styles.hintInfoText}>
             Select a suggestion, or type "City, State" and tap Next
           </Text>
         </View>
       ) : null}
 
       <Pressable
-        style={[s.nextButton, nextDisabled ? s.nextButtonDisabled : null]}
+        style={[styles.nextButton, nextDisabled ? styles.nextButtonDisabled : null]}
         onPress={handleNext}
         disabled={nextDisabled}
       >
-        <Text style={s.nextButtonText}>Next</Text>
+        <Text style={styles.nextButtonText}>Next</Text>
       </Pressable>
     </View>
   );

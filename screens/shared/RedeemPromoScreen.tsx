@@ -11,7 +11,7 @@ import { AppHeader } from '../../components/AppHeader';
 
 export const RedeemPromoScreen = () => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const { user, updateUser } = useAuth();
   const { alert } = useConfirm();
   const [code, setCode] = useState('');
@@ -57,24 +57,24 @@ export const RedeemPromoScreen = () => {
   const inputBorder = 'rgba(255,255,255,0.1)';
 
   return (
-    <View style={[s.root, { backgroundColor: theme.background }]}>
+    <View style={[styles.root, { backgroundColor: theme.background }]}>
       <AppHeader title="Redeem Code" mode="back" />
-      <View style={s.content}>
-        <View style={[s.card, { backgroundColor: theme.card, borderColor: 'rgba(255,255,255,0.06)' }]}>
-          <View style={s.iconWrap}>
+      <View style={styles.content}>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: 'rgba(255,255,255,0.06)' }]}>
+          <View style={styles.iconWrap}>
             <Feather name="gift" size={32} color="#ff6b5b" />
           </View>
-          <ThemedText style={[s.title, { color: theme.text }]}>
+          <ThemedText style={[styles.title, { color: theme.text }]}>
             {redeemed ? 'Code Redeemed' : 'Have a promo code?'}
           </ThemedText>
-          <ThemedText style={[s.subtitle, { color: 'rgba(255,255,255,0.5)' }]}>
+          <ThemedText style={[styles.subtitle, { color: 'rgba(255,255,255,0.5)' }]}>
             {redeemed ? 'Your premium access has been activated.' : 'Enter your code below to unlock premium features.'}
           </ThemedText>
 
           {!redeemed ? (
             <>
               <TextInput
-                style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+                style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
                 value={code}
                 onChangeText={setCode}
                 placeholder="Enter promo code"
@@ -85,19 +85,19 @@ export const RedeemPromoScreen = () => {
                 textContentType="none"
               />
               <Pressable
-                style={[s.redeemBtn, redeeming && { opacity: 0.6 }]}
+                style={[styles.redeemBtn, redeeming && { opacity: 0.6 }]}
                 onPress={handleRedeem}
                 disabled={redeeming}
               >
                 {redeeming ? (
                   <ActivityIndicator color="#fff" size="small" />
                 ) : (
-                  <ThemedText style={s.redeemBtnText}>Redeem</ThemedText>
+                  <ThemedText style={styles.redeemBtnText}>Redeem</ThemedText>
                 )}
               </Pressable>
             </>
           ) : (
-            <View style={s.successIcon}>
+            <View style={styles.successIcon}>
               <Feather name="check-circle" size={48} color="#22c55e" />
             </View>
           )}

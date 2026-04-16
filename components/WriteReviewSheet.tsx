@@ -28,7 +28,7 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
   onSubmit,
   reviewType = 'property' }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -69,17 +69,17 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <Pressable style={s.overlay} onPress={handleClose} />
+      <Pressable style={styles.overlay} onPress={handleClose} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={s.keyboardView}
+        style={styles.keyboardView}
       >
-        <View style={s.sheet}>
-          <View style={s.handle} />
-          <Text style={s.title}>{reviewType === 'host' ? 'Review this Host' : reviewType === 'renter' ? 'Review this Renter' : 'Write a Review'}</Text>
+        <View style={styles.sheet}>
+          <View style={styles.handle} />
+          <Text style={styles.title}>{reviewType === 'host' ? 'Review this Host' : reviewType === 'renter' ? 'Review this Renter' : 'Write a Review'}</Text>
 
-          <Text style={s.label}>Rating</Text>
-          <View style={s.starsRow}>
+          <Text style={styles.label}>Rating</Text>
+          <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map(star => (
               <Pressable key={star} onPress={() => handleStarPress(star)} hitSlop={8}>
                 <Feather
@@ -92,9 +92,9 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
             ))}
           </View>
 
-          <Text style={s.label}>Your Experience (optional)</Text>
+          <Text style={styles.label}>Your Experience (optional)</Text>
           <TextInput
-            style={s.textInput}
+            style={styles.textInput}
             placeholder={reviewType === 'host' ? 'How was your experience working with this host/agent?' : reviewType === 'renter' ? 'How was your experience with this renter/tenant?' : 'Share your experience living here...'}
             placeholderTextColor="rgba(255,255,255,0.3)"
             value={reviewText}
@@ -103,20 +103,20 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
             maxLength={500}
             textAlignVertical="top"
           />
-          <Text style={s.charCount}>{reviewText.length}/500</Text>
+          <Text style={styles.charCount}>{reviewText.length}/500</Text>
 
-          <Text style={s.label}>Tags (optional)</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tagsScroll}>
-            <View style={s.tagsRow}>
+          <Text style={styles.label}>Tags (optional)</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tagsScroll}>
+            <View style={styles.tagsRow}>
               {(reviewType === 'renter' ? RENTER_REVIEW_TAGS : reviewType === 'host' ? HOST_REVIEW_TAGS : REVIEW_TAGS).map(tag => {
                 const active = selectedTags.includes(tag);
                 return (
                   <Pressable
                     key={tag}
-                    style={[s.tagChip, active ? s.tagChipActive : null]}
+                    style={[styles.tagChip, active ? styles.tagChipActive : null]}
                     onPress={() => toggleTag(tag)}
                   >
-                    <Text style={[s.tagText, active ? s.tagTextActive : null]}>{tag}</Text>
+                    <Text style={[styles.tagText, active ? styles.tagTextActive : null]}>{tag}</Text>
                   </Pressable>
                 );
               })}
@@ -124,14 +124,14 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
           </ScrollView>
 
           <Pressable
-            style={[s.submitBtn, rating === 0 ? s.submitBtnDisabled : null]}
+            style={[styles.submitBtn, rating === 0 ? styles.submitBtnDisabled : null]}
             onPress={handleSubmit}
             disabled={rating === 0 || submitting}
           >
             {submitting ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Text style={s.submitBtnText}>Submit Review</Text>
+              <Text style={styles.submitBtnText}>Submit Review</Text>
             )}
           </Pressable>
         </View>

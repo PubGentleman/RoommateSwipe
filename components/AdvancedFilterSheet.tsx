@@ -55,7 +55,7 @@ const SUBWAY_LINES = Object.keys(SUBWAY_LINE_COLORS).filter(
 
 export default function AdvancedFilterSheet({ visible, filters, onApply, onClose, resultCount }: Props) {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
@@ -69,10 +69,10 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
     if (visible) setTemp({ ...filters });
   }, [visible]);
 
-  const toggleSection = (s: string) => {
+  const toggleSection = (styles: string) => {
     setExpanded(prev => {
       const next = new Set(prev);
-      next.has(s) ? next.delete(s) : next.add(s);
+      next.has(styles) ? next.delete(styles) : next.add(styles);
       return next;
     });
   };
@@ -92,9 +92,9 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
   const renderSectionHeader = (id: string, title: string, locked?: boolean) => {
     const isExpanded = expanded.has(id);
     return (
-      <Pressable style={s.sectionHeader} onPress={() => toggleSection(id)}>
-        <View style={s.sectionLeft}>
-          <Text style={s.sectionTitle}>{title}</Text>
+      <Pressable style={styles.sectionHeader} onPress={() => toggleSection(id)}>
+        <View style={styles.sectionLeft}>
+          <Text style={styles.sectionTitle}>{title}</Text>
           {locked ? <PlanBadgeInline plan="Plus" locked /> : null}
         </View>
         <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color="rgba(255,255,255,0.4)" />
@@ -103,15 +103,15 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
   };
 
   const renderLockedMessage = (feature: string) => (
-    <View style={s.lockedBox}>
+    <View style={styles.lockedBox}>
       <Feather name="lock" size={14} color="#F39C12" />
-      <Text style={s.lockedText}>Upgrade to Plus for {feature}</Text>
+      <Text style={styles.lockedText}>Upgrade to Plus for {feature}</Text>
     </View>
   );
 
   const renderChip = (label: string, active: boolean, onPress: () => void) => (
-    <Pressable key={label} style={[s.chip, active && s.chipActive]} onPress={onPress}>
-      <Text style={[s.chipText, active && s.chipTextActive]}>{label}</Text>
+    <Pressable key={label} style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 
@@ -143,16 +143,16 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={s.container}>
-        <View style={s.header}>
+      <View style={styles.container}>
+        <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={12}>
             <Feather name="x" size={22} color="#fff" />
           </Pressable>
-          <Text style={s.headerTitle}>Filters</Text>
-          <View style={s.headerRight}>
+          <Text style={styles.headerTitle}>Filters</Text>
+          <View style={styles.headerRight}>
             {activeCount > 0 ? (
               <Pressable onPress={resetFilters} hitSlop={8}>
-                <Text style={s.resetText}>Reset</Text>
+                <Text style={styles.resetText}>Reset</Text>
               </Pressable>
             ) : <View style={{ width: 40 }} />}
           </View>
@@ -161,7 +161,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
           {renderSectionHeader('price', 'Price Range')}
           {expanded.has('price') ? (
-            <View style={s.sectionContent}>
+            <View style={styles.sectionContent}>
               <PricePickerPair
                 minValue={temp.minPrice || 500}
                 maxValue={temp.maxPrice || STANDARD_MAX_VALUE}
@@ -169,7 +169,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                 onMaxChange={val => set('maxPrice', val < STANDARD_MAX_VALUE ? val : undefined)}
                 height={120}
               />
-              <View style={s.chipRow}>
+              <View style={styles.chipRow}>
                 {[1500, 2000, 2500, 3000, 4000].map(price =>
                   renderChip(
                     `Under $${(price / 1000).toFixed(price % 1000 === 0 ? 0 : 1)}k`,
@@ -183,8 +183,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
           {renderSectionHeader('bedrooms', 'Bedrooms')}
           {expanded.has('bedrooms') ? (
-            <View style={s.sectionContent}>
-              <View style={s.chipRow}>
+            <View style={styles.sectionContent}>
+              <View style={styles.chipRow}>
                 {BEDROOM_OPTIONS.map(opt =>
                   renderChip(
                     opt.label,
@@ -199,9 +199,9 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           {renderSectionHeader('transit', 'Transit Lines', !renterLimits.hasTransitFiltering)}
           {expanded.has('transit') ? (
             !renterLimits.hasTransitFiltering ? renderLockedMessage('transit filters') : (
-              <View style={s.sectionContent}>
+              <View style={styles.sectionContent}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={s.transitRow}>
+                  <View style={styles.transitRow}>
                     {SUBWAY_LINES.map(line => {
                       const isSelected = temp.transitLines?.includes(line);
                       const color = SUBWAY_LINE_COLORS[line] || '#999';
@@ -209,7 +209,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                         <Pressable
                           key={line}
                           style={[
-                            s.transitBadge,
+                            styles.transitBadge,
                             { backgroundColor: isSelected ? color : 'rgba(255,255,255,0.08)', borderColor: color },
                           ]}
                           onPress={() => {
@@ -219,14 +219,14 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                             );
                           }}
                         >
-                          <Text style={[s.transitText, { color: isSelected ? '#fff' : color }]}>{line}</Text>
+                          <Text style={[styles.transitText, { color: isSelected ? '#fff' : color }]}>{line}</Text>
                         </Pressable>
                       );
                     })}
                   </View>
                 </ScrollView>
-                <Text style={s.subLabel}>Max walk to transit</Text>
-                <View style={s.chipRow}>
+                <Text style={styles.subLabel}>Max walk to transit</Text>
+                <View style={styles.chipRow}>
                   {[5, 10, 15, 20].map(min =>
                     renderChip(
                       `${min} min`,
@@ -241,8 +241,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
           {renderSectionHeader('moveIn', 'Move-in Date')}
           {expanded.has('moveIn') ? (
-            <View style={s.sectionContent}>
-              <View style={s.chipRow}>
+            <View style={styles.sectionContent}>
+              <View style={styles.chipRow}>
                 {MOVE_IN_OPTIONS.map(opt =>
                   renderChip(
                     opt.label,
@@ -256,9 +256,9 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
           {renderSectionHeader('propertyType', 'Property Type')}
           {expanded.has('propertyType') ? (
-            <View style={s.sectionContent}>
-              <Text style={s.subLabel}>Room Type</Text>
-              <View style={s.chipRow}>
+            <View style={styles.sectionContent}>
+              <Text style={styles.subLabel}>Room Type</Text>
+              <View style={styles.chipRow}>
                 {(['any', 'room', 'entire'] as const).map(type =>
                   renderChip(
                     type === 'any' ? 'Any' : type === 'room' ? 'Room' : 'Entire',
@@ -267,8 +267,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                   )
                 )}
               </View>
-              <Text style={s.subLabel}>Lease Type</Text>
-              <View style={s.chipRow}>
+              <Text style={styles.subLabel}>Lease Type</Text>
+              <View style={styles.chipRow}>
                 {(['any', 'lease', 'sublet'] as const).map(type =>
                   renderChip(
                     type.charAt(0).toUpperCase() + type.slice(1),
@@ -283,8 +283,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           {renderSectionHeader('host', 'Host Preferences', !renterLimits.hasAdvancedFilters)}
           {expanded.has('host') ? (
             !renterLimits.hasAdvancedFilters ? renderLockedMessage('host filters') : (
-              <View style={s.sectionContent}>
-                <View style={s.chipRow}>
+              <View style={styles.sectionContent}>
+                <View style={styles.chipRow}>
                   {(['any', 'individual', 'agent', 'company'] as const).map(type =>
                     renderChip(
                       type === 'any' ? 'Any' : type.charAt(0).toUpperCase() + type.slice(1),
@@ -293,8 +293,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     )
                   )}
                 </View>
-                <View style={s.switchRow}>
-                  <Text style={s.switchLabel}>Verified hosts only</Text>
+                <View style={styles.switchRow}>
+                  <Text style={styles.switchLabel}>Verified hosts only</Text>
                   <Switch
                     value={temp.verifiedHostOnly || false}
                     onValueChange={(v) => set('verifiedHostOnly', v)}
@@ -302,8 +302,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     thumbColor="#fff"
                   />
                 </View>
-                <Text style={s.subLabel}>Min host rating</Text>
-                <View style={s.chipRow}>
+                <Text style={styles.subLabel}>Min host rating</Text>
+                <View style={styles.chipRow}>
                   {[3, 3.5, 4, 4.5].map(rating =>
                     renderChip(
                       `${rating}+`,
@@ -318,8 +318,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
           {renderSectionHeader('amenities', 'Amenities')}
           {expanded.has('amenities') ? (
-            <View style={s.sectionContent}>
-              <View style={s.chipRow}>
+            <View style={styles.sectionContent}>
+              <View style={styles.chipRow}>
                 {[
                   { label: 'Pet Friendly', key: 'petFriendly' as const },
                   { label: 'No Fee', key: 'noFee' as const },
@@ -340,9 +340,9 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                 ).length;
                 const isExpCat = expandedAmenities.has(category.key);
                 return (
-                  <View key={category.key} style={s.amenityCat}>
+                  <View key={category.key} style={styles.amenityCat}>
                     <Pressable
-                      style={s.amenityCatHeader}
+                      style={styles.amenityCatHeader}
                       onPress={() => {
                         setExpandedAmenities(prev => {
                           const next = new Set(prev);
@@ -351,25 +351,25 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                         });
                       }}
                     >
-                      <View style={s.amenityCatLeft}>
+                      <View style={styles.amenityCatLeft}>
                         <Feather name={category.icon} size={14} color="rgba(255,255,255,0.5)" />
-                        <Text style={s.amenityCatLabel}>{category.label}</Text>
+                        <Text style={styles.amenityCatLabel}>{category.label}</Text>
                         {selectedInCategory > 0 ? (
-                          <View style={s.catBadge}>
-                            <Text style={s.catBadgeText}>{selectedInCategory}</Text>
+                          <View style={styles.catBadge}>
+                            <Text style={styles.catBadgeText}>{selectedInCategory}</Text>
                           </View>
                         ) : null}
                       </View>
                       <Feather name={isExpCat ? 'chevron-up' : 'chevron-down'} size={14} color="rgba(255,255,255,0.4)" />
                     </Pressable>
                     {isExpCat ? (
-                      <View style={s.amenityWrap}>
+                      <View style={styles.amenityWrap}>
                         {categoryAmenities.map(amenity => {
                           const isSelected = temp.amenities?.includes(amenity.id) || false;
                           return (
                             <Pressable
                               key={amenity.id}
-                              style={[s.amenityChip, isSelected && s.amenityChipActive]}
+                              style={[styles.amenityChip, isSelected && styles.amenityChipActive]}
                               onPress={() => {
                                 const current = temp.amenities || [];
                                 set('amenities',
@@ -378,7 +378,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                               }}
                             >
                               <Feather name={amenity.icon} size={12} color={isSelected ? '#fff' : 'rgba(255,255,255,0.5)'} style={{ marginRight: 4 }} />
-                              <Text style={[s.amenityText, isSelected && s.amenityTextActive]}>{amenity.label}</Text>
+                              <Text style={[styles.amenityText, isSelected && styles.amenityTextActive]}>{amenity.label}</Text>
                             </Pressable>
                           );
                         })}
@@ -393,9 +393,9 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           {renderSectionHeader('roommate', 'Roommate Situation', !renterLimits.hasAdvancedFilters)}
           {expanded.has('roommate') ? (
             !renterLimits.hasAdvancedFilters ? renderLockedMessage('roommate filters') : (
-              <View style={s.sectionContent}>
-                <Text style={s.subLabel}>Gender preference</Text>
-                <View style={s.chipRow}>
+              <View style={styles.sectionContent}>
+                <Text style={styles.subLabel}>Gender preference</Text>
+                <View style={styles.chipRow}>
                   {(['any', 'female_only', 'male_only'] as const).map(g =>
                     renderChip(
                       g === 'any' ? 'Any' : g === 'female_only' ? 'Female Only' : 'Male Only',
@@ -404,8 +404,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     )
                   )}
                 </View>
-                <View style={s.switchRow}>
-                  <Text style={s.switchLabel}>Host lives in unit</Text>
+                <View style={styles.switchRow}>
+                  <Text style={styles.switchLabel}>Host lives in unit</Text>
                   <Switch
                     value={temp.hostLivesIn === true}
                     onValueChange={(v) => set('hostLivesIn', v ? true : null)}
@@ -419,8 +419,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
 
           {renderSectionHeader('sort', 'Sort By')}
           {expanded.has('sort') ? (
-            <View style={s.sectionContent}>
-              <View style={s.chipRow}>
+            <View style={styles.sectionContent}>
+              <View style={styles.chipRow}>
                 {SORT_OPTIONS.map(opt =>
                   renderChip(
                     opt.label,
@@ -433,13 +433,13 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           ) : null}
         </ScrollView>
 
-        <View style={[s.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <Text style={s.resultCount}>
-            {resultCount} listing{resultCount !== 1 ? 's' : ''}
-            {activeCount > 0 ? ` \u00B7 ${activeCount} filter${activeCount > 1 ? 's' : ''}` : ''}
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+          <Text style={styles.resultCount}>
+            {resultCount} listing{resultCount !== 1 ? 'styles' : ''}
+            {activeCount > 0 ? ` \u00B7 ${activeCount} filter${activeCount > 1 ? 'styles' : ''}` : ''}
           </Text>
-          <Pressable style={s.applyBtn} onPress={() => { onApply(temp); onClose(); }}>
-            <Text style={s.applyText}>Apply Filters</Text>
+          <Pressable style={styles.applyBtn} onPress={() => { onApply(temp); onClose(); }}>
+            <Text style={styles.applyText}>Apply Filters</Text>
           </Pressable>
         </View>
       </View>

@@ -25,7 +25,7 @@ type ScreenView = 'list' | 'create' | 'detail';
 
 export const PromotionsScreen = () => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const { user } = useAuth();
   const { confirm, alert } = useConfirm();
 
@@ -224,19 +224,19 @@ export const PromotionsScreen = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadPromotions(); }} tintColor={theme.text} />}
     >
       <Pressable
-        style={[s.createBtn, { backgroundColor: '#ff6b5b' }]}
+        style={[styles.createBtn, { backgroundColor: '#ff6b5b' }]}
         onPress={() => setView('create')}
       >
         <Feather name="plus" size={16} color="#fff" />
-        <ThemedText style={s.createBtnText}>New Promotion</ThemedText>
+        <ThemedText style={styles.createBtnText}>New Promotion</ThemedText>
       </Pressable>
 
       {loading ? (
         <ActivityIndicator color={theme.text} style={{ marginTop: 40 }} />
       ) : promotions.length === 0 ? (
-        <View style={[s.emptyCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+        <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
           <Feather name="tag" size={32} color={'rgba(255,255,255,0.2)'} />
-          <ThemedText style={[s.emptyText, { color: 'rgba(255,255,255,0.4)' }]}>
+          <ThemedText style={[styles.emptyText, { color: 'rgba(255,255,255,0.4)' }]}>
             No promotions yet. Create your first one.
           </ThemedText>
         </View>
@@ -244,37 +244,37 @@ export const PromotionsScreen = () => {
         promotions.map((p) => (
           <Pressable
             key={p.id}
-            style={[s.promoCard, { backgroundColor: cardBg, borderColor: cardBorder }]}
+            style={[styles.promoCard, { backgroundColor: cardBg, borderColor: cardBorder }]}
             onPress={() => { setSelectedPromo(p); setView('detail'); loadCodes(p.id); }}
           >
-            <View style={s.promoCardHeader}>
+            <View style={styles.promoCardHeader}>
               <View style={{ flex: 1 }}>
-                <ThemedText style={[s.promoName, { color: theme.text }]}>{p.name}</ThemedText>
-                <ThemedText style={[s.promoMeta, { color: 'rgba(255,255,255,0.5)' }]}>
-                  {p.duration_months} month{p.duration_months > 1 ? 's' : ''} premium
+                <ThemedText style={[styles.promoName, { color: theme.text }]}>{p.name}</ThemedText>
+                <ThemedText style={[styles.promoMeta, { color: 'rgba(255,255,255,0.5)' }]}>
+                  {p.duration_months} month{p.duration_months > 1 ? 'styles' : ''} premium
                   {p.expires_at ? ` · Expires ${new Date(p.expires_at).toLocaleDateString()}` : ''}
                 </ThemedText>
               </View>
-              <View style={[s.statusBadge, { backgroundColor: p.is_active ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)' }]}>
+              <View style={[styles.statusBadge, { backgroundColor: p.is_active ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)' }]}>
                 <ThemedText style={{ fontSize: 11, fontWeight: '600', color: p.is_active ? '#22c55e' : '#ef4444' }}>
                   {p.is_active ? 'Active' : 'Disabled'}
                 </ThemedText>
               </View>
             </View>
-            <View style={s.promoStats}>
-              <View style={s.statItem}>
-                <ThemedText style={[s.statValue, { color: theme.text }]}>{p.total_codes || 0}</ThemedText>
-                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
+            <View style={styles.promoStats}>
+              <View style={styles.statItem}>
+                <ThemedText style={[styles.statValue, { color: theme.text }]}>{p.total_codes || 0}</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
               </View>
-              <View style={s.statItem}>
-                <ThemedText style={[s.statValue, { color: '#22c55e' }]}>{p.redeemed_count || 0}</ThemedText>
-                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
+              <View style={styles.statItem}>
+                <ThemedText style={[styles.statValue, { color: '#22c55e' }]}>{p.redeemed_count || 0}</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
               </View>
-              <View style={s.statItem}>
-                <ThemedText style={[s.statValue, { color: '#667eea' }]}>
+              <View style={styles.statItem}>
+                <ThemedText style={[styles.statValue, { color: '#667eea' }]}>
                   {(p.total_codes || 0) > 0 ? Math.round(((p.redeemed_count || 0) / (p.total_codes || 1)) * 100) : 0}%
                 </ThemedText>
-                <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
+                <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
               </View>
             </View>
           </Pressable>
@@ -286,9 +286,9 @@ export const PromotionsScreen = () => {
 
   const renderCreate = () => (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.md }}>
-      <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Promotion Name</ThemedText>
+      <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Promotion Name</ThemedText>
       <TextInput
-        style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+        style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
         value={formName}
         onChangeText={setFormName}
         placeholder="e.g., Instagram Paid Subscribers"
@@ -298,9 +298,9 @@ export const PromotionsScreen = () => {
         textContentType="none"
       />
 
-      <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Duration (months of premium)</ThemedText>
+      <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Duration (months of premium)</ThemedText>
       <TextInput
-        style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+        style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
         value={formDuration}
         onChangeText={setFormDuration}
         placeholder="12"
@@ -311,9 +311,9 @@ export const PromotionsScreen = () => {
         textContentType="none"
       />
 
-      <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Expiration Date (optional)</ThemedText>
+      <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Expiration Date (optional)</ThemedText>
       <TextInput
-        style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+        style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
         value={formExpiry}
         onChangeText={setFormExpiry}
         placeholder="YYYY-MM-DD"
@@ -323,21 +323,21 @@ export const PromotionsScreen = () => {
         textContentType="none"
       />
 
-      <ThemedText style={[s.fieldLabel, { color: theme.text, marginTop: Spacing.md }]}>Code Type</ThemedText>
-      <View style={s.codeTypeRow}>
+      <ThemedText style={[styles.fieldLabel, { color: theme.text, marginTop: Spacing.md }]}>Code Type</ThemedText>
+      <View style={styles.codeTypeRow}>
         <Pressable
-          style={[s.codeTypeBtn, formCodeType === 'single' && s.codeTypeBtnActive]}
+          style={[styles.codeTypeBtn, formCodeType === 'single' && styles.codeTypeBtnActive]}
           onPress={() => setFormCodeType('single')}
         >
-          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'single' && { color: theme.text }]}>
+          <ThemedText style={[styles.codeTypeBtnText, formCodeType === 'single' && { color: theme.text }]}>
             Single Shared Code
           </ThemedText>
         </Pressable>
         <Pressable
-          style={[s.codeTypeBtn, formCodeType === 'bulk' && s.codeTypeBtnActive]}
+          style={[styles.codeTypeBtn, formCodeType === 'bulk' && styles.codeTypeBtnActive]}
           onPress={() => setFormCodeType('bulk')}
         >
-          <ThemedText style={[s.codeTypeBtnText, formCodeType === 'bulk' && { color: theme.text }]}>
+          <ThemedText style={[styles.codeTypeBtnText, formCodeType === 'bulk' && { color: theme.text }]}>
             Bulk Unique Codes
           </ThemedText>
         </Pressable>
@@ -345,9 +345,9 @@ export const PromotionsScreen = () => {
 
       {formCodeType === 'single' ? (
         <>
-          <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Promo Code</ThemedText>
+          <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Promo Code</ThemedText>
           <TextInput
-            style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+            style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
             value={formSingleCode}
             onChangeText={setFormSingleCode}
             placeholder="e.g., GYPSY2026"
@@ -357,9 +357,9 @@ export const PromotionsScreen = () => {
             spellCheck={false}
             textContentType="none"
           />
-          <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Max Uses</ThemedText>
+          <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Max Uses</ThemedText>
           <TextInput
-            style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+            style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
             value={formSingleMaxUses}
             onChangeText={setFormSingleMaxUses}
             placeholder="100"
@@ -372,9 +372,9 @@ export const PromotionsScreen = () => {
         </>
       ) : (
         <>
-          <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Number of Codes</ThemedText>
+          <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Number of Codes</ThemedText>
           <TextInput
-            style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+            style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
             value={formBulkCount}
             onChangeText={setFormBulkCount}
             placeholder="50"
@@ -384,9 +384,9 @@ export const PromotionsScreen = () => {
             spellCheck={false}
             textContentType="none"
           />
-          <ThemedText style={[s.fieldLabel, { color: theme.text }]}>Code Prefix (optional)</ThemedText>
+          <ThemedText style={[styles.fieldLabel, { color: theme.text }]}>Code Prefix (optional)</ThemedText>
           <TextInput
-            style={[s.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+            style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
             value={formPrefix}
             onChangeText={setFormPrefix}
             placeholder="e.g., GYPSY"
@@ -396,14 +396,14 @@ export const PromotionsScreen = () => {
             spellCheck={false}
             textContentType="none"
           />
-          <ThemedText style={[s.fieldHint, { color: 'rgba(255,255,255,0.35)' }]}>
+          <ThemedText style={[styles.fieldHint, { color: 'rgba(255,255,255,0.35)' }]}>
             Codes will be formatted as PREFIX-XXXX (e.g., GYPSY-A7X2). Leave blank for random 8-character codes.
           </ThemedText>
         </>
       )}
 
       <Pressable
-        style={[s.submitBtn, creating && { opacity: 0.6 }]}
+        style={[styles.submitBtn, creating && { opacity: 0.6 }]}
         onPress={handleCreate}
         disabled={creating}
       >
@@ -412,7 +412,7 @@ export const PromotionsScreen = () => {
         ) : (
           <>
             <Feather name="check" size={16} color="#fff" />
-            <ThemedText style={s.submitBtnText}>Create Promotion</ThemedText>
+            <ThemedText style={styles.submitBtnText}>Create Promotion</ThemedText>
           </>
         )}
       </Pressable>
@@ -428,66 +428,66 @@ export const PromotionsScreen = () => {
 
     return (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.md }}>
-        <View style={[s.detailHeader, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+        <View style={[styles.detailHeader, { backgroundColor: cardBg, borderColor: cardBorder }]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <ThemedText style={[s.promoName, { color: theme.text, fontSize: 18 }]}>{selectedPromo.name}</ThemedText>
-            <View style={[s.statusBadge, { backgroundColor: selectedPromo.is_active ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)' }]}>
+            <ThemedText style={[styles.promoName, { color: theme.text, fontSize: 18 }]}>{selectedPromo.name}</ThemedText>
+            <View style={[styles.statusBadge, { backgroundColor: selectedPromo.is_active ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)' }]}>
               <ThemedText style={{ fontSize: 11, fontWeight: '600', color: selectedPromo.is_active ? '#22c55e' : '#ef4444' }}>
                 {selectedPromo.is_active ? 'Active' : 'Disabled'}
               </ThemedText>
             </View>
           </View>
-          <ThemedText style={[s.promoMeta, { color: 'rgba(255,255,255,0.5)', marginTop: 4 }]}>
-            {selectedPromo.duration_months} month{selectedPromo.duration_months > 1 ? 's' : ''} premium
+          <ThemedText style={[styles.promoMeta, { color: 'rgba(255,255,255,0.5)', marginTop: 4 }]}>
+            {selectedPromo.duration_months} month{selectedPromo.duration_months > 1 ? 'styles' : ''} premium
             {selectedPromo.expires_at ? ` · Expires ${new Date(selectedPromo.expires_at).toLocaleDateString()}` : ''}
           </ThemedText>
 
-          <View style={[s.promoStats, { marginTop: Spacing.md }]}>
-            <View style={s.statItem}>
-              <ThemedText style={[s.statValue, { color: theme.text }]}>{promoCodes.length}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
+          <View style={[styles.promoStats, { marginTop: Spacing.md }]}>
+            <View style={styles.statItem}>
+              <ThemedText style={[styles.statValue, { color: theme.text }]}>{promoCodes.length}</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Total</ThemedText>
             </View>
-            <View style={s.statItem}>
-              <ThemedText style={[s.statValue, { color: '#22c55e' }]}>{redeemed}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
+            <View style={styles.statItem}>
+              <ThemedText style={[styles.statValue, { color: '#22c55e' }]}>{redeemed}</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Redeemed</ThemedText>
             </View>
-            <View style={s.statItem}>
-              <ThemedText style={[s.statValue, { color: '#667eea' }]}>{available}</ThemedText>
-              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Available</ThemedText>
+            <View style={styles.statItem}>
+              <ThemedText style={[styles.statValue, { color: '#667eea' }]}>{available}</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Available</ThemedText>
             </View>
-            <View style={s.statItem}>
-              <ThemedText style={[s.statValue, { color: '#ff6b5b' }]}>{rate}%</ThemedText>
-              <ThemedText style={[s.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
+            <View style={styles.statItem}>
+              <ThemedText style={[styles.statValue, { color: '#ff6b5b' }]}>{rate}%</ThemedText>
+              <ThemedText style={[styles.statLabel, { color: 'rgba(255,255,255,0.4)' }]}>Rate</ThemedText>
             </View>
           </View>
         </View>
 
-        <View style={s.actionRow}>
-          <Pressable style={[s.actionBtn, { backgroundColor: '#667eea' }]} onPress={handleCopyAll}>
+        <View style={styles.actionRow}>
+          <Pressable style={[styles.actionBtn, { backgroundColor: '#667eea' }]} onPress={handleCopyAll}>
             <Feather name="copy" size={14} color="#fff" />
-            <ThemedText style={s.actionBtnText}>Copy All</ThemedText>
+            <ThemedText style={styles.actionBtnText}>Copy All</ThemedText>
           </Pressable>
-          <Pressable style={[s.actionBtn, { backgroundColor: '#22c55e' }]} onPress={handleExportCSV}>
+          <Pressable style={[styles.actionBtn, { backgroundColor: '#22c55e' }]} onPress={handleExportCSV}>
             <Feather name="download" size={14} color="#fff" />
-            <ThemedText style={s.actionBtnText}>Export CSV</ThemedText>
+            <ThemedText style={styles.actionBtnText}>Export CSV</ThemedText>
           </Pressable>
           <Pressable
-            style={[s.actionBtn, { backgroundColor: selectedPromo.is_active ? '#ef4444' : '#22c55e' }]}
+            style={[styles.actionBtn, { backgroundColor: selectedPromo.is_active ? '#ef4444' : '#22c55e' }]}
             onPress={() => handleToggleActive(selectedPromo)}
           >
             <Feather name={selectedPromo.is_active ? 'x-circle' : 'check-circle'} size={14} color="#fff" />
-            <ThemedText style={s.actionBtnText}>{selectedPromo.is_active ? 'Disable' : 'Enable'}</ThemedText>
+            <ThemedText style={styles.actionBtnText}>{selectedPromo.is_active ? 'Disable' : 'Enable'}</ThemedText>
           </Pressable>
         </View>
 
-        <View style={s.filterRow}>
+        <View style={styles.filterRow}>
           {(['all', 'available', 'redeemed', 'expired'] as const).map((f) => (
             <Pressable
               key={f}
-              style={[s.filterBtn, codeFilter === f && s.filterBtnActive]}
+              style={[styles.filterBtn, codeFilter === f && styles.filterBtnActive]}
               onPress={() => setCodeFilter(f)}
             >
-              <ThemedText style={[s.filterBtnText, codeFilter === f && { color: theme.text }]}>
+              <ThemedText style={[styles.filterBtnText, codeFilter === f && { color: theme.text }]}>
                 {f.charAt(0).toUpperCase() + f.slice(1)}
               </ThemedText>
             </Pressable>
@@ -497,7 +497,7 @@ export const PromotionsScreen = () => {
         {codesLoading ? (
           <ActivityIndicator color={theme.text} style={{ marginTop: 30 }} />
         ) : filteredCodes.length === 0 ? (
-          <ThemedText style={[s.emptyText, { color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginTop: 30 }]}>
+          <ThemedText style={[styles.emptyText, { color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginTop: 30 }]}>
             No codes match this filter.
           </ThemedText>
         ) : (
@@ -505,10 +505,10 @@ export const PromotionsScreen = () => {
             const isRedeemed = c.current_uses > 0;
             const isExpired = !c.is_active || (c.expires_at && new Date(c.expires_at) < new Date());
             return (
-              <View key={c.id} style={[s.codeRow, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-                <View style={s.codeRowTop}>
-                  <ThemedText style={[s.codeText, { color: theme.text }]}>{c.code}</ThemedText>
-                  <View style={[s.statusBadge, {
+              <View key={c.id} style={[styles.codeRow, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                <View style={styles.codeRowTop}>
+                  <ThemedText style={[styles.codeText, { color: theme.text }]}>{c.code}</ThemedText>
+                  <View style={[styles.statusBadge, {
                     backgroundColor: isRedeemed ? 'rgba(34,197,94,0.15)' : isExpired ? 'rgba(239,68,68,0.15)' : 'rgba(102,126,234,0.15)',
                   }]}>
                     <ThemedText style={{
@@ -521,9 +521,9 @@ export const PromotionsScreen = () => {
                   </View>
                 </View>
                 {editingAssignment === c.id ? (
-                  <View style={s.assignRow}>
+                  <View style={styles.assignRow}>
                     <TextInput
-                      style={[s.assignInput, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
+                      style={[styles.assignInput, { backgroundColor: inputBg, borderColor: inputBorder, color: theme.text }]}
                       value={assignmentText}
                       onChangeText={setAssignmentText}
                       placeholder="Instagram username or label"
@@ -533,26 +533,26 @@ export const PromotionsScreen = () => {
                       textContentType="none"
                       autoFocus
                     />
-                    <Pressable style={s.assignSaveBtn} onPress={() => handleSaveAssignment(c.id)}>
+                    <Pressable style={styles.assignSaveBtn} onPress={() => handleSaveAssignment(c.id)}>
                       <Feather name="check" size={14} color="#fff" />
                     </Pressable>
-                    <Pressable style={s.assignCancelBtn} onPress={() => setEditingAssignment(null)}>
+                    <Pressable style={styles.assignCancelBtn} onPress={() => setEditingAssignment(null)}>
                       <Feather name="x" size={14} color="#ff6b5b" />
                     </Pressable>
                   </View>
                 ) : (
                   <Pressable
-                    style={s.assignLabel}
+                    style={styles.assignLabel}
                     onPress={() => { setEditingAssignment(c.id); setAssignmentText(c.assigned_to || ''); }}
                   >
                     <Feather name="user" size={12} color={'rgba(255,255,255,0.35)'} />
-                    <ThemedText style={[s.assignLabelText, { color: c.assigned_to ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.25)' }]}>
+                    <ThemedText style={[styles.assignLabelText, { color: c.assigned_to ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.25)' }]}>
                       {c.assigned_to || 'Tap to assign'}
                     </ThemedText>
                   </Pressable>
                 )}
                 {isRedeemed && c.redeemed_by_email ? (
-                  <ThemedText style={[s.redeemedInfo, { color: 'rgba(255,255,255,0.4)' }]}>
+                  <ThemedText style={[styles.redeemedInfo, { color: 'rgba(255,255,255,0.4)' }]}>
                     Redeemed by {c.redeemed_by_email} on {c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}
                   </ThemedText>
                 ) : null}
@@ -568,7 +568,7 @@ export const PromotionsScreen = () => {
   const headerTitle = view === 'list' ? 'Promotions' : view === 'create' ? 'New Promotion' : selectedPromo?.name || 'Promotion';
 
   return (
-    <View style={[s.root, { backgroundColor: theme.background }]}>
+    <View style={[styles.root, { backgroundColor: theme.background }]}>
       <AppHeader
         title={headerTitle}
         mode={view === 'list' ? 'tab' : 'back'}

@@ -51,7 +51,7 @@ const ONE_TIME_PURCHASES = [
   {
     id: 'super',
     name: 'Super Interest',
-    desc: "Jump to top of host's queue with a gold badge — stand out instantly",
+    desc: "Jump to top of host'styles queue with a gold badge — stand out instantly",
     price: '$0.99',
     btnLabel: 'Send',
     icon: 'star' as const,
@@ -62,7 +62,7 @@ const ONE_TIME_PURCHASES = [
 
 export const HostPricingScreen = () => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, getHostPlan, upgradeHostPlan, downgradeHostPlan, purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest, isFirstTimeHost, completeHostOnboarding } = useAuth();
@@ -213,30 +213,30 @@ export const HostPricingScreen = () => {
   };
 
   return (
-    <View style={[s.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader title="Subscription" mode="back" role="host" />
 
       <ScrollView
-        style={s.scroll}
+        style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40, gap: 10 }}
         showsVerticalScrollIndicator={false}
       >
         {entSubscriptionSource === 'renter' && entRenterTier !== 'free' ? (
-          <View style={s.subWarningBanner}>
+          <View style={styles.subWarningBanner}>
             <Feather name="info" size={16} color="#6C63FF" />
-            <Text style={s.subWarningText}>
+            <Text style={styles.subWarningText}>
               Your Renter {entRenterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
           </View>
         ) : null}
 
-        <View style={s.hero}>
-          <Text style={s.heroTitle}>Grow Your <Text style={s.heroAccent}>Listings</Text></Text>
-          <Text style={s.heroSub}>Reach more renters and fill vacancies faster</Text>
-          <Text style={s.heroHostType}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'}</Text>
+        <View style={styles.hero}>
+          <Text style={styles.heroTitle}>Grow Your <Text style={styles.heroAccent}>Listings</Text></Text>
+          <Text style={styles.heroSub}>Reach more renters and fill vacancies faster</Text>
+          <Text style={styles.heroHostType}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'}</Text>
         </View>
 
-        <View style={s.tierStrip}>
+        <View style={styles.tierStrip}>
           {plans.map(plan => {
             const active = selectedTier === plan.id;
             const showSaveBadge = plan.monthlyPrice > 0 && billingCycle !== 'monthly';
@@ -246,36 +246,36 @@ export const HostPricingScreen = () => {
             return (
               <Pressable
                 key={plan.id}
-                style={[s.tierTile, active ? s.tierTileActive : null]}
+                style={[styles.tierTile, active ? styles.tierTileActive : null]}
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedTier(plan.id); }}
               >
-                {active ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.tDot} /> : null}
-                <Text style={[s.tName, active ? s.tNameActive : null]}>{plan.name.toUpperCase()}</Text>
-                <Text style={s.tPrice}>{getDisplayPrice(plan)}</Text>
-                <Text style={s.tPer}>{getStripPer(plan)}</Text>
-                {showSaveBadge ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.tSaveBadge}><Text style={s.tSaveText}>{saveBadgeLabel}</Text></LinearGradient> : null}
+                {active ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tDot} /> : null}
+                <Text style={[styles.tName, active ? styles.tNameActive : null]}>{plan.name.toUpperCase()}</Text>
+                <Text style={styles.tPrice}>{getDisplayPrice(plan)}</Text>
+                <Text style={styles.tPer}>{getStripPer(plan)}</Text>
+                {showSaveBadge ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tSaveBadge}><Text style={styles.tSaveText}>{saveBadgeLabel}</Text></LinearGradient> : null}
               </Pressable>
             );
           })}
         </View>
 
-        <View style={s.billingToggle}>
+        <View style={styles.billingToggle}>
           {([
             { cycle: 'monthly' as BillingCycle, label: 'Monthly', badge: undefined },
             { cycle: 'annual' as BillingCycle, label: 'Annual', badge: (() => { const p = plans.find(pp => pp.monthlyPrice > 0); if (!p || !p.annualPrice) return 'SAVE'; const pct = Math.round(((p.monthlyPrice * 12 - p.annualPrice) / (p.monthlyPrice * 12)) * 100); return `SAVE ${pct}%`; })() },
           ]).map(opt => {
             const active = billingCycle === opt.cycle;
             return (
-              <Pressable key={opt.cycle} style={s.toggleBtn} onPress={() => setBillingCycle(opt.cycle)}>
+              <Pressable key={opt.cycle} style={styles.toggleBtn} onPress={() => setBillingCycle(opt.cycle)}>
                 {active ? (
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.toggleGradient}>
-                    <Text style={s.toggleActiveText}>{opt.label}</Text>
-                    {opt.badge ? <View style={s.saveBadgeOn}><Text style={s.saveBadgeOnText}>{opt.badge}</Text></View> : null}
+                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.toggleGradient}>
+                    <Text style={styles.toggleActiveText}>{opt.label}</Text>
+                    {opt.badge ? <View style={styles.saveBadgeOn}><Text style={styles.saveBadgeOnText}>{opt.badge}</Text></View> : null}
                   </LinearGradient>
                 ) : (
-                  <View style={s.toggleInnerRow}>
-                    <Text style={s.toggleInactiveText}>{opt.label}</Text>
-                    {opt.badge ? <View style={s.saveBadgeOff}><Text style={s.saveBadgeOffText}>{opt.badge}</Text></View> : null}
+                  <View style={styles.toggleInnerRow}>
+                    <Text style={styles.toggleInactiveText}>{opt.label}</Text>
+                    {opt.badge ? <View style={styles.saveBadgeOff}><Text style={styles.saveBadgeOffText}>{opt.badge}</Text></View> : null}
                   </View>
                 )}
               </Pressable>
@@ -293,87 +293,87 @@ export const HostPricingScreen = () => {
           const ctaStyle = getCTAStyle(plan);
 
           return (
-            <View key={plan.id} style={[s.planCard, isRec ? s.planCardRec : null]}>
-              <View style={[s.planBand, isRec ? s.planBandRec : null]}>
-                <View style={s.planTopRow}>
-                  <Text style={[s.planName, isRec ? s.planNameCoral : null]}>{plan.name}</Text>
+            <View key={plan.id} style={[styles.planCard, isRec ? styles.planCardRec : null]}>
+              <View style={[styles.planBand, isRec ? styles.planBandRec : null]}>
+                <View style={styles.planTopRow}>
+                  <Text style={[styles.planName, isRec ? styles.planNameCoral : null]}>{plan.name}</Text>
                   {isRec ? (
-                    <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.planBadgePopular}>
+                    <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.planBadgePopular}>
                       <Feather name="star" size={8} color="#fff" />
-                      <Text style={s.planBadgePopularText}>MOST POPULAR</Text>
+                      <Text style={styles.planBadgePopularText}>MOST POPULAR</Text>
                     </LinearGradient>
                   ) : plan.id === 'business' ? (
-                    <View style={s.planBadgeValue}>
+                    <View style={styles.planBadgeValue}>
                       <Feather name="award" size={8} color="rgba(255,215,0,0.85)" />
-                      <Text style={s.planBadgeValueText}>BEST VALUE</Text>
+                      <Text style={styles.planBadgeValueText}>BEST VALUE</Text>
                     </View>
                   ) : null}
                 </View>
-                <View style={s.priceRow}>
-                  <Text style={s.priceBig}>{getDisplayPrice(plan)}</Text>
-                  <Text style={s.pricePeriod}>{getCardPeriod(plan)}</Text>
+                <View style={styles.priceRow}>
+                  <Text style={styles.priceBig}>{getDisplayPrice(plan)}</Text>
+                  <Text style={styles.pricePeriod}>{getCardPeriod(plan)}</Text>
                 </View>
-                <Text style={s.priceNote}>{priceNote}</Text>
+                <Text style={styles.priceNote}>{priceNote}</Text>
               </View>
-              <View style={[s.planDivider, isRec ? s.planDividerCoral : null]} />
-              <View style={s.planFeatures}>
+              <View style={[styles.planDivider, isRec ? styles.planDividerCoral : null]} />
+              <View style={styles.planFeatures}>
                 {plan.features.map((feat, idx) => (
-                  <View key={idx} style={s.featRow}>
-                    <View style={[s.featIcon, feat.included ? s.featIconOn : s.featIconOff]}>
+                  <View key={idx} style={styles.featRow}>
+                    <View style={[styles.featIcon, feat.included ? styles.featIconOn : styles.featIconOff]}>
                       <Feather
                         name={feat.included ? 'check' : 'x'}
                         size={9}
                         color={feat.included ? ACCENT : 'rgba(255,255,255,0.18)'}
                       />
                     </View>
-                    <Text style={feat.included ? s.featLabelOn : s.featLabelOff}>{feat.label}</Text>
+                    <Text style={feat.included ? styles.featLabelOn : styles.featLabelOff}>{feat.label}</Text>
                   </View>
                 ))}
                 {hostType === 'individual' && BUNDLE_LABELS[plan.id] ? (
-                  <View style={s.bundleBadge}>
+                  <View style={styles.bundleBadge}>
                     <Feather name="gift" size={11} color="#6C63FF" />
-                    <Text style={s.bundleBadgeText}>{BUNDLE_LABELS[plan.id]}</Text>
+                    <Text style={styles.bundleBadgeText}>{BUNDLE_LABELS[plan.id]}</Text>
                   </View>
                 ) : null}
               </View>
               <Pressable
                 style={[
-                  s.planCTA,
-                  ctaStyle === 'primary' ? s.planCTAPrimary : null,
-                  ctaStyle === 'outline' ? s.planCTAOutline : null,
-                  ctaStyle === 'ghost' ? s.planCTAGhost : null,
+                  styles.planCTA,
+                  ctaStyle === 'primary' ? styles.planCTAPrimary : null,
+                  ctaStyle === 'outline' ? styles.planCTAOutline : null,
+                  ctaStyle === 'ghost' ? styles.planCTAGhost : null,
                 ]}
                 onPress={() => handleSelectPlan(plan)}
               >
                 {ctaStyle === 'primary' ? (
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.ctaGradient}>
-                    <Text style={s.ctaTextWhite}>{getCTALabel(plan)} →</Text>
+                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.ctaGradient}>
+                    <Text style={styles.ctaTextWhite}>{getCTALabel(plan)} →</Text>
                   </LinearGradient>
                 ) : (
-                  <Text style={ctaStyle === 'ghost' ? s.ctaTextGhost : s.ctaTextOutline}>{getCTALabel(plan)}</Text>
+                  <Text style={ctaStyle === 'ghost' ? styles.ctaTextGhost : styles.ctaTextOutline}>{getCTALabel(plan)}</Text>
                 )}
               </Pressable>
             </View>
           );
         })}
 
-        <Text style={s.sectionLabel}>One-Time Purchases</Text>
+        <Text style={styles.sectionLabel}>One-Time Purchases</Text>
 
-        <View style={s.oneshotCard}>
+        <View style={styles.oneshotCard}>
           {ONE_TIME_PURCHASES.map((item, idx) => (
-            <View key={item.id} style={[s.oneshotRow, idx < ONE_TIME_PURCHASES.length - 1 ? s.oneshotRowBorder : null]}>
-              <View style={[s.oneshotIcon, { backgroundColor: item.iconBg }]}>
+            <View key={item.id} style={[styles.oneshotRow, idx < ONE_TIME_PURCHASES.length - 1 ? styles.oneshotRowBorder : null]}>
+              <View style={[styles.oneshotIcon, { backgroundColor: item.iconBg }]}>
                 <Feather name={item.icon} size={19} color={item.iconColor} />
               </View>
-              <View style={s.oneshotInfo}>
-                <Text style={s.oneshotName}>{item.name}</Text>
-                <Text style={s.oneshotDesc}>{item.desc}</Text>
+              <View style={styles.oneshotInfo}>
+                <Text style={styles.oneshotName}>{item.name}</Text>
+                <Text style={styles.oneshotDesc}>{item.desc}</Text>
               </View>
-              <View style={s.oneshotPriceCol}>
-                <Text style={s.oneshotAmount}>{item.price}</Text>
+              <View style={styles.oneshotPriceCol}>
+                <Text style={styles.oneshotAmount}>{item.price}</Text>
                 <Pressable onPress={() => handlePurchase(item.id)}>
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={s.oneshotBuy}>
-                    <Text style={s.oneshotBuyText}>{item.btnLabel}</Text>
+                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.oneshotBuy}>
+                    <Text style={styles.oneshotBuyText}>{item.btnLabel}</Text>
                   </LinearGradient>
                 </Pressable>
               </View>
@@ -382,7 +382,7 @@ export const HostPricingScreen = () => {
         </View>
 
         <Pressable
-          style={[s.restoreBtn, restoring && { opacity: 0.5 }]}
+          style={[styles.restoreBtn, restoring && { opacity: 0.5 }]}
           disabled={restoring}
           onPress={async () => {
             setRestoring(true);
@@ -400,10 +400,10 @@ export const HostPricingScreen = () => {
             }
           }}
         >
-          <Text style={s.restoreBtnText}>{restoring ? 'Restoring...' : 'Restore Purchases'}</Text>
+          <Text style={styles.restoreBtnText}>{restoring ? 'Restoring...' : 'Restore Purchases'}</Text>
         </Pressable>
 
-        <Text style={s.finePrint}>
+        <Text style={styles.finePrint}>
           Cancel anytime in Account Settings  ·  Prices in USD{'\n'}
           Subscriptions renew automatically. Terms & Privacy apply.
         </Text>

@@ -72,7 +72,7 @@ const COMPATIBILITY_OPTIONS = [
 
 export const getActiveFilterCount = (filters: MatchFilters): number => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   let count = 0;
   if (filters.budgetMin > BUDGET_MIN || filters.budgetMax < STANDARD_MAX_VALUE) count++;
   if (filters.moveInDate) count++;
@@ -190,9 +190,9 @@ export const applyFiltersToProfiles = (profiles: any[], filters: MatchFilters): 
 };
 
 const SectionLabel = ({ icon, title }: { icon: string; title: string }) => (
-  <View style={s.sectionLabelRow}>
+  <View style={styles.sectionLabelRow}>
     <Feather name={icon as any} size={13} color={ACCENT} />
-    <ThemedText style={s.sectionLabel}>{title}</ThemedText>
+    <ThemedText style={styles.sectionLabel}>{title}</ThemedText>
   </View>
 );
 
@@ -242,20 +242,20 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose} />
-      <View style={s.sheet}>
-        <View style={s.handle} />
-        <ScrollView showsVerticalScrollIndicator={false} style={s.scrollContent} nestedScrollEnabled>
-          <ThemedText style={s.title}>Filters</ThemedText>
+      <Pressable style={styles.overlay} onPress={onClose} />
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
+        <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollContent} nestedScrollEnabled>
+          <ThemedText style={styles.title}>Filters</ThemedText>
 
-          <View style={s.filterCountBar}>
+          <View style={styles.filterCountBar}>
             <Feather name="users" size={14} color={ACCENT} />
-            <ThemedText style={s.filterCountText}>
-              Showing <ThemedText style={s.filterCountNum}>{liveMatchCount}</ThemedText> roommate{liveMatchCount !== 1 ? 's' : ''}
+            <ThemedText style={styles.filterCountText}>
+              Showing <ThemedText style={styles.filterCountNum}>{liveMatchCount}</ThemedText> roommate{liveMatchCount !== 1 ? 'styles' : ''}
             </ThemedText>
           </View>
 
-          <View style={s.section}>
+          <View style={styles.section}>
             <SectionLabel icon="dollar-sign" title="Budget Range" />
             <PricePickerPair
               minValue={filters.budgetMin}
@@ -265,33 +265,33 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
             />
           </View>
 
-          <View style={s.section}>
+          <View style={styles.section}>
             <SectionLabel icon="calendar" title="Move-in Date" />
-            <View style={s.chipRow}>
+            <View style={styles.chipRow}>
               {MOVE_IN_OPTIONS.map(opt => {
                 const isActive = filters.moveInDate === opt.value;
                 return (
                   <Pressable
                     key={opt.value}
-                    style={[s.filterChip, isActive ? s.filterChipActive : null]}
+                    style={[styles.filterChip, isActive ? styles.filterChipActive : null]}
                     onPress={() => setFilters(f => ({ ...f, moveInDate: isActive ? null : opt.value }))}
                   >
-                    <ThemedText style={[s.filterChipText, isActive ? s.filterChipTextActive : null]}>{opt.label}</ThemedText>
+                    <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{opt.label}</ThemedText>
                   </Pressable>
                 );
               })}
             </View>
           </View>
 
-          <View style={s.section}>
+          <View style={styles.section}>
             <SectionLabel icon="home" title="Room Type" />
-            <View style={s.chipRow}>
+            <View style={styles.chipRow}>
               {ROOM_TYPE_OPTIONS.map(opt => {
                 const isActive = filters.roomTypes.includes(opt.key);
                 return (
                   <Pressable
                     key={opt.key}
-                    style={[s.filterChip, isActive ? s.filterChipActive : null]}
+                    style={[styles.filterChip, isActive ? styles.filterChipActive : null]}
                     onPress={() => setFilters(f => ({ ...f, roomTypes: toggleArrayItem(f.roomTypes, opt.key) }))}
                   >
                     <Feather
@@ -300,48 +300,48 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                       color={isActive ? '#fff' : 'rgba(255,255,255,0.45)'}
                       style={{ marginRight: 5 }}
                     />
-                    <ThemedText style={[s.filterChipText, isActive ? s.filterChipTextActive : null]}>{opt.label}</ThemedText>
+                    <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{opt.label}</ThemedText>
                   </Pressable>
                 );
               })}
             </View>
           </View>
 
-          <View style={s.section}>
-            <View style={s.sectionHeaderRow}>
+          <View style={styles.section}>
+            <View style={styles.sectionHeaderRow}>
               <SectionLabel icon="sun" title="Lifestyle" />
               {isLifestyleLocked ? (
-                <View style={s.lockBadge}>
+                <View style={styles.lockBadge}>
                   <Feather name="lock" size={10} color="#FFFFFF" />
-                  <ThemedText style={s.lockBadgeText}>Plus</ThemedText>
+                  <ThemedText style={styles.lockBadgeText}>Plus</ThemedText>
                 </View>
               ) : null}
             </View>
             {isLifestyleLocked ? (
-              <Pressable style={s.lockedOverlay} onPress={onUpgradePress}>
-                <View style={s.lockedChipRow}>
+              <Pressable style={styles.lockedOverlay} onPress={onUpgradePress}>
+                <View style={styles.lockedChipRow}>
                   {LIFESTYLE_OPTIONS.map(ls => (
-                    <View key={ls} style={[s.filterChip, { opacity: 0.35 }]}>
-                      <ThemedText style={[s.filterChipText, { opacity: 0.5 }]}>{ls}</ThemedText>
+                    <View key={ls} style={[styles.filterChip, { opacity: 0.35 }]}>
+                      <ThemedText style={[styles.filterChipText, { opacity: 0.5 }]}>{ls}</ThemedText>
                     </View>
                   ))}
                 </View>
-                <View style={s.lockedMessage}>
+                <View style={styles.lockedMessage}>
                   <Feather name="lock" size={16} color={ACCENT} />
-                  <ThemedText style={s.lockedMessageText}>Upgrade to Plus to unlock lifestyle filters</ThemedText>
+                  <ThemedText style={styles.lockedMessageText}>Upgrade to Plus to unlock lifestyle filters</ThemedText>
                 </View>
               </Pressable>
             ) : (
-              <View style={s.chipRow}>
+              <View style={styles.chipRow}>
                 {LIFESTYLE_OPTIONS.map(ls => {
                   const isActive = filters.lifestyle.includes(ls);
                   return (
                     <Pressable
                       key={ls}
-                      style={[s.filterChip, isActive ? s.filterChipActive : null]}
+                      style={[styles.filterChip, isActive ? styles.filterChipActive : null]}
                       onPress={() => setFilters(f => ({ ...f, lifestyle: toggleArrayItem(f.lifestyle, ls) }))}
                     >
-                      <ThemedText style={[s.filterChipText, isActive ? s.filterChipTextActive : null]}>{ls}</ThemedText>
+                      <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{ls}</ThemedText>
                     </Pressable>
                   );
                 })}
@@ -349,36 +349,36 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
             )}
           </View>
 
-          <View style={s.section}>
+          <View style={styles.section}>
             <SectionLabel icon="map-pin" title="Search Radius" />
-            <View style={s.chipRow}>
+            <View style={styles.chipRow}>
               {RADIUS_OPTIONS.map(opt => {
                 const isActive = filters.searchRadius === opt.value;
                 return (
                   <Pressable
                     key={opt.value}
-                    style={[s.filterChip, isActive ? s.filterChipActive : null]}
+                    style={[styles.filterChip, isActive ? styles.filterChipActive : null]}
                     onPress={() => setFilters(f => ({ ...f, searchRadius: isActive ? null : opt.value }))}
                   >
-                    <ThemedText style={[s.filterChipText, isActive ? s.filterChipTextActive : null]}>{opt.label}</ThemedText>
+                    <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{opt.label}</ThemedText>
                   </Pressable>
                 );
               })}
             </View>
           </View>
 
-          <View style={s.section}>
+          <View style={styles.section}>
             <SectionLabel icon="heart" title="Minimum Compatibility" />
-            <View style={s.compatRow}>
+            <View style={styles.compatRow}>
               {COMPATIBILITY_OPTIONS.map(opt => {
                 const isActive = filters.minCompatibility === opt.value;
                 return (
                   <Pressable
                     key={opt.value}
-                    style={[s.compatChip, isActive ? s.filterChipActive : null]}
+                    style={[styles.compatChip, isActive ? styles.filterChipActive : null]}
                     onPress={() => setFilters(f => ({ ...f, minCompatibility: opt.value }))}
                   >
-                    <ThemedText style={[s.filterChipText, isActive ? s.filterChipTextActive : null]}>{opt.label}</ThemedText>
+                    <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{opt.label}</ThemedText>
                   </Pressable>
                 );
               })}
@@ -388,13 +388,13 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
           <View style={{ height: 100 }} />
         </ScrollView>
 
-        <View style={s.footer}>
-          <Pressable style={s.resetBtn} onPress={handleReset}>
-            <ThemedText style={s.resetBtnText}>Reset</ThemedText>
+        <View style={styles.footer}>
+          <Pressable style={styles.resetBtn} onPress={handleReset}>
+            <ThemedText style={styles.resetBtnText}>Reset</ThemedText>
           </Pressable>
-          <Pressable style={s.applyBtn} onPress={handleApply}>
-            <ThemedText style={s.applyBtnText}>
-              Apply{activeCount > 0 ? ` \u00B7 ${activeCount} filter${activeCount !== 1 ? 's' : ''}` : ''}
+          <Pressable style={styles.applyBtn} onPress={handleApply}>
+            <ThemedText style={styles.applyBtnText}>
+              Apply{activeCount > 0 ? ` \u00B7 ${activeCount} filter${activeCount !== 1 ? 'styles' : ''}` : ''}
             </ThemedText>
           </Pressable>
         </View>

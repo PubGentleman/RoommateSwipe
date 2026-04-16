@@ -43,7 +43,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
   address,
   defaultRent }) => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 30 * 86400000));
   const [leaseLength, setLeaseLength] = useState('12 months');
   const [rent, setRent] = useState(() => normalizeToOption(defaultRent || 2000, RENT_OPTIONS));
@@ -76,22 +76,22 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose} />
-      <View style={s.sheet}>
-        <View style={s.handle} />
-        <Text style={s.title}>Send Booking Offer</Text>
+      <Pressable style={styles.overlay} onPress={onClose} />
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
+        <Text style={styles.title}>Send Booking Offer</Text>
         <ScrollView showsVerticalScrollIndicator={false} nestedScrollEnabled>
 
-        <Text style={s.label}>Property</Text>
-        <View style={s.readOnlyField}>
+        <Text style={styles.label}>Property</Text>
+        <View style={styles.readOnlyField}>
           <Feather name="home" size={14} color="rgba(255,255,255,0.4)" />
-          <Text style={s.readOnlyText} numberOfLines={2}>{address}</Text>
+          <Text style={styles.readOnlyText} numberOfLines={2}>{address}</Text>
         </View>
 
-        <Text style={s.label}>Move-in Date</Text>
-        <Pressable style={s.pickerBtn} onPress={() => setShowDatePicker(true)}>
+        <Text style={styles.label}>Move-in Date</Text>
+        <Pressable style={styles.pickerBtn} onPress={() => setShowDatePicker(true)}>
           <Feather name="calendar" size={16} color="#ff6b5b" />
-          <Text style={s.pickerBtnText}>{formatDate(moveInDate)}</Text>
+          <Text style={styles.pickerBtnText}>{formatDate(moveInDate)}</Text>
         </Pressable>
         {showDatePicker ? (
           <DateTimePicker
@@ -107,25 +107,25 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
           />
         ) : null}
 
-        <Text style={s.label}>Lease Length</Text>
-        <View style={s.leaseRow}>
+        <Text style={styles.label}>Lease Length</Text>
+        <View style={styles.leaseRow}>
           {LEASE_OPTIONS.map(opt => (
             <Pressable
               key={opt.value}
-              style={[s.leaseChip, leaseLength === opt.value ? s.leaseChipActive : null]}
+              style={[styles.leaseChip, leaseLength === opt.value ? styles.leaseChipActive : null]}
               onPress={() => { setLeaseLength(opt.value); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             >
-              <Text style={[s.leaseChipText, leaseLength === opt.value ? s.leaseChipTextActive : null]}>
+              <Text style={[styles.leaseChipText, leaseLength === opt.value ? styles.leaseChipTextActive : null]}>
                 {opt.label}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={s.moneyRow}>
-          <View style={s.moneyField}>
-            <Text style={s.label}>Monthly Rent</Text>
-            <Text style={s.moneyDisplay}>{formatPriceDisplay(rent)}</Text>
+        <View style={styles.moneyRow}>
+          <View style={styles.moneyField}>
+            <Text style={styles.label}>Monthly Rent</Text>
+            <Text style={styles.moneyDisplay}>{formatPriceDisplay(rent)}</Text>
             <SinglePricePicker
               value={rent}
               onChange={setRent}
@@ -133,9 +133,9 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
               height={120}
             />
           </View>
-          <View style={s.moneyField}>
-            <Text style={s.label}>Security Deposit</Text>
-            <Text style={s.moneyDisplay}>{deposit === 0 ? 'None' : formatPriceDisplay(deposit)}</Text>
+          <View style={styles.moneyField}>
+            <Text style={styles.label}>Security Deposit</Text>
+            <Text style={styles.moneyDisplay}>{deposit === 0 ? 'None' : formatPriceDisplay(deposit)}</Text>
             <SinglePricePicker
               value={deposit}
               onChange={setDeposit}
@@ -145,9 +145,9 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
           </View>
         </View>
 
-        <Text style={s.label}>Note (optional)</Text>
+        <Text style={styles.label}>Note (optional)</Text>
         <TextInput
-          style={s.textInput}
+          style={styles.textInput}
           placeholder="Any details for the renter..."
           placeholderTextColor="rgba(255,255,255,0.3)"
           value={note}
@@ -156,11 +156,11 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
           multiline
         />
 
-        <Pressable style={s.submitBtn} onPress={handleSubmit} disabled={submitting}>
+        <Pressable style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={s.submitBtnText}>Send Booking Offer</Text>
+            <Text style={styles.submitBtnText}>Send Booking Offer</Text>
           )}
         </Pressable>
         </ScrollView>

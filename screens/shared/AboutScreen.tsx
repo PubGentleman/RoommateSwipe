@@ -41,13 +41,13 @@ const STATS = [
 
 function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; title: string }) {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   return (
-    <View style={s.sectionLabel}>
-      <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.sectionIcon}>
+    <View style={styles.sectionLabel}>
+      <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.sectionIcon}>
         <Feather name={icon} size={18} color="#fff" />
       </LinearGradient>
-      <Text style={s.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
     </View>
   );
 }
@@ -55,97 +55,97 @@ function SectionHeader({ icon, title }: { icon: keyof typeof Feather.glyphMap; t
 export default function AboutScreen() {
   return (
     <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
-      <View style={s.hero}>
-        <View style={s.heroLabelWrap}>
-          <Text style={s.heroLabelText}>ABOUT ROOMDR</Text>
+      <View style={styles.hero}>
+        <View style={styles.heroLabelWrap}>
+          <Text style={styles.heroLabelText}>ABOUT ROOMDR</Text>
         </View>
-        <Text style={s.heroTitle}>Finding home{'\n'}shouldn't feel like{'\n'}a gamble</Text>
-        <Text style={s.heroSub}>Rhome was built to solve one of the biggest problems in city living -- finding a roommate you actually get along with.</Text>
+        <Text style={styles.heroTitle}>Finding home{'\n'}shouldn't feel like{'\n'}a gamble</Text>
+        <Text style={styles.heroSub}>Rhome was built to solve one of the biggest problems in city living -- finding a roommate you actually get along with.</Text>
         <Pressable onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
-          <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.heroCta}>
-            <Text style={s.heroCtaText}>Get in Touch</Text>
+          <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.heroCta}>
+            <Text style={styles.heroCtaText}>Get in Touch</Text>
             <Feather name="arrow-right" size={15} color="#fff" />
           </LinearGradient>
         </Pressable>
       </View>
 
-      <View style={s.statsBar}>
-        <View style={s.statsInner}>
+      <View style={styles.statsBar}>
+        <View style={styles.statsInner}>
           {STATS.map((stat, i) => (
-            <View key={i} style={[s.stat, i < STATS.length - 1 && s.statBorder]}>
-              <Text style={s.statValue}>{stat.value}</Text>
-              <Text style={s.statLabel}>{stat.label}</Text>
+            <View key={i} style={[styles.stat, i < STATS.length - 1 && styles.statBorder]}>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
             </View>
           ))}
         </View>
       </View>
 
-      <View style={s.main}>
-        <View style={s.introBlock}>
-          <Text style={s.introText}>
-            Traditional listing sites only show <Text style={s.highlight}>photos and prices</Text>. Rhome goes deeper -- matching people by lifestyle, habits, budget, neighborhood preference, and personality fit.
+      <View style={styles.main}>
+        <View style={styles.introBlock}>
+          <Text style={styles.introText}>
+            Traditional listing sites only show <Text style={styles.highlight}>photos and prices</Text>. Rhome goes deeper -- matching people by lifestyle, habits, budget, neighborhood preference, and personality fit.
           </Text>
-          <Text style={s.introText}>
-            Our platform uses <Text style={s.highlight}>smart algorithms</Text>, user profiles, and neighborhood-based location matching to help renters and hosts connect with the right people faster. No scams. No endless scrolling. No mismatches.
+          <Text style={styles.introText}>
+            Our platform uses <Text style={styles.highlight}>smart algorithms</Text>, user profiles, and neighborhood-based location matching to help renters and hosts connect with the right people faster. No scams. No endless scrolling. No mismatches.
           </Text>
-          <Text style={s.introText}>
-            Rhome isn't just another housing app. It's a <Text style={s.highlight}>smarter, safer, more human</Text> way to find where -- and who -- you call home.
+          <Text style={styles.introText}>
+            Rhome isn't just another housing app. It'styles a <Text style={styles.highlight}>smarter, safer, more human</Text> way to find where -- and who -- you call home.
           </Text>
-          <View style={s.quote}>
-            <Text style={s.quoteText}>"Finding a roommate or a place to live shouldn't feel like gambling with your peace, safety, or money. Rhome was created to fix that."</Text>
+          <View style={styles.quote}>
+            <Text style={styles.quoteText}>"Finding a roommate or a place to live shouldn't feel like gambling with your peace, safety, or money. Rhome was created to fix that."</Text>
           </View>
         </View>
 
-        <View style={s.section}>
+        <View style={styles.section}>
           <SectionHeader icon="target" title="Our Mission" />
-          <View style={s.missionCard}>
-            <Text style={s.missionMain}>Build a safer, smarter, more human housing experience -- one compatible match at a time.</Text>
-            <Text style={s.missionSub}>Whether you're moving across the city or across the country, Rhome helps you find the right room, the right people, and the right fit.</Text>
+          <View style={styles.missionCard}>
+            <Text style={styles.missionMain}>Build a safer, smarter, more human housing experience -- one compatible match at a time.</Text>
+            <Text style={styles.missionSub}>Whether you're moving across the city or across the country, Rhome helps you find the right room, the right people, and the right fit.</Text>
           </View>
         </View>
 
-        <View style={s.section}>
+        <View style={styles.section}>
           <SectionHeader icon="zap" title="What Makes Rhome Different" />
-          <View style={s.featuresGrid}>
+          <View style={styles.featuresGrid}>
             {FEATURES.map((f, i) => (
-              <View key={i} style={s.featureCard}>
+              <View key={i} style={styles.featureCard}>
                 <Feather name={f.icon as any} size={22} color={ACCENT} style={{ marginBottom: 10 }} />
-                <Text style={s.featureTitle}>{f.title}</Text>
-                <Text style={s.featureDesc}>{f.desc}</Text>
+                <Text style={styles.featureTitle}>{f.title}</Text>
+                <Text style={styles.featureDesc}>{f.desc}</Text>
               </View>
             ))}
           </View>
-          <Text style={s.featuresCaption}>We also designed Rhome to reflect the reality of modern housing. Cities move fast, neighborhoods shift constantly, and people need tools that understand their pace of life. Rhome automatically sorts profiles by location, shows you people who want to live where you want to live, and keeps your matches relevant based on your preferences.</Text>
+          <Text style={styles.featuresCaption}>We also designed Rhome to reflect the reality of modern housing. Cities move fast, neighborhoods shift constantly, and people need tools that understand their pace of life. Rhome automatically sorts profiles by location, shows you people who want to live where you want to live, and keeps your matches relevant based on your preferences.</Text>
         </View>
 
-        <View style={s.section}>
+        <View style={styles.section}>
           <SectionHeader icon="users" title="Who Rhome Is For" />
-          <View style={s.audienceGrid}>
+          <View style={styles.audienceGrid}>
             {AUDIENCES.map((a, i) => (
-              <View key={i} style={s.audienceCard}>
+              <View key={i} style={styles.audienceCard}>
                 <Feather name={a.icon as any} size={28} color={ACCENT} style={{ marginBottom: 12 }} />
-                <Text style={s.audienceTitle}>{a.title}</Text>
-                <Text style={s.audienceDesc}>{a.desc}</Text>
+                <Text style={styles.audienceTitle}>{a.title}</Text>
+                <Text style={styles.audienceDesc}>{a.desc}</Text>
               </View>
             ))}
           </View>
-          <Text style={s.featuresCaption}>Whether you're looking for a roommate, a room, a sublet, or tenants for your listing -- Rhome brings clarity, connection, and community to the housing search.</Text>
+          <Text style={styles.featuresCaption}>Whether you're looking for a roommate, a room, a sublet, or tenants for your listing -- Rhome brings clarity, connection, and community to the housing search.</Text>
         </View>
 
-        <Pressable style={s.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
-          <View style={s.contactText}>
-            <Text style={s.contactTitle}>Have questions about Rhome?</Text>
-            <Text style={s.contactSub}>Our team is here to help. Reach out any time.</Text>
+        <Pressable style={styles.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
+          <View style={styles.contactText}>
+            <Text style={styles.contactTitle}>Have questions about Rhome?</Text>
+            <Text style={styles.contactSub}>Our team is here to help. Reach out any time.</Text>
           </View>
-          <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={s.contactBtn}>
-            <Text style={s.contactBtnText}>Contact Support</Text>
+          <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactBtn}>
+            <Text style={styles.contactBtnText}>Contact Support</Text>
             <Feather name="arrow-right" size={14} color="#fff" />
           </LinearGradient>
         </Pressable>
       </View>
 
-      <View style={s.footer}>
-        <Text style={s.footerText}>2025 Rhome. All rights reserved.</Text>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>2025 Rhome. All rights reserved.</Text>
       </View>
     </ScreenScrollView>
   );

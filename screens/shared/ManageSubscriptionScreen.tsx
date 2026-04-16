@@ -19,7 +19,7 @@ const CYCLE_LABELS: Record<string, string> = {
 
 export const ManageSubscriptionScreen = () => {
   const { theme } = useTheme();
-  const s = createS(theme);
+  const styles = createS(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, cancelSubscriptionAtPeriodEnd, reactivateSubscription, getSubscriptionDetails } = useAuth();
@@ -51,144 +51,144 @@ export const ManageSubscriptionScreen = () => {
 
   if (plan === 'basic') {
     return (
-      <View style={[s.root, { paddingTop: insets.top }]}>
-        <View style={s.header}>
-          <Pressable style={s.backBtn} onPress={() => navigation.goBack()}>
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
             <Feather name="chevron-left" size={15} color="rgba(255,255,255,0.65)" />
           </Pressable>
-          <Text style={s.headerTitle}>Manage Subscription</Text>
+          <Text style={styles.headerTitle}>Manage Subscription</Text>
         </View>
-        <View style={s.emptyWrap}>
+        <View style={styles.emptyWrap}>
           <Feather name="credit-card" size={40} color="rgba(255,255,255,0.15)" />
-          <Text style={s.emptyText}>No active subscription</Text>
-          <Text style={s.emptySub}>Upgrade to Plus or Elite to manage your plan here.</Text>
+          <Text style={styles.emptyText}>No active subscription</Text>
+          <Text style={styles.emptySub}>Upgrade to Plus or Elite to manage your plan here.</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable style={s.backBtn} onPress={() => navigation.goBack()}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Feather name="chevron-left" size={15} color="rgba(255,255,255,0.65)" />
         </Pressable>
-        <Text style={s.headerTitle}>Manage Subscription</Text>
+        <Text style={styles.headerTitle}>Manage Subscription</Text>
       </View>
 
-      <ScrollView style={s.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-        <View style={s.planCard}>
-          <View style={s.planRow}>
+      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <View style={styles.planCard}>
+          <View style={styles.planRow}>
             <View>
-              <Text style={s.planLabel}>Current Plan</Text>
-              <Text style={s.planName}>{planName}</Text>
+              <Text style={styles.planLabel}>Current Plan</Text>
+              <Text style={styles.planName}>{planName}</Text>
             </View>
-            <View style={s.planBadge}>
-              <Text style={s.planBadgeText}>{isCancelling ? 'CANCELLING' : 'ACTIVE'}</Text>
+            <View style={styles.planBadge}>
+              <Text style={styles.planBadgeText}>{isCancelling ? 'CANCELLING' : 'ACTIVE'}</Text>
             </View>
           </View>
           {isAnyHost && subscriptionSource === 'host' && renterTier !== 'free' ? (
-            <View style={s.bundleRow}>
+            <View style={styles.bundleRow}>
               <Feather name="gift" size={12} color="#6C63FF" />
-              <Text style={s.bundleRowText}>
+              <Text style={styles.bundleRowText}>
                 Includes Renter {renterTier === 'elite' ? 'Elite' : 'Plus'} access
               </Text>
             </View>
           ) : null}
-          <View style={s.divider} />
-          <View style={s.detailRow}>
-            <Text style={s.detailLabel}>Billing Cycle</Text>
-            <Text style={s.detailValue}>{CYCLE_LABELS[details.billingCycle] || 'Monthly'}</Text>
+          <View style={styles.divider} />
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Billing Cycle</Text>
+            <Text style={styles.detailValue}>{CYCLE_LABELS[details.billingCycle] || 'Monthly'}</Text>
           </View>
-          <View style={s.detailRow}>
-            <Text style={s.detailLabel}>{isCancelling ? 'Access Until' : 'Next Renewal'}</Text>
-            <Text style={s.detailValue}>{details.nextRenewalDate}</Text>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>{isCancelling ? 'Access Until' : 'Next Renewal'}</Text>
+            <Text style={styles.detailValue}>{details.nextRenewalDate}</Text>
           </View>
           {!isCancelling ? (
-            <View style={s.detailRow}>
-              <Text style={s.detailLabel}>Renewal Amount</Text>
-              <Text style={s.detailValue}>${details.renewalAmount.toFixed(2)}</Text>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Renewal Amount</Text>
+              <Text style={styles.detailValue}>${details.renewalAmount.toFixed(2)}</Text>
             </View>
           ) : null}
         </View>
 
         {isCancelling ? (
-          <View style={s.cancellingCard}>
+          <View style={styles.cancellingCard}>
             <Feather name="info" size={16} color={ACCENT} />
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={s.cancellingTitle}>Subscription Ending</Text>
-              <Text style={s.cancellingBody}>
+              <Text style={styles.cancellingTitle}>Subscription Ending</Text>
+              <Text style={styles.cancellingBody}>
                 Your {planName} plan ends on {details.nextRenewalDate}. You'll keep full access until then.
               </Text>
-              <Pressable style={s.reactivateBtn} onPress={handleReactivate} disabled={processing}>
+              <Pressable style={styles.reactivateBtn} onPress={handleReactivate} disabled={processing}>
                 <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} />
-                <Text style={s.reactivateBtnText}>{processing ? 'Processing...' : 'Resubscribe'}</Text>
+                <Text style={styles.reactivateBtnText}>{processing ? 'Processing...' : 'Resubscribe'}</Text>
               </Pressable>
             </View>
           </View>
         ) : null}
 
-        <View style={s.quickLinksRow}>
-          <Pressable style={s.quickLinkBtn} onPress={() => navigation.navigate('PlanComparison')}>
+        <View style={styles.quickLinksRow}>
+          <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('PlanComparison')}>
             <Feather name="columns" size={16} color="#6C5CE7" />
-            <Text style={s.quickLinkText}>Compare All Plans</Text>
+            <Text style={styles.quickLinkText}>Compare All Plans</Text>
             <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.25)" />
           </Pressable>
-          <Pressable style={s.quickLinkBtn} onPress={() => navigation.navigate('BillingHistory')}>
+          <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('BillingHistory')}>
             <Feather name="file-text" size={16} color="#3b82f6" />
-            <Text style={s.quickLinkText}>Full Billing History</Text>
+            <Text style={styles.quickLinkText}>Full Billing History</Text>
             <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.25)" />
           </Pressable>
         </View>
 
-        <Text style={s.sectionLabel}>RECENT BILLING</Text>
-        <View style={s.historyCard}>
+        <Text style={styles.sectionLabel}>RECENT BILLING</Text>
+        <View style={styles.historyCard}>
           {details.billingHistory.length > 0 ? (
             details.billingHistory.slice(0, 3).map((entry, i) => (
-              <View key={i} style={[s.historyRow, i < Math.min(details.billingHistory.length, 3) - 1 ? s.historyRowBorder : null]}>
+              <View key={i} style={[styles.historyRow, i < Math.min(details.billingHistory.length, 3) - 1 ? styles.historyRowBorder : null]}>
                 <View>
-                  <Text style={s.historyDesc}>{entry.description}</Text>
-                  <Text style={s.historyDate}>
+                  <Text style={styles.historyDesc}>{entry.description}</Text>
+                  <Text style={styles.historyDate}>
                     {new Date(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </Text>
                 </View>
-                <Text style={s.historyAmount}>${entry.amount.toFixed(2)}</Text>
+                <Text style={styles.historyAmount}>${entry.amount.toFixed(2)}</Text>
               </View>
             ))
           ) : (
-            <View style={s.historyEmpty}>
-              <Text style={s.historyEmptyText}>No billing history yet</Text>
+            <View style={styles.historyEmpty}>
+              <Text style={styles.historyEmptyText}>No billing history yet</Text>
             </View>
           )}
         </View>
 
         {!isCancelling ? (
-          <Pressable style={s.cancelBtn} onPress={() => setShowCancelSheet(true)} disabled={processing}>
+          <Pressable style={styles.cancelBtn} onPress={() => setShowCancelSheet(true)} disabled={processing}>
             <Feather name="x-circle" size={16} color="#EF4444" />
-            <Text style={s.cancelBtnText}>{processing ? 'Processing...' : 'Cancel Plan'}</Text>
+            <Text style={styles.cancelBtnText}>{processing ? 'Processing...' : 'Cancel Plan'}</Text>
           </Pressable>
         ) : null}
 
-        <Text style={s.finePrint}>
+        <Text style={styles.finePrint}>
           Changes take effect at the end of your billing period.{'\n'}
           Contact support for billing questions.
         </Text>
       </ScrollView>
 
       <Modal visible={showCancelSheet} transparent animationType="slide" onRequestClose={() => setShowCancelSheet(false)}>
-        <Pressable style={s.sheetOverlay} onPress={() => setShowCancelSheet(false)}>
-          <View style={[s.sheetContent, { paddingBottom: insets.bottom + 20 }]} onStartShouldSetResponder={() => true}>
-            <View style={s.sheetHandle} />
-            <Text style={s.sheetTitle}>Are you sure?</Text>
-            <Text style={s.sheetBody}>
+        <Pressable style={styles.sheetOverlay} onPress={() => setShowCancelSheet(false)}>
+          <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 20 }]} onStartShouldSetResponder={() => true}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Are you sure?</Text>
+            <Text style={styles.sheetBody}>
               You'll keep access to {planName} until {details.nextRenewalDate}. After that, your plan will revert to Basic (free).
             </Text>
-            <Pressable style={s.keepBtn} onPress={() => setShowCancelSheet(false)}>
+            <Pressable style={styles.keepBtn} onPress={() => setShowCancelSheet(false)}>
               <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={[StyleSheet.absoluteFill, { borderRadius: 13 }]} />
-              <Text style={s.keepBtnText}>Keep My Plan</Text>
+              <Text style={styles.keepBtnText}>Keep My Plan</Text>
             </Pressable>
-            <Pressable style={s.cancelAnyway} onPress={handleCancel}>
-              <Text style={s.cancelAnywayText}>Cancel Anyway</Text>
+            <Pressable style={styles.cancelAnyway} onPress={handleCancel}>
+              <Text style={styles.cancelAnywayText}>Cancel Anyway</Text>
             </Pressable>
           </View>
         </Pressable>
