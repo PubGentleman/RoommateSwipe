@@ -103,7 +103,7 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
         value={value}
         onValueChange={onChange}
         trackColor={{ false: theme.border, true: theme.primary }}
-        thumbColor=theme.text
+        thumbColor={theme.text}
         accessibilityLabel={`${label}${value ? ', enabled' : ', disabled'}`}
         accessibilityRole="switch"
       />

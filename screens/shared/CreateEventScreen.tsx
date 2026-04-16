@@ -223,7 +223,7 @@ export function CreateEventScreen() {
                 value={isPublic}
                 onValueChange={setIsPublic}
                 trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
-                thumbColor=theme.text
+                thumbColor={theme.text}
               />
             </View>
             <View style={styles.inputGroup}>
