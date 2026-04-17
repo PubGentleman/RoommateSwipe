@@ -2285,7 +2285,7 @@ export const RoommatesScreen = () => {
           style={[styles.actionBtnSm, styles.actionUndo, { opacity: lastSwipedProfile ? 1 : 0.4 }]}
           onPress={handleUndo}
         >
-          <Feather name="rotate-ccw" size={18} color="rgba(255,255,255,0.5)" />
+          <Feather name="rotate-ccw" size={18} color={theme.textSecondary} />
         </Pressable>
         <Pressable
           style={[styles.actionBtnMd, styles.actionPass]}
@@ -3954,7 +3954,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'transparent',
   },
   actionUndo: {
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: theme.border,
     backgroundColor: theme.surface1,
   },
   actionPass: {
