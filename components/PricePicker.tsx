@@ -71,76 +71,31 @@ interface WebSpinnerProps {
 }
 
 const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, onValueChange }) => {
-  const { theme } = useTheme();
-  const textColor = theme?.text || '#1A1A1A';
-  const selectedIdx = options.findIndex(o => o.value === selectedValue);
-  const activeIdx = selectedIdx >= 0 ? selectedIdx : 0;
-  const canGoUp = activeIdx > 0;
-  const canGoDown = activeIdx < options.length - 1;
-
-  const goUp = () => {
-    if (canGoUp) onValueChange(options[activeIdx - 1].value);
+  const selectStyle: any = {
+    width: '100%',
+    padding: '12px 14px',
+    fontSize: 16,
+    fontWeight: 600,
+    color: '#1A1A1A',
+    backgroundColor: '#F2F2F7',
+    border: '1px solid rgba(0,0,0,0.08)',
+    borderRadius: 10,
+    appearance: 'auto',
+    cursor: 'pointer',
+    outline: 'none',
   };
-  const goDown = () => {
-    if (canGoDown) onValueChange(options[activeIdx + 1].value);
-  };
-
-  const containerBg = theme?.surface2 || theme?.surface || 'rgba(0,0,0,0.04)';
-  const valueBg = theme?.surface || 'rgba(0,0,0,0.06)';
-  const valueColor = textColor;
-  const arrowColor = textColor;
-  const arrowDisabledColor = (theme?.textFaint) || 'rgba(0,0,0,0.2)';
-
   return (
-    <View style={[webStyles.container, { backgroundColor: containerBg }]}>
-      <Pressable
-        onPress={goUp}
-        style={[webStyles.arrowBtn, !canGoUp && webStyles.arrowDisabled]}
-      >
-        <Text style={[webStyles.arrow, { color: canGoUp ? arrowColor : arrowDisabledColor }]}>{'\u25B2'}</Text>
-      </Pressable>
-      <View style={[webStyles.valueRow, { backgroundColor: valueBg }]}>
-        <Text style={[webStyles.valueText, { color: valueColor }]}>{options[activeIdx]?.label ?? ''}</Text>
-      </View>
-      <Pressable
-        onPress={goDown}
-        style={[webStyles.arrowBtn, !canGoDown && webStyles.arrowDisabled]}
-      >
-        <Text style={[webStyles.arrow, { color: canGoDown ? arrowColor : arrowDisabledColor }]}>{'\u25BC'}</Text>
-      </Pressable>
+    <View>
+      {React.createElement('select', {
+        value: String(selectedValue),
+        onChange: (e: any) => onValueChange(Number(e.target.value)),
+        style: selectStyle,
+      }, options.map(opt =>
+        React.createElement('option', { key: opt.value, value: String(opt.value) }, opt.label)
+      ))}
     </View>
   );
 };
-
-const webStyles = StyleSheet.create({
-  container: {
-    borderRadius: 12,
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  arrowBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-  },
-  arrowDisabled: {
-    opacity: 0.2,
-  },
-  arrow: {
-    fontSize: 12,
-  },
-  valueRow: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    minWidth: 100,
-    alignItems: 'center',
-  },
-  valueText: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-});
 
 interface SpinnerPickerProps {
   options: { label: string; value: number }[];
