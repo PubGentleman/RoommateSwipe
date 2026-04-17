@@ -2070,8 +2070,8 @@ export const RoommatesScreen = () => {
             ) : null}
 
             <View style={styles.cardInfo}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <ThemedText style={styles.cardName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
+                <ThemedText style={styles.cardName} numberOfLines={1}>
                   {currentProfile.name}, {currentProfile.age}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
