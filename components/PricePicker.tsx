@@ -71,7 +71,8 @@ interface WebSpinnerProps {
 }
 
 const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, onValueChange }) => {
-  const { isDark } = useTheme();
+  const { theme } = useTheme();
+  const textColor = theme?.text || '#1A1A1A';
   const selectedIdx = options.findIndex(o => o.value === selectedValue);
   const activeIdx = selectedIdx >= 0 ? selectedIdx : 0;
   const canGoUp = activeIdx > 0;
@@ -84,11 +85,11 @@ const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, o
     if (canGoDown) onValueChange(options[activeIdx + 1].value);
   };
 
-  const containerBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
-  const valueBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-  const valueColor = isDark ? '#ffffff' : '#1A1A1A';
-  const arrowColor = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)';
-  const arrowDisabledColor = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+  const containerBg = theme?.surface2 || theme?.surface || 'rgba(0,0,0,0.04)';
+  const valueBg = theme?.surface || 'rgba(0,0,0,0.06)';
+  const valueColor = textColor;
+  const arrowColor = textColor;
+  const arrowDisabledColor = (theme?.textFaint) || 'rgba(0,0,0,0.2)';
 
   return (
     <View style={[webStyles.container, { backgroundColor: containerBg }]}>
@@ -151,12 +152,13 @@ interface SpinnerPickerProps {
 const NATIVE_HEIGHT = 50;
 
 const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, onValueChange, height = 150 }) => {
-  const { isDark } = useTheme();
+  const { theme, isDark } = useTheme();
   if (isWeb) {
     return <WebSpinnerPicker options={options} selectedValue={selectedValue} onValueChange={onValueChange} height={height} />;
   }
 
-  const itemColor = isDark ? '#ffffff' : '#1A1A1A';
+  const itemColor = theme?.text || (isDark ? '#ffffff' : '#1A1A1A');
+  const androidBg = theme?.card || (isDark ? '#1C1C1E' : '#F2F2F7');
 
   return (
     <View style={[s.wrap, { height: 150 }]}>
@@ -166,7 +168,7 @@ const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, o
         style={[
           s.picker,
           { height: 150, color: itemColor },
-          isAndroid && { backgroundColor: isDark ? '#1C1C1E' : '#F2F2F7', color: itemColor },
+          isAndroid && { backgroundColor: androidBg, color: itemColor },
         ]}
         itemStyle={[s.item, { height: 44, color: itemColor }]}
         {...(isAndroid ? { mode: 'dialog' as const } : {})}
