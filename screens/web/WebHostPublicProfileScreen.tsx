@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const LISTINGS = [
   { id: '1', price: '$1,850/mo', neigh: 'Crown Heights', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'] },
@@ -10,6 +10,7 @@ const LISTINGS = [
 
 export default function WebHostPublicProfileScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 24 }}>
         <Avatar initials="JD" size={88} gradient={['#FF6B6B', '#4ECDC4']} />
@@ -48,6 +49,7 @@ export default function WebHostPublicProfileScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

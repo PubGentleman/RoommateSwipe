@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 export default function WebRedeemPromoScreen() {
   const [code, setCode] = useState('');
@@ -12,6 +12,7 @@ export default function WebRedeemPromoScreen() {
   };
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
       <H2>🎁 Redeem promo code</H2>
       <Sub>Enter a code to unlock credits or discounts</Sub>
@@ -54,6 +55,7 @@ export default function WebRedeemPromoScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }
 

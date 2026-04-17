@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { C, Button } from './_shell';
+import { C, Button, WebPage } from './_shell';
 
 export default function WebForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   return (
+    <WebPage>
     <View style={s.page}>
       <View style={s.card}>
         <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
@@ -18,6 +19,7 @@ export default function WebForgotPasswordScreen() {
         <Text style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
       </View>
     </View>
+    </WebPage>
   );
 }
 

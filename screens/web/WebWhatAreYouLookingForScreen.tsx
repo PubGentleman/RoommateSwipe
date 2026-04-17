@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const PATHS = [
   { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment voting', 'Compatibility insights'], color: '#FF6B6B', gradient: ['#FF6B6B', '#FFA500'] },
@@ -16,6 +16,7 @@ export default function WebWhatAreYouLookingForScreen() {
   const [pick, setPick] = useState<string>('roommates');
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 60 }}>
       <View style={s.heroBlock}>
         <Text style={s.kicker}>WELCOME TO RHOME</Text>
@@ -64,6 +65,7 @@ export default function WebWhatAreYouLookingForScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }
 

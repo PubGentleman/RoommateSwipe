@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const MEMBERS = [
   { id: '1', name: 'James D.', email: 'james@rhomeagency.com', role: 'Owner', initials: 'JD', grad: ['#FF6B6B', '#4ECDC4'] as [string, string] },
@@ -16,6 +16,7 @@ const PENDING = [
 
 export default function WebTeamManagementScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
@@ -61,6 +62,7 @@ export default function WebTeamManagementScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }
 

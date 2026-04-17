@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const GROUPS = [
   { id: '1', name: 'Brooklyn Builders', city: 'Brooklyn', budget: '$2.8k–$3.4k', size: '3 of 4', move: 'May 1', tags: ['Quiet', 'Pet-friendly'] },
@@ -11,6 +11,7 @@ const GROUPS = [
 
 export default function WebOpenGroupsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <H2>Open groups</H2>
       <Sub>Groups accepting new members right now</Sub>
@@ -38,6 +39,7 @@ export default function WebOpenGroupsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

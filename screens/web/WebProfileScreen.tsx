@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Card, Avatar, Badge, Button, H2, H3 } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, WebPage } from './_shell';
 
 export default function WebProfileScreen() {
   const { user } = useAuth();
@@ -12,6 +12,7 @@ export default function WebProfileScreen() {
   const initials = (first[0] || 'U').toUpperCase() + (last[0] || '').toUpperCase();
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.cover}>
         <View style={s.editCover}><Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600' }}>📷 Edit cover</Text></View>
@@ -140,6 +141,7 @@ export default function WebProfileScreen() {
         ) : null}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

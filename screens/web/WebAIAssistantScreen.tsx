@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 type Msg = { id: string; me: boolean; body: string; time: string; suggestions?: string[] };
 
@@ -38,6 +38,7 @@ export default function WebAIAssistantScreen() {
   };
 
   return (
+    <WebPage>
     <View style={s.layout}>
       <View style={s.sideRail}>
         <ScrollView contentContainerStyle={{ padding: 20 }}>
@@ -159,6 +160,7 @@ export default function WebAIAssistantScreen() {
         </View>
       </View>
     </View>
+    </WebPage>
   );
 }
 

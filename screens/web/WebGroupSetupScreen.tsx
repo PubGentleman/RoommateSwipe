@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebGroupSetupScreen() {
   const [step, setStep] = useState(1);
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Create a group</H2>
       <Sub>Step {step} of 4 · Build a group, then invite roommates</Sub>
@@ -64,6 +65,7 @@ export default function WebGroupSetupScreen() {
         {step < 4 ? <Button label="Continue" onPress={() => setStep(step + 1)} /> : <Button label="Create group" onPress={() => {}} />}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

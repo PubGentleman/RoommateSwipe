@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, Card, Badge, Button, H2, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const REPORTS = [
   { id: '1', subject: 'Suspected fake listing — 99 Front St', when: 'Apr 8', status: 'reviewing' },
@@ -10,6 +10,7 @@ const REPORTS = [
 
 export default function WebMyReportsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
@@ -33,5 +34,6 @@ export default function WebMyReportsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

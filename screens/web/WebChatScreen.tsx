@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, Button } from './_shell';
+import { C, Avatar, Badge, Button, WebPage } from './_shell';
 
 const MSGS = [
   { id: '1', from: 'them', text: 'Hey! Loved your profile. Are you still looking for May 1?', when: '10:14 AM' },
@@ -13,6 +13,7 @@ const MSGS = [
 export default function WebChatScreen() {
   const [text, setText] = useState('');
   return (
+    <WebPage>
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.header}>
         <Avatar initials="SM" size={40} gradient={['#FF6B6B', '#FFA500']} />
@@ -58,6 +59,7 @@ export default function WebChatScreen() {
         <Pressable style={s.sendBtn}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Send</Text></Pressable>
       </View>
     </View>
+    </WebPage>
   );
 }
 

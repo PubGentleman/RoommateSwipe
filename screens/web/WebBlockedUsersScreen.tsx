@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Avatar, Button, H2, Sub } from './_shell';
+import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 
 const BLOCKED = [
   { id: '1', name: 'Anonymous user', initials: 'AU', when: 'Blocked Mar 28', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -9,6 +9,7 @@ const BLOCKED = [
 
 export default function WebBlockedUsersScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Blocked users</H2>
       <Sub>People you've blocked won't see your profile or messages</Sub>
@@ -35,5 +36,6 @@ export default function WebBlockedUsersScreen() {
         </View>
       )}
     </ScrollView>
+    </WebPage>
   );
 }

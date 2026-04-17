@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const ITEMS = [
   { id: '1', initials: 'SM', name: 'Sarah M.', meta: 'Designer · Brooklyn', match: 96, status: 'matched', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -11,6 +11,7 @@ const ITEMS = [
 export default function WebInterestedUsersScreen() {
   const [tab, setTab] = useState<'liked' | 'super'>('liked');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>People you liked</H2>
       <Sub>Your outgoing likes and super likes</Sub>
@@ -38,6 +39,7 @@ export default function WebInterestedUsersScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

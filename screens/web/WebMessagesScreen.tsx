@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
-import { C, R, Avatar, Badge } from './_shell';
+import { C, R, Avatar, Badge, WebPage } from './_shell';
 
 const CONVERSATIONS = [
   { id: '1', name: 'Sarah Roberts', last: "Yes, let's tour it on Saturday!", time: '2m', online: true, gradient: ['#4ECDC4', '#5B7FFF'], initials: 'SR', active: true },
@@ -18,6 +18,7 @@ export default function WebMessagesScreen() {
   const activeConv = CONVERSATIONS.find((c) => c.id === active) || CONVERSATIONS[0];
 
   return (
+    <WebPage>
     <View style={s.layout}>
       <View style={s.list}>
         <View style={s.listHeader}>
@@ -161,6 +162,7 @@ export default function WebMessagesScreen() {
         </View>
       </View>
     </View>
+    </WebPage>
   );
 }
 

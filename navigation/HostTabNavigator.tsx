@@ -458,10 +458,7 @@ export const HostTabNavigator = () => {
     : (props: BottomTabBarProps) => <MemoHostCustomTabBar {...props} />,
     [isDesktop]);
 
-  const sceneStyle = useMemo(() =>
-    isDesktop ? { marginLeft: sidebarW } : undefined,
-    [isDesktop, sidebarW]
-  );
+  const sceneStyle = useMemo(() => undefined, []);
 
   if (hostType === 'agent') {
     return (

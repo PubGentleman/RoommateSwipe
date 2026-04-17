@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'Roommate prefs', 'Interests'];
 
 export default function WebProfileQuestionnaireScreen() {
   const [section, setSection] = useState(SECTIONS[0]);
   return (
+    <WebPage>
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
       <View style={s.nav}>
         <H3>Edit profile</H3>
@@ -37,6 +38,7 @@ export default function WebProfileQuestionnaireScreen() {
         </View>
       </ScrollView>
     </View>
+    </WebPage>
   );
 }
 

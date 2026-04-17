@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
-import { C, Card, Badge, Button, H2, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const SEARCHES = [
   { id: '1', name: 'Bed-Stuy 2BR', criteria: 'Bed-Stuy · 2BR · Under $2,000', alerts: true, newMatches: 3 },
@@ -10,6 +10,7 @@ const SEARCHES = [
 
 export default function WebSavedSearchesScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>Saved searches</H2>
       <Sub>Get notified when new listings match your filters</Sub>
@@ -39,5 +40,6 @@ export default function WebSavedSearchesScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const VIEWS_DATA = [120, 145, 178, 162, 210, 245, 232, 268, 295, 312, 348, 401, 387, 412, 445, 478, 432, 502, 548, 587, 612, 645, 678, 712, 745, 798, 832, 875, 912, 968];
 
@@ -9,6 +9,7 @@ export default function WebHostAnalyticsScreen() {
   const max = Math.max(...VIEWS_DATA);
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View>
@@ -151,6 +152,7 @@ export default function WebHostAnalyticsScreen() {
         </Card>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

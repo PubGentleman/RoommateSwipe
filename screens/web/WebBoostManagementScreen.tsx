@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const ACTIVE = [
   { id: '1', listing: '123 Macon St', endsIn: '3 days', impressions: '+248%', clicks: '+92' },
@@ -14,6 +14,7 @@ const HISTORY = [
 
 export default function WebBoostManagementScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>⚡ Boosts</H2>
       <Sub>Get your listings in front of more renters</Sub>
@@ -66,5 +67,6 @@ export default function WebBoostManagementScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

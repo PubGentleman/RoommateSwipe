@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const GROUPS = [
   { id: '1', n: 'Crown Heights Squad', city: 'Crown Heights, Brooklyn', budget: '$5,200/mo combined', size: 3, move: 'Feb 1, 2026', match: 96, info: '2BR or 3BR · Pet-friendly', avs: [['EB', '#FF6B6B', '#FFA500'], ['SR', '#4ECDC4', '#5B7FFF'], ['MR', '#FFA500', '#FF6B6B']] },
@@ -16,6 +16,7 @@ export default function WebBrowseRenterGroupsScreen() {
   const sel = GROUPS.find((g) => g.id === selected) || GROUPS[0];
 
   return (
+    <WebPage>
     <View style={s.layout}>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
         <View style={s.headerRow}>
@@ -120,6 +121,7 @@ export default function WebBrowseRenterGroupsScreen() {
         </ScrollView>
       </View>
     </View>
+    </WebPage>
   );
 }
 

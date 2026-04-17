@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { C, Button } from './_shell';
+import { C, Button, WebPage } from './_shell';
 
 export default function WebVerificationPendingScreen() {
   return (
+    <WebPage>
     <View style={s.page}>
       <View style={s.card}>
         <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
@@ -18,6 +19,7 @@ export default function WebVerificationPendingScreen() {
         <Text style={{ fontSize: 13, color: C.ink3, textAlign: 'center', marginTop: 16 }}>Wrong email? <Text style={{ color: C.primary, fontWeight: '600' }}>Change it</Text></Text>
       </View>
     </View>
+    </WebPage>
   );
 }
 

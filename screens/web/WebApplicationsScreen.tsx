@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const APPS = [
   { id: '1', name: 'Sarah M.', listing: '123 Macon St', match: 96, status: 'new', when: '2h', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -16,6 +16,7 @@ export default function WebApplicationsScreen() {
   const [tab, setTab] = useState<typeof TABS[number]>('all');
   const filtered = tab === 'all' ? APPS : APPS.filter((a) => a.status === tab);
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
       <H2>Applications</H2>
       <Sub>Manage incoming inquiries across all listings</Sub>
@@ -43,6 +44,7 @@ export default function WebApplicationsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

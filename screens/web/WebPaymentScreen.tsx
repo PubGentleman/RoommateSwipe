@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebPaymentScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
       <H2>Checkout</H2>
       <Sub>Complete your subscription</Sub>
@@ -45,6 +46,7 @@ export default function WebPaymentScreen() {
         </Card>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

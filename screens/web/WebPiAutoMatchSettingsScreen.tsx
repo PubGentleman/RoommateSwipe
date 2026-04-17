@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebPiAutoMatchSettingsScreen() {
   const [enabled, setEnabled] = useState(true);
@@ -9,6 +9,7 @@ export default function WebPiAutoMatchSettingsScreen() {
   const [dailyCap, setDailyCap] = useState(10);
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', ...(({ background: 'linear-gradient(135deg, #FF6B6B, #4ECDC4)' } as any)) }}>
@@ -57,6 +58,7 @@ export default function WebPiAutoMatchSettingsScreen() {
 
       <Button label="Save settings" onPress={() => {}} style={{ marginTop: 20 }} />
     </ScrollView>
+    </WebPage>
   );
 }
 

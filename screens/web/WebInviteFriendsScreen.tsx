@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { C, Card, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebInviteFriendsScreen() {
   const code = 'RHOME-7K2P';
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Invite friends, earn credits</H2>
       <Sub>Get $20 for every friend who joins and completes their profile</Sub>
@@ -50,5 +51,6 @@ export default function WebInviteFriendsScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }

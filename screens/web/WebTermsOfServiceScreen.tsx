@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, H2, H3, Sub } from './_shell';
+import { C, H2, H3, Sub, WebPage } from './_shell';
 
 const SECTIONS = [
   { title: '1. Acceptance', body: 'By using Rhome you agree to these terms. If you don\'t agree, please don\'t use the app.' },
@@ -16,6 +16,7 @@ const SECTIONS = [
 
 export default function WebTermsOfServiceScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 32, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <H2>Terms of Service</H2>
       <Sub>Last updated April 2026</Sub>
@@ -26,5 +27,6 @@ export default function WebTermsOfServiceScreen() {
         </View>
       ))}
     </ScrollView>
+    </WebPage>
   );
 }

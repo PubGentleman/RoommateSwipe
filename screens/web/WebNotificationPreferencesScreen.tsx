@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
-import { C, Card, H2, H3, Sub } from './_shell';
+import { C, Card, H2, H3, Sub, WebPage } from './_shell';
 
 const SECTIONS: { title: string; items: { key: string; label: string; desc?: string }[] }[] = [
   { title: 'Matching', items: [
@@ -31,6 +31,7 @@ export default function WebNotificationPreferencesScreen() {
   const set = (k: string, kind: 'push' | 'email', v: boolean) => setVals((p) => ({ ...p, [k]: { ...get(k), [kind]: v } }));
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Notifications</H2>
       <Sub>Choose what you want to hear about</Sub>
@@ -60,6 +61,7 @@ export default function WebNotificationPreferencesScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Card, Avatar, Badge, Button, H2, H3 } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, WebPage } from './_shell';
 
 const NAV = ['Account', 'Preferences', 'Notifications', 'Privacy', 'Subscription', 'Payment methods', 'Security', 'Danger zone'];
 
@@ -14,6 +14,7 @@ export default function WebSettingsScreen() {
   const email = user?.email || 'etbrownjr@gmail.com';
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <H2 style={{ marginBottom: 24 }}>Settings</H2>
       <View style={s.layout}>
@@ -97,6 +98,7 @@ export default function WebSettingsScreen() {
         </View>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

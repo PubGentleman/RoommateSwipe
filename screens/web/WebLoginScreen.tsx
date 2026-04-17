@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Avatar, Button } from './_shell';
+import { C, R, Avatar, Button, WebPage } from './_shell';
 
 export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } = {}) {
   const nav = useNavigation<any>();
@@ -22,6 +22,7 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
   };
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ minHeight: '100vh' as any }}>
       <View style={[s.layout, !showSide && { flexDirection: 'column' }]}>
         <View style={s.formSide}>
@@ -83,6 +84,7 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
         ) : null}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

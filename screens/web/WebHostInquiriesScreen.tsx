@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const INQUIRIES = [
   { id: '1', name: 'Sarah M.', listing: '123 Macon St', when: '2h ago', match: 96, msg: 'Hi! I love this place. Is it still available May 1?', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string], status: 'new' },
@@ -11,6 +11,7 @@ const INQUIRIES = [
 export default function WebHostInquiriesScreen() {
   const [tab, setTab] = useState<'all' | 'unread'>('unread');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>Inquiries</H2>
       <Sub>Renters reaching out about your listings</Sub>
@@ -43,6 +44,7 @@ export default function WebHostInquiriesScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

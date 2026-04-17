@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, H2, Sub } from './_shell';
+import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
 
 const NEW = [
   { id: '1', initials: 'SM', name: 'Sarah', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -18,6 +18,7 @@ const CONVOS = [
 
 export default function WebMatchesListScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>Matches</H2>
       <Sub>{NEW.length} new matches · {CONVOS.length} active conversations</Sub>
@@ -52,6 +53,7 @@ export default function WebMatchesListScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, Card, Avatar, Button, H2, Sub } from './_shell';
+import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 
 const REVIEWS = [
   { id: '1', name: 'Sarah M.', rating: 5, when: '2 weeks ago', text: 'James is the most communicative landlord I\'ve ever had. Fixed a leaky faucet within hours.', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -11,6 +11,7 @@ const REVIEWS = [
 export default function WebHostReviewsScreen() {
   const avg = REVIEWS.reduce((a, b) => a + b.rating, 0) / REVIEWS.length;
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <H2>Host reviews</H2>
       <Sub>James D. · Independent host</Sub>
@@ -38,5 +39,6 @@ export default function WebHostReviewsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const ITEMS = [
   { id: 'email', label: 'Email', desc: 'jane@example.com', status: 'done' as const, emoji: '✉️' },
@@ -14,6 +14,7 @@ const ITEMS = [
 export default function WebVerificationScreen() {
   const score = ITEMS.filter((i) => i.status === 'done').length;
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <H2>Verification</H2>
       <Sub>Build trust with hosts and roommates</Sub>
@@ -50,5 +51,6 @@ export default function WebVerificationScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

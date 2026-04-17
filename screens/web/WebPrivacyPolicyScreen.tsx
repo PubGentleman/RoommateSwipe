@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, H2, H3, Sub } from './_shell';
+import { C, H2, H3, Sub, WebPage } from './_shell';
 
 const SECTIONS = [
   { title: 'Information we collect', body: 'We collect information you provide directly (profile, messages, photos), data from your use of the app (matches, swipes, listings viewed), and limited device information for security and analytics.' },
@@ -13,6 +13,7 @@ const SECTIONS = [
 
 export default function WebPrivacyPolicyScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 32, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <H2>Privacy Policy</H2>
       <Sub>Last updated April 2026</Sub>
@@ -23,5 +24,6 @@ export default function WebPrivacyPolicyScreen() {
         </View>
       ))}
     </ScrollView>
+    </WebPage>
   );
 }

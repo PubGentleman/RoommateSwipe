@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, R, Badge } from './_shell';
+import { C, R, Badge, WebPage } from './_shell';
 
 const ITEMS = [
   { id: '1', price: '$1,850/mo', neigh: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], saved: '2 days ago' },
@@ -11,6 +11,7 @@ const ITEMS = [
 
 export default function WebSavedListingsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <View style={{ marginBottom: 16 }}>
         <Text style={{ fontSize: 13, color: C.ink3 }}>⭐ Your collection</Text>
@@ -37,6 +38,7 @@ export default function WebSavedListingsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

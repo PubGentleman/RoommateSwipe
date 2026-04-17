@@ -419,10 +419,7 @@ export const RenterTabNavigator = () => {
     freezeOnBlur: true,
   }), []);
 
-  const sceneStyle = useMemo(() =>
-    isDesktop ? { marginLeft: sidebarW } : undefined,
-    [isDesktop, sidebarW]
-  );
+  const sceneStyle = useMemo(() => undefined, []);
 
   return (
     <TabBarVisibilityProvider>

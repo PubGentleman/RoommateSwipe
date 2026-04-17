@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { C, R, Badge, Button, H2, Sub } from './_shell';
+import { C, R, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const LISTINGS = [
   { id: '1', addr: '123 Macon St', neigh: 'Bed-Stuy', price: '$1,850/mo', views: 248, inquiries: 12, status: 'active', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'] },
@@ -10,6 +10,7 @@ const LISTINGS = [
 
 export default function WebMyListingsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 }}>
         <View>
@@ -45,6 +46,7 @@ export default function WebMyListingsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

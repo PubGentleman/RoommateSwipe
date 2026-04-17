@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const PLANS = [
   { id: 'free', name: 'Free', price: '$0', period: '/mo', features: ['10 swipes/day', 'Basic matching', '1 active group', 'Standard support'] },
@@ -13,6 +13,7 @@ export default function WebPlansScreen() {
   const [selected, setSelected] = useState('plus');
 
   return (
+    <WebPage bg={C.bg}>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <View style={{ alignItems: 'center', marginBottom: 24 }}>
         <H2>Choose your plan</H2>
@@ -55,6 +56,7 @@ export default function WebPlansScreen() {
         <Text style={{ fontSize: 12, color: C.ink3, marginTop: 12 }}>Secure payment via Stripe · No commitment</Text>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

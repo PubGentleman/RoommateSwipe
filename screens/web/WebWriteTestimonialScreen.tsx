@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
-import { C, Card, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 export default function WebWriteTestimonialScreen() {
   const [rating, setRating] = useState(5);
@@ -10,6 +10,7 @@ export default function WebWriteTestimonialScreen() {
   const toggle = (t: string) => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <H2>Write a testimonial</H2>
       <Sub>Help others know what it's like to live with this person</Sub>
@@ -63,6 +64,7 @@ export default function WebWriteTestimonialScreen() {
         <Button label="Submit" onPress={() => {}} />
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

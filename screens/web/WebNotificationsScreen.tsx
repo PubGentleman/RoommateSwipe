@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { C, Badge, H2, Sub } from './_shell';
+import { C, Badge, H2, Sub, WebPage } from './_shell';
 
 const NOTES = [
   { id: '1', emoji: '💜', text: 'Sarah M. liked you back!', when: '2m', unread: true },
@@ -13,6 +13,7 @@ const NOTES = [
 
 export default function WebNotificationsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
@@ -37,6 +38,7 @@ export default function WebNotificationsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

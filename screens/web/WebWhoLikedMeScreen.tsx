@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, R, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const LIKES = [
   { id: '1', initials: 'SM', name: 'Sarah, 26', meta: 'Designer · Brooklyn', match: 96, blurred: false, grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -13,6 +13,7 @@ const LIKES = [
 
 export default function WebWhoLikedMeScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <H2>💜 Who liked you</H2>
       <Sub>{LIKES.length} people liked your profile</Sub>
@@ -35,6 +36,7 @@ export default function WebWhoLikedMeScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

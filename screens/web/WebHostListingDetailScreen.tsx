@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const INQUIRIES = [
   { id: '1', name: 'Sarah M.', when: '2h ago', match: 96 },
@@ -10,6 +10,7 @@ const INQUIRIES = [
 
 export default function WebHostListingDetailScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', gap: 24, flexWrap: 'wrap' }}>
         <View style={{ flex: 2, minWidth: 360 }}>
@@ -74,6 +75,7 @@ export default function WebHostListingDetailScreen() {
         </View>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

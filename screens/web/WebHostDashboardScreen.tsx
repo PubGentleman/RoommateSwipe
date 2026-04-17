@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebHostDashboardScreen() {
   const { user } = useAuth();
@@ -10,6 +10,7 @@ export default function WebHostDashboardScreen() {
   const first = user?.profileData?.first_name || 'Alex';
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View>
@@ -153,6 +154,7 @@ export default function WebHostDashboardScreen() {
         ) : null}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

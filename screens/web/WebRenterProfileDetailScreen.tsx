@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebRenterProfileDetailScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
         <Avatar initials="SM" size={88} gradient={['#FF6B6B', '#FFA500']} />
@@ -53,6 +54,7 @@ export default function WebRenterProfileDetailScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }
 

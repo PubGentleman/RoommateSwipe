@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Card, Avatar, Badge } from './_shell';
+import { C, R, Card, Avatar, Badge, WebPage } from './_shell';
 
 export default function WebRoommatesScreen() {
   const { width } = useWindowDimensions();
@@ -10,6 +10,7 @@ export default function WebRoommatesScreen() {
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View>
@@ -107,6 +108,7 @@ export default function WebRoommatesScreen() {
         ) : null}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

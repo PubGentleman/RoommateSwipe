@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const MEMBERS = [
   { id: '1', name: 'You', initials: 'YO', role: 'Admin', online: true, gradient: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -21,6 +21,7 @@ const TOURS = [
 export default function WebMyGroupScreen() {
   const [tab, setTab] = useState<'overview' | 'chat' | 'shortlist' | 'tours'>('overview');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <View>
@@ -95,6 +96,7 @@ export default function WebMyGroupScreen() {
         </Card>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

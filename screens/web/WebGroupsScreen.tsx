@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebGroupsScreen() {
   const [groupTab, setGroupTab] = useState<'all' | 'open' | 'recommended'>('recommended');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View>
@@ -111,6 +112,7 @@ export default function WebGroupsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

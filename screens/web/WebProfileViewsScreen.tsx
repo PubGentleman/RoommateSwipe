@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, Card, Avatar, Badge, Button, H2, Sub } from './_shell';
+import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const VIEWS = [
   { id: '1', name: 'Sarah M.', initials: 'SM', meta: 'Designer · Brooklyn', when: 'Just now', match: 96, blurred: false },
@@ -11,6 +11,7 @@ const VIEWS = [
 
 export default function WebProfileViewsScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>Profile views</H2>
       <Sub>People who checked out your profile this week</Sub>
@@ -39,5 +40,6 @@ export default function WebProfileViewsScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }

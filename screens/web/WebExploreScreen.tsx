@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { C, R, Badge, Avatar } from './_shell';
+import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 
 const LISTINGS = [
@@ -40,6 +40,7 @@ export default function WebExploreScreen() {
   };
 
   return (
+    <WebPage>
     <View style={[s.layout, !showMap && { flexDirection: 'column' }]}>
       <View style={[
         showMap
@@ -140,6 +141,7 @@ export default function WebExploreScreen() {
         </View>
       ) : null}
     </View>
+    </WebPage>
   );
 }
 

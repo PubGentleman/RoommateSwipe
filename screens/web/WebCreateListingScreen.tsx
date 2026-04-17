@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -20,6 +20,7 @@ export default function WebCreateListingScreen() {
   const togglePick = (a: string) => setPicked((p) => p.includes(a) ? p.filter((x) => x !== a) : [...p, a]);
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View>
@@ -229,6 +230,7 @@ export default function WebCreateListingScreen() {
         </View>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

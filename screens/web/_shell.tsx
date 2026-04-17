@@ -177,3 +177,18 @@ const s = StyleSheet.create({
   inner: { flex: 1 },
   padded: { padding: 32 },
 });
+
+export const SIDEBAR_OFFSET = 240;
+export function useSidebarOffset() {
+  if (Platform.OS !== 'web') return 0;
+  if (typeof window === 'undefined') return SIDEBAR_OFFSET;
+  return window.innerWidth >= 768 ? SIDEBAR_OFFSET : 0;
+}
+export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
+  const offset = useSidebarOffset();
+  return (
+    <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
+      {children}
+    </View>
+  );
+}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const PACKS = [
   { id: '24h', name: '24-hour boost', desc: 'Top of search for 1 day', price: '$8', impressions: '+150%' },
@@ -11,6 +11,7 @@ const PACKS = [
 export default function WebListingBoostScreen() {
   const [pick, setPick] = useState('7d');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
       <H2>⚡ Boost listing</H2>
       <Sub>123 Macon St · Bed-Stuy</Sub>
@@ -39,6 +40,7 @@ export default function WebListingBoostScreen() {
       <Button label="Confirm & boost" full onPress={() => {}} style={{ marginTop: 24 }} />
       <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>Boost begins immediately · Cancel anytime</Text>
     </ScrollView>
+    </WebPage>
   );
 }
 

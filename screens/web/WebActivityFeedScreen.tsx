@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { C, Avatar, Badge, H2, Sub } from './_shell';
+import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
 
 const FEED = [
   { id: '1', when: 'Today', items: [
@@ -17,6 +17,7 @@ const FEED = [
 export default function WebActivityFeedScreen() {
   const [tab, setTab] = useState<'all' | 'matches' | 'groups' | 'listings'>('all');
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Activity</H2>
       <Sub>Everything that's happening for you</Sub>
@@ -46,6 +47,7 @@ export default function WebActivityFeedScreen() {
         </View>
       ))}
     </ScrollView>
+    </WebPage>
   );
 }
 

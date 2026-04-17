@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const SHORTLIST = [
   { id: '1', addr: '123 Macon St', neigh: 'Bed-Stuy', price: '$3,200/mo', up: 3, down: 0, emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], leading: true },
@@ -11,6 +11,7 @@ const SHORTLIST = [
 
 export default function WebApartmentGroupScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <H2>Apartment shortlist</H2>
       <Sub>The Brooklyn Crew · Vote on listings together</Sub>
@@ -49,6 +50,7 @@ export default function WebApartmentGroupScreen() {
         ))}
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

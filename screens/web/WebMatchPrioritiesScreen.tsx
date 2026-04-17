@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const FACTORS = [
   { key: 'location', label: 'Location match', icon: '📍', desc: 'Same neighborhood, commute compatibility' },
@@ -24,6 +24,7 @@ export default function WebMatchPrioritiesScreen() {
   const setW = (k: string, v: number) => setWeights({ ...weights, [k]: v });
 
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
         <View style={{ flex: 1 }}>
@@ -108,6 +109,7 @@ export default function WebMatchPrioritiesScreen() {
         </View>
       </View>
     </ScrollView>
+    </WebPage>
   );
 }
 

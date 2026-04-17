@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebDownloadDataScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>Download your data</H2>
       <Sub>We'll prepare a complete export of everything tied to your account</Sub>
@@ -42,5 +43,6 @@ export default function WebDownloadDataScreen() {
         </View>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }

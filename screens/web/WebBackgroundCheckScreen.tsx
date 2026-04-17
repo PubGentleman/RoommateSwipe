@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 export default function WebBackgroundCheckScreen() {
   return (
+    <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <H2>🔒 Background check</H2>
       <Sub>Faster lease approvals · Stand out to top hosts</Sub>
@@ -41,5 +42,6 @@ export default function WebBackgroundCheckScreen() {
         <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>By continuing you authorize a soft credit pull and consumer report under the FCRA.</Text>
       </Card>
     </ScrollView>
+    </WebPage>
   );
 }
