@@ -3784,7 +3784,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cardName: {
     fontSize: 26,
     fontWeight: '800',
-    color: theme.text,
+    color: '#FFFFFF',
     letterSpacing: -0.3,
     lineHeight: 30,
     marginBottom: 3,
