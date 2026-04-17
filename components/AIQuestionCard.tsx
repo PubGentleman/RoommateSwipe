@@ -64,17 +64,17 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
               style={[
                 styles.option,
                 {
-                  backgroundColor: isSelected ? 'rgba(255,107,91,0.2)' : theme.card,
-                  borderColor: isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.1)',
+                  backgroundColor: isSelected ? 'rgba(255,107,91,0.15)' : theme.card,
+                  borderColor: isSelected ? '#ff6b5b' : (theme.borderSubtle ?? theme.border),
                   opacity: isOther ? 0.4 : 1,
                 },
               ]}
               activeOpacity={0.75}
             >
-              <Feather name={opt.icon as any} size={18} color={isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.6)'} />
+              <Feather name={opt.icon as any} size={18} color={isSelected ? '#ff6b5b' : theme.textSecondary} />
               <Text style={[
                 styles.optionLabel,
-                { color: isSelected ? '#ff6b5b' : '#fff', fontWeight: isSelected ? '700' : '500' }
+                { color: isSelected ? '#ff6b5b' : theme.text, fontWeight: isSelected ? '700' : '500' }
               ]}>
                 {opt.label}
               </Text>
@@ -110,8 +110,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: theme.background,
+    borderColor: theme.borderSubtle ?? theme.border,
+    backgroundColor: theme.card,
   },
   gradientHeader: {
     padding: 20,
@@ -133,21 +133,27 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 100,
   },
   aiLabelText: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
   skipText: {
-    color: 'rgba(255,255,255,0.75)',
+    color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '600',
+    textShadowColor: 'rgba(0,0,0,0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   questionText: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 24,
+    textShadowColor: 'rgba(0,0,0,0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   optionsContainer: {
     padding: 16,
@@ -179,13 +185,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   followUpText: {
     fontSize: 13,
     flex: 1,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
   },
   hint: {
     textAlign: 'center',
     fontSize: 11,
     paddingBottom: 14,
     paddingTop: 4,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
 });
