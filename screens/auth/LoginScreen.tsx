@@ -308,7 +308,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 15,
     fontWeight: '400' as const,
     color: theme.text,
-    backgroundColor: '#242538',
+    backgroundColor: theme.inputBackground,
     borderRadius: 14,
   },
   inputIconLeft: {
@@ -364,7 +364,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   submitBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: theme.text,
+    color: '#FFFFFF',
     letterSpacing: 0.2,
   },
   orRow: {
