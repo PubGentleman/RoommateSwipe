@@ -24,6 +24,13 @@ import { useTheme } from '../hooks/useTheme';
 import { StorageService } from '../utils/storage';
 import { WebLandingScreen } from '../screens/WebLandingScreen';
 import WebExploreScreen from '../screens/web/WebExploreScreen';
+import WebRoommatesScreen from '../screens/web/WebRoommatesScreen';
+import WebGroupsScreen from '../screens/web/WebGroupsScreen';
+import WebMessagesScreen from '../screens/web/WebMessagesScreen';
+import WebProfileScreen from '../screens/web/WebProfileScreen';
+import WebSettingsScreen from '../screens/web/WebSettingsScreen';
+import WebPlansScreen from '../screens/web/WebPlansScreen';
+import WebSignUpScreen from '../screens/web/WebSignUpScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -173,7 +180,16 @@ export const RootNavigator = () => {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {Platform.OS === 'web' && !showWebLogin ? (
-          <Stack.Screen name="WebExplore" component={WebExploreScreen} />
+          <>
+            <Stack.Screen name="WebExplore" component={WebExploreScreen} />
+            <Stack.Screen name="WebRoommates" component={WebRoommatesScreen} />
+            <Stack.Screen name="WebGroups" component={WebGroupsScreen} />
+            <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
+            <Stack.Screen name="WebProfile" component={WebProfileScreen} />
+            <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
+            <Stack.Screen name="WebPlans" component={WebPlansScreen} />
+            <Stack.Screen name="WebSignUp" component={WebSignUpScreen} />
+          </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
       </Stack.Navigator>

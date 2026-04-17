@@ -1,5 +1,8 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useAuth } from '../../contexts/AuthContext';
+import { WebSidebar } from '../../components/WebSidebar';
 
 export const C = {
   bg: '#FFFFFF',
@@ -184,10 +187,44 @@ export function useSidebarOffset() {
   if (typeof window === 'undefined') return SIDEBAR_OFFSET;
   return window.innerWidth >= 768 ? SIDEBAR_OFFSET : 0;
 }
+const UNAUTH_NAV_ITEMS = [
+  { key: 'WebExplore', label: 'Explore' },
+  { key: 'WebRoommates', label: 'Roommates' },
+  { key: 'WebGroups', label: 'Groups' },
+  { key: 'WebMessages', label: 'Messages' },
+  { key: 'WebProfile', label: 'Profile' },
+];
+
+const SIDEBAR_EMOJI: Record<string, string> = {
+  WebExplore: '🏠',
+  WebRoommates: '👥',
+  WebGroups: '👨‍👩‍👧',
+  WebMessages: '💬',
+  WebProfile: '👤',
+};
+
+function UnauthSidebar() {
+  const navigation = useNavigation<any>();
+  const route = useRoute();
+  const items = UNAUTH_NAV_ITEMS.map((it) => ({ key: it.key, icon: SIDEBAR_EMOJI[it.key] || '•', label: it.label }));
+  return (
+    <WebSidebar
+      items={items}
+      activeKey={route.name}
+      onSelect={(key) => {
+        try { navigation.navigate(key as any); } catch {}
+      }}
+    />
+  );
+}
+
 export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
   const offset = useSidebarOffset();
+  const { user } = useAuth();
+  const showOwnSidebar = Platform.OS === 'web' && !user;
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
+      {showOwnSidebar ? <UnauthSidebar /> : null}
       {children}
     </View>
   );

@@ -85,6 +85,15 @@ function ThemedNavigation() {
         prefixes: [Linking.createURL('/'), 'rhome://'],
         config: {
           screens: {
+            WebExplore: '',
+            WebRoommates: 'roommates',
+            WebGroups: 'groups',
+            WebMessages: 'messages',
+            WebProfile: 'profile',
+            WebSettings: 'settings',
+            WebPlans: 'plans',
+            WebSignUp: 'signup',
+            Login: 'login',
             Main: {
               screens: {
                 Groups: {
