@@ -1673,7 +1673,7 @@ export const ExploreScreen = () => {
               </View>
             ) : null}
             <View style={item.roomType === 'entire' ? styles.tagEntire : styles.tagRoom}>
-              <Text style={[styles.tagText, item.roomType !== 'entire' ? { color: '#2ecc71' } : { color: theme.text }]}>
+              <Text style={[styles.tagText, { color: '#FFFFFF' }]}>
                 {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
@@ -4762,9 +4762,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   tagSublet: {
-    backgroundColor: 'rgba(255,107,91,0.3)',
+    backgroundColor: 'rgba(255,107,91,0.95)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.5)',
+    borderColor: 'rgba(255,107,91,1)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -4778,9 +4778,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   tagRoom: {
-    backgroundColor: 'rgba(46,204,113,0.18)',
+    backgroundColor: 'rgba(46,204,113,0.95)',
     borderWidth: 1,
-    borderColor: 'rgba(46,204,113,0.35)',
+    borderColor: 'rgba(46,204,113,1)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
