@@ -132,7 +132,7 @@ export const LoginScreen = () => {
     >
       <View style={styles.header}>
         <View style={styles.logoWrap}>
-          <RhomeLogo variant="horizontal" size="md" darkBackground />
+          <RhomeLogo variant="horizontal" size="md" />
         </View>
         <View style={styles.heading}>
           <Text style={styles.headingTitle}>Welcome back</Text>
