@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable, Platform, Image } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, Platform, Image, ScrollView, KeyboardAvoidingView } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Feather } from '../../components/VectorIcons';
@@ -126,9 +125,15 @@ export const LoginScreen = () => {
   };
 
   return (
-    <ScreenKeyboardAwareScrollView
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+    <ScrollView
       contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top }]}
       style={{ backgroundColor: theme.background }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
     >
       <View style={styles.header}>
         <View style={styles.logoWrap}>
@@ -249,7 +254,8 @@ export const LoginScreen = () => {
           </Pressable>
         </View>
       </View>
-    </ScreenKeyboardAwareScrollView>
+    </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
