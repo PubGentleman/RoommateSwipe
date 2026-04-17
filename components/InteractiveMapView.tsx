@@ -79,9 +79,20 @@ function buildInteractiveLeafletHtml(
   center: { lat: number; lng: number },
   zoom: number,
   messageToken: string,
+  isDark: boolean = true,
 ): string {
   const safeJson = JSON.stringify(markers).replace(/<\//g, '<\\/');
-  const tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+  const tileUrl = isDark
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+  const mapBg = isDark ? '#1a1a2e' : '#f0f0f0';
+  const loadingColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)';
+  const drawResultBg = isDark ? 'rgba(26,26,26,0.95)' : 'rgba(255,255,255,0.97)';
+  const drawResultText = isDark ? '#fff' : '#1a1a1a';
+  const markerBg = isDark ? '#1a1a1a' : '#ffffff';
+  const markerText = isDark ? '#fff' : '#1a1a1a';
+  const markerBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)';
+  const markerShadow = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.18)';
   const accentColor = '#ff6b5b';
   const purpleColor = '#6C5CE7';
 
@@ -91,10 +102,10 @@ function buildInteractiveLeafletHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body,#map{width:100%;height:100%;background:#1a1a2e}
-#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.4);font-family:-apple-system,system-ui,sans-serif;font-size:13px}
+html,body,#map{width:100%;height:100%;background:${mapBg}}
+#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:${loadingColor};font-family:-apple-system,system-ui,sans-serif;font-size:13px}
 .draw-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:rgba(108,92,231,0.9);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;font-weight:600;pointer-events:none;white-space:nowrap}
-.draw-result{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:rgba(26,26,26,0.95);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:8px}
+.draw-result{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:${drawResultBg};color:${drawResultText};padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px ${markerShadow}}
 .draw-result button{background:none;border:none;color:${accentColor};font-weight:700;cursor:pointer;font-size:13px;font-family:-apple-system,system-ui,sans-serif}
 .cluster-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${purpleColor};color:#fff;font-weight:800;font-size:14px;font-family:-apple-system,system-ui,sans-serif;border:3px solid rgba(108,92,231,0.3);cursor:pointer;transition:transform 0.15s ease}
 .cluster-icon:hover{transform:scale(1.1)}
@@ -154,11 +165,11 @@ function initMap(){
       className:'',
       html:'<div style="'
         +'display:inline-flex;align-items:center;justify-content:center;'
-        +'background:#1a1a1a;color:#fff;'
+        +'background:${markerBg};color:${markerText};'
         +'font-weight:700;font-size:12px;font-family:-apple-system,system-ui,sans-serif;'
         +'padding:6px 10px;border-radius:8px;white-space:nowrap;'
-        +'box-shadow:0 2px 8px rgba(0,0,0,0.5);'
-        +'border:1.5px solid rgba(255,255,255,0.1);'
+        +'box-shadow:0 2px 8px ${markerShadow};'
+        +'border:1.5px solid ${markerBorder};'
         +'cursor:pointer;transition:all 0.15s ease;line-height:1;'
         +'" data-id="'+m.id+'">'
         +'$'+m.price.toLocaleString()
@@ -312,7 +323,7 @@ export default function InteractiveMapView({
   onPropertySelect, onSaveToggle, onRegionChange,
   activeFilters, initialCenter, bottomInset,
 }: Props) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -366,8 +377,8 @@ export default function InteractiveMapView({
   }, [propertiesWithCoords, hostProfiles, currentUser, savedPropertyIds]);
 
   const htmlContent = useMemo(
-    () => buildInteractiveLeafletHtml(mapMarkers, mapCenter, 12, messageToken),
-    [mapMarkers, mapCenter, messageToken]
+    () => buildInteractiveLeafletHtml(mapMarkers, mapCenter, 12, messageToken, isDark),
+    [mapMarkers, mapCenter, messageToken, isDark]
   );
 
   const showPreviewCard = useCallback((id: string | null) => {

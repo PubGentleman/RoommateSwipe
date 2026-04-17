@@ -56,10 +56,10 @@ export function AppHeader({
     }
   };
 
-  const secondaryText = 'rgba(255,255,255,0.55)';
-  const subtitleColor = 'rgba(255,255,255,0.45)';
-  const separatorColor = 'rgba(255,255,255,0.06)';
-  const iconBtnBg = 'rgba(255,255,255,0.06)';
+  const secondaryText = theme.textSecondary;
+  const subtitleColor = theme.textSecondary;
+  const separatorColor = theme.borderSubtle;
+  const iconBtnBg = theme.surface2;
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: theme.headerBackground }]}>

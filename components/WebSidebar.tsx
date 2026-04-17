@@ -118,7 +118,7 @@ function SidebarNavItem({ item, isActive, isCollapsed, showBadge, badgeCount, on
       : theme.textSecondary;
 
   const bgColor = isActive
-    ? (isDark ? 'rgba(255, 107, 107, 0.12)' : 'rgba(255, 107, 107, 0.08)')
+    ? (isDark ? 'rgba(255, 107, 107, 0.18)' : 'rgba(232, 68, 74, 0.15)')
     : isHovered
       ? (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)')
       : 'transparent';

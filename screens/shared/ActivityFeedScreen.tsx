@@ -179,7 +179,11 @@ export function ActivityFeedScreen() {
   const offsetRef = useRef(0);
 
   const loadEvents = useCallback(async (reset = false) => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsLoading(false);
+      setIsRefreshing(false);
+      return;
+    }
     const offset = reset ? 0 : offsetRef.current;
     try {
       const data = await getFeedEvents(user.id, 30, offset, activeFilter === 'all' ? undefined : activeFilter);
@@ -213,7 +217,7 @@ export function ActivityFeedScreen() {
     setIsLoading(true);
     offsetRef.current = 0;
     loadEvents(true);
-  }, [activeFilter]);
+  }, [activeFilter, user?.id, loadEvents]);
 
   useEffect(() => {
     if (!user?.id) return;
