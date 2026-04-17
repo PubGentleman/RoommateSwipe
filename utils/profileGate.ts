@@ -129,19 +129,19 @@ export const TIER_INFO: Record<ProfileTier, {
   },
   silver: {
     label: 'Silver',
-    color: '#C0C0C0',
+    color: '#6B7280',
     icon: 'star',
     description: 'Swipe on roommates and save listings',
   },
   gold: {
     label: 'Gold',
-    color: '#FFD700',
+    color: '#B8860B',
     icon: 'award',
     description: 'Message matches, join groups, super like',
   },
   platinum: {
     label: 'Platinum',
-    color: '#E5E4E2',
+    color: '#5B6470',
     icon: 'zap',
     description: 'Full access: cold messages, auto-match, boosts',
   },

@@ -1954,7 +1954,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: theme.surface1,
+    backgroundColor: theme.surface3,
+    borderWidth: 1,
+    borderColor: theme.border,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
@@ -1962,11 +1964,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rpTierLabel: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   rpTierNextHint: {
     fontSize: 11,
-    color: theme.textFaint,
+    fontWeight: '600',
+    color: theme.textSecondary,
     marginTop: 1,
   },
   topNav: {
