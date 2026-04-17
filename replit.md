@@ -53,7 +53,7 @@ The application uses React Native, Expo, and TypeScript, with React Navigation f
 
 ## Mock Data
 
-Mock data is gated by `__DEV__` so it loads only in Expo dev builds and never in TestFlight/production. `utils/mockData.ts` exports a small set of `MOCK_ROOMMATE_PROFILES` and `MOCK_PROPERTIES`. `shouldLoadMockData()` returns `__DEV__`. `StorageService.initializeWithMockData()` seeds those into AsyncStorage on first run when in dev and storage is empty. `forceReloadMockData()` and `seedUserSpecificMockData()` remain no-ops. Production builds source all data exclusively from Supabase. `supabase/seed.sql` is empty.
+Mock data is gated by `__DEV__` so it loads only in Expo dev builds and never in TestFlight/production. `utils/mockData.ts` exports a small set of `MOCK_ROOMMATE_PROFILES` and `MOCK_PROPERTIES`, plus `buildMockGroupsForUser(userId, name)` and `buildMockConversationsForUser(userId, name)` factories that return Group/Conversation objects bound to the current user's id (so the user appears as a member / chat participant). `shouldLoadMockData()` returns `__DEV__`. `StorageService.initializeWithMockData()` seeds profiles + properties into AsyncStorage on first run when in dev and storage is empty. `StorageService.seedUserSpecificMockData(userId, name, role)` seeds 2 mock groups and 5 mock conversations for renters once per user (tracked by `@rhome/user_mock_seeded:<userId>` flag); skips hosts and prod. `forceReloadMockData()` remains a no-op. Production builds source all data exclusively from Supabase. `supabase/seed.sql` is empty.
 
 ## Backend
 

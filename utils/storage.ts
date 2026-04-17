@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User, RoommateProfile, Property, Group, Conversation, Message, Match, Application, Notification, InterestCard, HostSubscriptionData, ListingBoost } from '../types/models';
 import { getDefaultHostSubscription } from './hostPricing';
-import { MOCK_ROOMMATE_PROFILES, MOCK_PROPERTIES } from './mockData';
+import { MOCK_ROOMMATE_PROFILES, MOCK_PROPERTIES, buildMockGroupsForUser, buildMockConversationsForUser } from './mockData';
 const STORAGE_KEYS = {
   CURRENT_USER: '@rhome/current_user',
   USERS: '@rhome/users',
@@ -1116,8 +1116,36 @@ export const StorageService = {
     return;
   },
 
-  async seedUserSpecificMockData(_userId: string, _userName?: string, _userRole?: string, _hostType?: string): Promise<void> {
-    return;
+  async seedUserSpecificMockData(userId: string, userName?: string, userRole?: string, _hostType?: string): Promise<void> {
+    if (!__DEV__) return;
+    if (!userId) return;
+    if (userRole === 'host') return;
+    try {
+      const SEED_VERSION = '1';
+      const seededKey = `@rhome/user_mock_seeded:${userId}`;
+      const existing = await AsyncStorage.getItem(seededKey);
+      if (existing === SEED_VERSION) return;
+
+      const displayName = userName || 'You';
+
+      const existingGroups = await this.getGroups();
+      const newGroups = buildMockGroupsForUser(userId, displayName)
+        .filter(g => !existingGroups.some(eg => eg.id === g.id));
+      if (newGroups.length > 0) {
+        await this.setGroups([...existingGroups, ...newGroups]);
+      }
+
+      const existingConvs = await this.getConversations();
+      const newConvs = buildMockConversationsForUser(userId, displayName)
+        .filter(c => !existingConvs.some(ec => ec.id === c.id));
+      if (newConvs.length > 0) {
+        await this.setConversations([...existingConvs, ...newConvs]);
+      }
+
+      await AsyncStorage.setItem(seededKey, SEED_VERSION);
+    } catch (error) {
+      console.error('Error seeding user-specific mock data:', error);
+    }
   },
 
   async getNotifications(userId: string): Promise<Notification[]> {

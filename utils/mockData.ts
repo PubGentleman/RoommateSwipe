@@ -1,4 +1,4 @@
-import { RoommateProfile, Property } from '../types/models';
+import { RoommateProfile, Property, Group, Conversation, Message } from '../types/models';
 
 export const MOCK_ROOMMATE_PROFILES: RoommateProfile[] = [
   {
@@ -453,3 +453,120 @@ export const MOCK_PROPERTIES: Property[] = [
     existingRoommatesCount: 2,
   },
 ];
+
+const ts = (minutesAgo: number): string =>
+  new Date(Date.now() - minutesAgo * 60_000).toISOString();
+
+export function buildMockGroupsForUser(userId: string, userName: string = 'You'): Group[] {
+  const baseId = userId.slice(0, 8);
+  return [
+    {
+      id: `mock-group-${baseId}-bk`,
+      type: 'roommate',
+      name: 'Brooklyn 3BR Crew',
+      description: 'Looking for a chill, clean 3BR in Williamsburg or Bushwick. May 1 move-in.',
+      members: [userId, 'mock-rp-1', 'mock-rp-11'],
+      pendingMembers: [],
+      maxMembers: 4,
+      city: 'Brooklyn',
+      state: 'NY',
+      budgetMin: 1500,
+      budgetMax: 2200,
+      budget: 1900,
+      moveInDate: '2026-05-01',
+      photoUrl: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600',
+      preferredLocation: 'Williamsburg, Brooklyn',
+      createdAt: ts(60 * 24 * 3),
+      createdBy: userId,
+      isArchived: false,
+      is_visible_to_hosts: true,
+      memberCount: 3,
+    },
+    {
+      id: `mock-group-${baseId}-mh`,
+      type: 'roommate',
+      name: 'Manhattan Pros',
+      description: 'Two professionals seeking a third for a Midtown / UES 3BR.',
+      members: [userId, 'mock-rp-2'],
+      pendingMembers: ['mock-rp-8'],
+      maxMembers: 3,
+      city: 'New York',
+      state: 'NY',
+      budgetMin: 2000,
+      budgetMax: 2800,
+      budget: 2400,
+      moveInDate: '2026-06-01',
+      photoUrl: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=600',
+      preferredLocation: 'Midtown, Manhattan',
+      createdAt: ts(60 * 24 * 8),
+      createdBy: 'mock-rp-2',
+      isArchived: false,
+      is_visible_to_hosts: true,
+      memberCount: 2,
+    },
+  ];
+}
+
+export function buildMockConversationsForUser(userId: string, userName: string = 'You'): Conversation[] {
+  const mkMessages = (theirId: string, theirName: string, lines: { from: 'me' | 'them'; text: string; minutesAgo: number }[]): Message[] =>
+    lines.map((l, i) => ({
+      id: `mock-msg-${theirId}-${i}`,
+      senderId: l.from === 'me' ? userId : theirId,
+      recipientId: l.from === 'me' ? theirId : userId,
+      text: l.text,
+      content: l.text,
+      timestamp: ts(l.minutesAgo),
+      read: l.from === 'me' ? true : l.minutesAgo > 60,
+      senderName: l.from === 'me' ? userName : theirName,
+    }));
+
+  const conv = (theirId: string, theirName: string, photo: string, lines: any[], extras: Partial<Conversation> = {}): Conversation => {
+    const messages = mkMessages(theirId, theirName, lines);
+    const last = messages[messages.length - 1];
+    return {
+      id: `mock-conv-${userId.slice(0, 8)}-${theirId}`,
+      participant: { id: theirId, name: theirName, photo, online: false },
+      lastMessage: last.text || '',
+      timestamp: last.timestamp,
+      unread: messages.filter(m => m.senderId === theirId && !m.read).length,
+      messages,
+      matchType: 'mutual',
+      ...extras,
+    };
+  };
+
+  return [
+    conv('mock-rp-1', 'Maya Chen', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=600', [
+      { from: 'me', text: 'Hey Maya! Saw we matched - your place in Williamsburg looks awesome.', minutesAgo: 60 * 26 },
+      { from: 'them', text: 'Thanks! Want to grab coffee this weekend to chat?', minutesAgo: 60 * 25 },
+      { from: 'me', text: 'Yes! Saturday morning works for me.', minutesAgo: 60 * 24 },
+      { from: 'them', text: 'Perfect, let me send you a few spots near the apartment 🌿', minutesAgo: 18 },
+    ]),
+    conv('mock-rp-3', 'Sofia Rivera', 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=600', [
+      { from: 'them', text: 'Hi! I saw your profile and we have a lot in common.', minutesAgo: 60 * 5 },
+      { from: 'them', text: 'Are you still looking for May?', minutesAgo: 60 * 4 + 50 },
+    ]),
+    conv('mock-rp-7', 'Emma Larsen', 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=600', [
+      { from: 'me', text: 'Hey Emma - love that you have a cat. I do too!', minutesAgo: 60 * 48 },
+      { from: 'them', text: 'Haha amazing. What\'s their name?', minutesAgo: 60 * 47 },
+      { from: 'me', text: 'Miso. He\'s 4 and very chill.', minutesAgo: 60 * 46 },
+      { from: 'them', text: 'Sold. When can you tour the Park Slope place?', minutesAgo: 60 * 12 },
+    ]),
+    conv('mock-rp-9', 'Isabella Romano', 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=600', [
+      { from: 'them', text: 'Hii! Loved your bio. Are you down to meet the rest of the house?', minutesAgo: 60 * 2 },
+    ]),
+    conv('mock-host-2', 'Sam Walker', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600', [
+      { from: 'me', text: 'Hi Sam, I\'m interested in the Bed-Stuy room. Is it still available?', minutesAgo: 60 * 8 },
+      { from: 'them', text: 'Yes! Want to schedule a tour this week?', minutesAgo: 60 * 7 + 30 },
+    ], {
+      isInquiryThread: true,
+      inquiryStatus: 'pending',
+      listingTitle: 'Cozy Room in 3BR Share',
+      listingPhoto: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800',
+      listingPrice: 1400,
+      hostName: 'Sam Walker',
+      hostId: 'mock-host-2',
+      propertyId: 'mock-prop-2',
+    }),
+  ];
+}
