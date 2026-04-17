@@ -2003,7 +2003,7 @@ export const RoommatesScreen = () => {
               style={[styles.cardGradient, { pointerEvents: 'none' }]}
             />
             <View style={styles.cardInfo}>
-              <ThemedText style={styles.cardName}>{nextProfile.name}, {nextProfile.age}</ThemedText>
+              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}, {nextProfile.age}</ThemedText>
             </View>
           </View>
         ) : null}
@@ -2071,7 +2071,7 @@ export const RoommatesScreen = () => {
 
             <View style={styles.cardInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-                <ThemedText style={styles.cardName} numberOfLines={1}>
+                <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]} numberOfLines={1}>
                   {currentProfile.name}, {currentProfile.age}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
@@ -3791,9 +3791,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 30,
     marginBottom: 3,
     flexShrink: 1,
-    textShadowColor: 'rgba(0,0,0,0.85)',
+    textShadowColor: 'rgba(0,0,0,0.55)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
+    textShadowRadius: 3,
   },
   cardJob: {
     fontSize: 13,
