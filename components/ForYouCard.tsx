@@ -22,6 +22,7 @@ const REASON_ICONS: Record<string, string> = {
 };
 
 export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
+  'use no memo';
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { listing, score, reasons } = item;

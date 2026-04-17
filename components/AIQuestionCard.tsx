@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
+  'use no memo';
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const [selected, setSelected] = useState<string | null>(null);
