@@ -39,7 +39,7 @@ export async function generateRecommendations(
       title: 'Best Match Today',
       subtitle: 'Handpicked based on your preferences',
       icon: 'award',
-      iconColor: '#FFD700',
+      iconColor: '#B8860B',
       listings: [scored[0].listing],
       type: 'featured',
     });

@@ -29,8 +29,8 @@ const RecommendationSectionComponent: React.FC<Props> = ({ section, onListingPre
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={[styles.iconCircle, { backgroundColor: section.iconColor + '15' }]}>
-            <Feather name={section.icon as any} size={14} color={section.iconColor} />
+          <View style={[styles.iconCircle, { backgroundColor: section.iconColor + '26' }]}>
+            <Feather name={section.icon as any} size={16} color={section.iconColor} />
           </View>
           <View>
             <Text style={styles.title}>{section.title}</Text>
@@ -98,8 +98,8 @@ const FeaturedCard: React.FC<{ section: RecSection; onPress: () => void }> = ({ 
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={[styles.iconCircle, { backgroundColor: section.iconColor + '15' }]}>
-            <Feather name={section.icon as any} size={14} color={section.iconColor} />
+          <View style={[styles.iconCircle, { backgroundColor: section.iconColor + '26' }]}>
+            <Feather name={section.icon as any} size={16} color={section.iconColor} />
           </View>
           <View>
             <Text style={styles.title}>{section.title}</Text>
@@ -186,7 +186,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: theme.background,
     borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.15)',
+    borderColor: 'rgba(184,134,11,0.35)',
   },
   featuredImage: { width: '100%', height: 200 },
   featuredOverlay: {
