@@ -23,6 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../hooks/useTheme';
 import { StorageService } from '../utils/storage';
 import { WebLandingScreen } from '../screens/WebLandingScreen';
+import WebExploreScreen from '../screens/web/WebExploreScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -169,11 +170,11 @@ export const RootNavigator = () => {
   }
 
   if (!user) {
-    if (Platform.OS === 'web' && !showWebLogin) {
-      return <WebLandingScreen onLogin={() => setShowWebLogin(true)} />;
-    }
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {Platform.OS === 'web' && !showWebLogin ? (
+          <Stack.Screen name="WebExplore" component={WebExploreScreen} />
+        ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
       </Stack.Navigator>
     );
