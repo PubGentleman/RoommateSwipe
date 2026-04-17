@@ -270,7 +270,7 @@ export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: Profi
 
   return (
     <View style={styles.card}>
-      <LinearGradient colors={['#ff6b5b', '#ffaa80']} style={styles.topBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+      <LinearGradient colors={['#E8444A', '#ff8a6e']} style={styles.topBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
       <View style={styles.cardContent}>
         <View style={styles.strengthTop}>
           <View style={styles.strengthLeft}>
@@ -298,7 +298,7 @@ export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: Profi
           return (
             <Pressable key={field.key} style={styles.completionItem} onPress={() => onEditProfile(tappedStep ? [tappedStep] : undefined)}>
               <View style={styles.completionIcon}>
-                <Feather name={field.icon} size={17} color="#ff6b5b" />
+                <Feather name={field.icon} size={17} color="#E8444A" />
               </View>
               <View style={styles.completionText}>
                 <Text style={styles.completionTitle}>{field.label}</Text>
@@ -333,9 +333,9 @@ export { getCompletionData, PROFILE_FIELDS, TOTAL_WEIGHT, PLACE_SEEKER_FIELDS, R
 
 const createStyles = (theme: any) => StyleSheet.create({
   card: {
-    backgroundColor: theme.card,
+    backgroundColor: 'rgba(232, 68, 74, 0.15)',
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: 'rgba(232, 68, 74, 0.35)',
     borderRadius: 20,
     overflow: 'hidden',
     position: 'relative',
@@ -369,7 +369,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   strengthPct: {
     fontSize: 26,
     fontWeight: '900',
-    color: '#ff6b5b',
+    color: '#E8444A',
     letterSpacing: -1,
   },
   progressTrack: {
