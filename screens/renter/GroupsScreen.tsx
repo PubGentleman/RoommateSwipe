@@ -1629,10 +1629,15 @@ export const GroupsScreen = () => {
       );
     }
 
-    navigation.navigate('CreateGroup');
-    setActiveTab('discover');
     return null;
   };
+
+  useEffect(() => {
+    if (activeTab === 'create') {
+      navigation.navigate('CreateGroup' as never);
+      setActiveTab('discover');
+    }
+  }, [activeTab]);
 
 
   return (
