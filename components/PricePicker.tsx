@@ -178,7 +178,7 @@ const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, o
             key={opt.value}
             label={opt.label}
             value={opt.value}
-            color={isAndroid ? itemColor : undefined}
+            color={itemColor}
           />
         ))}
       </Picker>
