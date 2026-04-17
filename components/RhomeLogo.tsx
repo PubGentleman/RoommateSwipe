@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
+import { useTheme } from '@/hooks/useTheme';
 
 const logoDark = require('../assets/rhome-logo-dark.png');
 const logoLight = require('../assets/rhome-logo-light.png');
@@ -24,7 +25,8 @@ export const RhomeLogo: React.FC<RhomeLogoProps> = ({
   darkBackground,
   onPress,
 }) => {
-  const useDark = darkBackground !== undefined ? darkBackground : true;
+  const { isDark } = useTheme();
+  const useDark = darkBackground !== undefined ? darkBackground : isDark;
   const iconSize = ICON_SIZES[size] || ICON_SIZES.md;
   const logoHeight = LOGO_HEIGHTS[size] || LOGO_HEIGHTS.md;
   const logoWidth = logoHeight * LOGO_ASPECT;
