@@ -115,8 +115,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   body: { padding: 12 },
   price: { color: theme.text, fontSize: 18, fontWeight: '800', marginBottom: 2 },
-  title: { color: '#ccc', fontSize: 14, marginBottom: 2 },
-  subtitle: { color: theme.textSecondary, fontSize: 12, marginBottom: 8 },
+  title: { color: theme.text, fontSize: 14, fontWeight: '600', marginBottom: 2 },
+  subtitle: { color: theme.textSecondary, fontSize: 12, fontWeight: '500', marginBottom: 8 },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reasonChip: {
     flexDirection: 'row',
