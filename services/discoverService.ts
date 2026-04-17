@@ -502,26 +502,31 @@ export async function saveRefinementAnswer(userId: string, questionId: string, v
     .eq('user_id', userId)
     .single();
 
-  if (fetchError) {
+  const columnMissing = (err: { message?: string; code?: string } | null | undefined) =>
+    !!err && (err.code === '42703' || /personality_answers.*does not exist/i.test(err.message || ''));
+
+  if (fetchError && !columnMissing(fetchError)) {
     console.error('[saveRefinementAnswer] Failed to fetch profile:', fetchError.message);
     return { success: false };
   }
 
-  const updated = {
-    ...(profile?.personality_answers || {}),
-    [questionId]: value,
-    [`${questionId}_source`]: 'ai_refinement',
-    [`${questionId}_collectedAt`]: new Date().toISOString(),
-  };
+  if (!columnMissing(fetchError)) {
+    const updated = {
+      ...(profile?.personality_answers || {}),
+      [questionId]: value,
+      [`${questionId}_source`]: 'ai_refinement',
+      [`${questionId}_collectedAt`]: new Date().toISOString(),
+    };
 
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ personality_answers: updated })
-    .eq('user_id', userId);
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update({ personality_answers: updated })
+      .eq('user_id', userId);
 
-  if (updateError) {
-    console.error('[saveRefinementAnswer] Failed to update profile:', updateError.message);
-    return { success: false };
+    if (updateError && !columnMissing(updateError)) {
+      console.error('[saveRefinementAnswer] Failed to update profile:', updateError.message);
+      return { success: false };
+    }
   }
 
   const { error: memoryError } = await supabase
