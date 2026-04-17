@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub } from './_shell';
 
 export default function WebGroupsScreen() {
+  const [groupTab, setGroupTab] = useState<'all' | 'open' | 'recommended'>('recommended');
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
       <View style={s.headerRow}>
@@ -74,23 +75,36 @@ export default function WebGroupsScreen() {
         </View>
       </Card>
 
-      <H3 style={{ marginBottom: 16 }}>Suggested groups you could join</H3>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <H3>Discover groups</H3>
+        <View style={s.tabsBar}>
+          {(['all', 'open', 'recommended'] as const).map((t) => (
+            <Pressable key={t} style={[s.tabBtn, groupTab === t && s.tabBtnActive]} onPress={() => setGroupTab(t)}>
+              <Text style={[s.tabBtnText, groupTab === t && s.tabBtnTextActive]}>
+                {t === 'all' ? 'All' : t === 'open' ? 'Open' : 'Recommended'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <View style={s.suggestRow}>
         {[
-          { n: 'Park Slope Squad', d: '3 members · Looking for 1 more · $2,200 budget', avs: [['A', '#3ECF8E', '#4ECDC4'], ['J', '#FFA500', '#FF6B6B'], ['K', '#5B7FFF', '#A855F7']], compat: '87% compatibility' },
-          { n: 'Williamsburg Creatives', d: '2 members · Looking for 2 more · $2,500 budget', avs: [['N', '#4ECDC4', '#5B7FFF'], ['T', '#A855F7', '#FF6B6B']], compat: '82% compatibility' },
-          { n: 'Astoria Home Hunters', d: '4 members · Looking for 1 more · $1,800 budget', avs: [['R', '#3ECF8E', '#4ECDC4'], ['D', '#FFA500', '#FF6B6B'], ['C', '#5B7FFF', '#A855F7'], ['V', '#3ECF8E', '#4ECDC4']], compat: '76% compatibility', info: true },
+          { n: 'Park Slope Squad', city: 'Park Slope, Brooklyn', budget: '$2,000 - $2,400', members: '3 of 4 · Move in Mar 1', avs: [['A', '#3ECF8E', '#4ECDC4'], ['J', '#FFA500', '#FF6B6B'], ['K', '#5B7FFF', '#A855F7']], compat: '87% match' },
+          { n: 'Williamsburg Creatives', city: 'Williamsburg, Brooklyn', budget: '$2,200 - $2,800', members: '2 of 4 · Move in Apr 15', avs: [['N', '#4ECDC4', '#5B7FFF'], ['T', '#A855F7', '#FF6B6B']], compat: '82% match' },
+          { n: 'Astoria Home Hunters', city: 'Astoria, Queens', budget: '$1,600 - $2,000', members: '4 of 5 · Move in Feb 1', avs: [['R', '#3ECF8E', '#4ECDC4'], ['D', '#FFA500', '#FF6B6B'], ['C', '#5B7FFF', '#A855F7'], ['V', '#3ECF8E', '#4ECDC4']], compat: '76% match', info: true },
         ].map((g) => (
           <Card key={g.n} style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>{g.n}</Text>
-            <Text style={{ color: C.ink3, fontSize: 13, marginBottom: 12 }}>{g.d}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{g.n}</Text>
+              <Badge variant={g.info ? 'info' : 'success'}>{g.compat}</Badge>
+            </View>
+            <Text style={{ color: C.ink3, fontSize: 13, marginBottom: 4 }}>📍 {g.city}</Text>
+            <Text style={{ color: C.ink3, fontSize: 13, marginBottom: 4 }}>💰 {g.budget}</Text>
+            <Text style={{ color: C.ink3, fontSize: 13, marginBottom: 14 }}>👥 {g.members}</Text>
             <View style={{ flexDirection: 'row', marginBottom: 16 }}>
               {g.avs.map((a, i) => (
                 <Avatar key={i} initials={a[0]} size={32} gradient={[a[1], a[2]] as [string, string]} style={{ marginRight: -8, borderWidth: 2, borderColor: '#fff' }} />
               ))}
-            </View>
-            <View style={{ marginBottom: 14 }}>
-              <Badge variant={g.info ? 'info' : 'success'}>{g.compat}</Badge>
             </View>
             <Button label="Request to join" variant="outline" size="sm" full />
           </Card>
@@ -118,4 +132,9 @@ const s = StyleSheet.create({
   shortImg: { aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center' },
   shortBody: { padding: 10, backgroundColor: C.bg },
   suggestRow: { flexDirection: 'row', gap: 16 },
+  tabsBar: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  tabBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
+  tabBtnActive: { backgroundColor: C.primary },
+  tabBtnText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
+  tabBtnTextActive: { color: '#fff', fontWeight: '700' },
 });

@@ -55,14 +55,29 @@ export default function WebRoommatesScreen() {
                 <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 6, letterSpacing: 0.6, fontWeight: '600' }}>BUDGET & TIMELINE</Text>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>$1,400 - $1,800/mo · Move in Feb 1</Text>
               </View>
+
+              <View style={s.aiBlock}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 13 }}>✨ Why this match?</Text>
+                  <Text style={{ fontSize: 12, color: C.primaryDark, fontWeight: '700' }}>Ask Pi →</Text>
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {['Same sleep schedule', 'Both WFH', 'Aligned budget', 'Pet compatible'].map((t) => (
+                    <View key={t} style={s.aiChip}>
+                      <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
             </View>
           </View>
 
           <View style={s.actionRow}>
-            <CircleAction emoji="✕" />
             <CircleAction emoji="↺" tint={C.info} />
+            <CircleAction emoji="✕" />
             <CircleAction emoji="⭐" tint={C.primary} border />
             <CircleAction emoji="♥" big />
+            <CircleAction emoji="⚡" tint={C.warning} />
           </View>
         </View>
 
@@ -158,6 +173,8 @@ const s = StyleSheet.create({
   bio: { color: C.ink2, fontSize: 15, marginBottom: 20, lineHeight: 22 },
   lifestyleChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
   budgetBlock: { backgroundColor: C.bg2, padding: 16, borderRadius: R.md },
+  aiBlock: { marginTop: 16, padding: 16, borderRadius: R.md, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255, 107, 107, 0.25)' },
+  aiChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   actionRow: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 24 },
   rail: { width: 360 },
   boostCard: { padding: 20, backgroundColor: C.primaryLight, borderRadius: R.lg, borderWidth: 1, borderColor: C.primary },

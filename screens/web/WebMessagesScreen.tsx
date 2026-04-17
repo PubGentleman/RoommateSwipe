@@ -39,6 +39,26 @@ export default function WebMessagesScreen() {
           ))}
         </View>
 
+        <View style={s.newMatches}>
+          <Text style={s.newMatchesLabel}>New matches</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
+            {[
+              { i: 'JT', n: 'Jordan', g: ['#3ECF8E', '#4ECDC4'] },
+              { i: 'LP', n: 'Lily', g: ['#A855F7', '#FF6B6B'] },
+              { i: 'MR', n: 'Maya', g: ['#FFA500', '#FF6B6B'] },
+              { i: 'AK', n: 'Alex', g: ['#5B7FFF', '#A855F7'] },
+              { i: 'TC', n: 'Tara', g: ['#4ECDC4', '#5B7FFF'] },
+            ].map((m) => (
+              <View key={m.i} style={{ alignItems: 'center', width: 56 }}>
+                <View style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: C.primary }}>
+                  <Avatar initials={m.i} size={44} gradient={m.g as [string, string]} />
+                </View>
+                <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{m.n}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
         <ScrollView style={{ flex: 1 }}>
           {CONVERSATIONS.map((c) => {
             const isActive = c.id === active;
@@ -170,6 +190,8 @@ const s = StyleSheet.create({
     ...(({ outlineStyle: 'none' } as any)),
   },
   filterTabs: { flexDirection: 'row', gap: 4, padding: 12, borderBottomWidth: 1, borderBottomColor: C.line },
+  newMatches: { paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line },
+  newMatchesLabel: { fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10 },
   filterTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   filterTabActive: { backgroundColor: C.primaryLight },
   filterTabText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
