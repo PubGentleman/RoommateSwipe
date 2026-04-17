@@ -136,7 +136,9 @@ const getAvatarGradient = (id: string): [string, string] => {
   return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
 };
 
+import WebExploreScreen from '../web/WebExploreScreen';
 export const ExploreScreen = () => {
+  if (Platform.OS === 'web') return <WebExploreScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const webStyles = createWebStyles(theme);

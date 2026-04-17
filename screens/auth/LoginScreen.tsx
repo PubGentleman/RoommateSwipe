@@ -17,7 +17,15 @@ import { useTheme } from '@/hooks/useTheme';
 
 type AuthView = 'login' | 'signup' | 'forgot' | 'resetSent' | 'verification';
 
+import WebLoginScreen from '../web/WebLoginScreen';
+import WebSignUpScreen from '../web/WebSignUpScreen';
 export const LoginScreen = () => {
+  const [webView, setWebView] = React.useState<'login' | 'signup'>('login');
+  if (Platform.OS === 'web') {
+    return webView === 'signup'
+      ? <WebSignUpScreen onBackToLogin={() => setWebView('login')} />
+      : <WebLoginScreen onSignUp={() => setWebView('signup')} />;
+  }
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { login } = useAuth();

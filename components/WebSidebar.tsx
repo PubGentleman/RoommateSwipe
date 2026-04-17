@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
-import { Feather } from './VectorIcons';
-import { useTheme } from '../hooks/useTheme';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView } from 'react-native';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useNavigation } from '@react-navigation/native';
 
 export const SIDEBAR_WIDTH = 240;
-export const SIDEBAR_COLLAPSED_WIDTH = 72;
-const SIDEBAR_BREAKPOINT_COLLAPSE = 1280;
+export const SIDEBAR_COLLAPSED_WIDTH = 240;
 
-interface NavItem {
-  key: string;
-  icon: string;
-  label: string;
-}
+const C = {
+  bg: '#FFFFFF',
+  bg2: '#F7F8FA',
+  ink: '#0F172A',
+  ink2: '#334155',
+  ink3: '#64748B',
+  ink4: '#94A3B8',
+  primary: '#FF6B6B',
+  primaryDark: '#E8444A',
+  primaryLight: '#FFEEEE',
+  line: '#E2E8F0',
+};
+
+interface NavItem { key: string; icon: string; label: string }
 
 interface WebSidebarProps {
   items: NavItem[];
@@ -21,311 +28,194 @@ interface WebSidebarProps {
   onSelect: (key: string) => void;
 }
 
+const EMOJI: Record<string, string> = {
+  Explore: '🏠',
+  Roommates: '👥',
+  Groups: '👨‍👩‍👧',
+  MyGroup: '👨‍👩‍👧',
+  Messages: '💬',
+  Profile: '👤',
+  Saved: '⭐',
+  Admin: '🛠️',
+};
+
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
-  const { theme, isDark } = useTheme();
   const { unreadCount } = useNotificationContext();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
-  const isCollapsed = width < SIDEBAR_BREAKPOINT_COLLAPSE;
-  const sidebarWidth = isCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
+  const navigation = useNavigation<any>();
 
   if (Platform.OS !== 'web') return null;
 
-  const userName = user?.profileData?.first_name || 'User';
-  const userInitial = userName.charAt(0).toUpperCase();
+  const goSettings = () => {
+    try {
+      navigation.navigate('Profile' as any, { screen: 'Settings' } as any);
+    } catch {}
+  };
+  const goPricing = () => {
+    try {
+      navigation.navigate('Profile' as any, { screen: 'ManageSubscription' } as any);
+    } catch {}
+  };
+  const goSaved = () => {
+    try {
+      onSelect('Saved');
+    } catch {}
+  };
+  const goLiked = () => {
+    try {
+      navigation.navigate('Profile' as any, { screen: 'MyInterests' } as any);
+    } catch {}
+  };
 
   return (
-    <View style={[styles.sidebar, {
-      width: sidebarWidth,
-      backgroundColor: isDark ? '#0d0d0d' : '#FFFFFF',
-      borderRightColor: theme.border,
-    }]}>
-      <View style={[styles.logoSection, isCollapsed && styles.logoSectionCollapsed]}>
-        <View style={styles.logoIcon}>
-          <Feather name="home" size={20} color="#FFFFFF" />
+    <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
+      <ScrollView contentContainerStyle={ss.scrollInner} showsVerticalScrollIndicator={false}>
+        <View style={ss.logoRow}>
+          <Text style={ss.logoText}>Rhome<Text style={ss.logoDot}>.</Text></Text>
         </View>
-        {!isCollapsed ? (
-          <Text style={styles.logoText}>Rhome</Text>
-        ) : null}
-      </View>
 
-      <View style={styles.navSection}>
-        {items.map((item) => {
-          const isActive = activeKey === item.key;
-          const showBadge = item.key === 'Messages' && unreadCount > 0;
-
-          return (
-            <SidebarNavItem
+        <View style={ss.navSection}>
+          {items.map((item) => (
+            <SidebarRow
               key={item.key}
-              item={item}
-              isActive={isActive}
-              isCollapsed={isCollapsed}
-              showBadge={showBadge}
-              badgeCount={unreadCount}
+              emoji={EMOJI[item.key] || '•'}
+              label={item.label}
+              active={activeKey === item.key}
               onPress={() => onSelect(item.key)}
-              theme={theme}
-              isDark={isDark}
+              badge={item.key === 'Messages' && unreadCount > 0 ? unreadCount : undefined}
             />
-          );
-        })}
-      </View>
+          ))}
+        </View>
 
-      <View style={[styles.bottomSection, { borderTopColor: theme.border }]}>
-        <Pressable
-          style={[
-            styles.userSection,
-            isCollapsed && styles.userSectionCollapsed,
-          ]}
-          onPress={() => onSelect('Profile')}
-        >
-          <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
-            <Text style={styles.avatarText}>{userInitial}</Text>
-          </View>
-          {!isCollapsed ? (
-            <View style={styles.userInfo}>
-              <Text style={[styles.userName, { color: theme.text }]} numberOfLines={1}>
-                {userName}
-              </Text>
-              <Text style={[styles.userRole, { color: theme.textSecondary }]} numberOfLines={1}>
-                {user?.role === 'host' ? 'Host' : 'Renter'}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
+        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
+        <View style={ss.navSection}>
+          <SidebarRow emoji="⭐" label="Saved listings" onPress={goSaved} />
+          <SidebarRow emoji="💜" label="Liked roommates" onPress={goLiked} />
+        </View>
+
+        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
+        <View style={ss.navSection}>
+          <SidebarRow emoji="⚙️" label="Settings" onPress={goSettings} />
+          <SidebarRow emoji="🎯" label="Boosts" onPress={goPricing} pillRight="2 left" />
+        </View>
+
+        <View style={{ flex: 1 }} />
+
+        <View style={ss.upgradeCard}>
+          <Text style={ss.upgradeTitle}>Upgrade to Premium</Text>
+          <Text style={ss.upgradeSub}>Unlimited swipes + see who liked you</Text>
+          <Pressable style={ss.upgradeBtn} onPress={goPricing}>
+            <Text style={ss.upgradeBtnText}>Upgrade</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-interface SidebarNavItemProps {
-  item: NavItem;
-  isActive: boolean;
-  isCollapsed: boolean;
-  showBadge: boolean;
-  badgeCount: number;
-  onPress: () => void;
-  theme: any;
-  isDark: boolean;
-}
-
-function SidebarNavItem({ item, isActive, isCollapsed, showBadge, badgeCount, onPress, theme, isDark }: SidebarNavItemProps) {
-  const [isHovered, setIsHovered] = useState(false);
-
-  const iconColor = isActive
-    ? theme.primary
-    : isHovered
-      ? theme.text
-      : theme.textSecondary;
-
-  const bgColor = isActive
-    ? (isDark ? 'rgba(255, 107, 107, 0.18)' : 'rgba(232, 68, 74, 0.15)')
-    : isHovered
-      ? (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)')
-      : 'transparent';
+interface RowProps { emoji: string; label: string; active?: boolean; onPress?: () => void; badge?: number; pillRight?: string }
+function SidebarRow({ emoji, label, active, onPress, badge, pillRight }: RowProps) {
+  const [hover, setHover] = useState(false);
+  const bg = active ? 'rgba(255, 107, 107, 0.10)' : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
+  const color = active ? C.primaryDark : hover ? C.ink : C.ink2;
 
   return (
     <Pressable
-      style={[
-        styles.navItem,
-        isCollapsed && styles.navItemCollapsed,
-        { backgroundColor: bgColor },
-        isActive && styles.navItemActive,
-      ]}
       onPress={onPress}
-      {...(Platform.OS === 'web'
-        ? {
-            onMouseEnter: () => setIsHovered(true),
-            onMouseLeave: () => setIsHovered(false),
-          }
-        : {
-            onHoverIn: () => setIsHovered(true),
-            onHoverOut: () => setIsHovered(false),
-          })}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: isActive }}
-      accessibilityLabel={item.label}
+      style={[ss.row, { backgroundColor: bg }]}
+      {...(Platform.OS === 'web' ? { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any : {})}
     >
-      <View style={styles.iconWrapper}>
-        <Feather name={item.icon as any} size={20} color={iconColor} />
-        {showBadge ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>
-              {badgeCount > 99 ? '99+' : badgeCount}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {!isCollapsed ? (
-        <Text
-          style={[
-            styles.navLabel,
-            { color: iconColor },
-            isActive && styles.navLabelActive,
-          ]}
-          numberOfLines={1}
-        >
-          {item.label}
-        </Text>
-      ) : null}
-      {isActive ? (
-        <View style={[
-          styles.activeIndicator,
-          isCollapsed && styles.activeIndicatorCollapsed,
-        ]} />
+      <Text style={ss.rowEmoji}>{emoji}</Text>
+      <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
+      {badge ? (
+        <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View>
+      ) : pillRight ? (
+        <View style={ss.pillRight}><Text style={ss.pillRightText}>{pillRight}</Text></View>
       ) : null}
     </Pressable>
   );
 }
 
-export function WebSidebarLayout({ children, sidebarWidth }: { children: React.ReactNode; sidebarWidth?: number }) {
+export function WebSidebarLayout({ children }: { children: React.ReactNode }) {
   if (Platform.OS !== 'web') return <>{children}</>;
-
-  return (
-    <View style={[styles.contentArea, { marginLeft: sidebarWidth || SIDEBAR_WIDTH }]}>
-      {children}
-    </View>
-  );
+  return <View style={{ flex: 1, marginLeft: SIDEBAR_WIDTH }}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const ss = StyleSheet.create({
   sidebar: {
     position: 'fixed' as any,
     top: 0,
     left: 0,
     bottom: 0,
+    backgroundColor: C.bg,
     borderRightWidth: 1,
+    borderRightColor: C.line,
     zIndex: 200,
-    flexDirection: 'column',
   },
-  logoSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
+  scrollInner: {
+    paddingHorizontal: 14,
     paddingTop: 24,
-    paddingBottom: 32,
-    gap: 12,
+    paddingBottom: 24,
+    minHeight: '100%' as any,
   },
-  logoSectionCollapsed: {
-    justifyContent: 'center',
-    paddingHorizontal: 0,
-  },
-  logoIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#FF6B6B',
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoRow: {
+    paddingHorizontal: 8,
+    paddingBottom: 28,
   },
   logoText: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: '800',
-    color: '#FF6B6B',
-    letterSpacing: -0.5,
+    color: C.ink,
+    letterSpacing: -0.8,
+  },
+  logoDot: {
+    color: C.primary,
   },
   navSection: {
-    flex: 1,
-    paddingHorizontal: 12,
     gap: 2,
+    marginBottom: 8,
   },
-  navItem: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 10,
     gap: 12,
-    position: 'relative',
   },
-  navItemCollapsed: {
-    justifyContent: 'center',
-    paddingHorizontal: 0,
-  },
-  navItemActive: {},
-  iconWrapper: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  navLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    flex: 1,
-  },
-  navLabelActive: {
-    fontWeight: '600',
-  },
+  rowEmoji: { fontSize: 18, width: 22 },
+  rowLabel: { fontSize: 14, flex: 1 },
   badge: {
-    position: 'absolute',
-    top: -6,
-    right: -10,
-    backgroundColor: '#FF4757',
-    borderRadius: 9,
-    minWidth: 16,
-    height: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  badgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  activeIndicator: {
-    position: 'absolute',
-    left: 0,
-    top: 8,
-    bottom: 8,
-    width: 3,
-    backgroundColor: '#FF6B6B',
-    borderRadius: 2,
-  },
-  activeIndicatorCollapsed: {
-    left: 4,
-  },
-  bottomSection: {
-    borderTopWidth: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-  },
-  userSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    backgroundColor: C.primary,
     paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  userSectionCollapsed: {
-    justifyContent: 'center',
-    paddingHorizontal: 0,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    paddingVertical: 2,
+    borderRadius: 999,
+    minWidth: 22,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  pillRight: {
+    backgroundColor: C.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
-  userInfo: {
-    flex: 1,
+  pillRightText: { color: C.primaryDark, fontSize: 11, fontWeight: '700' },
+  sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
+  sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: C.ink4 },
+  upgradeCard: {
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: C.primaryLight,
+    borderRadius: 14,
   },
-  userName: {
-    fontSize: 14,
-    fontWeight: '600',
+  upgradeTitle: { fontWeight: '800', color: C.primaryDark, fontSize: 14, marginBottom: 4 },
+  upgradeSub: { fontSize: 12, color: C.ink2, marginBottom: 12, lineHeight: 16 },
+  upgradeBtn: {
+    backgroundColor: C.primary,
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
   },
-  userRole: {
-    fontSize: 12,
-  },
-  contentArea: {
-    flex: 1,
-  },
+  upgradeBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 });

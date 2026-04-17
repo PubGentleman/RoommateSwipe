@@ -65,6 +65,8 @@ export function AppHeader({
   const separatorColor = theme.borderSubtle;
   const iconBtnBg = theme.surface2;
 
+  if (Platform.OS === 'web') return null;
+
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: theme.headerBackground }]}>
       <View style={[styles.row, isDesktop && { maxWidth: DESKTOP_MAX_WIDTH, width: '100%', alignSelf: 'center' }]}>

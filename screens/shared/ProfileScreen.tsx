@@ -42,7 +42,9 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamLi
 
 const AnimatedScrollView = Animated.ScrollView;
 
+import WebProfileScreen from '../web/WebProfileScreen';
 export const ProfileScreen = () => {
+  if (Platform.OS === 'web') return <WebProfileScreen />;
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme } = useTheme();
   const { themePreference, setThemePreference } = useThemeContext();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Feather } from '../components/VectorIcons';
 import { useAuth } from '../contexts/AuthContext';
@@ -40,6 +40,7 @@ import { AffiliateDashboardScreen } from '../screens/shared/AffiliateDashboardSc
 import MoveInCheckinScreen from '../screens/renter/MoveInCheckinScreen';
 import MoveInSuccessScreen from '../screens/renter/MoveInSuccessScreen';
 import { PiAutoMatchSettingsScreen } from '../screens/renter/PiAutoMatchSettingsScreen';
+import WebSettingsScreen from '../screens/web/WebSettingsScreen';
 import WhatAreYouLookingForScreen from '../screens/renter/WhatAreYouLookingForScreen';
 import { HostPublicProfileScreen } from '../screens/renter/HostPublicProfileScreen';
 import { AssignListingsScreen } from '../screens/host/AssignListingsScreen';
@@ -54,6 +55,7 @@ import { ChatScreen } from '../screens/shared/ChatScreen';
 
 export type ProfileStackParamList = {
   ProfileMain: undefined;
+  Settings: undefined;
   HostTypeSelect: undefined;
   HostCompanySetup: undefined;
   HostAgentSetup: undefined;
@@ -144,6 +146,9 @@ export const ProfileStackNavigator = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
+      {Platform.OS === 'web' && (
+        <Stack.Screen name="Settings" component={WebSettingsScreen} />
+      )}
       <Stack.Screen 
         name="Payment" 
         component={PaymentScreen}

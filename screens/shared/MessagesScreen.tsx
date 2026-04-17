@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform } from 'react-native';
+import WebMessagesScreen from '../web/WebMessagesScreen';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { Conversation, Match, RoommateProfile } from '../../types/models';
@@ -76,6 +77,7 @@ const ICE_BREAKERS = [
 type ChatFilterKey = 'all' | 'people' | 'direct' | 'groups';
 
 export const MessagesScreen = () => {
+  if (Platform.OS === 'web') return <WebMessagesScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<MessagesScreenNavigationProp>();

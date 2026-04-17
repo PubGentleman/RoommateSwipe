@@ -1,6 +1,7 @@
 'use no memo';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager } from 'react-native';
+import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
+import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -185,6 +186,7 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
 });
 
 export const RoommatesScreen = () => {
+  if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
   const { theme } = useTheme();
   const styles = createStyles(theme);

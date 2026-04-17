@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, Image, InteractionManager } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, Image, InteractionManager, Platform } from 'react-native';
+import WebGroupsScreen from '../web/WebGroupsScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withSpring, withTiming, runOnJS, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -45,6 +46,7 @@ const CARD_WIDTH = SCREEN_WIDTH - Spacing.xxl;
 type Tab = 'my-groups' | 'discover' | 'create';
 
 export const GroupsScreen = () => {
+  if (Platform.OS === 'web') return <WebGroupsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, purchaseUndoPass, hasActiveUndoPass, blockUser: blockUserLocal } = useAuth();

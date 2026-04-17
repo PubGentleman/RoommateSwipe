@@ -88,7 +88,9 @@ const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description
 
 const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
 
+import WebSignUpScreen from '../web/WebSignUpScreen';
 export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => {
+  if (Platform.OS === 'web') return <WebSignUpScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const licenseStyles = createLicenseStyles(theme);
