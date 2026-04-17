@@ -5,15 +5,18 @@ import { C, R, Badge, Avatar } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 
 const LISTINGS = [
-  { id: '1', price: '$1,850/mo', loc: 'Crown Heights · 2BR · 1BA', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', rating: '⭐ 4.8', save: '♡' },
-  { id: '2', price: '$2,200/mo', loc: 'Williamsburg · 1BR · Loft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, save: '💜' },
-  { id: '3', price: '$1,650/mo', loc: 'Bed-Stuy · 2BR · Garden', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', save: '♡' },
-  { id: '4', price: '$2,100/mo', loc: 'Park Slope · 1BR · Pre-war', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], save: '♡' },
-  { id: '5', price: '$1,950/mo', loc: 'Prospect Hts · 2BR · Reno', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', save: '♡' },
-  { id: '6', price: '$2,450/mo', loc: 'DUMBO · 1BR · Waterfront', emoji: '🌃', grad: ['#E85555', '#A855F7'], save: '♡' },
-  { id: '7', price: '$1,750/mo', loc: 'Bushwick · 2BR · Rooftop', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], save: '♡' },
-  { id: '8', price: '$2,000/mo', loc: 'Greenpoint · Studio', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', save: '♡' },
+  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡' },
+  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜' },
+  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: '2BR · Garden · 900 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡' },
+  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡' },
+  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: '2BR · Renovated · 820 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡' },
+  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡' },
+  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: '2BR · Rooftop · 880 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡' },
+  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡' },
 ];
+
+const QUICK_FILTERS = ['Under $2k', 'Pet Friendly', 'No Fee', 'Available Now'];
+const TYPE_FILTERS = ['Entire Unit', 'Private Room', 'Shared Room'];
 
 const PINS = [
   { x: 28, y: 38, label: '$1,850' },
@@ -61,10 +64,11 @@ export default function WebExploreScreen() {
             <Pressable style={s.primaryBtn}><Text style={s.primaryBtnText}>🤖 AI</Text></Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            <Chip>$1,500 - $2,500</Chip>
-            <Chip>1-2 bedrooms</Chip>
-            <Chip>Pet-friendly</Chip>
+            {QUICK_FILTERS.map((f) => <Chip key={f}>{f}</Chip>)}
             <Chip dashed>+ Add</Chip>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            {TYPE_FILTERS.map((f, i) => <Chip key={f} active={i === 0}>{f}</Chip>)}
           </View>
         </View>
 
@@ -92,9 +96,14 @@ export default function WebExploreScreen() {
                 ) : null}
               </View>
               <View style={{ padding: 12 }}>
-                <Text style={s.cardPrice}>{l.price}</Text>
-                <Text style={s.cardLoc}>{l.loc}</Text>
-                {l.rating ? <Text style={s.cardRating}>{l.rating}</Text> : null}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={s.cardPrice}>{l.price}</Text>
+                  <View style={s.matchPill}>
+                    <Text style={s.matchPillText}>{l.match}% match</Text>
+                  </View>
+                </View>
+                <Text style={s.cardLoc}>{l.neighborhood}</Text>
+                <Text style={s.cardMeta}>{l.meta}</Text>
               </View>
             </Pressable>
           ))}
@@ -130,12 +139,13 @@ export default function WebExploreScreen() {
   );
 }
 
-const Chip = ({ children, dashed }: { children: React.ReactNode; dashed?: boolean }) => (
+const Chip = ({ children, dashed, active }: { children: React.ReactNode; dashed?: boolean; active?: boolean }) => (
   <View style={[
     { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
     dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any },
+    active && { backgroundColor: C.primary, borderColor: C.primary },
   ]}>
-    <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600' }}>{children}</Text>
+    <Text style={{ fontSize: 12, color: active ? '#fff' : C.ink2, fontWeight: '600' }}>{children}</Text>
   </View>
 );
 
@@ -187,8 +197,10 @@ const s = StyleSheet.create({
   },
   cardBadgeText: { fontSize: 11, fontWeight: '700', color: '#fff' },
   cardPrice: { fontSize: 17, fontWeight: '800', color: C.ink },
-  cardLoc: { fontSize: 13, color: C.ink3, marginTop: 3 },
-  cardRating: { fontSize: 12, color: C.ink3, marginTop: 4 },
+  cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
+  cardMeta: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  matchPill: { backgroundColor: 'rgba(62,207,142,0.18)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  matchPillText: { fontSize: 10, fontWeight: '800', color: '#2CA870' },
 
   mapPane: { flex: 1, backgroundColor: C.bg2, position: 'relative' as any },
   mapInner: {
