@@ -55,20 +55,6 @@ export default function WebRoommatesScreen() {
                 <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 6, letterSpacing: 0.6, fontWeight: '600' }}>BUDGET & TIMELINE</Text>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>$1,400 - $1,800/mo · Move in Feb 1</Text>
               </View>
-
-              <View style={s.aiBlock}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 13 }}>✨ Why this match?</Text>
-                  <Text style={{ fontSize: 12, color: C.primaryDark, fontWeight: '700' }}>Ask Pi →</Text>
-                </View>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {['Same sleep schedule', 'Both WFH', 'Aligned budget', 'Pet compatible'].map((t) => (
-                    <View key={t} style={s.aiChip}>
-                      <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
             </View>
           </View>
 
