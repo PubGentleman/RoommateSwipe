@@ -29,7 +29,7 @@ export const useThemePreference = () => useContext(ThemeContext);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemScheme = useColorScheme();
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('dark');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
