@@ -108,12 +108,12 @@ interface HeaderIconButtonProps {
 
 export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active }: HeaderIconButtonProps) {
   const { theme } = useTheme();
-  const defaultColor = 'rgba(255,255,255,0.55)';
-  const iconColor = active ? (activeColor || '#ff6b5b') : (color || defaultColor);
-  const iconBtnBg = 'rgba(255,255,255,0.06)';
+  const iconColor = active ? (activeColor || '#ff6b5b') : (color || theme.textSecondary);
+  const iconBtnBg = theme.surface2;
+  const iconBtnBorder = theme.borderSubtle;
 
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={[styles.iconBtn, { backgroundColor: iconBtnBg }]}>
+    <Pressable onPress={onPress} hitSlop={6} style={[styles.iconBtn, { backgroundColor: iconBtnBg, borderWidth: 1, borderColor: iconBtnBorder }]}>
       <Feather name={icon as any} size={18} color={iconColor} />
       {badge ? <View style={[styles.badge, { borderColor: theme.headerBackground }]} /> : null}
     </Pressable>
@@ -129,8 +129,9 @@ interface HeaderActionButtonProps {
 }
 
 export function HeaderActionButton({ label, icon, onPress, variant = 'primary', disabled }: HeaderActionButtonProps) {
-    const secondaryBg = 'rgba(255,255,255,0.08)';
-  const secondaryBorder = 'rgba(255,255,255,0.1)';
+  const { theme } = useTheme();
+  const secondaryBg = theme.surface2;
+  const secondaryBorder = theme.borderSubtle;
 
   return (
     <Pressable
