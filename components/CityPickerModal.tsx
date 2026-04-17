@@ -251,6 +251,8 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
             placeholder="Search city, neighborhood, or ZIP..."
             fetchDetails={true}
             onPress={handlePlaceSelect}
+            predefinedPlaces={[]}
+            currentLocation={false}
             query={{
               key: GOOGLE_PLACES_KEY,
               language: 'en',
