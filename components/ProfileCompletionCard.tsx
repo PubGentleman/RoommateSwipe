@@ -282,7 +282,7 @@ export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: Profi
 
         <View style={styles.progressTrack}>
           <Animated.View style={progressBarStyle}>
-            <LinearGradient colors={['#ff6b5b', '#ffaa80']} style={styles.progressFill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+            <LinearGradient colors={['#E8444A', '#ff8a6e']} style={styles.progressFill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
           </Animated.View>
         </View>
 
