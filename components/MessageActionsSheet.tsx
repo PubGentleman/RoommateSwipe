@@ -78,7 +78,7 @@ const createLocalStyles = (theme: any) => StyleSheet.create({
     padding: 16,
   },
   previewText: {
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontSize: 14,
   },
   divider: {
@@ -93,7 +93,7 @@ const createLocalStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
   },
   actionLabel: {
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     fontSize: 15,
     fontWeight: '500',
   },

@@ -176,7 +176,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tagline: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontStyle: 'italic',
     marginBottom: 14,
   },
@@ -193,7 +193,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bio: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   interestsRow: {
@@ -271,7 +271,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   testimonialContent: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontStyle: 'italic',
     lineHeight: 18,
   },

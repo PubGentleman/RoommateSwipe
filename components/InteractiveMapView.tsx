@@ -632,7 +632,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.background,
   },
   loadingText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     marginTop: 12,
     fontSize: 13,
   },
@@ -641,13 +641,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   errorText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     marginTop: 12,
     fontSize: 16,
     fontWeight: '600',
   },
   errorSubtext: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
     marginTop: 4,
     fontSize: 13,
   },
@@ -738,12 +738,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   previewTitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   previewLocation: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     marginTop: 2,
   },
   previewDetails: {
@@ -754,11 +754,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   previewDetail: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
   },
   previewDot: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
   },
   matchBadge: {
     paddingHorizontal: 6,

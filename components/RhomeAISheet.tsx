@@ -257,7 +257,7 @@ const InsightCard = ({ icon, title, body, id, onFeedback, actionChip, urgencyVal
         <View style={styles.insightBody}>
           <Text style={styles.insightTitle}>{title}</Text>
           {isRecalculating ? (
-            <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10 }}>updating...</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 10 }}>updating...</Text>
           ) : (
             <Text style={styles.insightDesc}>{body}</Text>
           )}
@@ -1059,7 +1059,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <View style={styles.reminderProgressTrack}>
             <View style={[styles.reminderProgressFill, { width: `${completion}%` }]} />
           </View>
-          <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 4 }}>
+          <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 4 }}>
             {isPlaceSeeker
               ? 'Complete your profile to get started'
               : `Complete profile to get ${multiplier}x more matches`}
@@ -1138,7 +1138,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
               <Feather name="lock" size={16} color="#a855f7" />
               <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>AI Insights Locked</Text>
             </View>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 19, marginBottom: 12 }}>
+            <Text style={{ fontSize: 13, color: theme.textSecondary, lineHeight: 19, marginBottom: 12 }}>
               AI insights are available on Starter and above
             </Text>
             <Pressable
@@ -1474,7 +1474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   greetingText: {
     flex: 1,
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     fontSize: 14,
     lineHeight: 21,
     paddingVertical: 14,
@@ -1488,7 +1488,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   sectionLabel: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -1512,7 +1512,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   contextBody: {
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -1603,7 +1603,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiSectionSubtext: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textSecondary,
     lineHeight: 19,
     marginBottom: 12,
     marginTop: 4,
@@ -1683,7 +1683,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   groupStatLabel: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 10,
     marginTop: 2,
   },
@@ -1700,12 +1700,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.06)',
   },
   memberName: {
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '600',
   },
   memberDetail: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 11,
   },
   profileStatsGrid: {
@@ -1723,7 +1723,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   profileStatLabel: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 10,
     marginTop: 2,
   },
@@ -1739,7 +1739,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
   },
   upgradeNudgeText: {
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.textSecondary,
     fontSize: 12,
     flex: 1,
     lineHeight: 17,
@@ -1781,7 +1781,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   insightDesc: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -1806,7 +1806,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   breakdownLabel: {
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontSize: 11,
     width: 52,
   },
@@ -1822,7 +1822,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 3,
   },
   breakdownPct: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 10,
     width: 28,
     textAlign: 'right',
@@ -1866,7 +1866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 2,
   },
   reminderGapImpact: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 12,
     lineHeight: 16,
   },
@@ -1967,7 +1967,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 8,
   },
   refinementNotNowText: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
     fontSize: 13,
   },
   emptyInsightsContainer: {
@@ -1976,7 +1976,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   emptyInsightsText: {
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
   },

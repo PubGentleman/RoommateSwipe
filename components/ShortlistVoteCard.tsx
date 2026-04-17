@@ -132,16 +132,16 @@ const createStyles = (theme: any) => StyleSheet.create({
   consensusText: { fontSize: 11, fontWeight: '700', color: '#3ECF8E' },
   body: { padding: 14, gap: 4 },
   price: { fontSize: 18, fontWeight: '800', color: theme.text },
-  pricePeriod: { fontSize: 12, fontWeight: '400', color: 'rgba(255,255,255,0.4)' },
+  pricePeriod: { fontSize: 12, fontWeight: '400', color: theme.textSecondary },
   title: { fontSize: 14, fontWeight: '600', color: theme.text },
-  location: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
+  location: { fontSize: 12, color: theme.textSecondary },
   voteProgress: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   voteBarTrack: {
     flex: 1, height: 4, borderRadius: 2,
     backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden',
   },
   voteBarFill: { height: '100%', borderRadius: 2, backgroundColor: '#3ECF8E' },
-  votePctText: { fontSize: 11, color: 'rgba(255,255,255,0.4)', width: 30, textAlign: 'right' },
+  votePctText: { fontSize: 11, color: theme.textSecondary, width: 30, textAlign: 'right' },
   voteRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     marginTop: 8,
@@ -154,7 +154,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   voteBtnActive: { backgroundColor: 'rgba(62,207,142,0.12)' },
   voteBtnActiveDown: { backgroundColor: 'rgba(248,113,113,0.12)' },
-  voteBtnText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  voteBtnText: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
   voterAvatars: { flexDirection: 'row', alignItems: 'center' },
   miniAvatar: {
     width: 22, height: 22, borderRadius: 11,
@@ -165,7 +165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   miniAvatarImg: { width: 22, height: 22, borderRadius: 11 },
   miniAvatarText: { fontSize: 9, fontWeight: '700', color: '#ff6b5b' },
-  moreVoters: { fontSize: 10, color: 'rgba(255,255,255,0.3)', marginLeft: 4 },
+  moreVoters: { fontSize: 10, color: theme.textSecondary, marginLeft: 4 },
   addedBy: { fontSize: 10, color: 'rgba(255,255,255,0.25)', marginTop: 4 },
   selectedCheck: {
     position: 'absolute', top: 10, right: 10,

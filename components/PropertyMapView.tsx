@@ -302,7 +302,7 @@ export const PropertyMapView = ({
             />
           </Pressable>
         </View>
-        <Text style={[styles.previewMeta, { color: 'rgba(255,255,255,0.5)' }]} numberOfLines={1}>
+        <Text style={[styles.previewMeta, { color: theme.textSecondary }]} numberOfLines={1}>
           {selectedProperty.bedrooms}bd {selectedProperty.bathrooms}ba · {selectedProperty.title}
         </Text>
         {selectedMarkerData.matchPct !== null ? (
@@ -363,7 +363,7 @@ export const PropertyMapView = ({
       {!mapLoaded ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }]}>
           <ActivityIndicator color="#ff6b5b" size="large" />
-          <Text style={{ color: 'rgba(255,255,255,0.5)', marginTop: 12, fontSize: 13 }}>Loading map...</Text>
+          <Text style={{ color: theme.textSecondary, marginTop: 12, fontSize: 13 }}>Loading map...</Text>
         </View>
       ) : null}
       <WebView
@@ -488,13 +488,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.background,
   },
   mapErrorText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     marginTop: 12,
     fontSize: 16,
     fontWeight: '600',
   },
   mapErrorSubtext: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
     marginTop: 4,
     fontSize: 13,
   },

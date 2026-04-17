@@ -52,6 +52,7 @@ export function AskAboutPersonModal({
   visible, onClose, targetProfileId, targetName, targetAge, entryPoint, compatibilityScore,
 }: Props) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -252,7 +253,7 @@ export function AskAboutPersonModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   aiDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff6b5b' },
   headerTitle: { fontSize: 16, fontWeight: '700', color: '#fff' },
-  headerSubtitle: { fontSize: 12, marginTop: 2, color: 'rgba(255,255,255,0.5)' },
+  headerSubtitle: { fontSize: 12, marginTop: 2, color: theme.textSecondary },
   closeBtn: { padding: 4 },
   messageList: { padding: 16, gap: 10, paddingBottom: 4 },
   messageBubble: { maxWidth: '80%', padding: 12, borderRadius: 16 },
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.15)',
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  quickPromptText: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.8)' },
+  quickPromptText: { fontSize: 13, fontWeight: '500', color: theme.text },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',

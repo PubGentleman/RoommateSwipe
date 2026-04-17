@@ -73,7 +73,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
         marginBottom: 16,
       }}>
         <ActivityIndicator color={theme.primary} />
-        <Text style={{ color: 'rgba(255,255,255,0.5)', marginTop: 8, fontSize: 13 }}>
+        <Text style={{ color: theme.textSecondary, marginTop: 8, fontSize: 13 }}>
           Generating your question...
         </Text>
       </View>
@@ -165,7 +165,7 @@ export function DailyQuestionCard({ onAnswered }: Props) {
 
       {answered ? (
         <Text style={{
-          color: 'rgba(255,255,255,0.4)',
+          color: theme.textSecondary,
           fontSize: 12,
           textAlign: 'center',
           marginTop: 12,

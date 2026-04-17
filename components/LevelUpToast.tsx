@@ -62,7 +62,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   text: { fontSize: 16, fontWeight: '700', color: theme.text },
   tierName: { fontWeight: '800' },
-  desc: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
+  desc: { fontSize: 12, color: theme.textSecondary },
 });
 
 export default LevelUpToast;

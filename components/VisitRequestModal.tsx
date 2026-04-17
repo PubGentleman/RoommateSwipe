@@ -165,7 +165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   title: { fontSize: 20, fontWeight: '700', color: theme.text, marginBottom: 20 },
   label: {
-    fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.5)',
+    fontSize: 12, fontWeight: '600', color: theme.textSecondary,
     textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8, marginTop: 12,
   },
   readOnlyField: {
@@ -173,7 +173,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 12,
     padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
   },
-  readOnlyText: { fontSize: 14, color: 'rgba(255,255,255,0.5)', flex: 1 },
+  readOnlyText: { fontSize: 14, color: theme.textSecondary, flex: 1 },
   pickerBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12,

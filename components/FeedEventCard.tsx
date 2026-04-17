@@ -177,7 +177,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   time: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
   },
   scorePill: {
     backgroundColor: 'rgba(255,107,91,0.15)',

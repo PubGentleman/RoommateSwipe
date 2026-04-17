@@ -91,7 +91,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cardSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textSecondary,
     marginTop: 2,
   },
 });

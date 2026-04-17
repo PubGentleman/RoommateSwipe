@@ -454,7 +454,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   filterCountText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   filterCountNum: {
@@ -473,7 +473,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
@@ -485,7 +485,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dashText: {
     fontSize: 18,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   chipRow: {
@@ -510,7 +510,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   filterChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.55)',
+    color: theme.textSecondary,
   },
   filterChipTextActive: {
     color: '#FFFFFF',
@@ -589,7 +589,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   resetBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
   },
   applyBtn: {
     flex: 2,

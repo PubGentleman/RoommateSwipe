@@ -1046,7 +1046,7 @@ export const CreateEditListingScreen = () => {
             value={address}
             onChangeText={handleAddressTextChange}
             placeholder="Start typing your address..."
-            placeholderTextColor="#666"
+            placeholderTextColor={theme.textSecondary}
           />
           {addressLoading ? (
             <ActivityIndicator size="small" color="#ff6b5b" style={{ position: 'absolute', right: 16, top: 15 }} />
@@ -1077,7 +1077,7 @@ export const CreateEditListingScreen = () => {
             value={city}
             onChangeText={handleCityTextChange}
             placeholder="Type a city..."
-            placeholderTextColor="#666"
+            placeholderTextColor={theme.textSecondary}
           />
           {cityLoading ? (
             <ActivityIndicator size="small" color="#ff6b5b" style={{ position: 'absolute', right: 16, top: 15 }} />
@@ -1111,7 +1111,7 @@ export const CreateEditListingScreen = () => {
           value={state}
           onChangeText={setState}
           placeholder="NY"
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
         />
       </View>
 
@@ -1122,7 +1122,7 @@ export const CreateEditListingScreen = () => {
           value={neighborhood}
           onChangeText={setNeighborhood}
           placeholder="e.g. Williamsburg"
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
         />
       </View>
 
@@ -1133,7 +1133,7 @@ export const CreateEditListingScreen = () => {
           value={zipCode}
           onChangeText={(t) => setZipCode(t.replace(/[^0-9]/g, '').slice(0, 5))}
           placeholder="10001"
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
           keyboardType="numeric"
           maxLength={5}
         />
@@ -1164,7 +1164,7 @@ export const CreateEditListingScreen = () => {
             <TextInput
               style={[styles.input, styles.multilineInput, { minHeight: 80 }]}
               placeholder="e.g. Near L train at Bedford Ave, G at Nassau Ave"
-              placeholderTextColor="#666"
+              placeholderTextColor={theme.textSecondary}
               value={transitOverrideText}
               onChangeText={setTransitOverrideText}
               multiline
@@ -1247,7 +1247,7 @@ export const CreateEditListingScreen = () => {
             <TextInput
               style={[styles.input, styles.multilineInput, { minHeight: 60 }]}
               placeholder="e.g. Near L train at Bedford Ave, 5 min walk to station"
-              placeholderTextColor="#666"
+              placeholderTextColor={theme.textSecondary}
               value={transitOverrideText}
               onChangeText={setTransitOverrideText}
               multiline
@@ -1272,7 +1272,7 @@ export const CreateEditListingScreen = () => {
             ? "e.g. Luxury 2BR at The Meridian, Unit 4B"
             : "e.g. Sunny 2BR in Williamsburg"
           }
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
         />
       </View>
 
@@ -1286,7 +1286,7 @@ export const CreateEditListingScreen = () => {
             ? "Property highlights, building amenities, recent upgrades, neighborhood features..."
             : "Describe your listing..."
           }
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -1324,7 +1324,7 @@ export const CreateEditListingScreen = () => {
               value={unitNumber}
               onChangeText={setUnitNumber}
               placeholder="e.g. Apt 4B, Suite 201"
-              placeholderTextColor="#666"
+              placeholderTextColor={theme.textSecondary}
             />
           </View>
 
@@ -1362,7 +1362,7 @@ export const CreateEditListingScreen = () => {
                 value={mlsNumber}
                 onChangeText={setMlsNumber}
                 placeholder="e.g. MLS-2024-12345"
-                placeholderTextColor="#666"
+                placeholderTextColor={theme.textSecondary}
               />
             </View>
           ) : null}
@@ -1405,7 +1405,7 @@ export const CreateEditListingScreen = () => {
           value={sqft}
           onChangeText={setSqft}
           placeholder="800"
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
           keyboardType="numeric"
         />
       </View>
@@ -1660,7 +1660,7 @@ export const CreateEditListingScreen = () => {
             ? "e.g. Building quiet hours 10pm-8am, no subletting, move-in deposit required..."
             : "e.g. No smoking, quiet hours after 10pm..."
           }
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
           multiline
           numberOfLines={3}
           textAlignVertical="top"

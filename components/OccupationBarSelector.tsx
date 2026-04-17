@@ -115,7 +115,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   barLabel: {
     flex: 1,
     fontSize: 15,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
   barLabelSelected: {
     color: theme.text,
@@ -175,7 +175,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   categoryLabel: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -218,7 +218,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   preferNotToSayText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 14,
   },
 });

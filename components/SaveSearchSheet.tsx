@@ -113,7 +113,7 @@ export default function SaveSearchSheet({ visible, onClose, filters, userId, cur
               value={name}
               onChangeText={setName}
               placeholder={autoName}
-              placeholderTextColor="#666"
+              placeholderTextColor={theme.textSecondary}
               maxLength={50}
             />
 

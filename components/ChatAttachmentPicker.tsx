@@ -104,7 +104,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionText: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 15, fontWeight: '600', color: theme.text },
-  optionDesc: { fontSize: 12, color: 'rgba(255,255,255,0.45)' },
+  optionDesc: { fontSize: 12, color: theme.textSecondary },
   cancelBtn: {
     marginTop: 16,
     alignItems: 'center',
@@ -112,7 +112,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  cancelText: { fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.5)' },
+  cancelText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },
 });
 
 export default ChatAttachmentPicker;

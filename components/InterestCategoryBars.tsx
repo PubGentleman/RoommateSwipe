@@ -223,18 +223,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: ACCENT,
   },
   dotLabel: {
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '600',
   },
   dotOptional: {
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
     fontSize: 9,
     fontStyle: 'italic',
   },
   totalCount: {
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: Spacing.lg,
@@ -324,7 +324,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: ACCENT,
   },
   badgeTextOptional: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
   helperText: {
     color: ACCENT,
@@ -378,7 +378,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   sheetSubtext: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 13,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,

@@ -173,7 +173,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 10,
@@ -197,7 +197,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
     textAlign: 'right',
     marginTop: 4,
     marginBottom: 4,
@@ -224,7 +224,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tagText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
   },
   tagTextActive: {
     color: '#ff6b5b',

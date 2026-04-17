@@ -179,7 +179,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dateBadgeMonth: {
     fontSize: 9,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     letterSpacing: 1,
   },
   cardBody: {
@@ -198,7 +198,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     flex: 1,
   },
   bottomRow: {
@@ -214,7 +214,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   attendeesText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
   rsvpBtn: {
     borderWidth: 1,
@@ -264,7 +264,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   compactMonth: {
     fontSize: 9,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     letterSpacing: 1,
   },
   compactContent: {
@@ -278,11 +278,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   compactMeta: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textSecondary,
   },
   compactLocation: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
   },
   compactRight: {
     alignItems: 'center',
@@ -297,6 +297,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   compactAttendees: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
 });

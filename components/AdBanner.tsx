@@ -48,7 +48,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     top: 4,
     left: 8,
     fontSize: 10,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
   },
   adText: {
     fontSize: 13,

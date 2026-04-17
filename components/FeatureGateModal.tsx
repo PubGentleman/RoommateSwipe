@@ -92,9 +92,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
   },
   title: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 6 },
-  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: 20, lineHeight: 20 },
+  subtitle: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', marginBottom: 20, lineHeight: 20 },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 },
-  tierLabel: { fontSize: 13, color: 'rgba(255,255,255,0.4)' },
+  tierLabel: { fontSize: 13, color: theme.textSecondary },
   tierBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   tierBadgeText: { fontSize: 13, fontWeight: '700' },
   toDoTitle: { fontSize: 14, fontWeight: '700', color: theme.text, alignSelf: 'flex-start', marginBottom: 12 },
@@ -105,7 +105,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   todoNumber: { fontSize: 11, fontWeight: '700', color: '#ff6b5b' },
-  todoText: { fontSize: 14, color: 'rgba(255,255,255,0.7)', flex: 1 },
+  todoText: { fontSize: 14, color: theme.textSecondary, flex: 1 },
   completeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: '#ff6b5b', borderRadius: 14,
@@ -113,7 +113,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 20,
   },
   completeBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
-  laterText: { fontSize: 13, color: 'rgba(255,255,255,0.3)', marginTop: 14 },
+  laterText: { fontSize: 13, color: theme.textSecondary, marginTop: 14 },
 });
 
 export default FeatureGateModal;

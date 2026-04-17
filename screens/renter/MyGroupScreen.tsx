@@ -689,7 +689,7 @@ export default function MyGroupScreen() {
                   value={groupName}
                   onChangeText={setGroupName}
                   placeholder="Group name"
-                  placeholderTextColor="#666"
+                  placeholderTextColor={theme.textSecondary}
                 />
                 <Pressable onPress={handleSaveName}>
                   <Feather name="check" size={18} color="#22C55E" />

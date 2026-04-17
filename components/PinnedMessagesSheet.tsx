@@ -145,12 +145,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pinnedMessage: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     lineHeight: 20,
   },
   pinnedDate: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
   },
   pinnedActions: {
     flexDirection: 'row',
@@ -178,6 +178,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
   },
 });

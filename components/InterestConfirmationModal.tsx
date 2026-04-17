@@ -80,7 +80,7 @@ export function InterestConfirmationModal({
           </Animated.Text>
 
           <Animated.Text
-            style={[styles.subtitle, { color: "rgba(255,255,255,0.7)" }, textAnimatedStyle]}
+            style={[styles.subtitle, { color: theme.textSecondary }, textAnimatedStyle]}
           >
             You'll be notified when they respond
           </Animated.Text>

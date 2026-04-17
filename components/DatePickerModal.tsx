@@ -490,7 +490,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 48,
   },
   flexText: {
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
@@ -539,7 +539,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   dayHeaderText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
     width: CELL_SIZE,
@@ -618,7 +618,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 12,
   },
   upsellText: {
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     fontSize: 12,
     flex: 1,
   },
@@ -642,7 +642,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
   },
   clearBtnText: {
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: '600',
   },

@@ -26,6 +26,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
   visible, profileId, profileName, compatibilityScore, onClose, onSendMessage,
 }) => {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -293,7 +294,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   scoreLabel: {
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
     fontSize: 11,
   },
   scoreMeta: { flex: 1 },

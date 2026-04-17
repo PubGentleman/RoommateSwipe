@@ -75,7 +75,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 6,
     marginBottom: 24,

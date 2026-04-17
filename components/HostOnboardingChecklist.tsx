@@ -146,7 +146,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   progressFill: {
     height: '100%', borderRadius: 2, backgroundColor: '#ff6b5b',
   },
-  progressText: { fontSize: 11, color: 'rgba(255,255,255,0.4)', fontWeight: '600' },
+  progressText: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
   stepsList: { paddingHorizontal: 16, paddingBottom: 16 },
   stepRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   checkbox: {
@@ -159,11 +159,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: '#3ECF8E',
     borderColor: '#3ECF8E',
   },
-  checkboxNum: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.3)' },
+  checkboxNum: { fontSize: 10, fontWeight: '700', color: theme.textSecondary },
   stepContent: { flex: 1, gap: 2 },
   stepTitle: { fontSize: 14, fontWeight: '600', color: theme.text },
-  stepTitleDone: { color: 'rgba(255,255,255,0.35)', textDecorationLine: 'line-through' },
-  stepDesc: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
+  stepTitleDone: { color: theme.textSecondary, textDecorationLine: 'line-through' },
+  stepDesc: { fontSize: 12, color: theme.textSecondary },
   actionSection: { marginTop: 8, gap: 10 },
   actionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -172,7 +172,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   actionBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },
   tipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tipText: { fontSize: 12, color: 'rgba(255,255,255,0.35)', fontStyle: 'italic', flex: 1 },
+  tipText: { fontSize: 12, color: theme.textSecondary, fontStyle: 'italic', flex: 1 },
   dismissBtn: { alignItems: 'center', marginTop: 12 },
   dismissText: { fontSize: 12, color: 'rgba(255,255,255,0.2)' },
   completedCard: {
@@ -193,7 +193,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   completedTitle: { fontSize: 15, fontWeight: '700', color: '#3ECF8E' },
-  completedSubtext: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
+  completedSubtext: { fontSize: 12, color: theme.textSecondary },
 });
 
 export default HostOnboardingChecklist;

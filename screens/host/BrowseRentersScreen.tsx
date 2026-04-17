@@ -1262,7 +1262,7 @@ export const BrowseRentersScreen = () => {
           <Feather name="search" size={18} color="#666" />
           <TextInput
             placeholder="Search by name, job, or neighborhood..."
-            placeholderTextColor="#666"
+            placeholderTextColor={theme.textSecondary}
             value={searchText}
             onChangeText={setSearchText}
             style={st.searchField}

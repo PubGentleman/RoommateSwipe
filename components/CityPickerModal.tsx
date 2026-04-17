@@ -131,7 +131,7 @@ const createFallbackStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   loadingText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: theme.textSecondary,
     fontSize: 13,
     paddingHorizontal: 14,
     paddingTop: 8,

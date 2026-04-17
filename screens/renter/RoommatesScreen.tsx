@@ -178,10 +178,10 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
   concernText: { fontSize: 11, color: '#f59e0b', fontWeight: '600', maxWidth: 200 },
   barsContainer: { gap: 6, marginTop: 4 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barLabel: { fontSize: 10, color: 'rgba(255,255,255,0.45)', width: 60, fontWeight: '600' },
+  barLabel: { fontSize: 10, color: theme.textSecondary, width: 60, fontWeight: '600' },
   barTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 2 },
-  barPct: { fontSize: 10, color: 'rgba(255,255,255,0.35)', width: 28, textAlign: 'right' },
+  barPct: { fontSize: 10, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
 
 export const RoommatesScreen = () => {
@@ -1511,7 +1511,7 @@ export const RoommatesScreen = () => {
           <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>
             Where are you looking?
           </ThemedText>
-          <ThemedText style={[Typography.body, { color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: Spacing.xl }]}>
+          <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginBottom: Spacing.xl }]}>
             Pick a city to start finding roommates near you
           </ThemedText>
           <Pressable
@@ -1604,7 +1604,7 @@ export const RoommatesScreen = () => {
               ? 'No matches with these filters'
               : activeCity ? `No Profiles in ${activeCity}` : 'No More Profiles'}
           </ThemedText>
-          <ThemedText style={[Typography.body, { color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: Spacing.xl }]}>
+          <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginBottom: Spacing.xl }]}>
             {getActiveFilterCount(matchFilters) > 0
               ? `${unfilteredCount} roommate${unfilteredCount !== 1 ? 's' : ''} available — try relaxing your filters`
               : activeCity
@@ -2185,7 +2185,7 @@ export const RoommatesScreen = () => {
                 if (shared.length === 0) return null;
                 return (
                   <View style={{ marginTop: 6 }}>
-                    <ThemedText style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', marginBottom: 3 }}>You both</ThemedText>
+                    <ThemedText style={{ fontSize: 10, color: theme.textSecondary, marginBottom: 3 }}>You both</ThemedText>
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       {shared.map(tagId => (
                         <View key={tagId} style={{ backgroundColor: 'rgba(255,107,91,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>
@@ -2261,7 +2261,7 @@ export const RoommatesScreen = () => {
                 >
                   <View style={styles.pairListingHeader}>
                     <Feather name="lock" size={11} color="rgba(255,255,255,0.3)" />
-                    <Text style={[styles.pairListingHeaderText, { color: 'rgba(255,255,255,0.3)' }]}>
+                    <Text style={[styles.pairListingHeaderText, { color: theme.textSecondary }]}>
                       Listing suggestion for you two
                     </Text>
                     <PlanBadgeInline plan="Plus" locked />
@@ -2989,7 +2989,7 @@ export const RoommatesScreen = () => {
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
                           <Feather name="eye" size={10} color="rgba(255,255,255,0.3)" />
-                          <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10 }}>
+                          <Text style={{ color: theme.textSecondary, fontSize: 10 }}>
                             Written by {currentProfile.name?.split(' ')[0]}
                           </Text>
                         </View>
@@ -3079,8 +3079,8 @@ export const RoommatesScreen = () => {
                           ? { icon: 'heart' as const, value: 'Has Pets', sub: 'Will bring a pet to the apartment', color: '#f39c12' }
                           : null,
                         currentProfile.lifestyle?.smoking
-                          ? { icon: 'wind' as const, value: 'Smoking OK', sub: 'Open to smoking in shared spaces', color: 'rgba(255,255,255,0.5)' }
-                          : { icon: 'x' as const, value: 'No Smoking', sub: 'Prefers a smoke-free home', color: 'rgba(255,255,255,0.35)' },
+                          ? { icon: 'wind' as const, value: 'Smoking OK', sub: 'Open to smoking in shared spaces', color: theme.textSecondary }
+                          : { icon: 'x' as const, value: 'No Smoking', sub: 'Prefers a smoke-free home', color: theme.textSecondary },
                         currentProfile.preferences?.privateBathroom
                           ? { icon: 'droplet' as const, value: 'Needs Private Bath', sub: 'Requires their own bathroom', color: '#ff6b5b' }
                           : null,
@@ -3110,7 +3110,7 @@ export const RoommatesScreen = () => {
                               <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>
                                 {tag!.value}
                               </Text>
-                              <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>
+                              <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 2 }}>
                                 {tag!.sub}
                               </Text>
                             </View>
@@ -3136,7 +3136,7 @@ export const RoommatesScreen = () => {
                             <View key={catKey} style={{ marginBottom: 12 }}>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                                 <Feather name={cat.icon as any} size={14} color="rgba(255,255,255,0.4)" />
-                                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: '600' }}>{cat.label}</Text>
+                                <Text style={{ fontSize: 12, color: theme.textSecondary, fontWeight: '600' }}>{cat.label}</Text>
                               </View>
                               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                 {catTags.map(tag => {
@@ -3379,7 +3379,7 @@ export const RoommatesScreen = () => {
             if (gridPhotos.length === 0) {
               return (
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>No photos available</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 14 }}>No photos available</Text>
                 </View>
               );
             }
@@ -3866,7 +3866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piSummaryText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     flex: 1,
     lineHeight: 17,
     fontStyle: 'italic',
@@ -4176,7 +4176,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdOccupation: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   pdVerifiedBadge: {

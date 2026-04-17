@@ -156,7 +156,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   photoTagline: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: theme.textSecondary,
     fontStyle: 'italic',
     marginTop: 2,
     textShadowColor: 'rgba(0,0,0,0.8)',

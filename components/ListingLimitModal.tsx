@@ -117,7 +117,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   message: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 21,
     marginBottom: 24,
@@ -165,7 +165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cancelBtnText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
     fontWeight: '500',
   },
 });

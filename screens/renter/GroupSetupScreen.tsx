@@ -205,7 +205,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
               <TextInput
                 style={[styles.inviteInput, entry.sent && styles.inviteInputSent]}
                 placeholder={entry.method === 'email' ? `Roommate ${idx + 1} email` : `Roommate ${idx + 1} phone`}
-                placeholderTextColor="#666"
+                placeholderTextColor={theme.textSecondary}
                 value={entry.value}
                 onChangeText={(text) => updateInvite(idx, 'value', text)}
                 keyboardType={entry.method === 'email' ? 'email-address' : 'phone-pad'}
@@ -307,7 +307,7 @@ export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
         <TextInput
           style={styles.input}
           placeholder="e.g., The Brooklyn Crew"
-          placeholderTextColor="#666"
+          placeholderTextColor={theme.textSecondary}
           value={groupName}
           onChangeText={setGroupName}
         />

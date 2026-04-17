@@ -300,7 +300,7 @@ export const MatchCelebrationModal = ({
           ) : null}
           {matchedUserInstagramVerified ? (
             <View style={{ marginTop: 12, alignItems: 'center' }}>
-              <ThemedText style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, marginBottom: 6 }}>Connect outside Rhome</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginBottom: 6 }}>Connect outside Rhome</ThemedText>
               <InstagramBadge
                 verified={true}
                 handle={viewerHasPremium ? matchedUserInstagramHandle : undefined}

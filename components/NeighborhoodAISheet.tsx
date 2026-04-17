@@ -62,6 +62,7 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://lnjupgvvsb
 
 export function NeighborhoodAISheet({ visible, onClose, listingId, address, neighborhood, areaInfo: areaInfoProp, commuteAddress }: Props) {
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -237,7 +238,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
       <View style={[styles.scorePill, { backgroundColor: color + '20', borderColor: color }]}>
         <Feather name={iconName as any} size={14} color={color} />
         <Text style={[styles.scoreLabel, { color }]}>{score}</Text>
-        <Text style={[styles.scoreSublabel, { color: 'rgba(255,255,255,0.5)' }]}>{label}</Text>
+        <Text style={[styles.scoreSublabel, { color: theme.textSecondary }]}>{label}</Text>
       </View>
     );
   }
@@ -366,7 +367,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   },
   headerTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerTitle: { fontSize: 16, fontWeight: '700', color: '#fff', flex: 1 },
-  headerSub: { fontSize: 12, marginTop: 2, color: 'rgba(255,255,255,0.5)' },
+  headerSub: { fontSize: 12, marginTop: 2, color: theme.textSecondary },
   closeBtn: { padding: 4 },
   scoreRow: {
     flexDirection: 'row',
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.15)',
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  quickChipText: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.8)' },
+  quickChipText: { fontSize: 13, fontWeight: '500', color: theme.text },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
