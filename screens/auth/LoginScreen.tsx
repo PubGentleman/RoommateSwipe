@@ -177,8 +177,8 @@ export const LoginScreen = () => {
               value={password}
               onChangeText={(t) => { setPassword(t); if (error) setError(''); }}
               secureTextEntry={!showPassword}
-              textContentType="none"
-              autoComplete="off"
+              textContentType={showPassword ? 'none' : 'password'}
+              autoComplete={showPassword ? 'off' : 'current-password'}
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}
