@@ -41,7 +41,11 @@ export default function WebExploreScreen() {
 
   return (
     <View style={[s.layout, !showMap && { flexDirection: 'column' }]}>
-      <View style={[s.listings, showMap && { width: 480, borderRightWidth: 1, borderRightColor: C.lineLight }]}>
+      <View style={[
+        showMap
+          ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
+          : { flex: 1, width: '100%' },
+      ]}>
         <View style={s.topBar}>
           <View>
             <Text style={s.locText}>📍 Brooklyn, NY</Text>
@@ -181,9 +185,10 @@ const s = StyleSheet.create({
   tabActive: { backgroundColor: C.primaryLight },
   tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
-  grid: { padding: 20, gap: 14, flexDirection: 'row', flexWrap: 'wrap' },
+  grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
-    width: 'calc(50% - 7px)' as any, backgroundColor: C.bg, borderRadius: R.md,
+    width: '48.5%', marginBottom: 14,
+    backgroundColor: C.bg, borderRadius: R.md,
     overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight,
   },
   cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any },
