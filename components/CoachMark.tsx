@@ -112,7 +112,7 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
             </View>
           </View>
         </Animated.View>
-      </View>
+      </Pressable>
     </Modal>
   );
 };
