@@ -55,27 +55,27 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
   tooltipTop = Math.max(40, Math.min(tooltipTop, SCREEN_H - tooltipHeight - 40));
 
   return (
-    <Modal transparent visible={visible} animationType="fade" statusBarTranslucent>
-      <View style={styles.overlay}>
-        <View style={[styles.dimArea, { top: 0, left: 0, right: 0, height: Math.max(0, step.target.y - 8) }]} />
-        <View style={[styles.dimArea, {
+    <Modal transparent visible={visible} animationType="fade" statusBarTranslucent onRequestClose={handleSkip}>
+      <Pressable style={styles.overlay} onPress={handleSkip}>
+        <View pointerEvents="none" style={[styles.dimArea, { top: 0, left: 0, right: 0, height: Math.max(0, step.target.y - 8) }]} />
+        <View pointerEvents="none" style={[styles.dimArea, {
           top: step.target.y + step.target.height + 8,
           left: 0, right: 0, bottom: 0,
         }]} />
-        <View style={[styles.dimArea, {
+        <View pointerEvents="none" style={[styles.dimArea, {
           top: step.target.y - 8,
           left: 0,
           width: Math.max(0, step.target.x - 8),
           height: step.target.height + 16,
         }]} />
-        <View style={[styles.dimArea, {
+        <View pointerEvents="none" style={[styles.dimArea, {
           top: step.target.y - 8,
           right: 0,
           left: step.target.x + step.target.width + 8,
           height: step.target.height + 16,
         }]} />
 
-        <View style={[styles.spotlight, {
+        <View pointerEvents="none" style={[styles.spotlight, {
           top: step.target.y - 8,
           left: step.target.x - 8,
           width: step.target.width + 16,
