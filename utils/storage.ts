@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User, RoommateProfile, Property, Group, Conversation, Message, Match, Application, Notification, InterestCard, HostSubscriptionData, ListingBoost } from '../types/models';
 import { getDefaultHostSubscription } from './hostPricing';
+import { MOCK_ROOMMATE_PROFILES, MOCK_PROPERTIES } from './mockData';
 const STORAGE_KEYS = {
   CURRENT_USER: '@rhome/current_user',
   USERS: '@rhome/users',
@@ -1081,7 +1082,6 @@ export const StorageService = {
   async initializeWithMockData(): Promise<void> {
     if (!__DEV__) return;
     try {
-      const { MOCK_ROOMMATE_PROFILES, MOCK_PROPERTIES } = await import('./mockData');
       const isEmpty = (raw: string | null): boolean => {
         if (!raw) return true;
         try {

@@ -154,7 +154,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tooltipDesc: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     lineHeight: 19,
     marginBottom: 16,
   },
@@ -169,7 +169,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dot: {
     width: 6, height: 6, borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: theme.borderLight,
   },
   dotActive: {
     backgroundColor: '#ff6b5b',
@@ -182,7 +182,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
   },
   nextBtn: {
     flexDirection: 'row',
@@ -196,7 +196,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   nextText: {
     fontSize: 13,
     fontWeight: '700',
-    color: theme.text,
+    color: '#FFFFFF',
   },
 });
 
