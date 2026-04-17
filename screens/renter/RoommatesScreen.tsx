@@ -2495,7 +2495,7 @@ export const RoommatesScreen = () => {
                 await AsyncStorage.setItem(PROFILE_PROMPT_DISMISS_KEY, new Date().toISOString());
               }}
             >
-              <Feather name="x" size={20} color="rgba(255,255,255,0.5)" />
+              <Feather name="x" size={20} color={theme.text} />
             </Pressable>
             <View style={styles.firstSessionIconWrap}>
               <Feather name="user-check" size={36} color="#ff6b5b" />
@@ -4645,7 +4645,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: theme.surface2,
+    backgroundColor: theme.surface3,
+    borderWidth: 1,
+    borderColor: theme.border,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     zIndex: 1,
