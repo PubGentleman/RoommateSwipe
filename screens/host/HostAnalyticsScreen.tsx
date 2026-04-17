@@ -8,8 +8,10 @@ import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
+import { Platform } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
+import WebHostAnalyticsScreen from '../web/WebHostAnalyticsScreen';
 import { StorageService } from '../../utils/storage';
 import { Property, InterestCard } from '../../types/models';
 import { Spacing, BorderRadius } from '../../constants/theme';
@@ -25,6 +27,7 @@ const ACCENT2 = '#5B7FFF';
 const GREEN   = '#3ECF8E';
 const AMBER   = '#f59e0b';
 export const HostAnalyticsScreen = () => {
+  if (Platform.OS === 'web') return <WebHostAnalyticsScreen />;
   const { user, getHostPlan } = useAuth();
   const navigation = useNavigation<any>();
   const hostPlan = getHostPlan() as HostPlan;

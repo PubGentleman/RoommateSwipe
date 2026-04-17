@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, StyleSheet, Pressable, Modal, ActivityIndicator, TextInput, Image } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Pressable, Modal, ActivityIndicator, TextInput, Image, Platform } from 'react-native';
+import WebBrowseRenterGroupsScreen from '../web/WebBrowseRenterGroupsScreen';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -49,6 +50,7 @@ interface RenterGroupCard {
 }
 
 export const BrowseRenterGroupsScreen = () => {
+  if (Platform.OS === 'web') return <WebBrowseRenterGroupsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();

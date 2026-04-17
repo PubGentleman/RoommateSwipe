@@ -5,7 +5,9 @@ import {
   Pressable,
   Text,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
+import WebWhatAreYouLookingForScreen from '../web/WebWhatAreYouLookingForScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,6 +50,7 @@ interface Props {
 }
 
 export default function WhatAreYouLookingForScreen({ onComplete, isSettings, initialIntent, initialSubIntent }: Props) {
+  if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

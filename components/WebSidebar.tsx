@@ -37,6 +37,11 @@ const EMOJI: Record<string, string> = {
   Profile: '👤',
   Saved: '⭐',
   Admin: '🛠️',
+  Dashboard: '📊',
+  Listings: '🏘️',
+  BrowseRenters: '🔍',
+  AgentGroups: '👥',
+  Team: '🛠️',
 };
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {

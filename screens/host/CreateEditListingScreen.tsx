@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Image, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import WebCreateListingScreen from '../web/WebCreateListingScreen';
 import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from '../../components/PricePicker';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { ThemedText } from '../../components/ThemedText';
@@ -91,6 +92,7 @@ const PHOTO_GRID_WIDTH = SCREEN_WIDTH - 40;
 const PHOTO_COL_WIDTH = (PHOTO_GRID_WIDTH - 10) / 2;
 
 export const CreateEditListingScreen = () => {
+  if (Platform.OS === 'web') return <WebCreateListingScreen />;
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'CreateEditListing'>>();
   const { theme } = useTheme();

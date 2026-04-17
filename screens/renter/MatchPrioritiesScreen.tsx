@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator,
+  View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator, Platform,
 } from 'react-native';
+import WebMatchPrioritiesScreen from '../web/WebMatchPrioritiesScreen';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '../../components/VectorIcons';
@@ -23,6 +24,7 @@ const PRIORITY_FACTORS = [
 const WEIGHT_LABELS = ['Not important', 'Slightly', 'Somewhat', 'Important', 'Very', 'Critical'];
 
 export default function MatchPrioritiesScreen({ navigation }: any) {
+  if (Platform.OS === 'web') return <WebMatchPrioritiesScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

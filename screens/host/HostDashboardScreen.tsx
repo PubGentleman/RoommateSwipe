@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Linking, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Linking, ActivityIndicator, Platform } from 'react-native';
+import WebHostDashboardScreen from '../web/WebHostDashboardScreen';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -95,6 +96,7 @@ function formatBudget(range?: string): string {
 }
 
 export const HostDashboardScreen = () => {
+  if (Platform.OS === 'web') return <WebHostDashboardScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, getHostPlan, canAddListing, canRespondToInquiry, useInquiryResponse } = useAuth();

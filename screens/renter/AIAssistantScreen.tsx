@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
+import WebAIAssistantScreen from '../web/WebAIAssistantScreen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -154,6 +155,7 @@ function getPiTitle(piMode: PiMode): string {
 }
 
 export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
+  if (Platform.OS === 'web') return <WebAIAssistantScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, isPlaceSeeker, canAskPi, incrementPiUsage, isBasicUser } = useAuth();
