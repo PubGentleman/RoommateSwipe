@@ -1848,7 +1848,7 @@ export const RoommatesScreen = () => {
             </ThemedText>
             <View style={styles.completionBarTrack}>
               <LinearGradient
-                colors={['#ff6b5b', '#e83a2a']}
+                colors={['#E8444A', '#B7232A']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={[styles.completionBarFill, { width: `${Math.max(profileCompletion, 5)}%` }]}
@@ -4579,9 +4579,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     paddingLeft: 16,
     paddingRight: 36,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(232, 68, 74, 0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.15)',
+    borderColor: 'rgba(232, 68, 74, 0.35)',
     borderRadius: 14,
   },
   completionBannerLeft: {
