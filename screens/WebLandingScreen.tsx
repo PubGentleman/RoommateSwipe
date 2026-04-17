@@ -66,28 +66,24 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
       {/* NAV */}
       <View style={[styles.navWrap, Platform.OS === 'web' ? ({ position: 'sticky' } as any) : null, { top: 0 }]}>
         <View style={[styles.nav, isMobile && styles.navMobile]}>
-          <View style={styles.navLogo}>
-            <View style={styles.logoMark}>
-              <Text style={styles.logoMarkText}>R</Text>
-            </View>
+          <Pressable onPress={onLogin} style={styles.navLogo}>
             <Text style={styles.logoText}>Rhome</Text>
-          </View>
+            <Text style={styles.logoDot}>.</Text>
+          </Pressable>
           {!isMobile && (
             <View style={styles.navLinks}>
               <Pressable onPress={onLogin}><Text style={styles.navLink}>How it works</Text></Pressable>
-              <Pressable onPress={onLogin}><Text style={styles.navLink}>Features</Text></Pressable>
               <Pressable onPress={onLogin}><Text style={styles.navLink}>Pricing</Text></Pressable>
-              <Pressable onPress={() => open('mailto:hello@rhomeapp.io')}><Text style={styles.navLink}>Contact</Text></Pressable>
+              <Pressable onPress={onLogin}><Text style={styles.navLink}>About</Text></Pressable>
+              <Pressable onPress={onLogin}><Text style={styles.navLink}>FAQ</Text></Pressable>
             </View>
           )}
           <View style={styles.navCtas}>
             <Pressable onPress={onLogin} style={styles.navGhost}>
               <Text style={styles.navGhostText}>Log in</Text>
             </Pressable>
-            <Pressable onPress={onLogin}>
-              <LinearGradient colors={[C.coral, C.coralDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navPrimary}>
-                <Text style={styles.navPrimaryText}>Get the app</Text>
-              </LinearGradient>
+            <Pressable onPress={onLogin} style={styles.navPrimary}>
+              <Text style={styles.navPrimaryText}>Get the app</Text>
             </Pressable>
           </View>
         </View>
@@ -98,100 +94,67 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
         <View style={[styles.hero, isMobile && styles.heroMobile, isTablet && styles.heroTablet]}>
           <View style={[styles.heroLeft, !isDesktop && { alignItems: 'center' }]}>
             <View style={styles.eyebrow}>
-              <View style={styles.eyebrowDot} />
-              <Text style={styles.eyebrowText}>Now with Pi AI Matchmaker</Text>
+              <Text style={styles.eyebrowText}>NOW LIVE IN NEW YORK</Text>
             </View>
             <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile, !isDesktop && { textAlign: 'center' }]}>
-              Find your{'\n'}
-              <Text style={styles.heroAccent}>perfect </Text>
-              roommate.
+              Find your <Text style={styles.heroAccent}>perfect</Text>{'\n'}
+              <Text style={styles.heroAccent2}>match</Text>
+              <Text>. Move in</Text>{'\n'}
+              <Text>faster.</Text>
             </Text>
             <Text style={[styles.heroSub, !isDesktop && { textAlign: 'center', maxWidth: 540 }]}>
-              Rhome connects renters with compatible roommates and great apartments through smart matching, verified profiles, and real conversations.
+              Rhome matches you with compatible roommates and verified apartments using AI. No brokers. No scams. Just swipe, match, move in.
             </Text>
             <View style={[styles.heroCtas, isMobile && { width: '100%' as any, flexDirection: 'column' }]}>
               <Pressable onPress={onLogin} style={isMobile ? { width: '100%' as any } : null}>
-                <LinearGradient colors={[C.coral, C.coralDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.btnPrimary, isMobile && { width: '100%' as any }]}>
-                  <Feather name="smartphone" size={18} color="#fff" />
-                  <Text style={styles.btnPrimaryText}>Get started — it's free</Text>
-                </LinearGradient>
+                <View style={[styles.btnPrimary, isMobile && { width: '100%' as any }]}>
+                  <Text style={styles.btnPrimaryText}>Download the app</Text>
+                </View>
               </Pressable>
-              <Pressable onPress={() => open('https://apps.apple.com')} style={[styles.btnGhost, isMobile && { width: '100%' as any }]}>
-                <Feather name="play-circle" size={18} color={C.ink} />
-                <Text style={styles.btnGhostText}>Watch demo</Text>
+              <Pressable onPress={onLogin} style={[styles.btnGhost, isMobile && { width: '100%' as any }]}>
+                <Text style={styles.btnGhostText}>See how it works</Text>
               </Pressable>
             </View>
-            <View style={[styles.heroProof, !isDesktop && { justifyContent: 'center' }]}>
-              <View style={styles.avatarStack}>
-                {[C.coral, C.teal, C.yellow, C.coralDark].map((c, i) => (
-                  <View key={i} style={[styles.proofAvatar, { backgroundColor: c, marginLeft: i === 0 ? 0 : -10 }]} />
-                ))}
-              </View>
-              <View>
-                <View style={{ flexDirection: 'row', gap: 2, marginBottom: 2 }}>
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <Feather key={i} name="star" size={12} color={C.yellow} />
-                  ))}
+            <View style={[styles.trustRow, !isDesktop && { justifyContent: 'center' }]}>
+              {['Free to download', 'Verified listings', 'AI matching'].map((label) => (
+                <View key={label} style={styles.trustItem}>
+                  <Feather name="check" size={14} color={C.teal} />
+                  <Text style={styles.trustText}>{label}</Text>
                 </View>
-                <Text style={styles.proofText}>Loved by 50,000+ renters</Text>
-              </View>
+              ))}
             </View>
           </View>
 
           {isDesktop && (
             <View style={styles.heroRight}>
-              <View style={styles.phoneOuter}>
-                <LinearGradient colors={[C.coralSoft, C.tealSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.phoneBackdrop} />
-                <View style={styles.phoneFrame}>
-                  <View style={styles.phoneScreen}>
-                    <View style={styles.matchCard}>
-                      <View style={styles.matchPhoto}>
-                        <LinearGradient colors={[C.coral, C.tealDark]} style={StyleSheet.absoluteFill as any} />
-                        <View style={styles.matchBadge}>
-                          <Feather name="check" size={11} color="#fff" />
-                          <Text style={styles.matchBadgeText}>96% match</Text>
-                        </View>
+              <View style={styles.phoneFrame}>
+                <View style={styles.phoneScreen}>
+                  <View style={styles.phoneHeader}>
+                    <Text style={styles.phoneLogo}>Rhome<Text style={{ color: C.coral }}>.</Text></Text>
+                    <Feather name="bell" size={18} color={C.yellow} />
+                  </View>
+                  <View style={styles.notifCard}>
+                    <Text style={styles.notifKicker}>CROWN HEIGHTS</Text>
+                    <Text style={styles.notifTitle}>3 matches today</Text>
+                    <Text style={styles.notifSub}>Tap to see profiles</Text>
+                  </View>
+                  {[
+                    { initials: 'SR', name: 'Sarah, 26', role: 'Designer · Brooklyn', match: '96% match', tint: C.coral },
+                    { initials: 'MR', name: 'Maya, 28', role: 'Engineer · Brooklyn', match: '94% match', tint: C.teal },
+                  ].map((p) => (
+                    <View key={p.name} style={styles.profileRow}>
+                      <View style={[styles.profileAvatar, { backgroundColor: p.tint }]}>
+                        <Text style={styles.profileAvatarText}>{p.initials}</Text>
                       </View>
-                      <View style={styles.matchBody}>
-                        <Text style={styles.matchName}>Alex, 27</Text>
-                        <Text style={styles.matchMeta}>Williamsburg • $1,400/mo</Text>
-                        <View style={styles.matchTags}>
-                          <View style={[styles.tag, { backgroundColor: C.coralSoft }]}><Text style={[styles.tagText, { color: C.coralDark }]}>Early bird</Text></View>
-                          <View style={[styles.tag, { backgroundColor: C.tealSoft }]}><Text style={[styles.tagText, { color: C.tealDark }]}>Quiet</Text></View>
-                          <View style={[styles.tag, { backgroundColor: C.bgAlt }]}><Text style={[styles.tagText, { color: C.body }]}>Pet ok</Text></View>
-                        </View>
-                        <View style={styles.matchActions}>
-                          <View style={[styles.matchAction, { backgroundColor: C.bgAlt }]}>
-                            <Feather name="x" size={20} color={C.muted} />
-                          </View>
-                          <LinearGradient colors={[C.coral, C.coralDark]} style={styles.matchActionPrimary}>
-                            <Feather name="heart" size={22} color="#fff" />
-                          </LinearGradient>
-                          <View style={[styles.matchAction, { backgroundColor: C.tealSoft }]}>
-                            <Feather name="message-circle" size={20} color={C.tealDark} />
-                          </View>
-                        </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.profileName}>{p.name}</Text>
+                        <Text style={styles.profileRole}>{p.role}</Text>
+                      </View>
+                      <View style={styles.matchPill}>
+                        <Text style={styles.matchPillText}>{p.match}</Text>
                       </View>
                     </View>
-                  </View>
-                </View>
-                <View style={[styles.floatChip, { top: 40, left: -30, backgroundColor: '#fff' }]}>
-                  <View style={[styles.chipIcon, { backgroundColor: C.coralSoft }]}>
-                    <Feather name="heart" size={14} color={C.coral} />
-                  </View>
-                  <View>
-                    <Text style={styles.chipTitle}>New match!</Text>
-                    <Text style={styles.chipSub}>Sarah likes you back</Text>
-                  </View>
-                </View>
-                <View style={[styles.floatChip, { bottom: 60, right: -20, backgroundColor: '#fff' }]}>
-                  <View style={[styles.chipIcon, { backgroundColor: C.tealSoft }]}>
-                    <Feather name="message-circle" size={14} color={C.teal} />
-                  </View>
-                  <View>
-                    <Text style={styles.chipTitle}>Pi suggests</Text>
-                    <Text style={styles.chipSub}>3 apartments nearby</Text>
-                  </View>
+                  ))}
                 </View>
               </View>
             </View>
@@ -358,45 +321,54 @@ const styles = StyleSheet.create({
   navWrap: { backgroundColor: 'rgba(255,255,255,0.92)', borderBottomWidth: 1, borderBottomColor: C.border, zIndex: 100, ...(Platform.OS === 'web' ? ({ backdropFilter: 'saturate(180%) blur(12px)' } as any) : {}) },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 16, maxWidth: 1240, width: '100%' as any, alignSelf: 'center' },
   navMobile: { paddingHorizontal: 16, paddingVertical: 12 },
-  navLogo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logoMark: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.coral, alignItems: 'center', justifyContent: 'center' },
-  logoMarkText: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: -0.5 },
-  logoText: { fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
+  navLogo: { flexDirection: 'row', alignItems: 'baseline', gap: 0 },
+  logoText: { fontSize: 24, fontWeight: '800', color: C.ink, letterSpacing: -0.6 },
+  logoDot: { fontSize: 24, fontWeight: '800', color: C.coral, letterSpacing: -0.6 },
   navLinks: { flexDirection: 'row', gap: 28 },
   navLink: { color: C.body, fontSize: 14, fontWeight: '500' },
   navCtas: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  navGhost: { paddingHorizontal: 14, paddingVertical: 9 },
+  navGhost: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: '#F2F2F2' },
   navGhostText: { color: C.ink, fontSize: 14, fontWeight: '600' },
-  navPrimary: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  navPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  navPrimary: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: C.coral },
+  navPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 
-  heroWrap: { backgroundColor: C.bg, overflow: 'hidden' },
+  heroWrap: { backgroundColor: '#FFF5F2', overflow: 'hidden', ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FFE8E1 0%, #FAFAFC 50%, #E0F7F5 100%)' } as any) : {}) },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 60, maxWidth: 1240, width: '100%' as any, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 96 },
   heroTablet: { paddingVertical: 72, gap: 40 },
   heroMobile: { flexDirection: 'column', paddingHorizontal: 20, paddingVertical: 56, gap: 32 },
   heroLeft: { flex: 1, maxWidth: 600 },
   heroRight: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: C.coralSoft, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, marginBottom: 24 },
-  eyebrowDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.coral },
-  eyebrowText: { color: C.coralDark, fontSize: 13, fontWeight: '600' },
-  heroTitle: { fontSize: 64, fontWeight: '800', color: C.ink, letterSpacing: -2.5, lineHeight: 70, marginBottom: 20 },
+  eyebrow: { alignSelf: 'flex-start', backgroundColor: C.coralSoft, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, marginBottom: 28 },
+  eyebrowText: { color: C.coral, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  heroTitle: { fontSize: 64, fontWeight: '800', color: C.ink, letterSpacing: -2.5, lineHeight: 70, marginBottom: 24 },
   heroTitleMobile: { fontSize: 40, lineHeight: 46, letterSpacing: -1.5 },
   heroAccent: { color: C.coral },
-  heroSub: { fontSize: 19, color: C.muted, lineHeight: 30, marginBottom: 36, maxWidth: 520 },
-  heroCtas: { flexDirection: 'row', gap: 12, marginBottom: 36 },
-  btnPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 28, paddingVertical: 16, borderRadius: 12 },
-  btnPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  btnGhost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 28, paddingVertical: 16, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.border },
-  btnGhostText: { color: C.ink, fontSize: 16, fontWeight: '600' },
-  heroProof: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatarStack: { flexDirection: 'row' },
-  proofAvatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#fff' },
-  proofText: { color: C.body, fontSize: 13, fontWeight: '500' },
+  heroAccent2: { color: C.teal },
+  heroSub: { fontSize: 18, color: C.muted, lineHeight: 28, marginBottom: 32, maxWidth: 520 },
+  heroCtas: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  btnPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 28, paddingVertical: 16, borderRadius: 999, backgroundColor: C.coral },
+  btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnGhost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 28, paddingVertical: 16, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
+  btnGhostText: { color: C.ink, fontSize: 15, fontWeight: '700' },
+  trustRow: { flexDirection: 'row', alignItems: 'center', gap: 24, marginTop: 8, flexWrap: 'wrap' },
+  trustItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  trustText: { color: C.muted, fontSize: 13, fontWeight: '500' },
 
-  phoneOuter: { width: 360, height: 560, alignItems: 'center', justifyContent: 'center' },
-  phoneBackdrop: { position: 'absolute', top: 20, left: 20, right: 20, bottom: 20, borderRadius: 60, opacity: 0.7, transform: [{ rotate: '-6deg' }] },
-  phoneFrame: { width: 280, height: 540, borderRadius: 44, backgroundColor: C.ink, padding: 8, ...(Platform.OS === 'web' ? ({ boxShadow: '0 30px 60px -12px rgba(26,26,26,0.25)' } as any) : {}) },
-  phoneScreen: { flex: 1, borderRadius: 36, backgroundColor: C.bgWarm, overflow: 'hidden', padding: 16, justifyContent: 'center' },
+  phoneFrame: { width: 300, height: 580, borderRadius: 44, backgroundColor: C.ink, padding: 8, ...(Platform.OS === 'web' ? ({ boxShadow: '0 30px 60px -12px rgba(26,26,26,0.25)' } as any) : {}) },
+  phoneScreen: { flex: 1, borderRadius: 36, backgroundColor: '#fff', overflow: 'hidden', padding: 16, gap: 12 },
+  phoneHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 4 },
+  phoneLogo: { fontSize: 20, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
+  notifCard: { backgroundColor: C.coralSoft, borderRadius: 16, padding: 16, gap: 4 },
+  notifKicker: { color: C.coralDark, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  notifTitle: { color: C.ink, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  notifSub: { color: C.coralDark, fontSize: 12, marginTop: 2 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FAFAFC', borderRadius: 14, padding: 12 },
+  profileAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  profileAvatarText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  profileName: { color: C.ink, fontSize: 14, fontWeight: '700' },
+  profileRole: { color: C.muted, fontSize: 12, marginTop: 1 },
+  matchPill: { backgroundColor: C.coralSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  matchPillText: { color: C.coralDark, fontSize: 11, fontWeight: '700' },
   matchCard: { backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', ...(Platform.OS === 'web' ? ({ boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' } as any) : {}) },
   matchPhoto: { height: 200, position: 'relative', overflow: 'hidden' },
   matchBadge: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
