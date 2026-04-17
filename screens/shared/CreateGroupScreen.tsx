@@ -177,7 +177,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
   const ScrollComponent = Platform.OS === 'web' ? ScrollView : KeyboardAwareScrollView;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0a0a0a' }}>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       <AppHeader
         title="New Group"
         mode="back"
@@ -265,7 +265,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={styles.input}
           placeholder="e.g. Looking for 2BR Downtown"
-          placeholderTextColor={theme.surface3}
+          placeholderTextColor={theme.textFaint}
           value={name}
           onChangeText={setName}
           maxLength={60}
@@ -288,7 +288,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
           placeholder="What is this group looking for?"
-          placeholderTextColor={theme.surface3}
+          placeholderTextColor={theme.textFaint}
           value={description}
           onChangeText={setDescription}
           multiline
@@ -317,14 +317,14 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           style={[styles.inviteTypeBtn, newInviteType === 'email' && styles.inviteTypeBtnActive]}
           onPress={() => setNewInviteType('email')}
         >
-          <Feather name="mail" size={13} color={newInviteType === 'email' ? theme.text : '#888'} />
+          <Feather name="mail" size={13} color={newInviteType === 'email' ? theme.text : theme.textMuted} />
           <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'email' && { color: theme.text }]}>Email</ThemedText>
         </Pressable>
         <Pressable
           style={[styles.inviteTypeBtn, newInviteType === 'phone' && styles.inviteTypeBtnActive]}
           onPress={() => setNewInviteType('phone')}
         >
-          <Feather name="phone" size={13} color={newInviteType === 'phone' ? theme.text : '#888'} />
+          <Feather name="phone" size={13} color={newInviteType === 'phone' ? theme.text : theme.textMuted} />
           <ThemedText style={[styles.inviteTypeBtnText, newInviteType === 'phone' && { color: theme.text }]}>Phone</ThemedText>
         </Pressable>
       </View>
@@ -333,7 +333,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <TextInput
           style={styles.inviteInput}
           placeholder={newInviteType === 'email' ? 'friend@email.com' : '+1 (555) 123-4567'}
-          placeholderTextColor={theme.surface3}
+          placeholderTextColor={theme.textFaint}
           value={newInviteValue}
           onChangeText={setNewInviteValue}
           keyboardType={newInviteType === 'email' ? 'email-address' : 'phone-pad'}
@@ -351,11 +351,11 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         style={[styles.inviteCoupleRow, newInviteCouple && { borderColor: '#ec4899' + '40' }]}
         onPress={() => setNewInviteCouple(!newInviteCouple)}
       >
-        <Feather name="heart" size={13} color={newInviteCouple ? '#ec4899' : '#666'} />
-        <ThemedText style={{ color: newInviteCouple ? '#ec4899' : '#888', fontSize: 12, flex: 1 }}>
+        <Feather name="heart" size={13} color={newInviteCouple ? '#ec4899' : theme.textMuted} />
+        <ThemedText style={{ color: newInviteCouple ? '#ec4899' : theme.textMuted, fontSize: 12, flex: 1 }}>
           Joining as a couple?
         </ThemedText>
-        <View style={[styles.coupleCheck, newInviteCouple ? { backgroundColor: '#ec4899', borderColor: '#ec4899' } : { borderColor: '#444' }]}>
+        <View style={[styles.coupleCheck, newInviteCouple ? { backgroundColor: '#ec4899', borderColor: '#ec4899' } : { borderColor: theme.border }]}>
           {newInviteCouple ? <Feather name="check" size={10} color={theme.text} /> : null}
         </View>
       </Pressable>
@@ -364,7 +364,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         <View style={styles.inviteList}>
           {invites.map(inv => (
             <View key={inv.id} style={styles.inviteItem}>
-              <Feather name={inv.type === 'email' ? 'mail' : 'phone'} size={13} color="#888" />
+              <Feather name={inv.type === 'email' ? 'mail' : 'phone'} size={13} color={theme.textMuted} />
               <ThemedText style={styles.inviteItemText} numberOfLines={1}>{inv.value}</ThemedText>
               {inv.isCouple ? (
                 <View style={styles.inviteCoupleBadge}>
@@ -373,7 +373,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
                 </View>
               ) : null}
               <Pressable onPress={() => removeInvite(inv.id)} hitSlop={8}>
-                <Feather name="x" size={14} color="#666" />
+                <Feather name="x" size={14} color={theme.textMuted} />
               </Pressable>
             </View>
           ))}
@@ -823,7 +823,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inviteTypeBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#888',
+    color: theme.textMuted,
   },
   inviteInputRow: {
     flexDirection: 'row',
@@ -880,7 +880,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   inviteItemText: {
-    color: '#ccc',
+    color: theme.text,
     fontSize: 13,
     flex: 1,
   },
