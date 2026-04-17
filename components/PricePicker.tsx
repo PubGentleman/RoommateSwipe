@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Platform, Pressable, Text } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { ThemedText } from './ThemedText';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#FF6B6B';
 
@@ -70,6 +71,7 @@ interface WebSpinnerProps {
 }
 
 const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, onValueChange }) => {
+  const { isDark } = useTheme();
   const selectedIdx = options.findIndex(o => o.value === selectedValue);
   const activeIdx = selectedIdx >= 0 ? selectedIdx : 0;
   const canGoUp = activeIdx > 0;
@@ -82,22 +84,28 @@ const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, o
     if (canGoDown) onValueChange(options[activeIdx + 1].value);
   };
 
+  const containerBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
+  const valueBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+  const valueColor = isDark ? '#ffffff' : '#1A1A1A';
+  const arrowColor = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)';
+  const arrowDisabledColor = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+
   return (
-    <View style={webStyles.container}>
+    <View style={[webStyles.container, { backgroundColor: containerBg }]}>
       <Pressable
         onPress={goUp}
         style={[webStyles.arrowBtn, !canGoUp && webStyles.arrowDisabled]}
       >
-        <Text style={[webStyles.arrow, !canGoUp && webStyles.arrowTextDisabled]}>{'\u25B2'}</Text>
+        <Text style={[webStyles.arrow, { color: canGoUp ? arrowColor : arrowDisabledColor }]}>{'\u25B2'}</Text>
       </Pressable>
-      <View style={webStyles.valueRow}>
-        <Text style={webStyles.valueText}>{options[activeIdx]?.label ?? ''}</Text>
+      <View style={[webStyles.valueRow, { backgroundColor: valueBg }]}>
+        <Text style={[webStyles.valueText, { color: valueColor }]}>{options[activeIdx]?.label ?? ''}</Text>
       </View>
       <Pressable
         onPress={goDown}
         style={[webStyles.arrowBtn, !canGoDown && webStyles.arrowDisabled]}
       >
-        <Text style={[webStyles.arrow, !canGoDown && webStyles.arrowTextDisabled]}>{'\u25BC'}</Text>
+        <Text style={[webStyles.arrow, { color: canGoDown ? arrowColor : arrowDisabledColor }]}>{'\u25BC'}</Text>
       </Pressable>
     </View>
   );
@@ -106,7 +114,6 @@ const WebSpinnerPicker: React.FC<WebSpinnerProps> = ({ options, selectedValue, o
 const webStyles = StyleSheet.create({
   container: {
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     paddingVertical: 4,
   },
@@ -120,15 +127,10 @@ const webStyles = StyleSheet.create({
   },
   arrow: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.6)',
-  },
-  arrowTextDisabled: {
-    color: 'rgba(255,255,255,0.2)',
   },
   valueRow: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 8,
     minWidth: 100,
     alignItems: 'center',
@@ -136,7 +138,6 @@ const webStyles = StyleSheet.create({
   valueText: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#ffffff',
   },
 });
 
@@ -150,9 +151,12 @@ interface SpinnerPickerProps {
 const NATIVE_HEIGHT = 50;
 
 const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, onValueChange, height = 150 }) => {
+  const { isDark } = useTheme();
   if (isWeb) {
     return <WebSpinnerPicker options={options} selectedValue={selectedValue} onValueChange={onValueChange} height={height} />;
   }
+
+  const itemColor = isDark ? '#ffffff' : '#1A1A1A';
 
   return (
     <View style={[s.wrap, { height: 150 }]}>
@@ -161,10 +165,10 @@ const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, o
         onValueChange={onValueChange}
         style={[
           s.picker,
-          { height: 150 },
-          isAndroid && s.androidPicker,
+          { height: 150, color: itemColor },
+          isAndroid && { backgroundColor: isDark ? '#1C1C1E' : '#F2F2F7', color: itemColor },
         ]}
-        itemStyle={[s.item, { height: 44 }]}
+        itemStyle={[s.item, { height: 44, color: itemColor }]}
         {...(isAndroid ? { mode: 'dialog' as const } : {})}
       >
         {options.map(opt => (
@@ -172,7 +176,7 @@ const SpinnerPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, o
             key={opt.value}
             label={opt.label}
             value={opt.value}
-            color={isAndroid ? '#ffffff' : undefined}
+            color={isAndroid ? itemColor : undefined}
           />
         ))}
       </Picker>
@@ -312,11 +316,11 @@ const s = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.5)',
     textAlign: 'center',
     marginBottom: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+    opacity: 0.6,
   },
   wrap: {
     backgroundColor: 'transparent',
@@ -356,7 +360,7 @@ const s = StyleSheet.create({
   },
   dashText: {
     fontSize: 20,
-    color: 'rgba(255,255,255,0.4)',
     fontWeight: '600',
+    opacity: 0.4,
   },
 });
