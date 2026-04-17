@@ -1082,6 +1082,8 @@ export const StorageService = {
   async initializeWithMockData(): Promise<void> {
     if (!__DEV__) return;
     try {
+      const MOCK_DATA_VERSION = '2';
+      const VERSION_KEY = '@rhome/mock_data_version';
       const isEmpty = (raw: string | null): boolean => {
         if (!raw) return true;
         try {
@@ -1091,13 +1093,19 @@ export const StorageService = {
           return true;
         }
       };
+      const storedVersion = await AsyncStorage.getItem(VERSION_KEY);
+      const versionMismatch = storedVersion !== MOCK_DATA_VERSION;
+
       const existingProfiles = await AsyncStorage.getItem(STORAGE_KEYS.ROOMMATE_PROFILES);
-      if (isEmpty(existingProfiles)) {
+      if (isEmpty(existingProfiles) || versionMismatch) {
         await AsyncStorage.setItem(STORAGE_KEYS.ROOMMATE_PROFILES, JSON.stringify(MOCK_ROOMMATE_PROFILES));
       }
       const existingProperties = await AsyncStorage.getItem(STORAGE_KEYS.PROPERTIES);
-      if (isEmpty(existingProperties)) {
+      if (isEmpty(existingProperties) || versionMismatch) {
         await AsyncStorage.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(MOCK_PROPERTIES));
+      }
+      if (versionMismatch) {
+        await AsyncStorage.setItem(VERSION_KEY, MOCK_DATA_VERSION);
       }
     } catch (error) {
       console.error('Error initializing mock data:', error);
