@@ -6,7 +6,7 @@ const secondaryColor = "#4ECDC4";
 export const Colors = {
   light: {
     text: "#1A1A1A",
-    textSecondary: "#555D66",
+    textSecondary: "#3A4148",
     buttonText: "#FFFFFF",
     tabIconDefault: "#999999",
     tabIconSelected: "#E8444A",
@@ -39,8 +39,8 @@ export const Colors = {
     surface3: "rgba(0,0,0,0.14)",
     borderSubtle: "rgba(0,0,0,0.12)",
     borderFaint: "rgba(0,0,0,0.08)",
-    textFaint: "#8A929A",
-    textMuted: "#6E767D",
+    textFaint: "#5C656E",
+    textMuted: "#4A5159",
     overlayDark: "rgba(0,0,0,0.5)",
     overlayStrong: "rgba(0,0,0,0.7)",
     shimmer: "#E9ECEF",

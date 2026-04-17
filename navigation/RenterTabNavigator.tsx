@@ -304,7 +304,7 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
   },
   desc: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.6)',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -321,14 +321,15 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
   setupBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: theme.text,
+    color: '#FFFFFF',
   },
   laterBtn: {
     paddingVertical: 10,
   },
   laterBtnText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.5)',
+    fontWeight: '600',
+    color: theme.textSecondary,
   },
 });
 
