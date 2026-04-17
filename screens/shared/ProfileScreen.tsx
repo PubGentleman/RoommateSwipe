@@ -2347,7 +2347,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   themeSegmentBtnActive: {
-    backgroundColor: theme.card,
+    backgroundColor: '#FF6B5B',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
   },
   themeSegmentText: {
     fontSize: 13,
@@ -2355,8 +2360,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   themeSegmentTextActive: {
-    color: theme.text,
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   settingsItem: {
     flexDirection: 'row',
