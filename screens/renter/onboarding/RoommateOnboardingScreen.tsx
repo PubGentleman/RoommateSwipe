@@ -554,11 +554,11 @@ export default function RoommateOnboardingScreen() {
         rightAction={
           step === 1 ? (
             <Pressable onPress={handleSkip} disabled={loading} hitSlop={8}>
-              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : step === 5 ? (
             <Pressable onPress={() => { setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={8}>
-              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : undefined
         }
@@ -663,7 +663,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -689,7 +689,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 12,
     marginTop: 16,
     textAlign: 'center',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   selectionCard: {
     flexDirection: 'row',
@@ -714,7 +714,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   selectionCardSubtitle: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   optionCard: {
@@ -742,7 +742,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionCardSubtitle: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   scaleItem: {
@@ -768,7 +768,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   scaleDesc: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   dealbreakerCount: {
@@ -823,7 +823,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     marginTop: -4,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   letterInput: {
     backgroundColor: theme.background,
@@ -839,7 +839,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlignVertical: 'top',
   },
   charCount: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
     textAlign: 'right',
     marginTop: 8,
@@ -860,7 +860,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   snippetChipText: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   piHint: {
     flexDirection: 'row',
@@ -872,7 +872,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   piHintText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     flex: 1,
     lineHeight: 18,

@@ -204,6 +204,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
 });

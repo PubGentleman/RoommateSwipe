@@ -407,7 +407,7 @@ const LockedOverlay = ({ title, message, onUpgrade }: { title: string; message: 
   const styles = createStyles(theme);
   return (
     <View style={styles.lockedCard}>
-      <Feather name="lock" size={24} color={theme.surface3} />
+      <Feather name="lock" size={24} color={theme.textSecondary} />
       <Text style={styles.lockedTitle}>{title}</Text>
       <Text style={styles.lockedMsg}>{message}</Text>
       <Pressable style={styles.lockedBtn} onPress={onUpgrade}>
@@ -523,7 +523,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1, borderColor: theme.borderSubtle,
   },
   lockedTitle: { fontSize: 15, fontWeight: '700', color: theme.textFaint },
-  lockedMsg: { fontSize: 12, color: theme.surface3, textAlign: 'center', paddingHorizontal: 32 },
+  lockedMsg: { fontSize: 12, color: theme.textSecondary, textAlign: 'center', paddingHorizontal: 32 },
   lockedBtn: {
     paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
     backgroundColor: ACCENT, marginTop: 4,

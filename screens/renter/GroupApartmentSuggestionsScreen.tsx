@@ -485,8 +485,8 @@ export default function GroupApartmentSuggestionsScreen() {
               style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
-              <Feather name="lock" size={14} color={theme.surface3} />
-              <ThemedText style={{ color: theme.surface3, fontSize: 13, marginLeft: 6 }}>
+              <Feather name="lock" size={14} color={theme.textSecondary} />
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 13, marginLeft: 6 }}>
                 Group Voting
               </ThemedText>
               <PlanBadgeInline plan="Plus" locked />
@@ -605,8 +605,8 @@ export default function GroupApartmentSuggestionsScreen() {
               style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
-              <Feather name="lock" size={14} color={theme.surface3} />
-              <ThemedText style={{ color: theme.surface3, fontSize: 13, marginLeft: 6 }}>
+              <Feather name="lock" size={14} color={theme.textSecondary} />
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 13, marginLeft: 6 }}>
                 Group Voting
               </ThemedText>
               <PlanBadgeInline plan="Plus" locked />
@@ -759,7 +759,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sharedChipName: { fontSize: 13, fontWeight: '600', color: theme.text },
   sharedChipTrains: { fontSize: 11, color: CORAL, marginTop: 2 },
   resultsLabel: {
-    fontSize: 14, fontWeight: '600', color: theme.surface3,
+    fontSize: 14, fontWeight: '600', color: theme.textSecondary,
     marginBottom: Spacing.md,
   },
   card: {

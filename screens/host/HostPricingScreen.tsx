@@ -757,7 +757,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   featLabelOff: {
     fontSize: 12,
     fontWeight: '500',
-    color: theme.surface3,
+    color: theme.textSecondary,
     textDecorationLine: 'line-through',
     flex: 1,
   },
@@ -798,7 +798,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   ctaTextGhost: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   sectionLabel: {
     fontSize: 11.5,
@@ -882,7 +882,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   finePrint: {
     textAlign: 'center',
     fontSize: 10.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 16,
     paddingBottom: 2,
   },

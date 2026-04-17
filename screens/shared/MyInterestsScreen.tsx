@@ -135,7 +135,7 @@ export const MyInterestsScreen = () => {
       case 'passed':
         return { label: 'Passed', bg: theme.surface2, color: theme.textFaint, borderColor: theme.surface3 };
       case 'expired':
-        return { label: 'Expired', bg: theme.surface1, color: theme.surface3, borderColor: theme.surface2 };
+        return { label: 'Expired', bg: theme.surface1, color: theme.textSecondary, borderColor: theme.surface2 };
     }
   };
 
@@ -344,7 +344,7 @@ export const MyInterestsScreen = () => {
         <View style={styles.receivedCardHeader}>
           <View style={styles.senderInfo}>
             <View style={styles.blurredPhoto}>
-              <Feather name="user" size={18} color={theme.surface3} />
+              <Feather name="user" size={18} color={theme.textSecondary} />
             </View>
             <View style={styles.senderDetails}>
               <View style={styles.blurredTextLine} />
@@ -439,7 +439,7 @@ export const MyInterestsScreen = () => {
             loading ? null : (
               <View style={styles.emptyState}>
                 <View style={styles.emptyIcon}>
-                  <Feather name="heart" size={32} color={theme.surface3} />
+                  <Feather name="heart" size={32} color={theme.textSecondary} />
                 </View>
                 <Text style={styles.emptyTitle}>No interest cards sent yet</Text>
                 <Text style={styles.emptySubtitle}>Browse properties and send interest cards to get started</Text>
@@ -459,7 +459,7 @@ export const MyInterestsScreen = () => {
               loading ? null : (
                 <View style={styles.emptyState}>
                   <View style={styles.emptyIcon}>
-                    <Feather name="heart" size={32} color={theme.surface3} />
+                    <Feather name="heart" size={32} color={theme.textSecondary} />
                   </View>
                   <Text style={styles.emptyTitle}>No interest cards received yet</Text>
                   <Text style={styles.emptySubtitle}>When someone sends you an interest card, it will appear here</Text>

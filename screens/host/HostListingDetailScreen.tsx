@@ -160,7 +160,7 @@ export function HostListingDetailScreen() {
             </ScrollView>
           ) : (
             <View style={[styles.photo, styles.photoPlaceholder]}>
-              <Feather name="camera" size={40} color={theme.surface3} />
+              <Feather name="camera" size={40} color={theme.textSecondary} />
               <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 8 }}>No photos yet</Text>
             </View>
           )}

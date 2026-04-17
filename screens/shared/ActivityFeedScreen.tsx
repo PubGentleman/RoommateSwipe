@@ -323,7 +323,7 @@ export function ActivityFeedScreen() {
       ) : events.length === 0 ? (
         <View style={styles.emptyState}>
           <View style={styles.emptyIconWrap}>
-            <Feather name="activity" size={40} color={theme.surface3} />
+            <Feather name="activity" size={40} color={theme.textSecondary} />
           </View>
           <Text style={styles.emptyTitle}>No activity yet</Text>
           <Text style={styles.emptyBody}>Start swiping to see updates here!</Text>

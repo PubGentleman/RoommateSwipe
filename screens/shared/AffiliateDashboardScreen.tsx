@@ -252,7 +252,7 @@ export const AffiliateDashboardScreen = () => {
         }
         ListEmptyComponent={
           <View style={st.emptyWrap}>
-            <Feather name="users" size={32} color={theme.surface3} />
+            <Feather name="users" size={32} color={theme.textSecondary} />
             <Text style={st.emptyText}>No referrals yet. Share your code to start earning!</Text>
           </View>
         }

@@ -433,7 +433,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           <ThemedText style={styles.searchTriggerText}>
             Search for a listing to link...
           </ThemedText>
-          <Feather name="chevron-right" size={16} color={theme.surface3} />
+          <Feather name="chevron-right" size={16} color={theme.textSecondary} />
         </Pressable>
       )}
 
@@ -636,7 +636,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   optional: {
     fontSize: 10,
     fontWeight: '500',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.3,
   },
   input: {
@@ -651,7 +651,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   divider: {
     height: 1,
@@ -774,7 +774,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   memberCapSub: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 1,
   },
   createButton: {

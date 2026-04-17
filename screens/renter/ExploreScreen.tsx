@@ -1784,16 +1784,16 @@ export const ExploreScreen = () => {
           <View style={styles.detailsRow}>
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
-                <Feather name="home" size={13} color={theme.surface3} />
+                <Feather name="home" size={13} color={theme.textSecondary} />
                 <Text style={styles.detailChipText}>{item.bedrooms} bd{item.rooms_available && item.rooms_available < item.bedrooms ? ` · ${item.rooms_available} avail` : ''}{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' total' : ''}</Text>
               </View>
               <View style={styles.detailChip}>
-                <Feather name="droplet" size={13} color={theme.surface3} />
+                <Feather name="droplet" size={13} color={theme.textSecondary} />
                 <Text style={styles.detailChipText}>{item.bathrooms} ba{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' shared' : ''}</Text>
               </View>
               {item.sqft ? (
                 <View style={styles.detailChip}>
-                  <Feather name="maximize" size={13} color={theme.surface3} />
+                  <Feather name="maximize" size={13} color={theme.textSecondary} />
                   <Text style={styles.detailChipText}>{item.sqft.toLocaleString()} sqft</Text>
                 </View>
               ) : null}
@@ -1863,7 +1863,7 @@ export const ExploreScreen = () => {
             const closestStop = item.transitInfo?.stops?.[0];
             return (
               <View style={styles.transitRow}>
-                <Feather name="navigation" size={11} color={theme.surface3} />
+                <Feather name="navigation" size={11} color={theme.textSecondary} />
                 {displayLines.map((line) => (
                   <View
                     key={line.line}
@@ -1959,7 +1959,7 @@ export const ExploreScreen = () => {
                     <Text style={styles.respBadgeText}>Fast reply</Text>
                   </View>
                 ) : null}
-                <Feather name="chevron-right" size={14} color={theme.surface3} />
+                <Feather name="chevron-right" size={14} color={theme.textSecondary} />
               </View>
             </View>
           </Pressable>
@@ -2135,7 +2135,7 @@ export const ExploreScreen = () => {
                 : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
               }
             </View>
-            <Feather name="chevron-down" size={18} color={theme.surface3} />
+            <Feather name="chevron-down" size={18} color={theme.textSecondary} />
           </Pressable>
         </View>
 
@@ -2153,7 +2153,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <>
-                <Feather name="home" size={13} color={theme.surface3} />
+                <Feather name="home" size={13} color={theme.textSecondary} />
                 <Text style={styles.tabInactiveText}>All Listings</Text>
               </>
             )}
@@ -2178,7 +2178,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <View style={styles.tabLabelRow}>
-                <Feather name="heart" size={13} color={theme.surface3} />
+                <Feather name="heart" size={13} color={theme.textSecondary} />
                 <Text style={styles.tabInactiveText}>Saved</Text>
                 {saved.size > 0 ? (
                   <View style={styles.savedBadge}>
@@ -2201,7 +2201,7 @@ export const ExploreScreen = () => {
               </LinearGradient>
             ) : (
               <>
-                <Feather name="zap" size={13} color={theme.surface3} />
+                <Feather name="zap" size={13} color={theme.textSecondary} />
                 <Text style={styles.tabInactiveText}>For You</Text>
               </>
             )}
@@ -2556,7 +2556,7 @@ export const ExploreScreen = () => {
                       <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
                         Complete your profile
                       </Text>
-                      <Text style={{ color: theme.surface3, fontSize: 12, marginTop: 2 }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
                         Get better matches and more responses
                       </Text>
                     </View>
@@ -2577,7 +2577,7 @@ export const ExploreScreen = () => {
                       accessibilityLabel="Dismiss profile completion nudge"
                       accessibilityRole="button"
                     >
-                      <Feather name="x" size={16} color={theme.surface3} />
+                      <Feather name="x" size={16} color={theme.textSecondary} />
                     </Pressable>
                   </Pressable>
                 ) : null}
@@ -2683,7 +2683,7 @@ export const ExploreScreen = () => {
               <View style={styles.renterSnapshotCard}>
                 <View style={styles.renterSnapshotRow}>
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="dollar-sign" size={13} color={theme.surface3} />
+                    <Feather name="dollar-sign" size={13} color={theme.textSecondary} />
                     <Text style={styles.renterSnapshotLabel}>Budget</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {user?.profileData?.budget ? `$${user.profileData.budget}/mo` : 'Not set'}
@@ -2691,7 +2691,7 @@ export const ExploreScreen = () => {
                   </View>
                   <View style={styles.renterSnapshotDivider} />
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="calendar" size={13} color={theme.surface3} />
+                    <Feather name="calendar" size={13} color={theme.textSecondary} />
                     <Text style={styles.renterSnapshotLabel}>Move-in</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {user?.profileData?.preferences?.moveInDate || 'Flexible'}
@@ -2699,7 +2699,7 @@ export const ExploreScreen = () => {
                   </View>
                   <View style={styles.renterSnapshotDivider} />
                   <View style={styles.renterSnapshotItem}>
-                    <Feather name="percent" size={13} color={theme.surface3} />
+                    <Feather name="percent" size={13} color={theme.textSecondary} />
                     <Text style={styles.renterSnapshotLabel}>Match</Text>
                     <Text style={styles.renterSnapshotValue}>
                       {getPropertyCompatibility(selectedProperty)}%
@@ -2944,7 +2944,7 @@ export const ExploreScreen = () => {
                             <Feather
                               name={detailHostType === 'company' ? 'briefcase' : detailHostType === 'agent' ? 'award' : 'user'}
                               size={20}
-                              color={theme.surface3}
+                              color={theme.textSecondary}
                             />
                           </View>
                         )}
@@ -2958,7 +2958,7 @@ export const ExploreScreen = () => {
                                 ? detailHostUser.companyName
                                 : selectedProperty.hostName}
                             </Text>
-                            <Feather name="chevron-right" size={14} color={theme.surface3} />
+                            <Feather name="chevron-right" size={14} color={theme.textSecondary} />
                           </View>
                           {detailHostType === 'agent' && detailHostUser?.companyName ? (
                             <Text style={styles.pdHostMeta}>{detailHostUser.companyName}</Text>
@@ -3006,27 +3006,27 @@ export const ExploreScreen = () => {
                         <View style={styles.pdAgentDetails}>
                           {detailHostType === 'agent' && selectedProperty.hostName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="user" size={13} color={theme.surface3} />
+                              <Feather name="user" size={13} color={theme.textSecondary} />
                               <Text style={styles.pdAgentDetailLabel}>Full Name</Text>
                               <Text style={styles.pdAgentDetailValue}>{selectedProperty.hostName}</Text>
                             </View>
                           ) : null}
                           {detailHostType === 'agent' && detailHostUser?.companyName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="briefcase" size={13} color={theme.surface3} />
+                              <Feather name="briefcase" size={13} color={theme.textSecondary} />
                               <Text style={styles.pdAgentDetailLabel}>Company</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.companyName}</Text>
                             </View>
                           ) : detailHostType === 'agent' && detailHostUser?.agencyName ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="briefcase" size={13} color={theme.surface3} />
+                              <Feather name="briefcase" size={13} color={theme.textSecondary} />
                               <Text style={styles.pdAgentDetailLabel}>Agency</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.agencyName}</Text>
                             </View>
                           ) : null}
                           {detailHostUser?.licenseNumber ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="file-text" size={13} color={theme.surface3} />
+                              <Feather name="file-text" size={13} color={theme.textSecondary} />
                               <Text style={styles.pdAgentDetailLabel}>License #</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.licenseNumber}</Text>
                               {detailHostUser?.licenseVerified ? (
@@ -3038,7 +3038,7 @@ export const ExploreScreen = () => {
                           ) : null}
                           {detailHostType === 'company' && detailHostUser?.unitsManaged ? (
                             <View style={styles.pdAgentDetailRow}>
-                              <Feather name="home" size={13} color={theme.surface3} />
+                              <Feather name="home" size={13} color={theme.textSecondary} />
                               <Text style={styles.pdAgentDetailLabel}>Portfolio</Text>
                               <Text style={styles.pdAgentDetailValue}>{detailHostUser.unitsManaged} units managed</Text>
                             </View>
@@ -3122,7 +3122,7 @@ export const ExploreScreen = () => {
                           </View>
                           {detailHostUser?.avgResponseHours !== undefined ? (
                             <View style={styles.pdResponseChip}>
-                              <Feather name="clock" size={11} color={theme.surface3} />
+                              <Feather name="clock" size={11} color={theme.textSecondary} />
                               <Text style={styles.pdResponseChipText}>
                                 Responds in {detailHostUser.avgResponseHours < 1 ? '< 1hr' : `${Math.round(detailHostUser.avgResponseHours)}hrs`}
                               </Text>
@@ -3187,7 +3187,7 @@ export const ExploreScreen = () => {
                               accessibilityLabel="Unlock Walk Score, upgrade to Plus"
                               accessibilityRole="button"
                             >
-                              <Feather name="lock" size={16} color={theme.surface3} />
+                              <Feather name="lock" size={16} color={theme.textSecondary} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
                                 <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrade to Plus to unlock</Text>
@@ -3218,7 +3218,7 @@ export const ExploreScreen = () => {
                                     'navigation'
                                   }
                                   size={12}
-                                  color={theme.surface3}
+                                  color={theme.textSecondary}
                                 />
                               </View>
                               <View style={styles.pdTransitStopInfo}>
@@ -3251,7 +3251,7 @@ export const ExploreScreen = () => {
                         })}
                         {selectedProperty.transitInfo.manualOverride ? (
                           <View style={styles.pdTransitManual}>
-                            <Feather name="info" size={11} color={theme.surface3} />
+                            <Feather name="info" size={11} color={theme.textSecondary} />
                             <Text style={styles.pdTransitManualText}>
                               {selectedProperty.transitInfo.manualOverride}
                             </Text>
@@ -3413,7 +3413,7 @@ export const ExploreScreen = () => {
                           Safety, walkability, transit, nearby spots
                         </Text>
                       </View>
-                      <Feather name="chevron-right" size={16} color={theme.surface3} />
+                      <Feather name="chevron-right" size={16} color={theme.textSecondary} />
                     </Pressable>
 
                     {selectedProperty.amenities?.length > 0 ? (
@@ -3441,7 +3441,7 @@ export const ExploreScreen = () => {
                                 <Image source={{ uri: roommateUser.profilePicture }} style={styles.pdRoommateAvatar} />
                               ) : (
                                 <View style={[styles.pdRoommateAvatar, { backgroundColor: theme.borderLight, justifyContent: 'center', alignItems: 'center' }]}>
-                                  <Feather name="user" size={16} color={theme.surface3} />
+                                  <Feather name="user" size={16} color={theme.textSecondary} />
                                 </View>
                               )}
                               <Text style={styles.pdRoommateName}>{roommateUser?.name || 'User'}</Text>
@@ -3474,7 +3474,7 @@ export const ExploreScreen = () => {
                           <Text style={styles.pdReviewsBtnText}>
                             See all {detailReviewSummary.reviewCount} review{detailReviewSummary.reviewCount !== 1 ? 's' : ''}
                           </Text>
-                          <Feather name="chevron-right" size={16} color={theme.surface3} />
+                          <Feather name="chevron-right" size={16} color={theme.textSecondary} />
                         </Pressable>
                       ) : null}
 
@@ -3492,12 +3492,12 @@ export const ExploreScreen = () => {
                                 ? 'Write a review'
                                 : 'Be the first to review'}
                             </Text>
-                            <Feather name="chevron-right" size={16} color={theme.surface3} />
+                            <Feather name="chevron-right" size={16} color={theme.textSecondary} />
                           </Pressable>
                         ) : (
                           detailReviewSummary?.reviewCount === 0 ? (
                             <View style={styles.pdReviewsLocked}>
-                              <Feather name="lock" size={14} color={theme.surface3} />
+                              <Feather name="lock" size={14} color={theme.textSecondary} />
                               <Text style={styles.pdReviewsLockedText}>
                                 Reviews can only be left after a confirmed stay or showing
                               </Text>
@@ -3884,7 +3884,7 @@ export const ExploreScreen = () => {
           </View>
 
           <View style={styles.locSearchInputWrap}>
-            <Feather name="search" size={16} color={theme.surface3} />
+            <Feather name="search" size={16} color={theme.textSecondary} />
             <TextInput
               style={styles.locSearchInput}
               placeholder="City, neighborhood, or zip code"
@@ -3901,7 +3901,7 @@ export const ExploreScreen = () => {
             />
             {locationSearchQuery.length > 0 ? (
               <Pressable onPress={() => { setLocationSearchQuery(''); setLocationSearchResults([]); }} accessibilityLabel="Clear search" accessibilityRole="button">
-                <Feather name="x" size={16} color={theme.surface3} />
+                <Feather name="x" size={16} color={theme.textSecondary} />
               </Pressable>
             ) : null}
           </View>
@@ -3929,7 +3929,7 @@ export const ExploreScreen = () => {
                         {result.type === 'city' ? 'City' : result.type === 'zip' ? 'Zip Code' : 'Neighborhood'}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={14} color={theme.surface3} />
+                    <Feather name="chevron-right" size={14} color={theme.textSecondary} />
                   </Pressable>
                 ))}
               </>
@@ -3969,7 +3969,7 @@ export const ExploreScreen = () => {
               </View>
             ) : !isGeocodingZip ? (
               <View style={styles.locSearchEmpty}>
-                <Feather name="search" size={24} color={theme.surface3} />
+                <Feather name="search" size={24} color={theme.textSecondary} />
                 <Text style={styles.locSearchEmptyText}>No results found</Text>
                 <Text style={styles.locSearchEmptyHint}>Try a different city, neighborhood, or 5-digit zip code</Text>
               </View>
@@ -4046,13 +4046,13 @@ export const ExploreScreen = () => {
                       {config.title}
                     </Text>
                   </View>
-                  <Text style={{ fontSize: 13, color: theme.surface3, marginBottom: 20 }}>
+                  <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 20 }}>
                     {selectedProperty?.neighborhood
                       ? `${selectedProperty.neighborhood}, ${selectedProperty.city}`
                       : selectedProperty?.city}
                   </Text>
                   {config.items.length === 0 ? (
-                    <Text style={{ color: theme.surface3, fontSize: 14, textAlign: 'center', paddingVertical: 40 }}>
+                    <Text style={{ color: theme.textSecondary, fontSize: 14, textAlign: 'center', paddingVertical: 40 }}>
                       {config.emptyText}
                     </Text>
                   ) : (
@@ -4379,7 +4379,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locSheetSectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     paddingHorizontal: 20,
@@ -4406,7 +4406,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locCityText: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   locCityTextActive: {
     color: theme.text,
@@ -4437,7 +4437,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   locHoodText: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   locHoodTextActive: {
     color: theme.text,
@@ -4474,7 +4474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   locSearchResultType: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '500',
     marginTop: 2,
@@ -4487,7 +4487,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   locSearchLoadingText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4497,12 +4497,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   locSearchEmptyText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
   locSearchEmptyHint: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4552,13 +4552,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 3,
   },
   pdAreaInfoValue: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '500',
   },
   pdAreaInfoTapHint: {
     fontSize: 10,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 4,
   },
   pdAreaInfoFallback: {
@@ -4573,7 +4573,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.borderFaint,
   },
   pdAreaInfoFallbackText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '500',
   },
@@ -4615,7 +4615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '700',
   },
   tabInactiveText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -4848,7 +4848,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.5,
   },
   propNameText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12.5,
     fontWeight: '600',
     marginTop: 2,
@@ -4893,7 +4893,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   detailChipText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
   },
   availBadge: {
@@ -4931,7 +4931,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   locationText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
   },
   transitRow: {
@@ -4956,12 +4956,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   transitExtraText: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginLeft: 2,
   },
   transitDistanceText: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginLeft: 6,
   },
   hostRow: {
@@ -4994,7 +4994,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 5,
   },
   hostName: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 11.5,
     fontWeight: '600',
   },
@@ -5015,7 +5015,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#3ECF8E',
   },
   hostStatus: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 10.5,
     marginTop: 1,
   },
@@ -5203,7 +5203,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmTypeLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   fmTypeLabelActive: {
     color: theme.text,
@@ -5233,7 +5233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmBudgetLabel: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
     marginBottom: 4,
   },
@@ -5244,7 +5244,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmBudgetDash: {
     fontSize: 16,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   fmRoomsRow: {
     flexDirection: 'row',
@@ -5356,7 +5356,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmLockedDesc: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   fmFooter: {
@@ -5474,7 +5474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdLocation: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   pdDots: {
@@ -5543,7 +5543,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdStatLabel: {
     fontSize: 10,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   pdStatDivider: {
@@ -5573,7 +5573,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdHostLabel: {
     fontSize: 10.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
     marginBottom: 1,
   },
@@ -5584,7 +5584,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdHostMeta: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 1,
   },
   pdAgentDetails: {
@@ -5601,7 +5601,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAgentDetailLabel: {
     fontSize: 11.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     width: 72,
   },
   pdAgentDetailValue: {
@@ -5626,7 +5626,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAgentBioLabel: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500' as const,
     marginBottom: 4,
   },
@@ -5734,7 +5734,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdSectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
     marginBottom: 10,
@@ -5798,7 +5798,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdTransitDistance: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   pdTransitManual: {
@@ -5813,7 +5813,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdTransitManualText: {
     flex: 1,
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   pdDescriptionText: {
@@ -5856,7 +5856,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdWalkSub: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   pdAmenitiesWrap: {
@@ -6119,7 +6119,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inquireSheetDesc: {
     fontSize: 13.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 19,
     marginBottom: 16,
@@ -6145,7 +6145,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   renterSnapshotLabel: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 11,
   },
   renterSnapshotValue: {
@@ -6177,7 +6177,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   charCount: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 11,
     textAlign: 'right' as const,
     marginBottom: 14,
@@ -6207,7 +6207,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquireCancelText: {
     fontSize: 14,
     fontWeight: '600' as const,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   matchBreakdownPill: {
     flexDirection: 'row' as const,
@@ -6271,7 +6271,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdReviewsCount: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   pdReviewsBtn: {
     flexDirection: 'row',
@@ -6287,7 +6287,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   pdReviewsLocked: {
     flexDirection: 'row' as const,
@@ -6303,7 +6303,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdReviewsLockedText: {
     flex: 1,
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   pdNearbyCard: {
@@ -6332,7 +6332,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
   pdNearbySub: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
@@ -6381,7 +6381,7 @@ const createWebStyles = (theme: any) => StyleSheet.create({
     borderBottomColor: theme.surface2,
   },
   listPaneCount: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },

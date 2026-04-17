@@ -1219,7 +1219,7 @@ export const GroupsScreen = () => {
                         </ThemedText>
                       ) : null}
                     </View>
-                    <Feather name="chevron-right" size={16} color={theme.surface3} />
+                    <Feather name="chevron-right" size={16} color={theme.textSecondary} />
                   </View>
                 </Pressable>
               ))}
@@ -1494,7 +1494,7 @@ export const GroupsScreen = () => {
                 </View>
 
                 <View style={styles.dkMembersCount}>
-                  <Feather name="users" size={12} color={theme.surface3} />
+                  <Feather name="users" size={12} color={theme.textSecondary} />
                   <Text style={styles.dkMembersCountText}>
                     {currentGroup.members.length} of {currentGroup.maxMembers} filled
                   </Text>
@@ -1588,7 +1588,7 @@ export const GroupsScreen = () => {
               style={[styles.dkActBtn, styles.dkActSm, styles.dkActUndo, { opacity: lastSwipedGroup ? 1 : 0.4 }]}
               onPress={handleUndo}
             >
-              <Feather name="rotate-ccw" size={18} color={theme.surface3} />
+              <Feather name="rotate-ccw" size={18} color={theme.textSecondary} />
             </Pressable>
             <View style={styles.dkActGlowRed}>
               <Pressable
@@ -1610,7 +1610,7 @@ export const GroupsScreen = () => {
 
           <View style={styles.swipeHint}>
             <View style={styles.swipeHintItem}>
-              <Feather name="arrow-left" size={12} color={theme.surface3} />
+              <Feather name="arrow-left" size={12} color={theme.textSecondary} />
               <Text style={styles.dkHintText}>Skip</Text>
             </View>
             {mutualGroupIds.has(currentGroup?.id ?? '') ? (
@@ -1621,7 +1621,7 @@ export const GroupsScreen = () => {
             ) : (
               <View style={styles.swipeHintItem}>
                 <Text style={styles.dkHintText}>Like</Text>
-                <Feather name="arrow-right" size={12} color={theme.surface3} />
+                <Feather name="arrow-right" size={12} color={theme.textSecondary} />
               </View>
             )}
           </View>
@@ -1874,7 +1874,7 @@ export const GroupsScreen = () => {
                       <View style={styles.gdAvatarStack}>
                         {memberProfiles.length === 0 ? (
                           <View style={styles.gdAvatarEmpty}>
-                            <Feather name="users" size={28} color={theme.surface3} />
+                            <Feather name="users" size={28} color={theme.textSecondary} />
                           </View>
                         ) : (
                           memberProfiles.slice(0, 4).map((profile, i) => {
@@ -1971,7 +1971,7 @@ export const GroupsScreen = () => {
                       <Text style={styles.gdGroupName}>{currentGroup.name}</Text>
 
                       <View style={styles.gdMembersRow}>
-                        <Feather name="users" size={12} color={theme.surface3} />
+                        <Feather name="users" size={12} color={theme.textSecondary} />
                         <Text style={styles.gdMembersText}>
                           {currentGroup.members.length} of {currentGroup.maxMembers} members
                         </Text>
@@ -2359,7 +2359,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabText: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   tabTextActive: {
     color: theme.text,
@@ -2598,7 +2598,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dkMembersCountText: {
     fontSize: 12.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   dkSpotPill: {
@@ -2652,7 +2652,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkStatLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.5,
     marginBottom: 2,
   },
@@ -2673,7 +2673,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkMembersLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.8,
     marginBottom: 10,
     textAlign: 'center',
@@ -2711,7 +2711,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dkMemberMeta: {
     fontSize: 10.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   dkActGlowRed: {
@@ -2775,7 +2775,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkHintText: {
     fontSize: 12,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.3,
   },
   emptyState: {
@@ -2967,7 +2967,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdAvatarPlus: {
     fontSize: 11,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   gdAvatarLetter: {
     fontSize: 20,
@@ -3004,7 +3004,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   gdMembersText: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   gdSpotPill: {
@@ -3056,7 +3056,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdInfoLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.6,
   },
   gdInfoValue: {
@@ -3071,7 +3071,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdSectionLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.8,
     marginBottom: 12,
     paddingLeft: 2,
@@ -3108,7 +3108,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   gdMemberTagText: {
     fontSize: 11,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   gdActionBar: {
     flexDirection: 'row',
@@ -3237,7 +3237,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   soloGroupDesc: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 3,
     lineHeight: 17,
@@ -3262,7 +3262,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   inviteFrom: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -3288,7 +3288,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   inviteDeclineText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '600',
     fontSize: 13,
   },

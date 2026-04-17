@@ -1165,7 +1165,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   explainerText: { fontSize: 12, color: theme.textFaint, lineHeight: 17 },
   notice: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 12,
     lineHeight: 16,

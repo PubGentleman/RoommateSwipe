@@ -983,7 +983,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: Spacing.xl,
   },
   disclaimer: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 10,
     marginTop: 6,
   },

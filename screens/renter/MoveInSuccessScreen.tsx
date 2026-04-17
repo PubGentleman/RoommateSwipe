@@ -70,7 +70,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 300,
     lineHeight: 20,

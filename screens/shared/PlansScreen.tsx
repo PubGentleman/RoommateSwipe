@@ -826,7 +826,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   finePrint: {
     textAlign: 'center',
     fontSize: 10.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 16,
     marginTop: 4,
   },

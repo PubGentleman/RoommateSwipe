@@ -828,7 +828,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inquiryTime: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 1,
   },
   inquiryActions: {

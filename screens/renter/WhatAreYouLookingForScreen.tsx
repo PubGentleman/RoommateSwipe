@@ -259,7 +259,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   subheadline: {
     fontSize: 15,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginBottom: 32,
   },
   optionCard: {
@@ -291,7 +291,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionDesc: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   currentTag: {

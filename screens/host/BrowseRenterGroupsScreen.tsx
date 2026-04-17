@@ -514,7 +514,7 @@ export const BrowseRenterGroupsScreen = () => {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Feather name="users" size={32} color={theme.surface3} />
+              <Feather name="users" size={32} color={theme.textSecondary} />
               <Text style={styles.emptyText}>No groups visible right now</Text>
               <Text style={styles.emptySubtext}>Check back soon for new renter groups.</Text>
             </View>

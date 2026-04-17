@@ -489,6 +489,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
 });

@@ -862,7 +862,7 @@ export const HostDashboardScreen = () => {
 
         {recentPendingInquiries.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Feather name="inbox" size={28} color={theme.surface3} />
+            <Feather name="inbox" size={28} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No pending inquiries</Text>
           </View>
         ) : (
@@ -1351,7 +1351,7 @@ export const HostDashboardScreen = () => {
                             ))
                           )}
 
-                          <Text style={{ color: theme.surface3, fontSize: 10, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }}>
+                          <Text style={{ color: theme.textSecondary, fontSize: 10, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }}>
                             Read-only view. The agent handles all interactions directly.
                           </Text>
                         </>
@@ -1763,7 +1763,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 3,
   },
   inqName: { fontSize: 13.5, fontWeight: '700', color: theme.text, flex: 1 },
-  inqTime: { fontSize: 10.5, color: theme.surface3, marginLeft: 6 },
+  inqTime: { fontSize: 10.5, color: theme.textSecondary, marginLeft: 6 },
   inqListing: {
     fontSize: 11.5, color: theme.textFaint,
     marginBottom: 6,

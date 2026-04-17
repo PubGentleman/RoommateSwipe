@@ -2266,14 +2266,14 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel="Upgrade for read receipts"
                 accessibilityRole="button"
               >
-                <Feather name="check" size={12} color={theme.surface3} />
+                <Feather name="check" size={12} color={theme.textSecondary} />
                 <PlanBadgeInline plan="Elite" locked />
               </Pressable>
             ) : null}
-            <Text style={{ color: theme.surface3, fontSize: 10 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 10 }}>
               {formatTime(new Date(msg.timestamp))}
             </Text>
-            {isEdited ? <Text style={{ color: theme.surface3, fontSize: 10 }}>(edited)</Text> : null}
+            {isEdited ? <Text style={{ color: theme.textSecondary, fontSize: 10 }}>(edited)</Text> : null}
           </View>
         ) : null}
       </Pressable>
@@ -4249,7 +4249,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500' as const,
   },
   editedText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 10,
   },
 });

@@ -353,7 +353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'right',
   },
   dateButton: {

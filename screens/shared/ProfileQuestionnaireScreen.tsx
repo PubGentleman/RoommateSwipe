@@ -986,7 +986,7 @@ export const ProfileQuestionnaireScreen = () => {
                       {isPickingImage ? (
                         <ActivityIndicator size="small" color={theme.textFaint} />
                       ) : (
-                        <Feather name="plus" size={18} color={theme.surface3} />
+                        <Feather name="plus" size={18} color={theme.textSecondary} />
                       )}
                     </Pressable>
                   )}
@@ -1034,7 +1034,7 @@ export const ProfileQuestionnaireScreen = () => {
                     <Text style={{ color: birthday ? theme.text : theme.textFaint, fontSize: 16, flex: 1 }}>
                       {birthday ? formatDate(birthday) : 'Select your birthday'}
                     </Text>
-                    <Feather name="chevron-right" size={16} color={theme.surface3} />
+                    <Feather name="chevron-right" size={16} color={theme.textSecondary} />
                   </Pressable>
                   {birthdayError ? (
                     <Text style={{ color: '#ef4444', fontSize: 12, marginTop: 4 }}>{birthdayError}</Text>
@@ -1503,7 +1503,7 @@ export const ProfileQuestionnaireScreen = () => {
                 <Text style={{ color: moveInDate ? theme.text : theme.textFaint, fontSize: 16, flex: 1 }}>
                   {moveInDate ? formatDate(moveInDate) : 'Select move-in date'}
                 </Text>
-                <Feather name="chevron-right" size={16} color={theme.surface3} />
+                <Feather name="chevron-right" size={16} color={theme.textSecondary} />
               </Pressable>
               <DatePickerModal
                 visible={showMoveInPicker}

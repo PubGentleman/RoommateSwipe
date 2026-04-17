@@ -204,7 +204,7 @@ export const BoostManagementScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Active Boosts</Text>
           <View style={styles.emptyCard}>
-            <Feather name="zap" size={28} color={theme.surface3} />
+            <Feather name="zap" size={28} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No active boosts</Text>
             <Text style={styles.emptySubtext}>Boost a listing to get more visibility</Text>
           </View>
@@ -280,7 +280,7 @@ export const BoostManagementScreen = () => {
       </View>
       {schedules.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Feather name="clock" size={28} color={theme.surface3} />
+          <Feather name="clock" size={28} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No auto-boosts configured</Text>
           <Text style={styles.emptySubtext}>Set it and forget it</Text>
         </View>

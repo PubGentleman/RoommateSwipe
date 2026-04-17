@@ -463,7 +463,7 @@ export const MyListingsScreen = () => {
                   <Text style={[styles.agentBadgeText, { color: theme.textFaint }]}>
                     Assign an agent
                   </Text>
-                  <Feather name="chevron-down" size={12} color={theme.surface3} />
+                  <Feather name="chevron-down" size={12} color={theme.textSecondary} />
                 </>
               )}
             </Pressable>
@@ -514,7 +514,7 @@ export const MyListingsScreen = () => {
               onPress={() => navigation.navigate('ListingBoost', { listingId: listing.id })}
             >
               <View style={styles.inquiryRowLeft}>
-                <Feather name="message-square" size={16} color={theme.surface3} />
+                <Feather name="message-square" size={16} color={theme.textSecondary} />
                 <Text style={styles.inquiryRowTextEmpty}>
                   No inquiries yet — <Text style={{ color: '#ff8070' }}>Boost to get noticed</Text>
                 </Text>
@@ -730,7 +730,7 @@ export const MyListingsScreen = () => {
       >
         {filteredListings.length === 0 ? (
           <View style={styles.emptyState}>
-            <Feather name="home" size={48} color={theme.surface3} />
+            <Feather name="home" size={48} color={theme.textSecondary} />
             <Text style={styles.emptyTitle}>No listings found</Text>
             <Text style={styles.emptySub}>
               {filter === 'all' ? 'Tap "Add Listing" to create your first listing' : `No ${filter} listings`}
@@ -912,7 +912,7 @@ export const MyListingsScreen = () => {
 
             {companyAgents.length === 0 ? (
               <View style={styles.agentPickerEmpty}>
-                <Feather name="users" size={24} color={theme.surface3} />
+                <Feather name="users" size={24} color={theme.textSecondary} />
                 <Text style={styles.agentPickerEmptyText}>
                   No agents on your team yet. Invite agents from your Team page.
                 </Text>
@@ -1418,7 +1418,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptySub: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 8,
     textAlign: 'center',
   },

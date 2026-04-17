@@ -258,7 +258,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <Feather name="message-square" size={32} color={theme.surface3} />
+            <Feather name="message-square" size={32} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No reviews yet</Text>
             <Text style={styles.emptySubtext}>Be the first to share your experience</Text>
           </View>

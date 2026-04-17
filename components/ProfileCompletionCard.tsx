@@ -308,7 +308,7 @@ export const ProfileCompletionCard = ({ user, searchType, onEditProfile }: Profi
                   ) : field.tip}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.2)" />
+              <Feather name="chevron-right" size={14} color={theme.textSecondary} />
             </Pressable>
           );
         })}
@@ -335,7 +335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.border,
     borderRadius: 20,
     overflow: 'hidden',
     position: 'relative',
@@ -364,7 +364,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   strengthSubtitle: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
   },
   strengthPct: {
     fontSize: 26,
@@ -374,7 +374,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   progressTrack: {
     height: 6,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: theme.backgroundTertiary,
     borderRadius: 3,
     marginBottom: 6,
     overflow: 'hidden',
@@ -385,7 +385,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   progressHint: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.3)',
+    color: theme.textSecondary,
     marginBottom: 14,
     fontStyle: 'italic',
   },
@@ -395,9 +395,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 12,
     paddingVertical: 11,
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: theme.backgroundSecondary,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.borderLight,
     borderRadius: 14,
     marginBottom: 8,
   },
@@ -422,7 +422,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   completionSubtitle: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
   },
   boostText: {
     color: '#ff8070',
@@ -458,6 +458,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   completeSubtitle: {
     fontSize: 11,
-    color: 'rgba(255,255,255,0.35)',
+    color: theme.textSecondary,
   },
 });

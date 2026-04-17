@@ -1606,7 +1606,7 @@ const SettingsItem = ({ iconName, iconColor, iconBgColor, iconBorderColor, title
           <Text style={styles.navBadgeText}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       ) : null}
-      <Feather name="chevron-right" size={14} color={theme.surface3} />
+      <Feather name="chevron-right" size={14} color={theme.textSecondary} />
     </Pressable>
   );
 };

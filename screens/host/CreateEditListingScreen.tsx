@@ -2497,7 +2497,7 @@ const createWiz = (theme: any) => StyleSheet.create({
   },
   reviewDot: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   reviewAmenityChip: {
     backgroundColor: theme.surface2,

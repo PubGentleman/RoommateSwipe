@@ -65,7 +65,7 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
         <ActivityIndicator size="large" color="#ff6b5b" style={{ marginTop: 40 }} />
       ) : media.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Feather name="image" size={48} color={theme.surface3} />
+          <Feather name="image" size={48} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No shared media yet</Text>
           <Text style={styles.emptySubtext}>Photos shared in this conversation will appear here</Text>
         </View>

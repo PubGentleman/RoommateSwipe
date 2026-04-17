@@ -251,7 +251,7 @@ export function PiReplacementVoteScreen() {
 
         {candidates.length === 0 ? (
           <View style={styles.emptyState}>
-            <Feather name="search" size={40} color={theme.surface3} />
+            <Feather name="search" size={40} color={theme.textSecondary} />
             <Text style={styles.emptyText}>
               Pi is still looking for replacement candidates. Check back soon.
             </Text>
@@ -265,7 +265,7 @@ export function PiReplacementVoteScreen() {
                 <Image source={{ uri: candidate.photo }} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                  <Feather name="user" size={28} color={theme.surface3} />
+                  <Feather name="user" size={28} color={theme.textSecondary} />
                 </View>
               )}
               <View style={styles.cardInfo}>
@@ -293,13 +293,13 @@ export function PiReplacementVoteScreen() {
             <View style={styles.statsRow}>
               {candidate.neighborhoods && candidate.neighborhoods.length > 0 ? (
                 <View style={styles.statChip}>
-                  <Feather name="map-pin" size={11} color={theme.surface3} />
+                  <Feather name="map-pin" size={11} color={theme.textSecondary} />
                   <Text style={styles.statText}>{candidate.neighborhoods.slice(0, 2).join(', ')}</Text>
                 </View>
               ) : null}
               {candidate.budget ? (
                 <View style={styles.statChip}>
-                  <Feather name="dollar-sign" size={11} color={theme.surface3} />
+                  <Feather name="dollar-sign" size={11} color={theme.textSecondary} />
                   <Text style={styles.statText}>${candidate.budget}/mo</Text>
                 </View>
               ) : null}
@@ -426,7 +426,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: {
     ...Typography.body,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
   },
@@ -463,7 +463,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   candidateSub: {
     ...Typography.caption,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   scoreCircle: {
@@ -565,7 +565,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   voteCountText: {
     ...Typography.caption,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 8,
     textAlign: 'center',
   },

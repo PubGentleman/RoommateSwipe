@@ -261,7 +261,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <Feather name="user-check" size={32} color={theme.surface3} />
+            <Feather name="user-check" size={32} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No host reviews yet</Text>
             <Text style={styles.emptySubtext}>Be the first to share your experience with this host</Text>
           </View>

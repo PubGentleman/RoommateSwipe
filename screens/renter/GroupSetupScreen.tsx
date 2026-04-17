@@ -439,7 +439,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sizeBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   sizeBtnTextActive: {
     color: '#22C55E',
@@ -512,7 +512,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dividerText: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   shareBtn: {
     flexDirection: 'row',
@@ -607,11 +607,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   skipText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   reminderText: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 12,
   },

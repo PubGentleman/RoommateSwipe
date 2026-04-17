@@ -237,7 +237,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <Feather name="user-check" size={32} color={theme.surface3} />
+            <Feather name="user-check" size={32} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No renter reviews yet</Text>
             <Text style={styles.emptySubtext}>Be the first to share your experience with this renter</Text>
           </View>

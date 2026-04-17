@@ -259,7 +259,7 @@ export const HostPublicProfileScreen = () => {
                 onPress={row.onPress}
                 disabled={!row.onPress}
               >
-                <Feather name={row.icon as any} size={15} color={theme.surface3} />
+                <Feather name={row.icon as any} size={15} color={theme.textSecondary} />
                 <Text style={profileStyles.infoLabel}>{row.label}</Text>
                 <Text style={[profileStyles.infoValue, row.onPress ? { color: '#3b82f6' } : null]} numberOfLines={1}>
                   {row.value}
@@ -279,7 +279,7 @@ export const HostPublicProfileScreen = () => {
           </View>
           {listings.length === 0 ? (
             <View style={profileStyles.emptyState}>
-              <Feather name="home" size={32} color={theme.surface3} />
+              <Feather name="home" size={32} color={theme.textSecondary} />
               <Text style={profileStyles.emptyText}>No active listings</Text>
             </View>
           ) : (
@@ -314,7 +314,7 @@ export const HostPublicProfileScreen = () => {
                     </Text>
                   </View>
                 </View>
-                <Feather name="chevron-right" size={16} color={theme.surface3} />
+                <Feather name="chevron-right" size={16} color={theme.textSecondary} />
               </Pressable>
             ))
           )}
@@ -412,7 +412,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontSize: 14,
   },
   profileSection: {
@@ -467,7 +467,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   memberSince: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginBottom: 8,
   },
   ratingRow: {
@@ -526,7 +526,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   infoLabel: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     width: 90,
   },
   infoValue: {
@@ -571,11 +571,11 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   listingMetaText: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   listingMetaDot: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   emptyState: {
     alignItems: 'center',
@@ -584,7 +584,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   reviewSummaryRow: {
     flexDirection: 'row',
@@ -620,7 +620,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   reviewDate: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   seeAllBtn: {
     flexDirection: 'row',

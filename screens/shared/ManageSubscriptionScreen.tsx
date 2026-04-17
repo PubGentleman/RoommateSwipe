@@ -59,7 +59,7 @@ export const ManageSubscriptionScreen = () => {
           <Text style={styles.headerTitle}>Manage Subscription</Text>
         </View>
         <View style={styles.emptyWrap}>
-          <Feather name="credit-card" size={40} color={theme.surface3} />
+          <Feather name="credit-card" size={40} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No active subscription</Text>
           <Text style={styles.emptySub}>Upgrade to Plus or Elite to manage your plan here.</Text>
         </View>
@@ -132,12 +132,12 @@ export const ManageSubscriptionScreen = () => {
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('PlanComparison')}>
             <Feather name="columns" size={16} color="#6C5CE7" />
             <Text style={styles.quickLinkText}>Compare All Plans</Text>
-            <Feather name="chevron-right" size={14} color={theme.surface3} />
+            <Feather name="chevron-right" size={14} color={theme.textSecondary} />
           </Pressable>
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('BillingHistory')}>
             <Feather name="file-text" size={16} color="#3b82f6" />
             <Text style={styles.quickLinkText}>Full Billing History</Text>
-            <Feather name="chevron-right" size={14} color={theme.surface3} />
+            <Feather name="chevron-right" size={14} color={theme.textSecondary} />
           </Pressable>
         </View>
 
@@ -238,7 +238,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(239,68,68,0.25)', borderRadius: 14, height: 48, marginBottom: 16 },
   cancelBtnText: { fontSize: 14, fontWeight: '600', color: '#EF4444' },
 
-  finePrint: { textAlign: 'center', fontSize: 10.5, color: theme.surface3, lineHeight: 16, marginBottom: 10 },
+  finePrint: { textAlign: 'center', fontSize: 10.5, color: theme.textSecondary, lineHeight: 16, marginBottom: 10 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheetContent: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },

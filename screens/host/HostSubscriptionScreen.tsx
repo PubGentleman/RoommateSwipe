@@ -517,7 +517,7 @@ export const HostSubscriptionScreen = () => {
           ))}
           {planFeatures.locked.map((f, i) => (
             <View key={`locked-${i}`} style={styles.featureRow}>
-              <Feather name="x" size={14} color={theme.surface3} />
+              <Feather name="x" size={14} color={theme.textSecondary} />
               <Text style={styles.lockedFeatureText}>{f}</Text>
             </View>
           ))}
@@ -951,7 +951,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   featureList: { gap: 10 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 2 },
   featureText: { fontSize: 13.5, color: '#ccc', flex: 1, lineHeight: 19 },
-  lockedFeatureText: { fontSize: 13.5, color: theme.surface3, flex: 1 },
+  lockedFeatureText: { fontSize: 13.5, color: theme.textSecondary, flex: 1 },
   upgradeNudge: {
     flexDirection: 'row',
     alignItems: 'center',

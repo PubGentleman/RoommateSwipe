@@ -304,7 +304,7 @@ const VerifiedVisual = ({ active }: { active: boolean }) => {
     <View style={styles.shieldVisual}>
       <View style={styles.shieldOuter}>
         <Animated.View style={[styles.shieldFill, fillStyle]} />
-        <Feather name="shield" size={60} color={theme.surface3} style={{ position: 'absolute' }} />
+        <Feather name="shield" size={60} color={theme.textSecondary} style={{ position: 'absolute' }} />
         <Animated.View style={[{ position: 'absolute' }, checkStyle]}>
           <Feather name="check" size={32} color={theme.text} />
         </Animated.View>

@@ -623,7 +623,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiSubtitle: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontWeight: '500',
   },
   piLimitContainer: {
@@ -718,7 +718,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiBubbleText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 20,
   },
   userBubble: {
@@ -767,7 +767,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quickActionsLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 12,
@@ -798,7 +798,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quickCardText: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 18,
   },
   typingRow: {

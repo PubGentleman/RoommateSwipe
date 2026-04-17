@@ -168,7 +168,7 @@ export default function GroupInviteAcceptScreen() {
         ) : null}
 
         <View style={styles.detailRow}>
-          <Feather name="users" size={14} color={theme.surface3} />
+          <Feather name="users" size={14} color={theme.textSecondary} />
           <Text style={styles.detailText}>
             {joinedCount}/{group.group_size} members joined
           </Text>
@@ -176,7 +176,7 @@ export default function GroupInviteAcceptScreen() {
 
         {group.city ? (
           <View style={styles.detailRow}>
-            <Feather name="map-pin" size={14} color={theme.surface3} />
+            <Feather name="map-pin" size={14} color={theme.textSecondary} />
             <Text style={styles.detailText}>{group.city}</Text>
           </View>
         ) : null}
@@ -235,7 +235,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 12,
   },
   errorText: {
@@ -289,7 +289,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   leadText: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginBottom: 16,
   },
   detailRow: {
@@ -348,6 +348,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   declineBtnText: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
 });

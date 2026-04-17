@@ -195,7 +195,7 @@ export const BillingHistoryScreen = () => {
           </View>
         ) : !loading ? (
           <View style={styles.emptyCard}>
-            <Feather name="file-text" size={32} color={theme.surface3} />
+            <Feather name="file-text" size={32} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No billing history yet</Text>
             <Text style={styles.emptySubtext}>Your payments and invoices will appear here</Text>
           </View>

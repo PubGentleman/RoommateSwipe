@@ -883,7 +883,7 @@ export const MessagesScreen = () => {
                 {isPlaceSeeker() ? 'Apartment advice, neighborhoods, pricing...' : 'Roommate tips, compatibility, co-living advice...'}
               </Text>
             </View>
-            <Feather name="chevron-right" size={18} color={theme.surface3} />
+            <Feather name="chevron-right" size={18} color={theme.textSecondary} />
           </Pressable>
         ) : null}
 
@@ -915,7 +915,7 @@ export const MessagesScreen = () => {
                 {supportThread.lastMessage || 'Tap to continue your conversation'}
               </Text>
             </View>
-            <Feather name="chevron-right" size={18} color={theme.surface3} />
+            <Feather name="chevron-right" size={18} color={theme.textSecondary} />
           </Pressable>
         ) : null}
 
@@ -1228,7 +1228,7 @@ export const MessagesScreen = () => {
 
               {messageResults.length === 0 && groupMessageResults.length === 0 ? (
                 <View style={styles.noSearchResults}>
-                  <Feather name="search" size={32} color={theme.surface3} />
+                  <Feather name="search" size={32} color={theme.textSecondary} />
                   <Text style={styles.noSearchText}>No messages found for "{searchQuery}"</Text>
                 </View>
               ) : null}
@@ -1438,7 +1438,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionLabelText: {
     fontSize: 11,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -1581,7 +1581,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginRight: 8,
   },
   convPreviewMuted: {
-    color: theme.surface3,
+    color: theme.textSecondary,
     fontStyle: 'italic',
   },
   unreadBadge: {
@@ -1679,7 +1679,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   nudgeSubtitle: {
     fontSize: 12.5,
-    color: theme.surface3,
+    color: theme.textSecondary,
     lineHeight: 18,
     textAlign: 'center',
   },
@@ -1873,7 +1873,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   coldDividerLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: theme.surface3,
+    color: theme.textSecondary,
     letterSpacing: 0.8,
   },
   blurredPreviewContainer: {
@@ -1959,7 +1959,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   searchResultDate: {
     fontSize: 11,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   noSearchResults: {

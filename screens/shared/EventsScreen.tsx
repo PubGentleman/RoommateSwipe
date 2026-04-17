@@ -162,7 +162,7 @@ export function EventsScreen() {
             </View>
           ) : events.length === 0 ? (
             <View style={styles.center}>
-              <Feather name="calendar" size={40} color={theme.surface3} />
+              <Feather name="calendar" size={40} color={theme.textSecondary} />
               <Text style={styles.emptyText}>No upcoming events in your area</Text>
               <Pressable
                 style={styles.emptyBtn}
@@ -224,7 +224,7 @@ export function EventsScreen() {
               ) : null}
               {hosting.length === 0 && attending.length === 0 ? (
                 <View style={styles.center}>
-                  <Feather name="calendar" size={40} color={theme.surface3} />
+                  <Feather name="calendar" size={40} color={theme.textSecondary} />
                   <Text style={styles.emptyText}>You haven't joined any events yet</Text>
                 </View>
               ) : null}

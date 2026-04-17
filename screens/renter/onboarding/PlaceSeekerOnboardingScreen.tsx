@@ -223,7 +223,7 @@ export default function PlaceSeekerOnboardingScreen() {
                       </View>
                     ) : null}
                   </View>
-                  <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.surface3} />
+                  <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textSecondary} />
                 </Pressable>
                 {isExpanded ? (
                   <View style={styles.boroughChips}>
@@ -487,7 +487,7 @@ export default function PlaceSeekerOnboardingScreen() {
         rightAction={
           step === 1 ? (
             <Pressable onPress={handleSkip} disabled={loading} hitSlop={8}>
-              <Text style={{ color: theme.surface3, fontSize: 14 }}>Skip</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : undefined
         }
@@ -591,7 +591,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: 14,
-    color: theme.surface3,
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -615,14 +615,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   sectionHint: {
     fontSize: 13,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginBottom: 12,
   },
   chipHint: {
     fontSize: 12,
     marginTop: 12,
     textAlign: 'center',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   selectionCard: {
     flexDirection: 'row',
@@ -647,7 +647,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   selectionCardSubtitle: {
     fontSize: 12,
-    color: theme.surface3,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   selectedChipsRow: {
@@ -734,7 +734,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   bedroomChipText: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -754,7 +754,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   amenityChipText: {
     fontSize: 13,
     fontWeight: '500',
-    color: theme.surface3,
+    color: theme.textSecondary,
   },
   timelineCard: {
     flexDirection: 'row',
