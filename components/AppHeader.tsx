@@ -1,10 +1,12 @@
 import React, { ReactNode } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from './VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { RhomeLogo } from './RhomeLogo';
 import { useTheme } from '../hooks/useTheme';
+
+const DESKTOP_MAX_WIDTH = 1200;
 
 interface AppHeaderProps {
   title: string;
@@ -32,6 +34,8 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 768;
 
   const handleBack = () => {
     if (onBack) {
@@ -63,7 +67,7 @@ export function AppHeader({
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: theme.headerBackground }]}>
-      <View style={styles.row}>
+      <View style={[styles.row, isDesktop && { maxWidth: DESKTOP_MAX_WIDTH, width: '100%', alignSelf: 'center' }]}>
         {mode === 'tab' ? (
           <Pressable onPress={handleLogoPress} hitSlop={8} style={styles.logoWrap}>
             <RhomeLogo variant="icon-only" size="sm" />
