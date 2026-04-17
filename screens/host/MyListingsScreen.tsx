@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView, Image, Modal } from 'react-native';
+import WebMyListingsScreen from '../web/WebMyListingsScreen';
+import { View, StyleSheet, Pressable, Text, ScrollView, Image, Modal, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -81,6 +82,7 @@ function formatListedAgo(listing: Property): string {
 }
 
 export const MyListingsScreen = () => {
+  if (Platform.OS === 'web') return <WebMyListingsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, getHostPlan, canAddListing } = useAuth();

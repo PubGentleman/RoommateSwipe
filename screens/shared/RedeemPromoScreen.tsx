@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import WebRedeemPromoScreen from '../web/WebRedeemPromoScreen';
+import { View, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -10,6 +11,7 @@ import { redeemPromoCode } from '../../services/promoCodeService';
 import { AppHeader } from '../../components/AppHeader';
 
 export const RedeemPromoScreen = () => {
+  if (Platform.OS === 'web') return <WebRedeemPromoScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();

@@ -1,8 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View, Text, Pressable, StyleSheet, ScrollView, Image,
-  Dimensions, ActivityIndicator,
-} from 'react-native';
+import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, Dimensions, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,6 +24,7 @@ type RouteParams = {
 };
 
 export function HostListingDetailScreen() {
+  if (Platform.OS === 'web') return <WebHostListingDetailScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

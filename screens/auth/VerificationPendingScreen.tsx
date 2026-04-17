@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Linking as RNLinking } from 'react-native';
+import WebVerificationPendingScreen from '../web/WebVerificationPendingScreen';
+import { View, Text, StyleSheet, Pressable, Linking as RNLinking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, onBackToLogin }) => {
+  if (Platform.OS === 'web') return <WebVerificationPendingScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { logout } = useAuth();

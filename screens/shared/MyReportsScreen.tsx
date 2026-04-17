@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import WebMyReportsScreen from '../web/WebMyReportsScreen';
+import { View, ScrollView, StyleSheet, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -40,6 +41,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export function MyReportsScreen() {
+  if (Platform.OS === 'web') return <WebMyReportsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

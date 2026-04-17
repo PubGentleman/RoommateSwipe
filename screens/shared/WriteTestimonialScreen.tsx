@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import WebWriteTestimonialScreen from '../web/WebWriteTestimonialScreen';
 import { View, Text, Pressable, TextInput, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -20,6 +21,7 @@ const MAX_TRAITS = 5;
 const MAX_CONTENT = 500;
 
 export default function WriteTestimonialScreen() {
+  if (Platform.OS === 'web') return <WebWriteTestimonialScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation();

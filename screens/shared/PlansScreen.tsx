@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
+import WebPlansScreen from '../web/WebPlansScreen';
+import { View, StyleSheet, Pressable, Text, ScrollView, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -148,6 +149,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
 ];
 
 export const PlansScreen = () => {
+  if (Platform.OS === 'web') return <WebPlansScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

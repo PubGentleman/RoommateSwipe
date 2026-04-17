@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput,
-  ActivityIndicator,
-} from 'react-native';
+import WebTeamManagementScreen from '../web/WebTeamManagementScreen';
+import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -17,6 +15,7 @@ import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 type InviteRole = 'admin' | 'member' | 'agent';
 
 export function TeamManagementScreen() {
+  if (Platform.OS === 'web') return <WebTeamManagementScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, getTeamMembers, inviteTeamMember, resendTeamInvite, removeTeamMember, updateTeamMemberRole, getTeamSeatLimit } = useAuth();

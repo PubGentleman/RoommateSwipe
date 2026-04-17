@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-  FlatList,
-} from 'react-native';
+import WebOpenGroupsScreen from '../web/WebOpenGroupsScreen';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
@@ -22,6 +16,7 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportGroup } from '../../services/moderationService';
 
 export default function OpenGroupsScreen() {
+  if (Platform.OS === 'web') return <WebOpenGroupsScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const styles = createStyles(theme);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, FlatList, Pressable, StyleSheet, Image } from 'react-native';
+import WebWhoLikedMeScreen from '../web/WebWhoLikedMeScreen';
+import { View, FlatList, Pressable, StyleSheet, Image, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
@@ -11,6 +12,7 @@ import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export const WhoLikedMeScreen = () => {
+  if (Platform.OS === 'web') return <WebWhoLikedMeScreen />;
   const { user } = useAuth();
   const { theme } = useTheme();
   const styles = createStyles(theme);

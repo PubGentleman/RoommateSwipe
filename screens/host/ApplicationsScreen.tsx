@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, Image, TextInput } from 'react-native';
+import WebApplicationsScreen from '../web/WebApplicationsScreen';
+import { View, StyleSheet, Pressable, Image, TextInput, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
@@ -15,6 +16,7 @@ import { getInterestCardsForHost, updateInterestCardStatus } from '../../service
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected';
 
 export const ApplicationsScreen = () => {
+  if (Platform.OS === 'web') return <WebApplicationsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

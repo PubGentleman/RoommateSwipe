@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import WebDownloadDataScreen from '../web/WebDownloadDataScreen';
+import { View, StyleSheet, Pressable, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
@@ -12,6 +13,7 @@ import type { Conversation, Message, Match, Group, Property, Notification } from
 import { supabase } from '../../lib/supabase';
 
 export const DownloadDataScreen = () => {
+  if (Platform.OS === 'web') return <WebDownloadDataScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

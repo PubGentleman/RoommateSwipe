@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, FlatList, StyleSheet, Pressable, Image } from 'react-native';
+import WebProfileViewsScreen from '../web/WebProfileViewsScreen';
+import { View, FlatList, StyleSheet, Pressable, Image, Platform } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemedText } from '@/components/ThemedText';
@@ -19,6 +20,7 @@ interface LikeItem {
 }
 
 export const ProfileViewsScreen = () => {
+  if (Platform.OS === 'web') return <WebProfileViewsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

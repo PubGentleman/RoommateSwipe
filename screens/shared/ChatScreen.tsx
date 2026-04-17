@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import WebChatScreen from '../web/WebChatScreen';
 import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
@@ -56,6 +57,7 @@ import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { createBooking } from '../../services/bookingService';
+import VoiceMessageBubble from '../../components/VoiceMessageBubble';
 import {
   updateRenterMessageTimestamp,
   updateAgentResponseTimestamp,
@@ -70,7 +72,6 @@ import {
   getMessagingUpgradePlan,
 } from '../../utils/messagingAccess';
 import { useVoiceRecording } from '../../hooks/useVoiceRecording';
-import VoiceMessageBubble from '../../components/VoiceMessageBubble';
 import LinkPreviewCard from '../../components/LinkPreviewCard';
 import MessageActionsSheet from '../../components/MessageActionsSheet';
 import { extractUrls } from '../../utils/linkPreview';
@@ -196,6 +197,7 @@ type ChatScreenProps = {
 };
 
 export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
+  if (Platform.OS === 'web') return <WebChatScreen />;
   const { conversationId: rawConversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId, isSupportChat: routeIsSupportChat } = route.params as any;
   const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
   const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));

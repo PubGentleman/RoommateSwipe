@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, FlatList, Pressable, StyleSheet, Image } from 'react-native';
+import WebMatchesListScreen from '../web/WebMatchesListScreen';
+import { View, FlatList, Pressable, StyleSheet, Image, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 
 export const MatchesListScreen = () => {
+  if (Platform.OS === 'web') return <WebMatchesListScreen />;
   const { user } = useAuth();
   const { theme } = useTheme();
   const styles = createStyles(theme);

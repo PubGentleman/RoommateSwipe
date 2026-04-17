@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import WebPropertyReviewsScreen from '../web/WebPropertyReviewsScreen';
 import {
   View,
   Text,
@@ -40,6 +41,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
   listingTitle,
   hostId,
   onClose }) => {
+  if (Platform.OS === 'web') return <WebPropertyReviewsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

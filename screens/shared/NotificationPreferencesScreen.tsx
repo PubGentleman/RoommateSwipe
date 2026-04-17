@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Switch, Pressable } from 'react-native';
+import WebNotificationPreferencesScreen from '../web/WebNotificationPreferencesScreen';
+import { View, StyleSheet, Switch, Pressable, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
@@ -103,6 +104,7 @@ const DEFAULT_PREFERENCES = {
 };
 
 export const NotificationPreferencesScreen = () => {
+  if (Platform.OS === 'web') return <WebNotificationPreferencesScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();

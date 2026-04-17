@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import WebHostReviewsScreen from '../web/WebHostReviewsScreen';
 import {
   View,
   Text,
@@ -38,6 +39,7 @@ interface HostReviewsScreenProps {
 export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
   hostName,
   onClose }) => {
+  if (Platform.OS === 'web') return <WebHostReviewsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

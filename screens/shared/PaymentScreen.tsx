@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WebPaymentScreen from '../web/WebPaymentScreen';
 import { View, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation } from '@react-navigation/native';
@@ -10,6 +11,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 
 export const PaymentScreen = () => {
+  if (Platform.OS === 'web') return <WebPaymentScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, Text, Pressable, Linking } from 'react-native';
+import WebTermsOfServiceScreen from '../web/WebTermsOfServiceScreen';
+import { View, StyleSheet, Text, Pressable, Linking, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
@@ -78,6 +79,7 @@ function P({ children }: { children: string }) {
 }
 
 export default function TermsOfServiceScreen() {
+  if (Platform.OS === 'web') return <WebTermsOfServiceScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (

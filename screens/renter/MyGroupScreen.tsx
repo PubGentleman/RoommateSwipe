@@ -1,16 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-  TextInput,
-  Share,
-  FlatList,
-  ScrollView,
-  Switch,
-} from 'react-native';
+import WebMyGroupScreen from '../web/WebMyGroupScreen';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, TextInput, Share, FlatList, ScrollView, Switch, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { GroupMemberCard } from '../../components/GroupMemberCard';
+import ShortlistVoteCard from '../../components/ShortlistVoteCard';
 import {
   getUserPreformedGroup,
   getGroupMembers,
@@ -45,7 +36,6 @@ import {
 import { PreformedGroup, PreformedGroupMember, GroupShortlistItem } from '../../types/models';
 import { GroupShortlistCard } from '../../components/GroupShortlistCard';
 import { getShortlistWithVotes, castVote, ShortlistItemWithVotes } from '../../services/groupVotingService';
-import ShortlistVoteCard from '../../components/ShortlistVoteCard';
 import CompareListingsModal from '../../components/CompareListingsModal';
 import { TourEventCard } from '../../components/TourEventCard';
 import { TourScheduleForm } from '../../components/TourScheduleForm';
@@ -59,6 +49,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 type Tab = 'members' | 'shortlist' | 'tours' | 'settings';
 
 export default function MyGroupScreen() {
+  if (Platform.OS === 'web') return <WebMyGroupScreen />;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user, blockUser: blockUserLocal } = useAuth();

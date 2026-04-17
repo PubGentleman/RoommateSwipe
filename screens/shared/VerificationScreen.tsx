@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator } from 'react-native';
+import WebVerificationScreen from '../web/WebVerificationScreen';
+import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { WebView } from 'react-native-webview';
 import * as WebBrowser from 'expo-web-browser';
@@ -22,6 +23,7 @@ import { withTimeout } from '../../utils/asyncHelpers';
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Verification'>;
 
 export function VerificationScreen({ navigation, route }: Props) {
+  if (Platform.OS === 'web') return <WebVerificationScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();

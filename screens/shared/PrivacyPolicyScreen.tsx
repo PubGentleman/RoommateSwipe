@@ -1,11 +1,13 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import WebPrivacyPolicyScreen from '../web/WebPrivacyPolicyScreen';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Typography, Spacing } from '../../constants/theme';
 
 export default function PrivacyPolicyScreen() {
+  if (Platform.OS === 'web') return <WebPrivacyPolicyScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView } from 'react-native';
+import WebPiAutoMatchSettingsScreen from '../web/WebPiAutoMatchSettingsScreen';
+import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -65,6 +66,7 @@ const GENDER_PREF_OPTIONS: { value: GenderPreference; label: string }[] = [
 ];
 
 export const PiAutoMatchSettingsScreen = () => {
+  if (Platform.OS === 'web') return <WebPiAutoMatchSettingsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

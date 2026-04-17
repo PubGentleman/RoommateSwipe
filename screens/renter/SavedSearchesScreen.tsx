@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, FlatList, Pressable, StyleSheet,
-  RefreshControl, ActivityIndicator,
-} from 'react-native';
+import WebSavedSearchesScreen from '../web/WebSavedSearchesScreen';
+import { View, Text, FlatList, Pressable, StyleSheet, RefreshControl, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -13,6 +11,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 
 export default function SavedSearchesScreen({ navigation }: any) {
+  if (Platform.OS === 'web') return <WebSavedSearchesScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

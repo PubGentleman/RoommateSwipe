@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native'
+import { View, StyleSheet, ActivityIndicator, Pressable, Platform } from 'react-native'
 import { Feather } from '../../components/VectorIcons'
 import { ThemedText } from '../../components/ThemedText'
 import { useTheme } from '../../hooks/useTheme'
@@ -10,8 +10,10 @@ import { ScreenScrollView } from '../../components/ScreenScrollView'
 import { startBackgroundCheck, getMyBackgroundCheck, pollVerificationStatus, BackgroundCheckBadge as BadgeType } from '../../services/backgroundCheckService'
 import { BackgroundCheckBadge } from '../../components/BackgroundCheckBadge'
 import * as WebBrowser from 'expo-web-browser'
+import WebBackgroundCheckScreen from '../web/WebBackgroundCheckScreen';
 
 export const BackgroundCheckScreen = ({ navigation }: any) => {
+  if (Platform.OS === 'web') return <WebBackgroundCheckScreen />;
   const { theme } = useTheme()
   const styles = createStyles(theme);
   const { user } = useAuth()

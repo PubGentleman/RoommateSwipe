@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native';
+import WebForgotPasswordScreen from '../web/WebForgotPasswordScreen';
+import { View, Text, TextInput, StyleSheet, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLogin }) => {
+  if (Platform.OS === 'web') return <WebForgotPasswordScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

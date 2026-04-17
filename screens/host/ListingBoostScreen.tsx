@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
+import WebListingBoostScreen from '../web/WebListingBoostScreen';
+import { View, StyleSheet, Pressable, Text, ScrollView, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -39,6 +40,7 @@ const BOOST_TYPE_MAP: Record<string, 'quick' | 'standard' | 'extended'> = {
 };
 
 export const ListingBoostScreen = () => {
+  if (Platform.OS === 'web') return <WebListingBoostScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();

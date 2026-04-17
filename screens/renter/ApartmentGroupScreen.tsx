@@ -1,14 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-  FlatList,
-  ScrollView,
-  Share,
-} from 'react-native';
+import WebApartmentGroupScreen from '../web/WebApartmentGroupScreen';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, ScrollView, Share, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { Feather } from '../../components/VectorIcons';
@@ -17,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { GroupMemberCard } from '../../components/GroupMemberCard';
+import ShortlistVoteCard from '../../components/ShortlistVoteCard';
 import {
   getUserPreformedGroup,
   getGroupMembers,
@@ -34,7 +27,6 @@ import {
   resendGroupInvite,
 } from '../../services/groupService';
 import { getShortlistWithVotes, castVote, ShortlistItemWithVotes } from '../../services/groupVotingService';
-import ShortlistVoteCard from '../../components/ShortlistVoteCard';
 import CompareListingsModal from '../../components/CompareListingsModal';
 import { TourEventCard } from '../../components/TourEventCard';
 import { TourScheduleForm } from '../../components/TourScheduleForm';
@@ -48,6 +40,7 @@ const ACCENT = '#4a9eff';
 type Tab = 'members' | 'shortlist' | 'tours';
 
 export default function ApartmentGroupScreen() {
+  if (Platform.OS === 'web') return <WebApartmentGroupScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

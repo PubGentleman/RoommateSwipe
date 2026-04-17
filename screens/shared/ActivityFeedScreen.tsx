@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native';
+import WebActivityFeedScreen from '../web/WebActivityFeedScreen';
+import { View, Text, FlatList, Pressable, StyleSheet, RefreshControl, ActivityIndicator, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -165,6 +166,7 @@ function groupEventsIntoSections(events: FeedEvent[]): SectionItem[] {
 }
 
 export function ActivityFeedScreen() {
+  if (Platform.OS === 'web') return <WebActivityFeedScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, FlatList, Pressable, ActivityIndicator, StyleSheet, Image } from 'react-native';
+import WebInterestedUsersScreen from '../web/WebInterestedUsersScreen';
+import { View, FlatList, Pressable, ActivityIndicator, StyleSheet, Image, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -32,6 +33,7 @@ interface Liker {
 }
 
 export const InterestedUsersScreen = ({ route }: any) => {
+  if (Platform.OS === 'web') return <WebInterestedUsersScreen />;
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);

@@ -1,12 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  FlatList,
-  ActivityIndicator,
-} from 'react-native';
+import WebSavedListingsScreen from '../web/WebSavedListingsScreen';
+import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
@@ -18,6 +12,7 @@ import { Image } from 'expo-image';
 import { Spacing } from '../../constants/theme';
 
 export default function SavedListingsScreen() {
+  if (Platform.OS === 'web') return <WebSavedListingsScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const { user } = useAuth();

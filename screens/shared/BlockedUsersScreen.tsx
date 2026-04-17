@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, FlatList } from 'react-native';
+import WebBlockedUsersScreen from '../web/WebBlockedUsersScreen';
+import { View, StyleSheet, Pressable, FlatList, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useFocusEffect } from '@react-navigation/native';
 import { ThemedText } from '../../components/ThemedText';
@@ -19,6 +20,7 @@ interface BlockedUserInfo {
 }
 
 export const BlockedUsersScreen = () => {
+  if (Platform.OS === 'web') return <WebBlockedUsersScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();

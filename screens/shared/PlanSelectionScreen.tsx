@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Modal, ActivityIndicator, Linking } from 'react-native';
+import WebPlansScreen from '../web/WebPlansScreen';
+import { View, Text, StyleSheet, Pressable, ScrollView, Modal, ActivityIndicator, Linking, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -143,6 +144,7 @@ const getAgentMetrics = (planId: string) => {
 };
 
 export const PlanSelectionScreen = () => {
+  if (Platform.OS === 'web') return <WebPlansScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

@@ -1,12 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Share,
-  ActivityIndicator,
-} from 'react-native';
+import WebInviteFriendsScreen from '../web/WebInviteFriendsScreen';
+import { View, Text, StyleSheet, Pressable, Share, ActivityIndicator, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +17,7 @@ interface Props {
 }
 
 export default function InviteFriendsScreen({ groupId, inviteCode, groupName, onDone }: Props) {
+  if (Platform.OS === 'web') return <WebInviteFriendsScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const styles = createStyles(theme);

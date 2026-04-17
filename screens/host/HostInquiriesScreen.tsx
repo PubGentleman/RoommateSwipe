@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
+import WebHostInquiriesScreen from '../web/WebHostInquiriesScreen';
+import { View, Text, StyleSheet, Pressable, Image, ScrollView, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { useTheme } from '../../hooks/useTheme';
@@ -22,6 +23,7 @@ import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
+  if (Platform.OS === 'web') return <WebHostInquiriesScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, canRespondToInquiry, useInquiryResponse, getHostPlan } = useAuth();

@@ -1,15 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Image,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-  Modal,
-  Linking,
-} from 'react-native';
+import WebHostPublicProfileScreen from '../web/WebHostPublicProfileScreen';
+import { View, Text, StyleSheet, Image, Pressable, ScrollView, ActivityIndicator, Modal, Linking, Platform } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -59,6 +50,7 @@ const formatMemberSince = (dateStr: string) => {
 };
 
 export const HostPublicProfileScreen = () => {
+  if (Platform.OS === 'web') return <WebHostPublicProfileScreen />;
   const { theme } = useTheme();
   const profileStyles = createProfileStyles(theme);
   const route = useRoute<RouteType>();

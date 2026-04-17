@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import WebProfileQuestionnaireScreen from '../web/WebProfileQuestionnaireScreen';
 import {
   View,
   StyleSheet,
@@ -359,6 +360,7 @@ function MilestoneToast({ text }: { text: string }) {
 }
 
 export const ProfileQuestionnaireScreen = () => {
+  if (Platform.OS === 'web') return <WebProfileQuestionnaireScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser, completeOnboardingStep, logout, abandonSignup } = useAuth();

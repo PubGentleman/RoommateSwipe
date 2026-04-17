@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
+import WebRenterProfileDetailScreen from '../web/WebRenterProfileDetailScreen';
+import { View, Text, StyleSheet, ScrollView, Image, Pressable, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -16,6 +17,7 @@ const GREEN = '#2ecc71';
 const BLUE = '#3b82f6';
 
 export const RenterProfileDetailScreen = () => {
+  if (Platform.OS === 'web') return <WebRenterProfileDetailScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();

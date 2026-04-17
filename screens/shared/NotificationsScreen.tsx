@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Pressable, FlatList, RefreshControl } from 'react-native';
+import WebNotificationsScreen from '../web/WebNotificationsScreen';
+import { View, StyleSheet, Pressable, FlatList, RefreshControl, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ThemedText } from '../../components/ThemedText';
@@ -28,6 +29,7 @@ const mapSupabaseNotification = (row: any): Notification => ({
 });
 
 export const NotificationsScreen = () => {
+  if (Platform.OS === 'web') return <WebNotificationsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

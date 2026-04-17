@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Pressable, Text, ScrollView, Switch, Modal, FlatList } from 'react-native';
+import WebBoostManagementScreen from '../web/WebBoostManagementScreen';
+import { View, StyleSheet, Pressable, Text, ScrollView, Switch, Modal, FlatList, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -58,6 +59,7 @@ const FREQUENCY_LABELS: Record<string, string> = {
 };
 
 export const BoostManagementScreen = () => {
+  if (Platform.OS === 'web') return <WebBoostManagementScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const modalStyles = createModalStyles(theme);

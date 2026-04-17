@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WebGroupSetupScreen from '../web/WebGroupSetupScreen';
 import {
   View,
   Text,
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
+  if (Platform.OS === 'web') return <WebGroupSetupScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const styles = createStyles(theme);
