@@ -103,6 +103,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const MatchInsights = ({ score }: { score: MatchScore }) => {
+  'use no memo';
   const { theme } = useTheme();
   const insightStyles = createInsightStyles(theme);
   const { breakdown, reasons } = score;
@@ -184,6 +185,7 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
 });
 
 export const RoommatesScreen = () => {
+  'use no memo';
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
