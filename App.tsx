@@ -3,7 +3,12 @@ import { AppState, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
+import { KeyboardProvider as RNKeyboardProvider } from "react-native-keyboard-controller";
+import { Platform } from "react-native";
+const KeyboardProvider: React.FC<{ children: React.ReactNode }> =
+  Platform.OS === 'ios'
+    ? ({ children }) => <>{children}</>
+    : (RNKeyboardProvider as any);
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
