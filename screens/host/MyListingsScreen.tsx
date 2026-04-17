@@ -976,7 +976,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface2,
   },
-  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: theme.text },
+  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: '#FFFFFF' },
   ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: theme.textFaint },
   ftabCountActive: {
     backgroundColor: theme.surface3,

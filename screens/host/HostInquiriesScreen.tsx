@@ -677,7 +677,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   filterTabTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
   },
   filterBadge: {
     backgroundColor: theme.surface3,

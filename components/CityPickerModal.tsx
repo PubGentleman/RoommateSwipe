@@ -259,7 +259,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
               components: 'country:us',
             }}
             textInputProps={{
-              placeholderTextColor: 'rgba(255,255,255,0.3)',
+              placeholderTextColor: theme.textSecondary,
               returnKeyType: 'search',
               onChangeText: handleGoogleInputChange,
               onFocus: () => {},
@@ -270,21 +270,21 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
               container: { flex: 0 },
               textInputContainer: { backgroundColor: 'transparent' },
               textInput: {
-                backgroundColor: 'rgba(255,255,255,0.06)',
-                color: '#fff',
+                backgroundColor: theme.surface2,
+                color: theme.text,
                 borderRadius: BorderRadius.large,
                 paddingHorizontal: 14,
                 height: 44,
                 fontSize: 15,
                 borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.1)',
+                borderColor: theme.borderSubtle,
               },
               listView: {
-                backgroundColor: 'rgba(30,30,30,0.98)',
+                backgroundColor: theme.card,
                 borderRadius: BorderRadius.large,
                 marginTop: 4,
                 borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.1)',
+                borderColor: theme.border,
                 maxHeight: 200,
               },
               row: {
@@ -292,8 +292,8 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
                 paddingHorizontal: 14,
                 paddingVertical: 13,
               },
-              description: { color: 'rgba(255,255,255,0.85)', fontSize: 14 },
-              separator: { backgroundColor: 'rgba(255,255,255,0.06)' },
+              description: { color: theme.text, fontSize: 14 },
+              separator: { backgroundColor: theme.borderSubtle },
               poweredContainer: { display: 'none' },
             }}
             enablePoweredByContainer={false}
@@ -346,7 +346,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
                     style={[styles.chip, activeCity === city && !activeSubArea ? styles.chipActive : null]}
                     onPress={() => handleSelect(city)}
                   >
-                    <Feather name="clock" size={13} color={activeCity === city && !activeSubArea ? '#fff' : 'rgba(255,255,255,0.5)'} />
+                    <Feather name="clock" size={13} color={activeCity === city && !activeSubArea ? '#FFFFFF' : theme.textSecondary} />
                     <ThemedText style={[styles.chipText, activeCity === city && !activeSubArea ? styles.chipTextActive : null]}>
                       {city}
                     </ThemedText>
@@ -411,7 +411,7 @@ export const CityPillButton: React.FC<{
       <ThemedText style={styles.pillText} numberOfLines={1}>
         {displayText}
       </ThemedText>
-      <Feather name="chevron-down" size={16} color="rgba(255,255,255,0.6)" />
+      <Feather name="chevron-down" size={16} color={theme.textSecondary} />
     </Pressable>
   );
 };
@@ -436,7 +436,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: theme.borderSubtle,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 16,
@@ -453,7 +453,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.45)',
+    color: theme.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 10,
@@ -470,24 +470,24 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: BorderRadius.full,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.borderSubtle,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   chipActive: {
-    backgroundColor: '#ff4d4d',
-    borderColor: '#ff4d4d',
+    backgroundColor: '#E8444A',
+    borderColor: '#E8444A',
   },
   chipText: {
     fontSize: 14,
     fontWeight: '500',
-    color: 'rgba(255,255,255,0.8)',
+    color: theme.text,
   },
   chipTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '600',
   },
   allCitiesBtn: {
@@ -514,9 +514,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: BorderRadius.full,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.surface2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.borderSubtle,
   },
   pillText: {
     flex: 1,

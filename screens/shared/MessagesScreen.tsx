@@ -1357,7 +1357,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   chatFilterTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   chatFilterBadge: {

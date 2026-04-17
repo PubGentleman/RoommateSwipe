@@ -513,7 +513,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: 'rgba(255,255,255,0.55)',
   },
   filterChipTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   compatRow: {

@@ -694,7 +694,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: ROOMDR_CORAL,
   },
   billingChipText: { fontSize: 13, fontWeight: '500', color: theme.textMuted },
-  billingChipTextActive: { color: theme.text, fontWeight: '600' },
+  billingChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
   savePill: {
     backgroundColor: '#16A34A',
     borderRadius: 20,

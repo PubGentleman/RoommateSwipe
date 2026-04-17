@@ -344,7 +344,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   periodBtnActive: { backgroundColor: ACCENT },
   periodLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
-  periodLabelActive: { color: theme.text },
+  periodLabelActive: { color: '#FFFFFF' },
   summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
   summaryCard: {
     flex: 1, backgroundColor: theme.card, borderRadius: 14,

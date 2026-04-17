@@ -765,7 +765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.card, alignItems: 'center' },
   tabActive: { backgroundColor: ACCENT },
   tabText: { fontSize: 13, fontWeight: '600', color: '#888' },
-  tabTextActive: { color: theme.text },
+  tabTextActive: { color: '#FFFFFF' },
 
   listingBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,

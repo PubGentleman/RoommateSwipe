@@ -418,7 +418,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
   },
   filterPillTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
   },
   sectionHeader: {
     paddingHorizontal: 16,

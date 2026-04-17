@@ -621,7 +621,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   rsvpButtonTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
   },
   fullBanner: {
     flexDirection: 'row',

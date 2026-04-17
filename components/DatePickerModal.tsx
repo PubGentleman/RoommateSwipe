@@ -576,7 +576,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
   },
   dayTextSelected: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   lockIcon: {

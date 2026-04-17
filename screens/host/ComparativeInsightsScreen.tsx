@@ -399,7 +399,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   selectorChipActive: { backgroundColor: ACCENT },
   selectorChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
-  selectorChipTextActive: { color: theme.text },
+  selectorChipTextActive: { color: '#FFFFFF' },
   overallCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 20,
     alignItems: 'center', marginBottom: 24,

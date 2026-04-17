@@ -420,7 +420,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   tagTextSelected: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.text,
+    color: '#FFFFFF',
   },
   sheetFooter: {
     paddingHorizontal: Spacing.lg,

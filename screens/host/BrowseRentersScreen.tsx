@@ -1861,7 +1861,7 @@ const createSt = (theme: any) => StyleSheet.create({
   roomToggleBtn: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 8 },
   roomToggleBtnActive: { backgroundColor: ACCENT },
   roomToggleBtnText: { fontSize: 13, fontWeight: '600', color: '#888' },
-  roomToggleBtnTextActive: { color: theme.text },
+  roomToggleBtnTextActive: { color: '#FFFFFF' },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   viewToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 8, padding: 2 },
   viewToggleBtn: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },

@@ -787,7 +787,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: ROOMDR_PURPLE,
   },
   billingChipText: { fontSize: 14, fontWeight: '500', color: theme.textFaint },
-  billingChipTextActive: { color: theme.text, fontWeight: '600' },
+  billingChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
   saveBadge: {
     backgroundColor: '#16A34A',
     borderRadius: 20,

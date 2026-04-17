@@ -4409,7 +4409,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   locCityTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   locNeighborhoodGrid: {
@@ -4440,7 +4440,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   locHoodTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   locSearchInputWrap: {
@@ -4610,7 +4610,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
   },
   tabActiveText: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -4672,7 +4672,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 5,
   },
   chipSelectedText: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -5338,7 +5338,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   fmAmenityTextActive: {
-    color: theme.text,
+    color: '#FFFFFF',
   },
   fmLockedSection: {
     marginTop: 8,

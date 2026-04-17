@@ -217,7 +217,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   frequencyChipSelected: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
   frequencyChipLocked: { opacity: 0.5 },
   frequencyChipText: { color: '#ccc', fontSize: 13 },
-  frequencyChipTextSelected: { color: theme.text, fontWeight: '600' },
+  frequencyChipTextSelected: { color: '#FFFFFF', fontWeight: '600' },
   frequencyChipTextLocked: { color: theme.textSecondary },
   usageText: { color: theme.textSecondary, fontSize: 12, textAlign: 'center', marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 12 },

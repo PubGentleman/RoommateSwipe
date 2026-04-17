@@ -353,7 +353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   periodTabActive: { backgroundColor: ACCENT },
   periodTabText: { fontSize: 13, fontWeight: '600', color: theme.textFaint },
-  periodTabTextActive: { color: theme.text },
+  periodTabTextActive: { color: '#FFFFFF' },
   loadingWrap: { alignItems: 'center', paddingVertical: 60 },
   statsGrid: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 10,
