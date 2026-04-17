@@ -1079,7 +1079,29 @@ export const StorageService = {
   },
 
   async initializeWithMockData(): Promise<void> {
-    return;
+    if (!__DEV__) return;
+    try {
+      const { MOCK_ROOMMATE_PROFILES, MOCK_PROPERTIES } = await import('./mockData');
+      const isEmpty = (raw: string | null): boolean => {
+        if (!raw) return true;
+        try {
+          const parsed = JSON.parse(raw);
+          return !Array.isArray(parsed) || parsed.length === 0;
+        } catch {
+          return true;
+        }
+      };
+      const existingProfiles = await AsyncStorage.getItem(STORAGE_KEYS.ROOMMATE_PROFILES);
+      if (isEmpty(existingProfiles)) {
+        await AsyncStorage.setItem(STORAGE_KEYS.ROOMMATE_PROFILES, JSON.stringify(MOCK_ROOMMATE_PROFILES));
+      }
+      const existingProperties = await AsyncStorage.getItem(STORAGE_KEYS.PROPERTIES);
+      if (isEmpty(existingProperties)) {
+        await AsyncStorage.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(MOCK_PROPERTIES));
+      }
+    } catch (error) {
+      console.error('Error initializing mock data:', error);
+    }
   },
 
   async forceReloadMockData(): Promise<void> {

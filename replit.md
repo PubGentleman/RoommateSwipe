@@ -53,7 +53,7 @@ The application uses React Native, Expo, and TypeScript, with React Navigation f
 
 ## Mock Data
 
-All mock/seed data has been removed from the app for TestFlight and production. `utils/mockData.ts` and `utils/mockSeedData.ts` have been deleted; `shouldLoadMockData()` always returns `false`; `StorageService.initializeWithMockData()`, `forceReloadMockData()`, and `seedUserSpecificMockData()` are no-ops. The app sources all data exclusively from Supabase. `supabase/seed.sql` is empty (no fixture INSERTs).
+Mock data is gated by `__DEV__` so it loads only in Expo dev builds and never in TestFlight/production. `utils/mockData.ts` exports a small set of `MOCK_ROOMMATE_PROFILES` and `MOCK_PROPERTIES`. `shouldLoadMockData()` returns `__DEV__`. `StorageService.initializeWithMockData()` seeds those into AsyncStorage on first run when in dev and storage is empty. `forceReloadMockData()` and `seedUserSpecificMockData()` remain no-ops. Production builds source all data exclusively from Supabase. `supabase/seed.sql` is empty.
 
 ## Backend
 
