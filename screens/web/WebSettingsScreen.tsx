@@ -143,7 +143,8 @@ export default function WebSettingsScreen() {
           <LinkRow title="Help center" onPress={() => go('WebContact')} />
           <LinkRow title="Report a bug" onPress={() => go('WebContact')} />
           <LinkRow title="Terms of service" onPress={() => go('WebTermsOfService')} />
-          <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} last />
+          <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} />
+          <LinkRow title="About Rhome" onPress={() => go('WebAboutInApp')} last />
         </Card>
 
         {/* Danger zone */}

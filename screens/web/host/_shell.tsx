@@ -149,13 +149,14 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: a
 );
 
 export function Btn({
-  label, onPress, variant = 'primary', size = 'md', icon, style, full,
+  label, onPress, variant = 'primary', size = 'md', icon, feather, style, full,
 }: {
   label: string;
   onPress?: () => void;
   variant?: 'primary' | 'outline' | 'ghost';
   size?: 'sm' | 'md';
   icon?: string;
+  feather?: any;
   style?: any;
   full?: boolean;
 }) {
@@ -175,7 +176,7 @@ export function Btn({
         paddingHorizontal: padH, paddingVertical: padV, borderRadius: 10, borderWidth: 1,
       }, variantBg, full ? { width: '100%' } : null, style]}
     >
-      {icon ? <Text style={{ fontSize: fontSize + 2, color: txt }}>{icon}</Text> : null}
+      {feather ? <Feather name={feather} size={fontSize + 2} color={txt} /> : icon ? <Text style={{ fontSize: fontSize + 2, color: txt }}>{icon}</Text> : null}
       <Text style={{ color: txt, fontWeight: '700', fontSize }}>{label}</Text>
     </Pressable>
   );

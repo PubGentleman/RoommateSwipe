@@ -168,8 +168,8 @@ export default function WebCompanyGroupInviteScreen() {
           <Card>
             <H4>Actions</H4>
             <View style={{ marginTop: 12, gap: 8 }}>
-              <Btn label="Accept group" variant="success" full onPress={onAccept} icon="✓" />
-              <Btn label="Message group" variant="outline" full onPress={onMessage} icon="✉" />
+              <Btn label="Accept group" variant="success" full onPress={onAccept} feather="check" />
+              <Btn label="Message group" variant="outline" full onPress={onMessage} feather="mail" />
               <Btn label="Decline" variant="ghost" full onPress={onDecline} />
             </View>
             <Text style={s.terms}>

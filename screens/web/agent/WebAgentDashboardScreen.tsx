@@ -93,9 +93,9 @@ export default function WebAgentDashboardScreen() {
         <Card style={{ flex: 1 }}>
           <H3 style={{ marginBottom: 16 }}>Quick Actions</H3>
           <View style={{ gap: 12 }}>
-            <Btn label="Build New Group" icon="🔨" onPress={() => go('WebAgentBuildGroup')} full />
-            <Btn label="Browse Renters" icon="🏠" variant="outline" onPress={() => go('WebAgentBrowseRenters')} full />
-            <Btn label="View Shortlists" icon="⭐" variant="outline" onPress={() => go('WebAgentShortlists')} full />
+            <Btn label="Build New Group" feather="user-plus" onPress={() => go('WebAgentBuildGroup')} full />
+            <Btn label="Browse Renters" feather="home" variant="outline" onPress={() => go('WebAgentBrowseRenters')} full />
+            <Btn label="View Shortlists" feather="star" variant="outline" onPress={() => go('WebAgentShortlists')} full />
           </View>
           <View style={{ marginTop: 24, paddingTop: 24, borderTopWidth: 1, borderTopColor: A.line }}>
             <Text style={{ fontSize: 12, fontWeight: '700', color: A.ink3, marginBottom: 12, letterSpacing: 0.4 }}>YOUR CURRENT PLAN</Text>

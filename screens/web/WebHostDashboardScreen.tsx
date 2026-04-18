@@ -85,9 +85,9 @@ export default function WebHostDashboardScreen() {
             <Card>
               <H4 style={{ marginBottom: 14 }}>Quick Actions</H4>
               <View style={{ gap: 10 }}>
-                <Btn label="Add Listing" icon="➕" full onPress={() => go('WebCreateListing')} />
-                <Btn label="View Analytics" icon="📊" variant="outline" full onPress={() => go('WebHostAnalytics')} />
-                <Btn label="Browse Groups" icon="👥" variant="outline" full onPress={() => go('WebBrowseRenterGroups')} />
+                <Btn label="Add Listing" feather="plus" full onPress={() => go('WebCreateListing')} />
+                <Btn label="View Analytics" feather="bar-chart-2" variant="outline" full onPress={() => go('WebHostAnalytics')} />
+                <Btn label="Browse Groups" feather="users" variant="outline" full onPress={() => go('WebBrowseRenterGroups')} />
               </View>
             </Card>
             <Card>
