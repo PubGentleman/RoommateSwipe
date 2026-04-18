@@ -87,8 +87,8 @@ export default function WebLoginScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
-              <Btn label="Google" icon="🔤" variant="outline" full onPress={() => notify('Google sign-in coming soon')} style={{ flex: 1 }} />
-              <Btn label="Apple" icon="🍎" variant="outline" full onPress={() => notify('Apple sign-in coming soon')} style={{ flex: 1 }} />
+              <Btn label="Continue with Google" variant="outline" full onPress={() => notify('Google sign-in coming soon')} style={{ flex: 1 }} />
+              <Btn label="Continue with Apple" variant="outline" full onPress={() => notify('Apple sign-in coming soon')} style={{ flex: 1 }} />
             </View>
 
             <Text style={{ textAlign: 'center', fontSize: 13, color: C.ink2 }}>
@@ -99,7 +99,7 @@ export default function WebLoginScreen() {
 
         <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
-            <Text style={{ fontSize: 48, marginBottom: 24 }}>💬</Text>
+            <Feather name="message-circle" size={56} color="#fff" style={{ marginBottom: 24 }} />
             <Text style={s.quote}>"Finding the right roommate changed my life. Rhome made it so easy!"</Text>
             <View style={s.quoteRow}>
               <View style={s.qAvatar}><Text style={{ color: '#fff', fontWeight: '700' }}>JM</Text></View>
@@ -108,7 +108,7 @@ export default function WebLoginScreen() {
                 <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Brooklyn, NY</Text>
               </View>
             </View>
-            <Text style={{ fontSize: 48, marginTop: 24 }}>🏠</Text>
+            <Feather name="home" size={56} color="#fff" style={{ marginTop: 24 }} />
           </View>
         </View>
       </View>

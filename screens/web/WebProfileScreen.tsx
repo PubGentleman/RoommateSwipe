@@ -1,9 +1,12 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+
+type IconName = React.ComponentProps<typeof Feather>['name'];
 
 const TAGS = ['Non-smoker', 'Vegetarian', 'Pet-friendly', 'Music lover', 'Fitness', 'Home cook'];
 const PHOTOS: Array<[string, string]> = [
@@ -51,13 +54,16 @@ export default function WebProfileScreen() {
 
             <View style={s.statsRow}>
               {[
-                { v: '48', l: 'Matches' },
-                { v: '312', l: 'Views' },
-                { v: '⭐ 4.9', l: 'Rating' },
-                { v: '6 mo', l: 'On Rhome' },
+                { v: '48', l: 'Matches', icon: null as IconName | null },
+                { v: '312', l: 'Views', icon: null },
+                { v: '4.9', l: 'Rating', icon: 'star' as IconName },
+                { v: '6 mo', l: 'On Rhome', icon: null },
               ].map((k) => (
                 <View key={k.l} style={s.stat}>
-                  <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{k.v}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {k.icon ? <Feather name={k.icon} size={22} color={C.warning} /> : null}
+                    <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{k.v}</Text>
+                  </View>
                   <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, fontWeight: '600' }}>{k.l}</Text>
                 </View>
               ))}
@@ -118,7 +124,11 @@ export default function WebProfileScreen() {
                       <Text style={{ fontSize: 12, color: C.ink3 }}>Lived together · Jan 2024</Text>
                     </View>
                   </View>
-                  <Text>⭐⭐⭐⭐⭐</Text>
+                  <View style={{ flexDirection: 'row', gap: 2 }}>
+                    {[0,1,2,3,4].map((i) => (
+                      <Feather key={i} name="star" size={14} color={C.warning} />
+                    ))}
+                  </View>
                 </View>
                 <Text style={{ fontSize: 13, color: C.ink2, marginTop: 8, lineHeight: 20 }}>
                   "Errol is the best roommate! Super clean, respectful, and fun to hang out with. Would absolutely live with him again."
@@ -129,10 +139,10 @@ export default function WebProfileScreen() {
             <Card>
               <H3 style={{ marginBottom: 12 }}>More about you</H3>
               <View style={{ gap: 4 }}>
-                <QuickLink emoji="✍️" label="Testimonials" sub="Vouches from friends & roommates" onPress={() => go('WebTestimonials')} />
-                <QuickLink emoji="💜" label="My interests" sub="People you've liked" onPress={() => go('WebMyInterests')} />
-                <QuickLink emoji="🌙" label="Lifestyle questions" sub="Help us match you better" onPress={() => go('WebLifestyleQuestions')} />
-                <QuickLink emoji="💰" label="Affiliate dashboard" sub="Earn by referring friends" onPress={() => go('WebAffiliateDashboard')} />
+                <QuickLink icon="edit-2" tint={C.info} label="Testimonials" sub="Vouches from friends & roommates" onPress={() => go('WebTestimonials')} />
+                <QuickLink icon="heart" tint={C.primary} label="My interests" sub="People you've liked" onPress={() => go('WebMyInterests')} />
+                <QuickLink icon="moon" tint={C.secondary} label="Lifestyle questions" sub="Help us match you better" onPress={() => go('WebLifestyleQuestions')} />
+                <QuickLink icon="dollar-sign" tint={C.success} label="Affiliate dashboard" sub="Earn by referring friends" onPress={() => go('WebAffiliateDashboard')} />
               </View>
             </Card>
           </View>
@@ -157,7 +167,7 @@ export default function WebProfileScreen() {
                 <Button label="Update preferences" full size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} style={{ marginTop: 14 }} />
               </Card>
               <View style={s.boostCard}>
-                <Text style={{ fontSize: 28, marginBottom: 6 }}>⚡</Text>
+                <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
                 <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost Your Profile</Text>
                 <Sub style={{ marginBottom: 12 }}>Stand out and get 3x more matches</Sub>
                 <Button label="Get Boost" size="sm" full onPress={() => go('Profile', { screen: 'ManageSubscription' })} />
@@ -170,7 +180,7 @@ export default function WebProfileScreen() {
   );
 }
 
-function QuickLink({ emoji, label, sub, onPress }: { emoji: string; label: string; sub: string; onPress: () => void }) {
+function QuickLink({ icon, tint, label, sub, onPress }: { icon: IconName; tint: string; label: string; sub: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -179,12 +189,14 @@ function QuickLink({ emoji, label, sub, onPress }: { emoji: string; label: strin
         hovered ? { backgroundColor: C.bg2 } : null,
       ]}
     >
-      <Text style={{ fontSize: 22, width: 28 }}>{emoji}</Text>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: tint + '22', alignItems: 'center', justifyContent: 'center' }}>
+        <Feather name={icon} size={16} color={tint} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{label}</Text>
         <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{sub}</Text>
       </View>
-      <Text style={{ fontSize: 18, color: C.ink4 }}>›</Text>
+      <Feather name="chevron-right" size={18} color={C.ink4} />
     </Pressable>
   );
 }

@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
+
+type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const H = {
   bg: '#FFFFFF',
@@ -27,28 +30,28 @@ export const H = {
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 
-const NAV = [
-  { key: 'WebHostDashboard', icon: '📊', label: 'Dashboard' },
-  { key: 'WebMyListings', icon: '🏠', label: 'My Listings' },
-  { key: 'WebBrowseRenterGroups', icon: '👥', label: 'Browse Groups' },
-  { key: 'WebGroupMatches', icon: '✨', label: 'Group Matches' },
-  { key: 'WebPiGroups', icon: 'π', label: 'Pi Groups' },
-  { key: 'WebMessages', icon: '💬', label: 'Messages' },
-  { key: 'WebRenterReviews', icon: '📝', label: 'Renter Reviews' },
+const NAV: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebHostDashboard', icon: 'grid', label: 'Dashboard' },
+  { key: 'WebMyListings', icon: 'home', label: 'My Listings' },
+  { key: 'WebBrowseRenterGroups', icon: 'users', label: 'Browse Groups' },
+  { key: 'WebGroupMatches', icon: 'star', label: 'Group Matches' },
+  { key: 'WebPiGroups', icon: 'target', label: 'Pi Groups' },
+  { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
+  { key: 'WebRenterReviews', icon: 'edit-3', label: 'Renter Reviews' },
 ];
-const INSIGHTS = [
-  { key: 'WebHostAnalytics', icon: '📈', label: 'Analytics' },
-  { key: 'WebRevenueOverview', icon: '💰', label: 'Revenue' },
+const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },
+  { key: 'WebRevenueOverview', icon: 'dollar-sign', label: 'Revenue' },
 ];
-const ACCOUNT = [
-  { key: 'WebPlans', icon: '💳', label: 'Pricing' },
-  { key: 'WebBillingHistory', icon: '🧾', label: 'Billing History' },
-  { key: 'WebSettings', icon: '⚙️', label: 'Settings' },
+const ACCOUNT: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebPlans', icon: 'credit-card', label: 'Pricing' },
+  { key: 'WebBillingHistory', icon: 'file-text', label: 'Billing History' },
+  { key: 'WebSettings', icon: 'settings', label: 'Settings' },
 ];
 
 const SIDEBAR_W = 240;
 
-function Row({ icon, label, active, onPress }: { icon: string; label: string; active?: boolean; onPress?: () => void }) {
+function Row({ icon, label, active, onPress }: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
   const [hover, setHover] = React.useState(false);
   const bg = active ? H.primaryLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
   const color = active ? H.primaryDark : H.ink2;
@@ -60,7 +63,7 @@ function Row({ icon, label, active, onPress }: { icon: string; label: string; ac
         ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any)
         : {})}
     >
-      <Text style={ss.rowIcon}>{icon}</Text>
+      <Feather name={icon} size={16} color={color} style={ss.rowIcon} />
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
@@ -104,7 +107,7 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
           {ACCOUNT.map((it) => (
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
-          <Row icon="🔄" label="Switch to Renter" onPress={switchToRenter} />
+          <Row icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
         </View>
         <View style={{ flex: 1 }} />
       </ScrollView>
@@ -222,7 +225,7 @@ const ss = StyleSheet.create({
   modeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: H.success },
   modeText: { fontSize: 12, fontWeight: '700', color: H.success },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
-  rowIcon: { fontSize: 16, width: 22 },
+  rowIcon: { width: 22 },
   rowLabel: { fontSize: 14, flex: 1 },
   sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
   sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: H.ink4 },

@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
+
+type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const A = {
   bg: '#FFFFFF',
@@ -27,29 +30,29 @@ export const A = {
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 
-const NAV = [
-  { key: 'WebAgentDashboard', icon: '📊', label: 'Dashboard' },
-  { key: 'WebAgentGroups', icon: '👥', label: 'My Groups' },
-  { key: 'WebAgentBuildGroup', icon: '🔨', label: 'Build Group' },
-  { key: 'WebAgentShortlists', icon: '⭐', label: 'Shortlists' },
-  { key: 'WebAgentBrowseRenters', icon: '🏠', label: 'Browse Renters' },
-  { key: 'WebAgentChat', icon: '💬', label: 'Messages' },
+const NAV: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebAgentDashboard', icon: 'grid', label: 'Dashboard' },
+  { key: 'WebAgentGroups', icon: 'users', label: 'My Groups' },
+  { key: 'WebAgentBuildGroup', icon: 'tool', label: 'Build Group' },
+  { key: 'WebAgentShortlists', icon: 'star', label: 'Shortlists' },
+  { key: 'WebAgentBrowseRenters', icon: 'home', label: 'Browse Renters' },
+  { key: 'WebAgentChat', icon: 'message-circle', label: 'Messages' },
 ];
 
-const GROWTH_NAV = [
-  { key: 'WebAgentTopAgent', icon: '🏆', label: 'Top Agent' },
-  { key: 'WebAgentRevenue', icon: '📈', label: 'Revenue' },
+const GROWTH_NAV: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebAgentTopAgent', icon: 'award', label: 'Top Agent' },
+  { key: 'WebAgentRevenue', icon: 'trending-up', label: 'Revenue' },
 ];
 
-const ACCOUNT_NAV = [
-  { key: 'WebAgentSettings', icon: '⚙️', label: 'Settings' },
+const ACCOUNT_NAV: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebAgentSettings', icon: 'settings', label: 'Settings' },
 ];
 
 const SIDEBAR_W = 240;
 
 function SidebarRow({
   icon, label, active, onPress,
-}: { icon: string; label: string; active?: boolean; onPress?: () => void }) {
+}: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
   const [hover, setHover] = React.useState(false);
   const bg = active ? A.primaryLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
   const color = active ? A.primaryDark : A.ink2;
@@ -61,7 +64,7 @@ function SidebarRow({
         ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any)
         : {})}
     >
-      <Text style={ss.rowIcon}>{icon}</Text>
+      <Feather name={icon} size={16} color={color} style={ss.rowIcon} />
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>
         {label}
       </Text>
@@ -125,7 +128,7 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
               onPress={() => go(it.key)}
             />
           ))}
-          <SidebarRow icon="🔄" label="Switch to Renter" onPress={switchToRenter} />
+          <SidebarRow icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
         </View>
         <View style={{ flex: 1 }} />
       </ScrollView>
@@ -319,7 +322,7 @@ const ss = StyleSheet.create({
   modeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: A.info },
   modeText: { fontSize: 12, fontWeight: '700', color: A.info },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
-  rowIcon: { fontSize: 16, width: 22 },
+  rowIcon: { width: 22 },
   rowLabel: { fontSize: 14, flex: 1 },
   sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
   sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: A.ink4 },
