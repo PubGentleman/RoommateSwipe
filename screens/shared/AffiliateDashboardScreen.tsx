@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, Share, TextInput } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, Share, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
@@ -8,6 +8,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
+import * as Sharing from 'expo-sharing';
+import { File, Paths } from 'expo-file-system';
 import {
   getAffiliateForUser,
   getAffiliateReferrals,
@@ -37,6 +39,7 @@ export const AffiliateDashboardScreen = () => {
   const [referrals, setReferrals] = useState<AffiliateReferral[]>([]);
   const [payouts, setPayouts] = useState<AffiliatePayout[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailDraft, setEmailDraft] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
@@ -95,6 +98,83 @@ export const AffiliateDashboardScreen = () => {
         break;
       default:
         await Share.share({ message: msg });
+    }
+  };
+
+  const methodLabel = (m: AffiliatePayout['method']) => {
+    if (m === 'paypal') return 'PayPal';
+    if (m === 'bank_transfer') return 'Bank transfer';
+    if (m === 'in_app_credit') return 'In-app credit';
+    return '—';
+  };
+
+  const buildPayoutsCsv = () => {
+    const escape = (v: string | number) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = ['Date', 'Amount (USD)', 'Method', 'Reference', 'Referral count'];
+    const rows = payouts.map((p) => [
+      new Date(p.paid_at).toISOString().slice(0, 10),
+      p.amount.toFixed(2),
+      methodLabel(p.method),
+      p.reference,
+      String(p.referral_count ?? 0),
+    ]);
+    return [header, ...rows].map((r) => r.map(escape).join(',')).join('\n');
+  };
+
+  const handleExportPayoutsCsv = async () => {
+    if (exportingCsv) return;
+    if (!payouts.length) {
+      await alert({ title: 'No payouts yet', message: 'You\u2019ll be able to export your payout history once you have payouts.', variant: 'info' });
+      return;
+    }
+    setExportingCsv(true);
+    try {
+      const csv = buildPayoutsCsv();
+      const filename = `rhome-payout-history-${new Date().toISOString().slice(0, 10)}.csv`;
+
+      if (Platform.OS === 'web') {
+        if (typeof document !== 'undefined') {
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        } else {
+          await Clipboard.setStringAsync(csv);
+          await alert({ title: 'CSV copied', message: 'Your payout history was copied to the clipboard.', variant: 'info' });
+        }
+        return;
+      }
+
+      const file = new File(Paths.cache, filename);
+      try { file.delete(); } catch (_) { /* file may not exist */ }
+      file.create();
+      file.write(csv);
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Export payout history',
+          UTI: 'public.comma-separated-values-text',
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      } else {
+        await Clipboard.setStringAsync(csv);
+        await alert({ title: 'CSV copied', message: 'Sharing isn\u2019t available on this device, so your payout history was copied to the clipboard instead.', variant: 'info' });
+      }
+    } catch (err: any) {
+      await alert({ title: 'Export failed', message: err?.message || 'Could not export your payout history.', variant: 'warning' });
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -265,7 +345,24 @@ export const AffiliateDashboardScreen = () => {
         }
         ListFooterComponent={
           <>
-            <Text style={st.sectionTitle}>Payout History</Text>
+            <View style={st.payoutHistoryHeader}>
+              <Text style={[st.sectionTitle, { marginBottom: 0 }]}>Payout History</Text>
+              {payouts.length > 0 ? (
+                <Pressable
+                  onPress={handleExportPayoutsCsv}
+                  disabled={exportingCsv}
+                  style={({ pressed }) => [st.exportBtn, (pressed || exportingCsv) && { opacity: 0.6 }]}
+                  hitSlop={6}
+                >
+                  {exportingCsv ? (
+                    <ActivityIndicator color={ACCENT} size="small" />
+                  ) : (
+                    <Feather name="download" size={14} color={ACCENT} />
+                  )}
+                  <Text style={st.exportBtnText}>Export CSV</Text>
+                </Pressable>
+              ) : null}
+            </View>
             {payouts.length === 0 ? (
               <View style={st.payoutEmpty}>
                 <Feather name="inbox" size={22} color={theme.textFaint} />
@@ -274,10 +371,7 @@ export const AffiliateDashboardScreen = () => {
             ) : (
               <View style={st.payoutHistoryList}>
                 {payouts.map((p) => {
-                  const methodLabel = p.method === 'paypal' ? 'PayPal'
-                    : p.method === 'bank_transfer' ? 'Bank Transfer'
-                    : p.method === 'in_app_credit' ? 'In-App Credit'
-                    : 'Unknown';
+                  const methodLbl = methodLabel(p.method);
                   const methodIcon = p.method === 'paypal' ? 'dollar-sign'
                     : p.method === 'bank_transfer' ? 'credit-card'
                     : p.method === 'in_app_credit' ? 'gift'
@@ -290,7 +384,7 @@ export const AffiliateDashboardScreen = () => {
                           <Feather name={methodIcon as any} size={14} color={GREEN} />
                         </View>
                         <View style={st.referralInfo}>
-                          <Text style={st.referralName}>{methodLabel}</Text>
+                          <Text style={st.referralName}>{methodLbl}</Text>
                           <Text style={st.referralPlan}>{dateLabel}</Text>
                         </View>
                         <Text style={st.referralCommission}>${(p.amount || 0).toFixed(2)}</Text>
@@ -401,6 +495,9 @@ const createSt = (theme: any) => StyleSheet.create({
   statusText: { fontSize: 11, fontWeight: '700' },
   emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 12 },
   emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 250 },
+  payoutHistoryHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 12 },
+  exportBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
+  exportBtnText: { fontSize: 12, fontWeight: '700', color: ACCENT, letterSpacing: 0.3 },
   payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
   payoutHistoryList: { marginBottom: 16 },
   payoutHistoryCard: { backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 8 },
