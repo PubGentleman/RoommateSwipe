@@ -327,10 +327,23 @@ export async function voidAffiliatePayout(payoutId: string): Promise<void> {
 
   const { data: payout, error: payoutErr } = await supabase
     .from('affiliate_payouts')
-    .select('id, affiliate_id, amount')
+    .select('id, affiliate_id, amount, reference')
     .eq('id', payoutId)
     .single();
   if (payoutErr || !payout) throw new Error(payoutErr?.message || 'Payout not found');
+
+  const { data: sentReceipt } = await supabase
+    .from('affiliate_payout_emails')
+    .select('id')
+    .eq('payout_id', payoutId)
+    .eq('status', 'sent')
+    .limit(1)
+    .maybeSingle();
+  const hadSentReceipt = !!sentReceipt;
+
+  const reversedAmount = Math.round((payout.amount || 0) * 100) / 100;
+  const reversedReference = payout.reference || payout.id;
+  const reversedAffiliateId = payout.affiliate_id;
 
   const { error: refError } = await supabase
     .from('affiliate_referrals')
@@ -354,6 +367,26 @@ export async function voidAffiliatePayout(payoutId: string): Promise<void> {
     .delete()
     .eq('id', payoutId);
   if (delError) throw new Error(delError.message);
+
+  if (hadSentReceipt) {
+    try {
+      const { error: invokeError } = await supabase.functions.invoke(
+        'send-affiliate-payout-void-notice',
+        {
+          body: {
+            affiliateId: reversedAffiliateId,
+            reference: reversedReference,
+            amount: reversedAmount,
+          },
+        }
+      );
+      if (invokeError) {
+        console.error('[Affiliate] Void notice invoke returned error:', invokeError.message);
+      }
+    } catch (err: any) {
+      console.error('[Affiliate] Failed to send void notice:', err?.message || err);
+    }
+  }
 }
 
 export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
