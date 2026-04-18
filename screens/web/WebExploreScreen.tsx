@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { readStoredJson, writeStoredJson, STORAGE_KEYS } from './_actions';
 
-const LISTINGS = [
+export const LISTINGS = [
   { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit' },
   { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜', type: 'Entire Unit' },
   { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: 'Private room in 3BR · 130 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡', type: 'Private Room' },
@@ -54,6 +54,18 @@ export default function WebExploreScreen() {
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreSavedListings, saved); }, [saved]);
+
+  // Re-read saved listings whenever Explore regains focus so removing a heart
+  // from the dedicated Saved listings page is reflected here.
+  useFocusEffect(
+    useCallback(() => {
+      const stored = readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []);
+      setSaved((prev) => {
+        if (prev.length === stored.length && prev.every((id, i) => id === stored[i])) return prev;
+        return stored;
+      });
+    }, []),
+  );
 
   const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   const toggleSaved = (id: string) => setSaved((arr) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]));
