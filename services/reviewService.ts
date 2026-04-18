@@ -843,6 +843,59 @@ export async function reportReview(
   return { success: true };
 }
 
+export async function updateHostReview(
+  reviewId: string,
+  reviewerId: string,
+  updates: { rating?: number; reviewText?: string | null; tags?: string[] }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const patch: any = { updated_at: new Date().toISOString() };
+    if (typeof updates.rating === 'number') patch.rating = updates.rating;
+    if (updates.reviewText !== undefined) patch.review_text = updates.reviewText;
+    if (updates.tags !== undefined) patch.tags = updates.tags;
+
+    const { data, error } = await supabase
+      .from('host_reviews')
+      .update(patch)
+      .eq('id', reviewId)
+      .eq('reviewer_id', reviewerId)
+      .select('host_id')
+      .maybeSingle();
+
+    if (error) return { success: false, error: error.message };
+    if (data?.host_id) await recalculateHostRating(data.host_id);
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update review' };
+  }
+}
+
+export async function deleteHostReview(
+  reviewId: string,
+  reviewerId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { data: existing } = await supabase
+      .from('host_reviews')
+      .select('host_id')
+      .eq('id', reviewId)
+      .eq('reviewer_id', reviewerId)
+      .maybeSingle();
+
+    const { error } = await supabase
+      .from('host_reviews')
+      .delete()
+      .eq('id', reviewId)
+      .eq('reviewer_id', reviewerId);
+
+    if (error) return { success: false, error: error.message };
+    if (existing?.host_id) await recalculateHostRating(existing.host_id);
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete review' };
+  }
+}
+
 export interface HostReviewWrittenByMe extends HostReview {
   host_name?: string;
 }

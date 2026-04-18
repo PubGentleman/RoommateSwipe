@@ -12,6 +12,8 @@ import {
   getHostReviewsWrittenByMe,
   getEligibleHostsToReview,
   submitHostReview,
+  updateHostReview,
+  deleteHostReview,
   HOST_REVIEW_TAGS,
   RenterReview,
   ReviewSummary,
@@ -61,6 +63,14 @@ export default function WebRenterReviewsScreen() {
   const [composeText, setComposeText] = React.useState('');
   const [composeTags, setComposeTags] = React.useState<string[]>([]);
   const [submittingReview, setSubmittingReview] = React.useState(false);
+
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editRating, setEditRating] = React.useState(0);
+  const [editText, setEditText] = React.useState('');
+  const [editTags, setEditTags] = React.useState<string[]>([]);
+  const [savingEdit, setSavingEdit] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -117,6 +127,74 @@ export default function WebRenterReviewsScreen() {
     try {
       const res = await reportReview(reviewId, 'renter', user.id, 'Reported from web');
       if (res?.success !== false) notify('Thanks — review reported');
+      else notify(res.error || 'Failed to report');
+    } catch (e: any) {
+      notify(e?.message || 'Failed to report');
+    }
+  };
+
+  const startEdit = (r: HostReviewWrittenByMe) => {
+    setEditingId(r.id);
+    setEditRating(r.rating);
+    setEditText(r.review_text || '');
+    setEditTags(r.tags || []);
+    setConfirmDeleteId(null);
+  };
+
+  const cancelEdit = () => {
+    if (savingEdit) return;
+    setEditingId(null);
+  };
+
+  const toggleEditTag = (tag: string) => {
+    setEditTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]);
+  };
+
+  const saveEdit = async (reviewId: string) => {
+    if (!user) return;
+    if (editRating === 0) { notify('Please choose a rating'); return; }
+    setSavingEdit(true);
+    try {
+      const res = await updateHostReview(reviewId, user.id, {
+        rating: editRating,
+        reviewText: editText.trim() || null,
+        tags: editTags,
+      });
+      if (res.success) {
+        notify('Review updated');
+        setEditingId(null);
+        await loadWritten();
+      } else {
+        notify(res.error || 'Failed to update review');
+      }
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const onDeleteWritten = async (reviewId: string) => {
+    if (!user) return;
+    setDeletingId(reviewId);
+    try {
+      const res = await deleteHostReview(reviewId, user.id);
+      if (res.success) {
+        notify('Review deleted');
+        setConfirmDeleteId(null);
+        if (editingId === reviewId) setEditingId(null);
+        await loadWritten();
+      } else {
+        notify(res.error || 'Failed to delete review');
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const onReportHostReply = async (reviewId: string) => {
+    if (!user) return;
+    try {
+      const res = await reportReview(reviewId, 'host', user.id, 'Inappropriate host reply', 'Reported from web — host reply');
+      if (res?.success !== false) notify('Thanks — reply reported');
       else notify(res.error || 'Failed to report');
     } catch (e: any) {
       notify(e?.message || 'Failed to report');
@@ -287,6 +365,22 @@ export default function WebRenterReviewsScreen() {
             onSetText={setComposeText}
             onToggleTag={toggleComposeTag}
             onSubmit={submitCompose}
+            editingId={editingId}
+            editRating={editRating}
+            editText={editText}
+            editTags={editTags}
+            savingEdit={savingEdit}
+            deletingId={deletingId}
+            confirmDeleteId={confirmDeleteId}
+            onStartEdit={startEdit}
+            onCancelEdit={cancelEdit}
+            onSetEditRating={setEditRating}
+            onSetEditText={setEditText}
+            onToggleEditTag={toggleEditTag}
+            onSaveEdit={saveEdit}
+            onAskDelete={setConfirmDeleteId}
+            onConfirmDelete={onDeleteWritten}
+            onReportReply={onReportHostReply}
           />
         )}
       </ScrollView>
@@ -309,11 +403,30 @@ function WrittenTab(props: {
   onSetText: (v: string) => void;
   onToggleTag: (t: string) => void;
   onSubmit: () => void;
+  editingId: string | null;
+  editRating: number;
+  editText: string;
+  editTags: string[];
+  savingEdit: boolean;
+  deletingId: string | null;
+  confirmDeleteId: string | null;
+  onStartEdit: (r: HostReviewWrittenByMe) => void;
+  onCancelEdit: () => void;
+  onSetEditRating: (n: number) => void;
+  onSetEditText: (v: string) => void;
+  onToggleEditTag: (t: string) => void;
+  onSaveEdit: (id: string) => void;
+  onAskDelete: (id: string | null) => void;
+  onConfirmDelete: (id: string) => void;
+  onReportReply: (id: string) => void;
 }) {
   const {
     loading, written, eligibleHosts, composeFor,
     composeRating, composeText, composeTags, submittingReview,
     onStartCompose, onCancelCompose, onSetRating, onSetText, onToggleTag, onSubmit,
+    editingId, editRating, editText, editTags, savingEdit, deletingId, confirmDeleteId,
+    onStartEdit, onCancelEdit, onSetEditRating, onSetEditText, onToggleEditTag,
+    onSaveEdit, onAskDelete, onConfirmDelete, onReportReply,
   } = props;
 
   if (loading) {
@@ -437,36 +550,123 @@ function WrittenTab(props: {
         </Card>
       ) : (
         <View style={{ gap: 14 }}>
-          {written.map((r) => (
-            <Card key={r.id}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <Avatar initials={initialsOf(r.host_name)} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '700', color: C.ink }}>About {r.host_name || 'host'}</Text>
-                  <Sub style={{ fontSize: 12 }}>{timeAgo(r.created_at)}</Sub>
-                  <View style={{ marginTop: 6 }}><Stars value={r.rating} /></View>
-                  {r.review_text ? (
-                    <Sub style={{ marginTop: 10, color: C.ink2, lineHeight: 21 }}>{r.review_text}</Sub>
-                  ) : null}
-                  {r.tags && r.tags.length > 0 ? (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                      {r.tags.map((t: string) => (
-                        <View key={t} style={s.tag}>
-                          <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+          {written.map((r) => {
+            const isEditing = editingId === r.id;
+            const isConfirmingDelete = confirmDeleteId === r.id;
+            const isDeleting = deletingId === r.id;
+            return (
+              <Card key={r.id}>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <Avatar initials={initialsOf(r.host_name)} size={44} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '700', color: C.ink }}>About {r.host_name || 'host'}</Text>
+                    <Sub style={{ fontSize: 12 }}>{timeAgo(r.created_at)}</Sub>
+
+                    {isEditing ? (
+                      <View style={s.composer}>
+                        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <Pressable key={n} onPress={() => onSetEditRating(n)} hitSlop={6}>
+                              <Feather name="star" size={26} color={n <= editRating ? C.warning : C.bg3} />
+                            </Pressable>
+                          ))}
                         </View>
-                      ))}
-                    </View>
-                  ) : null}
-                  {r.host_reply ? (
-                    <View style={s.replyBox}>
-                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Host reply</Text>
-                      <Sub style={{ marginTop: 4, color: C.ink2 }}>{r.host_reply}</Sub>
-                    </View>
-                  ) : null}
+                        <TextInput
+                          value={editText}
+                          onChangeText={onSetEditText}
+                          multiline
+                          placeholder="Update your review…"
+                          placeholderTextColor={C.ink4}
+                          style={s.input}
+                          maxLength={1000}
+                        />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+                          {HOST_REVIEW_TAGS.map((t) => {
+                            const active = editTags.includes(t);
+                            return (
+                              <Pressable
+                                key={t}
+                                onPress={() => onToggleEditTag(t)}
+                                style={[s.tagChip, active && s.tagChipActive]}
+                              >
+                                <Text style={{ fontSize: 12, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
+                          <Button label="Cancel" size="sm" variant="outline" onPress={onCancelEdit} />
+                          <Button
+                            label={savingEdit ? 'Saving…' : 'Save changes'}
+                            size="sm"
+                            onPress={() => onSaveEdit(r.id)}
+                          />
+                        </View>
+                      </View>
+                    ) : (
+                      <>
+                        <View style={{ marginTop: 6 }}><Stars value={r.rating} /></View>
+                        {r.review_text ? (
+                          <Sub style={{ marginTop: 10, color: C.ink2, lineHeight: 21 }}>{r.review_text}</Sub>
+                        ) : null}
+                        {r.tags && r.tags.length > 0 ? (
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                            {r.tags.map((t: string) => (
+                              <View key={t} style={s.tag}>
+                                <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        ) : null}
+                        {r.host_reply ? (
+                          <View style={s.replyBox}>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Host reply</Text>
+                              <Pressable onPress={() => onReportReply(r.id)} hitSlop={6} style={s.replyReportBtn}>
+                                <Feather name="flag" size={12} color={C.ink3} />
+                                <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '600' }}>Report</Text>
+                              </Pressable>
+                            </View>
+                            <Sub style={{ marginTop: 4, color: C.ink2 }}>{r.host_reply}</Sub>
+                          </View>
+                        ) : null}
+                      </>
+                    )}
+
+                    {!isEditing ? (
+                      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                        <Button label="Edit" size="sm" variant="outline" onPress={() => onStartEdit(r)} />
+                        {!isConfirmingDelete ? (
+                          <Button
+                            label={isDeleting ? 'Deleting…' : 'Delete'}
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => onAskDelete(r.id)}
+                          />
+                        ) : (
+                          <View style={s.confirmRow}>
+                            <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600' }}>Delete this review?</Text>
+                            <Button
+                              label={isDeleting ? 'Deleting…' : 'Yes, delete'}
+                              size="sm"
+                              variant="primary"
+                              onPress={() => onConfirmDelete(r.id)}
+                            />
+                            <Button
+                              label="Cancel"
+                              size="sm"
+                              variant="outline"
+                              onPress={() => onAskDelete(null)}
+                            />
+                          </View>
+                        )}
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </View>
       )}
     </View>
@@ -515,4 +715,6 @@ const s = StyleSheet.create({
   badgeStay: { backgroundColor: C.primaryLight, borderColor: C.primary },
   badgeShowing: { backgroundColor: C.bg, borderColor: C.warning },
   badgeInquiry: { backgroundColor: C.bg2, borderColor: C.line },
+  replyReportBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.md, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
 });
