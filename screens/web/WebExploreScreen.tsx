@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
@@ -12,33 +12,7 @@ import {
   DEFAULT_ADVANCED_FILTERS,
   type ExploreAdvancedFilters,
 } from './_actions';
-
-type Listing = {
-  id: string;
-  price: string;
-  neighborhood: string;
-  meta: string;
-  emoji: string;
-  grad: string[];
-  badge?: string;
-  hot?: boolean;
-  match: number;
-  save: string;
-  type: string;
-  beds: 'studio' | '1' | '2' | '3+';
-  amenities: string[];
-};
-
-export const LISTINGS: Listing[] = [
-  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit', beds: '2', amenities: ['Pet Friendly', 'Laundry', 'Furnished'] },
-  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜', type: 'Entire Unit', beds: '1', amenities: ['No Fee', 'Gym', 'Laundry'] },
-  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: 'Private room in 3BR · 130 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡', type: 'Private Room', beds: '1', amenities: ['Pet Friendly', 'Furnished'] },
-  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡', type: 'Entire Unit', beds: '1', amenities: ['No Fee', 'Laundry'] },
-  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: 'Shared room · 2 beds · 220 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡', type: 'Shared Room', beds: '1', amenities: ['Furnished', 'Gym'] },
-  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡', type: 'Entire Unit', beds: '1', amenities: ['Gym', 'Parking', 'Laundry'] },
-  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: 'Private room in 4BR · 150 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡', type: 'Private Room', beds: '1', amenities: ['Pet Friendly', 'No Fee'] },
-  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡', type: 'Entire Unit', beds: 'studio', amenities: ['No Fee', 'Laundry', 'Parking'] },
-];
+import { useWebListings } from './_listings';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -100,6 +74,7 @@ export default function WebExploreScreen() {
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapZoom, setMapZoom] = useState(3);
+  const { listings: LISTINGS, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
 
@@ -153,14 +128,11 @@ export default function WebExploreScreen() {
   const filteredListings = useMemo(() => {
     let list = LISTINGS;
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
-    if (tab === 'foryou') list = list.filter((l) => l.match >= 90);
+    if (tab === 'foryou') list = list.filter((l) => l.featured);
     const q = search.trim().toLowerCase();
     if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
     if (activeQuick.includes('Under $2k')) {
-      list = list.filter((l) => {
-        const num = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
-        return !Number.isNaN(num) && num < 2000;
-      });
+      list = list.filter((l) => l.rent > 0 && l.rent < 2000);
     }
     if (activeQuick.includes('Pet Friendly')) list = list.filter((l) => l.amenities.includes('Pet Friendly'));
     if (activeQuick.includes('No Fee')) list = list.filter((l) => l.amenities.includes('No Fee'));
@@ -187,7 +159,7 @@ export default function WebExploreScreen() {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
     return list;
-  }, [tab, saved, search, activeQuick, activeType, advanced]);
+  }, [LISTINGS, tab, saved, search, activeQuick, activeType, advanced]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -271,7 +243,9 @@ export default function WebExploreScreen() {
               </Pressable>
             ))}
           </View>
-          <Text style={{ fontSize: 13, color: C.ink3 }}>{filteredListings.length} results</Text>
+          <Text style={{ fontSize: 13, color: C.ink3 }}>
+            {loadState === 'loading' ? 'Loading…' : `${filteredListings.length} results`}
+          </Text>
         </View>
 
         {activeFilterChips.length > 0 ? (
@@ -297,15 +271,36 @@ export default function WebExploreScreen() {
         ) : null}
 
         <ScrollView contentContainerStyle={s.grid}>
-          {filteredListings.length === 0 ? (
+          {loadState === 'loading' ? (
+            <View style={{ padding: 32, alignItems: 'center', width: '100%' }}>
+              <ActivityIndicator color={C.primary} />
+              <Text style={{ marginTop: 10, fontSize: 13, color: C.ink3 }}>Loading listings…</Text>
+            </View>
+          ) : loadState === 'error' ? (
             <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
-              <Text style={{ fontSize: 14, color: C.ink3 }}>No listings match those filters.</Text>
+              <Text style={{ fontSize: 14, color: C.ink2, marginBottom: 10 }}>{loadError || 'Could not load listings.'}</Text>
+              <Pressable onPress={reload} style={s.primaryBtn}>
+                <Feather name="refresh-cw" size={14} color="#fff" />
+                <Text style={s.primaryBtnText}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : filteredListings.length === 0 ? (
+            <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>
+                {tab === 'saved'
+                  ? 'You haven\u2019t saved any listings yet. Tap the heart on a listing to save it here.'
+                  : 'No listings match those filters.'}
+              </Text>
             </View>
           ) : null}
-          {filteredListings.map((l) => (
+          {loadState === 'ready' && filteredListings.map((l) => (
             <Pressable key={l.id} style={s.card} onPress={() => onCardPress(l.id)}>
               <View style={[s.cardImg, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
-                <Text style={{ fontSize: 36 }}>{l.emoji}</Text>
+                {l.photo ? (
+                  <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" />
+                ) : (
+                  <Feather name="home" size={32} color="rgba(255,255,255,0.85)" />
+                )}
                 <Pressable
                   style={s.saveBtn}
                   onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
@@ -315,30 +310,18 @@ export default function WebExploreScreen() {
                     name="heart"
                     size={16}
                     color={saved.includes(l.id) ? C.primary : C.ink2}
-                    style={saved.includes(l.id) ? ({ } as any) : undefined}
                   />
                 </Pressable>
-                {l.badge ? (
-                  l.hot ? (
-                    <View style={s.hotBadge}>
-                      <Feather name="trending-up" size={10} color="#fff" />
-                      <Text style={s.hotBadgeText}>HOT</Text>
-                    </View>
-                  ) : (
-                    <View style={s.verifiedBadge}>
-                      <Feather name="check" size={9} color="#3ECF8E" />
-                      <Text style={s.verifiedBadgeText}>VERIFIED</Text>
-                    </View>
-                  )
+                {l.featured ? (
+                  <View style={s.verifiedBadge}>
+                    <Feather name="star" size={9} color="#3ECF8E" />
+                    <Text style={s.verifiedBadgeText}>FEATURED</Text>
+                  </View>
                 ) : null}
               </View>
               <View style={{ padding: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={s.cardPrice}>{l.price}</Text>
-                  <View style={s.matchPill}>
-                    <Feather name="heart" size={11} color="#ff8070" />
-                    <Text style={s.matchPillText}>{l.match}% match</Text>
-                  </View>
                 </View>
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
@@ -625,7 +608,8 @@ const s = StyleSheet.create({
     backgroundColor: C.bg, borderRadius: R.md,
     overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight,
   },
-  cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any },
+  cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden' },
+  cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
