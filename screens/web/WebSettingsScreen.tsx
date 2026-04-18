@@ -58,7 +58,7 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser, canSwitchMode, switchMode } = useAuth();
   const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
   React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
@@ -83,6 +83,33 @@ export default function WebSettingsScreen() {
     }
   };
 
+  const isRenter = user?.role === 'renter';
+  const onBecomeHost = async () => {
+    if (!user) return;
+    if (!confirmAction('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')) return;
+    try {
+      const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+      await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
+      await updateUser({
+        role: 'host',
+        hostType: 'individual',
+        hostTypeLockedAt: new Date().toISOString(),
+        hasCompletedHostOnboarding: true,
+        activeMode: 'host',
+        hostSubscription: { plan: 'free', status: 'active' },
+      } as any);
+      try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not switch to host mode');
+    }
+  };
+  const onSwitchToHost = async () => {
+    if (switchMode) {
+      try { await switchMode('host'); } catch { /* no-op */ }
+    }
+    try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+  };
+
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
@@ -96,6 +123,28 @@ export default function WebSettingsScreen() {
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => notify('Verification code sent')} />} />
           <Row title="Password" subtitle="Last changed 3 months ago" action={<Button label="Change" variant="ghost" size="sm" onPress={() => notify('Password reset email sent')} />} last />
         </Card>
+
+        {/* Mode */}
+        {isRenter || canSwitchMode ? (
+          <Card style={{ marginBottom: 18 }}>
+            <H3 style={{ marginBottom: 8 }}>Mode</H3>
+            {canSwitchMode ? (
+              <Row
+                title="Switch to Host"
+                subtitle="Manage your listings and inquiries"
+                action={<Button label="Switch" variant="outline" size="sm" onPress={onSwitchToHost} />}
+                last
+              />
+            ) : isRenter ? (
+              <Row
+                title="Become a Host"
+                subtitle="List a room and find great renters"
+                action={<Button label="Become a Host" variant="primary" size="sm" onPress={onBecomeHost} />}
+                last
+              />
+            ) : null}
+          </Card>
+        ) : null}
 
         {/* Notifications */}
         <Card style={{ marginBottom: 18 }}>

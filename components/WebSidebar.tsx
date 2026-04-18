@@ -61,7 +61,7 @@ const ICONS: Record<string, FeatherName> = {
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
-  const { user, canSwitchMode, switchMode } = useAuth();
+  const { user, canSwitchMode, switchMode, updateUser } = useAuth();
   const navigation = useNavigation<any>();
 
   if (Platform.OS !== 'web') return null;
@@ -75,6 +75,26 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     if (user && switchMode) {
       try { await switchMode('host'); } catch { /* no-op */ }
     }
+    try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+  };
+  const becomeHost = async () => {
+    if (!user) return;
+    const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')
+      : true;
+    if (!ok) return;
+    try {
+      const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+      await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
+      await updateUser({
+        role: 'host',
+        hostType: 'individual',
+        hostTypeLockedAt: new Date().toISOString(),
+        hasCompletedHostOnboarding: true,
+        activeMode: 'host',
+        hostSubscription: { plan: 'free', status: 'active' },
+      } as any);
+    } catch { /* no-op */ }
     try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
   };
   const goPricing = () => {
@@ -153,6 +173,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
           {canSwitchMode ? (
             <SidebarRow icon="refresh-cw" label="Switch to Host" onPress={switchToHost} />
+          ) : isRenter ? (
+            <SidebarRow icon="home" label="Become a Host" onPress={becomeHost} />
           ) : null}
         </View>
 
