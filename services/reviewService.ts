@@ -843,6 +843,112 @@ export async function reportReview(
   return { success: true };
 }
 
+export interface HostReviewWrittenByMe extends HostReview {
+  host_name?: string;
+}
+
+export async function getHostReviewsWrittenByMe(
+  reviewerId: string,
+  limit: number = 50
+): Promise<HostReviewWrittenByMe[]> {
+  try {
+    const { data, error } = await withTimeout(
+      supabase
+        .from('host_reviews')
+        .select('*')
+        .eq('reviewer_id', reviewerId)
+        .order('created_at', { ascending: false })
+        .limit(limit),
+      5000,
+      'getHostReviewsWrittenByMe'
+    );
+    if (error) throw error;
+
+    const reviews = (data || []) as HostReviewWrittenByMe[];
+    if (reviews.length === 0) return [];
+
+    const hostIds = Array.from(new Set(reviews.map((r) => r.host_id)));
+    const { data: hosts } = await supabase
+      .from('users')
+      .select('id, name')
+      .in('id', hostIds);
+    const nameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.name]));
+
+    return reviews.map((r) => ({ ...r, host_name: nameById.get(r.host_id) || 'Host' }));
+  } catch (e) {
+    console.warn('[ReviewService] getHostReviewsWrittenByMe error:', e);
+    return [];
+  }
+}
+
+export interface EligibleHostToReview {
+  hostId: string;
+  hostName: string;
+  listingTitle?: string;
+  bookingId: string;
+}
+
+export async function getEligibleHostsToReview(
+  renterId: string
+): Promise<EligibleHostToReview[]> {
+  try {
+    const { data: bookings, error } = await supabase
+      .from('bookings')
+      .select('id, host_id, listing_id, created_at')
+      .eq('renter_id', renterId)
+      .eq('status', 'confirmed')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    if (!bookings || bookings.length === 0) return [];
+
+    const hostIds = Array.from(new Set(bookings.map((b: any) => b.host_id).filter(Boolean)));
+    if (hostIds.length === 0) return [];
+
+    const { data: existingReviews } = await supabase
+      .from('host_reviews')
+      .select('host_id')
+      .eq('reviewer_id', renterId)
+      .in('host_id', hostIds);
+    const reviewedHostIds = new Set((existingReviews || []).map((r: any) => r.host_id));
+
+    const remainingHostIds = hostIds.filter((id) => !reviewedHostIds.has(id));
+    if (remainingHostIds.length === 0) return [];
+
+    const { data: hosts } = await supabase
+      .from('users')
+      .select('id, name')
+      .in('id', remainingHostIds);
+    const hostNameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.name]));
+
+    const listingIds = Array.from(new Set(bookings.map((b: any) => b.listing_id).filter(Boolean)));
+    let listingTitleById = new Map<string, string>();
+    if (listingIds.length > 0) {
+      const { data: listings } = await supabase
+        .from('listings')
+        .select('id, title')
+        .in('id', listingIds);
+      listingTitleById = new Map((listings || []).map((l: any) => [l.id, l.title]));
+    }
+
+    const seenHosts = new Set<string>();
+    const result: EligibleHostToReview[] = [];
+    for (const b of bookings as any[]) {
+      if (!b.host_id || reviewedHostIds.has(b.host_id) || seenHosts.has(b.host_id)) continue;
+      seenHosts.add(b.host_id);
+      result.push({
+        hostId: b.host_id,
+        hostName: hostNameById.get(b.host_id) || 'Host',
+        listingTitle: listingTitleById.get(b.listing_id),
+        bookingId: b.id,
+      });
+    }
+    return result;
+  } catch (e) {
+    console.warn('[ReviewService] getEligibleHostsToReview error:', e);
+    return [];
+  }
+}
+
 async function recalculateHostRating(hostId: string): Promise<void> {
   try {
     const { data: reviews } = await supabase

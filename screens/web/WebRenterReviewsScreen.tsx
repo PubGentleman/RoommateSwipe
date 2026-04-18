@@ -9,8 +9,14 @@ import {
   getRenterReviews,
   submitRenterReply,
   reportReview,
+  getHostReviewsWrittenByMe,
+  getEligibleHostsToReview,
+  submitHostReview,
+  HOST_REVIEW_TAGS,
   RenterReview,
   ReviewSummary,
+  HostReviewWrittenByMe,
+  EligibleHostToReview,
 } from '../../services/reviewService';
 
 type Tab = 'received' | 'written';
@@ -46,6 +52,16 @@ export default function WebRenterReviewsScreen() {
   const [replying, setReplying] = React.useState<string | null>(null);
   const [replyText, setReplyText] = React.useState('');
 
+  const [writtenLoading, setWrittenLoading] = React.useState(true);
+  const [written, setWritten] = React.useState<HostReviewWrittenByMe[]>([]);
+  const [eligibleHosts, setEligibleHosts] = React.useState<EligibleHostToReview[]>([]);
+
+  const [composeFor, setComposeFor] = React.useState<EligibleHostToReview | null>(null);
+  const [composeRating, setComposeRating] = React.useState(0);
+  const [composeText, setComposeText] = React.useState('');
+  const [composeTags, setComposeTags] = React.useState<string[]>([]);
+  const [submittingReview, setSubmittingReview] = React.useState(false);
+
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
@@ -60,7 +76,24 @@ export default function WebRenterReviewsScreen() {
     }
   }, [user]);
 
-  useFocusEffect(React.useCallback(() => { load(); }, [load]));
+  const loadWritten = React.useCallback(async () => {
+    if (!user) { setWrittenLoading(false); return; }
+    setWrittenLoading(true);
+    try {
+      const [w, eh] = await Promise.all([
+        getHostReviewsWrittenByMe(user.id),
+        getEligibleHostsToReview(user.id),
+      ]);
+      setWritten(w);
+      setEligibleHosts(eh);
+    } catch (err) {
+      console.warn('[WebRenterReviews] loadWritten failed', err);
+    } finally {
+      setWrittenLoading(false);
+    }
+  }, [user]);
+
+  useFocusEffect(React.useCallback(() => { load(); loadWritten(); }, [load, loadWritten]));
 
   const onReply = async (reviewId: string) => {
     if (!user || !replyText.trim()) return;
@@ -87,6 +120,48 @@ export default function WebRenterReviewsScreen() {
       else notify(res.error || 'Failed to report');
     } catch (e: any) {
       notify(e?.message || 'Failed to report');
+    }
+  };
+
+  const startCompose = (host: EligibleHostToReview) => {
+    setComposeFor(host);
+    setComposeRating(0);
+    setComposeText('');
+    setComposeTags([]);
+  };
+
+  const cancelCompose = () => {
+    if (submittingReview) return;
+    setComposeFor(null);
+  };
+
+  const toggleComposeTag = (tag: string) => {
+    setComposeTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]);
+  };
+
+  const submitCompose = async () => {
+    if (!user || !composeFor) return;
+    if (composeRating === 0) { notify('Please choose a rating'); return; }
+    setSubmittingReview(true);
+    try {
+      const res = await submitHostReview({
+        hostId: composeFor.hostId,
+        reviewerId: user.id,
+        rating: composeRating,
+        reviewText: composeText.trim() || undefined,
+        tags: composeTags,
+      });
+      if (res.success) {
+        notify('Host review submitted');
+        setComposeFor(null);
+        await loadWritten();
+      } else {
+        notify(res.error || 'Failed to submit review');
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Failed to submit review');
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -128,7 +203,7 @@ export default function WebRenterReviewsScreen() {
         <View style={s.tabs}>
           {([
             { k: 'received' as Tab, label: `Received · ${reviews.length}` },
-            { k: 'written' as Tab, label: 'Written by you' },
+            { k: 'written' as Tab, label: `Written by you · ${written.length}` },
           ]).map((t) => (
             <Pressable key={t.k} onPress={() => setTab(t.k)} style={[s.tab, tab === t.k && s.tabActive]}>
               <Text style={[s.tabText, tab === t.k && s.tabTextActive]}>{t.label}</Text>
@@ -136,10 +211,10 @@ export default function WebRenterReviewsScreen() {
           ))}
         </View>
 
-        {loading ? (
-          <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
-        ) : tab === 'received' ? (
-          reviews.length === 0 ? (
+        {tab === 'received' ? (
+          loading ? (
+            <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+          ) : reviews.length === 0 ? (
             <Card>
               <View style={{ alignItems: 'center', paddingVertical: 32 }}>
                 <Feather name="star" size={32} color={C.ink4} />
@@ -197,16 +272,181 @@ export default function WebRenterReviewsScreen() {
             </View>
           )
         ) : (
-          <Card>
-            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-              <Feather name="edit-3" size={32} color={C.ink4} />
-              <Text style={{ marginTop: 10, fontWeight: '700', color: C.ink }}>Reviews of hosts go in the mobile app</Text>
-              <Sub style={{ marginTop: 4 }}>You can review the hosts you've stayed with from your bookings.</Sub>
-            </View>
-          </Card>
+          <WrittenTab
+            loading={writtenLoading}
+            written={written}
+            eligibleHosts={eligibleHosts}
+            composeFor={composeFor}
+            composeRating={composeRating}
+            composeText={composeText}
+            composeTags={composeTags}
+            submittingReview={submittingReview}
+            onStartCompose={startCompose}
+            onCancelCompose={cancelCompose}
+            onSetRating={setComposeRating}
+            onSetText={setComposeText}
+            onToggleTag={toggleComposeTag}
+            onSubmit={submitCompose}
+          />
         )}
       </ScrollView>
     </WebPage>
+  );
+}
+
+function WrittenTab(props: {
+  loading: boolean;
+  written: HostReviewWrittenByMe[];
+  eligibleHosts: EligibleHostToReview[];
+  composeFor: EligibleHostToReview | null;
+  composeRating: number;
+  composeText: string;
+  composeTags: string[];
+  submittingReview: boolean;
+  onStartCompose: (h: EligibleHostToReview) => void;
+  onCancelCompose: () => void;
+  onSetRating: (n: number) => void;
+  onSetText: (v: string) => void;
+  onToggleTag: (t: string) => void;
+  onSubmit: () => void;
+}) {
+  const {
+    loading, written, eligibleHosts, composeFor,
+    composeRating, composeText, composeTags, submittingReview,
+    onStartCompose, onCancelCompose, onSetRating, onSetText, onToggleTag, onSubmit,
+  } = props;
+
+  if (loading) {
+    return <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>;
+  }
+
+  return (
+    <View style={{ gap: 18 }}>
+      <Card>
+        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16, marginBottom: 4 }}>Review a host you stayed with</Text>
+        <Sub style={{ marginBottom: 12 }}>Share what it was like working with hosts from your past stays.</Sub>
+        {eligibleHosts.length === 0 ? (
+          <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+            <Feather name="home" size={28} color={C.ink4} />
+            <Text style={{ marginTop: 8, fontWeight: '700', color: C.ink }}>No eligible stays yet</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center' }}>
+              Once you complete a confirmed booking with a host, they will appear here for you to review.
+            </Sub>
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {eligibleHosts.map((h) => (
+              <View key={h.hostId} style={s.eligibleRow}>
+                <Avatar initials={initialsOf(h.hostName)} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink }}>{h.hostName}</Text>
+                  {h.listingTitle ? (
+                    <Sub style={{ fontSize: 12 }}>Stayed at {h.listingTitle}</Sub>
+                  ) : null}
+                </View>
+                <Button
+                  label={composeFor?.hostId === h.hostId ? 'Reviewing…' : 'Review host'}
+                  size="sm"
+                  variant={composeFor?.hostId === h.hostId ? 'outline' : 'primary'}
+                  onPress={() => onStartCompose(h)}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+
+        {composeFor ? (
+          <View style={s.composer}>
+            <Text style={{ fontWeight: '800', color: C.ink, marginBottom: 8 }}>
+              Reviewing {composeFor.hostName}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Pressable key={n} onPress={() => onSetRating(n)} hitSlop={6}>
+                  <Feather name="star" size={28} color={n <= composeRating ? C.warning : C.bg3} />
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              value={composeText}
+              onChangeText={onSetText}
+              multiline
+              placeholder="Share details about your experience with this host…"
+              placeholderTextColor={C.ink4}
+              style={s.input}
+              maxLength={1000}
+            />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+              {HOST_REVIEW_TAGS.map((t) => {
+                const active = composeTags.includes(t);
+                return (
+                  <Pressable
+                    key={t}
+                    onPress={() => onToggleTag(t)}
+                    style={[s.tagChip, active && s.tagChipActive]}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
+              <Button label="Cancel" size="sm" variant="outline" onPress={onCancelCompose} />
+              <Button
+                label={submittingReview ? 'Submitting…' : 'Submit review'}
+                size="sm"
+                onPress={onSubmit}
+              />
+            </View>
+          </View>
+        ) : null}
+      </Card>
+
+      {written.length === 0 ? (
+        <Card>
+          <View style={{ alignItems: 'center', paddingVertical: 28 }}>
+            <Feather name="edit-3" size={28} color={C.ink4} />
+            <Text style={{ marginTop: 10, fontWeight: '700', color: C.ink }}>You haven't reviewed any hosts yet</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center' }}>
+              Reviews you write about hosts you've stayed with will show up here.
+            </Sub>
+          </View>
+        </Card>
+      ) : (
+        <View style={{ gap: 14 }}>
+          {written.map((r) => (
+            <Card key={r.id}>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <Avatar initials={initialsOf(r.host_name)} size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink }}>About {r.host_name || 'host'}</Text>
+                  <Sub style={{ fontSize: 12 }}>{timeAgo(r.created_at)}</Sub>
+                  <View style={{ marginTop: 6 }}><Stars value={r.rating} /></View>
+                  {r.review_text ? (
+                    <Sub style={{ marginTop: 10, color: C.ink2, lineHeight: 21 }}>{r.review_text}</Sub>
+                  ) : null}
+                  {r.tags && r.tags.length > 0 ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                      {r.tags.map((t: string) => (
+                        <View key={t} style={s.tag}>
+                          <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {r.host_reply ? (
+                    <View style={s.replyBox}>
+                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Host reply</Text>
+                      <Sub style={{ marginTop: 4, color: C.ink2 }}>{r.host_reply}</Sub>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </Card>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -243,4 +483,8 @@ const s = StyleSheet.create({
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
   replyBox: { marginTop: 12, padding: 12, borderRadius: R.md, backgroundColor: C.bg2, borderLeftWidth: 3, borderLeftColor: C.primary },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, minHeight: 90, textAlignVertical: 'top' as any, ...(({ outlineStyle: 'none' } as any)) },
+  eligibleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+  composer: { marginTop: 18, padding: 16, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+  tagChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  tagChipActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
 });
