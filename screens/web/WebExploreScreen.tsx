@@ -123,6 +123,33 @@ export default function WebExploreScreen() {
   const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   const toggleSaved = (id: string) => setSaved((arr) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]));
 
+  const clearAllAdvanced = () => setAdvanced(DEFAULT_ADVANCED_FILTERS);
+
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: string; label: string; remove: () => void }[] = [];
+    if (advanced.minPrice != null || advanced.maxPrice != null) {
+      const fmt = (n: number) => `$${n.toLocaleString()}`;
+      let label: string;
+      if (advanced.minPrice != null && advanced.maxPrice != null) label = `${fmt(advanced.minPrice)} - ${fmt(advanced.maxPrice)}`;
+      else if (advanced.minPrice != null) label = `${fmt(advanced.minPrice)}+`;
+      else label = `Up to ${fmt(advanced.maxPrice!)}`;
+      chips.push({ key: 'price', label, remove: () => setAdvanced((a) => ({ ...a, minPrice: null, maxPrice: null })) });
+    }
+    if (advanced.beds !== 'any') {
+      const opt = BED_OPTIONS.find((o) => o.value === advanced.beds);
+      const label = opt ? opt.label : String(advanced.beds);
+      chips.push({ key: 'beds', label, remove: () => setAdvanced((a) => ({ ...a, beds: 'any' })) });
+    }
+    advanced.amenities.forEach((a) => {
+      chips.push({
+        key: `am:${a}`,
+        label: a,
+        remove: () => setAdvanced((cur) => ({ ...cur, amenities: cur.amenities.filter((x) => x !== a) })),
+      });
+    });
+    return chips;
+  }, [advanced]);
+
   const filteredListings = useMemo(() => {
     let list = LISTINGS;
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
@@ -246,6 +273,28 @@ export default function WebExploreScreen() {
           </View>
           <Text style={{ fontSize: 13, color: C.ink3 }}>{filteredListings.length} results</Text>
         </View>
+
+        {activeFilterChips.length > 0 ? (
+          <View style={s.activeChipsRow}>
+            <Text style={s.activeChipsLabel}>Active:</Text>
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {activeFilterChips.map((c) => (
+                <Pressable
+                  key={c.key}
+                  onPress={c.remove}
+                  accessibilityLabel={`Remove ${c.label} filter`}
+                  style={s.activeChip}
+                >
+                  <Text style={s.activeChipText}>{c.label}</Text>
+                  <Feather name="x" size={12} color={C.primaryDark} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={clearAllAdvanced} accessibilityLabel="Clear all filters">
+              <Text style={s.clearAllText}>Clear all</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <ScrollView contentContainerStyle={s.grid}>
           {filteredListings.length === 0 ? (
@@ -557,6 +606,19 @@ const s = StyleSheet.create({
   tabActive: { backgroundColor: C.primaryLight },
   tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
+  activeChipsRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingHorizontal: 24, paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg,
+  },
+  activeChipsLabel: { fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
+  activeChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+    backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
+  },
+  activeChipText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
+  clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
     width: '48.5%', marginBottom: 14,
