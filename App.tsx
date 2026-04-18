@@ -116,6 +116,7 @@ function ThemedNavigation() {
             WebPiAutoMatchSettings: 'pi-auto-match',
             WebListingGroups: 'listing/:id/groups',
             WebGroupApartmentSuggestions: 'group/:id/suggestions',
+            WebRequestJoinGroup: 'group/:id/request-join',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
