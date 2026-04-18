@@ -1,0 +1,232 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { C } from './_shell';
+
+const SUCCESS = '#3ECF8E';
+
+type SlideKey = 'welcome' | 'matching' | 'together' | 'verified' | 'ready';
+
+const SLIDES: { key: SlideKey; headline: string; subtext: string }[] = [
+  {
+    key: 'welcome',
+    headline: 'Find your people,\nthen your place',
+    subtext: 'Rhome matches you with compatible roommates and helps you find the perfect apartment together.',
+  },
+  {
+    key: 'matching',
+    headline: "87% compatible?\nHere's why",
+    subtext: 'Our algorithm checks sleep schedules, cleanliness, budget, lifestyle, and more — so you know before you match.',
+  },
+  {
+    key: 'together',
+    headline: 'Apartment hunt\nas a team',
+    subtext: 'Form groups, shortlist apartments together, vote on favorites, and schedule tours — all in one place.',
+  },
+  {
+    key: 'verified',
+    headline: 'Real people,\nreal listings',
+    subtext: 'ID verification, host badges, and reviews keep the community safe and trustworthy.',
+  },
+  {
+    key: 'ready',
+    headline: 'Ready to\nfind home?',
+    subtext: 'Join thousands of renters already matched on Rhome.',
+  },
+];
+
+export default function WebOnboardingScreen() {
+  const navigation = useNavigation<any>();
+  const [idx, setIdx] = React.useState(0);
+  const slide = SLIDES[idx];
+  const isLast = idx === SLIDES.length - 1;
+
+  const finish = () => { try { navigation.navigate('WebSignUp' as any); } catch { /* no-op */ } };
+  const next = () => (isLast ? finish() : setIdx((n) => n + 1));
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ minHeight: '100%' }}>
+      <View style={s.layout}>
+        <Pressable onPress={finish} style={s.skipBtn}>
+          <Text style={s.skipText}>Skip</Text>
+        </Pressable>
+
+        <View style={s.slide}>
+          <View style={s.visual}>{renderVisual(slide.key)}</View>
+          <Text style={s.headline}>{slide.headline}</Text>
+          <Text style={s.subtext}>{slide.subtext}</Text>
+        </View>
+
+        <View style={s.bottom}>
+          <View style={s.dots}>
+            {SLIDES.map((_, i) => {
+              const active = i === idx;
+              return (
+                <View
+                  key={i}
+                  style={[
+                    s.dot,
+                    active
+                      ? { width: 24, backgroundColor: C.primary, opacity: 1 }
+                      : { backgroundColor: C.ink3, opacity: 0.3 },
+                  ]}
+                />
+              );
+            })}
+          </View>
+          <Pressable
+            onPress={next}
+            style={[
+              s.ctaBtn,
+              { backgroundImage: 'linear-gradient(90deg, #FF8E53, #FF6B6B)' } as any,
+            ]}
+          >
+            <Text style={s.ctaText}>{isLast ? 'Get Started' : 'Next'}</Text>
+            <Text style={s.ctaArrow}>→</Text>
+          </Pressable>
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function renderVisual(key: SlideKey) {
+  switch (key) {
+    case 'welcome':
+      return (
+        <View style={{ position: 'relative', width: 148, height: 148, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            style={[
+              s.logoBig,
+              { backgroundImage: 'linear-gradient(135deg, #FF8E53, #FF6B6B)' } as any,
+            ]}
+          >
+            <Text style={{ fontSize: 44, color: '#fff' }}>🏠</Text>
+          </View>
+          {/* Orbit dots */}
+          <View style={[s.orbitDot, { backgroundColor: '#6366F1', top: 0, left: '50%', marginLeft: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#3ECF8E', right: 0, top: '50%', marginTop: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#F59E0B', bottom: 0, left: '50%', marginLeft: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#EC4899', left: 0, top: '50%', marginTop: -7 }]} />
+        </View>
+      );
+    case 'matching':
+      return (
+        <View style={[s.matchCard, { backgroundColor: C.bg, borderColor: C.line }]}>
+          <Bar label="Sleep" pct={92} color="#FF6B6B" />
+          <Bar label="Clean" pct={88} color="#4ECDC4" />
+          <Bar label="Budget" pct={85} color="#5B7FFF" />
+          <Bar label="Social" pct={78} color="#F59E0B" />
+          <Text style={[s.matchScore, { color: C.primary }]}>87%</Text>
+          <Text style={s.matchScoreLabel}>compatible</Text>
+        </View>
+      );
+    case 'together':
+      return (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[
+            { e: '🔍', t: 'Browse' },
+            { e: '👥', t: 'Vote' },
+            { e: '📅', t: 'Tour' },
+          ].map((g) => (
+            <View key={g.t} style={[s.miniGroup, { backgroundColor: C.bg, borderColor: C.line }]}>
+              <Text style={{ fontSize: 24 }}>{g.e}</Text>
+              <Text style={[s.miniGroupText, { color: C.ink2 }]}>{g.t}</Text>
+            </View>
+          ))}
+        </View>
+      );
+    case 'verified':
+      return (
+        <View style={[s.verified, { backgroundColor: 'rgba(62,207,142,0.12)' }]}>
+          <Text style={{ fontSize: 48 }}>✅</Text>
+        </View>
+      );
+    case 'ready':
+      return (
+        <View
+          style={[
+            s.ready,
+            { backgroundImage: 'linear-gradient(135deg, #FF8E53, #FF6B6B)' } as any,
+          ]}
+        >
+          <Text style={{ fontSize: 52, color: '#fff' }}>🏠</Text>
+        </View>
+      );
+  }
+}
+
+function Bar({ label, pct, color }: { label: string; pct: number; color: string }) {
+  return (
+    <View style={s.barRow}>
+      <Text style={[s.barLabel, { color: C.ink3 }]}>{label}</Text>
+      <View style={[s.barTrack, { backgroundColor: C.bg2 }]}>
+        <View style={{ width: `${pct}%`, height: '100%', borderRadius: 4, backgroundColor: color }} />
+      </View>
+      <Text style={[s.barPct, { color: C.ink2 }]}>{pct}%</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  layout: {
+    maxWidth: 440, width: '100%', alignSelf: 'center',
+    paddingHorizontal: 24, paddingTop: 40, paddingBottom: 32,
+    flex: 1, minHeight: 700,
+  },
+  skipBtn: { alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 12, marginBottom: 12 },
+  skipText: { fontSize: 14, color: C.ink3 },
+
+  slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  visual: { marginBottom: 32 },
+
+  logoBig: {
+    width: 100, height: 100, borderRadius: 50,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FF6B6B',
+  },
+  orbitDot: { width: 14, height: 14, borderRadius: 7, position: 'absolute' },
+
+  matchCard: { width: 220, padding: 16, borderRadius: 16, borderWidth: 1 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  barLabel: { fontSize: 11, width: 70 },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
+  barPct: { fontSize: 11, fontWeight: '700', width: 32, textAlign: 'right' },
+  matchScore: { textAlign: 'center', fontSize: 24, fontWeight: '800', marginTop: 8 },
+  matchScoreLabel: { textAlign: 'center', fontSize: 11, color: C.ink3 },
+
+  miniGroup: { width: 90, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, alignItems: 'center' },
+  miniGroupText: { fontSize: 10, marginTop: 4 },
+
+  verified: {
+    width: 100, height: 100, borderRadius: 50,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  ready: {
+    width: 120, height: 120, borderRadius: 60,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FF6B6B',
+  },
+
+  headline: {
+    fontSize: 28, fontWeight: '800', color: C.ink,
+    textAlign: 'center', lineHeight: 34, marginBottom: 10,
+  },
+  subtext: {
+    fontSize: 15, color: C.ink2, textAlign: 'center',
+    lineHeight: 22, maxWidth: 320,
+  },
+
+  bottom: { marginTop: 'auto', paddingTop: 24 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 20 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+
+  ctaBtn: {
+    width: '100%', borderRadius: 28,
+    paddingVertical: 16, paddingHorizontal: 16,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: C.primary,
+  },
+  ctaText: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  ctaArrow: { fontSize: 18, color: '#fff' },
+});
