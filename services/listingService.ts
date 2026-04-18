@@ -211,12 +211,10 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   return data;
 }
 
-export async function deleteListing(id: string) {
-  const { error } = await supabase
-    .from('listings')
-    .delete()
-    .eq('id', id);
-
+export async function deleteListing(id: string, userId?: string) {
+  let query = supabase.from('listings').delete().eq('id', id);
+  if (userId) query = query.eq('host_id', userId);
+  const { error } = await query;
   if (error) throw error;
 }
 

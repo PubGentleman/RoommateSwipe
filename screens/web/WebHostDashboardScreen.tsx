@@ -1,30 +1,142 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ActivityIndicator, Image } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, Badge, StatBox, H1, H4, Sub, Small, H } from './host/_shell';
+import { getMyListings } from '../../services/listingService';
+import { supabase } from '../../lib/supabase';
+import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
 
-const ACTIVITY = [
-  { e: '💌', t: 'New inquiry', d: 'from Crown Heights Crew on Sunny 2BR', when: '2 hours ago' },
-  { e: '👥', t: 'Group outreach', d: 'from Brooklyn Property Group', when: '5 hours ago' },
-  { e: '🎯', t: 'Listing milestone', d: 'Modern Loft reached 100 views', when: '1 day ago' },
-  { e: '⭐', t: 'Review received', d: '5 stars from Sarah Chen', when: '2 days ago' },
-  { e: '⏰', t: 'Boost expiring', d: 'Garden 2BR boost ends in 3 days', when: '3 days ago' },
+interface ListingRow {
+  id: string;
+  title: string;
+  rent: number;
+  photos: string[];
+  is_active: boolean;
+  is_paused: boolean;
+  is_rented: boolean;
+  views: number;
+  inquiries: number;
+}
+
+const FALLBACK_GRADIENTS: Array<[string, string]> = [
+  ['#FFE5B4', '#FFD9A0'],
+  ['#E0D5FF', '#D0C5FF'],
+  ['#B4FFE5', '#A0FFD9'],
+  ['#FFB4E5', '#FFA0D9'],
+  ['#B4D5FF', '#A0C5FF'],
 ];
 
-const LISTINGS = [
-  { name: 'Sunny 2BR in Crown Heights', price: '$1,850/month', emoji: '🏙️', g: ['#FFE5B4', '#FFD9A0'], v: 142, i: 8 },
-  { name: 'Modern Loft in Williamsburg', price: '$2,200/month', emoji: '🏢', g: ['#E0D5FF', '#D0C5FF'], v: 156, i: 12 },
-  { name: 'Garden 2BR in Bed-Stuy', price: '$1,650/month', emoji: '🌿', g: ['#B4FFE5', '#A0FFD9'], v: 98, i: 4 },
-];
+function statusFor(l: ListingRow): { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' } {
+  if (l.is_rented) return { label: 'Rented', variant: 'neutral' };
+  if (l.is_paused) return { label: 'Paused', variant: 'warning' };
+  if (!l.is_active) return { label: 'Draft', variant: 'info' };
+  return { label: 'Active', variant: 'success' };
+}
+
+function timeAgo(iso: string): string {
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}
+
+function feedIcon(type: string): keyof typeof Feather.glyphMap {
+  if (type.includes('inquiry') || type.includes('message')) return 'mail';
+  if (type.includes('view')) return 'eye';
+  if (type.includes('match')) return 'heart';
+  if (type.includes('group')) return 'users';
+  if (type.includes('review') || type.includes('rating')) return 'star';
+  if (type.includes('boost')) return 'zap';
+  if (type.includes('price')) return 'tag';
+  return 'bell';
+}
 
 export default function WebHostDashboardScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
-  const first = user?.profileData?.first_name || 'Errol';
-  const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
+  const first = (user as any)?.firstName || user?.name?.split(' ')[0] || 'there';
+  const go = (k: string, params?: any) => { try { navigation.navigate(k as any, params); } catch { /* no-op */ } };
+
+  const [loading, setLoading] = useState(true);
+  const [listings, setListings] = useState<ListingRow[]>([]);
+  const [activity, setActivity] = useState<FeedEvent[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const myReq = ++reqIdRef.current;
+    setError(null);
+    try {
+      const rows = await getMyListings(user.id);
+      const ids = (rows || []).map((r: any) => r.id);
+
+      let viewsById: Record<string, number> = {};
+      let inquiriesById: Record<string, number> = {};
+      if (ids.length > 0) {
+        const { data: events, error: evErr } = await supabase
+          .from('listing_events')
+          .select('listing_id, event_type')
+          .in('listing_id', ids);
+        if (evErr) console.warn('[WebHostDashboard] listing_events failed', evErr.message);
+        for (const e of events || []) {
+          if (e.event_type === 'view') viewsById[e.listing_id] = (viewsById[e.listing_id] || 0) + 1;
+          if (e.event_type === 'inquiry') inquiriesById[e.listing_id] = (inquiriesById[e.listing_id] || 0) + 1;
+        }
+      }
+
+      if (myReq !== reqIdRef.current) return;
+      const mapped: ListingRow[] = (rows || []).map((r: any) => ({
+        id: r.id,
+        title: r.title || 'Untitled listing',
+        rent: r.rent || 0,
+        photos: r.photos || [],
+        is_active: r.is_active ?? true,
+        is_paused: r.is_paused ?? false,
+        is_rented: r.is_rented ?? false,
+        views: viewsById[r.id] || 0,
+        inquiries: inquiriesById[r.id] || 0,
+      }));
+      setListings(mapped);
+
+      try {
+        const feed = await getFeedEvents(user.id, 6);
+        if (myReq === reqIdRef.current) setActivity(feed || []);
+      } catch (e: any) {
+        console.warn('[WebHostDashboard] feed load failed', e?.message || e);
+        if (myReq === reqIdRef.current) setActivity([]);
+      }
+    } catch (e: any) {
+      console.warn('[WebHostDashboard] load failed', e?.message || e);
+      if (myReq === reqIdRef.current) setError(e?.message || 'Could not load dashboard');
+    } finally {
+      if (myReq === reqIdRef.current) setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`host-dashboard-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings', filter: `host_id=eq.${user.id}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id, load]);
+
+  const activeCount = listings.filter((l) => l.is_active && !l.is_paused && !l.is_rented).length;
+  const totalViews = listings.reduce((s, l) => s + l.views, 0);
+  const totalInquiries = listings.reduce((s, l) => s + l.inquiries, 0);
+  const monthlyRevenue = listings.filter((l) => l.is_rented).reduce((s, l) => s + l.rent, 0);
 
   return (
     <HostShell activeKey="WebHostDashboard">
@@ -33,50 +145,100 @@ export default function WebHostDashboardScreen() {
           <H1>Dashboard</H1>
           <Sub style={{ marginTop: 6 }}>Welcome back, {first}</Sub>
         </View>
-        <Pressable style={s.iconBtn}><Text style={{ fontSize: 18 }}>🔔</Text></Pressable>
+        <Pressable style={s.iconBtn} onPress={() => go('WebNotifications')}>
+          <Feather name="bell" size={18} color={H.ink} />
+        </Pressable>
       </View>
 
       <View style={s.kpiRow}>
-        <StatBox value="3" label="Active Listings" />
-        <StatBox value="24" label="Inquiries (This Month)" />
-        <StatBox value="156" label="Views" />
-        <StatBox value="$5,550" label="Revenue (Monthly)" />
+        <StatBox value={String(activeCount)} label="Active Listings" />
+        <StatBox value={String(totalInquiries)} label="Inquiries (Total)" />
+        <StatBox value={String(totalViews)} label="Views" />
+        <StatBox value={monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()}` : '—'} label="Monthly Revenue" />
       </View>
+
+      {error ? (
+        <Card style={{ marginBottom: 24, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+          <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn’t load your dashboard</Text>
+          <Sub style={{ marginTop: 4 }}>{error}</Sub>
+          <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Btn label="Try again" feather="refresh-cw" size="sm" onPress={load} />
+          </View>
+        </Card>
+      ) : null}
 
       <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
         <View style={{ flex: 1, gap: 24 }}>
           <Card>
             <H4 style={{ marginBottom: 16 }}>Recent Activity</H4>
-            <View style={{ gap: 14 }}>
-              {ACTIVITY.map((a, i) => (
-                <View key={i} style={[s.actRow, i < ACTIVITY.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.lineLight, paddingBottom: 14 }]}>
-                  <Text style={{ fontSize: 20 }}>{a.e}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 13, color: H.ink2 }}><Text style={{ fontWeight: '700', color: H.ink }}>{a.t}</Text> {a.d}</Text>
-                    <Text style={{ fontSize: 12, color: H.ink4, marginTop: 4 }}>{a.when}</Text>
+            {loading ? (
+              <ActivityIndicator color={H.primary} />
+            ) : activity.length === 0 ? (
+              <Sub>No activity yet. New inquiries and group outreach will show up here.</Sub>
+            ) : (
+              <View style={{ gap: 14 }}>
+                {activity.map((a, i) => (
+                  <View key={a.id || i} style={[s.actRow, i < activity.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.lineLight, paddingBottom: 14 }]}>
+                    <View style={s.actIcon}><Feather name={feedIcon(a.eventType)} size={16} color={H.primary} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, color: H.ink2 }}>
+                        <Text style={{ fontWeight: '700', color: H.ink }}>{a.title || a.eventType}</Text>
+                        {a.body ? ` ${a.body}` : ''}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: H.ink4, marginTop: 4 }}>{a.createdAt ? timeAgo(a.createdAt) : ''}</Text>
+                    </View>
                   </View>
-                </View>
-              ))}
-            </View>
+                ))}
+              </View>
+            )}
           </Card>
 
           <Card>
-            <H4 style={{ marginBottom: 16 }}>Your Listings</H4>
-            <View style={s.listingGrid}>
-              {LISTINGS.map((p) => (
-                <Pressable key={p.name} style={s.listingTile} onPress={() => go('WebHostListingDetail')}>
-                  <View style={[s.listingThumb, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${p.g[0]}, ${p.g[1]})` } as any) : { backgroundColor: p.g[0] }]}>
-                    <Text style={{ fontSize: 40 }}>{p.emoji}</Text>
-                  </View>
-                  <View style={{ padding: 14 }}>
-                    <Text style={{ fontWeight: '700', color: H.ink, fontSize: 14, marginBottom: 6 }}>{p.name}</Text>
-                    <Text style={{ color: H.primary, fontWeight: '700', fontSize: 14, marginBottom: 8 }}>{p.price}</Text>
-                    <View style={{ marginBottom: 10 }}><Badge variant="success">Active</Badge></View>
-                    <Small>👁 {p.v} views • 💌 {p.i} inquiries</Small>
-                  </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <H4>Your Listings</H4>
+              {listings.length > 0 ? (
+                <Pressable onPress={() => go('WebMyListings')}>
+                  <Text style={{ color: H.primary, fontWeight: '600', fontSize: 13 }}>View all →</Text>
                 </Pressable>
-              ))}
+              ) : null}
             </View>
+            {loading ? (
+              <ActivityIndicator color={H.primary} />
+            ) : listings.length === 0 ? (
+              <View style={{ alignItems: 'center', paddingVertical: 24 }}>
+                <Feather name="home" size={32} color={H.ink4} />
+                <Text style={{ marginTop: 12, fontWeight: '700', color: H.ink }}>No listings yet</Text>
+                <Sub style={{ marginTop: 4, marginBottom: 16, textAlign: 'center' }}>
+                  Add your first listing to start receiving inquiries.
+                </Sub>
+                <Btn label="Add Listing" feather="plus" onPress={() => go('WebCreateListing')} />
+              </View>
+            ) : (
+              <View style={s.listingGrid}>
+                {listings.slice(0, 3).map((p, idx) => {
+                  const st = statusFor(p);
+                  const photo = p.photos?.[0];
+                  const grad = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
+                  return (
+                    <Pressable key={p.id} style={s.listingTile} onPress={() => go('WebHostListingDetail', { listingId: p.id })}>
+                      {photo ? (
+                        <Image source={{ uri: photo }} style={s.listingThumb} resizeMode="cover" />
+                      ) : (
+                        <View style={[s.listingThumb, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : { backgroundColor: grad[0] }]}>
+                          <Feather name="home" size={32} color="#fff" />
+                        </View>
+                      )}
+                      <View style={{ padding: 14 }}>
+                        <Text numberOfLines={1} style={{ fontWeight: '700', color: H.ink, fontSize: 14, marginBottom: 6 }}>{p.title}</Text>
+                        <Text style={{ color: H.primary, fontWeight: '700', fontSize: 14, marginBottom: 8 }}>${p.rent.toLocaleString()}/mo</Text>
+                        <View style={{ marginBottom: 10 }}><Badge variant={st.variant}>{st.label}</Badge></View>
+                        <Small>{p.views} views · {p.inquiries} inquiries</Small>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
           </Card>
         </View>
 
@@ -90,11 +252,19 @@ export default function WebHostDashboardScreen() {
                 <Btn label="Browse Groups" feather="users" variant="outline" full onPress={() => go('WebBrowseRenterGroups')} />
               </View>
             </Card>
-            <Card>
-              <H4 style={{ marginBottom: 8 }}>💡 Tip</H4>
-              <Sub style={{ marginBottom: 12 }}>Listings with photos get 3x more views. Add photos to your Garden 2BR listing.</Sub>
-              <Btn label="Add Photos" size="sm" full onPress={() => go('WebMyListings')} />
-            </Card>
+            {listings.length === 0 ? null : totalViews === 0 ? (
+              <Card>
+                <H4 style={{ marginBottom: 8 }}>Tip</H4>
+                <Sub style={{ marginBottom: 12 }}>Your listings haven’t been seen yet. Sharing your listing link drives early views.</Sub>
+                <Btn label="Manage Listings" feather="external-link" size="sm" full onPress={() => go('WebMyListings')} />
+              </Card>
+            ) : (
+              <Card>
+                <H4 style={{ marginBottom: 8 }}>Tip</H4>
+                <Sub style={{ marginBottom: 12 }}>Boosted listings get up to 3x more inquiries. Try a 7-day boost on your top listing.</Sub>
+                <Btn label="Boost a Listing" feather="zap" size="sm" full onPress={() => go('WebMyListings')} />
+              </Card>
+            )}
           </View>
         ) : null}
       </View>
@@ -105,10 +275,11 @@ export default function WebHostDashboardScreen() {
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 },
   iconBtn: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: H.line, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg },
-  kpiRow: { flexDirection: 'row', gap: 16, marginBottom: 32 },
+  kpiRow: { flexDirection: 'row', gap: 16, marginBottom: 32, flexWrap: 'wrap' },
   layout: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
   actRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  actIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: H.primaryLight, alignItems: 'center', justifyContent: 'center' },
   listingGrid: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   listingTile: { width: 'calc(33.333% - 11px)' as any, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
-  listingThumb: { aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center' },
+  listingThumb: { aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', width: '100%' },
 });
