@@ -121,7 +121,9 @@ export default function AdminAffiliatePayoutsScreen() {
       });
       const emailNote = result.emailSent
         ? 'Receipt email sent to the affiliate.'
-        : `Payout recorded, but the receipt email did not send${result.emailError ? `: ${result.emailError}` : '.'}`;
+        : result.emailQueued
+          ? 'Payout recorded; receipt email is queued for delivery.'
+          : `Payout recorded, but the receipt email did not send${result.emailMessage ? `: ${result.emailMessage}` : '.'}`;
       await alert({
         title: 'Payout recorded',
         message: `$${amount.toFixed(2)} marked as paid. ${emailNote}`,

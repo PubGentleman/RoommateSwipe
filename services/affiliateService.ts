@@ -609,10 +609,6 @@ export async function processReferralCommission(
     .eq('id', affiliate.id);
 }
 
-interface _RecordPayoutInputDuplicateRemoved {
-  affiliateId: string;
-  referralIds: string[];
-
 export interface AffiliateWithUnpaid {
   affiliate: Affiliate;
   user: { id: string; full_name: string | null; email: string | null };
