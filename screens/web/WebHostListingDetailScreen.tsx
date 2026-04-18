@@ -1,10 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator, Modal } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import {
+  notify,
+  useSyncedStoredJson,
+  STORAGE_KEYS,
+  loadThread,
+  saveThread,
+  formatNowTime,
+  StoredMessage,
+  getRenterGroups,
+  RenterGroup,
+} from './_actions';
 import { getListing, mapListingToProperty } from '../../services/listingService';
 import { Property } from '../../types/models';
+
+const groupThreadKey = (groupId: string) => `web-messages-${groupId}`;
 
 type WebListingRouteParams = {
   WebHostListingDetail: { listingId?: string; propertyId?: string };
@@ -54,6 +66,52 @@ export default function WebHostListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [savedListings, setSavedListings] = useSyncedStoredJson<string[]>(
+    STORAGE_KEYS.exploreSavedListings,
+    [],
+  );
+  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+  const userGroups = useMemo<RenterGroup[]>(() => getRenterGroups(), []);
+
+  const isSaved = useMemo(
+    () => (listingId ? savedListings.includes(listingId) : false),
+    [savedListings, listingId],
+  );
+
+  const toggleSaved = useCallback(() => {
+    if (!listingId) return;
+    setSavedListings((arr) =>
+      arr.includes(listingId) ? arr.filter((x) => x !== listingId) : [...arr, listingId],
+    );
+  }, [listingId, setSavedListings]);
+
+  const shareToGroup = useCallback(
+    (group: RenterGroup) => {
+      if (!property || !listingId) return;
+      const key = groupThreadKey(group.id);
+      const existing = loadThread(key);
+      const priceText =
+        property.price && Number.isFinite(property.price)
+          ? `$${Math.round(property.price).toLocaleString()}/mo`
+          : '';
+      const locParts = [property.neighborhood, property.city].filter(Boolean);
+      const where = locParts.join(', ');
+      const lines = [
+        `Shared a listing: ${property.title || 'Untitled listing'}`,
+        [priceText, where].filter(Boolean).join(' · '),
+      ].filter(Boolean);
+      const msg: StoredMessage = {
+        id: `share-${Date.now()}`,
+        from: 'me',
+        text: lines.join('\n'),
+        when: formatNowTime(),
+      };
+      saveThread(key, [...existing, msg]);
+      setGroupPickerOpen(false);
+      notify(`Shared with ${group.name}`);
+    },
+    [property, listingId],
+  );
 
   const load = useCallback(async () => {
     if (!listingId) {
@@ -245,9 +303,54 @@ export default function WebHostListingDetailScreen() {
         ) : null}
 
         <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
-          <Button label="👥 Share with group" variant="outline" full onPress={() => notify('Shared with your group')} style={{ flex: 1 }} />
-          <Button label="❤️ Add to shortlist" full onPress={() => notify('Added to shortlist')} style={{ flex: 1 }} />
+          <Button
+            label="👥 Share with group"
+            variant="outline"
+            full
+            onPress={() => setGroupPickerOpen(true)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            label={isSaved ? '❤️ Saved to shortlist' : '🤍 Add to shortlist'}
+            full
+            onPress={toggleSaved}
+            style={{ flex: 1 }}
+          />
         </View>
+
+        <Modal
+          visible={groupPickerOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setGroupPickerOpen(false)}
+        >
+          <Pressable style={s.modalBackdrop} onPress={() => setGroupPickerOpen(false)}>
+            <Pressable style={s.modalCard} onPress={(e) => e.stopPropagation()}>
+              <H3 style={{ marginBottom: 6 }}>Share with a group</H3>
+              <Sub style={{ marginBottom: 16 }}>
+                {userGroups.length === 0
+                  ? "You're not in any groups yet. Join or create a group to share listings with your roommates."
+                  : 'Pick a group to post this listing into the chat.'}
+              </Sub>
+              {userGroups.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  {userGroups.map((g) => (
+                    <Pressable
+                      key={g.id}
+                      style={s.groupRow}
+                      onPress={() => shareToGroup(g)}
+                    >
+                      <Avatar initials={g.name.slice(0, 1).toUpperCase()} size={36} gradient={g.gradient} />
+                      <Text style={{ flex: 1, fontWeight: '600', color: C.ink, fontSize: 14 }}>{g.name}</Text>
+                      <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>Share</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+              <Button label="Close" variant="outline" full onPress={() => setGroupPickerOpen(false)} style={{ marginTop: 16 }} />
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         {transitStops.length > 0 ? (
           <Card style={{ marginBottom: 20 }}>
@@ -297,4 +400,26 @@ const s = StyleSheet.create({
   priceBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 16, backgroundColor: C.bg2, borderRadius: 12, marginBottom: 20 },
   amen: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: C.bg2, borderRadius: 10 },
   nearRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: C.bg2, borderRadius: 10 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 420,
+  },
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    backgroundColor: C.bg2,
+    borderRadius: 10,
+  },
 });

@@ -148,6 +148,23 @@ export const STORAGE_KEYS = {
   exploreAdvancedFilters: 'explore.advancedFilters',
 } as const;
 
+export type RenterGroup = {
+  id: string;
+  name: string;
+  gradient: [string, string];
+};
+
+// Mock source of the current renter's groups, kept in sync with the group
+// conversations rendered by WebMessagesScreen (matching ids so messages posted
+// to a group land in the right thread) and WebGroupsScreen.
+export const RENTER_GROUPS: RenterGroup[] = [
+  { id: '3', name: 'Team Brooklyn 🏠', gradient: ['#FF6B6B', '#FFA500'] },
+];
+
+export function getRenterGroups(): RenterGroup[] {
+  return RENTER_GROUPS;
+}
+
 export type ExploreAdvancedFilters = {
   minPrice: number | null;
   maxPrice: number | null;
