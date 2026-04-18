@@ -470,7 +470,6 @@ export async function getRecentAffiliatePayoutVoids(limit = 20): Promise<Affilia
     voided_at: row.voided_at,
   }));
 }
-
 export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
   sent: boolean;
   queued: boolean;
@@ -922,7 +921,35 @@ export async function getAffiliatesWithUnpaidReferrals(): Promise<AffiliateWithU
       };
     })
     .filter((row) => row.qualifiedReferrals.length > 0)
-    .sort((a, b) => b.totalOwed - a.totalOwed);
+    .sort((a, b) => {
+      const aMissing = a.affiliate.payout_method ? 1 : 0;
+      const bMissing = b.affiliate.payout_method ? 1 : 0;
+      if (aMissing !== bMissing) return aMissing - bMissing;
+      return b.totalOwed - a.totalOwed;
+    });
+}
+
+export async function notifyAffiliateMissingPayoutMethod(
+  affiliateId: string,
+  adminUserId: string
+): Promise<void> {
+  const { data: aff, error } = await supabase
+    .from('affiliates')
+    .select('user_id')
+    .eq('id', affiliateId)
+    .single();
+  if (error || !aff?.user_id) throw new Error('Could not find affiliate');
+
+  const { error: insertError } = await supabase.from('notifications_log').insert({
+    title: 'Choose a payout method',
+    body: 'You have referral commissions ready. Pick PayPal, bank transfer, or in-app credit so we can pay you.',
+    target: 'user',
+    target_users: [aff.user_id],
+    deep_link: 'rhome://affiliate/dashboard',
+    sent_at: new Date().toISOString(),
+    created_by: adminUserId,
+  });
+  if (insertError) throw new Error(insertError.message);
 }
 
 export interface EmailPayoutSummaryResult {

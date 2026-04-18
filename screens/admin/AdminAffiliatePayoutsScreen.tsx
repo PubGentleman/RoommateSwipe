@@ -8,12 +8,13 @@ import {
   ActivityIndicator,
   RefreshControl,
   Modal,
+  Switch,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
-import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius } from '../../constants/theme';
 import {
   getAffiliatesWithUnpaidReferrals,
@@ -21,6 +22,7 @@ import {
   getRecentAffiliatePayouts,
   voidAffiliatePayout,
   getRecentAffiliatePayoutVoids,
+  notifyAffiliateMissingPayoutMethod,
   COMMISSION_TABLE,
   type AffiliateWithUnpaid,
   type AffiliatePayoutMethod,
@@ -55,11 +57,16 @@ const formatPayoutDate = (d: string) => {
   }
 };
 
+const WARN_BG = '#fef3c7';
+const WARN_FG = '#b45309';
+const WARN_BORDER = '#f59e0b';
+
 export default function AdminAffiliatePayoutsScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { alert, confirm } = useConfirm();
   const { user } = useAuth();
+  const adminUser = user;
 
   const [view, setView] = useState<ScreenView>('list');
   const [tab, setTab] = useState<ListTab>('active');
@@ -79,6 +86,8 @@ export default function AdminAffiliatePayoutsScreen() {
   const [destination, setDestination] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [acknowledgedNoMethod, setAcknowledgedNoMethod] = useState(false);
+  const [notifyingId, setNotifyingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -100,6 +109,8 @@ export default function AdminAffiliatePayoutsScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  const missingMethodCount = rows.filter((r) => !r.affiliate.payout_method).length;
+
   const openDetail = (row: AffiliateWithUnpaid) => {
     setSelected(row);
     setSelectedReferralIds(new Set(row.qualifiedReferrals.map((r) => r.id)));
@@ -107,6 +118,7 @@ export default function AdminAffiliatePayoutsScreen() {
     setReference('');
     setDestination(row.affiliate.paypal_email || '');
     setNotes('');
+    setAcknowledgedNoMethod(false);
     setView('detail');
   };
 
@@ -126,6 +138,27 @@ export default function AdminAffiliatePayoutsScreen() {
     return Math.round(total * 100) / 100;
   };
 
+  const handleNotify = async (row: AffiliateWithUnpaid) => {
+    if (!adminUser?.id) return;
+    setNotifyingId(row.affiliate.id);
+    try {
+      await notifyAffiliateMissingPayoutMethod(row.affiliate.id, adminUser.id);
+      await alert({
+        title: 'Reminder sent',
+        message: `Asked ${row.user.full_name || 'this affiliate'} to set a payout method.`,
+        variant: 'success',
+      });
+    } catch (e: any) {
+      await alert({
+        title: 'Could not send reminder',
+        message: e?.message || 'Try again later.',
+        variant: 'warning',
+      });
+    } finally {
+      setNotifyingId(null);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!selected) return;
     const ids = Array.from(selectedReferralIds);
@@ -135,6 +168,15 @@ export default function AdminAffiliatePayoutsScreen() {
     }
     if (!reference.trim()) {
       await alert({ title: 'Missing reference', message: 'Enter the transaction reference (e.g., PayPal txn id).', variant: 'warning' });
+      return;
+    }
+    const noMethod = !selected.affiliate.payout_method;
+    if (noMethod && !acknowledgedNoMethod) {
+      await alert({
+        title: 'Confirm payout method',
+        message: 'This affiliate has no payout method on file. Toggle the acknowledgement to confirm you verified their preference directly before submitting.',
+        variant: 'warning',
+      });
       return;
     }
     const amount = computeAmount();
@@ -260,8 +302,8 @@ export default function AdminAffiliatePayoutsScreen() {
                     {p.affiliate_code || 'Unknown affiliate'} · {p.referral_count || 0} referral{p.referral_count === 1 ? '' : 's'}
                   </ThemedText>
                 </View>
-                <View style={styles.methodPill}>
-                  <ThemedText style={styles.methodPillText}>{methodLabel(p.method)}</ThemedText>
+                <View style={styles.methodPillRecent}>
+                  <ThemedText style={styles.methodPillTextRecent}>{methodLabel(p.method)}</ThemedText>
                 </View>
               </View>
               <View style={styles.payoutDetailRow}>
@@ -343,8 +385,8 @@ export default function AdminAffiliatePayoutsScreen() {
                   {v.affiliate_code || 'Unknown affiliate'} · {v.referral_count} referral{v.referral_count === 1 ? '' : 's'}
                 </ThemedText>
               </View>
-              <View style={[styles.methodPill, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
-                <ThemedText style={[styles.methodPillText, { color: '#ef4444' }]}>VOIDED</ThemedText>
+              <View style={[styles.methodPillRecent, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
+                <ThemedText style={[styles.methodPillTextRecent, { color: '#ef4444' }]}>VOIDED</ThemedText>
               </View>
             </View>
             <View style={styles.payoutDetailRow}>
@@ -396,6 +438,15 @@ export default function AdminAffiliatePayoutsScreen() {
         </View>
       </View>
 
+      {!loading && missingMethodCount > 0 ? (
+        <View style={styles.summaryWarn}>
+          <Feather name="alert-triangle" size={16} color={WARN_FG} />
+          <ThemedText style={styles.summaryWarnText}>
+            {missingMethodCount} affiliate{missingMethodCount === 1 ? '' : 's'} {missingMethodCount === 1 ? 'has' : 'have'} no payout method on file
+          </ThemedText>
+        </View>
+      ) : null}
+
       {loading ? (
         <ActivityIndicator color={theme.text} style={{ marginTop: 40 }} />
       ) : rows.length === 0 ? (
@@ -406,26 +457,75 @@ export default function AdminAffiliatePayoutsScreen() {
           </ThemedText>
         </View>
       ) : (
-        rows.map((row) => (
-          <Pressable key={row.affiliate.id} style={styles.affiliateCard} onPress={() => openDetail(row)}>
-            <View style={{ flex: 1 }}>
-              <ThemedText style={styles.affName}>
-                {row.user.full_name || 'Affiliate'}
-              </ThemedText>
-              <ThemedText style={styles.affMeta}>
-                {row.user.email || row.affiliate.affiliate_code}
-              </ThemedText>
-              <ThemedText style={styles.affMeta}>
-                {row.qualifiedReferrals.length} qualified referral{row.qualifiedReferrals.length === 1 ? '' : 's'}
-                {row.affiliate.payout_method ? ` · ${methodLabel(row.affiliate.payout_method as AffiliatePayoutMethod)}` : ' · No method set'}
-              </ThemedText>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <ThemedText style={styles.affAmount}>${row.totalOwed.toFixed(2)}</ThemedText>
-              <Feather name="chevron-right" size={18} color={theme.textFaint} />
-            </View>
-          </Pressable>
-        ))
+        rows.map((row) => {
+          const noMethod = !row.affiliate.payout_method;
+          const isNotifying = notifyingId === row.affiliate.id;
+          return (
+            <Pressable
+              key={row.affiliate.id}
+              style={[styles.affiliateCard, noMethod && styles.affiliateCardWarn]}
+              onPress={() => openDetail(row)}
+            >
+              <View style={styles.affiliateCardTop}>
+                <View style={{ flex: 1 }}>
+                  <ThemedText style={styles.affName}>
+                    {row.user.full_name || 'Affiliate'}
+                  </ThemedText>
+                  <ThemedText style={styles.affMeta}>
+                    {row.user.email || row.affiliate.affiliate_code}
+                  </ThemedText>
+                  <ThemedText style={styles.affMeta}>
+                    {row.qualifiedReferrals.length} qualified referral{row.qualifiedReferrals.length === 1 ? '' : 's'}
+                    {row.affiliate.payout_method ? ` · ${methodLabel(row.affiliate.payout_method as AffiliatePayoutMethod)}` : ' · No method set'}
+                  </ThemedText>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <ThemedText style={styles.affAmount}>${row.totalOwed.toFixed(2)}</ThemedText>
+                  <Feather name="chevron-right" size={18} color={theme.textFaint} />
+                </View>
+              </View>
+
+              {noMethod ? (
+                <View style={styles.warnBanner}>
+                  <Feather name="alert-triangle" size={14} color={WARN_FG} />
+                  <ThemedText style={styles.warnBannerText}>
+                    No payout method on file — confirm preference before paying
+                  </ThemedText>
+                </View>
+              ) : (
+                <View style={styles.methodPill}>
+                  <Feather name="credit-card" size={12} color={theme.textFaint} />
+                  <ThemedText style={[styles.methodPillText, { color: theme.textFaint }]}>
+                    {methodLabel(row.affiliate.payout_method)}
+                    {row.affiliate.payout_method === 'paypal' && row.affiliate.paypal_email
+                      ? ` • ${row.affiliate.paypal_email}`
+                      : ''}
+                  </ThemedText>
+                </View>
+              )}
+
+              {noMethod ? (
+                <Pressable
+                  onPress={(e) => { e.stopPropagation?.(); handleNotify(row); }}
+                  disabled={isNotifying}
+                  style={({ pressed }) => [
+                    styles.notifyBtn,
+                    (pressed || isNotifying) && { opacity: 0.7 },
+                  ]}
+                >
+                  {isNotifying ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <>
+                      <Feather name="mail" size={12} color="#fff" />
+                      <ThemedText style={styles.notifyBtnText}>Ask to set method</ThemedText>
+                    </>
+                  )}
+                </Pressable>
+              ) : null}
+            </Pressable>
+          );
+        })
       )}
 
       <View style={{ height: Spacing.lg }} />
@@ -439,6 +539,8 @@ export default function AdminAffiliatePayoutsScreen() {
   const renderDetail = () => {
     if (!selected) return null;
     const amount = computeAmount();
+    const noMethod = !selected.affiliate.payout_method;
+    const submitDisabled = submitting || amount <= 0 || (noMethod && !acknowledgedNoMethod);
     return (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.md }}>
         <Pressable style={styles.backRow} onPress={() => setView('list')}>
@@ -451,6 +553,48 @@ export default function AdminAffiliatePayoutsScreen() {
           <ThemedText style={styles.affMeta}>{selected.user.email}</ThemedText>
           <ThemedText style={styles.affMeta}>Code: {selected.affiliate.affiliate_code}</ThemedText>
         </View>
+
+        {noMethod ? (
+          <View style={styles.warnBox}>
+            <View style={styles.warnHead}>
+              <Feather name="alert-triangle" size={18} color={WARN_FG} />
+              <ThemedText style={styles.warnTitle}>No payout method on file</ThemedText>
+            </View>
+            <ThemedText style={styles.warnBody}>
+              This affiliate has not chosen how they want to be paid. Confirm their preference
+              (PayPal email, bank transfer details, or in-app credit) directly with them before
+              submitting, otherwise money may go to the wrong place.
+            </ThemedText>
+            <View style={styles.ackRow}>
+              <Switch
+                value={acknowledgedNoMethod}
+                onValueChange={setAcknowledgedNoMethod}
+                trackColor={{ false: '#d1d5db', true: WARN_BORDER }}
+                thumbColor="#fff"
+              />
+              <ThemedText style={styles.ackText}>
+                I confirmed the payout method directly with this affiliate.
+              </ThemedText>
+            </View>
+            <Pressable
+              onPress={() => handleNotify(selected)}
+              disabled={notifyingId === selected.affiliate.id}
+              style={({ pressed }) => [
+                styles.notifyBtnInline,
+                (pressed || notifyingId === selected.affiliate.id) && { opacity: 0.7 },
+              ]}
+            >
+              {notifyingId === selected.affiliate.id ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <>
+                  <Feather name="mail" size={13} color="#fff" />
+                  <ThemedText style={styles.notifyBtnText}>Ask affiliate to set a method</ThemedText>
+                </>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
 
         <ThemedText style={styles.sectionTitle}>Referrals to include</ThemedText>
         {selected.qualifiedReferrals.map((r) => {
@@ -525,9 +669,9 @@ export default function AdminAffiliatePayoutsScreen() {
         />
 
         <Pressable
-          style={[styles.submitBtn, (submitting || amount <= 0) && { opacity: 0.5 }]}
+          style={[styles.submitBtn, submitDisabled && { opacity: 0.5 }]}
           onPress={handleSubmit}
-          disabled={submitting || amount <= 0}
+          disabled={submitDisabled}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" />
@@ -538,6 +682,11 @@ export default function AdminAffiliatePayoutsScreen() {
             </>
           )}
         </Pressable>
+        {noMethod && !acknowledgedNoMethod ? (
+          <ThemedText style={styles.submitHelper}>
+            Toggle the acknowledgement above to enable submission.
+          </ThemedText>
+        ) : null}
         <View style={{ height: 60 }} />
       </ScrollView>
     );
@@ -616,6 +765,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   headerTitle: { fontSize: 16, fontWeight: '700', color: theme.text },
   headerSub: { fontSize: 13, color: theme.textFaint, marginTop: 2 },
+  summaryWarn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: WARN_BG,
+    borderColor: WARN_BORDER,
+    borderWidth: 1,
+    borderRadius: BorderRadius.medium,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: Spacing.md,
+  },
+  summaryWarnText: { color: WARN_FG, fontSize: 13, fontWeight: '700', flex: 1 },
   emptyCard: {
     backgroundColor: theme.card,
     borderRadius: BorderRadius.large,
@@ -625,17 +787,63 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 260 },
   affiliateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
     backgroundColor: theme.card,
     borderRadius: BorderRadius.large,
     padding: Spacing.md,
     marginBottom: 8,
+    gap: 10,
   },
+  affiliateCardWarn: {
+    backgroundColor: WARN_BG,
+    borderWidth: 1.5,
+    borderColor: WARN_BORDER,
+  },
+  affiliateCardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   affName: { fontSize: 15, fontWeight: '700', color: theme.text },
   affMeta: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   affAmount: { fontSize: 18, fontWeight: '800', color: '#22c55e', marginBottom: 4 },
+  methodPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  methodPillText: { fontSize: 11, fontWeight: '600' },
+  warnBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fde68a',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  warnBannerText: { color: WARN_FG, fontSize: 12, fontWeight: '700', flex: 1 },
+  notifyBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: WARN_FG,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  notifyBtnInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: WARN_FG,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 6,
+  },
+  notifyBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: Spacing.md },
   detailHeader: {
     backgroundColor: theme.card,
@@ -643,6 +851,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: Spacing.md,
     marginBottom: Spacing.md,
   },
+  warnBox: {
+    backgroundColor: WARN_BG,
+    borderColor: WARN_BORDER,
+    borderWidth: 1.5,
+    borderRadius: BorderRadius.large,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    gap: 10,
+  },
+  warnHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  warnTitle: { color: WARN_FG, fontWeight: '800', fontSize: 14 },
+  warnBody: { color: WARN_FG, fontSize: 13, lineHeight: 18 },
+  ackRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  ackText: { color: WARN_FG, fontWeight: '600', fontSize: 13, flex: 1 },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
@@ -720,6 +942,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  submitHelper: {
+    color: WARN_FG,
+    fontSize: 12,
+    textAlign: 'center',
+    fontStyle: 'italic',
+    marginTop: 8,
+  },
   payoutCard: {
     backgroundColor: theme.card,
     borderRadius: BorderRadius.large,
@@ -730,8 +959,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   payoutTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   payoutAmount: { fontSize: 18, fontWeight: '800', color: theme.text },
   payoutMeta: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
-  methodPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: theme.surface2 },
-  methodPillText: { fontSize: 11, fontWeight: '700', color: theme.textMuted },
+  methodPillRecent: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: theme.surface2 },
+  methodPillTextRecent: { fontSize: 11, fontWeight: '700', color: theme.textMuted },
   payoutDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   payoutDetailText: { fontSize: 12, color: theme.textFaint, flex: 1 },
   voidBtn: {
