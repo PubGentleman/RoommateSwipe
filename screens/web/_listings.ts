@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getListings } from '../../services/listingService';
+import { normalizeLegacyAmenity } from '../../constants/amenities';
 
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
@@ -13,7 +14,14 @@ export type WebListing = {
   grad: [string, string];
   type: 'Entire Unit' | 'Private Room' | 'Shared Room';
   beds: WebListingBeds;
+  // Display-label amenities (e.g. 'Pet Friendly') used by the advanced
+  // amenity filter UI on WebExploreScreen.
   amenities: string[];
+  // Normalized raw amenity ids (e.g. 'pet_friendly', 'no_fee') used by the
+  // quick filter chips that need to query specific feature flags.
+  amenityIds: string[];
+  petPolicy?: string | null;
+  availableDate?: string | null;
   badge?: string;
   featured?: boolean;
   createdAt?: string;
@@ -69,8 +77,28 @@ function formatBeds(l: any): WebListingBeds {
   return '3+';
 }
 
+function deriveAmenityIds(l: any): string[] {
+  const list = Array.isArray(l.amenities) ? l.amenities : [];
+  return list
+    .filter((a: any) => typeof a === 'string')
+    .map((a: string) => normalizeLegacyAmenity(a));
+}
+
+function deriveAmenityLabels(ids: string[], petPolicy: string | null | undefined): string[] {
+  const labels: string[] = [];
+  if (ids.includes('pet_friendly') || (petPolicy && ['allowed', 'cats_only', 'dogs_only'].includes(petPolicy))) labels.push('Pet Friendly');
+  if (ids.includes('no_fee')) labels.push('No Fee');
+  if (ids.includes('furnished')) labels.push('Furnished');
+  if (ids.includes('in_unit_laundry') || ids.includes('in_building_laundry')) labels.push('Laundry');
+  if (ids.includes('gym')) labels.push('Gym');
+  if (ids.includes('parking')) labels.push('Parking');
+  return labels;
+}
+
 export function mapToWebListing(l: any): WebListing {
   const photo = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos[0] : undefined;
+  const amenityIds = deriveAmenityIds(l);
+  const petPolicy = l.pet_policy ?? null;
   return {
     id: String(l.id),
     rent: l.rent || 0,
@@ -81,7 +109,10 @@ export function mapToWebListing(l: any): WebListing {
     grad: pickGradient(String(l.id)),
     type: formatType(l.room_type),
     beds: formatBeds(l),
-    amenities: Array.isArray(l.amenities) ? l.amenities.filter((a: any) => typeof a === 'string') : [],
+    amenities: deriveAmenityLabels(amenityIds, petPolicy),
+    amenityIds,
+    petPolicy,
+    availableDate: l.available_date ?? null,
     badge: l.is_featured ? 'Featured' : undefined,
     featured: !!l.is_featured,
     createdAt: l.created_at,

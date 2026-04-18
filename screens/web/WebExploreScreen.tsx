@@ -44,13 +44,13 @@ function countAdvanced(f: ExploreAdvancedFilters): number {
 const QUICK_FILTERS = ['Under $2k', 'Pet Friendly', 'No Fee', 'Available Now'];
 const TYPE_FILTERS = ['Entire Unit', 'Private Room', 'Shared Room'];
 
-const PINS = [
-  { x: 28, y: 38, label: '$1,850' },
-  { x: 52, y: 28, label: '$2,200' },
-  { x: 70, y: 52, label: '$1,650' },
-  { x: 38, y: 64, label: '$2,100' },
-  { x: 60, y: 70, label: '$1,950' },
-  { x: 22, y: 72, label: '$2,450' },
+const PIN_POSITIONS = [
+  { x: 28, y: 38 },
+  { x: 52, y: 28 },
+  { x: 70, y: 52 },
+  { x: 38, y: 64 },
+  { x: 60, y: 70 },
+  { x: 22, y: 72 },
 ];
 
 export default function WebExploreScreen() {
@@ -74,7 +74,7 @@ export default function WebExploreScreen() {
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapZoom, setMapZoom] = useState(3);
-  const { listings: LISTINGS, state: loadState, error: loadError, reload } = useWebListings();
+  const { listings, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
 
@@ -126,7 +126,7 @@ export default function WebExploreScreen() {
   }, [advanced]);
 
   const filteredListings = useMemo(() => {
-    let list = LISTINGS;
+    let list = listings;
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
     if (tab === 'foryou') list = list.filter((l) => l.featured);
     const q = search.trim().toLowerCase();
@@ -134,20 +134,25 @@ export default function WebExploreScreen() {
     if (activeQuick.includes('Under $2k')) {
       list = list.filter((l) => l.rent > 0 && l.rent < 2000);
     }
-    if (activeQuick.includes('Pet Friendly')) list = list.filter((l) => l.amenities.includes('Pet Friendly'));
-    if (activeQuick.includes('No Fee')) list = list.filter((l) => l.amenities.includes('No Fee'));
-    if (activeType) list = list.filter((l) => l.type === activeType);
-    if (advanced.minPrice != null) {
+    if (activeQuick.includes('Pet Friendly')) {
+      list = list.filter((l) => l.amenityIds.includes('pet_friendly') || l.petPolicy === 'allowed' || l.petPolicy === 'cats_only' || l.petPolicy === 'dogs_only');
+    }
+    if (activeQuick.includes('No Fee')) {
+      list = list.filter((l) => l.amenityIds.includes('no_fee'));
+    }
+    if (activeQuick.includes('Available Now')) {
       list = list.filter((l) => {
-        const n = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
-        return !Number.isNaN(n) && n >= advanced.minPrice!;
+        if (!l.availableDate) return true;
+        const t = new Date(l.availableDate).setHours(0, 0, 0, 0);
+        return !Number.isNaN(t) && t <= new Date().setHours(0, 0, 0, 0);
       });
     }
+    if (activeType) list = list.filter((l) => l.type === activeType);
+    if (advanced.minPrice != null) {
+      list = list.filter((l) => l.rent > 0 && l.rent >= advanced.minPrice!);
+    }
     if (advanced.maxPrice != null) {
-      list = list.filter((l) => {
-        const n = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
-        return !Number.isNaN(n) && n <= advanced.maxPrice!;
-      });
+      list = list.filter((l) => l.rent > 0 && l.rent <= advanced.maxPrice!);
     }
     if (advanced.beds !== 'any') {
       list = list.filter((l) => {
@@ -159,9 +164,14 @@ export default function WebExploreScreen() {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
     return list;
-  }, [LISTINGS, tab, saved, search, activeQuick, activeType, advanced]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced]);
 
   const advancedCount = countAdvanced(advanced);
+
+  const mapPins = useMemo(
+    () => filteredListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
+    [filteredListings],
+  );
 
   const onCardPress = (id: string) => {
     try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
@@ -289,7 +299,9 @@ export default function WebExploreScreen() {
               <Text style={{ fontSize: 14, color: C.ink3 }}>
                 {tab === 'saved'
                   ? 'You haven\u2019t saved any listings yet. Tap the heart on a listing to save it here.'
-                  : 'No listings match those filters.'}
+                  : listings.length === 0
+                    ? 'No listings available yet.'
+                    : 'No listings match those filters.'}
               </Text>
             </View>
           ) : null}
@@ -340,7 +352,7 @@ export default function WebExploreScreen() {
             <Text style={[s.mapNeighborhood, { left: '60%', top: '65%' }]}>BED-STUY</Text>
             <Text style={[s.mapNeighborhood, { left: '40%', top: '80%' }]}>PROSPECT</Text>
 
-            {PINS.map((p, i) => (
+            {mapPins.map((p, i) => (
               <View key={i} style={[s.pin, { left: `${p.x}%` as any, top: `${p.y}%` as any }]}>
                 <View style={s.pinLabel}><Text style={s.pinLabelText}>{p.label}</Text></View>
               </View>
