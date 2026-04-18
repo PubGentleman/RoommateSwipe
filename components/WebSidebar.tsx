@@ -61,7 +61,7 @@ const ICONS: Record<string, FeatherName> = {
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
-  const { user } = useAuth();
+  const { user, canSwitchMode, switchMode } = useAuth();
   const navigation = useNavigation<any>();
 
   if (Platform.OS !== 'web') return null;
@@ -70,6 +70,12 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     try {
       navigation.navigate('WebSettings' as any);
     } catch { /* no-op */ }
+  };
+  const switchToHost = async () => {
+    if (user && switchMode) {
+      try { await switchMode('host'); } catch { /* no-op */ }
+    }
+    try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
   };
   const goPricing = () => {
     try {
@@ -145,6 +151,9 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <SidebarRow icon="settings" label="Settings" onPress={goSettings} />
           <SidebarRow icon="file-text" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
           <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
+          {canSwitchMode ? (
+            <SidebarRow icon="refresh-cw" label="Switch to Host" onPress={switchToHost} />
+          ) : null}
         </View>
 
         <View style={{ flex: 1 }} />
