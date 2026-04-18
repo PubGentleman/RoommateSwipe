@@ -85,7 +85,14 @@ function ThemedNavigation() {
         prefixes: [Linking.createURL('/'), 'rhome://'],
         config: {
           screens: {
-            WebExplore: '',
+            WebHome: '',
+            WebHowItWorks: 'how-it-works',
+            WebPricing: 'pricing',
+            WebAbout: 'about',
+            WebDownload: 'download',
+            WebFAQ: 'faq',
+            WebContact: 'contact',
+            WebExplore: 'explore',
             WebRoommates: 'roommates',
             WebGroups: 'groups',
             WebMessages: 'messages',

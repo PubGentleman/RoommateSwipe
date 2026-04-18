@@ -31,6 +31,13 @@ import WebProfileScreen from '../screens/web/WebProfileScreen';
 import WebSettingsScreen from '../screens/web/WebSettingsScreen';
 import WebPlansScreen from '../screens/web/WebPlansScreen';
 import WebSignUpScreen from '../screens/web/WebSignUpScreen';
+import WebHomeScreen from '../screens/web/marketing/WebHomeScreen';
+import WebHowItWorksScreen from '../screens/web/marketing/WebHowItWorksScreen';
+import WebPricingScreen from '../screens/web/marketing/WebPricingScreen';
+import WebAboutScreen from '../screens/web/marketing/WebAboutScreen';
+import WebDownloadScreen from '../screens/web/marketing/WebDownloadScreen';
+import WebFAQScreen from '../screens/web/marketing/WebFAQScreen';
+import WebContactScreen from '../screens/web/marketing/WebContactScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -181,6 +188,13 @@ export const RootNavigator = () => {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {Platform.OS === 'web' && !showWebLogin ? (
           <>
+            <Stack.Screen name="WebHome" component={WebHomeScreen} />
+            <Stack.Screen name="WebHowItWorks" component={WebHowItWorksScreen} />
+            <Stack.Screen name="WebPricing" component={WebPricingScreen} />
+            <Stack.Screen name="WebAbout" component={WebAboutScreen} />
+            <Stack.Screen name="WebDownload" component={WebDownloadScreen} />
+            <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
+            <Stack.Screen name="WebContact" component={WebContactScreen} />
             <Stack.Screen name="WebExplore" component={WebExploreScreen} />
             <Stack.Screen name="WebRoommates" component={WebRoommatesScreen} />
             <Stack.Screen name="WebGroups" component={WebGroupsScreen} />
