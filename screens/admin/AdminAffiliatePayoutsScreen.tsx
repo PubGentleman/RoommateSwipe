@@ -7,24 +7,29 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Modal,
 } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Spacing, BorderRadius } from '../../constants/theme';
 import {
   getAffiliatesWithUnpaidReferrals,
   recordAffiliatePayout,
   getRecentAffiliatePayouts,
   voidAffiliatePayout,
+  getRecentAffiliatePayoutVoids,
   COMMISSION_TABLE,
   type AffiliateWithUnpaid,
   type AffiliatePayoutMethod,
   type AdminPayoutRow,
+  type AffiliatePayoutVoidRow,
 } from '../../services/affiliateService';
 
 type ScreenView = 'list' | 'detail';
+type ListTab = 'active' | 'voided';
 
 const METHODS: Array<{ value: AffiliatePayoutMethod; label: string }> = [
   { value: 'paypal', label: 'PayPal' },
@@ -54,13 +59,18 @@ export default function AdminAffiliatePayoutsScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { alert, confirm } = useConfirm();
+  const { user } = useAuth();
 
   const [view, setView] = useState<ScreenView>('list');
+  const [tab, setTab] = useState<ListTab>('active');
   const [rows, setRows] = useState<AffiliateWithUnpaid[]>([]);
   const [recentPayouts, setRecentPayouts] = useState<AdminPayoutRow[]>([]);
+  const [recentVoids, setRecentVoids] = useState<AffiliatePayoutVoidRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [voidTarget, setVoidTarget] = useState<AdminPayoutRow | null>(null);
+  const [voidReason, setVoidReason] = useState('');
 
   const [selected, setSelected] = useState<AffiliateWithUnpaid | null>(null);
   const [selectedReferralIds, setSelectedReferralIds] = useState<Set<string>>(new Set());
@@ -72,12 +82,14 @@ export default function AdminAffiliatePayoutsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [data, recent] = await Promise.all([
+      const [data, recent, voids] = await Promise.all([
         getAffiliatesWithUnpaidReferrals(),
         getRecentAffiliatePayouts(20),
+        getRecentAffiliatePayoutVoids(20),
       ]);
       setRows(data);
       setRecentPayouts(recent);
+      setRecentVoids(voids);
     } catch (e) {
       console.error('[AdminPayouts] load error:', e);
     } finally {
@@ -167,28 +179,43 @@ export default function AdminAffiliatePayoutsScreen() {
     }
   };
 
-  const handleVoid = async (payout: AdminPayoutRow) => {
-    const ok = await confirm({
-      title: 'Void payout?',
-      message:
-        `This will reset ${payout.referral_count || 0} referral(s) back to qualified, ` +
-        `subtract $${(payout.amount || 0).toFixed(2)} from the affiliate's total earned, ` +
-        `and remove this payout record. Receipt emails already sent will not be recalled. Continue?`,
-      confirmText: 'Void Payout',
-      cancelText: 'Cancel',
-      variant: 'warning',
-    });
-    if (!ok) return;
+  const openVoidPrompt = (payout: AdminPayoutRow) => {
+    setVoidTarget(payout);
+    setVoidReason('');
+  };
+
+  const closeVoidPrompt = () => {
+    setVoidTarget(null);
+    setVoidReason('');
+  };
+
+  const submitVoid = async () => {
+    if (!voidTarget) return;
+    const reason = voidReason.trim();
+    if (reason.length < 3) {
+      await alert({
+        title: 'Reason required',
+        message: 'Enter a short reason (at least 3 characters) so other admins know why this payout was voided.',
+        variant: 'warning',
+      });
+      return;
+    }
+    const payout = voidTarget;
     setVoidingId(payout.id);
     try {
-      await voidAffiliatePayout(payout.id);
+      await voidAffiliatePayout({
+        payoutId: payout.id,
+        reason,
+        voidedByUserId: user?.id ?? null,
+        voidedByName: (user as any)?.full_name || (user as any)?.email || null,
+      });
       setRecentPayouts((prev) => prev.filter((p) => p.id !== payout.id));
+      closeVoidPrompt();
       await alert({
         title: 'Payout voided',
-        message: 'The referrals have been moved back to qualified and the payout was deleted.',
+        message: 'The referrals were moved back to qualified and the void is now in the audit log.',
         variant: 'success',
       });
-      // Reload pending list so the freshly re-qualified referrals reappear there.
       setLoading(true);
       load();
     } catch (e: any) {
@@ -247,7 +274,7 @@ export default function AdminAffiliatePayoutsScreen() {
               </View>
               <Pressable
                 style={[styles.voidBtn, isVoiding && { opacity: 0.6 }]}
-                onPress={() => handleVoid(p)}
+                onPress={() => openVoidPrompt(p)}
                 disabled={isVoiding}
               >
                 {isVoiding ? (
@@ -266,12 +293,99 @@ export default function AdminAffiliatePayoutsScreen() {
     </>
   );
 
+  const renderTabs = () => (
+    <View style={styles.tabRow}>
+      <Pressable
+        style={[styles.tabBtn, tab === 'active' && styles.tabBtnActive]}
+        onPress={() => setTab('active')}
+      >
+        <ThemedText style={[styles.tabBtnText, tab === 'active' && styles.tabBtnTextActive]}>
+          Active
+        </ThemedText>
+      </Pressable>
+      <Pressable
+        style={[styles.tabBtn, tab === 'voided' && styles.tabBtnActive]}
+        onPress={() => setTab('voided')}
+      >
+        <ThemedText style={[styles.tabBtnText, tab === 'voided' && styles.tabBtnTextActive]}>
+          Voided{recentVoids.length ? ` (${recentVoids.length})` : ''}
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+
+  const renderVoidedList = () => (
+    <>
+      <View style={styles.headerCard}>
+        <Feather name="slash" size={20} color="#ef4444" />
+        <View style={{ flex: 1 }}>
+          <ThemedText style={styles.headerTitle}>Recently Voided Payouts</ThemedText>
+          <ThemedText style={styles.headerSub}>
+            Audit trail of payouts admins have voided, with the reason given.
+          </ThemedText>
+        </View>
+      </View>
+
+      {recentVoids.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Feather name="check-circle" size={28} color={theme.textFaint} />
+          <ThemedText style={styles.emptyText}>
+            No payouts have been voided.
+          </ThemedText>
+        </View>
+      ) : (
+        recentVoids.map((v) => (
+          <View key={v.id} style={styles.voidedCard}>
+            <View style={styles.payoutTopRow}>
+              <View style={{ flex: 1 }}>
+                <ThemedText style={styles.payoutAmount}>${v.amount.toFixed(2)}</ThemedText>
+                <ThemedText style={styles.payoutMeta} numberOfLines={1}>
+                  {v.affiliate_code || 'Unknown affiliate'} · {v.referral_count} referral{v.referral_count === 1 ? '' : 's'}
+                </ThemedText>
+              </View>
+              <View style={[styles.methodPill, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
+                <ThemedText style={[styles.methodPillText, { color: '#ef4444' }]}>VOIDED</ThemedText>
+              </View>
+            </View>
+            <View style={styles.payoutDetailRow}>
+              <Feather name="hash" size={12} color={theme.textFaint} />
+              <ThemedText style={styles.payoutDetailText} numberOfLines={1}>{v.reference}</ThemedText>
+            </View>
+            <View style={styles.payoutDetailRow}>
+              <Feather name="user" size={12} color={theme.textFaint} />
+              <ThemedText style={styles.payoutDetailText} numberOfLines={1}>
+                Voided by {v.voided_by_name || 'Admin'}
+              </ThemedText>
+            </View>
+            <View style={styles.payoutDetailRow}>
+              <Feather name="clock" size={12} color={theme.textFaint} />
+              <ThemedText style={styles.payoutDetailText}>{formatPayoutDate(v.voided_at)}</ThemedText>
+            </View>
+            <View style={styles.reasonBox}>
+              <ThemedText style={styles.reasonLabel}>Reason</ThemedText>
+              <ThemedText style={styles.reasonText}>{v.reason}</ThemedText>
+            </View>
+          </View>
+        ))
+      )}
+    </>
+  );
+
   const renderList = () => (
     <ScrollView
       style={{ flex: 1 }}
       contentContainerStyle={{ padding: Spacing.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={theme.text} />}
     >
+      {renderTabs()}
+
+      {tab === 'voided' ? (
+        <>
+          {loading ? <ActivityIndicator color={theme.text} style={{ marginTop: 40 }} /> : renderVoidedList()}
+          <View style={{ height: 40 }} />
+        </>
+      ) : (
+      <>
       <View style={styles.headerCard}>
         <Feather name="dollar-sign" size={20} color="#22c55e" />
         <View style={{ flex: 1 }}>
@@ -317,6 +431,8 @@ export default function AdminAffiliatePayoutsScreen() {
       <View style={{ height: Spacing.lg }} />
       {!loading ? renderRecentPayouts() : null}
       <View style={{ height: 40 }} />
+      </>
+      )}
     </ScrollView>
   );
 
@@ -430,6 +546,60 @@ export default function AdminAffiliatePayoutsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       {view === 'list' ? renderList() : renderDetail()}
+      <Modal
+        visible={!!voidTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={closeVoidPrompt}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <ThemedText style={styles.modalTitle}>Void payout?</ThemedText>
+            {voidTarget ? (
+              <ThemedText style={styles.modalBody}>
+                {`Voiding $${(voidTarget.amount || 0).toFixed(2)} for ${voidTarget.affiliate_code || 'this affiliate'} ` +
+                  `will reset ${voidTarget.referral_count || 0} referral(s) back to qualified and remove this payout. ` +
+                  `Receipt emails already sent will not be recalled.`}
+              </ThemedText>
+            ) : null}
+            <ThemedText style={styles.modalLabel}>Reason (required)</ThemedText>
+            <TextInput
+              style={[styles.input, { height: 90, textAlignVertical: 'top' }]}
+              value={voidReason}
+              onChangeText={setVoidReason}
+              placeholder="e.g., wrong amount, duplicate entry, refunded by PayPal"
+              placeholderTextColor={theme.textFaint}
+              multiline
+              autoFocus
+              maxLength={500}
+            />
+            <View style={styles.modalActions}>
+              <Pressable
+                style={[styles.modalBtn, styles.modalCancelBtn]}
+                onPress={closeVoidPrompt}
+                disabled={!!voidingId}
+              >
+                <ThemedText style={styles.modalCancelText}>Cancel</ThemedText>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.modalBtn,
+                  styles.modalConfirmBtn,
+                  (!!voidingId || voidReason.trim().length < 3) && { opacity: 0.5 },
+                ]}
+                onPress={submitVoid}
+                disabled={!!voidingId || voidReason.trim().length < 3}
+              >
+                {voidingId ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <ThemedText style={styles.modalConfirmText}>Void Payout</ThemedText>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -575,4 +745,74 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
   },
   voidBtnText: { fontSize: 13, fontWeight: '700', color: '#ef4444' },
+  tabRow: {
+    flexDirection: 'row',
+    backgroundColor: theme.surface2,
+    borderRadius: BorderRadius.medium,
+    padding: 4,
+    marginBottom: Spacing.md,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: BorderRadius.small,
+    alignItems: 'center',
+  },
+  tabBtnActive: { backgroundColor: theme.card },
+  tabBtnText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
+  tabBtnTextActive: { color: theme.text },
+  voidedCard: {
+    backgroundColor: theme.card,
+    borderRadius: BorderRadius.large,
+    padding: Spacing.md,
+    marginBottom: 8,
+    gap: 6,
+    borderLeftWidth: 3,
+    borderLeftColor: '#ef4444',
+  },
+  reasonBox: {
+    marginTop: 8,
+    padding: 10,
+    borderRadius: BorderRadius.small,
+    backgroundColor: theme.surface2,
+  },
+  reasonLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: theme.textFaint,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  reasonText: { fontSize: 13, color: theme.text, lineHeight: 18 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.md,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: theme.card,
+    borderRadius: BorderRadius.large,
+    padding: Spacing.lg,
+    gap: 10,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
+  modalBody: { fontSize: 13, color: theme.textMuted, lineHeight: 19 },
+  modalLabel: { fontSize: 12, fontWeight: '700', color: theme.text, marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  modalBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: BorderRadius.medium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelBtn: { backgroundColor: theme.surface2 },
+  modalCancelText: { fontSize: 14, fontWeight: '700', color: theme.text },
+  modalConfirmBtn: { backgroundColor: '#ef4444' },
+  modalConfirmText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 });

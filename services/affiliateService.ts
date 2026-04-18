@@ -322,15 +322,34 @@ export async function getRecentAffiliatePayouts(limit = 50): Promise<AdminPayout
   }));
 }
 
-export async function voidAffiliatePayout(payoutId: string): Promise<void> {
+export interface VoidAffiliatePayoutInput {
+  payoutId: string;
+  reason: string;
+  voidedByUserId?: string | null;
+  voidedByName?: string | null;
+}
+
+export async function voidAffiliatePayout(input: VoidAffiliatePayoutInput | string, legacyReason?: string): Promise<void> {
+  const params: VoidAffiliatePayoutInput = typeof input === 'string'
+    ? { payoutId: input, reason: legacyReason || '' }
+    : input;
+
+  const payoutId = params.payoutId;
+  const reason = (params.reason || '').trim();
   if (!payoutId) throw new Error('payoutId is required');
+  if (!reason) throw new Error('A reason is required to void a payout');
 
   const { data: payout, error: payoutErr } = await supabase
     .from('affiliate_payouts')
-    .select('id, affiliate_id, amount, reference')
+    .select('id, affiliate_id, amount, method, reference, destination, notes, paid_at, affiliates(affiliate_code), affiliate_referrals(id)')
     .eq('id', payoutId)
     .single();
   if (payoutErr || !payout) throw new Error(payoutErr?.message || 'Payout not found');
+
+  const referralCount = Array.isArray((payout as any).affiliate_referrals)
+    ? (payout as any).affiliate_referrals.length
+    : 0;
+  const affiliateCode = (payout as any).affiliates?.affiliate_code ?? null;
 
   const { data: sentReceipt } = await supabase
     .from('affiliate_payout_emails')
@@ -342,8 +361,27 @@ export async function voidAffiliatePayout(payoutId: string): Promise<void> {
   const hadSentReceipt = !!sentReceipt;
 
   const reversedAmount = Math.round((payout.amount || 0) * 100) / 100;
-  const reversedReference = payout.reference || payout.id;
+  const reversedReference = (payout as any).reference || payout.id;
   const reversedAffiliateId = payout.affiliate_id;
+
+  const { error: voidInsertErr } = await supabase
+    .from('affiliate_payout_voids')
+    .insert({
+      payout_id: payout.id,
+      affiliate_id: payout.affiliate_id,
+      affiliate_code: affiliateCode,
+      voided_by: params.voidedByUserId ?? null,
+      voided_by_name: params.voidedByName ?? null,
+      reason,
+      amount: payout.amount || 0,
+      method: (payout as any).method ?? null,
+      reference: reversedReference,
+      destination: (payout as any).destination ?? null,
+      notes: (payout as any).notes ?? null,
+      referral_count: referralCount,
+      original_paid_at: (payout as any).paid_at ?? null,
+    });
+  if (voidInsertErr) throw new Error(voidInsertErr.message);
 
   const { error: refError } = await supabase
     .from('affiliate_referrals')
@@ -387,6 +425,50 @@ export async function voidAffiliatePayout(payoutId: string): Promise<void> {
       console.error('[Affiliate] Failed to send void notice:', err?.message || err);
     }
   }
+}
+
+export interface AffiliatePayoutVoidRow {
+  id: string;
+  payout_id: string;
+  affiliate_id: string;
+  affiliate_code: string | null;
+  voided_by: string | null;
+  voided_by_name: string | null;
+  reason: string;
+  amount: number;
+  method: AffiliatePayoutMethod | string | null;
+  reference: string;
+  destination: string | null;
+  notes: string | null;
+  referral_count: number;
+  original_paid_at: string | null;
+  voided_at: string;
+}
+
+export async function getRecentAffiliatePayoutVoids(limit = 20): Promise<AffiliatePayoutVoidRow[]> {
+  const { data, error } = await supabase
+    .from('affiliate_payout_voids')
+    .select('*')
+    .order('voided_at', { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return (data as Array<any>).map((row) => ({
+    id: row.id,
+    payout_id: row.payout_id,
+    affiliate_id: row.affiliate_id,
+    affiliate_code: row.affiliate_code ?? null,
+    voided_by: row.voided_by ?? null,
+    voided_by_name: row.voided_by_name ?? null,
+    reason: row.reason || '',
+    amount: Math.round((row.amount || 0) * 100) / 100,
+    method: row.method ?? null,
+    reference: row.reference || '',
+    destination: row.destination ?? null,
+    notes: row.notes ?? null,
+    referral_count: row.referral_count || 0,
+    original_paid_at: row.original_paid_at ?? null,
+    voided_at: row.voided_at,
+  }));
 }
 
 export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
