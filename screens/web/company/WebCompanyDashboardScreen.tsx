@@ -1,33 +1,46 @@
-import React from 'react';
-import { View, Text, Pressable } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { notify } from '../_actions';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { CompanyShell, Card, Btn, Badge, H1, H3, H4, Sub, Small, Avatar, C } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
+import { supabase } from '../../../lib/supabase';
+import { getFillPipeline, FillPipelineItem } from '../../../services/companyMatchmakerService';
+import { getConversations } from '../../../services/messageService';
 
-const QUICK_STATS = [
-  { value: '24', label: 'Active Listings' },
-  { value: '156', label: 'New Inquiries', sub: 'this week' },
-  { value: '8', label: 'Pi Matches', sub: 'this week', color: C.purpleDark },
-  { value: '12', label: 'Tours Scheduled' },
-];
+type Conv = {
+  matchId: string;
+  matchType?: string | null;
+  compatibilityScore?: number | null;
+  participant?: { id?: string; full_name?: string | null; city?: string | null; avatar_url?: string | null } | null;
+  lastMessage?: string | null;
+  lastMessageAt?: string | null;
+  unreadCount?: number;
+};
 
-const INQUIRIES = [
-  { unit: 'Unit 4B, 245 Madison', loc: 'Park Slope', emoji: '🏢', group: 'The Brownstone Crew', members: 3, when: '2 hours ago', score: 94, agent: 'Jessica Kim' },
-  { unit: 'Unit 3F, 128 Franklin', loc: 'Williamsburg', emoji: '🏠', group: 'Bushwick Buddies', members: 4, when: '5 hours ago', score: 88, agent: 'David Martinez' },
-  { unit: 'Unit 2C, 567 Clinton', loc: 'Clinton Hill', emoji: '🏙️', group: 'Astoria Home Hunters', members: 3, when: '1 day ago', score: 82, agent: 'Sarah Chen' },
-];
+const TEAM_COLORS = ['#FFB366', C.info, C.success, '#E85A5A', C.purpleDark || '#A855F7'];
 
-const ALERTS = [
-  { unit: 'Unit 2C, 567 Clinton', detail: 'Clinton Hill · Sarah Chen hasn\'t replied in 14 hours', urgency: 'critical' },
-  { unit: 'Unit 1A, 890 Prospect', detail: 'Prospect Heights · Marcus Brown hasn\'t replied in 8 hours', urgency: 'warning' },
-];
-
-const TEAM_ACTIVITY = [
-  { who: 'Jessica Kim', initials: 'JK', color: '#FFB366', text: 'matched a group with Unit 5D, 412 Atlantic', time: '15 min ago' },
-  { who: 'David Martinez', initials: 'DM', color: C.info, text: 'scheduled 3 tours for Williamsburg listings', time: '1 hour ago' },
-  { who: 'Sarah Chen', initials: 'SC', color: C.success, text: 'closed a placement at 678 Emerson · $1,700', time: '3 hours ago' },
-  { who: 'Marcus Brown', initials: 'MB', color: '#E85A5A', text: 'added 2 new properties to the portfolio', time: '6 hours ago' },
-];
+function initialsOf(name?: string | null) {
+  if (!name) return '?';
+  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+}
+function relTime(iso?: string | null) {
+  if (!iso) return '';
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return '';
+  const mins = Math.floor((Date.now() - t) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hr${hrs === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+function fmtMoney(cents: number) {
+  const d = Math.round(cents / 100);
+  return d >= 1000 ? `$${(d / 1000).toFixed(d % 1000 === 0 ? 0 : 1)}k` : `$${d.toLocaleString()}`;
+}
 
 function PiPanel({ title, badge, children }: { title: string; badge?: string; children: React.ReactNode }) {
   return (
@@ -43,186 +56,291 @@ function PiPanel({ title, badge, children }: { title: string; badge?: string; ch
 
 export default function WebCompanyDashboardScreen() {
   const nav = useNavigation<any>();
+  const { user } = useAuth();
+  const [pipeline, setPipeline] = useState<FillPipelineItem[]>([]);
+  const [convs, setConvs] = useState<Conv[]>([]);
+  const [team, setTeam] = useState<any[]>([]);
+  const [revenueCents, setRevenueCents] = useState(0);
+  const [placementCount, setPlacementCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const reqRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const reqId = ++reqRef.current;
+    setLoading(true);
+    setErr(null);
+    try {
+      const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+      const [fp, cv, teamRes, txRes, plRes] = await Promise.all([
+        getFillPipeline(user.id).catch(() => [] as FillPipelineItem[]),
+        getConversations(user.id).catch(() => [] as Conv[]),
+        supabase
+          .from('company_team_members')
+          .select('user_id, role, user:users!company_team_members_user_id_fkey(id, full_name, avatar_url)')
+          .eq('company_id', user.id)
+          .limit(8),
+        supabase
+          .from('host_transactions')
+          .select('amount_cents, type')
+          .eq('host_id', user.id)
+          .gte('created_at', startOfMonth),
+        supabase
+          .from('agent_placements')
+          .select('id', { count: 'exact', head: true })
+          .gte('placed_at', startOfMonth),
+      ]);
+
+      if (reqId !== reqRef.current) return;
+      setPipeline(fp);
+      setConvs(cv);
+      setTeam(((teamRes.data as any[]) || []).filter(t => t?.user));
+      const txs = (txRes.data as any[]) || [];
+      const earned = txs.filter(t => t.type !== 'subscription_payment').reduce((s, t) => s + (t.amount_cents || 0), 0);
+      setRevenueCents(earned);
+      setPlacementCount(plRes.count || 0);
+    } catch (e: any) {
+      if (reqId === reqRef.current) setErr(e?.message || 'Could not load dashboard');
+    } finally {
+      if (reqId === reqRef.current) setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const pipelineStats = useMemo(() => {
+    const total = pipeline.length;
+    const filled = pipeline.filter(p => p.status === 'filled').length;
+    const urgent = pipeline.filter(p => p.status === 'urgent').length;
+    const occupancyPct = total > 0 ? Math.round((filled / total) * 100) : 0;
+    const piMatches = pipeline.reduce((s, p) => s + (p.totalGroupsMatched || 0), 0);
+    return { total, filled, urgent, occupancyPct, piMatches };
+  }, [pipeline]);
+
+  const recentInquiries = useMemo(() => convs.slice(0, 4), [convs]);
+  const unreadInquiries = useMemo(() => convs.filter(c => (c.unreadCount || 0) > 0), [convs]);
+  const topPiMatches = useMemo(() =>
+    pipeline.slice().sort((a, b) => (b.bestMatchScore || 0) - (a.bestMatchScore || 0)).slice(0, 3)
+  , [pipeline]);
+  const aiPipelineItems = useMemo(() =>
+    pipeline.slice().sort((a, b) => (b.daysVacant || 0) - (a.daysVacant || 0)).slice(0, 4)
+  , [pipeline]);
+
+  const companyName: string = (user as any)?.company_name || (user as any)?.name || 'Company';
+  const companyInitials = initialsOf(companyName);
+
   return (
     <CompanyShell activeKey="WebCompanyDashboard">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <View>
-          <H1>Welcome back, Brooklyn Property Group</H1>
-          <Sub style={{ marginTop: 8 }}>You have 3 unassigned inquiries and 2 listings need attention</Sub>
+          <H1>Welcome back, {companyName}</H1>
+          <Sub style={{ marginTop: 8 }}>
+            {loading ? 'Loading your portfolio…'
+              : `${unreadInquiries.length} unread inquir${unreadInquiries.length === 1 ? 'y' : 'ies'} · ${pipelineStats.urgent} listing${pipelineStats.urgent === 1 ? '' : 's'} need attention`}
+          </Sub>
         </View>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <Pressable style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 18 }}>🔔</Text>
+            <Feather name="bell" size={18} color={C.ink2} />
           </Pressable>
-          <Avatar initials="EB" color={C.primary} />
+          <Avatar initials={companyInitials} color={C.primary} />
         </View>
       </View>
 
-      {/* Hero gradient stat card */}
-      <View style={{ marginBottom: 24, padding: 28, borderRadius: 16, backgroundColor: C.success, overflow: 'hidden' }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>This Month's Performance</Text>
-            <Text style={{ fontSize: 36, color: '#fff', fontWeight: '800', marginTop: 6, letterSpacing: -1 }}>$48,200</Text>
-            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>Revenue · ↑ 12% from last month</Text>
+      {err ? (
+        <Card style={{ marginBottom: 24, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Feather name="alert-circle" size={18} color="#B91C1C" />
+            <Text style={{ flex: 1, color: '#B91C1C', fontWeight: '600' }}>{err}</Text>
+            <Btn label="Try again" feather="refresh-cw" size="sm" onPress={load} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 32 }}>
-            {[
-              { v: '14', l: 'Placements' },
-              { v: '92%', l: 'Occupancy' },
-              { v: '8', l: 'Pi Matches' },
-            ].map((s) => (
-              <View key={s.l} style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: 26, color: '#fff', fontWeight: '800' }}>{s.v}</Text>
-                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2, fontWeight: '600' }}>{s.l}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      </View>
+        </Card>
+      ) : null}
 
-      {/* Quick stats */}
-      <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24 }}>
-        {QUICK_STATS.map((s) => (
-          <View key={s.label} style={{ flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: s.color || C.ink }}>{s.value}</Text>
-            <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6, fontWeight: '600' }}>{s.label}</Text>
-            {s.sub ? <Small style={{ marginTop: 2 }}>{s.sub}</Small> : null}
-          </View>
-        ))}
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: 24 }}>
-        {/* Left column */}
-        <View style={{ flex: 2 }}>
-          {/* Unassigned inquiries alert */}
-          <View style={{ marginBottom: 16, padding: 16, borderRadius: 12, backgroundColor: C.warningLight, borderLeftWidth: 4, borderLeftColor: C.warning, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Text style={{ fontSize: 22 }}>⚠️</Text>
+      {loading && pipeline.length === 0 && convs.length === 0 ? (
+        <View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+      ) : (
+        <>
+          {/* Hero */}
+          <View style={{ marginBottom: 24, padding: 28, borderRadius: 16, backgroundColor: C.success, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View>
-                <H4>3 unassigned inquiries</H4>
-                <Small>Assign an agent to follow up before the lead cools off</Small>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>This Month's Performance</Text>
+                <Text style={{ fontSize: 36, color: '#fff', fontWeight: '800', marginTop: 6, letterSpacing: -1 }}>{fmtMoney(revenueCents)}</Text>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>Net revenue · {placementCount} placement{placementCount === 1 ? '' : 's'}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 32 }}>
+                {[
+                  { v: String(placementCount), l: 'Placements' },
+                  { v: `${pipelineStats.occupancyPct}%`, l: 'Occupancy' },
+                  { v: String(pipelineStats.piMatches), l: 'Pi Matches' },
+                ].map((x) => (
+                  <View key={x.l} style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ fontSize: 26, color: '#fff', fontWeight: '800' }}>{x.v}</Text>
+                    <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2, fontWeight: '600' }}>{x.l}</Text>
+                  </View>
+                ))}
               </View>
             </View>
-            <Btn label="Assign Agents" size="sm" onPress={() => notify('Open assignment modal')} />
           </View>
 
-          <Card style={{ marginBottom: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <H3>Recent Inquiries</H3>
-              <Pressable onPress={() => nav.navigate('WebCompanyPipeline' as any)}><Text style={{ fontSize: 12, fontWeight: '700', color: C.primary }}>View All →</Text></Pressable>
-            </View>
-            {INQUIRIES.map((q, i) => (
-              <View key={q.unit} style={{ paddingVertical: 14, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <Text style={{ fontSize: 26 }}>{q.emoji}</Text>
-                <View style={{ flex: 1 }}>
-                  <H4>{q.unit}</H4>
-                  <Small>{q.loc} · Inquiry from <Text style={{ fontWeight: '700', color: C.ink2 }}>{q.group}</Text> ({q.members} members) · {q.when}</Small>
-                  <Small style={{ marginTop: 2 }}>Agent: {q.agent}</Small>
-                </View>
-                <View style={{ alignItems: 'center' }}>
-                  <Badge variant="success">Pi {q.score}%</Badge>
-                </View>
-                <Btn label="View" size="sm" variant="outline" onPress={() => notify(`Open inquiry for ${q.unit}`)} />
-              </View>
-            ))}
-          </Card>
-
-          <Card style={{ marginBottom: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <H3>Response Time Alerts</H3>
-              <Badge variant="danger">{ALERTS.length} active</Badge>
-            </View>
-            {ALERTS.map((a, i) => (
-              <View key={a.unit} style={{ paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: a.urgency === 'critical' ? C.danger : C.warning }} />
-                <View style={{ flex: 1 }}>
-                  <H4>{a.unit}</H4>
-                  <Small>{a.detail}</Small>
-                </View>
-                <Btn label="Nudge Agent" size="sm" variant="outline" onPress={() => notify('Reminder sent to agent')} />
-              </View>
-            ))}
-          </Card>
-
-          <Card>
-            <H3 style={{ marginBottom: 14 }}>Team Activity</H3>
-            {TEAM_ACTIVITY.map((t, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight }}>
-                <Avatar initials={t.initials} color={t.color} size={32} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13, color: C.ink }}>
-                    <Text style={{ fontWeight: '700' }}>{t.who}</Text> {t.text}
-                  </Text>
-                  <Small style={{ marginTop: 2 }}>{t.time}</Small>
-                </View>
-              </View>
-            ))}
-          </Card>
-        </View>
-
-        {/* Right column */}
-        <View style={{ flex: 1 }}>
-          <PiPanel title="Pi Matchmaker" badge="LIVE">
-            <Sub style={{ marginBottom: 12 }}>Today's top recommended matches across your portfolio.</Sub>
+          {/* Quick stats */}
+          <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24 }}>
             {[
-              { group: 'The Brownstone Crew', unit: 'Unit 4B · Park Slope', score: 94 },
-              { group: 'Bushwick Buddies', unit: 'Unit 3F · Williamsburg', score: 88 },
-              { group: 'Crown Heights Crew', unit: 'Unit 2C · Clinton Hill', score: 82 },
-            ].map((m) => (
-              <View key={m.group} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <H4>{m.group}</H4>
-                  <Small>{m.unit}</Small>
-                </View>
-                <Badge variant="success">{m.score}%</Badge>
+              { value: String(pipelineStats.total), label: 'Active Listings' },
+              { value: String(convs.length), label: 'Total Inquiries' },
+              { value: String(pipelineStats.piMatches), label: 'Pi Matches', color: C.purpleDark },
+              { value: String(team.length), label: 'Team Members' },
+            ].map((s) => (
+              <View key={s.label} style={{ flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>
+                <Text style={{ fontSize: 26, fontWeight: '800', color: s.color || C.ink }}>{s.value}</Text>
+                <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6, fontWeight: '600' }}>{s.label}</Text>
               </View>
             ))}
-            <Btn label="See all matches" variant="ghost" size="sm" onPress={() => nav.navigate('WebCompanyAIPair' as any)} style={{ marginTop: 8 }} />
-          </PiPanel>
+          </View>
 
-          <PiPanel title="AI Pipeline">
-            <Sub style={{ marginBottom: 12 }}>Pi auto-prioritizes which listings need agent attention now.</Sub>
-            {[
-              { item: 'Unit 4B, 245 Madison', sub: 'Vacant 47 days · move now', color: C.danger },
-              { item: 'Unit 3F, 128 Franklin', sub: '4 cold leads · re-engage', color: C.warning },
-              { item: 'Unit 2C, 567 Clinton', sub: 'Hot tour interest · prioritize', color: C.success },
-            ].map((p) => (
-              <View key={p.item} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.color }} />
-                <View style={{ flex: 1 }}>
-                  <H4>{p.item}</H4>
-                  <Small>{p.sub}</Small>
-                </View>
-              </View>
-            ))}
-          </PiPanel>
-
-          <PiPanel title="Reviews">
-            <Text style={{ fontSize: 32, fontWeight: '800', color: C.ink }}>4.8 <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '500' }}>/ 5.0</Text></Text>
-            <Small>Based on 124 verified renter reviews</Small>
-            <View style={{ marginTop: 12, gap: 6 }}>
-              {[5, 4, 3, 2, 1].map((s, i) => {
-                const pct = [78, 18, 3, 1, 0][i];
-                return (
-                  <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ fontSize: 11, color: C.ink3, width: 14 }}>{s}★</Text>
-                    <View style={{ flex: 1, height: 6, backgroundColor: C.bg3, borderRadius: 3, overflow: 'hidden' }}>
-                      <View style={{ height: '100%' as any, width: `${pct}%` as any, backgroundColor: C.warning }} />
+          <View style={{ flexDirection: 'row', gap: 24 }}>
+            {/* Left column */}
+            <View style={{ flex: 2 }}>
+              {unreadInquiries.length > 0 ? (
+                <View style={{ marginBottom: 16, padding: 16, borderRadius: 12, backgroundColor: C.warningLight, borderLeftWidth: 4, borderLeftColor: C.warning, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Feather name="alert-triangle" size={20} color={C.warning} />
+                    <View>
+                      <H4>{unreadInquiries.length} unread inquir{unreadInquiries.length === 1 ? 'y' : 'ies'}</H4>
+                      <Small>Reply quickly to keep your response score high</Small>
                     </View>
-                    <Text style={{ fontSize: 11, color: C.ink3, width: 30, textAlign: 'right' }}>{pct}%</Text>
                   </View>
-                );
-              })}
-            </View>
-          </PiPanel>
+                  <Btn label="Open Messages" size="sm" onPress={() => nav.navigate('WebCompanyMessages' as any)} />
+                </View>
+              ) : null}
 
-          <PiPanel title="Pi Matched Groups" badge="NEW">
-            <Sub style={{ marginBottom: 10 }}>3 new groups invited you this week.</Sub>
-            <Btn label="Open invitations" size="sm" onPress={() => nav.navigate('WebCompanyGroups' as any)} />
-          </PiPanel>
-        </View>
-      </View>
+              <Card style={{ marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <H3>Recent Inquiries</H3>
+                  <Pressable onPress={() => nav.navigate('WebCompanyPipeline' as any)}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: C.primary }}>View All →</Text>
+                  </Pressable>
+                </View>
+                {recentInquiries.length === 0 ? (
+                  <View style={{ padding: 24, alignItems: 'center', gap: 8 }}>
+                    <Feather name="inbox" size={26} color={C.ink4} />
+                    <Small style={{ textAlign: 'center' }}>No inquiries yet. They'll appear here as renters reach out.</Small>
+                  </View>
+                ) : recentInquiries.map((q, i) => {
+                  const t = (q.matchType || '').toLowerCase();
+                  const isGroup = t.includes('group');
+                  const score = typeof q.compatibilityScore === 'number' ? Math.round(q.compatibilityScore) : null;
+                  return (
+                    <View key={q.matchId} style={{ paddingVertical: 14, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      <Avatar initials={initialsOf(q.participant?.full_name || (isGroup ? 'Group' : 'Renter'))} size={40} color={TEAM_COLORS[i % TEAM_COLORS.length]} />
+                      <View style={{ flex: 1 }}>
+                        <H4>{q.participant?.full_name || (isGroup ? 'Group inquiry' : 'Renter inquiry')}</H4>
+                        <Small>
+                          {q.participant?.city || 'Unknown city'} · {isGroup ? 'Group' : 'Renter'} · {relTime(q.lastMessageAt)}
+                        </Small>
+                        {q.lastMessage ? <Small style={{ marginTop: 2 }} numberOfLines={1}>"{q.lastMessage}"</Small> : null}
+                      </View>
+                      {score !== null ? <Badge variant="success">Pi {score}%</Badge> : null}
+                      <Btn label="View" size="sm" variant="outline" onPress={() => nav.navigate('WebCompanyMessages' as any, { matchId: q.matchId })} />
+                    </View>
+                  );
+                })}
+              </Card>
+
+              <Card style={{ marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <H3>Vacancy Watch</H3>
+                  {pipelineStats.urgent > 0 ? <Badge variant="danger">{pipelineStats.urgent} urgent</Badge> : <Badge variant="success">All healthy</Badge>}
+                </View>
+                {pipeline.filter(p => p.status === 'urgent').slice(0, 4).length === 0 ? (
+                  <View style={{ padding: 16, alignItems: 'center' }}>
+                    <Small style={{ textAlign: 'center' }}>No listings sitting vacant for over 30 days. Nice work.</Small>
+                  </View>
+                ) : pipeline.filter(p => p.status === 'urgent').slice(0, 4).map((p, i) => (
+                  <View key={p.listingId} style={{ paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.danger }} />
+                    <View style={{ flex: 1 }}>
+                      <H4>{p.address || 'Listing'}</H4>
+                      <Small>{p.neighborhood || ''}{p.bedrooms ? ` · ${p.bedrooms} BR` : ''} · Vacant {p.daysVacant} day{p.daysVacant === 1 ? '' : 's'}</Small>
+                    </View>
+                    <Btn label="Open Pipeline" size="sm" variant="outline" onPress={() => nav.navigate('WebCompanyPipeline' as any)} />
+                  </View>
+                ))}
+              </Card>
+
+              <Card>
+                <H3 style={{ marginBottom: 14 }}>Team</H3>
+                {team.length === 0 ? (
+                  <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
+                    <Feather name="users" size={22} color={C.ink4} />
+                    <Small style={{ textAlign: 'center' }}>No agents on your team yet.</Small>
+                    <Btn label="Invite agents" size="sm" feather="plus" onPress={() => nav.navigate('WebCompanyTeam' as any)} />
+                  </View>
+                ) : team.map((t, i) => {
+                  const u = t.user;
+                  const name = u?.full_name || 'Team member';
+                  return (
+                    <View key={t.user_id || i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight }}>
+                      <Avatar initials={initialsOf(name)} color={TEAM_COLORS[i % TEAM_COLORS.length]} size={32} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{name}</Text>
+                        <Small>{(t.role || 'agent').toString()}</Small>
+                      </View>
+                    </View>
+                  );
+                })}
+              </Card>
+            </View>
+
+            {/* Right column */}
+            <View style={{ flex: 1 }}>
+              <PiPanel title="Pi Matchmaker" badge="LIVE">
+                <Sub style={{ marginBottom: 12 }}>Top recommended listing matches across your portfolio.</Sub>
+                {topPiMatches.length === 0 || topPiMatches.every(m => !m.bestMatchScore) ? (
+                  <Small>Pi will surface matches once your listings start attracting groups.</Small>
+                ) : topPiMatches.map((m) => (
+                  <View key={m.listingId} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.lineLight, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <H4>{m.address || 'Listing'}</H4>
+                      <Small>{m.neighborhood || ''}{m.totalGroupsMatched ? ` · ${m.totalGroupsMatched} group${m.totalGroupsMatched === 1 ? '' : 's'}` : ''}</Small>
+                    </View>
+                    {m.bestMatchScore > 0 ? <Badge variant="success">{Math.round(m.bestMatchScore)}%</Badge> : null}
+                  </View>
+                ))}
+                <Btn label="See all matches" variant="ghost" size="sm" onPress={() => nav.navigate('WebCompanyAIPair' as any)} style={{ marginTop: 8 }} />
+              </PiPanel>
+
+              <PiPanel title="AI Pipeline">
+                <Sub style={{ marginBottom: 12 }}>Pi auto-prioritizes which listings need attention now.</Sub>
+                {aiPipelineItems.length === 0 ? (
+                  <Small>No active listings yet.</Small>
+                ) : aiPipelineItems.map((p) => {
+                  const color = p.status === 'urgent' ? C.danger : p.status === 'active' ? C.warning : C.success;
+                  const sub = p.status === 'filled'
+                    ? 'Filled · keep momentum'
+                    : `Vacant ${p.daysVacant} day${p.daysVacant === 1 ? '' : 's'}${p.totalInvitesSent ? ` · ${p.totalInvitesSent} invite${p.totalInvitesSent === 1 ? '' : 's'}` : ''}`;
+                  return (
+                    <View key={p.listingId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+                      <View style={{ flex: 1 }}>
+                        <H4>{p.address || 'Listing'}</H4>
+                        <Small>{sub}</Small>
+                      </View>
+                    </View>
+                  );
+                })}
+              </PiPanel>
+
+              <PiPanel title="Pi Matched Groups" badge="NEW">
+                <Sub style={{ marginBottom: 10 }}>Groups looking at your listings.</Sub>
+                <Btn label="Open invitations" size="sm" onPress={() => nav.navigate('WebCompanyGroups' as any)} />
+              </PiPanel>
+            </View>
+          </View>
+        </>
+      )}
     </CompanyShell>
   );
 }
