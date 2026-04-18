@@ -76,6 +76,7 @@ import WebPiGroupDetailScreen from '../screens/web/WebPiGroupDetailScreen';
 import WebPiInviteScreen from '../screens/web/WebPiInviteScreen';
 import WebPiReplacementVoteScreen from '../screens/web/WebPiReplacementVoteScreen';
 import WebAiGroupInviteScreen from '../screens/web/WebAiGroupInviteScreen';
+import WebListingGroupsScreen from '../screens/web/WebListingGroupsScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -327,6 +328,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebPiInvite" component={WebPiInviteScreen} />
             <Stack.Screen name="WebPiReplacementVote" component={WebPiReplacementVoteScreen} />
             <Stack.Screen name="WebAiGroupInvite" component={WebAiGroupInviteScreen} />
+            <Stack.Screen name="WebListingGroups" component={WebListingGroupsScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -481,6 +483,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebPiInvite" component={WebPiInviteScreen} />
             <Stack.Screen name="WebPiReplacementVote" component={WebPiReplacementVoteScreen} />
             <Stack.Screen name="WebAiGroupInvite" component={WebAiGroupInviteScreen} />
+            <Stack.Screen name="WebListingGroups" component={WebListingGroupsScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
