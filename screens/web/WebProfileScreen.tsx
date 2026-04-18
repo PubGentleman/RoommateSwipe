@@ -1,176 +1,190 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, WebPage } from './_shell';
+import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
+
+const TAGS = ['Non-smoker', 'Vegetarian', 'Pet-friendly', 'Music lover', 'Fitness', 'Home cook'];
+const PHOTOS: Array<[string, string]> = [
+  ['#FF6B6B', '#FF8787'],
+  ['#4ECDC4', '#44A08D'],
+  ['#FFA500', '#FFB84D'],
+];
 
 export default function WebProfileScreen() {
+  const navigation = useNavigation<any>();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
   const first = user?.profileData?.first_name || 'Errol';
   const last = user?.profileData?.last_name || 'Brown';
-  const initials = (first[0] || 'U').toUpperCase() + (last[0] || '').toUpperCase();
+  const initials = (first[0] + (last[0] || '')).toUpperCase();
+  const fullName = `${first} ${last}`;
+  const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
+  const goEdit = () => go('Profile', { screen: 'EditProfile' });
 
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
-      <View style={s.cover}>
-        <View style={s.editCover}><Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600' }}>📷 Edit cover</Text></View>
-      </View>
-
-      <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
-        <View style={{ flex: 1, gap: 24 }}>
-          <View style={s.identity}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 24, marginBottom: 24 }}>
-              <View style={s.avatarWrap}>
-                <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#E8444A']} />
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
+        <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
+          <View style={{ flex: 1, gap: 24 }}>
+            <View style={{ position: 'relative', marginBottom: 8 }}>
+              <View style={s.cover}>
+                <Pressable onPress={() => notify('Cover photo upload coming soon')} style={s.coverEdit}>
+                  <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>Edit cover</Text>
+                </Pressable>
               </View>
-              <View style={{ flex: 1, paddingBottom: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
-                  <H2>{first} {last}</H2>
-                  <Badge variant="success">✓ Verified</Badge>
-                  <Badge variant="default">⭐ Premium</Badge>
+              <View style={s.headerRow}>
+                <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
+                <View style={{ paddingTop: 32, flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <H2>{fullName}</H2>
+                    <Badge variant="success">✓ Verified</Badge>
+                    <Badge variant="info">Premium</Badge>
+                  </View>
+                  <Sub style={{ marginTop: 4 }}>28 · Brooklyn, NY · Software Engineer</Sub>
+                  <Button label="Edit profile" variant="outline" size="sm" onPress={goEdit} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
                 </View>
-                <Text style={{ color: C.ink3, fontSize: 15 }}>28 · Brooklyn, NY · Software Engineer</Text>
               </View>
-              <Button label="Edit profile" variant="outline" />
             </View>
 
             <View style={s.statsRow}>
               {[
-                { l: 'MATCHES', v: '48' },
-                { l: 'PROFILE VIEWS', v: '312' },
-                { l: 'RATING', v: '⭐ 4.9' },
-                { l: 'ON RHOME', v: '6 mo' },
-              ].map((st) => (
-                <View key={st.l} style={{ flex: 1 }}>
-                  <Text style={s.statLabel}>{st.l}</Text>
-                  <Text style={s.statValue}>{st.v}</Text>
+                { v: '48', l: 'Matches' },
+                { v: '312', l: 'Views' },
+                { v: '⭐ 4.9', l: 'Rating' },
+                { v: '6 mo', l: 'On Rhome' },
+              ].map((k) => (
+                <View key={k.l} style={s.stat}>
+                  <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{k.v}</Text>
+                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, fontWeight: '600' }}>{k.l}</Text>
                 </View>
               ))}
             </View>
+
+            <Card>
+              <H3 style={{ marginBottom: 12 }}>About me</H3>
+              <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>
+                I'm a full-stack engineer with a passion for design and product. I love cooking, exploring Brooklyn's coffee scene, and hosting game nights. Looking for clean, chill roommates who are down to enjoy apartment life together.
+              </Text>
+            </Card>
+
+            <Card>
+              <H3 style={{ marginBottom: 16 }}>Lifestyle</H3>
+              <View style={{ gap: 16 }}>
+                <Bar label="Cleanliness" value="Very clean" pct={95} color={C.success} />
+                <Bar label="Social vibe" value="Balanced" pct={60} color={C.secondary} />
+                <View>
+                  <Text style={s.barLabel}>Sleep schedule</Text>
+                  <View style={s.tag}><Text style={s.tagText}>Night owl</Text></View>
+                </View>
+                <View>
+                  <Text style={s.barLabel}>Work style</Text>
+                  <View style={s.tag}><Text style={s.tagText}>WFH 3 days/week</Text></View>
+                </View>
+              </View>
+            </Card>
+
+            <Card>
+              <H3 style={{ marginBottom: 12 }}>Tags</H3>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {TAGS.map((t) => (
+                  <View key={t} style={s.tag}><Text style={s.tagText}>{t}</Text></View>
+                ))}
+              </View>
+            </Card>
+
+            <Card>
+              <H3 style={{ marginBottom: 12 }}>Photos</H3>
+              <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+                {PHOTOS.map((g, i) => (
+                  <View key={i} style={[s.photo, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any) : { backgroundColor: g[0] }]} />
+                ))}
+                <Pressable onPress={() => notify('Upload coming soon')} style={[s.photo, { backgroundColor: '#5B7FFF', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>+ Add</Text>
+                </Pressable>
+              </View>
+            </Card>
+
+            <Card>
+              <H3 style={{ marginBottom: 16 }}>Reviews (4)</H3>
+              <View style={{ padding: 16, backgroundColor: C.bg2, borderRadius: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    <Avatar initials="J" size={32} gradient={['#FF6B6B', '#FF8787']} />
+                    <View>
+                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Jamie Chen</Text>
+                      <Text style={{ fontSize: 12, color: C.ink3 }}>Lived together · Jan 2024</Text>
+                    </View>
+                  </View>
+                  <Text>⭐⭐⭐⭐⭐</Text>
+                </View>
+                <Text style={{ fontSize: 13, color: C.ink2, marginTop: 8, lineHeight: 20 }}>
+                  "Errol is the best roommate! Super clean, respectful, and fun to hang out with. Would absolutely live with him again."
+                </Text>
+              </View>
+            </Card>
           </View>
 
-          <Card>
-            <H3 style={{ marginBottom: 12 }}>About me</H3>
-            <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 15 }}>
-              Software engineer working on Rhome. Looking for a 2BR in Brooklyn for Feb 1. Love plants, cooking, and the occasional gaming night. Clean, quiet, and respectful of shared space.
-            </Text>
-          </Card>
-
-          <Card>
-            <H3 style={{ marginBottom: 16 }}>Lifestyle</H3>
-            <View style={s.lifestyleGrid}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.metaLabel}>CLEANLINESS</Text>
-                <Bars filled={4} color={C.primary} />
-                <Text style={s.metaSub}>Very clean</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.metaLabel}>SOCIAL VIBE</Text>
-                <Bars filled={3} color={C.secondary} />
-                <Text style={s.metaSub}>Balanced</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.metaLabel}>SLEEP SCHEDULE</Text>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink, marginTop: 6 }}>🌙 Night owl (sleeps 1-9)</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.metaLabel}>WORK STYLE</Text>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink, marginTop: 6 }}>💻 WFH 3 days / week</Text>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 24, paddingTop: 24, borderTopWidth: 1, borderTopColor: C.lineLight }}>
-              {['🚭 Non-smoker', '🌱 Vegetarian', '🐾 Pet-friendly', '🎧 Music lover', '🏃 Fitness', '🍳 Home cook'].map((t) => (
-                <Badge key={t} variant="neutral">{t}</Badge>
-              ))}
-            </View>
-          </Card>
-
-          <Card>
-            <H3 style={{ marginBottom: 12 }}>Photos</H3>
-            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-              {[
-                { e: '📸', g: ['#FF6B6B', '#E8444A'] },
-                { e: '🏙️', g: ['#4ECDC4', '#5B7FFF'] },
-                { e: '🌳', g: ['#5B7FFF', '#A855F7'] },
-              ].map((p, i) => (
-                <View key={i} style={[
-                  { width: 'calc(25% - 9px)' as any, aspectRatio: 1, borderRadius: R.md, alignItems: 'center', justifyContent: 'center' },
-                  Platform.OS === 'web' ? ({ background: `linear-gradient(135deg, ${p.g[0]}, ${p.g[1]})` } as any) : { backgroundColor: p.g[0] },
-                ]}>
-                  <Text style={{ fontSize: 36 }}>{p.e}</Text>
+          {showRail ? (
+            <View style={{ width: 320, gap: 16 }}>
+              <Card>
+                <Text style={s.miniHead}>WHAT I'M LOOKING FOR</Text>
+                <View style={{ gap: 12 }}>
+                  {[
+                    { l: 'Budget', v: '$1,400-$1,800/mo' },
+                    { l: 'Bedrooms', v: '2 Bedrooms' },
+                    { l: 'Move-in', v: 'Feb 1' },
+                    { l: 'Neighborhoods', v: 'Crown Heights, Bed-Stuy, Prospect Heights' },
+                  ].map((it) => (
+                    <View key={it.l}>
+                      <Text style={{ fontSize: 12, color: C.ink4 }}>{it.l}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink, marginTop: 2 }}>{it.v}</Text>
+                    </View>
+                  ))}
                 </View>
-              ))}
-              <View style={{ width: 'calc(25% - 9px)' as any, aspectRatio: 1, backgroundColor: C.bg2, borderWidth: 2, borderColor: C.line, borderStyle: 'dashed' as any, borderRadius: R.md, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 28, color: C.ink3 }}>+</Text>
+                <Button label="Update preferences" full size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} style={{ marginTop: 14 }} />
+              </Card>
+              <View style={s.boostCard}>
+                <Text style={{ fontSize: 28, marginBottom: 6 }}>⚡</Text>
+                <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost Your Profile</Text>
+                <Sub style={{ marginBottom: 12 }}>Stand out and get 3x more matches</Sub>
+                <Button label="Get Boost" size="sm" full onPress={() => go('Profile', { screen: 'ManageSubscription' })} />
               </View>
             </View>
-          </Card>
+          ) : null}
         </View>
-
-        {showRail ? (
-          <View style={{ width: 360, gap: 16 }}>
-            <Card>
-              <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 12 }}>💰 What I'm looking for</Text>
-              <View style={{ marginBottom: 16, gap: 6 }}>
-                <Text style={{ fontSize: 14, color: C.ink2 }}><Text style={{ fontWeight: '700' }}>Budget:</Text> $1,400 - $1,800/mo</Text>
-                <Text style={{ fontSize: 14, color: C.ink2 }}><Text style={{ fontWeight: '700' }}>Bedrooms:</Text> 2BR</Text>
-                <Text style={{ fontSize: 14, color: C.ink2 }}><Text style={{ fontWeight: '700' }}>Move-in:</Text> Feb 1, 2026</Text>
-                <Text style={{ fontSize: 14, color: C.ink2 }}><Text style={{ fontWeight: '700' }}>Areas:</Text> Crown Heights, Bed-Stuy, Prospect</Text>
-              </View>
-              <Button label="Update preferences" variant="outline" size="sm" full />
-            </Card>
-
-            <Card>
-              <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 12 }}>⭐ Reviews (4)</Text>
-              <View style={{ marginBottom: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight }}>
-                <Text style={{ color: '#F5A623' }}>★★★★★</Text>
-                <Text style={{ fontSize: 14, color: C.ink2, marginVertical: 6 }}>"Errol was an amazing roommate. Super clean and respectful."</Text>
-                <Text style={{ fontSize: 12, color: C.ink3 }}>— Jamie · Nov 2025</Text>
-              </View>
-              <Button label="See all reviews" variant="ghost" size="sm" full />
-            </Card>
-
-            <View style={s.boostCard}>
-              <Text style={{ fontWeight: '700', color: C.primaryDark }}>🎯 Boost your profile</Text>
-              <Text style={{ fontSize: 13, color: C.ink2, marginVertical: 8 }}>2 free boosts available this month</Text>
-              <Button label="Boost now" size="sm" full />
-            </View>
-          </View>
-        ) : null}
-      </View>
-    </ScrollView>
+      </ScrollView>
     </WebPage>
   );
 }
 
-const Bars = ({ filled, color }: { filled: number; color: string }) => (
-  <View style={{ flexDirection: 'row', gap: 4, marginBottom: 6 }}>
-    {[1, 2, 3, 4, 5].map((i) => (
-      <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= filled ? color : C.bg3 }} />
-    ))}
-  </View>
-);
+function Bar({ label, value, pct, color }: { label: string; value: string; pct: number; color: string }) {
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+        <Text style={s.barLabel}>{label}</Text>
+        <Text style={{ fontSize: 12, color: C.ink3 }}>{value}</Text>
+      </View>
+      <View style={{ height: 6, backgroundColor: C.bg3, borderRadius: 3, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color }} />
+      </View>
+    </View>
+  );
+}
 
 const s = StyleSheet.create({
-  cover: {
-    height: 200, borderRadius: R.lg, marginBottom: 0, position: 'relative' as any,
-    backgroundColor: C.primary,
-    ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B, #4ECDC4)' } as any) : {}),
-  },
-  editCover: {
-    position: 'absolute' as any, top: 16, right: 16,
-    backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10,
-  },
-  layout: { flexDirection: 'row', gap: 32, marginTop: -60 },
-  identity: { backgroundColor: C.bg, borderRadius: R.lg, padding: 32, ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 3px rgba(15,23,42,0.06)' } as any) : {}) },
-  avatarWrap: { borderWidth: 4, borderColor: '#fff', borderRadius: 60 },
-  statsRow: { flexDirection: 'row', gap: 16, padding: 20, backgroundColor: C.bg2, borderRadius: R.md },
-  statLabel: { fontSize: 11, color: C.ink3, letterSpacing: 0.6, fontWeight: '700' },
-  statValue: { fontSize: 24, fontWeight: '800', color: C.ink, marginTop: 4 },
-  lifestyleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
-  metaLabel: { fontSize: 12, color: C.ink3, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
-  metaSub: { fontSize: 13, color: C.ink2 },
-  boostCard: { padding: 20, backgroundColor: C.primaryLight, borderRadius: R.lg, borderWidth: 1, borderColor: C.primary },
+  layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
+  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }), position: 'relative' as any },
+  coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  headerRow: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: -40, paddingHorizontal: 4 },
+  statsRow: { flexDirection: 'row', gap: 16 },
+  stat: { flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line },
+  barLabel: { fontSize: 12, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary, alignSelf: 'flex-start' as any },
+  tagText: { fontSize: 12, fontWeight: '600', color: C.primaryDark },
+  photo: { width: 'calc(25% - 9px)' as any, aspectRatio: 1, borderRadius: 12 },
+  miniHead: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginBottom: 12 },
+  boostCard: { padding: 18, borderRadius: 14, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
 });

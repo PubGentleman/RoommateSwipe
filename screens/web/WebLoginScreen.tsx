@@ -1,120 +1,124 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
+import React from 'react';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { C, R, Avatar, Button, WebPage } from './_shell';
+import { Btn } from './host/_shell';
+import { notify } from './_actions';
 
-export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } = {}) {
-  const nav = useNavigation<any>();
+const C = {
+  bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
+  primary: '#FF6B6B', secondary: '#4ECDC4', line: '#E2E8F0',
+};
+
+export default function WebLoginScreen() {
+  const navigation = useNavigation<any>();
   const { login } = useAuth();
-  const { width } = useWindowDimensions();
-  const showSide = width >= 900;
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
 
-  const onSubmit = async () => {
-    setErr(null); setBusy(true);
-    try { await login?.(email, password); }
-    catch (e: any) { setErr(e?.message || 'Login failed'); }
-    finally { setBusy(false); }
+  const onLogin = async () => {
+    if (!email.trim() || !password.trim()) { notify('Enter your email and password'); return; }
+    setBusy(true);
+    try {
+      await login(email.trim(), password);
+    } catch (e: any) {
+      notify(e?.message || 'Could not sign in');
+    } finally {
+      setBusy(false);
+    }
   };
+  const goSignup = () => { try { navigation.navigate('WebSignUp' as any); } catch { /* no-op */ } };
 
   return (
-    <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ minHeight: '100vh' as any }}>
-      <View style={[s.layout, !showSide && { flexDirection: 'column' }]}>
-        <View style={s.formSide}>
-          <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
-
-          <View style={s.formInner}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={s.split}>
+        <View style={s.left}>
+          <View style={s.form}>
+            <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
             <Text style={s.h1}>Welcome back</Text>
-            <Text style={s.sub}>Pick up where you left off.</Text>
+            <Text style={s.lead}>Log in to your roommate finder account</Text>
 
-            <View style={{ gap: 12, marginBottom: 24 }}>
-              <Pressable style={s.oauthBtn}><Text style={{ fontSize: 16 }}>🔵</Text><Text style={s.oauthText}>Continue with Google</Text></Pressable>
-              <Pressable style={s.oauthBtn}><Text style={{ fontSize: 16 }}>⬛</Text><Text style={s.oauthText}>Continue with Apple</Text></Pressable>
-            </View>
-
-            <View style={s.divider}>
-              <View style={s.dividerLine} />
-              <Text style={s.dividerText}>OR</Text>
-              <View style={s.dividerLine} />
-            </View>
-
-            <View style={{ gap: 16 }}>
+            <View style={{ gap: 14, marginBottom: 16 }}>
               <View>
-                <Text style={s.label}>Email</Text>
-                <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink4} style={s.input} keyboardType="email-address" autoCapitalize="none" />
+                <Text style={s.lbl}>Email</Text>
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="you@example.com"
+                  placeholderTextColor={C.ink3}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  style={s.input}
+                />
               </View>
               <View>
-                <Text style={s.label}>Password</Text>
-                <TextInput value={password} onChangeText={setPassword} placeholder="••••••••" placeholderTextColor={C.ink4} style={s.input} secureTextEntry />
+                <Text style={s.lbl}>Password</Text>
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={C.ink3}
+                  secureTextEntry
+                  style={s.input}
+                />
               </View>
-              <Pressable onPress={() => { try { nav.navigate('ForgotPassword' as any); } catch {} }} style={{ alignSelf: 'flex-end' }}>
-                <Text style={{ fontSize: 14, color: C.primaryDark, fontWeight: '600' }}>Forgot password?</Text>
+              <Pressable onPress={() => notify('Reset link will be sent to your email')} style={{ alignSelf: 'flex-end' }}>
+                <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
               </Pressable>
-              {err ? <Text style={{ color: C.error, fontSize: 13 }}>{err}</Text> : null}
-              <Button label={busy ? 'Logging in...' : 'Log in'} size="lg" full onPress={onSubmit} />
+              <Btn label={busy ? 'Logging in…' : 'Log in'} full onPress={onLogin} />
             </View>
 
-            <Text style={s.bottomLink}>
-              Don't have an account?{' '}
-              <Text style={{ color: C.primaryDark, fontWeight: '700' }} onPress={() => onSignUp ? onSignUp() : (nav as any).navigate?.('SignUp')}>Sign up</Text>
+            <View style={s.orRow}>
+              <View style={s.orLine} />
+              <Text style={s.orText}>or continue with</Text>
+              <View style={s.orLine} />
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+              <Btn label="Google" icon="🔤" variant="outline" full onPress={() => notify('Google sign-in coming soon')} style={{ flex: 1 }} />
+              <Btn label="Apple" icon="🍎" variant="outline" full onPress={() => notify('Apple sign-in coming soon')} style={{ flex: 1 }} />
+            </View>
+
+            <Text style={{ textAlign: 'center', fontSize: 13, color: C.ink2 }}>
+              Don't have an account? <Text onPress={goSignup} style={{ color: C.primary, fontWeight: '700' }}>Sign up</Text>
             </Text>
           </View>
-
-          <Text style={s.copyright}>© 2026 Rhome, Inc.</Text>
         </View>
 
-        {showSide ? (
-          <View style={s.brandSide}>
-            <View style={{ maxWidth: 500, gap: 24 }}>
-              <Text style={s.quote}>"I found my roommates and our apartment in a week. Rhome genuinely changed my life."</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Avatar initials="JM" size={48} gradient={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.2)']} />
-                <View>
-                  <Text style={{ fontWeight: '700', color: '#fff' }}>Jenna M.</Text>
-                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14 }}>Rhome user since 2025</Text>
-                </View>
+        <View style={s.right}>
+          <View style={{ alignItems: 'center', maxWidth: 360 }}>
+            <Text style={{ fontSize: 48, marginBottom: 24 }}>💬</Text>
+            <Text style={s.quote}>"Finding the right roommate changed my life. Rhome made it so easy!"</Text>
+            <View style={s.quoteRow}>
+              <View style={s.qAvatar}><Text style={{ color: '#fff', fontWeight: '700' }}>JM</Text></View>
+              <View>
+                <Text style={{ color: '#fff', fontWeight: '700' }}>Jessica Martinez</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Brooklyn, NY</Text>
               </View>
             </View>
+            <Text style={{ fontSize: 48, marginTop: 24 }}>🏠</Text>
           </View>
-        ) : null}
+        </View>
       </View>
     </ScrollView>
-    </WebPage>
   );
 }
 
 const s = StyleSheet.create({
-  layout: { flex: 1, flexDirection: 'row', minHeight: '100vh' as any },
-  formSide: { flex: 1, padding: 40, justifyContent: 'space-between', backgroundColor: C.bg2 },
-  logo: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.8 },
-  formInner: { maxWidth: 400, width: '100%', alignSelf: 'center', paddingVertical: 40 },
-  h1: { fontSize: 28, fontWeight: '800', color: C.ink, marginBottom: 12 },
-  sub: { fontSize: 15, color: C.ink3, marginBottom: 32 },
-  oauthBtn: {
-    flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
-  },
-  oauthText: { fontSize: 14, fontWeight: '600', color: C.ink },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 24 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: C.line },
-  dividerText: { fontSize: 12, color: C.ink4, fontWeight: '600' },
-  label: { fontSize: 13, color: C.ink2, fontWeight: '600', marginBottom: 6 },
-  input: {
-    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10,
-    borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink,
-    ...(({ outlineStyle: 'none' } as any)),
-  },
-  bottomLink: { textAlign: 'center', marginTop: 32, color: C.ink3, fontSize: 14 },
-  copyright: { fontSize: 13, color: C.ink4 },
-  brandSide: {
-    flex: 1, padding: 60, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: C.primary,
-    ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B, #4ECDC4)' } as any) : {}),
-  },
-  quote: { fontSize: 26, fontWeight: '800', color: '#fff', lineHeight: 34, letterSpacing: -0.5 },
+  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#fff' },
+  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#fff' },
+  form: { width: '100%' as any, maxWidth: 400 },
+  logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 28 },
+  h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
+  lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
+  lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
+  orLine: { flex: 1, height: 1, backgroundColor: C.line },
+  orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
+  quote: { color: '#fff', fontSize: 18, fontStyle: 'italic', lineHeight: 28, marginBottom: 24, textAlign: 'center' },
+  quoteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  qAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
 });
