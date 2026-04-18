@@ -1,46 +1,168 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { useAuth } from '../../contexts/AuthContext';
+import { getListing } from '../../services/listingService';
+import { getReviewsForListing, getReviewSummary, PropertyReview, ReviewSummary } from '../../services/reviewService';
+import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 
-const REVIEWS = [
-  { id: '1', name: 'Sarah M.', rating: 5, when: '2 weeks ago', text: 'Beautiful place, great natural light, super responsive landlord. Would highly recommend.', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', name: 'Maya R.', rating: 4, when: '1 month ago', text: 'Loved the location and amenities. Heating was a bit weak in winter but otherwise great.', initials: 'MR', grad: ['#4ECDC4', '#5B7FFF'] as [string, string] },
-  { id: '3', name: 'Ella L.', rating: 5, when: '3 months ago', text: 'James is hands down the best landlord I\'ve had. Quick repairs, fair pricing.', initials: 'EL', grad: ['#A855F7', '#FF6B6B'] as [string, string] },
+const GRADIENTS: [string, string][] = [
+  ['#FF6B6B', '#FFA500'],
+  ['#4ECDC4', '#5B7FFF'],
+  ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'],
 ];
+
+function initialsOf(name?: string) {
+  return (name || '?').trim().split(/\s+/).map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+}
+
+function timeAgo(iso?: string) {
+  if (!iso) return '';
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (d < 1) return 'Today';
+  if (d < 7) return `${d}d ago`;
+  if (d < 30) return `${Math.round(d / 7)}w ago`;
+  if (d < 365) return `${Math.round(d / 30)}mo ago`;
+  return `${Math.round(d / 365)}y ago`;
+}
+
+function stars(n: number) {
+  const r = Math.round(n);
+  return '★'.repeat(r) + '☆'.repeat(Math.max(0, 5 - r));
+}
 
 export default function WebPropertyReviewsScreen() {
   const navigation = useNavigation<any>();
-  const avg = REVIEWS.reduce((a, b) => a + b.rating, 0) / REVIEWS.length;
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const listingId: string | undefined = route?.params?.listingId;
+
+  const [reviews, setReviews] = useState<PropertyReview[]>([]);
+  const [summary, setSummary] = useState<ReviewSummary>({ averageRating: null, reviewCount: 0, starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+  const [listing, setListing] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!listingId) { setLoading(false); return; }
+    const myReq = ++reqIdRef.current;
+    setError(null);
+    try {
+      const [l, r, sum] = await Promise.all([
+        getListing(listingId).catch(() => null),
+        getReviewsForListing(listingId),
+        getReviewSummary(listingId),
+      ]);
+      if (myReq !== reqIdRef.current) return;
+      setListing(l);
+      setReviews(r);
+      setSummary(sum);
+    } catch (e: any) {
+      console.warn('[WebPropertyReviews] load failed', e?.message || e);
+      if (myReq === reqIdRef.current) setError(e?.message || 'Could not load reviews');
+    } finally {
+      if (myReq === reqIdRef.current) setLoading(false);
+    }
+  }, [listingId]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-      <H2>Reviews</H2>
-      <Sub>123 Macon St · Bed-Stuy</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
+        <H2>Reviews</H2>
+        <Sub>{listing?.title ? `${listing.title}${listing.neighborhood ? ` · ${listing.neighborhood}` : ''}` : 'Property reviews'}</Sub>
 
-      <Card style={{ marginTop: 16, alignItems: 'center', paddingVertical: 24 }}>
-        <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{avg.toFixed(1)}</Text>
-        <Text style={{ fontSize: 18, color: C.warning }}>★★★★★</Text>
-        <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>Based on {REVIEWS.length} reviews</Text>
-        <Button label="Write a review" onPress={() => navigation.navigate('WebWriteTestimonial')} style={{ marginTop: 14 }} />
-      </Card>
-
-      <View style={{ marginTop: 16, gap: 12 }}>
-        {REVIEWS.map((r) => (
-          <Card key={r.id}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Avatar initials={r.initials} size={40} gradient={r.grad} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{r.name}</Text>
-                <Text style={{ fontSize: 11, color: C.ink3 }}>{r.when}</Text>
-              </View>
-              <Text style={{ fontSize: 14, color: C.warning }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
-            </View>
-            <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 12 }}>{r.text}</Text>
+        {error ? (
+          <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+            <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn’t load reviews</Text>
+            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 13 }}>{error}</Text>
+            <View style={{ flexDirection: 'row', marginTop: 12 }}><Button label="Retry" variant="outline" size="sm" onPress={() => load()} /></View>
           </Card>
-        ))}
-      </View>
-    </ScrollView>
+        ) : null}
+
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : !listingId ? (
+          <Card style={{ marginTop: 16 }}>
+            <H3 style={{ marginBottom: 6 }}>No listing selected</H3>
+            <Sub>Open a listing to see its reviews.</Sub>
+          </Card>
+        ) : (
+          <>
+            <Card style={{ marginTop: 16, alignItems: 'center', paddingVertical: 24 }}>
+              <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{summary.averageRating != null ? summary.averageRating.toFixed(1) : '—'}</Text>
+              <Text style={{ fontSize: 18, color: C.warning }}>{stars(summary.averageRating ?? 0)}</Text>
+              <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>
+                {summary.reviewCount === 0 ? 'No reviews yet' : `Based on ${summary.reviewCount} review${summary.reviewCount === 1 ? '' : 's'}`}
+              </Text>
+              {user ? (
+                <Button label="Write a review" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { listingId }); } catch { /* no-op */ } }} style={{ marginTop: 14 }} />
+              ) : null}
+            </Card>
+
+            {summary.reviewCount > 0 ? (
+              <Card style={{ marginTop: 12 }}>
+                {[5, 4, 3, 2, 1].map(star => {
+                  const count = summary.starBreakdown[star] || 0;
+                  const pct = summary.reviewCount > 0 ? (count / summary.reviewCount) * 100 : 0;
+                  return (
+                    <View key={star} style={s.barRow}>
+                      <Text style={{ fontSize: 12, color: C.ink2, width: 24 }}>{star}★</Text>
+                      <View style={s.barTrack}>
+                        <View style={[s.barFill, { width: `${Math.max(pct, count > 0 ? 4 : 0)}%` as any }]} />
+                      </View>
+                      <Text style={{ fontSize: 12, color: C.ink3, width: 32, textAlign: 'right' as any }}>{count}</Text>
+                    </View>
+                  );
+                })}
+              </Card>
+            ) : null}
+
+            <View style={{ marginTop: 16, gap: 12 }}>
+              {reviews.length === 0 ? (
+                <Card>
+                  <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+                    <Feather name="message-square" size={22} color={C.ink3} />
+                    <Text style={{ marginTop: 8, fontWeight: '700', color: C.ink }}>No reviews yet</Text>
+                    <Sub>Be the first to share your experience.</Sub>
+                  </View>
+                </Card>
+              ) : (
+                reviews.map((r, idx) => (
+                  <Card key={r.id}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <Avatar initials={initialsOf(r.reviewer_name)} size={40} gradient={GRADIENTS[idx % GRADIENTS.length]} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{r.reviewer_name || 'Renter'}</Text>
+                        <Text style={{ fontSize: 11, color: C.ink3 }}>{timeAgo(r.created_at)}</Text>
+                      </View>
+                      <Text style={{ fontSize: 14, color: C.warning }}>{stars(r.rating)}</Text>
+                    </View>
+                    {r.review_text ? <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 12 }}>{r.review_text}</Text> : null}
+                    {r.host_reply ? (
+                      <View style={s.replyBox}>
+                        <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.5 }}>HOST REPLY</Text>
+                        <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4, lineHeight: 20 }}>{r.host_reply}</Text>
+                      </View>
+                    ) : null}
+                  </Card>
+                ))
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
+
+const s = StyleSheet.create({
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.bg2, overflow: 'hidden' },
+  barFill: { height: '100%' as any, backgroundColor: C.warning, borderRadius: 4 },
+  replyBox: { marginTop: 12, padding: 12, backgroundColor: C.bg2, borderRadius: 10 },
+});
