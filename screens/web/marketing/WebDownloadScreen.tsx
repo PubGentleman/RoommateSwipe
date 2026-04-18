@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, Platform, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, H4, Lead, Btn, Card, Grid, Row, GradientTile, CTABanner } from './_shell';
+import { supabase } from '../../../lib/supabase';
 
 const FEATURES = [
   { emoji: '❤️', title: 'Smart Matching', body: 'Our AI algorithm learns your preferences and suggests compatible roommates based on lifestyle, budget, and values.' },
@@ -17,14 +18,44 @@ const REVIEWS = [
   { quote: '"Super easy to use, and the safety features give me peace of mind. Definitely worth downloading."', name: 'Amanda R.', loc: 'Austin, TX' },
 ];
 
+type DownloadLinkResponse = {
+  success?: boolean;
+  message?: string;
+};
+
 export default function WebDownloadScreen() {
   if (Platform.OS !== 'web') return null;
   const [phone, setPhone] = useState('');
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
-  const sendLink = () => {
-    if (!phone) return;
-    Alert.alert('Link Sent', `Download link will be sent to ${phone} shortly!`);
-    setPhone('');
+  const sendLink = async () => {
+    if (sending) return;
+    setStatus(null);
+    if (!phone.trim()) {
+      setStatus({ kind: 'error', text: 'Please enter your phone number.' });
+      return;
+    }
+    setSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke<DownloadLinkResponse>(
+        'send-app-download-link',
+        { body: { phone: phone.trim() } },
+      );
+      if (error || !data?.success) {
+        const msg = typeof data?.message === 'string'
+          ? data.message
+          : 'We could not send the text. Please try again in a moment.';
+        setStatus({ kind: 'error', text: msg });
+        return;
+      }
+      setStatus({ kind: 'success', text: data.message ?? 'A download link is on its way.' });
+      setPhone('');
+    } catch (err) {
+      setStatus({ kind: 'error', text: 'Network error. Please check your connection and try again.' });
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -73,8 +104,30 @@ export default function WebDownloadScreen() {
               keyboardType="phone-pad"
               style={{ flex: 1, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: M.line2, backgroundColor: M.bg, fontSize: 15, color: M.ink, ...(Platform.OS === 'web' ? ({ outlineWidth: 0 } as any) : {}) }}
             />
-            <Btn label="Send Link" onPress={sendLink} />
+            <Btn label={sending ? 'Sending…' : 'Send Link'} onPress={sendLink} style={{ opacity: sending ? 0.7 : 1 }} />
           </View>
+          {sending ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
+              <ActivityIndicator size="small" color={M.primary} />
+              <Text style={{ color: M.ink2, fontSize: 13 }}>Sending your text message…</Text>
+            </View>
+          ) : null}
+          {status ? (
+            <View
+              accessibilityRole="alert"
+              style={{
+                marginTop: 12,
+                padding: 12,
+                paddingHorizontal: 16,
+                borderRadius: 8,
+                backgroundColor: status.kind === 'success' ? '#e8f7ee' : '#fdecec',
+                borderWidth: 1,
+                borderColor: status.kind === 'success' ? M.success : '#e57373',
+              }}
+            >
+              <Text style={{ color: status.kind === 'success' ? '#1d6b3a' : '#a32020', fontSize: 14, textAlign: 'center' }}>{status.text}</Text>
+            </View>
+          ) : null}
           <Text style={{ textAlign: 'center', color: M.ink3, fontSize: 12, marginTop: 12 }}>Standard SMS rates may apply</Text>
         </View>
       </Section>

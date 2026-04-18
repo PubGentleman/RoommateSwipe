@@ -37,8 +37,8 @@ const PRICING: QA[] = [
   { accent: M.warning, q: 'What payment methods do you accept?', a: 'We accept all major credit and debit cards (Visa, Mastercard, American Express, Discover). Payments are processed securely through Stripe. You can update your payment method anytime in your account settings.' },
 ];
 
-function FaqItem({ qa, bg }: { qa: QA; bg: string }) {
-  const [open, setOpen] = useState(false);
+function FaqItem({ qa, bg, defaultOpen = false }: { qa: QA; bg: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <View style={{ marginBottom: 12 }}>
       <Pressable onPress={() => setOpen((v) => !v)} style={{ padding: 16, paddingHorizontal: 20, backgroundColor: bg, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: open ? 0 : 12, borderBottomRightRadius: open ? 0 : 12, borderLeftWidth: 4, borderLeftColor: qa.accent, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -58,13 +58,28 @@ export default function WebFAQScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
+  const [query, setQuery] = useState('');
 
-  const sections: { title: string; bg: string; itemBg: string; items: QA[] }[] = [
+  const allSections: { title: string; bg: string; itemBg: string; items: QA[] }[] = [
     { title: 'General', bg: M.bg, itemBg: M.bg2, items: GENERAL },
     { title: 'Matching & Swiping', bg: M.bg2, itemBg: M.bg, items: MATCHING },
     { title: 'Groups & Apartments', bg: M.bg, itemBg: M.bg2, items: GROUPS },
     { title: 'Pricing & Subscription', bg: M.bg2, itemBg: M.bg, items: PRICING },
   ];
+
+  const trimmed = query.trim().toLowerCase();
+  const sections = trimmed
+    ? allSections
+        .map((sec) => ({
+          ...sec,
+          items: sec.items.filter(
+            (qa) => qa.q.toLowerCase().includes(trimmed) || qa.a.toLowerCase().includes(trimmed),
+          ),
+        }))
+        .filter((sec) => sec.items.length > 0)
+    : allSections;
+
+  const totalMatches = sections.reduce((sum, s) => sum + s.items.length, 0);
 
   return (
     <MarketingShell active="WebFAQ">
@@ -80,23 +95,49 @@ export default function WebFAQScreen() {
         <View style={{ maxWidth: 600, width: '100%', marginHorizontal: 'auto' as any, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: M.line, backgroundColor: M.bg }}>
           <Text style={{ fontSize: 16 }}>🔍</Text>
           <TextInput
+            value={query}
+            onChangeText={setQuery}
             placeholder="Search FAQ..."
             placeholderTextColor={M.ink3}
             style={{ flex: 1, fontSize: 14, color: M.ink, ...(Platform.OS === 'web' ? ({ outlineWidth: 0 } as any) : {}) }}
           />
+          {query ? (
+            <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search">
+              <Text style={{ color: M.ink2, fontSize: 16, paddingHorizontal: 4 }}>×</Text>
+            </Pressable>
+          ) : null}
         </View>
+        {trimmed ? (
+          <Text style={{ textAlign: 'center', color: M.ink2, fontSize: 13, marginTop: 12 }}>
+            {totalMatches === 0
+              ? `No questions match "${query.trim()}".`
+              : `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'} for "${query.trim()}"`}
+          </Text>
+        ) : null}
       </Section>
 
-      {sections.map((sec) => (
-        <Section key={sec.title} bg={sec.bg} pad={60}>
-          <H2 style={{ marginBottom: 40 }}>{sec.title}</H2>
-          <View style={{ maxWidth: 800, width: '100%' }}>
-            {sec.items.map((qa, i) => (
-              <FaqItem key={i} qa={qa} bg={sec.itemBg} />
-            ))}
+      {sections.length === 0 ? (
+        <Section bg={M.bg} pad={60}>
+          <View style={{ alignItems: 'center' }}>
+            <H2 style={{ marginBottom: 16 }}>Nothing found</H2>
+            <Lead style={{ marginBottom: 24, textAlign: 'center' }}>
+              Try a different keyword, or contact us directly and we'll help.
+            </Lead>
+            <Btn label="Contact Us" onPress={() => go('WebContact')} />
           </View>
         </Section>
-      ))}
+      ) : (
+        sections.map((sec) => (
+          <Section key={sec.title} bg={sec.bg} pad={60}>
+            <H2 style={{ marginBottom: 40 }}>{sec.title}</H2>
+            <View style={{ maxWidth: 800, width: '100%' }}>
+              {sec.items.map((qa, i) => (
+                <FaqItem key={`${sec.title}-${i}-${trimmed}`} qa={qa} bg={sec.itemBg} defaultOpen={Boolean(trimmed)} />
+              ))}
+            </View>
+          </Section>
+        ))
+      )}
 
       <Section bg={M.bg} pad={60}>
         <View style={{ alignItems: 'center' }}>

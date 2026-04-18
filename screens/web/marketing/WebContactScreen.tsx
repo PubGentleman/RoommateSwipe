@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Platform, Alert, Pressable } from 'react-native';
+import { View, Text, TextInput, Platform, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Btn, Card, Grid, Row } from './_shell';
+import { supabase } from '../../../lib/supabase';
 
 const QUICK = [
   { emoji: '🔍', title: 'Looking for something?', body: 'Check out our comprehensive FAQ for answers to common questions about using Rhome.', cta: 'View FAQ', target: 'WebFAQ' },
@@ -18,6 +19,12 @@ const OFFICES = [
 
 const SUBJECTS = ['General Inquiry', 'Support Request', 'Partnerships', 'Press Inquiry', 'Jobs & Careers', 'Feedback', 'Report a Bug'];
 
+type ContactInquiryResponse = {
+  success?: boolean;
+  message?: string;
+  inquiryId?: string;
+};
+
 export default function WebContactScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
@@ -27,14 +34,47 @@ export default function WebContactScreen() {
   const [subject, setSubject] = useState('');
   const [showSubj, setShowSubj] = useState(false);
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
-  const submit = () => {
-    if (!name || !email || !subject || !message) {
-      Alert.alert('Missing info', 'Please fill all fields.');
+  const submit = async () => {
+    if (submitting) return;
+    setStatus(null);
+    if (!name.trim() || !email.trim() || !subject || !message.trim()) {
+      setStatus({ kind: 'error', text: 'Please fill out every field before sending.' });
       return;
     }
-    Alert.alert('Message Sent', `Thank you ${name}! Your message has been sent. We typically respond within 2 hours.`);
-    setName(''); setEmail(''); setSubject(''); setMessage('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setStatus({ kind: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke<ContactInquiryResponse>(
+        'submit-contact-inquiry',
+        {
+          body: {
+            name: name.trim(),
+            email: email.trim(),
+            subject,
+            message: message.trim(),
+          },
+        },
+      );
+      if (error || !data?.success) {
+        const msg = typeof data?.message === 'string'
+          ? data.message
+          : 'We could not send your message. Please try again in a moment.';
+        setStatus({ kind: 'error', text: msg });
+        return;
+      }
+      setStatus({ kind: 'success', text: data.message ?? 'Thanks! We received your message.' });
+      setName(''); setEmail(''); setSubject(''); setMessage('');
+    } catch (err) {
+      setStatus({ kind: 'error', text: 'Network error. Please check your connection and try again.' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputStyle: any = {
@@ -94,7 +134,28 @@ export default function WebContactScreen() {
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Message</Text>
                 <TextInput value={message} onChangeText={setMessage} placeholder="Tell us what's on your mind..." placeholderTextColor={M.ink3} multiline numberOfLines={6} style={[inputStyle, { minHeight: 160, textAlignVertical: 'top' as any }]} />
               </View>
-              <Btn label="Send Message" onPress={submit} style={{ width: '100%' }} />
+              <Btn label={submitting ? 'Sending…' : 'Send Message'} onPress={submit} style={{ width: '100%', opacity: submitting ? 0.7 : 1 }} />
+              {submitting ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <ActivityIndicator size="small" color={M.primary} />
+                  <Text style={{ color: M.ink2, fontSize: 13 }}>Sending your message…</Text>
+                </View>
+              ) : null}
+              {status ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    padding: 12,
+                    paddingHorizontal: 16,
+                    borderRadius: 8,
+                    backgroundColor: status.kind === 'success' ? '#e8f7ee' : '#fdecec',
+                    borderWidth: 1,
+                    borderColor: status.kind === 'success' ? M.success : '#e57373',
+                  }}
+                >
+                  <Text style={{ color: status.kind === 'success' ? '#1d6b3a' : '#a32020', fontSize: 14 }}>{status.text}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
 
