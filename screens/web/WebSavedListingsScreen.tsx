@@ -1,27 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Image, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, WebPage } from './_shell';
-import { readStoredJson, writeStoredJson, STORAGE_KEYS } from './_actions';
 import { useWebListings } from './_listings';
+import { useSavedListings } from './hooks/useSavedListings';
 
 export default function WebSavedListingsScreen() {
   const nav = useNavigation<any>();
   const { listings, state, error, reload } = useWebListings();
-  const [saved, setSaved] = useState<string[]>(() =>
-    readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []),
-  );
+  const { saved, toggle, reload: reloadSaved } = useSavedListings();
 
-  // Re-read from storage every time this screen comes into focus so removing
-  // a heart on Explore is reflected here when the renter navigates back.
-  useFocusEffect(
-    useCallback(() => {
-      setSaved(readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []));
-    }, []),
-  );
-
-  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreSavedListings, saved); }, [saved]);
+  useFocusEffect(useCallback(() => { reloadSaved(); }, [reloadSaved]));
 
   const savedItems = useMemo(
     () => listings.filter((l) => saved.includes(l.id)),
@@ -29,10 +19,10 @@ export default function WebSavedListingsScreen() {
   );
 
   const onCardPress = (id: string) => {
-    try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
+    try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch { /* no-op */ }
   };
 
-  const onUnsave = (id: string) => setSaved((arr) => arr.filter((x) => x !== id));
+  const onUnsave = (id: string) => { toggle(id); };
 
   return (
     <WebPage>

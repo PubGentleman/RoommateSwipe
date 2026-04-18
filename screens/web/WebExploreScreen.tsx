@@ -7,12 +7,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   readStoredJson,
   writeStoredJson,
-  useSyncedStoredJson,
   STORAGE_KEYS,
   DEFAULT_ADVANCED_FILTERS,
   type ExploreAdvancedFilters,
 } from './_actions';
 import { useWebListings } from './_listings';
+import { useSavedListings } from './hooks/useSavedListings';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -68,7 +68,7 @@ export default function WebExploreScreen() {
   const [activeType, setActiveType] = useState<string | null>(() =>
     readStoredJson<string | null>(STORAGE_KEYS.exploreTypeFilter, null),
   );
-  const [saved, setSaved] = useSyncedStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []);
+  const { saved, isSaved, toggle: toggleSavedAsync, reload: reloadSaved } = useSavedListings();
   const [advanced, setAdvanced] = useState<ExploreAdvancedFilters>(() =>
     sanitizeAdvanced(readStoredJson<any>(STORAGE_KEYS.exploreAdvancedFilters, DEFAULT_ADVANCED_FILTERS)),
   );
@@ -82,21 +82,14 @@ export default function WebExploreScreen() {
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreAdvancedFilters, advanced); }, [advanced]);
 
-  // Re-read saved listings whenever Explore regains focus so removing a heart
-  // from the dedicated Saved listings page (same tab) is reflected here.
-  // Cross-tab sync is already handled by useSyncedStoredJson via the storage event.
+  // Re-sync saved listings on focus so removing a heart from the Saved page
+  // (or another tab) is reflected here.
   useFocusEffect(
-    useCallback(() => {
-      const stored = readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []);
-      setSaved((prev) => {
-        if (prev.length === stored.length && prev.every((id, i) => id === stored[i])) return prev;
-        return stored;
-      });
-    }, [setSaved]),
+    useCallback(() => { reloadSaved(); }, [reloadSaved]),
   );
 
   const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
-  const toggleSaved = (id: string) => setSaved((arr) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]));
+  const toggleSaved = (id: string) => { toggleSavedAsync(id); };
 
   const clearAllAdvanced = () => setAdvanced(DEFAULT_ADVANCED_FILTERS);
 

@@ -4,8 +4,6 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import {
   notify,
-  useSyncedStoredJson,
-  STORAGE_KEYS,
   loadThread,
   saveThread,
   formatNowTime,
@@ -15,6 +13,7 @@ import {
 } from './_actions';
 import { getListing, mapListingToProperty } from '../../services/listingService';
 import { Property } from '../../types/models';
+import { useSavedListings } from './hooks/useSavedListings';
 
 const groupThreadKey = (groupId: string) => `web-messages-${groupId}`;
 
@@ -69,24 +68,16 @@ export default function WebHostListingDetailScreen() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const { width: winW, height: winH } = useWindowDimensions();
-  const [savedListings, setSavedListings] = useSyncedStoredJson<string[]>(
-    STORAGE_KEYS.exploreSavedListings,
-    [],
-  );
+  const { isSaved: isSavedFn, toggle: toggleSavedAsync } = useSavedListings();
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   const userGroups = useMemo<RenterGroup[]>(() => getRenterGroups(), []);
 
-  const isSaved = useMemo(
-    () => (listingId ? savedListings.includes(listingId) : false),
-    [savedListings, listingId],
-  );
+  const isSaved = listingId ? isSavedFn(listingId) : false;
 
   const toggleSaved = useCallback(() => {
     if (!listingId) return;
-    setSavedListings((arr) =>
-      arr.includes(listingId) ? arr.filter((x) => x !== listingId) : [...arr, listingId],
-    );
-  }, [listingId, setSavedListings]);
+    toggleSavedAsync(listingId);
+  }, [listingId, toggleSavedAsync]);
 
   const shareToGroup = useCallback(
     (group: RenterGroup) => {
