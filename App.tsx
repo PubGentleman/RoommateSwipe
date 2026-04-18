@@ -135,6 +135,8 @@ function ThemedNavigation() {
             WebPromoteAdmin: 'groups/:id/promote-admin',
             WebOnboarding: 'onboarding',
             WebSharedMedia: 'chat/:id/media',
+            WebMoveInCheckIn: 'move-in/check-in',
+            WebMoveInSuccess: 'move-in/success',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',

@@ -118,6 +118,8 @@ import WebMyListingsScreen from '../screens/web/WebMyListingsScreen';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
 import WebNotificationPreferencesScreen from '../screens/web/WebNotificationPreferencesScreen';
 import WebNotificationsScreen from '../screens/web/WebNotificationsScreen';
+import WebMoveInCheckInScreen from '../screens/web/WebMoveInCheckInScreen';
+import WebMoveInSuccessScreen from '../screens/web/WebMoveInSuccessScreen';
 import WebOpenGroupsScreen from '../screens/web/WebOpenGroupsScreen';
 import WebPaymentScreen from '../screens/web/WebPaymentScreen';
 import WebPiAutoMatchSettingsScreen from '../screens/web/WebPiAutoMatchSettingsScreen';
@@ -397,6 +399,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebProfileQuestionnaire" component={WebProfileQuestionnaireScreen} />
             <Stack.Screen name="WebProfileViews" component={WebProfileViewsScreen} />
             <Stack.Screen name="WebPropertyReviews" component={WebPropertyReviewsScreen} />
+            <Stack.Screen name="WebMoveInCheckIn" component={WebMoveInCheckInScreen} />
+            <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
             <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
@@ -572,6 +576,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebProfileQuestionnaire" component={WebProfileQuestionnaireScreen} />
             <Stack.Screen name="WebProfileViews" component={WebProfileViewsScreen} />
             <Stack.Screen name="WebPropertyReviews" component={WebPropertyReviewsScreen} />
+            <Stack.Screen name="WebMoveInCheckIn" component={WebMoveInCheckInScreen} />
+            <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
             <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
