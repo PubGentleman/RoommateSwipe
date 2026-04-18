@@ -131,7 +131,7 @@ export default function WebSettingsScreen() {
               Unlimited matches, priority support, and advanced filters
             </Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-              <Button label="Manage" variant="outline" size="sm" onPress={() => go('Profile', { screen: 'ManageSubscription' })} style={{ flex: 1 }} />
+              <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebPlans')} style={{ flex: 1 }} />
               <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
             </View>
           </View>

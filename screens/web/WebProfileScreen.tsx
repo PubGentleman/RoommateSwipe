@@ -170,7 +170,7 @@ export default function WebProfileScreen() {
                 <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
                 <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost Your Profile</Text>
                 <Sub style={{ marginBottom: 12 }}>Stand out and get 3x more matches</Sub>
-                <Button label="Get Boost" size="sm" full onPress={() => go('Profile', { screen: 'ManageSubscription' })} />
+                <Button label="Get Boost" size="sm" full onPress={() => go('WebPlans')} />
               </View>
             </View>
           ) : null}

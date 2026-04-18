@@ -70,7 +70,7 @@ export default function WebMyListingsScreen() {
             <Text style={[s.cell, { flex: 0.8, fontSize: 13, color: H.ink2 }]}>{r.i}</Text>
             <Text style={[s.cell, { flex: 1.2, fontSize: 12, color: H.ink4 }]}>{r.when}</Text>
             <View style={[s.cell, { flex: 1.2, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}>
-              <Btn label="Edit" size="sm" variant="ghost" onPress={() => go('WebHostListingDetail')} />
+              <Btn label="Edit" size="sm" variant="ghost" onPress={() => go('WebCreateListing', { id: r.name })} />
               <Btn label="⋮" size="sm" variant="ghost" onPress={() => notify(`Options for ${r.name}`)} />
             </View>
           </View>

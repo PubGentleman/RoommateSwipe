@@ -73,7 +73,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   };
   const goPricing = () => {
     try {
-      navigation.navigate('Profile' as any, { screen: 'ManageSubscription' } as any);
+      navigation.navigate('WebPlans' as any);
     } catch {}
   };
   const goSaved = () => {
