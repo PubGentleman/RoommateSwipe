@@ -691,6 +691,7 @@ export interface User {
     propertyUpdates: boolean;
     boostReminders: boolean;
     systemAlerts: boolean;
+    affiliateYearlySummary?: boolean;
   };
   lastActiveAt?: string;
   isDeleted?: boolean;

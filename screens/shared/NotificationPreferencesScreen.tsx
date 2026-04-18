@@ -8,6 +8,8 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
+import { getAffiliateForUser } from '../../services/affiliateService';
+import { supabase } from '../../lib/supabase';
 
 interface PreferenceItem {
   key: string;
@@ -101,6 +103,19 @@ const DEFAULT_PREFERENCES = {
   propertyUpdates: true,
   boostReminders: true,
   systemAlerts: true,
+  affiliateYearlySummary: true,
+};
+
+const AFFILIATE_SECTION: { title: string; items: PreferenceItem[] } = {
+  title: 'Affiliate',
+  items: [
+    {
+      key: 'affiliateYearlySummary',
+      label: 'Yearly payout summary',
+      description: 'A 1099-style email each January with your prior-year payouts',
+      icon: 'file-text',
+    },
+  ],
 };
 
 export const NotificationPreferencesScreen = () => {
@@ -109,6 +124,19 @@ export const NotificationPreferencesScreen = () => {
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const navigation = useNavigation();
+
+  const [isAffiliate, setIsAffiliate] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) { setIsAffiliate(false); return; }
+    (async () => {
+      try {
+        const aff = await getAffiliateForUser(user.id);
+        if (!cancelled) setIsAffiliate(!!aff);
+      } catch { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const isAgent = user?.hostType === 'agent' || user?.hostType === 'company';
   const AGENT_SECTION: { title: string; items: PreferenceItem[] } = {
@@ -120,7 +148,11 @@ export const NotificationPreferencesScreen = () => {
       { key: 'agentResponseWarnings', label: 'Response Time Warnings', description: "When you haven't responded to a renter in 24+ hours", icon: 'clock' },
     ],
   };
-  const allSections = isAgent ? [...PREFERENCE_SECTIONS, AGENT_SECTION] : PREFERENCE_SECTIONS;
+  const allSections = [
+    ...PREFERENCE_SECTIONS,
+    ...(isAgent ? [AGENT_SECTION] : []),
+    ...(isAffiliate ? [AFFILIATE_SECTION] : []),
+  ];
 
   const [preferences, setPreferences] = useState(
     { ...DEFAULT_PREFERENCES, ...user?.notificationPreferences }
@@ -134,16 +166,30 @@ export const NotificationPreferencesScreen = () => {
     }
   }, [user?.notificationPreferences]);
 
+  const persistPrefsToServer = async (prefs: Record<string, boolean>) => {
+    if (!user?.id) return;
+    try {
+      await supabase
+        .from('users')
+        .update({ notification_preferences: prefs })
+        .eq('id', user.id);
+    } catch (_) {
+      // Server sync is best-effort; local state is still updated above.
+    }
+  };
+
   const handleToggle = async (key: string, value: boolean) => {
     const updated = { ...preferences, [key]: value };
     setPreferences(updated);
     await updateUser({ notificationPreferences: updated });
+    persistPrefsToServer(updated);
   };
 
   const handleEnableAll = async () => {
     const allEnabled = { ...DEFAULT_PREFERENCES };
     setPreferences(allEnabled);
     await updateUser({ notificationPreferences: allEnabled });
+    persistPrefsToServer(allEnabled);
   };
 
   const handleDisableAll = async () => {
@@ -152,6 +198,7 @@ export const NotificationPreferencesScreen = () => {
     ) as typeof DEFAULT_PREFERENCES;
     setPreferences(allDisabled);
     await updateUser({ notificationPreferences: allDisabled });
+    persistPrefsToServer(allDisabled);
   };
 
   const allEnabled = Object.entries(preferences).every(([_, v]) => v);

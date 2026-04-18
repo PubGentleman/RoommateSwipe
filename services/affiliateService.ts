@@ -871,6 +871,12 @@ export async function emailPayoutSummary(
   };
 }
 
+// The shared `buildPayoutSummaryHtml(affiliate, year, payouts)` used by the
+// dashboard / PDF export already lives above. The scheduled
+// `send-affiliate-yearly-summary` edge function inlines an equivalent
+// template in Deno (it can't import the app's supabase client), so no extra
+// wrapper is needed here.
+
 export async function saveReferralCode(userId: string, code: string): Promise<void> {
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return;
