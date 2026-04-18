@@ -1,100 +1,256 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
-import { loadThread, saveThread, formatNowTime, StoredMessage } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getConversations,
+  getMessages,
+  sendMessage,
+  subscribeToMessages,
+  markMessagesAsRead,
+} from '../../services/messageService';
 
-const CHAT_CONVERSATION_ID = 'web-chat-sarah-m';
+type DBMessage = {
+  id: string;
+  match_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  message_type?: string;
+};
 
-type ChatItem = { id: string; from: 'me' | 'them'; text?: string; kind?: 'listing'; addr?: string; price?: string; meta?: string; when: string };
+type Conversation = {
+  matchId: string;
+  matchType?: string | null;
+  compatibilityScore?: number | null;
+  participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null } | null;
+};
 
-const SEED: ChatItem[] = [
-  { id: '1', from: 'them', text: 'Hey! Loved your profile. Are you still looking for May 1?', when: '10:14 AM' },
-  { id: '2', from: 'me', text: 'Yes! Looking in Brooklyn — 2BR ideally.', when: '10:16 AM' },
-  { id: '3', from: 'them', text: 'Same! I have a place in Bed-Stuy I want to share.', when: '10:18 AM' },
-  { id: '4', from: 'them', kind: 'listing', addr: '123 Macon St · Bed-Stuy', price: '$3,200/mo', meta: '2BR · 1BA · Garden', when: '10:18 AM' },
-  { id: '5', from: 'me', text: 'Beautiful! When can we tour?', when: '10:21 AM' },
+const GRADIENTS: Array<[string, string]> = [
+  ['#4ECDC4', '#5B7FFF'],
+  ['#FFA500', '#FF6B6B'],
+  ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'],
+  ['#5B7FFF', '#A855F7'],
+  ['#FF6B6B', '#FFA500'],
 ];
+
+function pickGradient(seed: string): [string, string] {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return GRADIENTS[h % GRADIENTS.length];
+}
+
+function initialsOf(name?: string | null) {
+  if (!name) return '?';
+  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+}
+
+function bubbleTime(iso: string) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 export default function WebChatScreen() {
   const navigation = useNavigation<any>();
-  const [text, setText] = useState('');
-  const [extra, setExtra] = useState<StoredMessage[]>(() => loadThread(CHAT_CONVERSATION_ID));
-  const hydrated = useRef(false);
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const matchId: string | undefined = route?.params?.matchId || route?.params?.conversationId;
+
+  const [conv, setConv] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<DBMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const reqIdRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!user?.id || !matchId) { setLoading(false); return; }
+    const myReq = ++reqIdRef.current;
+    setError(null);
+    try {
+      const [convs, msgs] = await Promise.all([
+        getConversations(user.id).catch(() => [] as Conversation[]),
+        getMessages(matchId, 100, 0).catch(() => [] as any[]),
+      ]);
+      if (myReq !== reqIdRef.current) return;
+      setConv((convs as Conversation[]).find(c => c.matchId === matchId) || null);
+      setMessages(msgs as DBMessage[]);
+    } catch (e: any) {
+      console.warn('[WebChat] load failed', e?.message || e);
+      if (myReq === reqIdRef.current) setError(e?.message || 'Could not load conversation');
+    } finally {
+      if (myReq === reqIdRef.current) setLoading(false);
+    }
+  }, [user?.id, matchId]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   useEffect(() => {
-    if (!hydrated.current) {
-      hydrated.current = true;
-      return;
+    if (!matchId || !user?.id) return;
+    markMessagesAsRead(user.id, matchId).catch(() => { /* no-op */ });
+    const cleanup = subscribeToMessages(matchId, (incoming: any) => {
+      setMessages(curr => {
+        if (curr.some(m => m.id === incoming.id)) return curr;
+        const tempIdx = curr.findIndex(m => m.id.startsWith('temp-') && m.sender_id === incoming.sender_id && m.content === incoming.content);
+        if (tempIdx >= 0) {
+          const next = curr.slice();
+          next[tempIdx] = incoming as DBMessage;
+          return next;
+        }
+        return [...curr, incoming as DBMessage];
+      });
+      if (incoming.sender_id !== user.id) {
+        markMessagesAsRead(user.id, matchId).catch(() => { /* no-op */ });
+      }
+    });
+    return () => { try { (cleanup as any)?.(); } catch { /* no-op */ } };
+  }, [matchId, user?.id]);
+
+  useEffect(() => {
+    if (messages.length > 0 && scrollRef.current) {
+      try { scrollRef.current.scrollToEnd({ animated: true }); } catch { /* no-op */ }
     }
-    saveThread(CHAT_CONVERSATION_ID, extra);
-  }, [extra]);
+  }, [messages.length]);
 
-  const appendMessage = (m: StoredMessage) => {
-    setExtra((prev) => [...prev, m]);
-  };
+  const send = useCallback(async () => {
+    const text = draft.trim();
+    if (!text || !user?.id || !matchId || sending) return;
+    setSending(true);
+    const optimistic: DBMessage = {
+      id: `temp-${Date.now()}`,
+      match_id: matchId,
+      sender_id: user.id,
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages(curr => [...curr, optimistic]);
+    setDraft('');
+    try {
+      const saved = (await sendMessage(user.id, matchId, text)) as DBMessage;
+      setMessages(curr => {
+        const hasReal = curr.some(m => m.id === saved.id);
+        const withoutTemp = curr.filter(m => m.id !== optimistic.id);
+        return hasReal ? withoutTemp : [...withoutTemp, saved];
+      });
+    } catch (e: any) {
+      console.warn('[WebChat] send failed', e?.message || e);
+      setMessages(curr => curr.filter(m => m.id !== optimistic.id));
+      setDraft(text);
+      setError(e?.message || 'Could not send message');
+    } finally {
+      setSending(false);
+    }
+  }, [draft, user?.id, matchId, sending]);
 
-  const send = () => {
-    const t = text.trim();
-    if (!t) return;
-    appendMessage({ id: `m-${Date.now()}`, from: 'me', text: t, when: formatNowTime() });
-    setText('');
-  };
+  if (!user?.id) {
+    return (
+      <WebPage>
+        <View style={s.empty}>
+          <Text style={s.emptyTitle}>Sign in to chat</Text>
+          <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('WebLogin' as any); } catch { /* no-op */ } }}>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>Sign in</Text>
+          </Pressable>
+        </View>
+      </WebPage>
+    );
+  }
 
-  const msgs: ChatItem[] = [...SEED, ...extra];
+  if (!matchId) {
+    return (
+      <WebPage>
+        <View style={s.empty}>
+          <Feather name="message-circle" size={32} color={C.ink3} />
+          <Text style={s.emptyTitle}>No conversation selected</Text>
+          <Text style={s.emptySub}>Open a chat from your inbox.</Text>
+          <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ } }}>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>Go to messages</Text>
+          </Pressable>
+        </View>
+      </WebPage>
+    );
+  }
+
+  const name = conv?.participant?.full_name || 'Chat';
+  const grad = pickGradient(matchId);
 
   return (
     <WebPage>
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={s.header}>
-        <Avatar initials="SM" size={40} gradient={['#FF6B6B', '#FFA500']} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>Sarah M.</Text>
-          <Text style={{ fontSize: 12, color: C.success }}>● Online now</Text>
-        </View>
-        <Button label="View profile" variant="outline" onPress={() => navigation.navigate('WebRenterProfileDetail')} />
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 8 }}>
-        {msgs.map((m: any) => (
-          <View key={m.id} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start' }}>
-            {m.kind === 'listing' ? (
-              <View style={s.listingCard}>
-                <View style={s.listingImg}><Text style={{ fontSize: 32 }}>🏙️</Text></View>
-                <View style={{ padding: 12 }}>
-                  <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>{m.price}</Text>
-                  <Text style={{ fontSize: 12, color: C.ink3 }}>{m.addr}</Text>
-                  <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{m.meta}</Text>
-                  <Button label="View listing" variant="outline" onPress={() => navigation.navigate('WebHostListingDetail')} style={{ marginTop: 8 }} />
-                </View>
-              </View>
-            ) : (
-              <View style={[s.bubble, m.from === 'me' ? s.bubbleMe : s.bubbleThem]}>
-                <Text style={{ fontSize: 14, color: m.from === 'me' ? '#fff' : C.ink, lineHeight: 20 }}>{m.text}</Text>
-              </View>
-            )}
-            <Text style={{ fontSize: 11, color: C.ink4, marginTop: 4 }}>{m.when}</Text>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <View style={s.header}>
+          <Avatar initials={initialsOf(name)} size={40} gradient={grad} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+            <Text style={{ fontSize: 12, color: C.ink3 }}>{conv?.participant?.city || conv?.matchType || ''}</Text>
           </View>
-        ))}
-      </ScrollView>
+          {typeof conv?.compatibilityScore === 'number' ? (
+            <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>
+          ) : null}
+          {conv?.participant?.id ? (
+            <Button
+              label="View profile"
+              variant="outline"
+              onPress={() => { try { navigation.navigate('WebRenterProfileDetail' as any, { userId: conv.participant?.id }); } catch { /* no-op */ } }}
+            />
+          ) : null}
+        </View>
 
-      <View style={s.composer}>
-        <Pressable style={s.iconBtn} onPress={() => appendMessage({ id: `m-${Date.now()}`, from: 'me', text: '📎 Sent an attachment', when: formatNowTime() })}><Text style={{ fontSize: 18 }}>📎</Text></Pressable>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder="Type a message..."
-          placeholderTextColor={C.ink4}
-          style={s.input}
-          onSubmitEditing={send}
-          returnKeyType="send"
-          blurOnSubmit={false}
-        />
-        <Pressable style={[s.sendBtn, !text.trim() && { opacity: 0.5 }]} onPress={send} disabled={!text.trim()}>
-          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Send</Text>
-        </Pressable>
+        {error ? (
+          <View style={{ padding: 12, backgroundColor: '#FEF2F2', borderBottomWidth: 1, borderBottomColor: '#FCA5A5' }}>
+            <Text style={{ color: '#B91C1C', fontSize: 13 }}>{error}</Text>
+          </View>
+        ) : null}
+
+        <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1, backgroundColor: C.bg2 }}
+          contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+        >
+          {loading ? (
+            <View style={{ alignItems: 'center', padding: 48 }}><ActivityIndicator color={C.primary} /></View>
+          ) : messages.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 13, marginTop: 32 }}>
+              Say hi to start the conversation.
+            </Text>
+          ) : messages.map(m => {
+            const isMe = m.sender_id === user.id;
+            return (
+              <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
+                  <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
+                </View>
+                <Text style={{ fontSize: 11, color: C.ink4, marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
+              </View>
+            );
+          })}
+        </ScrollView>
+
+        <View style={s.composer}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Type a message..."
+            placeholderTextColor={C.ink4}
+            style={s.input}
+            onSubmitEditing={send}
+            returnKeyType="send"
+            blurOnSubmit={false}
+            editable={!sending}
+          />
+          <Pressable
+            style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
+            onPress={send}
+            disabled={!draft.trim() || sending}
+          >
+            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
+          </Pressable>
+        </View>
       </View>
-    </View>
     </WebPage>
   );
 }
@@ -103,11 +259,12 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.lineLight },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: 480 },
   bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: C.bg2, borderBottomLeftRadius: 4 },
-  listingCard: { width: 280, backgroundColor: C.bg, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight },
-  listingImg: { width: '100%', aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', ...(({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any)) },
+  bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.lineLight },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.lineLight, backgroundColor: C.bg },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
   input: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   sendBtn: { paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+  emptySub: { fontSize: 13, color: C.ink3, textAlign: 'center' },
+  emptyBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
 });
