@@ -53,6 +53,26 @@ function normalizePhone(raw: string): string | null {
   return null;
 }
 
+async function isAdmin(req: Request): Promise<boolean> {
+  const authHeader = req.headers.get('authorization') || req.headers.get('Authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return false;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  if (serviceKey && token === serviceKey) return true;
+  try {
+    const { data: userResp, error } = await supabase.auth.getUser(token);
+    if (error || !userResp?.user) return false;
+    const { data: profile } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', userResp.user.id)
+      .single();
+    return profile?.role === 'admin';
+  } catch {
+    return false;
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -64,21 +84,29 @@ serve(async (req) => {
       return json({ success: false, message: 'Invalid request body' }, 400);
     }
 
-    // Honeypot: silently accept without recording or texting.
-    const honeypotValue = String(body[HONEYPOT_FIELD] || '').trim();
-    if (honeypotValue) {
-      console.warn('send-app-download-link honeypot triggered');
-      return json({ success: true, message: 'A download link is on its way.' });
+    const adminMode = body.admin === true;
+    const isAdminCaller = adminMode ? await isAdmin(req) : false;
+    if (adminMode && !isAdminCaller) {
+      return json({ success: false, message: 'Unauthorized' }, 401);
     }
 
-    const captchaToken = body.captchaToken ? String(body.captchaToken) : null;
-    const remoteIp =
-      req.headers.get('cf-connecting-ip') ||
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      null;
-    const captcha = await verifyTurnstile(captchaToken, remoteIp);
-    if (!captcha.ok) {
-      return json({ success: false, message: captcha.error || 'Verification failed.' }, 400);
+    if (!isAdminCaller) {
+      // Honeypot: silently accept without recording or texting.
+      const honeypotValue = String(body[HONEYPOT_FIELD] || '').trim();
+      if (honeypotValue) {
+        console.warn('send-app-download-link honeypot triggered');
+        return json({ success: true, message: 'A download link is on its way.' });
+      }
+
+      const captchaToken = body.captchaToken ? String(body.captchaToken) : null;
+      const remoteIp =
+        req.headers.get('cf-connecting-ip') ||
+        req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+        null;
+      const captcha = await verifyTurnstile(captchaToken, remoteIp);
+      if (!captcha.ok) {
+        return json({ success: false, message: captcha.error || 'Verification failed.' }, 400);
+      }
     }
 
     const rawPhone = String(body.phone || '').trim().slice(0, 32);
@@ -93,19 +121,21 @@ serve(async (req) => {
 
     const userAgent = req.headers.get('user-agent') || null;
 
-    // Basic rate limit: at most 3 requests per phone in the last hour.
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count } = await supabase
-      .from('marketing_sms_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('phone', phone)
-      .gte('created_at', oneHourAgo);
+    if (!isAdminCaller) {
+      // Basic rate limit: at most 3 requests per phone in the last hour.
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from('marketing_sms_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('phone', phone)
+        .gte('created_at', oneHourAgo);
 
-    if ((count ?? 0) >= 3) {
-      return json({
-        success: false,
-        message: 'You have requested too many download links recently. Please try again later.',
-      }, 429);
+      if ((count ?? 0) >= 3) {
+        return json({
+          success: false,
+          message: 'You have requested too many download links recently. Please try again later.',
+        }, 429);
+      }
     }
 
     const { data: inserted, error: insertError } = await supabase
