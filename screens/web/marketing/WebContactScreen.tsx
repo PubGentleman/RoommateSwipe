@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, Platform, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Btn, Card, Grid, Row } from './_shell';
+import { TurnstileWidget, HoneypotField, getTurnstileSiteKey, resetTurnstile, HONEYPOT_FIELD } from './_turnstile';
 import { supabase } from '../../../lib/supabase';
 
 const QUICK = [
@@ -36,16 +37,29 @@ export default function WebContactScreen() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileSiteKey = getTurnstileSiteKey();
 
   const submit = async () => {
     if (submitting) return;
     setStatus(null);
+    if (honeypot) {
+      // Silently pretend success for bots that filled the trap field.
+      setStatus({ kind: 'success', text: 'Thanks! We received your message.' });
+      setName(''); setEmail(''); setSubject(''); setMessage('');
+      return;
+    }
     if (!name.trim() || !email.trim() || !subject || !message.trim()) {
       setStatus({ kind: 'error', text: 'Please fill out every field before sending.' });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setStatus({ kind: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    if (turnstileSiteKey && !captchaToken) {
+      setStatus({ kind: 'error', text: 'Please complete the verification challenge below.' });
       return;
     }
     setSubmitting(true);
@@ -58,6 +72,8 @@ export default function WebContactScreen() {
             email: email.trim(),
             subject,
             message: message.trim(),
+            [HONEYPOT_FIELD]: honeypot,
+            captchaToken,
           },
         },
       );
@@ -70,6 +86,8 @@ export default function WebContactScreen() {
       }
       setStatus({ kind: 'success', text: data.message ?? 'Thanks! We received your message.' });
       setName(''); setEmail(''); setSubject(''); setMessage('');
+      setCaptchaToken(null);
+      resetTurnstile();
     } catch (err) {
       setStatus({ kind: 'error', text: 'Network error. Please check your connection and try again.' });
     } finally {
@@ -134,6 +152,17 @@ export default function WebContactScreen() {
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Message</Text>
                 <TextInput value={message} onChangeText={setMessage} placeholder="Tell us what's on your mind..." placeholderTextColor={M.ink3} multiline numberOfLines={6} style={[inputStyle, { minHeight: 160, textAlignVertical: 'top' as any }]} />
               </View>
+              <HoneypotField value={honeypot} onChange={setHoneypot} />
+              {turnstileSiteKey ? (
+                <View>
+                  <TurnstileWidget
+                    siteKey={turnstileSiteKey}
+                    onToken={setCaptchaToken}
+                    onExpire={() => setCaptchaToken(null)}
+                    onError={() => setCaptchaToken(null)}
+                  />
+                </View>
+              ) : null}
               <Btn label={submitting ? 'Sending…' : 'Send Message'} onPress={submit} style={{ width: '100%', opacity: submitting ? 0.7 : 1 }} />
               {submitting ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

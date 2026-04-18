@@ -14,6 +14,31 @@ const supabase = createClient(
 
 const DOWNLOAD_LINK = Deno.env.get('APP_DOWNLOAD_LINK') || 'https://rhomeapp.io/download';
 
+const HONEYPOT_FIELD = 'company_website';
+
+async function verifyTurnstile(token: string | null, remoteIp: string | null): Promise<{ ok: boolean; error?: string }> {
+  const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
+  if (!secret) return { ok: true };
+  if (!token) return { ok: false, error: 'Missing verification token.' };
+  try {
+    const params = new URLSearchParams();
+    params.append('secret', secret);
+    params.append('response', token);
+    if (remoteIp) params.append('remoteip', remoteIp);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data?.success) return { ok: true };
+    return { ok: false, error: 'Verification failed. Please try again.' };
+  } catch (err) {
+    console.error('turnstile verify error:', err);
+    return { ok: false, error: 'Could not verify request. Please try again.' };
+  }
+}
+
 function normalizePhone(raw: string): string | null {
   const cleaned = raw.replace(/[^\d+]/g, '');
   if (!cleaned) return null;
@@ -37,6 +62,23 @@ serve(async (req) => {
     const body = await req.json().catch(() => null);
     if (!body) {
       return json({ success: false, message: 'Invalid request body' }, 400);
+    }
+
+    // Honeypot: silently accept without recording or texting.
+    const honeypotValue = String(body[HONEYPOT_FIELD] || '').trim();
+    if (honeypotValue) {
+      console.warn('send-app-download-link honeypot triggered');
+      return json({ success: true, message: 'A download link is on its way.' });
+    }
+
+    const captchaToken = body.captchaToken ? String(body.captchaToken) : null;
+    const remoteIp =
+      req.headers.get('cf-connecting-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      null;
+    const captcha = await verifyTurnstile(captchaToken, remoteIp);
+    if (!captcha.ok) {
+      return json({ success: false, message: captcha.error || 'Verification failed.' }, 400);
     }
 
     const rawPhone = String(body.phone || '').trim().slice(0, 32);

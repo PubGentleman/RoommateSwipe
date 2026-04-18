@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, H4, Lead, Btn, Card, Grid, Row, GradientTile, CTABanner } from './_shell';
+import { TurnstileWidget, HoneypotField, getTurnstileSiteKey, resetTurnstile, HONEYPOT_FIELD } from './_turnstile';
 import { supabase } from '../../../lib/supabase';
 
 const FEATURES = [
@@ -28,19 +29,32 @@ export default function WebDownloadScreen() {
   const [phone, setPhone] = useState('');
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileSiteKey = getTurnstileSiteKey();
 
   const sendLink = async () => {
     if (sending) return;
     setStatus(null);
+    if (honeypot) {
+      // Silently pretend success for bots that filled the trap field.
+      setStatus({ kind: 'success', text: 'A download link is on its way.' });
+      setPhone('');
+      return;
+    }
     if (!phone.trim()) {
       setStatus({ kind: 'error', text: 'Please enter your phone number.' });
+      return;
+    }
+    if (turnstileSiteKey && !captchaToken) {
+      setStatus({ kind: 'error', text: 'Please complete the verification challenge below.' });
       return;
     }
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke<DownloadLinkResponse>(
         'send-app-download-link',
-        { body: { phone: phone.trim() } },
+        { body: { phone: phone.trim(), [HONEYPOT_FIELD]: honeypot, captchaToken } },
       );
       if (error || !data?.success) {
         const msg = typeof data?.message === 'string'
@@ -51,6 +65,8 @@ export default function WebDownloadScreen() {
       }
       setStatus({ kind: 'success', text: data.message ?? 'A download link is on its way.' });
       setPhone('');
+      setCaptchaToken(null);
+      resetTurnstile();
     } catch (err) {
       setStatus({ kind: 'error', text: 'Network error. Please check your connection and try again.' });
     } finally {
@@ -106,6 +122,17 @@ export default function WebDownloadScreen() {
             />
             <Btn label={sending ? 'Sending…' : 'Send Link'} onPress={sendLink} style={{ opacity: sending ? 0.7 : 1 }} />
           </View>
+          <HoneypotField value={honeypot} onChange={setHoneypot} />
+          {turnstileSiteKey ? (
+            <View style={{ marginTop: 12, alignItems: 'center' }}>
+              <TurnstileWidget
+                siteKey={turnstileSiteKey}
+                onToken={setCaptchaToken}
+                onExpire={() => setCaptchaToken(null)}
+                onError={() => setCaptchaToken(null)}
+              />
+            </View>
+          ) : null}
           {sending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
               <ActivityIndicator size="small" color={M.primary} />
