@@ -12,6 +12,7 @@ import PromotionsScreen from '../screens/admin/PromotionsScreen';
 import AdminAffiliatePayoutsScreen from '../screens/admin/AdminAffiliatePayoutsScreen';
 import ModerationQueueScreen from '../screens/admin/ModerationQueueScreen';
 import AdminAffiliateReceiptsScreen from '../screens/admin/AdminAffiliateReceiptsScreen';
+import AdminAffiliateSummaryEmailsScreen from '../screens/admin/AdminAffiliateSummaryEmailsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
 
 const Stack = createNativeStackNavigator();
@@ -32,6 +33,7 @@ export function AdminStackNavigator() {
       <Stack.Screen name="AdminAffiliatePayouts" component={AdminAffiliatePayoutsScreen} options={{ title: 'Affiliate Payouts' }} />
       <Stack.Screen name="AdminModerationQueue" component={ModerationQueueScreen} options={{ title: 'Moderation Queue' }} />
       <Stack.Screen name="AdminAffiliateReceipts" component={AdminAffiliateReceiptsScreen} options={{ title: 'Affiliate Receipts' }} />
+      <Stack.Screen name="AdminAffiliateSummaryEmails" component={AdminAffiliateSummaryEmailsScreen} options={{ title: 'Yearly Summary Emails' }} />
       <Stack.Screen name="AdminChatView" component={ChatScreen} options={{ title: 'Support Chat', headerShown: false }} />
     </Stack.Navigator>
   );

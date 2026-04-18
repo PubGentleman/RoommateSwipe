@@ -424,11 +424,31 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Record the successful send so the dashboard can display "Last emailed: <date>"
+    // and admins can audit the history. Failures here are non-fatal: the email
+    // already went out, so we just log and move on.
+    const sentAt = new Date().toISOString();
+    const { error: logError } = await supabase
+      .from('affiliate_payout_summary_emails')
+      .insert({
+        affiliate_id: affiliateId,
+        year,
+        recipient_email: recipient,
+        sent_at: sentAt,
+      });
+    if (logError) {
+      console.error(
+        'send-affiliate-payout-summary: failed to log summary email',
+        logError.message
+      );
+    }
+
     return jsonResponse({
       success: true,
       sent: true,
       recipient,
       year,
+      sent_at: sentAt,
       message: `Summary emailed to ${recipient}`,
     });
   } catch (err: any) {

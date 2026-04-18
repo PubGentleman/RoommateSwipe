@@ -22,6 +22,8 @@ import {
   buildPayoutSummaryFilename,
   buildPayoutSummarySubject,
   emailPayoutSummary,
+  getAffiliateSummaryEmails,
+  buildLastSummaryEmailMap,
   COMMISSION_TABLE,
   Affiliate,
   AffiliateReferral,
@@ -50,6 +52,7 @@ export const AffiliateDashboardScreen = () => {
   const [emailDraft, setEmailDraft] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
   const [payoutYear, setPayoutYear] = useState<number | 'all'>('all');
+  const [lastSummaryByYear, setLastSummaryByYear] = useState<Record<number, string>>({});
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -58,12 +61,14 @@ export const AffiliateDashboardScreen = () => {
       const aff = await getAffiliateForUser(user.id);
       setAffiliate(aff);
       if (aff) {
-        const [refs, pays] = await Promise.all([
+        const [refs, pays, summaryEmails] = await Promise.all([
           getAffiliateReferrals(aff.id),
           getAffiliatePayoutHistory(aff.id),
+          getAffiliateSummaryEmails(aff.id),
         ]);
         setReferrals(refs);
         setPayouts(pays);
+        setLastSummaryByYear(buildLastSummaryEmailMap(summaryEmails));
         setEmailDraft(aff.paypal_email || '');
       }
     } finally {
@@ -241,6 +246,8 @@ export const AffiliateDashboardScreen = () => {
     try {
       const res = await emailPayoutSummary(affiliate.id, payoutYear);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const sentAt = res.sent_at || new Date().toISOString();
+      setLastSummaryByYear((prev) => ({ ...prev, [payoutYear as number]: sentAt }));
       await alert({
         title: 'Summary sent',
         message: res.recipient
@@ -531,6 +538,13 @@ export const AffiliateDashboardScreen = () => {
                 ) : null}
               </View>
             ) : null}
+            {payoutYear !== 'all' && lastSummaryByYear[payoutYear] ? (
+              <Text style={st.lastEmailedHint}>
+                Last emailed: {new Date(lastSummaryByYear[payoutYear]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </Text>
+            ) : payoutYear !== 'all' && filteredPayouts.length > 0 ? (
+              <Text style={st.lastEmailedHint}>Not emailed yet for {payoutYear}.</Text>
+            ) : null}
             {payouts.length === 0 ? (
               <View style={st.payoutEmpty}>
                 <Feather name="inbox" size={22} color={theme.textFaint} />
@@ -703,6 +717,7 @@ const createSt = (theme: any) => StyleSheet.create({
   exportRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   exportBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
   exportBtnText: { fontSize: 12, fontWeight: '700', color: ACCENT, letterSpacing: 0.3 },
+  lastEmailedHint: { fontSize: 12, color: theme.textFaint, marginBottom: 12, marginTop: -4, fontStyle: 'italic' },
   payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
   payoutHistoryList: { marginBottom: 16 },
   payoutHistoryCard: { backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 8 },

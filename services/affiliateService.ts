@@ -956,6 +956,91 @@ export interface EmailPayoutSummaryResult {
   sent: boolean;
   recipient?: string;
   message?: string;
+  sent_at?: string;
+}
+
+export interface AffiliatePayoutSummaryEmail {
+  id: string;
+  affiliate_id: string;
+  year: number;
+  recipient_email: string;
+  sent_at: string;
+  created_at: string;
+}
+
+export interface AdminAffiliateSummaryEmailRow extends AffiliatePayoutSummaryEmail {
+  affiliate_code: string | null;
+  recipient_name: string | null;
+}
+
+export async function getAffiliateSummaryEmails(
+  affiliateId: string
+): Promise<AffiliatePayoutSummaryEmail[]> {
+  if (!affiliateId) return [];
+  const { data, error } = await supabase
+    .from('affiliate_payout_summary_emails')
+    .select('id, affiliate_id, year, recipient_email, sent_at, created_at')
+    .eq('affiliate_id', affiliateId)
+    .order('sent_at', { ascending: false });
+  if (error || !data) return [];
+  return data as AffiliatePayoutSummaryEmail[];
+}
+
+/**
+ * Returns a map of year -> ISO timestamp of the most recent summary email for
+ * that year. Used to render the "Last emailed: <date>" hint under each year
+ * chip on the affiliate dashboard.
+ */
+export function buildLastSummaryEmailMap(
+  rows: AffiliatePayoutSummaryEmail[]
+): Record<number, string> {
+  const map: Record<number, string> = {};
+  for (const r of rows) {
+    const existing = map[r.year];
+    if (!existing || new Date(r.sent_at).getTime() > new Date(existing).getTime()) {
+      map[r.year] = r.sent_at;
+    }
+  }
+  return map;
+}
+
+export async function getAdminAffiliateSummaryEmails(): Promise<AdminAffiliateSummaryEmailRow[]> {
+  const { data, error } = await supabase
+    .from('affiliate_payout_summary_emails')
+    .select(`
+      id, affiliate_id, year, recipient_email, sent_at, created_at,
+      affiliates!inner(affiliate_code, user_id)
+    `)
+    .order('sent_at', { ascending: false })
+    .limit(200);
+  if (error || !data) return [];
+
+  const userIds = Array.from(
+    new Set(
+      (data as any[])
+        .map((r) => r.affiliates?.user_id)
+        .filter((v): v is string => !!v)
+    )
+  );
+  let nameMap: Record<string, string | null> = {};
+  if (userIds.length) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, full_name')
+      .in('id', userIds);
+    nameMap = Object.fromEntries((users || []).map((u: any) => [u.id, u.full_name]));
+  }
+
+  return (data as any[]).map((row) => ({
+    id: row.id,
+    affiliate_id: row.affiliate_id,
+    year: row.year,
+    recipient_email: row.recipient_email,
+    sent_at: row.sent_at,
+    created_at: row.created_at,
+    affiliate_code: row.affiliates?.affiliate_code || null,
+    recipient_name: row.affiliates?.user_id ? nameMap[row.affiliates.user_id] || null : null,
+  }));
 }
 
 export async function emailPayoutSummary(
@@ -969,7 +1054,7 @@ export async function emailPayoutSummary(
     body: { affiliateId, year },
   });
   if (error) throw new Error(error.message || 'Could not email summary');
-  const payload = (data || {}) as { success?: boolean; sent?: boolean; recipient?: string; message?: string };
+  const payload = (data || {}) as { success?: boolean; sent?: boolean; recipient?: string; message?: string; sent_at?: string };
   if (payload.success === false) {
     throw new Error(payload.message || 'Could not email summary');
   }
@@ -977,6 +1062,7 @@ export async function emailPayoutSummary(
     sent: !!payload.sent,
     recipient: payload.recipient,
     message: payload.message,
+    sent_at: payload.sent_at,
   };
 }
 

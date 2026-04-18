@@ -17,6 +17,8 @@ import {
   filterPayoutsByYear,
   updateAffiliatePayoutMethod,
   emailPayoutSummary,
+  getAffiliateSummaryEmails,
+  buildLastSummaryEmailMap,
   Affiliate,
   AffiliateReferral,
   AffiliatePayout,
@@ -79,6 +81,7 @@ export default function WebAffiliateDashboardScreen() {
   const [savingPayout, setSavingPayout] = React.useState(false);
   const [payoutYear, setPayoutYear] = React.useState<number | 'all'>('all');
   const [emailingSummary, setEmailingSummary] = React.useState(false);
+  const [lastSummaryByYear, setLastSummaryByYear] = React.useState<Record<number, string>>({});
 
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -87,15 +90,18 @@ export default function WebAffiliateDashboardScreen() {
       const a = await getAffiliateForUser(user.id);
       setAff(a);
       if (a) {
-        const [r, p] = await Promise.all([
+        const [r, p, summaryEmails] = await Promise.all([
           getAffiliateReferrals(a.id),
           getAffiliatePayoutHistory(a.id),
+          getAffiliateSummaryEmails(a.id),
         ]);
         setReferrals(r);
         setPayouts(p);
+        setLastSummaryByYear(buildLastSummaryEmailMap(summaryEmails));
       } else {
         setReferrals([]);
         setPayouts([]);
+        setLastSummaryByYear({});
       }
     } catch (err) {
       console.warn('[WebAffiliateDashboard] load failed', err);
@@ -241,6 +247,8 @@ export default function WebAffiliateDashboardScreen() {
     setEmailingSummary(true);
     try {
       const res = await emailPayoutSummary(aff.id, payoutYear);
+      const sentAt = res.sent_at || new Date().toISOString();
+      setLastSummaryByYear((prev) => ({ ...prev, [payoutYear as number]: sentAt }));
       notify(
         res.recipient
           ? `Summary emailed to ${res.recipient}`
@@ -426,6 +434,13 @@ export default function WebAffiliateDashboardScreen() {
               </View>
             ) : null}
           </View>
+          {payoutYear !== 'all' && filteredPayouts.length > 0 ? (
+            <Text style={{ fontSize: 12, color: C.ink3, marginTop: 8, fontStyle: 'italic' }}>
+              {lastSummaryByYear[payoutYear]
+                ? `Last emailed: ${new Date(lastSummaryByYear[payoutYear]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                : `${payoutYear} summary hasn't been emailed yet.`}
+            </Text>
+          ) : null}
           {payouts.length > 0 && yearlyTotals.length > 0 ? (
             <View style={s.chartWrap}>
               <Text style={s.chartTitle}>Total paid by year</Text>
