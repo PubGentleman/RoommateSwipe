@@ -1388,6 +1388,28 @@ export async function findSimilarRenters(
     .slice(0, limit);
 }
 
+export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
+  if (ids.length === 0) return [];
+  if (useLocalData()) return [];
+
+  const { data, error } = await supabase
+    .from('users')
+    .select('id, full_name, age, occupation, avatar_url, last_active_at, gender, city, accept_agent_offers, commute_address, profile:profiles(*)')
+    .in('id', ids);
+
+  if (error || !data) {
+    if (error) console.warn('[AgentService] getRentersByIds error:', error.message);
+    return [];
+  }
+
+  const byId = new Map<string, AgentRenter>();
+  for (const u of data as any[]) {
+    const p = Array.isArray(u.profile) ? u.profile[0] : u.profile;
+    byId.set(u.id, mapToAgentRenter(u, p));
+  }
+  return ids.map(id => byId.get(id)).filter(Boolean) as AgentRenter[];
+}
+
 export interface DiscoverableRentersOpts {
   city?: string;
   budgetMin?: number;
