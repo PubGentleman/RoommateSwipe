@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { readStoredJson, writeStoredJson, STORAGE_KEYS } from './_actions';
 
 const LISTINGS = [
   { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit' },
@@ -33,13 +34,26 @@ export default function WebExploreScreen() {
   const { width } = useWindowDimensions();
   const showMap = width >= 1100;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
+  // Search text intentionally does NOT persist between visits — it always
+  // starts blank so renters get a fresh search each time they return.
   const [search, setSearch] = useState('');
-  const [activeQuick, setActiveQuick] = useState<string[]>([]);
-  const [activeType, setActiveType] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
+  // Persisted between visits via localStorage.
+  const [activeQuick, setActiveQuick] = useState<string[]>(() =>
+    readStoredJson<string[]>(STORAGE_KEYS.exploreQuickFilters, []),
+  );
+  const [activeType, setActiveType] = useState<string | null>(() =>
+    readStoredJson<string | null>(STORAGE_KEYS.exploreTypeFilter, null),
+  );
+  const [saved, setSaved] = useState<string[]>(() =>
+    readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []),
+  );
   const [mapZoom, setMapZoom] = useState(3);
   const { user } = useAuth();
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
+
+  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
+  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
+  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreSavedListings, saved); }, [saved]);
 
   const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   const toggleSaved = (id: string) => setSaved((arr) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]));
@@ -149,6 +163,7 @@ export default function WebExploreScreen() {
                 <Pressable
                   style={s.saveBtn}
                   onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
+                  accessibilityLabel={saved.includes(l.id) ? 'Remove from saved' : 'Save listing'}
                 >
                   <Feather
                     name="heart"
@@ -218,14 +233,17 @@ export default function WebExploreScreen() {
   );
 }
 
-const Chip = ({ children, dashed, active }: { children: React.ReactNode; dashed?: boolean; active?: boolean }) => (
-  <View style={[
-    { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
-    dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any, borderColor: C.line },
-    active && { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
-  ]}>
+const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode; dashed?: boolean; active?: boolean; onPress?: () => void }) => (
+  <Pressable
+    onPress={onPress}
+    style={[
+      { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+      dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any, borderColor: C.line },
+      active && { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
+    ]}
+  >
     <Text style={{ fontSize: 13, color: active ? '#FFFFFF' : C.ink3, fontWeight: '600' }}>{children}</Text>
-  </View>
+  </Pressable>
 );
 
 const s = StyleSheet.create({

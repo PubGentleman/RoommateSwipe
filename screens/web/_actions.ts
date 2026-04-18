@@ -92,3 +92,9 @@ export function formatNowTime(): string {
   if (h === 0) h = 12;
   return `${h}:${m} ${ampm}`;
 }
+
+export const STORAGE_KEYS = {
+  exploreSavedListings: 'explore.savedListings',
+  exploreQuickFilters: 'explore.quickFilters',
+  exploreTypeFilter: 'explore.typeFilter',
+} as const;
