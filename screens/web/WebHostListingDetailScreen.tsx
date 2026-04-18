@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator, Modal, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import {
@@ -66,6 +66,9 @@ export default function WebHostListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const { width: winW, height: winH } = useWindowDimensions();
   const [savedListings, setSavedListings] = useSyncedStoredJson<string[]>(
     STORAGE_KEYS.exploreSavedListings,
     [],
@@ -237,7 +240,7 @@ export default function WebHostListingDetailScreen() {
             label={`View all ${photos.length} photos`}
             variant="outline"
             full
-            onPress={() => notify('Opening photo gallery')}
+            onPress={() => { setGalleryIndex(activePhoto); setGalleryOpen(true); }}
             style={{ marginTop: 12, marginBottom: 24 }}
           />
         ) : (
@@ -387,9 +390,116 @@ export default function WebHostListingDetailScreen() {
           </Card>
         ) : null}
       </ScrollView>
+
+      <Modal visible={galleryOpen} transparent animationType="fade" onRequestClose={() => setGalleryOpen(false)}>
+        <PhotoLightbox
+          photos={photos}
+          index={galleryIndex}
+          onIndexChange={setGalleryIndex}
+          onClose={() => setGalleryOpen(false)}
+          width={winW}
+          height={winH}
+        />
+      </Modal>
     </WebPage>
   );
 }
+
+type PhotoLightboxProps = {
+  photos: string[];
+  index: number;
+  onIndexChange: (i: number) => void;
+  onClose: () => void;
+  width: number;
+  height: number;
+};
+
+function PhotoLightbox({ photos, index, onIndexChange, onClose, width, height }: PhotoLightboxProps) {
+  const total = photos.length;
+  const safeIndex = Math.max(0, Math.min(index, total - 1));
+  const current = photos[safeIndex];
+
+  const prev = useCallback(() => {
+    if (total === 0) return;
+    onIndexChange((safeIndex - 1 + total) % total);
+  }, [safeIndex, total, onIndexChange]);
+
+  const next = useCallback(() => {
+    if (total === 0) return;
+    onIndexChange((safeIndex + 1) % total);
+  }, [safeIndex, total, onIndexChange]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+      else if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); onClose(); }
+    };
+    document.addEventListener('keydown', handler, true);
+    window.addEventListener('keydown', handler);
+    return () => {
+      document.removeEventListener('keydown', handler, true);
+      window.removeEventListener('keydown', handler);
+    };
+  }, [prev, next, onClose]);
+
+  if (!current) {
+    return (
+      <Pressable style={lb.backdrop} onPress={onClose}>
+        <Text style={{ color: '#fff' }}>No photos</Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={lb.backdrop}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+
+      <Pressable
+        accessibilityLabel="Close gallery"
+        onPress={onClose}
+        style={[lb.closeBtn, { top: 24, right: 24 }]}
+      >
+        <Text style={lb.closeText}>×</Text>
+      </Pressable>
+
+      <View style={lb.imageWrap} pointerEvents="box-none">
+        <Image
+          source={{ uri: current }}
+          style={{ width: Math.min(width - 120, 1400), height: Math.min(height - 160, 900) }}
+          resizeMode="contain"
+        />
+      </View>
+
+      {total > 1 ? (
+        <>
+          <Pressable accessibilityLabel="Previous photo" onPress={prev} style={[lb.navBtn, { left: 16 }]}>
+            <Text style={lb.navText}>‹</Text>
+          </Pressable>
+          <Pressable accessibilityLabel="Next photo" onPress={next} style={[lb.navBtn, { right: 16 }]}>
+            <Text style={lb.navText}>›</Text>
+          </Pressable>
+          <View style={lb.counter} pointerEvents="none">
+            <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>
+              {safeIndex + 1} / {total}
+            </Text>
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const lb = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
+  imageWrap: { alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  closeText: { color: '#fff', fontSize: 28, lineHeight: 30, fontWeight: '300' },
+  navBtn: { position: 'absolute', top: '50%', marginTop: -28, width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  navText: { color: '#fff', fontSize: 36, lineHeight: 38, fontWeight: '300' },
+  counter: { position: 'absolute', bottom: 32, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.6)' },
+});
 
 const s = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },

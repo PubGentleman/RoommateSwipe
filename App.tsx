@@ -115,6 +115,7 @@ function ThemedNavigation() {
             WebPiReplacementVote: 'pi-vote/:id',
             WebAiGroupInvite: 'ai-invite/:id',
             WebPiAutoMatchSettings: 'pi-auto-match',
+            WebHostListingDetail: 'listing/:listingId',
             WebListingGroups: 'listing/:id/groups',
             WebGroupApartmentSuggestions: 'group/:id/suggestions',
             WebRequestJoinGroup: 'group/:id/request-join',
