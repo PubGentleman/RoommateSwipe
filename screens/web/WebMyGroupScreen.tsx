@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const MEMBERS = [
   { id: '1', name: 'You', initials: 'YO', role: 'Admin', online: true, gradient: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -19,6 +21,7 @@ const TOURS = [
 ];
 
 export default function WebMyGroupScreen() {
+  const navigation = useNavigation<any>();
   const [tab, setTab] = useState<'overview' | 'chat' | 'shortlist' | 'tours'>('overview');
   return (
     <WebPage>
@@ -30,8 +33,8 @@ export default function WebMyGroupScreen() {
           <Sub>Brooklyn · $3,000–$3,500 · Move-in May 1</Sub>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="Invite" variant="outline" onPress={() => {}} />
-          <Button label="Settings" variant="outline" onPress={() => {}} />
+          <Button label="Invite" variant="outline" onPress={() => notify('Invite link copied to clipboard')} />
+          <Button label="Settings" variant="outline" onPress={() => navigation.navigate('WebGroupSetup')} />
         </View>
       </View>
 
@@ -78,7 +81,7 @@ export default function WebMyGroupScreen() {
               <Badge variant="success">{l.votes} 👍</Badge>
             </View>
           ))}
-          <Button label="Add listing" variant="outline" onPress={() => {}} style={{ marginTop: 12 }} />
+          <Button label="Add listing" variant="outline" onPress={() => navigation.navigate('WebExplore')} style={{ marginTop: 12 }} />
         </Card>
 
         <Card style={{ flex: 1, minWidth: 320 }}>
@@ -92,7 +95,7 @@ export default function WebMyGroupScreen() {
               <Badge variant="info">{t.rsvp}</Badge>
             </View>
           ))}
-          <Button label="Schedule a tour" variant="outline" onPress={() => {}} style={{ marginTop: 12 }} />
+          <Button label="Schedule a tour" variant="outline" onPress={() => notify('Tour request sent')} style={{ marginTop: 12 }} />
         </Card>
       </View>
     </ScrollView>

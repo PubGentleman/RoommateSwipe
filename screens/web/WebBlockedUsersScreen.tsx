@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
+import { notify, confirmAction } from './_actions';
 
 const BLOCKED = [
   { id: '1', name: 'Anonymous user', initials: 'AU', when: 'Blocked Mar 28', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -29,7 +30,7 @@ export default function WebBlockedUsersScreen() {
                   <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{b.name}</Text>
                   <Text style={{ fontSize: 12, color: C.ink3 }}>{b.when}</Text>
                 </View>
-                <Button label="Unblock" variant="outline" onPress={() => {}} />
+                <Button label="Unblock" variant="outline" onPress={() => { if (confirmAction(`Unblock ${b.name}?`)) notify(`${b.name} unblocked`); }} />
               </View>
             </Card>
           ))}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const LIKES = [
@@ -12,6 +13,7 @@ const LIKES = [
 ];
 
 export default function WebWhoLikedMeScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
@@ -30,7 +32,7 @@ export default function WebWhoLikedMeScreen() {
                 <Badge variant="success">{l.match}%</Badge>
               </View>
               <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{l.meta}</Text>
-              {l.blurred ? <Button label="🔓 Unlock" onPress={() => {}} style={{ marginTop: 8 }} /> : <Button label="View profile" variant="outline" onPress={() => {}} style={{ marginTop: 8 }} />}
+              {l.blurred ? <Button label="🔓 Unlock" onPress={() => navigation.navigate('WebPlans')} style={{ marginTop: 8 }} /> : <Button label="View profile" variant="outline" onPress={() => navigation.navigate('WebRenterProfileDetail')} style={{ marginTop: 8 }} />}
             </View>
           </Pressable>
         ))}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebBackgroundCheckScreen() {
   return (
@@ -38,7 +39,7 @@ export default function WebBackgroundCheckScreen() {
       <Card style={{ marginTop: 16, alignItems: 'center' }}>
         <Text style={{ fontSize: 32, fontWeight: '900', color: C.ink }}>$29</Text>
         <Text style={{ fontSize: 12, color: C.ink3 }}>One-time · valid for 12 months</Text>
-        <Button label="Start background check" full onPress={() => {}} style={{ marginTop: 16 }} />
+        <Button label="Start background check" full onPress={() => notify('Background check started. You\'ll be notified when complete.')} style={{ marginTop: 16 }} />
         <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>By continuing you authorize a soft credit pull and consumer report under the FCRA.</Text>
       </Card>
     </ScrollView>

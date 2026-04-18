@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const PLANS = [
@@ -9,6 +10,7 @@ const PLANS = [
 ];
 
 export default function WebPlansScreen() {
+  const navigation = useNavigation<any>();
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
   const [selected, setSelected] = useState('plus');
 
@@ -52,7 +54,7 @@ export default function WebPlansScreen() {
       </View>
 
       <View style={{ alignItems: 'center', marginTop: 32 }}>
-        <Button label="Continue" onPress={() => {}} />
+        <Button label="Continue" onPress={() => navigation.navigate('WebPayment')} />
         <Text style={{ fontSize: 12, color: C.ink3, marginTop: 12 }}>Secure payment via Stripe · No commitment</Text>
       </View>
     </ScrollView>

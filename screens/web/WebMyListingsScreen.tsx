@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const LISTINGS = [
   { id: '1', addr: '123 Macon St', neigh: 'Bed-Stuy', price: '$1,850/mo', views: 248, inquiries: 12, status: 'active', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'] },
@@ -9,6 +11,7 @@ const LISTINGS = [
 ];
 
 export default function WebMyListingsScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
@@ -17,7 +20,7 @@ export default function WebMyListingsScreen() {
           <H2>My listings</H2>
           <Sub>{LISTINGS.length} listings · {LISTINGS.filter((l) => l.status === 'active' || l.status === 'boosted').length} active</Sub>
         </View>
-        <Button label="+ New listing" onPress={() => {}} />
+        <Button label="+ New listing" onPress={() => notify('Open the listing creator')} />
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -38,8 +41,8 @@ export default function WebMyListingsScreen() {
                 <View><Text style={s.kpi}>{l.inquiries}</Text><Text style={s.kpiLabel}>inquiries</Text></View>
               </View>
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
-                <Button label="Edit" variant="outline" size="sm" onPress={() => {}} />
-                <Button label="Boost" size="sm" onPress={() => {}} />
+                <Button label="Edit" variant="outline" size="sm" onPress={() => navigation.navigate('WebHostListingDetail')} />
+                <Button label="Boost" size="sm" onPress={() => navigation.navigate('WebListingBoost')} />
               </View>
             </View>
           </Pressable>

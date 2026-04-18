@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'Roommate prefs', 'Interests'];
 
 export default function WebProfileQuestionnaireScreen() {
+  const navigation = useNavigation<any>();
   const [section, setSection] = useState(SECTIONS[0]);
   return (
     <WebPage>
@@ -33,8 +36,8 @@ export default function WebProfileQuestionnaireScreen() {
         {section === 'Interests' ? <InterestsSection /> : null}
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
-          <Button label="Save changes" onPress={() => {}} />
-          <Button label="Cancel" variant="outline" onPress={() => {}} />
+          <Button label="Save changes" onPress={() => { notify('Profile saved'); try { navigation.goBack(); } catch { /* no-op */ } }} />
+          <Button label="Cancel" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />
         </View>
       </ScrollView>
     </View>

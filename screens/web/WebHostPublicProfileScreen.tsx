@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const LISTINGS = [
@@ -9,6 +10,7 @@ const LISTINGS = [
 ];
 
 export default function WebHostPublicProfileScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
@@ -28,7 +30,7 @@ export default function WebHostPublicProfileScreen() {
             <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>~2h</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Avg reply</Text></View>
           </View>
         </View>
-        <Button label="Message" onPress={() => {}} />
+        <Button label="Message" onPress={() => navigation.navigate('WebMessages')} />
       </Card>
 
       <H3 style={{ marginTop: 24, marginBottom: 12 }}>About</H3>

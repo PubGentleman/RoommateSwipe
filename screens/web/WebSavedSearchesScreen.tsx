@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify, confirmAction } from './_actions';
 
 const SEARCHES = [
   { id: '1', name: 'Bed-Stuy 2BR', criteria: 'Bed-Stuy · 2BR · Under $2,000', alerts: true, newMatches: 3 },
@@ -9,6 +11,7 @@ const SEARCHES = [
 ];
 
 export default function WebSavedSearchesScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
@@ -32,9 +35,9 @@ export default function WebSavedSearchesScreen() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Button label="View results" variant="outline" onPress={() => {}} />
-              <Button label="Edit" variant="ghost" onPress={() => {}} />
-              <Button label="Delete" variant="ghost" onPress={() => {}} />
+              <Button label="View results" variant="outline" onPress={() => navigation.navigate('WebExplore')} />
+              <Button label="Edit" variant="ghost" onPress={() => notify(`Edit "${s.name}"`)} />
+              <Button label="Delete" variant="ghost" onPress={() => { if (confirmAction(`Delete "${s.name}"?`)) notify('Saved search deleted'); }} />
             </View>
           </Card>
         ))}

@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebPiAutoMatchSettingsScreen() {
   const [enabled, setEnabled] = useState(true);
   const [autoLike, setAutoLike] = useState(false);
   const [autoMessage, setAutoMessage] = useState(false);
+  const [notifyBeforeInvite, setNotifyBeforeInvite] = useState(true);
   const [dailyCap, setDailyCap] = useState(10);
+  const navigation = useNavigation<any>();
+  const onSave = () => { notify('Pi auto-match settings saved'); try { navigation.goBack(); } catch { /* no-op */ } };
 
   return (
     <WebPage>
@@ -26,7 +31,7 @@ export default function WebPiAutoMatchSettingsScreen() {
         <H3>What Pi can do</H3>
         <Row label="Auto-like high compatibility (90%+)" value={autoLike} onChange={setAutoLike} />
         <Row label="Auto-send opening message" value={autoMessage} onChange={setAutoMessage} />
-        <Row label="Notify before group invite" value={true} onChange={() => {}} />
+        <Row label="Notify before group invite" value={notifyBeforeInvite} onChange={setNotifyBeforeInvite} />
       </Card>
 
       <Card style={{ marginTop: 16 }}>
@@ -56,7 +61,7 @@ export default function WebPiAutoMatchSettingsScreen() {
         </View>
       </Card>
 
-      <Button label="Save settings" onPress={() => {}} style={{ marginTop: 20 }} />
+      <Button label="Save settings" onPress={onSave} style={{ marginTop: 20 }} />
     </ScrollView>
     </WebPage>
   );

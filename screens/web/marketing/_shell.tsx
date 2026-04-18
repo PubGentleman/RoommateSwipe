@@ -104,9 +104,9 @@ export function MarketingShell({
             </View>
             <View style={s.footerCol}>
               <Text style={s.footerHead}>Legal</Text>
-              <FooterLink label="Privacy Policy" onPress={() => {}} />
-              <FooterLink label="Terms of Service" onPress={() => {}} />
-              <FooterLink label="Cookie Policy" onPress={() => {}} />
+              <FooterLink label="Privacy Policy" onPress={() => go('WebContact')} />
+              <FooterLink label="Terms of Service" onPress={() => go('WebContact')} />
+              <FooterLink label="Cookie Policy" onPress={() => go('WebContact')} />
             </View>
           </View>
           <View style={{ height: 1, backgroundColor: M.line, marginVertical: 24 }} />

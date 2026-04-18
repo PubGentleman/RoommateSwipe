@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
+import { notify } from './_actions';
+import { supabase } from '../../lib/supabase';
 
 export default function WebForgotPasswordScreen() {
   const [email, setEmail] = useState('');
+  const navigation = useNavigation<any>();
+  const onSend = async () => {
+    if (!email.trim()) { notify('Please enter your email'); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    notify(error ? `Error: ${error.message}` : 'Reset link sent. Check your email.');
+  };
+  const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (
     <WebPage>
     <View style={s.page}>
@@ -15,8 +25,8 @@ export default function WebForgotPasswordScreen() {
         <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginTop: 24, marginBottom: 6 }}>Email</Text>
         <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink4} style={s.input} keyboardType="email-address" autoCapitalize="none" />
 
-        <Button label="Send reset link" full onPress={() => {}} style={{ marginTop: 20 }} />
-        <Text style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
+        <Button label="Send reset link" full onPress={onSend} style={{ marginTop: 20 }} />
+        <Text onPress={onBack} style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
       </View>
     </View>
     </WebPage>

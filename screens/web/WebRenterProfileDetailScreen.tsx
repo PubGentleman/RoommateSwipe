@@ -1,8 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebRenterProfileDetailScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
@@ -20,8 +23,8 @@ export default function WebRenterProfileDetailScreen() {
           </View>
         </View>
         <View style={{ gap: 8 }}>
-          <Button label="💬 Message" onPress={() => {}} />
-          <Button label="Add to group" variant="outline" onPress={() => {}} />
+          <Button label="💬 Message" onPress={() => navigation.navigate('WebMessages')} />
+          <Button label="Add to group" variant="outline" onPress={() => notify('Added to your group')} />
         </View>
       </Card>
 

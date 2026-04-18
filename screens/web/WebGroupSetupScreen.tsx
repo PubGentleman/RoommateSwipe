@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebGroupSetupScreen() {
   const [step, setStep] = useState(1);
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
@@ -62,7 +65,7 @@ export default function WebGroupSetupScreen() {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
         {step > 1 ? <Button label="Back" variant="outline" onPress={() => setStep(step - 1)} /> : null}
         <View style={{ flex: 1 }} />
-        {step < 4 ? <Button label="Continue" onPress={() => setStep(step + 1)} /> : <Button label="Create group" onPress={() => {}} />}
+        {step < 4 ? <Button label="Continue" onPress={() => setStep(step + 1)} /> : <Button label="Create group" onPress={() => { notify('Group created'); try { navigation.navigate('WebMyGroup'); } catch { /* no-op */ } }} />}
       </View>
     </ScrollView>
     </WebPage>

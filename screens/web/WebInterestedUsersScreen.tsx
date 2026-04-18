@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const ITEMS = [
@@ -9,6 +10,7 @@ const ITEMS = [
 ];
 
 export default function WebInterestedUsersScreen() {
+  const navigation = useNavigation<any>();
   const [tab, setTab] = useState<'liked' | 'super'>('liked');
   return (
     <WebPage>
@@ -34,7 +36,7 @@ export default function WebInterestedUsersScreen() {
             </View>
             <Badge variant="success">{i.match}%</Badge>
             {i.status === 'matched' ? <Badge variant="primary">It's a match!</Badge> : <Badge variant="neutral">Waiting</Badge>}
-            <Button label="View" variant="outline" onPress={() => {}} />
+            <Button label="View" variant="outline" onPress={() => navigation.navigate('WebRenterProfileDetail')} />
           </View>
         ))}
       </View>

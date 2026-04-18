@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const SHORTLIST = [
   { id: '1', addr: '123 Macon St', neigh: 'Bed-Stuy', price: '$3,200/mo', up: 3, down: 0, emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], leading: true },
@@ -21,14 +22,14 @@ export default function WebApartmentGroupScreen() {
         <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, marginTop: 4 }}>123 Macon St · Bed-Stuy</Text>
         <Text style={{ fontSize: 14, color: C.ink2, marginTop: 4 }}>$3,200/mo · 3 votes from your group</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-          <Button label="Schedule tour" onPress={() => {}} />
-          <Button label="Express interest" variant="outline" onPress={() => {}} />
+          <Button label="Schedule tour" onPress={() => notify('Tour request sent to host')} />
+          <Button label="Express interest" variant="outline" onPress={() => notify('Interest expressed')} />
         </View>
       </Card>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 12 }}>
         <H3>All shortlisted ({SHORTLIST.length})</H3>
-        <Button label="+ Add listing" variant="outline" onPress={() => {}} />
+        <Button label="+ Add listing" variant="outline" onPress={() => notify('Browse listings to add to your group')} />
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -42,8 +43,8 @@ export default function WebApartmentGroupScreen() {
               <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{l.price}</Text>
               <Text style={{ fontSize: 13, color: C.ink2, marginTop: 2 }}>{l.addr} · {l.neigh}</Text>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                <Button label={`👍 ${l.up}`} variant="outline" size="sm" onPress={() => {}} />
-                <Button label={`👎 ${l.down}`} variant="outline" size="sm" onPress={() => {}} />
+                <Button label={`👍 ${l.up}`} variant="outline" size="sm" onPress={() => notify('Vote recorded')} />
+                <Button label={`👎 ${l.down}`} variant="outline" size="sm" onPress={() => notify('Vote recorded')} />
               </View>
             </View>
           </View>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 
 const VIEWS = [
@@ -10,6 +11,7 @@ const VIEWS = [
 ];
 
 export default function WebProfileViewsScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
@@ -19,7 +21,7 @@ export default function WebProfileViewsScreen() {
       <Card style={{ marginTop: 16, ...(({ background: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
         <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>👀 Unlock who's viewing you</Text>
         <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
-        <Button label="Upgrade" onPress={() => {}} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+        <Button label="Upgrade" onPress={() => navigation.navigate('WebPlans')} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
       </Card>
 
       <View style={{ marginTop: 16, gap: 10 }}>

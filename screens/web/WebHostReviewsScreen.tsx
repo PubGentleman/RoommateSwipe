@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 
 const REVIEWS = [
@@ -9,6 +10,7 @@ const REVIEWS = [
 ];
 
 export default function WebHostReviewsScreen() {
+  const navigation = useNavigation<any>();
   const avg = REVIEWS.reduce((a, b) => a + b.rating, 0) / REVIEWS.length;
   return (
     <WebPage>
@@ -20,7 +22,7 @@ export default function WebHostReviewsScreen() {
         <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{avg.toFixed(1)}</Text>
         <Text style={{ fontSize: 18, color: C.warning }}>★★★★★</Text>
         <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>Based on {REVIEWS.length} renter reviews</Text>
-        <Button label="Write a review" onPress={() => {}} style={{ marginTop: 14 }} />
+        <Button label="Write a review" onPress={() => navigation.navigate('WebWriteTestimonial')} style={{ marginTop: 14 }} />
       </Card>
 
       <View style={{ marginTop: 16, gap: 12 }}>

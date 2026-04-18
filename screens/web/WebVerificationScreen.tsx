@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const ITEMS = [
   { id: 'email', label: 'Email', desc: 'jane@example.com', status: 'done' as const, emoji: '✉️' },
@@ -45,7 +46,7 @@ export default function WebVerificationScreen() {
               </View>
               {i.status === 'done' ? <Badge variant="success">✓ Verified</Badge> :
                 i.status === 'pending' ? <Badge variant="warning">In review</Badge> :
-                <Button label="Verify" variant="outline" onPress={() => {}} />}
+                <Button label="Verify" variant="outline" onPress={() => notify(`${i.label} verification started`)} />}
             </View>
           </Card>
         ))}

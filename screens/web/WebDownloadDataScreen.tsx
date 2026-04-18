@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebDownloadDataScreen() {
+  const onRequest = () => notify('Export requested. Check your email within 48 hours.');
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
@@ -20,7 +22,7 @@ export default function WebDownloadDataScreen() {
           ))}
         </View>
         <Text style={{ fontSize: 12, color: C.ink3, marginTop: 12 }}>Your archive will be emailed within 48 hours as a ZIP of JSON files.</Text>
-        <Button label="Request export" onPress={() => {}} style={{ marginTop: 16 }} />
+        <Button label="Request export" onPress={onRequest} style={{ marginTop: 16 }} />
       </Card>
 
       <Card style={{ marginTop: 16 }}>

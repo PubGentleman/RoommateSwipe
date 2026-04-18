@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const REPORTS = [
   { id: '1', subject: 'Suspected fake listing — 99 Front St', when: 'Apr 8', status: 'reviewing' },
@@ -17,7 +18,7 @@ export default function WebMyReportsScreen() {
           <H2>My reports</H2>
           <Sub>Reports you've submitted to Trust & Safety</Sub>
         </View>
-        <Button label="+ New report" variant="outline" onPress={() => {}} />
+        <Button label="+ New report" variant="outline" onPress={() => notify('Use the report button on a profile or message to file a new report.')} />
       </View>
 
       <View style={{ marginTop: 20, gap: 10 }}>

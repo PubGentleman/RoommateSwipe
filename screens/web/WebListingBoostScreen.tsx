@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const PACKS = [
   { id: '24h', name: '24-hour boost', desc: 'Top of search for 1 day', price: '$8', impressions: '+150%' },
@@ -10,6 +12,8 @@ const PACKS = [
 
 export default function WebListingBoostScreen() {
   const [pick, setPick] = useState('7d');
+  const navigation = useNavigation<any>();
+  const onConfirm = () => { notify('Boost activated'); try { navigation.goBack(); } catch { /* no-op */ } };
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
@@ -37,7 +41,7 @@ export default function WebListingBoostScreen() {
         })}
       </View>
 
-      <Button label="Confirm & boost" full onPress={() => {}} style={{ marginTop: 24 }} />
+      <Button label="Confirm & boost" full onPress={onConfirm} style={{ marginTop: 24 }} />
       <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>Boost begins immediately · Cancel anytime</Text>
     </ScrollView>
     </WebPage>

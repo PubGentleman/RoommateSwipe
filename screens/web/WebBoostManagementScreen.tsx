@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const ACTIVE = [
@@ -13,6 +14,7 @@ const HISTORY = [
 ];
 
 export default function WebBoostManagementScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
@@ -26,7 +28,7 @@ export default function WebBoostManagementScreen() {
             <Text style={{ fontSize: 32, fontWeight: '900', color: C.ink }}>2 left</Text>
             <Text style={{ fontSize: 12, color: C.ink3 }}>Refresh on May 1</Text>
           </View>
-          <Button label="Buy more" onPress={() => {}} />
+          <Button label="Buy more" onPress={() => navigation.navigate('WebPlans')} />
         </View>
       </Card>
 

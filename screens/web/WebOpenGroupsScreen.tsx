@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { C, R, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const GROUPS = [
   { id: '1', name: 'Brooklyn Builders', city: 'Brooklyn', budget: '$2.8k–$3.4k', size: '3 of 4', move: 'May 1', tags: ['Quiet', 'Pet-friendly'] },
@@ -32,8 +33,8 @@ export default function WebOpenGroupsScreen() {
               <Badge variant="info">Move in {g.move}</Badge>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-              <Button label="Request to join" onPress={() => {}} />
-              <Button label="View" variant="outline" onPress={() => {}} />
+              <Button label="Request to join" onPress={() => notify(`Request sent to ${g.name}`)} />
+              <Button label="View" variant="outline" onPress={() => notify(`Opening ${g.name}`)} />
             </View>
           </Card>
         ))}

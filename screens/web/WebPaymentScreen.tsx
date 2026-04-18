@@ -1,8 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebPaymentScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
@@ -41,7 +44,7 @@ export default function WebPaymentScreen() {
             <Row label="Total today" value="$13.06" bold />
           </View>
           <Badge variant="success">7-day free trial</Badge>
-          <Button label="Confirm & pay" onPress={() => {}} full style={{ marginTop: 16 }} />
+          <Button label="Confirm & pay" onPress={() => { notify('Payment confirmed'); try { navigation.goBack(); } catch { /* no-op */ } }} full style={{ marginTop: 16 }} />
           <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>Powered by Stripe · Cancel anytime</Text>
         </Card>
       </View>

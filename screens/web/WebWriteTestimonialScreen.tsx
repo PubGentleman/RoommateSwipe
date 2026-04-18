@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 export default function WebWriteTestimonialScreen() {
+  const navigation = useNavigation<any>();
+  const goBack = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const onSubmit = () => { notify('Thanks! Your testimonial is pending approval.'); goBack(); };
   const [rating, setRating] = useState(5);
   const [text, setText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -59,9 +64,9 @@ export default function WebWriteTestimonialScreen() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-        <Button label="Cancel" variant="outline" onPress={() => {}} />
+        <Button label="Cancel" variant="outline" onPress={goBack} />
         <View style={{ flex: 1 }} />
-        <Button label="Submit" onPress={() => {}} />
+        <Button label="Submit" onPress={onSubmit} />
       </View>
     </ScrollView>
     </WebPage>

@@ -1,8 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { C, Button, WebPage } from './_shell';
+import { notify, openUrl } from './_actions';
 
 export default function WebVerificationPendingScreen() {
+  const onOpen = () => openUrl('mailto:');
+  const onResend = () => notify('Verification email resent');
   return (
     <WebPage>
     <View style={s.page}>
@@ -14,8 +17,8 @@ export default function WebVerificationPendingScreen() {
           <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8, textAlign: 'center' }}>We sent a verification link to{'\n'}<Text style={{ fontWeight: '700', color: C.ink }}>jane@example.com</Text></Text>
         </View>
 
-        <Button label="Open email app" full onPress={() => {}} style={{ marginTop: 24 }} />
-        <Button label="Resend email" variant="outline" full onPress={() => {}} style={{ marginTop: 8 }} />
+        <Button label="Open email app" full onPress={onOpen} style={{ marginTop: 24 }} />
+        <Button label="Resend email" variant="outline" full onPress={onResend} style={{ marginTop: 8 }} />
         <Text style={{ fontSize: 13, color: C.ink3, textAlign: 'center', marginTop: 16 }}>Wrong email? <Text style={{ color: C.primary, fontWeight: '600' }}>Change it</Text></Text>
       </View>
     </View>

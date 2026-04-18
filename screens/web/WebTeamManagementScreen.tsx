@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const MEMBERS = [
   { id: '1', name: 'James D.', email: 'james@rhomeagency.com', role: 'Owner', initials: 'JD', grad: ['#FF6B6B', '#4ECDC4'] as [string, string] },
@@ -23,7 +24,7 @@ export default function WebTeamManagementScreen() {
           <H2>Team</H2>
           <Sub>Rhome Agency · {MEMBERS.length} members</Sub>
         </View>
-        <Button label="+ Invite member" onPress={() => {}} />
+        <Button label="+ Invite member" onPress={() => notify('Invite link copied — share with your teammate')} />
       </View>
 
       <Card style={{ marginTop: 20 }}>
@@ -37,7 +38,7 @@ export default function WebTeamManagementScreen() {
                 <Text style={{ fontSize: 12, color: C.ink3 }}>{m.email}</Text>
               </View>
               <Badge variant={m.role === 'Owner' ? 'primary' : m.role === 'Agent' ? 'success' : 'neutral'}>{m.role}</Badge>
-              <Button label="Manage" variant="outline" size="sm" onPress={() => {}} />
+              <Button label="Manage" variant="outline" size="sm" onPress={() => notify(`Manage ${m.name}`)} />
             </View>
           ))}
         </View>
@@ -55,8 +56,8 @@ export default function WebTeamManagementScreen() {
                 <Text style={{ fontSize: 14, color: C.ink }}>{p.email}</Text>
                 <Text style={{ fontSize: 11, color: C.ink3 }}>Invite sent · {p.role}</Text>
               </View>
-              <Button label="Resend" variant="outline" size="sm" onPress={() => {}} />
-              <Button label="Revoke" variant="ghost" size="sm" onPress={() => {}} />
+              <Button label="Resend" variant="outline" size="sm" onPress={() => notify(`Invite resent to ${p.email}`)} />
+              <Button label="Revoke" variant="ghost" size="sm" onPress={() => notify(`Invite revoked for ${p.email}`)} />
             </View>
           ))}
         </View>

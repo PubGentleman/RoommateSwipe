@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify, confirmAction } from './_actions';
 
 const INQUIRIES = [
   { id: '1', name: 'Sarah M.', listing: '123 Macon St', when: '2h ago', match: 96, msg: 'Hi! I love this place. Is it still available May 1?', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string], status: 'new' },
@@ -9,6 +11,7 @@ const INQUIRIES = [
 ];
 
 export default function WebHostInquiriesScreen() {
+  const navigation = useNavigation<any>();
   const [tab, setTab] = useState<'all' | 'unread'>('unread');
   return (
     <WebPage>
@@ -37,8 +40,8 @@ export default function WebHostInquiriesScreen() {
               <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={2}>"{i.msg}"</Text>
             </View>
             <View style={{ gap: 6 }}>
-              <Button label="Reply" size="sm" onPress={() => {}} />
-              <Button label="Decline" variant="outline" size="sm" onPress={() => {}} />
+              <Button label="Reply" size="sm" onPress={() => navigation.navigate('WebMessages')} />
+              <Button label="Decline" variant="outline" size="sm" onPress={() => { if (confirmAction(`Decline inquiry from ${i.name}?`)) notify('Inquiry declined'); }} />
             </View>
           </View>
         ))}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
 
 const MSGS = [
@@ -11,6 +12,7 @@ const MSGS = [
 ];
 
 export default function WebChatScreen() {
+  const navigation = useNavigation<any>();
   const [text, setText] = useState('');
   return (
     <WebPage>
@@ -21,7 +23,7 @@ export default function WebChatScreen() {
           <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>Sarah M.</Text>
           <Text style={{ fontSize: 12, color: C.success }}>● Online now</Text>
         </View>
-        <Button label="View profile" variant="outline" onPress={() => {}} />
+        <Button label="View profile" variant="outline" onPress={() => navigation.navigate('WebRenterProfileDetail')} />
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 8 }}>
@@ -34,7 +36,7 @@ export default function WebChatScreen() {
                   <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>{m.price}</Text>
                   <Text style={{ fontSize: 12, color: C.ink3 }}>{m.addr}</Text>
                   <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{m.meta}</Text>
-                  <Button label="View listing" variant="outline" onPress={() => {}} style={{ marginTop: 8 }} />
+                  <Button label="View listing" variant="outline" onPress={() => navigation.navigate('WebHostListingDetail')} style={{ marginTop: 8 }} />
                 </View>
               </View>
             ) : (

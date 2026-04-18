@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const APPS = [
   { id: '1', name: 'Sarah M.', listing: '123 Macon St', match: 96, status: 'new', when: '2h', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
@@ -39,7 +40,7 @@ export default function WebApplicationsScreen() {
             </View>
             <Badge variant="success">{a.match}%</Badge>
             <Badge variant={a.status === 'new' ? 'primary' : a.status === 'accepted' ? 'success' : a.status === 'declined' ? 'error' : 'warning'}>{a.status}</Badge>
-            <Button label="Open" variant="outline" size="sm" onPress={() => {}} />
+            <Button label="Open" variant="outline" size="sm" onPress={() => notify(`Opening application for ${a.listing}`)} />
           </View>
         ))}
       </View>

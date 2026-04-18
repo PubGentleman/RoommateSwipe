@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify, confirmAction } from './_actions';
 
 const INQUIRIES = [
   { id: '1', name: 'Sarah M.', when: '2h ago', match: 96 },
@@ -9,6 +11,7 @@ const INQUIRIES = [
 ];
 
 export default function WebHostListingDetailScreen() {
+  const navigation = useNavigation<any>();
   return (
     <WebPage>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
@@ -40,11 +43,11 @@ export default function WebHostListingDetailScreen() {
           <Card>
             <H3>Quick actions</H3>
             <View style={{ gap: 8, marginTop: 12 }}>
-              <Button label="Edit listing" variant="outline" full onPress={() => {}} />
-              <Button label="⚡ Boost" full onPress={() => {}} />
-              <Button label="Pause listing" variant="outline" full onPress={() => {}} />
-              <Button label="Mark as rented" variant="outline" full onPress={() => {}} />
-              <Button label="Delete" variant="ghost" full onPress={() => {}} />
+              <Button label="Edit listing" variant="outline" full onPress={() => notify('Edit listing')} />
+              <Button label="⚡ Boost" full onPress={() => navigation.navigate('WebListingBoost')} />
+              <Button label="Pause listing" variant="outline" full onPress={() => { if (confirmAction('Pause this listing? It will be hidden from search.')) notify('Listing paused'); }} />
+              <Button label="Mark as rented" variant="outline" full onPress={() => { if (confirmAction('Mark this listing as rented?')) notify('Listing marked as rented'); }} />
+              <Button label="Delete" variant="ghost" full onPress={() => { if (confirmAction('Delete this listing permanently?')) notify('Listing deleted'); }} />
             </View>
           </Card>
 
