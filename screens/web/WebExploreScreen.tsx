@@ -652,7 +652,7 @@ const s = StyleSheet.create({
   mapInner: {
     flex: 1, position: 'relative' as any,
     ...(({
-      background: `radial-gradient(circle at 30% 60%, rgba(78, 205, 196, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 30%, rgba(91, 127, 255, 0.10) 0%, transparent 40%), #F7F8FA`,
+      backgroundImage: `radial-gradient(circle at 30% 60%, rgba(78, 205, 196, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 30%, rgba(91, 127, 255, 0.10) 0%, transparent 40%), #F7F8FA`,
     } as any)),
   },
   mapNeighborhood: {

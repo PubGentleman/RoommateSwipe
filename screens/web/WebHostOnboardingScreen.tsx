@@ -78,7 +78,7 @@ export default function WebHostOnboardingScreen() {
                     <select
                       value={years}
                       onChange={(e: any) => setYears(e.target.value)}
-                      style={{ border: 'none', background: 'transparent', width: '100%', font: 'inherit', color: C.ink, outline: 'none' } as any}
+                      style={{ border: 'none', backgroundColor: 'transparent', width: '100%', font: 'inherit', color: C.ink, outline: 'none' } as any}
                     >
                       {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                     </select>
@@ -123,7 +123,7 @@ const s = StyleSheet.create({
   typeSub: { fontSize: 13, color: C.ink3 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B 0%, #FF8787 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #FF8787 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },
   rSub: { fontSize: 16, color: 'rgba(255,255,255,0.9)', lineHeight: 24, textAlign: 'center' },
 });

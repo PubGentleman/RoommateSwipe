@@ -105,7 +105,7 @@ const s = StyleSheet.create({
   bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
   bubbleThem: { backgroundColor: C.bg2, borderBottomLeftRadius: 4 },
   listingCard: { width: 280, backgroundColor: C.bg, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight },
-  listingImg: { width: '100%', aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', ...(({ background: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any)) },
+  listingImg: { width: '100%', aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', ...(({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any)) },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.lineLight, backgroundColor: C.bg },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
   input: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },

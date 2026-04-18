@@ -14,7 +14,7 @@ export default function WebInviteFriendsScreen() {
       <H2>Invite friends, earn credits</H2>
       <Sub>Get $20 for every friend who joins and completes their profile</Sub>
 
-      <Card style={{ marginTop: 20, alignItems: 'center', paddingVertical: 28, ...(({ background: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
+      <Card style={{ marginTop: 20, alignItems: 'center', paddingVertical: 28, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
         <Text style={{ fontSize: 14, color: C.ink2 }}>Your invite code</Text>
         <Text style={{ fontSize: 32, fontWeight: '900', color: C.primary, letterSpacing: 2, marginTop: 8 }}>{code}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>

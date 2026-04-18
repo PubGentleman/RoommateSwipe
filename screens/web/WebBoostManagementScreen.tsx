@@ -21,7 +21,7 @@ export default function WebBoostManagementScreen() {
       <H2>⚡ Boosts</H2>
       <Sub>Get your listings in front of more renters</Sub>
 
-      <Card style={{ marginTop: 20, ...(({ background: 'linear-gradient(135deg, #FFE5E8, #FFF4E0)' } as any)) }}>
+      <Card style={{ marginTop: 20, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #FFF4E0)' } as any)) }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
             <Text style={{ fontSize: 13, color: C.ink2 }}>Boost credits</Text>

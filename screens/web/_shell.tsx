@@ -164,7 +164,7 @@ export const Avatar = ({ initials, size = 40, gradient, style }: { initials: str
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: gradient ? gradient[0] : C.primary,
-      ...(Platform.OS === 'web' && gradient ? { background: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any : {}),
+      ...(Platform.OS === 'web' && gradient ? { backgroundImage: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any : {}),
     },
     style,
   ]}>

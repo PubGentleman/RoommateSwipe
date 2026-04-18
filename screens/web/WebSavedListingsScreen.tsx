@@ -74,7 +74,7 @@ export default function WebSavedListingsScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {savedItems.map((l) => (
             <Pressable key={l.id} style={s.card} onPress={() => onCardPress(l.id)}>
-              <View style={[s.img, { backgroundColor: l.grad[0], ...(({ background: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
+              <View style={[s.img, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
                 {l.photo ? (
                   <Image source={{ uri: l.photo }} style={s.imgPhoto} resizeMode="cover" />
                 ) : (

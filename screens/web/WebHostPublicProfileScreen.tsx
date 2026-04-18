@@ -40,7 +40,7 @@ export default function WebHostPublicProfileScreen() {
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         {LISTINGS.map((l) => (
           <View key={l.id} style={s.card}>
-            <View style={[s.img, { backgroundColor: l.grad[0], ...(({ background: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
+            <View style={[s.img, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
               <Text style={{ fontSize: 32 }}>{l.emoji}</Text>
             </View>
             <View style={{ padding: 12 }}>

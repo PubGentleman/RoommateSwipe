@@ -217,7 +217,7 @@ function Bar({ label, value, pct, color }: { label: string; value: string; pct: 
 
 const s = StyleSheet.create({
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }), position: 'relative' as any },
+  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }), position: 'relative' as any },
   coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   headerRow: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: -40, paddingHorizontal: 4 },
   statsRow: { flexDirection: 'row', gap: 16 },

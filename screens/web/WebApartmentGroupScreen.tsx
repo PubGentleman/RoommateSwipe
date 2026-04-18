@@ -17,7 +17,7 @@ export default function WebApartmentGroupScreen() {
       <H2>Apartment shortlist</H2>
       <Sub>The Brooklyn Crew · Vote on listings together</Sub>
 
-      <Card style={{ marginTop: 16, ...(({ background: 'linear-gradient(135deg, #E6F9F0, #E6FAF8)' } as any)) }}>
+      <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #E6F9F0, #E6FAF8)' } as any)) }}>
         <Text style={{ fontSize: 13, fontWeight: '700', color: C.success, letterSpacing: 1 }}>LEADING CHOICE</Text>
         <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, marginTop: 4 }}>123 Macon St · Bed-Stuy</Text>
         <Text style={{ fontSize: 14, color: C.ink2, marginTop: 4 }}>$3,200/mo · 3 votes from your group</Text>
@@ -35,7 +35,7 @@ export default function WebApartmentGroupScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         {SHORTLIST.map((l) => (
           <View key={l.id} style={s.card}>
-            <View style={[s.img, { backgroundColor: l.grad[0], ...(({ background: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
+            <View style={[s.img, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
               <Text style={{ fontSize: 36 }}>{l.emoji}</Text>
               {l.leading ? <View style={s.leadBadge}><Text style={{ fontSize: 11, fontWeight: '700', color: '#fff' }}>👑 Leading</Text></View> : null}
             </View>

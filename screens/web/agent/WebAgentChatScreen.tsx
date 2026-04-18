@@ -86,7 +86,7 @@ export default function WebAgentChatScreen() {
                 ) : null}
                 {m.kind === 'listing' ? (
                   <View style={s.listingCard}>
-                    <View style={[s.listingImg, Platform.OS === 'web' ? ({ background: `linear-gradient(135deg, ${m.g[0]}, ${m.g[1]})` } as any) : { backgroundColor: m.g[0] }]}>
+                    <View style={[s.listingImg, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${m.g[0]}, ${m.g[1]})` } as any) : { backgroundColor: m.g[0] }]}>
                       <Text style={{ fontSize: 36 }}>{m.em}</Text>
                     </View>
                     <View style={{ padding: 12 }}>

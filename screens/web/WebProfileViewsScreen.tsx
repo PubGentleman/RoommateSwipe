@@ -18,7 +18,7 @@ export default function WebProfileViewsScreen() {
       <H2>Profile views</H2>
       <Sub>People who checked out your profile this week</Sub>
 
-      <Card style={{ marginTop: 16, ...(({ background: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
+      <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
         <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>👀 Unlock who's viewing you</Text>
         <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
         <Button label="Upgrade" onPress={() => navigation.navigate('WebPlans')} style={{ marginTop: 10, alignSelf: 'flex-start' }} />

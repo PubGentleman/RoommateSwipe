@@ -24,7 +24,7 @@ export default function WebVerificationScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 14 }}>Your Trust Score</H3>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24 }}>
-            <View style={[s.scoreRing, Platform.OS === 'web' ? ({ background: `conic-gradient(${C.primary} 0deg ${SCORE_DEG}deg, ${C.bg3} ${SCORE_DEG}deg 360deg)` } as any) : { backgroundColor: C.primary }]}>
+            <View style={[s.scoreRing, Platform.OS === 'web' ? ({ backgroundImage: `conic-gradient(${C.primary} 0deg ${SCORE_DEG}deg, ${C.bg3} ${SCORE_DEG}deg 360deg)` } as any) : { backgroundColor: C.primary }]}>
               <View style={s.scoreInner}>
                 <Text style={{ fontSize: 28, fontWeight: '900', color: C.primary }}>{SCORE}</Text>
                 <Text style={{ fontSize: 10, color: C.ink4, fontWeight: '700' }}>out of 100</Text>
@@ -119,7 +119,7 @@ function SocialRow({ brand, handle, connected, emoji, gradient, solid, last }: {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={[
           { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: solid || (gradient ? gradient[0] : C.primary) },
-          gradient && Platform.OS === 'web' ? ({ background: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any) : null,
+          gradient && Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any) : null,
         ]}>
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{emoji}</Text>
         </View>

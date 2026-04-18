@@ -10,7 +10,7 @@ export default function WebBackgroundCheckScreen() {
       <H2>🔒 Background check</H2>
       <Sub>Faster lease approvals · Stand out to top hosts</Sub>
 
-      <Card style={{ marginTop: 20, ...(({ background: 'linear-gradient(135deg, #E6F9F0, #E6FAF8)' } as any)) }}>
+      <Card style={{ marginTop: 20, ...(({ backgroundImage: 'linear-gradient(135deg, #E6F9F0, #E6FAF8)' } as any)) }}>
         <Text style={{ fontSize: 13, fontWeight: '700', color: C.success, letterSpacing: 1 }}>WHY VERIFY</Text>
         <View style={{ marginTop: 8, gap: 6 }}>
           {['No more sending the same docs to every landlord', 'Get the ✓ Verified badge — 3x more replies', 'Powered by Checkr · SOC2 secure', 'Results in 24–72 hours'].map((t) => (

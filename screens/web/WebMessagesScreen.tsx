@@ -278,7 +278,7 @@ const s = StyleSheet.create({
   shareImg: {
     height: 140, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#FF6B6B',
-    ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : {}),
+    ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : {}),
   },
   composer: {
     padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line,

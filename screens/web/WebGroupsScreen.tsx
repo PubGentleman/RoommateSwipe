@@ -63,7 +63,7 @@ export default function WebGroupsScreen() {
               { p: '$2,000/mo', l: 'Park Slope · 2BR', e: '☀️', g: ['#FFA500', '#FF6B6B'] },
             ].map((sl) => (
               <View key={sl.l} style={s.shortlistTile}>
-                <View style={[s.shortImg, Platform.OS === 'web' ? ({ background: `linear-gradient(135deg, ${sl.g[0]}, ${sl.g[1]})` } as any) : { backgroundColor: sl.g[0] }]}>
+                <View style={[s.shortImg, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${sl.g[0]}, ${sl.g[1]})` } as any) : { backgroundColor: sl.g[0] }]}>
                   <Text style={{ fontSize: 36 }}>{sl.e}</Text>
                 </View>
                 <View style={s.shortBody}>

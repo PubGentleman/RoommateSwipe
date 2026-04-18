@@ -65,7 +65,7 @@ export default function WebAgentShortlistsScreen() {
                   style={[
                     s.tileImg,
                     Platform.OS === 'web'
-                      ? ({ background: `linear-gradient(135deg, ${p.g[0]}, ${p.g[1]})` } as any)
+                      ? ({ backgroundImage: `linear-gradient(135deg, ${p.g[0]}, ${p.g[1]})` } as any)
                       : { backgroundColor: p.g[0] },
                   ]}
                 >

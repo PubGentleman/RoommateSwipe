@@ -154,7 +154,7 @@ const s = StyleSheet.create({
   roleCard: { width: 'calc(50% - 6px)' as any, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', alignItems: 'center' },
   roleTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
   roleSub: { fontSize: 12, color: C.ink3, textAlign: 'center' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ background: 'linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%)' } as any) : { backgroundColor: '#4ECDC4' }) },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%)' } as any) : { backgroundColor: '#4ECDC4' }) },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },
   rSub: { fontSize: 16, color: 'rgba(255,255,255,0.9)', lineHeight: 24, textAlign: 'center' },
 });
