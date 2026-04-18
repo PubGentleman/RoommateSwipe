@@ -125,6 +125,7 @@ function ThemedNavigation() {
             WebComparativeInsights: 'host/insights/compare',
             WebInquiryTrends: 'host/insights/inquiries',
             WebRevenueOverview: 'host/insights/revenue',
+            WebBillingHistory: 'billing/history',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
