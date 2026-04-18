@@ -168,6 +168,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.id]);
 
   useEffect(() => {
+    if (!user?.id || !isSupabaseConfigured) return;
+    const channel = supabase
+      .channel(`user-prefs-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'users',
+          filter: `id=eq.${user.id}`,
+        },
+        (payload: any) => {
+          const remotePrefs = payload?.new?.notification_preferences;
+          if (remotePrefs === undefined) return;
+          setUser((prev) => {
+            if (!prev || prev.id !== payload.new.id) return prev;
+            try {
+              if (JSON.stringify(prev.notificationPreferences) === JSON.stringify(remotePrefs)) {
+                return prev;
+              }
+            } catch {}
+            const next = { ...prev, notificationPreferences: remotePrefs };
+            StorageService.setCurrentUser(next).catch(() => {});
+            StorageService.addOrUpdateUser(next).catch(() => {});
+            return next;
+          });
+        }
+      )
+      .subscribe();
+    return () => {
+      try { supabase.removeChannel(channel); } catch {}
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
         checkAndUpdateBoostStatus();
