@@ -19,9 +19,9 @@ import {
   getDaysRemaining,
   getPayoutYears,
   filterPayoutsByYear,
-  buildPayoutSummaryHtml,
   buildPayoutSummaryFilename,
   buildPayoutSummarySubject,
+  emailPayoutSummary,
   COMMISSION_TABLE,
   Affiliate,
   AffiliateReferral,
@@ -221,57 +221,39 @@ export const AffiliateDashboardScreen = () => {
 
   const handleEmailPayoutSummary = async () => {
     if (emailingSummary || !affiliate) return;
-    if (!summaryPayouts.length) {
-      await alert({ title: `No payouts in ${summaryYear}`, message: `You don\u2019t have any payouts to summarize for ${summaryYear} yet.`, variant: 'info' });
+    if (payoutYear === 'all') {
+      await alert({
+        title: 'Pick a year',
+        message: 'Choose a tax year first, then we can email you a summary for that year.',
+        variant: 'info',
+      });
+      return;
+    }
+    if (!filteredPayouts.length) {
+      await alert({
+        title: `No payouts in ${payoutYear}`,
+        message: `You don't have any payouts in ${payoutYear} to summarize yet.`,
+        variant: 'info',
+      });
       return;
     }
     setEmailingSummary(true);
     try {
-      const html = buildPayoutSummaryHtml(affiliate, summaryYear, payouts);
-      const subject = buildPayoutSummarySubject(summaryYear);
-      const filename = buildPayoutSummaryFilename(summaryYear, 'html');
-      const body = `Attached is your Rhome ${summaryYear} payout summary.\n\nTotal paid: $${summaryTotal.toFixed(2)}\nPayouts: ${summaryPayouts.length}\n\nSave as PDF from your browser if you need a PDF copy.`;
-
-      if (Platform.OS === 'web') {
-        if (typeof document !== 'undefined' && typeof window !== 'undefined') {
-          const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 0);
-          const mailto = `mailto:${encodeURIComponent(affiliate.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-          try { window.open(mailto, '_self'); } catch (_) {}
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        } else {
-          await Clipboard.setStringAsync(html);
-          await alert({ title: 'Summary copied', message: 'Your payout summary HTML was copied to the clipboard.', variant: 'info' });
-        }
-        return;
-      }
-
-      const file = new File(Paths.cache, filename);
-      try { file.delete(); } catch (_) { /* file may not exist */ }
-      file.create();
-      file.write(html);
-
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'text/html',
-          dialogTitle: subject,
-          UTI: 'public.html',
-        });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      } else {
-        const mailto = `mailto:${encodeURIComponent(affiliate.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        await Linking.openURL(mailto);
-      }
+      const res = await emailPayoutSummary(affiliate.id, payoutYear);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await alert({
+        title: 'Summary sent',
+        message: res.recipient
+          ? `Summary emailed to ${res.recipient}.`
+          : res.message || 'Summary sent.',
+        variant: 'info',
+      });
     } catch (err: any) {
-      await alert({ title: 'Email failed', message: err?.message || 'Could not prepare your payout summary.', variant: 'warning' });
+      await alert({
+        title: 'Could not send summary',
+        message: err?.message || 'Something went wrong while emailing your summary.',
+        variant: 'warning',
+      });
     } finally {
       setEmailingSummary(false);
     }
@@ -532,19 +514,21 @@ export const AffiliateDashboardScreen = () => {
                   )}
                   <Text style={st.exportBtnText}>Export CSV</Text>
                 </Pressable>
-                <Pressable
-                  onPress={handleEmailPayoutSummary}
-                  disabled={emailingSummary}
-                  style={({ pressed }) => [st.exportBtn, (pressed || emailingSummary) && { opacity: 0.6 }]}
-                  hitSlop={6}
-                >
-                  {emailingSummary ? (
-                    <ActivityIndicator color={ACCENT} size="small" />
-                  ) : (
-                    <Feather name="mail" size={14} color={ACCENT} />
-                  )}
-                  <Text style={st.exportBtnText}>Email summary</Text>
-                </Pressable>
+                {payoutYear !== 'all' && filteredPayouts.length > 0 ? (
+                  <Pressable
+                    onPress={handleEmailPayoutSummary}
+                    disabled={emailingSummary}
+                    style={({ pressed }) => [st.exportBtn, (pressed || emailingSummary) && { opacity: 0.6 }]}
+                    hitSlop={6}
+                  >
+                    {emailingSummary ? (
+                      <ActivityIndicator color={ACCENT} size="small" />
+                    ) : (
+                      <Feather name="mail" size={14} color={ACCENT} />
+                    )}
+                    <Text style={st.exportBtnText}>Email summary</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             {payouts.length === 0 ? (

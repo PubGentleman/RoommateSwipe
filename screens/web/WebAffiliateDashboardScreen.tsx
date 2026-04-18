@@ -15,10 +15,8 @@ import {
   getNextPayoutDate,
   getPayoutYears,
   filterPayoutsByYear,
-  buildPayoutSummaryHtml,
-  buildPayoutSummaryFilename,
-  buildPayoutSummarySubject,
   updateAffiliatePayoutMethod,
+  emailPayoutSummary,
   Affiliate,
   AffiliateReferral,
   AffiliatePayout,
@@ -230,36 +228,26 @@ export default function WebAffiliateDashboardScreen() {
     }
   };
 
-  const emailPayoutSummary = () => {
-    if (emailingSummary) return;
-    if (!summaryPayouts.length) { notify(`No ${summaryYear} payouts to summarize`); return; }
+  const handleEmailSummary = async () => {
+    if (emailingSummary || !aff) return;
+    if (payoutYear === 'all') {
+      notify('Pick a tax year first to email a summary');
+      return;
+    }
+    if (!filteredPayouts.length) {
+      notify(`No payouts in ${payoutYear} to summarize yet`);
+      return;
+    }
     setEmailingSummary(true);
     try {
-      const html = buildPayoutSummaryHtml(aff, summaryYear, payouts);
-      const subject = buildPayoutSummarySubject(summaryYear);
-      const filename = buildPayoutSummaryFilename(summaryYear, 'html');
-      const body = `Attached is your Rhome ${summaryYear} payout summary.\n\nTotal paid: $${summaryTotal.toFixed(2)}\nPayouts: ${summaryPayouts.length}\n\nOpen the HTML attachment in your browser and use Print > Save as PDF if you need a PDF copy.`;
-
-      if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-        const mailto = `mailto:${encodeURIComponent(aff.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        try { window.location.href = mailto; } catch (_) { /* ignore */ }
-        notify(`${subject} downloaded — opening your email`);
-      } else {
-        copyToClipboard(html);
-        notify('Summary copied to clipboard');
-      }
-    } catch (err) {
-      console.warn('[WebAffiliateDashboard] emailPayoutSummary failed', err);
-      notify('Could not prepare your payout summary');
+      const res = await emailPayoutSummary(aff.id, payoutYear);
+      notify(
+        res.recipient
+          ? `Summary emailed to ${res.recipient}`
+          : res.message || 'Summary sent.'
+      );
+    } catch (err: any) {
+      notify(err?.message || 'Could not email summary');
     } finally {
       setEmailingSummary(false);
     }
@@ -412,12 +400,29 @@ export default function WebAffiliateDashboardScreen() {
             </View>
             {payouts.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <Pressable
+                  onPress={() => setPayoutYear('all')}
+                  style={[s.yearChip, payoutYear === 'all' && s.yearChipActive]}
+                >
+                  <Text style={[s.yearChipText, payoutYear === 'all' && s.yearChipTextActive]}>All time</Text>
+                </Pressable>
+                {payoutYears.map((y) => (
+                  <Pressable
+                    key={y}
+                    onPress={() => setPayoutYear(y)}
+                    style={[s.yearChip, payoutYear === y && s.yearChipActive]}
+                  >
+                    <Text style={[s.yearChipText, payoutYear === y && s.yearChipTextActive]}>{y}</Text>
+                  </Pressable>
+                ))}
                 <Button label="Download CSV" size="sm" variant="outline" onPress={downloadPayoutsCsv} />
-                <Button
-                  label={emailingSummary ? 'Preparing…' : 'Email summary'}
-                  size="sm"
-                  onPress={emailPayoutSummary}
-                />
+                {payoutYear !== 'all' && filteredPayouts.length > 0 ? (
+                  <Button
+                    label={emailingSummary ? 'Sending…' : `Email ${payoutYear} summary`}
+                    size="sm"
+                    onPress={handleEmailSummary}
+                  />
+                ) : null}
               </View>
             ) : null}
           </View>

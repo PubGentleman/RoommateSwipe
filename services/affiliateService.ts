@@ -810,6 +810,34 @@ export async function getAffiliatesWithUnpaidReferrals(): Promise<AffiliateWithU
     .sort((a, b) => b.totalOwed - a.totalOwed);
 }
 
+export interface EmailPayoutSummaryResult {
+  sent: boolean;
+  recipient?: string;
+  message?: string;
+}
+
+export async function emailPayoutSummary(
+  affiliateId: string,
+  year: number
+): Promise<EmailPayoutSummaryResult> {
+  if (!affiliateId) throw new Error('affiliateId is required');
+  if (!Number.isFinite(year)) throw new Error('year is required');
+
+  const { data, error } = await supabase.functions.invoke('send-affiliate-payout-summary', {
+    body: { affiliateId, year },
+  });
+  if (error) throw new Error(error.message || 'Could not email summary');
+  const payload = (data || {}) as { success?: boolean; sent?: boolean; recipient?: string; message?: string };
+  if (payload.success === false) {
+    throw new Error(payload.message || 'Could not email summary');
+  }
+  return {
+    sent: !!payload.sent,
+    recipient: payload.recipient,
+    message: payload.message,
+  };
+}
+
 export async function saveReferralCode(userId: string, code: string): Promise<void> {
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return;
