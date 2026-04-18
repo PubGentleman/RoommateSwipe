@@ -331,6 +331,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })(),
       acceptAgentOffers: supabaseUser.accept_agent_offers ?? true,
       privacySettings: supabaseUser.privacy_settings || undefined,
+      notificationPreferences: supabaseUser.notification_preferences || undefined,
       hostType: supabaseUser.host_type || undefined,
       companyName: supabaseUser.company_name || undefined,
       licenseNumber: supabaseUser.license_number || undefined,
@@ -480,6 +481,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         if (localUser.hostTypeLockedAt && !mappedUser.hostTypeLockedAt) {
           mappedUser.hostTypeLockedAt = localUser.hostTypeLockedAt;
+        }
+        if (!mappedUser.notificationPreferences && localUser.notificationPreferences) {
+          mappedUser.notificationPreferences = localUser.notificationPreferences;
         }
 
         if (savedMode === 'host' && mappedUser.role === 'renter' && !mappedUser.hostType) {
@@ -1472,6 +1476,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.verification !== undefined) supabaseFields.verification = updates.verification;
         if (updates.acceptAgentOffers !== undefined) supabaseFields.accept_agent_offers = updates.acceptAgentOffers;
         if (updates.privacySettings !== undefined) supabaseFields.privacy_settings = updates.privacySettings;
+        if (updates.notificationPreferences !== undefined) supabaseFields.notification_preferences = updates.notificationPreferences;
         if (updates.name !== undefined) supabaseFields.full_name = updates.name;
         if (updates.profilePicture !== undefined) supabaseFields.avatar_url = updates.profilePicture;
         if (updates.profileData?.bio !== undefined) supabaseFields.bio = updates.profileData.bio;
