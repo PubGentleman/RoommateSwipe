@@ -18,11 +18,42 @@ const TYPES: { id: string; label: string; emoji: string; desc: string }[] = [
 
 const STEPS = ['Type', 'Details', 'When & where', 'Settings'];
 
-function parseWhen(input: string): { startsAt: string | null } {
-  if (!input.trim()) return { startsAt: null };
-  const ts = Date.parse(input);
-  if (!Number.isNaN(ts)) return { startsAt: new Date(ts).toISOString() };
-  return { startsAt: null };
+function todayISODate() {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tz).toISOString().slice(0, 10);
+}
+
+function combineDateTime(date: string, time: string): Date | null {
+  if (!date || !time) return null;
+  const dt = new Date(`${date}T${time}`);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt;
+}
+
+type WhenValidation = {
+  startsAt: string | null;
+  endsAt: string | null;
+  error: string | null;
+};
+
+function validateWhen(date: string, startTime: string, endTime: string): WhenValidation {
+  if (!date || !startTime) return { startsAt: null, endsAt: null, error: null };
+  const start = combineDateTime(date, startTime);
+  if (!start) return { startsAt: null, endsAt: null, error: 'Invalid start date or time' };
+  if (start.getTime() < Date.now() - 60_000) {
+    return { startsAt: null, endsAt: null, error: 'Start time must be in the future' };
+  }
+  let endsAt: string | null = null;
+  if (endTime) {
+    const end = combineDateTime(date, endTime);
+    if (!end) return { startsAt: null, endsAt: null, error: 'Invalid end time' };
+    if (end.getTime() <= start.getTime()) {
+      return { startsAt: null, endsAt: null, error: 'End time must be after start time' };
+    }
+    endsAt = end.toISOString();
+  }
+  return { startsAt: start.toISOString(), endsAt, error: null };
 }
 
 export default function WebCreateEventScreen() {
@@ -32,8 +63,13 @@ export default function WebCreateEventScreen() {
   const [type, setType] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState('');
   const [desc, setDesc] = React.useState('');
-  const [when, setWhen] = React.useState('');
+  const [date, setDate] = React.useState('');
+  const [startTime, setStartTime] = React.useState('');
+  const [endTime, setEndTime] = React.useState('');
   const [loc, setLoc] = React.useState('');
+
+  const whenValidation = React.useMemo(() => validateWhen(date, startTime, endTime), [date, startTime, endTime]);
+  const minDate = React.useMemo(() => todayISODate(), []);
   const [cap, setCap] = React.useState('30');
   const [pub, setPub] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
@@ -47,7 +83,7 @@ export default function WebCreateEventScreen() {
   const canContinue = () => {
     if (step === 0) return !!type;
     if (step === 1) return title.trim().length > 0;
-    if (step === 2) return when.trim().length > 0 && loc.trim().length > 0;
+    if (step === 2) return !!whenValidation.startsAt && loc.trim().length > 0;
     return true;
   };
 
@@ -55,8 +91,8 @@ export default function WebCreateEventScreen() {
     if (!user) { notify('Please sign in to create events'); return; }
     if (!type) { notify('Pick an event type'); return; }
     if (!title.trim()) { notify('Add a title'); return; }
-    const { startsAt } = parseWhen(when);
-    if (!startsAt) { notify('Use a date format like "2026-04-27 18:30" or "Apr 27, 2026 6:30 PM"'); return; }
+    const { startsAt, endsAt, error } = whenValidation;
+    if (!startsAt) { notify(error || 'Pick a date and start time'); return; }
     const capacity = parseInt(cap, 10);
     setSubmitting(true);
     try {
@@ -67,6 +103,7 @@ export default function WebCreateEventScreen() {
         locationName: loc.trim() || undefined,
         locationAddress: loc.trim() || undefined,
         startsAt,
+        endsAt: endsAt || undefined,
         maxAttendees: Number.isFinite(capacity) && capacity > 0 ? capacity : undefined,
         isPublic: pub,
       });
@@ -127,10 +164,31 @@ export default function WebCreateEventScreen() {
           {step === 2 && (
             <View style={{ gap: 14 }}>
               <H3>When & where</H3>
-              <Field label="Date & time">
-                <TextInput value={when} onChangeText={setWhen} placeholder="2026-04-27 18:30" placeholderTextColor={C.ink4} style={s.input} />
-                <Sub style={{ fontSize: 12, marginTop: 6 }}>Tip: use ISO format (2026-04-27 18:30) or "Apr 27, 2026 6:30 PM".</Sub>
+              <Field label="Date">
+                <NativeDateTimeInput type="date" value={date} min={minDate} onChange={setDate} />
               </Field>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Start time">
+                    <NativeDateTimeInput type="time" value={startTime} onChange={setStartTime} />
+                  </Field>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="End time (optional)">
+                    <NativeDateTimeInput type="time" value={endTime} onChange={setEndTime} />
+                  </Field>
+                </View>
+              </View>
+              {whenValidation.error ? (
+                <Text style={{ color: '#c0392b', fontSize: 13, fontWeight: '600' }}>{whenValidation.error}</Text>
+              ) : whenValidation.startsAt ? (
+                <Sub style={{ fontSize: 12 }}>
+                  Starts {new Date(whenValidation.startsAt).toLocaleString()}
+                  {whenValidation.endsAt ? ` · Ends ${new Date(whenValidation.endsAt).toLocaleTimeString()}` : ''}
+                </Sub>
+              ) : (
+                <Sub style={{ fontSize: 12 }}>Pick a date and start time. End time is optional.</Sub>
+              )}
               <Field label="Location"><TextInput value={loc} onChangeText={setLoc} placeholder="132 N 8th St, Brooklyn, NY" placeholderTextColor={C.ink4} style={s.input} /></Field>
             </View>
           )}
@@ -166,6 +224,40 @@ export default function WebCreateEventScreen() {
       </ScrollView>
     </WebPage>
   );
+}
+
+type NativeDateTimeInputProps = {
+  type: 'date' | 'time';
+  value: string;
+  min?: string;
+  onChange: (v: string) => void;
+};
+
+function NativeDateTimeInput({ type, value, min, onChange }: NativeDateTimeInputProps) {
+  const props: React.InputHTMLAttributes<HTMLInputElement> = {
+    type,
+    value,
+    min,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+    style: {
+      paddingLeft: 14,
+      paddingRight: 14,
+      paddingTop: 12,
+      paddingBottom: 12,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderStyle: 'solid',
+      borderColor: C.line,
+      backgroundColor: '#fff',
+      fontSize: 14,
+      color: C.ink,
+      width: '100%',
+      boxSizing: 'border-box',
+      fontFamily: 'inherit',
+      outline: 'none',
+    },
+  };
+  return React.createElement<React.InputHTMLAttributes<HTMLInputElement>>('input', props);
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
