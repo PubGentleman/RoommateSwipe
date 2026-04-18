@@ -117,6 +117,7 @@ function ThemedNavigation() {
             WebListingGroups: 'listing/:id/groups',
             WebGroupApartmentSuggestions: 'group/:id/suggestions',
             WebRequestJoinGroup: 'group/:id/request-join',
+            WebJoinRequests: 'group/:id/join-requests',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
