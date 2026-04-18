@@ -31,6 +31,7 @@ const NAV = [
   { key: 'WebHostDashboard', icon: '📊', label: 'Dashboard' },
   { key: 'WebMyListings', icon: '🏠', label: 'My Listings' },
   { key: 'WebBrowseRenterGroups', icon: '👥', label: 'Browse Groups' },
+  { key: 'WebPiGroups', icon: 'π', label: 'Pi Groups' },
   { key: 'WebHostAnalytics', icon: '📈', label: 'Analytics' },
   { key: 'WebMessages', icon: '💬', label: 'Messages' },
   { key: 'WebRenterReviews', icon: '📝', label: 'Renter Reviews' },

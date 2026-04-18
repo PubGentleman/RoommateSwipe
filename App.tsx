@@ -108,6 +108,7 @@ function ThemedNavigation() {
             WebAffiliateApply: 'affiliate/apply',
             WebAffiliateDashboard: 'affiliate',
             WebRenterReviews: 'host/renter-reviews',
+            WebPiGroups: 'host/pi-groups',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
