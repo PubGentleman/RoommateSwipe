@@ -9,6 +9,7 @@ import {
   getRenterReviews,
   submitRenterReply,
   reportReview,
+  getReportedReviewIds,
   getHostReviewsWrittenByMe,
   getEligibleHostsToReview,
   submitHostReview,
@@ -57,6 +58,8 @@ export default function WebRenterReviewsScreen() {
   const [writtenLoading, setWrittenLoading] = React.useState(true);
   const [written, setWritten] = React.useState<HostReviewWrittenByMe[]>([]);
   const [eligibleHosts, setEligibleHosts] = React.useState<EligibleHostToReview[]>([]);
+  const [reportedReplyIds, setReportedReplyIds] = React.useState<Set<string>>(new Set());
+  const [reportingReplyId, setReportingReplyId] = React.useState<string | null>(null);
 
   const [composeFor, setComposeFor] = React.useState<EligibleHostToReview | null>(null);
   const [composeRating, setComposeRating] = React.useState(0);
@@ -96,6 +99,13 @@ export default function WebRenterReviewsScreen() {
       ]);
       setWritten(w);
       setEligibleHosts(eh);
+      const replyIds = w.filter((r) => r.host_reply).map((r) => r.id);
+      if (replyIds.length > 0) {
+        const reported = await getReportedReviewIds(user.id, 'host', replyIds);
+        setReportedReplyIds(reported);
+      } else {
+        setReportedReplyIds(new Set());
+      }
     } catch (err) {
       console.warn('[WebRenterReviews] loadWritten failed', err);
     } finally {
@@ -192,12 +202,26 @@ export default function WebRenterReviewsScreen() {
 
   const onReportHostReply = async (reviewId: string) => {
     if (!user) return;
+    if (reportedReplyIds.has(reviewId)) return;
+    if (reportingReplyId === reviewId) return;
+    setReportingReplyId(reviewId);
     try {
       const res = await reportReview(reviewId, 'host', user.id, 'Inappropriate host reply', 'Reported from web — host reply');
-      if (res?.success !== false) notify('Thanks — reply reported');
-      else notify(res.error || 'Failed to report');
+      const alreadyReported = res?.success === false && /already reported/i.test(res.error || '');
+      if (res?.success !== false || alreadyReported) {
+        setReportedReplyIds((prev) => {
+          const next = new Set(prev);
+          next.add(reviewId);
+          return next;
+        });
+        notify(alreadyReported ? "You've already reported this reply" : 'Thanks — reply reported');
+      } else {
+        notify(res.error || 'Failed to report');
+      }
     } catch (e: any) {
       notify(e?.message || 'Failed to report');
+    } finally {
+      setReportingReplyId(null);
     }
   };
 
@@ -381,6 +405,8 @@ export default function WebRenterReviewsScreen() {
             onAskDelete={setConfirmDeleteId}
             onConfirmDelete={onDeleteWritten}
             onReportReply={onReportHostReply}
+            reportedReplyIds={reportedReplyIds}
+            reportingReplyId={reportingReplyId}
           />
         )}
       </ScrollView>
@@ -419,6 +445,8 @@ function WrittenTab(props: {
   onAskDelete: (id: string | null) => void;
   onConfirmDelete: (id: string) => void;
   onReportReply: (id: string) => void;
+  reportedReplyIds: Set<string>;
+  reportingReplyId: string | null;
 }) {
   const {
     loading, written, eligibleHosts, composeFor,
@@ -426,7 +454,7 @@ function WrittenTab(props: {
     onStartCompose, onCancelCompose, onSetRating, onSetText, onToggleTag, onSubmit,
     editingId, editRating, editText, editTags, savingEdit, deletingId, confirmDeleteId,
     onStartEdit, onCancelEdit, onSetEditRating, onSetEditText, onToggleEditTag,
-    onSaveEdit, onAskDelete, onConfirmDelete, onReportReply,
+    onSaveEdit, onAskDelete, onConfirmDelete, onReportReply, reportedReplyIds, reportingReplyId,
   } = props;
 
   if (loading) {
@@ -622,10 +650,24 @@ function WrittenTab(props: {
                           <View style={s.replyBox}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                               <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Host reply</Text>
-                              <Pressable onPress={() => onReportReply(r.id)} hitSlop={6} style={s.replyReportBtn}>
-                                <Feather name="flag" size={12} color={C.ink3} />
-                                <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '600' }}>Report</Text>
-                              </Pressable>
+                              {reportedReplyIds.has(r.id) ? (
+                                <View style={s.replyReportedBadge}>
+                                  <Feather name="flag" size={12} color={C.ink3} />
+                                  <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700' }}>Reported</Text>
+                                </View>
+                              ) : (
+                                <Pressable
+                                  onPress={() => onReportReply(r.id)}
+                                  disabled={reportingReplyId === r.id}
+                                  hitSlop={6}
+                                  style={[s.replyReportBtn, reportingReplyId === r.id && { opacity: 0.5 }]}
+                                >
+                                  <Feather name="flag" size={12} color={C.ink3} />
+                                  <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '600' }}>
+                                    {reportingReplyId === r.id ? 'Reporting…' : 'Report'}
+                                  </Text>
+                                </Pressable>
+                              )}
                             </View>
                             <Sub style={{ marginTop: 4, color: C.ink2 }}>{r.host_reply}</Sub>
                           </View>
@@ -716,5 +758,6 @@ const s = StyleSheet.create({
   badgeShowing: { backgroundColor: C.bg, borderColor: C.warning },
   badgeInquiry: { backgroundColor: C.bg2, borderColor: C.line },
   replyReportBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  replyReportedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
   confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.md, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
 });

@@ -843,6 +843,27 @@ export async function reportReview(
   return { success: true };
 }
 
+export async function getReportedReviewIds(
+  reporterId: string,
+  reviewType: 'property' | 'host' | 'renter',
+  reviewIds: string[]
+): Promise<Set<string>> {
+  if (!reporterId || reviewIds.length === 0) return new Set();
+  try {
+    const { data, error } = await supabase
+      .from('review_reports')
+      .select('review_id')
+      .eq('reporter_id', reporterId)
+      .eq('review_type', reviewType)
+      .in('review_id', reviewIds);
+    if (error) throw error;
+    return new Set((data || []).map((r: any) => r.review_id));
+  } catch (e) {
+    console.warn('[ReviewService] getReportedReviewIds failed', e);
+    return new Set();
+  }
+}
+
 export async function updateHostReview(
   reviewId: string,
   reviewerId: string,
