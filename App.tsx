@@ -128,6 +128,7 @@ function ThemedNavigation() {
             WebBillingHistory: 'billing/history',
             WebGroupMatches: 'host/group-matches',
             WebGroupOutreach: 'host/listings/:id/outreach',
+            WebRenterGroupDetail: 'host/groups/:id',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',

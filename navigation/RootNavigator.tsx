@@ -90,6 +90,7 @@ import WebRevenueOverviewScreen from '../screens/web/WebRevenueOverviewScreen';
 import WebBillingHistoryScreen from '../screens/web/WebBillingHistoryScreen';
 import WebGroupMatchesScreen from '../screens/web/WebGroupMatchesScreen';
 import WebGroupOutreachScreen from '../screens/web/WebGroupOutreachScreen';
+import WebRenterGroupDetailScreen from '../screens/web/WebRenterGroupDetailScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -355,6 +356,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBillingHistory" component={WebBillingHistoryScreen} />
             <Stack.Screen name="WebGroupMatches" component={WebGroupMatchesScreen} />
             <Stack.Screen name="WebGroupOutreach" component={WebGroupOutreachScreen} />
+            <Stack.Screen name="WebRenterGroupDetail" component={WebRenterGroupDetailScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -523,6 +525,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBillingHistory" component={WebBillingHistoryScreen} />
             <Stack.Screen name="WebGroupMatches" component={WebGroupMatchesScreen} />
             <Stack.Screen name="WebGroupOutreach" component={WebGroupOutreachScreen} />
+            <Stack.Screen name="WebRenterGroupDetail" component={WebRenterGroupDetailScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
