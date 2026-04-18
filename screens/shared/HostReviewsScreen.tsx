@@ -19,9 +19,11 @@ import {
   submitHostReview,
   submitHostReviewReply,
   incrementHostReviewHelpful,
-  checkHostReviewEligibility,
+  getEligibleHostsToReview,
   HostReview,
   ReviewSummary,
+  EligibleHostToReview,
+  EligibleHostBasis,
   reportReview,
 } from '../../services/reviewService';
 import { WriteReviewSheet } from '../../components/WriteReviewSheet';
@@ -73,8 +75,9 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
 
   const handleSubmitReview = async (data: { rating: number; reviewText: string; tags: string[] }) => {
     if (!user) return;
+    const targetHostId = composeFor?.hostId ?? hostId;
     const result = await submitHostReview({
-      hostId,
+      hostId: targetHostId,
       reviewerId: user.id,
       rating: data.rating,
       reviewText: data.reviewText,
@@ -82,7 +85,8 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
     });
     if (result.success) {
       setShowWriteReview(false);
-      await loadData();
+      setComposeFor(null);
+      await Promise.all([loadData(), loadEligibleHosts()]);
       await showAlert({ title: 'Review Submitted', message: 'Thank you for your review!' });
     } else {
       await showAlert({ title: 'Error', message: result.error || 'Could not submit review.' });
@@ -182,27 +186,34 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
     : 1;
 
   const hasReviewed = reviews.some(r => r.reviewer_id === user?.id);
-  const [eligibleToReview, setEligibleToReview] = useState(false);
+  const [eligibleHosts, setEligibleHosts] = useState<EligibleHostToReview[]>([]);
   const [eligibilityChecked, setEligibilityChecked] = useState(false);
+  const [composeFor, setComposeFor] = useState<EligibleHostToReview | null>(null);
 
-  useEffect(() => {
-    if (user?.id && hostId && !isHost) {
-      checkHostReviewEligibility(user.id, hostId)
-        .then(({ eligible }) => {
-          setEligibleToReview(eligible);
-          setEligibilityChecked(true);
-        })
-        .catch(() => {
-          setEligibleToReview(false);
-          setEligibilityChecked(true);
-        });
-    } else {
-      setEligibleToReview(false);
+  const loadEligibleHosts = useCallback(async () => {
+    if (!user?.id || isHost) {
+      setEligibleHosts([]);
+      setEligibilityChecked(true);
+      return;
+    }
+    try {
+      const list = await getEligibleHostsToReview(user.id);
+      setEligibleHosts(list);
+    } catch {
+      setEligibleHosts([]);
+    } finally {
       setEligibilityChecked(true);
     }
-  }, [user?.id, hostId, isHost]);
+  }, [user?.id, isHost]);
 
-  const canWrite = !!user && !isHost && !hasReviewed && eligibilityChecked && eligibleToReview;
+  useEffect(() => {
+    loadEligibleHosts();
+  }, [loadEligibleHosts]);
+
+  const currentHostEligibility = eligibleHosts.find(h => h.hostId === hostId) || null;
+  const otherEligibleHosts = eligibleHosts.filter(h => h.hostId !== hostId);
+  const canWriteForCurrent =
+    !!user && !isHost && !hasReviewed && eligibilityChecked && !!currentHostEligibility;
 
   if (loading) {
     return (
@@ -269,11 +280,56 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
           </View>
         )}
 
-        {canWrite ? (
-          <Pressable style={styles.writeBtn} onPress={() => setShowWriteReview(true)}>
+        {canWriteForCurrent && currentHostEligibility ? (
+          <Pressable
+            style={styles.writeBtn}
+            onPress={() => { setComposeFor(currentHostEligibility); setShowWriteReview(true); }}
+          >
             <Feather name="edit-3" size={16} color="#a78bfa" />
             <Text style={styles.writeBtnText}>Review this Host</Text>
+            <BasisBadge basis={currentHostEligibility.basis} />
           </Pressable>
+        ) : null}
+
+        {otherEligibleHosts.length > 0 ? (
+          <View style={styles.otherEligibleCard}>
+            <Text style={styles.otherEligibleTitle}>Other hosts you can review</Text>
+            <Text style={styles.otherEligibleSub}>
+              From your past stays, accepted inquiries, and confirmed showings.
+            </Text>
+            <View style={{ gap: 10, marginTop: 12 }}>
+              {otherEligibleHosts.map(h => (
+                <View key={h.hostId} style={styles.eligibleRow}>
+                  <View style={styles.eligibleAvatar}>
+                    <Text style={styles.eligibleInitial}>
+                      {(h.hostName || 'H').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.eligibleNameRow}>
+                      <Text style={styles.eligibleName} numberOfLines={1}>{h.hostName}</Text>
+                      <BasisBadge basis={h.basis} />
+                    </View>
+                    {h.listingTitle ? (
+                      <Text style={styles.eligibleListing} numberOfLines={1}>
+                        {basisLabel(h.basis)} {h.listingTitle}
+                      </Text>
+                    ) : (
+                      <Text style={styles.eligibleListing} numberOfLines={1}>
+                        {basisFallbackLabel(h.basis)}
+                      </Text>
+                    )}
+                  </View>
+                  <Pressable
+                    style={styles.eligibleReviewBtn}
+                    onPress={() => { setComposeFor(h); setShowWriteReview(true); }}
+                  >
+                    <Text style={styles.eligibleReviewBtnText}>Review</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </View>
         ) : null}
 
         {reviews.map(review => {
@@ -392,7 +448,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
 
       <WriteReviewSheet
         visible={showWriteReview}
-        onClose={() => setShowWriteReview(false)}
+        onClose={() => { setShowWriteReview(false); setComposeFor(null); }}
         onSubmit={handleSubmitReview}
         reviewType="host"
       />
@@ -401,6 +457,49 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
 };
 
 const ACCENT = '#a78bfa';
+
+function basisLabel(basis: EligibleHostBasis): string {
+  if (basis === 'booking') return 'Stayed at';
+  if (basis === 'showing') return 'Toured';
+  return 'Inquiry accepted for';
+}
+
+function basisFallbackLabel(basis: EligibleHostBasis): string {
+  if (basis === 'booking') return 'Past confirmed stay';
+  if (basis === 'showing') return 'Confirmed showing';
+  return 'Accepted inquiry';
+}
+
+function basisShortLabel(basis: EligibleHostBasis): string {
+  if (basis === 'booking') return 'Stay';
+  if (basis === 'showing') return 'Showing';
+  return 'Inquiry';
+}
+
+const BasisBadge: React.FC<{ basis: EligibleHostBasis }> = ({ basis }) => {
+  const palette =
+    basis === 'booking'
+      ? { bg: 'rgba(167,139,250,0.18)', border: 'rgba(167,139,250,0.45)', fg: ACCENT }
+      : basis === 'showing'
+      ? { bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.45)', fg: '#f59e0b' }
+      : { bg: 'rgba(148,163,184,0.18)', border: 'rgba(148,163,184,0.4)', fg: '#94a3b8' };
+  return (
+    <View
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 999,
+        borderWidth: 1,
+        backgroundColor: palette.bg,
+        borderColor: palette.border,
+      }}
+    >
+      <Text style={{ fontSize: 10, fontWeight: '700', color: palette.fg, letterSpacing: 0.3 }}>
+        {basisShortLabel(basis)}
+      </Text>
+    </View>
+  );
+};
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
@@ -441,6 +540,30 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(167,139,250,0.3)', backgroundColor: 'rgba(167,139,250,0.08)', marginBottom: 20,
   },
   writeBtnText: { fontSize: 15, fontWeight: '600', color: ACCENT },
+  otherEligibleCard: {
+    backgroundColor: theme.borderFaint, borderRadius: 14, padding: 14, marginBottom: 16,
+  },
+  otherEligibleTitle: { fontSize: 14, fontWeight: '700', color: theme.text },
+  otherEligibleSub: { fontSize: 12, color: theme.textFaint, marginTop: 4, lineHeight: 16 },
+  eligibleRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    padding: 10, borderRadius: 12, backgroundColor: theme.surface2,
+    borderWidth: 1, borderColor: theme.surface3,
+  },
+  eligibleAvatar: {
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: 'rgba(167,139,250,0.2)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  eligibleInitial: { fontSize: 14, fontWeight: '700', color: ACCENT },
+  eligibleNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eligibleName: { fontSize: 14, fontWeight: '600', color: theme.text, flexShrink: 1 },
+  eligibleListing: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
+  eligibleReviewBtn: {
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+    backgroundColor: ACCENT,
+  },
+  eligibleReviewBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
   reviewCard: { backgroundColor: theme.borderFaint, borderRadius: 14, padding: 16, marginBottom: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   reviewerAvatar: {
