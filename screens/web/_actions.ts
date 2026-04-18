@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 export function notify(message: string) {
@@ -57,6 +58,53 @@ export function writeStoredJson<T>(key: string, value: T): void {
   } catch {
     /* ignore quota / serialization errors */
   }
+}
+
+export function useSyncedStoredJson<T>(
+  key: string,
+  fallback: T,
+): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [value, setValue] = useState<T>(() => readStoredJson<T>(key, fallback));
+
+  // Track the latest serialized value we wrote so we can ignore the storage
+  // event our own tab might (in some browsers) still receive.
+  const lastWrittenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      lastWrittenRef.current = JSON.stringify(value);
+    } catch {
+      lastWrittenRef.current = null;
+    }
+    writeStoredJson(key, value);
+  }, [key, value]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const fullKey = STORAGE_PREFIX + key;
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea && e.storageArea !== window.localStorage) return;
+      if (e.key !== fullKey) return;
+      const raw = e.newValue;
+      if (raw === lastWrittenRef.current) return;
+      if (raw == null) {
+        setValue(fallback);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        setValue(parsed == null ? fallback : (parsed as T));
+      } catch {
+        /* ignore malformed payloads from other tabs */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+    // `fallback` intentionally excluded — treated as a stable initial value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return [value, setValue];
 }
 
 export type StoredMessage = {

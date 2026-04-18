@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   readStoredJson,
   writeStoredJson,
+  useSyncedStoredJson,
   STORAGE_KEYS,
   DEFAULT_ADVANCED_FILTERS,
   type ExploreAdvancedFilters,
@@ -93,9 +94,7 @@ export default function WebExploreScreen() {
   const [activeType, setActiveType] = useState<string | null>(() =>
     readStoredJson<string | null>(STORAGE_KEYS.exploreTypeFilter, null),
   );
-  const [saved, setSaved] = useState<string[]>(() =>
-    readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []),
-  );
+  const [saved, setSaved] = useSyncedStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []);
   const [advanced, setAdvanced] = useState<ExploreAdvancedFilters>(() =>
     sanitizeAdvanced(readStoredJson<any>(STORAGE_KEYS.exploreAdvancedFilters, DEFAULT_ADVANCED_FILTERS)),
   );
@@ -106,11 +105,11 @@ export default function WebExploreScreen() {
 
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
-  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreSavedListings, saved); }, [saved]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreAdvancedFilters, advanced); }, [advanced]);
 
   // Re-read saved listings whenever Explore regains focus so removing a heart
-  // from the dedicated Saved listings page is reflected here.
+  // from the dedicated Saved listings page (same tab) is reflected here.
+  // Cross-tab sync is already handled by useSyncedStoredJson via the storage event.
   useFocusEffect(
     useCallback(() => {
       const stored = readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []);
@@ -118,7 +117,7 @@ export default function WebExploreScreen() {
         if (prev.length === stored.length && prev.every((id, i) => id === stored[i])) return prev;
         return stored;
       });
-    }, []),
+    }, [setSaved]),
   );
 
   const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
