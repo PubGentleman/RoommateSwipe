@@ -2105,7 +2105,7 @@ export const ExploreScreen = () => {
             />
             <HeaderIconButton
               icon="calendar"
-              onPress={() => (navigation as any).navigate('Events')}
+              onPress={() => (navigation as any).getParent()?.navigate('Events', { screen: 'EventsMain' })}
             />
             {!isWebDesktop ? (
               <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>

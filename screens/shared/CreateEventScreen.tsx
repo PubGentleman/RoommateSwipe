@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useEventsBadge } from '../../contexts/EventsBadgeContext';
 import { createEvent, EVENT_TYPES } from '../../services/eventService';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -19,6 +20,7 @@ export function CreateEventScreen() {
   const route = useRoute<any>();
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
+  const { refreshEventBadge } = useEventsBadge();
   const insets = useSafeAreaInsets();
 
   const presetGroupId = route.params?.groupId;
@@ -87,6 +89,7 @@ export function CreateEventScreen() {
         groupId: presetGroupId || undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      refreshEventBadge();
       navigation.replace('EventDetail', { eventId: event.id });
     } catch (err) {
       await showAlert({ title: 'Error', message: 'Failed to create event. Please try again.' });

@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useEventsBadge } from '../../contexts/EventsBadgeContext';
 import {
   getEventById,
   getEventAttendees,
@@ -28,6 +29,7 @@ export function EventDetailScreen() {
   const route = useRoute<any>();
   const { user } = useAuth();
   const { confirm } = useConfirm();
+  const { refreshEventBadge } = useEventsBadge();
   const insets = useSafeAreaInsets();
   const eventId = route.params?.eventId;
 
@@ -66,6 +68,7 @@ export function EventDetailScreen() {
     try {
       await rsvpToEvent(eventId, user.id, status);
       await loadEvent();
+      refreshEventBadge();
     } catch {}
   };
 
@@ -79,6 +82,7 @@ export function EventDetailScreen() {
     });
     if (ok) {
       await cancelEvent(eventId, user.id);
+      refreshEventBadge();
       navigation.goBack();
     }
   };

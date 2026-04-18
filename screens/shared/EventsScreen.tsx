@@ -6,6 +6,7 @@ import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { EventCard } from '../../components/EventCard';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEventsBadge } from '../../contexts/EventsBadgeContext';
 import {
   getUpcomingEvents,
   getMyEvents,
@@ -25,7 +26,9 @@ export function EventsScreen() {
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { refreshEventBadge } = useEventsBadge();
   const insets = useSafeAreaInsets();
+  const canGoBack = navigation.canGoBack();
 
   const [activeTab, setActiveTab] = useState<'discover' | 'my'>('discover');
   const [filterType, setFilterType] = useState('all');
@@ -87,8 +90,13 @@ export function EventsScreen() {
       await rsvpToEvent(eventId, user.id, 'going');
       if (activeTab === 'discover') await loadDiscover();
       else await loadMyEvents();
+      refreshEventBadge();
     } catch {}
   };
+
+  useEffect(() => {
+    refreshEventBadge();
+  }, [refreshEventBadge]);
 
   const renderEvent = ({ item }: { item: RhomeEvent }) => (
     <EventCard
@@ -102,7 +110,7 @@ export function EventsScreen() {
     <View style={styles.container}>
       <AppHeader
         title="Events"
-        mode="back"
+        mode={canGoBack ? 'back' : 'tab'}
         role="renter"
         rightActions={
           <Pressable

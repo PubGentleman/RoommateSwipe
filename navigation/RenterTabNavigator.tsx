@@ -9,6 +9,7 @@ import { TabBarVisibilityProvider, useTabBarVisibility } from '../contexts/TabBa
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { ExploreStackNavigator } from './ExploreStackNavigator';
+import { EventsStackNavigator } from './EventsStackNavigator';
 import { RoommatesStackNavigator } from './RoommatesStackNavigator';
 import { GroupsStackNavigator } from './GroupsStackNavigator';
 import { MyGroupStackNavigator } from './MyGroupStackNavigator';
@@ -20,6 +21,7 @@ import SavedListingsScreen from '../screens/renter/SavedListingsScreen';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { useEventsBadge } from '../contexts/EventsBadgeContext';
 import { needsRoommates, isPreformedGroup, isFastLane } from '../utils/renterIntentUtils';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
@@ -32,6 +34,7 @@ export type RenterTabParamList = {
   Roommates: undefined;
   Groups: undefined;
   MyGroup: undefined;
+  Events: undefined;
   Messages: undefined;
   Profile: undefined;
   Saved: undefined;
@@ -44,6 +47,7 @@ const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Explore: { icon: 'search', label: 'Explore' },
   Roommates: { icon: 'users', label: 'Match' },
   Groups: { icon: 'grid', label: 'Groups' },
+  Events: { icon: 'calendar', label: 'Events' },
   Messages: { icon: 'message-circle', label: 'Chat' },
   Profile: { icon: 'user', label: 'Profile' },
   Saved: { icon: 'bookmark', label: 'Saved' },
@@ -57,6 +61,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
+  const { upcomingEventCount } = useEventsBadge();
   const visibility = useTabBarVisibility();
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -76,7 +81,10 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? theme.primary : theme.tabIconDefault;
-          const showBadge = route.name === 'Messages' && unreadCount > 0;
+          const messageBadge = route.name === 'Messages' && unreadCount > 0;
+          const eventBadge = route.name === 'Events' && upcomingEventCount > 0;
+          const showBadge = messageBadge || eventBadge;
+          const badgeValue = messageBadge ? unreadCount : eventBadge ? upcomingEventCount : 0;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -93,6 +101,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
               } else if (route.name === 'Explore' && isFocused) {
                 navigation.navigate('Explore' as any, { screen: 'ExploreMain' } as any);
+              } else if (route.name === 'Events') {
+                navigation.navigate('Events' as any, { screen: 'EventsMain' } as any);
               } else if (!isFocused) {
                 navigation.navigate(route.name);
               }
@@ -106,7 +116,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 {showBadge ? (
                   <View style={tabStyles.badge}>
                     <Text style={tabStyles.badgeText}>
-                      {unreadCount > 99 ? '99+' : unreadCount}
+                      {badgeValue > 99 ? '99+' : badgeValue}
                     </Text>
                   </View>
                 ) : null}
@@ -351,6 +361,8 @@ function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
           navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
         } else if (key === 'Groups') {
           navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
+        } else if (key === 'Events') {
+          navigation.navigate('Events' as any, { screen: 'EventsMain' } as any);
         } else {
           navigation.navigate(key);
         }
@@ -361,6 +373,9 @@ function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
 
 const ExploreTab = () => (
   <FeatureErrorBoundary featureName="Explore"><ExploreStackNavigator /></FeatureErrorBoundary>
+);
+const EventsTab = () => (
+  <FeatureErrorBoundary featureName="Events"><EventsStackNavigator /></FeatureErrorBoundary>
 );
 const RoommatesTab = () => (
   <FeatureErrorBoundary featureName="Roommates"><RoommatesStackNavigator /></FeatureErrorBoundary>
@@ -448,6 +463,7 @@ export const RenterTabNavigator = () => {
       {(showSaved || showMyGroup || showApartmentGroup) ? (
         <Tab.Screen name="Saved" component={SavedTab} />
       ) : null}
+      <Tab.Screen name="Events" component={EventsTab} />
       <Tab.Screen name="Messages" component={MessagesTab} />
       <Tab.Screen name="Profile" component={ProfileTab} />
       {user?.role === 'admin' ? (

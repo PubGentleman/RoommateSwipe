@@ -214,6 +214,48 @@ export async function getMyEvents(userId: string): Promise<{
   };
 }
 
+export async function getUpcomingEventBadgeCount(userId: string): Promise<number> {
+  if (!userId) return 0;
+  try {
+    const now = new Date();
+    const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const nowIso = now.toISOString();
+    const horizonIso = horizon.toISOString();
+
+    const { data: rsvps } = await supabase
+      .from('event_rsvps')
+      .select('event_id')
+      .eq('user_id', userId)
+      .eq('status', 'going');
+    const rsvpIds = (rsvps || []).map((r: any) => r.event_id);
+
+    let attendingCount = 0;
+    if (rsvpIds.length > 0) {
+      const { count } = await supabase
+        .from('events')
+        .select('id', { count: 'exact', head: true })
+        .in('id', rsvpIds)
+        .neq('creator_id', userId)
+        .eq('status', 'active')
+        .gte('starts_at', nowIso)
+        .lte('starts_at', horizonIso);
+      attendingCount = count || 0;
+    }
+
+    const { count: hostingCount } = await supabase
+      .from('events')
+      .select('id', { count: 'exact', head: true })
+      .eq('creator_id', userId)
+      .eq('status', 'active')
+      .gte('starts_at', nowIso)
+      .lte('starts_at', horizonIso);
+
+    return attendingCount + (hostingCount || 0);
+  } catch {
+    return 0;
+  }
+}
+
 export async function getGroupEvents(groupId: string, userId: string): Promise<RhomeEvent[]> {
   const { data, error } = await supabase
     .from('events')

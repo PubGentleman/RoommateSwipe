@@ -1651,7 +1651,7 @@ export const GroupsScreen = () => {
         rightActions={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Pressable
-              onPress={() => navigation.navigate('Events')}
+              onPress={() => (navigation as any).getParent()?.navigate('Events', { screen: 'EventsMain' })}
               style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(108,92,231,0.15)', alignItems: 'center', justifyContent: 'center' }}
             >
               <Feather name="calendar" size={16} color="#6C5CE7" />

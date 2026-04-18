@@ -21,6 +21,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { FeedBadgeProvider } from "./contexts/FeedBadgeContext";
+import { EventsBadgeProvider } from "./contexts/EventsBadgeContext";
 import { CityProvider } from "./contexts/CityContext";
 import { ProfileReminderProvider } from "./contexts/ProfileReminderContext";
 import { ConfirmProvider } from "./contexts/ConfirmContext";
@@ -331,6 +332,7 @@ function App() {
                   <ProfileReminderProvider>
                     <NotificationProvider>
                       <FeedBadgeProvider>
+                      <EventsBadgeProvider>
                       <ConfirmProvider>
                         <RevenueCatProvider>
                           <TourProvider>
@@ -339,6 +341,7 @@ function App() {
                           </TourProvider>
                         </RevenueCatProvider>
                       </ConfirmProvider>
+                      </EventsBadgeProvider>
                       </FeedBadgeProvider>
                     </NotificationProvider>
                   </ProfileReminderProvider>
