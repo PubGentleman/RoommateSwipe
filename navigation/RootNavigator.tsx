@@ -54,6 +54,7 @@ import WebCompanyDashboardScreen from '../screens/web/company/WebCompanyDashboar
 import WebCompanyPipelineScreen from '../screens/web/company/WebCompanyPipelineScreen';
 import WebCompanyListingsScreen from '../screens/web/company/WebCompanyListingsScreen';
 import WebCompanyTeamScreen from '../screens/web/company/WebCompanyTeamScreen';
+import WebAssignListingsScreen from '../screens/web/company/WebAssignListingsScreen';
 import WebCompanyAnalyticsScreen from '../screens/web/company/WebCompanyAnalyticsScreen';
 import WebCompanyMessagesScreen from '../screens/web/company/WebCompanyMessagesScreen';
 import WebCompanySettingsScreen from '../screens/web/company/WebCompanySettingsScreen';
@@ -320,6 +321,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyListingsLegacy" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyTeam" component={WebCompanyTeamScreen} />
+            <Stack.Screen name="WebAssignListings" component={WebAssignListingsScreen} />
             <Stack.Screen name="WebCompanyAnalytics" component={WebCompanyAnalyticsScreen} />
             <Stack.Screen name="WebCompanyMessages" component={WebCompanyMessagesScreen} />
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
@@ -488,6 +490,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyListingsLegacy" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyTeam" component={WebCompanyTeamScreen} />
+            <Stack.Screen name="WebAssignListings" component={WebAssignListingsScreen} />
             <Stack.Screen name="WebCompanyAnalytics" component={WebCompanyAnalyticsScreen} />
             <Stack.Screen name="WebCompanyMessages" component={WebCompanyMessagesScreen} />
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />

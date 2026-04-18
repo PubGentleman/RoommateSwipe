@@ -148,6 +148,7 @@ function ThemedNavigation() {
             WebCompanyListings: 'company/listings',
             WebCompanyListingsLegacy: 'company/properties',
             WebCompanyTeam: 'company/team',
+            WebAssignListings: 'company/team/:id/assign',
             WebCompanyAnalytics: 'company/analytics',
             WebCompanyMessages: 'company/messages',
             WebCompanySettings: 'company/settings',
