@@ -881,65 +881,156 @@ export async function getHostReviewsWrittenByMe(
   }
 }
 
+export type EligibleHostBasis = 'booking' | 'showing' | 'inquiry';
+
 export interface EligibleHostToReview {
   hostId: string;
   hostName: string;
   listingTitle?: string;
-  bookingId: string;
+  bookingId?: string;
+  basis: EligibleHostBasis;
 }
 
 export async function getEligibleHostsToReview(
   renterId: string
 ): Promise<EligibleHostToReview[]> {
   try {
-    const { data: bookings, error } = await supabase
+    const candidates: Array<{
+      hostId: string;
+      basis: EligibleHostBasis;
+      listingId?: string | null;
+      listingTitle?: string | null;
+      bookingId?: string;
+      sortAt: string;
+    }> = [];
+
+    const { data: bookings, error: bookingsError } = await supabase
       .from('bookings')
       .select('id, host_id, listing_id, created_at')
       .eq('renter_id', renterId)
       .eq('status', 'confirmed')
       .order('created_at', { ascending: false });
-    if (error) throw error;
-    if (!bookings || bookings.length === 0) return [];
+    if (bookingsError) console.warn('[ReviewService] eligible bookings query error:', bookingsError);
+    for (const b of (bookings || []) as any[]) {
+      if (!b.host_id) continue;
+      candidates.push({
+        hostId: b.host_id,
+        basis: 'booking',
+        listingId: b.listing_id,
+        bookingId: b.id,
+        sortAt: b.created_at || '',
+      });
+    }
 
-    const hostIds = Array.from(new Set(bookings.map((b: any) => b.host_id).filter(Boolean)));
-    if (hostIds.length === 0) return [];
+    const { data: inquiries, error: inquiriesError } = await supabase
+      .from('interest_cards')
+      .select('recipient_id, listing_id, listing_title, responded_at, created_at')
+      .eq('sender_id', renterId)
+      .eq('status', 'accepted');
+    if (inquiriesError) console.warn('[ReviewService] eligible inquiries query error:', inquiriesError);
+    for (const ic of (inquiries || []) as any[]) {
+      if (!ic.recipient_id) continue;
+      candidates.push({
+        hostId: ic.recipient_id,
+        basis: 'inquiry',
+        listingId: ic.listing_id,
+        listingTitle: ic.listing_title,
+        sortAt: ic.responded_at || ic.created_at || '',
+      });
+    }
 
+    const { data: matchRows, error: matchesError } = await supabase
+      .from('matches')
+      .select('id')
+      .or(`user_id_1.eq.${renterId},user_id_2.eq.${renterId}`);
+    if (matchesError) console.warn('[ReviewService] eligible matches query error:', matchesError);
+    const matchIds = (matchRows || []).map((m: any) => m.id);
+    let visitListingIds: string[] = [];
+    let visitMessages: any[] = [];
+    if (matchIds.length > 0) {
+      const { data: msgs, error: msgsError } = await supabase
+        .from('messages')
+        .select('id, metadata, created_at')
+        .in('match_id', matchIds)
+        .eq('message_type', 'visit_request');
+      if (msgsError) console.warn('[ReviewService] eligible visit_request query error:', msgsError);
+      visitMessages = (msgs || []).filter(
+        (m: any) => m.metadata?.status === 'confirmed' && m.metadata?.listing_id
+      );
+      visitListingIds = Array.from(
+        new Set(visitMessages.map((m: any) => m.metadata.listing_id).filter(Boolean))
+      );
+    }
+
+    const allListingIds = Array.from(
+      new Set([
+        ...candidates.map((c) => c.listingId).filter(Boolean) as string[],
+        ...visitListingIds,
+      ])
+    );
+
+    let listingById = new Map<string, { title: string; created_by: string }>();
+    if (allListingIds.length > 0) {
+      const { data: listings } = await supabase
+        .from('listings')
+        .select('id, title, created_by')
+        .in('id', allListingIds);
+      listingById = new Map(
+        (listings || []).map((l: any) => [l.id, { title: l.title, created_by: l.created_by }])
+      );
+    }
+
+    for (const m of visitMessages) {
+      const listingId: string = m.metadata.listing_id;
+      const listing = listingById.get(listingId);
+      if (!listing?.created_by || listing.created_by === renterId) continue;
+      candidates.push({
+        hostId: listing.created_by,
+        basis: 'showing',
+        listingId,
+        listingTitle: listing.title,
+        sortAt: m.created_at || '',
+      });
+    }
+
+    if (candidates.length === 0) return [];
+
+    const allHostIds = Array.from(new Set(candidates.map((c) => c.hostId)));
     const { data: existingReviews } = await supabase
       .from('host_reviews')
       .select('host_id')
       .eq('reviewer_id', renterId)
-      .in('host_id', hostIds);
+      .in('host_id', allHostIds);
     const reviewedHostIds = new Set((existingReviews || []).map((r: any) => r.host_id));
-
-    const remainingHostIds = hostIds.filter((id) => !reviewedHostIds.has(id));
-    if (remainingHostIds.length === 0) return [];
 
     const { data: hosts } = await supabase
       .from('users')
       .select('id, name')
-      .in('id', remainingHostIds);
+      .in('id', allHostIds);
     const hostNameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.name]));
 
-    const listingIds = Array.from(new Set(bookings.map((b: any) => b.listing_id).filter(Boolean)));
-    let listingTitleById = new Map<string, string>();
-    if (listingIds.length > 0) {
-      const { data: listings } = await supabase
-        .from('listings')
-        .select('id, title')
-        .in('id', listingIds);
-      listingTitleById = new Map((listings || []).map((l: any) => [l.id, l.title]));
-    }
+    const basisRank: Record<EligibleHostBasis, number> = { booking: 0, showing: 1, inquiry: 2 };
+    candidates.sort((a, b) => {
+      const r = basisRank[a.basis] - basisRank[b.basis];
+      if (r !== 0) return r;
+      return (b.sortAt || '').localeCompare(a.sortAt || '');
+    });
 
-    const seenHosts = new Set<string>();
+    const seen = new Set<string>();
     const result: EligibleHostToReview[] = [];
-    for (const b of bookings as any[]) {
-      if (!b.host_id || reviewedHostIds.has(b.host_id) || seenHosts.has(b.host_id)) continue;
-      seenHosts.add(b.host_id);
+    for (const c of candidates) {
+      if (reviewedHostIds.has(c.hostId) || seen.has(c.hostId)) continue;
+      seen.add(c.hostId);
+      const title =
+        c.listingTitle ||
+        (c.listingId ? listingById.get(c.listingId)?.title : undefined) ||
+        undefined;
       result.push({
-        hostId: b.host_id,
-        hostName: hostNameById.get(b.host_id) || 'Host',
-        listingTitle: listingTitleById.get(b.listing_id),
-        bookingId: b.id,
+        hostId: c.hostId,
+        hostName: hostNameById.get(c.hostId) || 'Host',
+        listingTitle: title,
+        bookingId: c.bookingId,
+        basis: c.basis,
       });
     }
     return result;

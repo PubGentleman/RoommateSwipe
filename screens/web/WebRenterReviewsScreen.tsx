@@ -323,26 +323,48 @@ function WrittenTab(props: {
   return (
     <View style={{ gap: 18 }}>
       <Card>
-        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16, marginBottom: 4 }}>Review a host you stayed with</Text>
-        <Sub style={{ marginBottom: 12 }}>Share what it was like working with hosts from your past stays.</Sub>
+        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16, marginBottom: 4 }}>Review a host you've worked with</Text>
+        <Sub style={{ marginBottom: 12 }}>Share what it was like working with hosts from past stays, showings, or accepted inquiries.</Sub>
         {eligibleHosts.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 18 }}>
             <Feather name="home" size={28} color={C.ink4} />
-            <Text style={{ marginTop: 8, fontWeight: '700', color: C.ink }}>No eligible stays yet</Text>
+            <Text style={{ marginTop: 8, fontWeight: '700', color: C.ink }}>No eligible hosts yet</Text>
             <Sub style={{ marginTop: 4, textAlign: 'center' }}>
-              Once you complete a confirmed booking with a host, they will appear here for you to review.
+              Hosts from your confirmed bookings, accepted inquiries, or confirmed showings will appear here for you to review.
             </Sub>
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            {eligibleHosts.map((h) => (
+            {eligibleHosts.map((h) => {
+              const basisLabel =
+                h.basis === 'booking' ? 'Stayed at'
+                : h.basis === 'showing' ? 'Toured'
+                : 'Inquiry accepted for';
+              const badgeLabel =
+                h.basis === 'booking' ? 'Stay'
+                : h.basis === 'showing' ? 'Showing'
+                : 'Inquiry';
+              const badgeStyle =
+                h.basis === 'booking' ? s.badgeStay
+                : h.basis === 'showing' ? s.badgeShowing
+                : s.badgeInquiry;
+              return (
               <View key={h.hostId} style={s.eligibleRow}>
                 <Avatar initials={initialsOf(h.hostName)} size={40} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '700', color: C.ink }}>{h.hostName}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <Text style={{ fontWeight: '700', color: C.ink }}>{h.hostName}</Text>
+                    <View style={[s.basisBadge, badgeStyle]}>
+                      <Text style={s.basisBadgeText}>{badgeLabel}</Text>
+                    </View>
+                  </View>
                   {h.listingTitle ? (
-                    <Sub style={{ fontSize: 12 }}>Stayed at {h.listingTitle}</Sub>
-                  ) : null}
+                    <Sub style={{ fontSize: 12 }}>{basisLabel} {h.listingTitle}</Sub>
+                  ) : (
+                    <Sub style={{ fontSize: 12 }}>
+                      {h.basis === 'booking' ? 'Past confirmed stay' : h.basis === 'showing' ? 'Confirmed showing' : 'Accepted inquiry'}
+                    </Sub>
+                  )}
                 </View>
                 <Button
                   label={composeFor?.hostId === h.hostId ? 'Reviewing…' : 'Review host'}
@@ -351,7 +373,8 @@ function WrittenTab(props: {
                   onPress={() => onStartCompose(h)}
                 />
               </View>
-            ))}
+              );
+            })}
           </View>
         )}
 
@@ -487,4 +510,9 @@ const s = StyleSheet.create({
   composer: { marginTop: 18, padding: 16, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
   tagChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
   tagChipActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
+  basisBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
+  basisBadgeText: { fontSize: 10, fontWeight: '700', color: C.ink2, letterSpacing: 0.3 },
+  badgeStay: { backgroundColor: C.primaryLight, borderColor: C.primary },
+  badgeShowing: { backgroundColor: C.bg, borderColor: C.warning },
+  badgeInquiry: { backgroundColor: C.bg2, borderColor: C.line },
 });
