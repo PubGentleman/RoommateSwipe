@@ -30,6 +30,7 @@ import {
   submitRenterReview,
   RenterReviewWrittenByMe,
   EligibleRenterToReview,
+  getReportedReviewIds,
 } from '../../services/reviewService';
 import { WriteReviewSheet } from '../../components/WriteReviewSheet';
 import * as Haptics from 'expo-haptics';
@@ -62,6 +63,7 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [submittingReply, setSubmittingReply] = useState(false);
+  const [reportedReplyIds, setReportedReplyIds] = useState<Set<string>>(new Set());
 
   const isHost = user?.id === hostId;
 
@@ -79,8 +81,21 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
     ]);
     setReviews(reviewData);
     setSummary(summaryData);
+    if (user?.id) {
+      const myReplyReviewIds = reviewData
+        .filter(r => r.reviewer_id === user.id && r.host_reply)
+        .map(r => r.id);
+      if (myReplyReviewIds.length > 0) {
+        const reported = await getReportedReviewIds(user.id, 'host', myReplyReviewIds);
+        setReportedReplyIds(reported);
+      } else {
+        setReportedReplyIds(new Set());
+      }
+    } else {
+      setReportedReplyIds(new Set());
+    }
     setLoading(false);
-  }, [hostId]);
+  }, [hostId, user?.id]);
 
   const loadWritten = useCallback(async () => {
     if (!isHost || !user?.id) return;
@@ -163,6 +178,36 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
       await showAlert({ title: 'Reported', message: 'Thank you for your report. We will review it.' });
     } else {
       await showAlert({ title: 'Error', message: result.error || 'Could not submit report.' });
+    }
+  };
+
+  const handleReportHostReply = async (reviewId: string) => {
+    if (!user) return;
+    if (reportedReplyIds.has(reviewId)) return;
+    const ok = await confirm({
+      title: 'Report Host Reply',
+      message: 'Report this host reply as inappropriate?',
+      confirmText: 'Report',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    const res = await reportReview(reviewId, 'host', user.id, 'Inappropriate host reply', 'Reported from mobile — host reply');
+    const alreadyReported = res?.success === false && /already reported/i.test(res.error || '');
+    if (res?.success !== false || alreadyReported) {
+      setReportedReplyIds(prev => {
+        const next = new Set(prev);
+        next.add(reviewId);
+        return next;
+      });
+      await showAlert({
+        title: alreadyReported ? 'Already Reported' : 'Reported',
+        message: alreadyReported
+          ? "You've already reported this reply."
+          : 'Thank you for your report. We will review it.',
+      });
+    } else {
+      await showAlert({ title: 'Error', message: res?.error || 'Could not submit report.' });
     }
   };
 
@@ -480,7 +525,26 @@ export const HostReviewsScreen: React.FC<HostReviewsScreenProps> = ({ hostId,
 
                   {review.host_reply ? (
                     <View style={styles.hostReplyBox}>
-                      <Text style={styles.hostReplyLabel}>Host Reply</Text>
+                      <View style={styles.hostReplyHeader}>
+                        <Text style={styles.hostReplyLabel}>Host Reply</Text>
+                        {user?.id && review.reviewer_id === user.id ? (
+                          reportedReplyIds.has(review.id) ? (
+                            <View style={styles.replyReportedBadge}>
+                              <Feather name="check" size={11} color={theme.textFaint} />
+                              <Text style={styles.replyReportedText}>Reported</Text>
+                            </View>
+                          ) : (
+                            <Pressable
+                              style={styles.reportReplyBtn}
+                              onPress={() => handleReportHostReply(review.id)}
+                              hitSlop={8}
+                            >
+                              <Feather name="flag" size={12} color={theme.textFaint} />
+                              <Text style={styles.reportReplyText}>Report</Text>
+                            </Pressable>
+                          )
+                        ) : null}
+                      </View>
                       <Text style={styles.hostReplyText}>{review.host_reply}</Text>
                     </View>
                   ) : null}
@@ -809,8 +873,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 12, padding: 12, borderRadius: 10,
     backgroundColor: 'rgba(167,139,250,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
   },
-  hostReplyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT, marginBottom: 4 },
+  hostReplyHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  hostReplyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT },
   hostReplyText: { fontSize: 13, color: theme.text, lineHeight: 18 },
+  reportReplyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  reportReplyText: { fontSize: 11, color: theme.textFaint, fontWeight: '600' },
+  replyReportedBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6,
+    backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.surface3,
+  },
+  replyReportedText: { fontSize: 11, color: theme.textFaint, fontWeight: '700' },
   replyInputWrap: { marginTop: 10 },
   replyInput: {
     backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.surface3,
