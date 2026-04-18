@@ -86,6 +86,7 @@ import WebNewGroupScreen from '../screens/web/WebNewGroupScreen';
 import WebListingPerformanceScreen from '../screens/web/WebListingPerformanceScreen';
 import WebComparativeInsightsScreen from '../screens/web/WebComparativeInsightsScreen';
 import WebInquiryTrendsScreen from '../screens/web/WebInquiryTrendsScreen';
+import WebRevenueOverviewScreen from '../screens/web/WebRevenueOverviewScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -347,6 +348,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebListingPerformance" component={WebListingPerformanceScreen} />
             <Stack.Screen name="WebComparativeInsights" component={WebComparativeInsightsScreen} />
             <Stack.Screen name="WebInquiryTrends" component={WebInquiryTrendsScreen} />
+            <Stack.Screen name="WebRevenueOverview" component={WebRevenueOverviewScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -511,6 +513,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebListingPerformance" component={WebListingPerformanceScreen} />
             <Stack.Screen name="WebComparativeInsights" component={WebComparativeInsightsScreen} />
             <Stack.Screen name="WebInquiryTrends" component={WebInquiryTrendsScreen} />
+            <Stack.Screen name="WebRevenueOverview" component={WebRevenueOverviewScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />

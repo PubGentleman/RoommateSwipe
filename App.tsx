@@ -124,6 +124,7 @@ function ThemedNavigation() {
             WebListingPerformance: 'host/listings/:id/performance',
             WebComparativeInsights: 'host/insights/compare',
             WebInquiryTrends: 'host/insights/inquiries',
+            WebRevenueOverview: 'host/insights/revenue',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
