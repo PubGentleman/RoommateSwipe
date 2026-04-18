@@ -1,43 +1,134 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { getReceivedInterestCards } from '../../services/discoverService';
+import { useEntitlements } from '../../hooks/useEntitlements';
 
-const LIKES = [
-  { id: '1', initials: 'SM', name: 'Sarah, 26', meta: 'Designer · Brooklyn', match: 96, blurred: false, grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', initials: 'MR', name: 'Maya, 28', meta: 'Engineer · Williamsburg', match: 92, blurred: false, grad: ['#4ECDC4', '#5B7FFF'] as [string, string] },
-  { id: '3', initials: '??', name: '???', meta: 'Upgrade to see', match: 89, blurred: true, grad: ['#A855F7', '#FF6B6B'] as [string, string] },
-  { id: '4', initials: '??', name: '???', meta: 'Upgrade to see', match: 87, blurred: true, grad: ['#3ECF8E', '#4ECDC4'] as [string, string] },
-  { id: '5', initials: '??', name: '???', meta: 'Upgrade to see', match: 84, blurred: true, grad: ['#FFA500', '#FF6B6B'] as [string, string] },
-  { id: '6', initials: '??', name: '???', meta: 'Upgrade to see', match: 80, blurred: true, grad: ['#5B7FFF', '#A855F7'] as [string, string] },
+type Like = {
+  id: string;
+  initials: string;
+  name: string;
+  meta: string;
+  match: number;
+  blurred: boolean;
+  grad: [string, string];
+  senderId?: string;
+};
+
+const PALETTE: [string, string][] = [
+  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
 ];
+function gradFor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function initialsOf(name: string) {
+  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+}
 
 export default function WebWhoLikedMeScreen() {
-  const navigation = useNavigation<any>();
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
+  const ent = (() => { try { return useEntitlements(); } catch { return null; } })();
+  const canSeeAll = !!(ent?.isRenterPlus || ent?.isRenterElite);
+
+  const [likes, setLikes] = useState<Like[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const data = await getReceivedInterestCards(user.id);
+      const mapped: Like[] = (data || []).map((c: any) => {
+        const name = c.sender?.full_name || 'Someone';
+        const age = c.sender?.age;
+        const occ = c.sender?.occupation;
+        const city = c.sender?.city;
+        return {
+          id: c.id,
+          initials: initialsOf(name),
+          name: age ? `${name.split(' ')[0]}, ${age}` : name,
+          meta: [occ, city].filter(Boolean).join(' · ') || 'Roommate match',
+          match: Math.round(c.compatibility_score || 0),
+          blurred: false,
+          grad: gradFor(c.sender_id || c.id),
+          senderId: c.sender_id,
+        };
+      });
+      setLikes(mapped);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const display = useMemo(() => {
+    if (canSeeAll) return likes;
+    // Show first 2 unblurred, rest blurred as upgrade prompt
+    return likes.map((l, i) => i < 2 ? l : { ...l, blurred: true, name: '???', meta: 'Upgrade to see', initials: '??' });
+  }, [likes, canSeeAll]);
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
-      <H2>💜 Who liked you</H2>
-      <Sub>{LIKES.length} people liked your profile</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Feather name="heart" size={22} color={C.primary} />
+          <H2 style={{ marginVertical: 0 }}>Who liked you</H2>
+        </View>
+        <Sub>{loading ? 'Loading…' : `${likes.length} ${likes.length === 1 ? 'person' : 'people'} liked your profile`}</Sub>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 20 }}>
-        {LIKES.map((l) => (
-          <Pressable key={l.id} style={s.card}>
-            <View style={[s.cover, l.blurred ? ({ filter: 'blur(12px)' } as any) : null]}>
-              <Avatar initials={l.initials} size={80} gradient={l.grad} />
-            </View>
-            <View style={{ padding: 12 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{l.name}</Text>
-                <Badge variant="success">{l.match}%</Badge>
-              </View>
-              <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{l.meta}</Text>
-              {l.blurred ? <Button label="🔓 Unlock" onPress={() => navigation.navigate('WebPlans')} style={{ marginTop: 8 }} /> : <Button label="View profile" variant="outline" onPress={() => navigation.navigate('WebRenterProfileDetail')} style={{ marginTop: 8 }} />}
-            </View>
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : likes.length === 0 ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <Feather name="heart" size={28} color={C.ink4} />
+            <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: C.ink2 }}>No likes yet</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center', maxWidth: 360 }}>
+              Polish your profile and start swiping — you'll show up to more people.
+            </Sub>
+            <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch { /* no-op */ } }} style={[s.cta, { marginTop: 16 }]}>
+              <Feather name="search" size={14} color="#fff" />
+              <Text style={s.ctaText}>Discover roommates</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 20 }}>
+            {display.map((l) => (
+              <Pressable key={l.id} style={s.card}>
+                <View style={[s.cover, l.blurred ? ({ filter: 'blur(12px)' } as any) : null]}>
+                  <Avatar initials={l.initials} size={80} gradient={l.grad} />
+                </View>
+                <View style={{ padding: 12 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }} numberOfLines={1}>{l.name}</Text>
+                    {l.match > 0 ? <Badge variant="success">{l.match}%</Badge> : null}
+                  </View>
+                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>
+                  {l.blurred ? (
+                    <Button label="Unlock with Plus" onPress={() => { try { nav.navigate('WebPlans' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
+                  ) : (
+                    <Button
+                      label="View profile"
+                      variant="outline"
+                      onPress={() => { if (l.senderId) try { nav.navigate('WebRenterProfileDetail' as any, { userId: l.senderId }); } catch { /* no-op */ } }}
+                      style={{ marginTop: 8 }}
+                    />
+                  )}
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
@@ -45,4 +136,6 @@ export default function WebWhoLikedMeScreen() {
 const s = StyleSheet.create({
   card: { width: 220, backgroundColor: C.bg, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight },
   cover: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
+  cta: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
+  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });

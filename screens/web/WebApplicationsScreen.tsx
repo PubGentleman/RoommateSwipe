@@ -1,50 +1,155 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getInterestCardsForHost } from '../../services/discoverService';
 
-const APPS = [
-  { id: '1', name: 'Sarah M.', listing: '123 Macon St', match: 96, status: 'new', when: '2h', initials: 'SM', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', name: 'The Brooklyn Crew (3)', listing: '88 Berry St', match: 91, status: 'new', when: '5h', initials: 'BC', grad: ['#4ECDC4', '#5B7FFF'] as [string, string] },
-  { id: '3', name: 'Maya R.', listing: '123 Macon St', match: 88, status: 'reviewing', when: '1d', initials: 'MR', grad: ['#A855F7', '#FF6B6B'] as [string, string] },
-  { id: '4', name: 'Ella L.', listing: '215 Court St', match: 84, status: 'accepted', when: '2d', initials: 'EL', grad: ['#3ECF8E', '#4ECDC4'] as [string, string] },
-  { id: '5', name: 'Jess K.', listing: '88 Berry St', match: 78, status: 'declined', when: '3d', initials: 'JK', grad: ['#FFA500', '#FF6B6B'] as [string, string] },
+type Tab = 'all' | 'new' | 'reviewing' | 'accepted' | 'declined';
+const TABS: Tab[] = ['all', 'new', 'reviewing', 'accepted', 'declined'];
+
+const PALETTE: [string, string][] = [
+  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
 ];
+function gradFor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function initialsOf(name: string) {
+  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+}
+function timeAgo(iso?: string) {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${Math.max(1, m)}m`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.round(h / 24);
+  return `${d}d`;
+}
 
-const TABS = ['all', 'new', 'reviewing', 'accepted', 'declined'] as const;
+type Row = {
+  id: string;
+  name: string;
+  initials: string;
+  listing: string;
+  match: number;
+  status: Tab;
+  when: string;
+  grad: [string, string];
+  senderId?: string;
+};
+
+function statusFromCard(action?: string, replied?: boolean): Tab {
+  if (action === 'accepted' || action === 'matched') return 'accepted';
+  if (action === 'declined' || action === 'passed' || action === 'rejected') return 'declined';
+  if (replied) return 'reviewing';
+  return 'new';
+}
 
 export default function WebApplicationsScreen() {
-  const [tab, setTab] = useState<typeof TABS[number]>('all');
-  const filtered = tab === 'all' ? APPS : APPS.filter((a) => a.status === tab);
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>('all');
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const data = await getInterestCardsForHost(user.id);
+      const mapped: Row[] = (data || []).map((c: any) => {
+        const name = c.sender?.full_name || 'Renter';
+        return {
+          id: c.id,
+          name,
+          initials: initialsOf(name),
+          listing: c.listing_title || c.sender?.city || 'Direct interest',
+          match: Math.round(c.compatibility_score || 0),
+          status: statusFromCard(c.status || c.action, !!c.responded_at),
+          when: timeAgo(c.created_at),
+          grad: gradFor(c.id),
+          senderId: c.sender_id,
+        };
+      });
+      setRows(mapped);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load applications');
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const filtered = useMemo(() => tab === 'all' ? rows : rows.filter((r) => r.status === tab), [rows, tab]);
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
-      <H2>Applications</H2>
-      <Sub>Manage incoming inquiries across all listings</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
+        <H2>Applications</H2>
+        <Sub>Manage incoming inquiries across all listings</Sub>
 
-      <View style={{ flexDirection: 'row', gap: 6, marginTop: 16 }}>
-        {TABS.map((t) => (
-          <Pressable key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
-            <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t.charAt(0).toUpperCase() + t.slice(1)}</Text>
-          </Pressable>
-        ))}
-      </View>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, flexWrap: 'wrap' }}>
+          {TABS.map((t) => {
+            const count = t === 'all' ? rows.length : rows.filter((r) => r.status === t).length;
+            return (
+              <Pressable key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
+                <Text style={[s.tabText, tab === t && s.tabTextActive]}>
+                  {t.charAt(0).toUpperCase() + t.slice(1)}{count > 0 ? ` · ${count}` : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      <View style={{ marginTop: 16, gap: 10 }}>
-        {filtered.map((a) => (
-          <View key={a.id} style={s.row}>
-            <Avatar initials={a.initials} size={48} gradient={a.grad} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{a.name}</Text>
-              <Text style={{ fontSize: 12, color: C.ink3 }}>{a.listing} · {a.when} ago</Text>
-            </View>
-            <Badge variant="success">{a.match}%</Badge>
-            <Badge variant={a.status === 'new' ? 'primary' : a.status === 'accepted' ? 'success' : a.status === 'declined' ? 'error' : 'warning'}>{a.status}</Badge>
-            <Button label="Open" variant="outline" size="sm" onPress={() => notify(`Opening application for ${a.listing}`)} />
+        {loading ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
           </View>
-        ))}
-      </View>
-    </ScrollView>
+        ) : filtered.length === 0 ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <Feather name="inbox" size={28} color={C.ink4} />
+            <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: C.ink2 }}>
+              {rows.length === 0 ? 'No applications yet' : `No ${tab} applications`}
+            </Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center', maxWidth: 360 }}>
+              {rows.length === 0 ? 'When renters express interest, they\'ll show up here.' : 'Try a different filter above.'}
+            </Sub>
+          </View>
+        ) : (
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {filtered.map((a) => (
+              <View key={a.id} style={s.row}>
+                <Avatar initials={a.initials} size={48} gradient={a.grad} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{a.name}</Text>
+                  <Text style={{ fontSize: 12, color: C.ink3 }}>{a.listing} · {a.when} ago</Text>
+                </View>
+                {a.match > 0 ? <Badge variant="success">{a.match}%</Badge> : null}
+                <Badge variant={a.status === 'new' ? 'primary' : a.status === 'accepted' ? 'success' : a.status === 'declined' ? 'error' : 'warning'}>
+                  {a.status}
+                </Badge>
+                <Button
+                  label="Open"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    if (a.senderId) { try { nav.navigate('WebRenterProfileDetail' as any, { userId: a.senderId }); } catch { /* no-op */ } }
+                    else notify(`Opening ${a.listing}`);
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }

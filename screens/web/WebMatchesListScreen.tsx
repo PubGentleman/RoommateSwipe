@@ -1,63 +1,156 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { getConversations } from '../../services/messageService';
 
-const NEW = [
-  { id: '1', initials: 'SM', name: 'Sarah', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', initials: 'MR', name: 'Maya', grad: ['#4ECDC4', '#5B7FFF'] as [string, string] },
-  { id: '3', initials: 'EL', name: 'Ella', grad: ['#A855F7', '#FF6B6B'] as [string, string] },
-  { id: '4', initials: 'JK', name: 'Jess', grad: ['#3ECF8E', '#4ECDC4'] as [string, string] },
-];
+type Convo = {
+  id: string;
+  otherId: string;
+  name: string;
+  initials: string;
+  last: string;
+  when: string;
+  unread: number;
+  grad: [string, string];
+  hasMessages: boolean;
+  createdAt: string;
+};
 
-const CONVOS = [
-  { id: '1', name: 'Sarah M.', last: 'Brunch sounds amazing 🥞', when: '2m', unread: 2, online: true, grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', name: 'Maya R.', last: 'I saw the listing — looks great', when: '1h', unread: 0, online: true, grad: ['#4ECDC4', '#5B7FFF'] as [string, string] },
-  { id: '3', name: 'Ella L.', last: 'Tour Friday 6pm?', when: '3h', unread: 1, online: false, grad: ['#A855F7', '#FF6B6B'] as [string, string] },
-  { id: '4', name: 'Jess K.', last: 'Yes I have a cat 🐱', when: 'Yest', unread: 0, online: false, grad: ['#3ECF8E', '#4ECDC4'] as [string, string] },
+const PALETTE: [string, string][] = [
+  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
 ];
+function gradFor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function initialsOf(name: string) {
+  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+}
+function timeAgo(iso?: string) {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.round(h / 24);
+  if (d < 7) return d === 1 ? 'Yest' : `${d}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 export default function WebMatchesListScreen() {
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
+  const [convos, setConvos] = useState<Convo[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const data = await getConversations(user.id);
+      const mapped: Convo[] = (data || []).map((m: any) => {
+        const other = m.otherUser || (m.user1?.id === user.id ? m.user2 : m.user1) || {};
+        const name = other.full_name || other.name || 'Match';
+        return {
+          id: m.id,
+          otherId: other.id || '',
+          name,
+          initials: initialsOf(name),
+          last: m.lastMessage?.content || m.last_message?.content || '',
+          when: timeAgo(m.lastMessage?.created_at || m.last_message_at || m.created_at),
+          unread: m.unreadCount || m.unread_count || 0,
+          grad: gradFor(other.id || m.id),
+          hasMessages: !!(m.lastMessage || m.last_message),
+          createdAt: m.created_at,
+        };
+      });
+      setConvos(mapped);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const newMatches = convos.filter((c) => !c.hasMessages).slice(0, 8);
+  const conversations = convos.filter((c) => c.hasMessages);
+
+  const goChat = (matchId: string) => { try { nav.navigate('WebChat' as any, { matchId }); } catch { /* no-op */ } };
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-      <H2>Matches</H2>
-      <Sub>{NEW.length} new matches · {CONVOS.length} active conversations</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+        <H2>Matches</H2>
+        <Sub>{loading ? 'Loading…' : `${newMatches.length} new ${newMatches.length === 1 ? 'match' : 'matches'} · ${conversations.length} active conversations`}</Sub>
 
-      <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>NEW MATCHES</Text>
-      <View style={{ flexDirection: 'row', gap: 14 }}>
-        {NEW.map((m) => (
-          <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }}>
-            <Avatar initials={m.initials} size={64} gradient={m.grad} />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }}>{m.name}</Text>
-          </Pressable>
-        ))}
-      </View>
+        {loading ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : convos.length === 0 ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <Feather name="users" size={28} color={C.ink4} />
+            <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: C.ink2 }}>No matches yet</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center', maxWidth: 360 }}>
+              Start swiping to meet potential roommates — your matches and chats appear here.
+            </Sub>
+            <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch {} }} style={[s.cta, { marginTop: 16 }]}>
+              <Feather name="search" size={14} color="#fff" />
+              <Text style={s.ctaText}>Discover roommates</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {newMatches.length > 0 ? (
+              <>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>NEW MATCHES</Text>
+                <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+                  {newMatches.map((m) => (
+                    <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }} onPress={() => goChat(m.id)}>
+                      <Avatar initials={m.initials} size={64} gradient={m.grad} />
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{m.name.split(' ')[0]}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : null}
 
-      <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>CONVERSATIONS</Text>
-      <View style={{ gap: 4 }}>
-        {CONVOS.map((c) => (
-          <Pressable key={c.id} style={s.row}>
-            <View style={{ position: 'relative' }}>
-              <Avatar initials={c.name.split(' ').map((w) => w[0]).join('')} size={48} gradient={c.grad} />
-              {c.online ? <View style={s.dot} /> : null}
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{c.name}</Text>
-                <Text style={{ fontSize: 12, color: C.ink3 }}>{c.when}</Text>
-              </View>
-              <Text style={{ fontSize: 13, color: c.unread ? C.ink : C.ink3, marginTop: 2 }} numberOfLines={1}>{c.last}</Text>
-            </View>
-            {c.unread ? <Badge variant="primary">{c.unread}</Badge> : null}
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+            {conversations.length > 0 ? (
+              <>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>CONVERSATIONS</Text>
+                <View style={{ gap: 4 }}>
+                  {conversations.map((c) => (
+                    <Pressable key={c.id} style={s.row} onPress={() => goChat(c.id)}>
+                      <Avatar initials={c.initials} size={48} gradient={c.grad} />
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                          <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={1}>{c.name}</Text>
+                          <Text style={{ fontSize: 12, color: C.ink3 }}>{c.when}</Text>
+                        </View>
+                        <Text style={{ fontSize: 13, color: c.unread ? C.ink : C.ink3, marginTop: 2 }} numberOfLines={1}>{c.last || 'Start the conversation…'}</Text>
+                      </View>
+                      {c.unread ? <Badge variant="primary">{c.unread}</Badge> : null}
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight },
-  dot: { position: 'absolute', bottom: 2, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: C.success, borderWidth: 2, borderColor: '#fff' },
+  cta: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
+  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });
