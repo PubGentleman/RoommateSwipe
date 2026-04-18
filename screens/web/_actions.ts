@@ -58,3 +58,37 @@ export function writeStoredJson<T>(key: string, value: T): void {
     /* ignore quota / serialization errors */
   }
 }
+
+export type StoredMessage = {
+  id: string;
+  from: 'me' | 'them';
+  text: string;
+  when: string;
+};
+
+export function loadThread(conversationId: string): StoredMessage[] {
+  const parsed = readStoredJson<unknown>(`chat.thread.${conversationId}`, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (m: any) =>
+      m &&
+      typeof m.id === 'string' &&
+      (m.from === 'me' || m.from === 'them') &&
+      typeof m.text === 'string' &&
+      typeof m.when === 'string',
+  ) as StoredMessage[];
+}
+
+export function saveThread(conversationId: string, messages: StoredMessage[]): void {
+  writeStoredJson(`chat.thread.${conversationId}`, messages);
+}
+
+export function formatNowTime(): string {
+  const d = new Date();
+  let h = d.getHours();
+  const m = d.getMinutes().toString().padStart(2, '0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${m} ${ampm}`;
+}

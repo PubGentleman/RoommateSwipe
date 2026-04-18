@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, loadThread, saveThread, formatNowTime, StoredMessage } from './_actions';
 
 const CONVERSATIONS = [
   { id: '1', name: 'Sarah Roberts', last: "Yes, let's tour it on Saturday!", time: '2m', online: true, gradient: ['#4ECDC4', '#5B7FFF'], initials: 'SR', active: true },
@@ -12,7 +12,7 @@ const CONVERSATIONS = [
   { id: '6', name: 'Jordan Taylor', last: 'Nice to meet you! Would love to chat.', time: 'Wed', gradient: ['#3ECF8E', '#4ECDC4'], initials: 'JT' },
 ];
 
-type ChatMsg = { id: string; from: 'me' | 'them'; text: string; when: string };
+type ChatMsg = StoredMessage;
 
 const SEED_THREADS: Record<string, ChatMsg[]> = {
   '1': [
@@ -24,13 +24,21 @@ const SEED_THREADS: Record<string, ChatMsg[]> = {
   ],
 };
 
-const formatTime = () => {
-  const d = new Date();
-  let h = d.getHours();
-  const m = d.getMinutes().toString().padStart(2, '0');
-  const ap = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${h}:${m} ${ap}`;
+const threadKey = (conversationId: string) => `web-messages-${conversationId}`;
+
+const buildInitialThreads = (): Record<string, ChatMsg[]> => {
+  const out: Record<string, ChatMsg[]> = {};
+  for (const c of CONVERSATIONS) {
+    const seed = SEED_THREADS[c.id] || [];
+    const stored = loadThread(threadKey(c.id));
+    out[c.id] = [...seed, ...stored];
+  }
+  return out;
+};
+
+const stripSeed = (conversationId: string, full: ChatMsg[]): ChatMsg[] => {
+  const seedLen = (SEED_THREADS[conversationId] || []).length;
+  return full.slice(seedLen);
 };
 
 export default function WebMessagesScreen() {
@@ -38,7 +46,19 @@ export default function WebMessagesScreen() {
   const [tab, setTab] = useState<'all' | 'roommates' | 'hosts' | 'groups'>('all');
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
-  const [threads, setThreads] = useState<Record<string, ChatMsg[]>>(SEED_THREADS);
+  const [threads, setThreads] = useState<Record<string, ChatMsg[]>>(() => buildInitialThreads());
+  const hydrated = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    for (const id of Object.keys(threads)) {
+      saveThread(threadKey(id), stripSeed(id, threads[id]));
+    }
+  }, [threads]);
+
   const activeConv = CONVERSATIONS.find((c) => c.id === active) || CONVERSATIONS[0];
 
   const visibleConversations = CONVERSATIONS.filter((c) => {
@@ -55,7 +75,7 @@ export default function WebMessagesScreen() {
   const send = () => {
     const text = draft.trim();
     if (!text) return;
-    const msg: ChatMsg = { id: `${Date.now()}`, from: 'me', text, when: formatTime() };
+    const msg: ChatMsg = { id: `${Date.now()}`, from: 'me', text, when: formatNowTime() };
     setThreads((prev) => ({ ...prev, [active]: [...(prev[active] || []), msg] }));
     setDraft('');
   };

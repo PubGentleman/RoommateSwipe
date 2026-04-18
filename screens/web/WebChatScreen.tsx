@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
+import { loadThread, saveThread, formatNowTime, StoredMessage } from './_actions';
+
+const CHAT_CONVERSATION_ID = 'web-chat-sarah-m';
 
 type ChatItem = { id: string; from: 'me' | 'them'; text?: string; kind?: 'listing'; addr?: string; price?: string; meta?: string; when: string };
 
@@ -13,25 +16,33 @@ const SEED: ChatItem[] = [
   { id: '5', from: 'me', text: 'Beautiful! When can we tour?', when: '10:21 AM' },
 ];
 
-const formatTime = () => {
-  const d = new Date();
-  let h = d.getHours();
-  const m = d.getMinutes().toString().padStart(2, '0');
-  const ap = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${h}:${m} ${ap}`;
-};
-
 export default function WebChatScreen() {
   const navigation = useNavigation<any>();
   const [text, setText] = useState('');
-  const [msgs, setMsgs] = useState<ChatItem[]>(SEED);
+  const [extra, setExtra] = useState<StoredMessage[]>(() => loadThread(CHAT_CONVERSATION_ID));
+  const hydrated = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    saveThread(CHAT_CONVERSATION_ID, extra);
+  }, [extra]);
+
+  const appendMessage = (m: StoredMessage) => {
+    setExtra((prev) => [...prev, m]);
+  };
+
   const send = () => {
     const t = text.trim();
     if (!t) return;
-    setMsgs((m) => [...m, { id: `${Date.now()}`, from: 'me', text: t, when: formatTime() }]);
+    appendMessage({ id: `m-${Date.now()}`, from: 'me', text: t, when: formatNowTime() });
     setText('');
   };
+
+  const msgs: ChatItem[] = [...SEED, ...extra];
+
   return (
     <WebPage>
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -68,7 +79,7 @@ export default function WebChatScreen() {
       </ScrollView>
 
       <View style={s.composer}>
-        <Pressable style={s.iconBtn} onPress={() => setMsgs((m) => [...m, { id: `${Date.now()}`, from: 'me', text: '📎 Sent an attachment', when: formatTime() }])}><Text style={{ fontSize: 18 }}>📎</Text></Pressable>
+        <Pressable style={s.iconBtn} onPress={() => appendMessage({ id: `m-${Date.now()}`, from: 'me', text: '📎 Sent an attachment', when: formatNowTime() })}><Text style={{ fontSize: 18 }}>📎</Text></Pressable>
         <TextInput
           value={text}
           onChangeText={setText}
