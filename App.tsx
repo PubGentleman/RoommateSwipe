@@ -122,6 +122,7 @@ function ThemedNavigation() {
             WebGroupInfo: 'group/:id/info',
             WebNewGroup: 'groups/new',
             WebListingPerformance: 'host/listings/:id/performance',
+            WebComparativeInsights: 'host/insights/compare',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
