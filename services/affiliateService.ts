@@ -26,6 +26,21 @@ export interface AffiliateReferral {
   signup_at: string;
   qualification_date: string | null;
   paid_at: string | null;
+  payout_id: string | null;
+  created_at: string;
+}
+
+export type AffiliatePayoutMethod = 'paypal' | 'bank_transfer' | 'in_app_credit';
+
+export interface AffiliatePayout {
+  id: string;
+  affiliate_id: string;
+  method: AffiliatePayoutMethod;
+  destination: string | null;
+  reference: string;
+  amount: number;
+  notes: string | null;
+  paid_at: string;
   created_at: string;
 }
 
@@ -319,6 +334,65 @@ export async function processReferralCommission(
       total_referrals: (affiliate.total_referrals || 0) + 1,
     })
     .eq('id', affiliate.id);
+}
+
+export async function getAffiliatePayoutHistory(affiliateId: string): Promise<AffiliatePayout[]> {
+  const { data, error } = await supabase
+    .from('affiliate_payouts')
+    .select('*')
+    .eq('affiliate_id', affiliateId)
+    .order('paid_at', { ascending: false })
+    .limit(100);
+  if (error) return [];
+  return (data || []) as AffiliatePayout[];
+}
+
+export interface RecordPayoutInput {
+  affiliateId: string;
+  method: AffiliatePayoutMethod;
+  destination?: string | null;
+  reference: string;
+  amount: number;
+  referralIds?: string[];
+  notes?: string | null;
+  paidAt?: string;
+}
+
+export async function recordAffiliatePayout(input: RecordPayoutInput): Promise<AffiliatePayout> {
+  const reference = input.reference.trim();
+  if (!reference) throw new Error('Payout reference is required');
+  if (!(input.amount > 0)) throw new Error('Payout amount must be greater than zero');
+
+  const paidAt = input.paidAt || new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from('affiliate_payouts')
+    .insert({
+      affiliate_id: input.affiliateId,
+      method: input.method,
+      destination: input.destination ?? null,
+      reference,
+      amount: input.amount,
+      notes: input.notes ?? null,
+      paid_at: paidAt,
+    })
+    .select()
+    .single();
+
+  if (error || !data) throw new Error(error?.message || 'Failed to record payout');
+
+  const payout = data as AffiliatePayout;
+
+  if (input.referralIds && input.referralIds.length > 0) {
+    const { error: updateError } = await supabase
+      .from('affiliate_referrals')
+      .update({ status: 'paid', paid_at: paidAt, payout_id: payout.id })
+      .in('id', input.referralIds)
+      .eq('affiliate_id', input.affiliateId);
+    if (updateError) throw new Error(updateError.message);
+  }
+
+  return payout;
 }
 
 export async function saveReferralCode(userId: string, code: string): Promise<void> {
