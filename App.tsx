@@ -121,6 +121,7 @@ function ThemedNavigation() {
             WebGroupInvite: 'group-invite/:id',
             WebGroupInfo: 'group/:id/info',
             WebNewGroup: 'groups/new',
+            WebListingPerformance: 'host/listings/:id/performance',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
