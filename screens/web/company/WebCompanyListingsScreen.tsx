@@ -1,68 +1,179 @@
-import React from 'react';
-import { View, Text, Pressable, TextInput } from 'react-native';
-import { notify, confirmAction } from '../_actions';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { CompanyShell, Card, Btn, Badge, H1, H4, Sub, Small, C } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
+import { supabase } from '../../../lib/supabase';
+import { getListingViewStats } from '../../../services/listingService';
+import { confirmAction, notify } from '../_actions';
 
-type Status = 'vacant' | 'active' | 'filled';
-type Listing = { id: string; name: string; loc: string; emoji: string; price: string; status: Status; agent: string; views: number; inquiries: number };
-
-const LISTINGS: Listing[] = [
-  { id: 'l1', name: 'Unit 4B, 245 Madison', loc: 'Park Slope', emoji: '🏢', price: '$2,100', status: 'vacant', agent: 'Jessica Kim', views: 412, inquiries: 6 },
-  { id: 'l2', name: 'Unit 3F, 128 Franklin', loc: 'Williamsburg', emoji: '🏠', price: '$1,750', status: 'vacant', agent: 'David Martinez', views: 388, inquiries: 4 },
-  { id: 'l3', name: 'Unit 2C, 567 Clinton', loc: 'Clinton Hill', emoji: '🏙️', price: '$1,900', status: 'active', agent: 'Sarah Chen', views: 521, inquiries: 9 },
-  { id: 'l4', name: 'Unit 1A, 890 Prospect', loc: 'Prospect Heights', emoji: '🌳', price: '$1,600', status: 'active', agent: 'Marcus Brown', views: 290, inquiries: 5 },
-  { id: 'l5', name: 'Unit 5D, 412 Atlantic', loc: 'Fort Greene', emoji: '🎨', price: '$2,050', status: 'active', agent: 'Jessica Kim', views: 376, inquiries: 7 },
-  { id: 'l6', name: 'Unit 1B, 678 Emerson', loc: 'Bay Ridge', emoji: '✨', price: '$1,700', status: 'filled', agent: 'Sarah Chen', views: 445, inquiries: 12 },
-  { id: 'l7', name: 'Unit 3D, 901 Lafayette', loc: 'Bed-Stuy', emoji: '✨', price: '$1,850', status: 'filled', agent: 'David Martinez', views: 520, inquiries: 14 },
-  { id: 'l8', name: 'Unit 4A, 345 Kent', loc: 'Greenpoint', emoji: '✨', price: '$2,100', status: 'filled', agent: 'Marcus Brown', views: 612, inquiries: 18 },
-];
-
-const STATUS = {
-  vacant: { variant: 'warning' as const, label: 'Vacant' },
-  active: { variant: 'info' as const, label: 'Active' },
-  filled: { variant: 'success' as const, label: 'Filled' },
+type Status = 'vacant' | 'active' | 'filled' | 'paused';
+type ListingRow = {
+  id: string;
+  address: string;
+  neighborhood: string;
+  price: number;
+  bedrooms: number;
+  status: Status;
+  agentName: string;
+  views: number;
+  inquiries: number;
 };
 
+const STATUS: Record<Status, { variant: 'warning' | 'info' | 'success' | 'neutral'; label: string }> = {
+  vacant: { variant: 'warning', label: 'Vacant' },
+  active: { variant: 'info', label: 'Active' },
+  filled: { variant: 'success', label: 'Filled' },
+  paused: { variant: 'neutral', label: 'Paused' },
+};
+
+function statusOf(l: any): Status {
+  if (l.is_paused) return 'paused';
+  if (l.is_rented) return 'filled';
+  if (!l.is_active) return 'paused';
+  return 'vacant';
+}
+
 export default function WebCompanyListingsScreen() {
-  const [filter, setFilter] = React.useState<'all' | Status>('all');
-  const [q, setQ] = React.useState('');
-  const list = LISTINGS.filter((l) => (filter === 'all' || l.status === filter) && (!q || (l.name + l.loc + l.agent).toLowerCase().includes(q.toLowerCase())));
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
+  const [rows, setRows] = useState<ListingRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | Status>('all');
+  const [q, setQ] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const reqRef = useRef(0);
 
-  const counts = {
-    all: LISTINGS.length,
-    vacant: LISTINGS.filter((l) => l.status === 'vacant').length,
-    active: LISTINGS.filter((l) => l.status === 'active').length,
-    filled: LISTINGS.filter((l) => l.status === 'filled').length,
-  };
+  const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const reqId = ++reqRef.current;
+    setLoading(true);
+    setErr(null);
+    try {
+      const { data: listings, error } = await supabase
+        .from('listings')
+        .select('id, address, neighborhood, price, bedrooms, is_active, is_rented, is_paused, assigned_agent_id, agent:users!listings_assigned_agent_id_fkey(id, full_name)')
+        .eq('host_id', user.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
 
-  const onAdd = () => notify('Open the listing creator');
-  const onView = (n: string) => notify(`Open details for ${n}`);
-  const onEdit = (n: string) => notify(`Edit ${n}`);
-  const onDelete = (n: string) => { if (confirmAction(`Delete ${n}? This cannot be undone.`)) notify(`${n} deleted`); };
+      const list = (listings || []) as any[];
+      const ids = list.map(l => l.id);
+      const [viewStats, inquiriesRes] = await Promise.all([
+        getListingViewStats(ids).catch(() => []),
+        ids.length === 0 ? Promise.resolve({ data: [] as any[] }) : supabase
+          .from('matches')
+          .select('listing_id', { count: undefined })
+          .in('listing_id', ids),
+      ]);
+
+      const inquiriesByListing = new Map<string, number>();
+      for (const m of ((inquiriesRes.data as any[]) || [])) {
+        if (!m.listing_id) continue;
+        inquiriesByListing.set(m.listing_id, (inquiriesByListing.get(m.listing_id) || 0) + 1);
+      }
+      const viewsById = new Map<string, number>();
+      for (const v of viewStats) viewsById.set(v.listingId, v.totalViews);
+
+      if (reqId !== reqRef.current) return;
+      const mapped: ListingRow[] = list.map(l => {
+        const a = Array.isArray(l.agent) ? l.agent[0] : l.agent;
+        return {
+          id: l.id,
+          address: l.address || 'Untitled listing',
+          neighborhood: l.neighborhood || '',
+          price: l.price || 0,
+          bedrooms: l.bedrooms || 0,
+          status: statusOf(l),
+          agentName: a?.full_name || 'Unassigned',
+          views: viewsById.get(l.id) || 0,
+          inquiries: inquiriesByListing.get(l.id) || 0,
+        };
+      });
+      setRows(mapped);
+    } catch (e: any) {
+      if (reqId === reqRef.current) setErr(e?.message || 'Could not load listings');
+    } finally {
+      if (reqId === reqRef.current) setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const counts = useMemo(() => ({
+    all: rows.length,
+    vacant: rows.filter(r => r.status === 'vacant').length,
+    active: rows.filter(r => r.status === 'active').length,
+    filled: rows.filter(r => r.status === 'filled').length,
+    paused: rows.filter(r => r.status === 'paused').length,
+  }), [rows]);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter(r =>
+      (filter === 'all' || r.status === filter) &&
+      (!needle || (r.address + ' ' + r.neighborhood + ' ' + r.agentName).toLowerCase().includes(needle))
+    );
+  }, [rows, filter, q]);
+
+  const onAdd = () => { try { nav.navigate('WebCreateListing' as any); } catch { notify('Open the listing creator'); } };
+  const onView = (id: string) => { try { nav.navigate('WebListingDetail' as any, { id }); } catch { /* no-op */ } };
+  const onEdit = (id: string) => { try { nav.navigate('WebEditListing' as any, { id }); } catch { /* no-op */ } };
+  const onDelete = useCallback(async (row: ListingRow) => {
+    if (!confirmAction(`Delete ${row.address}? This cannot be undone.`)) return;
+    setDeletingId(row.id);
+    try {
+      const { error } = await supabase.from('listings').delete().eq('id', row.id).eq('host_id', user!.id);
+      if (error) throw error;
+      setRows(curr => curr.filter(x => x.id !== row.id));
+    } catch (e: any) {
+      setErr(e?.message || 'Failed to delete listing');
+    } finally {
+      setDeletingId(null);
+    }
+  }, [user?.id]);
+
+  const FILTERS: Array<'all' | Status> = ['all', 'vacant', 'active', 'filled', 'paused'];
 
   return (
     <CompanyShell activeKey="WebCompanyListings">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <View>
           <H1>My Listings</H1>
-          <Sub style={{ marginTop: 8 }}>{LISTINGS.length} units across the portfolio</Sub>
+          <Sub style={{ marginTop: 8 }}>{counts.all} unit{counts.all === 1 ? '' : 's'} across the portfolio</Sub>
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Btn label="Bulk Import" variant="outline" icon="⬆️" onPress={() => notify('Open bulk import')} />
-          <Btn label="Add Listing" icon="➕" onPress={onAdd} />
+          <Btn label="Refresh" feather="refresh-cw" variant="outline" onPress={load} />
+          <Btn label="Add Listing" feather="plus" onPress={onAdd} />
         </View>
       </View>
 
+      {err ? (
+        <Card style={{ marginBottom: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Feather name="alert-circle" size={18} color="#B91C1C" />
+            <Text style={{ flex: 1, color: '#B91C1C', fontWeight: '600' }}>{err}</Text>
+            <Btn label="Try again" feather="refresh-cw" size="sm" onPress={load} />
+          </View>
+        </Card>
+      ) : null}
+
       <Card style={{ marginBottom: 16, padding: 16 }}>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search by unit, neighborhood, or agent…"
-            style={{ flex: 1, height: 38, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, fontSize: 14, color: C.ink }}
-          />
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {(['all', 'vacant', 'active', 'filled'] as const).map((f) => {
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 240, position: 'relative' as any }}>
+            <Feather name="search" size={14} color={C.ink4} style={{ position: 'absolute' as any, left: 12, top: 13, zIndex: 1 }} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Search by address, neighborhood, or agent…"
+              placeholderTextColor={C.ink4}
+              style={{ paddingHorizontal: 14, paddingLeft: 32, height: 38, borderRadius: 10, borderWidth: 1, borderColor: C.line, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) }}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            {FILTERS.map((f) => {
               const isActive = filter === f;
               return (
                 <Pressable key={f} onPress={() => setFilter(f)} style={{
@@ -86,37 +197,47 @@ export default function WebCompanyListingsScreen() {
             { l: 'STATUS', f: 1 },
             { l: 'VIEWS', f: 0.8 },
             { l: 'INQUIRIES', f: 1 },
-            { l: 'ACTIONS', f: 1.4 },
+            { l: 'ACTIONS', f: 1.6 },
           ].map((h) => (
             <Text key={h.l} style={{ flex: h.f, fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 0.6 }}>{h.l}</Text>
           ))}
         </View>
-        {list.map((l) => (
-          <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: C.lineLight }}>
-            <View style={{ flex: 3, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Text style={{ fontSize: 22 }}>{l.emoji}</Text>
-              <View>
-                <H4>{l.name}</H4>
-                <Small>{l.loc}</Small>
-              </View>
-            </View>
-            <Text style={{ flex: 1.4, fontSize: 13, color: C.ink2 }}>{l.agent}</Text>
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.primary }}>{l.price}<Text style={{ color: C.ink3, fontSize: 11, fontWeight: '500' }}>/mo</Text></Text>
-            <View style={{ flex: 1 }}><Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge></View>
-            <Text style={{ flex: 0.8, fontSize: 13, color: C.ink2 }}>{l.views}</Text>
-            <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: C.ink2 }}>{l.inquiries}</Text>
-            <View style={{ flex: 1.4, flexDirection: 'row', gap: 6 }}>
-              <Btn label="View" size="sm" variant="ghost" onPress={() => onView(l.name)} />
-              <Btn label="Edit" size="sm" variant="ghost" onPress={() => onEdit(l.name)} />
-              <Btn label="Del" size="sm" variant="ghost" onPress={() => onDelete(l.name)} />
-            </View>
+        {loading && rows.length === 0 ? (
+          <View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : rows.length === 0 ? (
+          <View style={{ padding: 40, alignItems: 'center', gap: 10 }}>
+            <Feather name="home" size={28} color={C.ink4} />
+            <H4>No listings yet</H4>
+            <Small style={{ textAlign: 'center', maxWidth: 360 }}>Add your first listing to start receiving inquiries from groups and renters.</Small>
+            <Btn label="Add Listing" feather="plus" onPress={onAdd} />
           </View>
-        ))}
-        {list.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <View style={{ padding: 32, alignItems: 'center' }}>
             <Sub>No listings match your filters.</Sub>
           </View>
-        ) : null}
+        ) : filtered.map((l) => (
+          <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: C.lineLight }}>
+            <View style={{ flex: 3, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: C.bg2, alignItems: 'center', justifyContent: 'center' }}>
+                <Feather name="home" size={18} color={C.ink2} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <H4 numberOfLines={1}>{l.address}</H4>
+                <Small numberOfLines={1}>{l.neighborhood}{l.bedrooms ? ` · ${l.bedrooms} BR` : ''}</Small>
+              </View>
+            </View>
+            <Text style={{ flex: 1.4, fontSize: 13, color: C.ink2 }} numberOfLines={1}>{l.agentName}</Text>
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.primary }}>${l.price.toLocaleString()}<Text style={{ color: C.ink3, fontSize: 11, fontWeight: '500' }}>/mo</Text></Text>
+            <View style={{ flex: 1 }}><Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge></View>
+            <Text style={{ flex: 0.8, fontSize: 13, color: C.ink2 }}>{l.views}</Text>
+            <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: C.ink2 }}>{l.inquiries}</Text>
+            <View style={{ flex: 1.6, flexDirection: 'row', gap: 6 }}>
+              <Btn label="View" size="sm" variant="ghost" onPress={() => onView(l.id)} />
+              <Btn label="Edit" size="sm" variant="ghost" onPress={() => onEdit(l.id)} />
+              <Btn label={deletingId === l.id ? '…' : 'Delete'} size="sm" variant="ghost" onPress={() => onDelete(l)} />
+            </View>
+          </View>
+        ))}
       </Card>
     </CompanyShell>
   );
