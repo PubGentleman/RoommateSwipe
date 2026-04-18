@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -18,6 +18,7 @@ import { useSavedListings } from './hooks/useSavedListings';
 import {
   createSavedSearch,
   generateSearchName,
+  getSavedSearchById,
   type SavedSearchFilters,
 } from '../../services/savedSearchService';
 
@@ -60,8 +61,38 @@ const PIN_POSITIONS = [
   { x: 22, y: 72 },
 ];
 
+function applySavedFilters(
+  f: SavedSearchFilters,
+): { advanced: ExploreAdvancedFilters; quick: string[]; type: string | null; search: string } {
+  const advanced: ExploreAdvancedFilters = { ...DEFAULT_ADVANCED_FILTERS };
+  if (typeof f.minPrice === 'number') advanced.minPrice = f.minPrice;
+  if (typeof f.maxPrice === 'number') advanced.maxPrice = f.maxPrice;
+  if (f.minBedrooms === 0) advanced.beds = 'studio';
+  else if (f.minBedrooms === 1) advanced.beds = '1';
+  else if (f.minBedrooms === 2) advanced.beds = '2';
+  else if (f.minBedrooms != null && f.minBedrooms >= 3) advanced.beds = '3+';
+  if (Array.isArray(f.amenities)) {
+    advanced.amenities = f.amenities.filter((a) => AMENITY_OPTIONS.includes(a));
+  }
+  const quick: string[] = [];
+  if (f.petFriendly) quick.push('Pet Friendly');
+  if (f.noFee) quick.push('No Fee');
+  if (f.availableNow) quick.push('Available Now');
+  if (typeof f.maxPrice === 'number' && f.maxPrice <= 2000 && (f.minPrice == null || f.minPrice === 0)) {
+    quick.push('Under $2k');
+  }
+  let type: string | null = null;
+  if (Array.isArray(f.listingTypes) && f.listingTypes.length === 1 && TYPE_FILTERS.includes(f.listingTypes[0])) {
+    type = f.listingTypes[0];
+  }
+  const search = f.neighborhood || f.city || '';
+  return { advanced, quick, type, search };
+}
+
 export default function WebExploreScreen() {
   const nav = useNavigation<any>();
+  const route = useRoute<any>();
+  const savedSearchId: string | undefined = route?.params?.savedSearchId;
   const { width } = useWindowDimensions();
   const showMap = width >= 1100;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
@@ -107,6 +138,7 @@ export default function WebExploreScreen() {
     if (activeQuick.includes('Under $2k') && f.maxPrice == null) f.maxPrice = 2000;
     const bedMap: Record<string, number | undefined> = { '1': 1, '2': 2, '3+': 3 };
     if (advanced.beds && bedMap[advanced.beds] != null) f.minBedrooms = bedMap[advanced.beds];
+    if (advanced.beds === 'studio') f.minBedrooms = 0;
     const amenitySet = new Set<string>(advanced.amenities);
     if (activeQuick.includes('Pet Friendly')) amenitySet.add('Pet Friendly');
     if (activeQuick.includes('No Fee')) amenitySet.add('No Fee');
@@ -119,6 +151,34 @@ export default function WebExploreScreen() {
     if (trimmed) f.neighborhood = trimmed;
     return f;
   }, [advanced, activeQuick, activeType, search]);
+
+  useEffect(() => {
+    if (!savedSearchId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const row = await getSavedSearchById(savedSearchId);
+        if (cancelled) return;
+        if (!row) {
+          notify('Saved search not found or no access');
+          return;
+        }
+        const next = applySavedFilters(row.filters || {});
+        setAdvanced(next.advanced);
+        setActiveQuick(next.quick);
+        setActiveType(next.type);
+        setSearch(next.search);
+        notify(`Filters applied from "${row.name}"`);
+      } catch (e: any) {
+        notify(e?.message || 'Could not load that saved search');
+      } finally {
+        if (!cancelled) {
+          try { nav.setParams({ savedSearchId: undefined } as any); } catch { /* no-op */ }
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [savedSearchId, nav]);
 
   const [savingSearch, setSavingSearch] = useState(false);
   const onSaveSearch = useCallback(async () => {

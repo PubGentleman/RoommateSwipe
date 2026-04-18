@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch, ActivityIndicator, Pressable, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -63,7 +63,6 @@ export default function WebSavedSearchesScreen() {
     }
   }, [user?.id]);
 
-  useEffect(() => { load(); }, [load]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const onToggleAlerts = async (q: SavedSearch) => {
@@ -164,7 +163,7 @@ export default function WebSavedSearchesScreen() {
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                  <Button label="View results" variant="outline" onPress={() => navigation.navigate('WebExplore')} />
+                  <Button label="View results" variant="outline" onPress={() => navigation.navigate('WebExplore', { savedSearchId: q.id })} />
                   <Button label="Rename" variant="ghost" onPress={() => onRename(q)} />
                   <Button label="Delete" variant="ghost" onPress={() => onDelete(q)} />
                 </View>

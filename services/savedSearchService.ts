@@ -38,6 +38,17 @@ export interface SavedSearchFilters {
   availableNow?: boolean;
 }
 
+export async function getSavedSearchById(searchId: string): Promise<SavedSearch | null> {
+  const { data, error } = await supabase
+    .from('saved_searches')
+    .select('*')
+    .eq('id', searchId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
 export async function getSavedSearches(userId: string): Promise<SavedSearch[]> {
   const { data, error } = await supabase
     .from('saved_searches')
