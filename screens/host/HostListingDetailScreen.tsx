@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
-import { View, Text, Pressable, StyleSheet, ScrollView, Image, Dimensions, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, Dimensions, ActivityIndicator, Platform, Modal } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -40,6 +40,8 @@ export function HostListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [showReviews, setShowReviews] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState(0);
 
   const loadListing = useCallback(async () => {
     if (!resolvedId) { setLoading(false); return; }
@@ -178,6 +180,17 @@ export function HostListingDetailScreen() {
               <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
             </View>
           </View>
+
+          {photos.length > 0 ? (
+            <Pressable
+              style={styles.viewAllBtn}
+              onPress={() => { setGalleryIndex(photoIndex); setGalleryOpen(true); }}
+              hitSlop={8}
+            >
+              <Feather name="grid" size={13} color="#fff" />
+              <Text style={styles.viewAllBtnText}>View all photos{photos.length > 1 ? ` (${photos.length})` : ''}</Text>
+            </Pressable>
+          ) : null}
 
           {photos.length > 1 ? (
             <View style={styles.photoDots}>
@@ -405,6 +418,17 @@ export function HostListingDetailScreen() {
         </Pressable>
       </View>
 
+      <Modal visible={galleryOpen} transparent animationType="fade" onRequestClose={() => setGalleryOpen(false)} statusBarTranslucent>
+        {galleryOpen ? (
+          <PhotoGallery
+            photos={photos}
+            initialIndex={galleryIndex}
+            onClose={() => setGalleryOpen(false)}
+            insetsTop={insets.top}
+          />
+        ) : null}
+      </Modal>
+
       {showReviews && property ? (
         <View style={StyleSheet.absoluteFill}>
           <PropertyReviewsScreen
@@ -418,6 +442,64 @@ export function HostListingDetailScreen() {
     </View>
   );
 }
+
+function PhotoGallery({ photos, initialIndex, onClose, insetsTop }: { photos: string[]; initialIndex: number; onClose: () => void; insetsTop: number }) {
+  const total = photos.length;
+  const [index, setIndex] = useState(Math.max(0, Math.min(initialIndex, total - 1)));
+  const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+  return (
+    <View style={galleryStyles.backdrop}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        contentOffset={{ x: index * SCREEN_WIDTH, y: 0 }}
+        onMomentumScrollEnd={(e) => {
+          const i = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+          setIndex(i);
+        }}
+      >
+        {photos.map((photo, i) => (
+          <Pressable key={i} onPress={onClose} style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
+            <Image source={{ uri: photo }} style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT }} resizeMode="contain" />
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <Pressable
+        accessibilityLabel="Close gallery"
+        onPress={onClose}
+        style={[galleryStyles.closeBtn, { top: insetsTop + 12 }]}
+        hitSlop={12}
+      >
+        <Feather name="x" size={22} color="#fff" />
+      </Pressable>
+
+      {total > 1 ? (
+        <View style={galleryStyles.counter} pointerEvents="none">
+          <Text style={galleryStyles.counterText}>{index + 1} / {total}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const galleryStyles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' },
+  closeBtn: {
+    position: 'absolute', right: 16,
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  counter: {
+    position: 'absolute', bottom: 40, alignSelf: 'center',
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  counterText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+});
 
 const DetailRow = ({ icon, label, value, theme }: { icon: string; label: string; value: string; theme: any }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -453,6 +535,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute', bottom: 50,
     flexDirection: 'row', alignSelf: 'center', gap: 4,
   },
+  viewAllBtn: {
+    position: 'absolute', bottom: 70, right: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+  },
+  viewAllBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.textFaint },
   dotActive: { backgroundColor: theme.card, width: 18 },
   priceGradient: {
