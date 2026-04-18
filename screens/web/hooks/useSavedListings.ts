@@ -5,7 +5,7 @@ import {
   saveListing,
   unsaveListing,
 } from '../../../services/savedListingService';
-import { readStoredJson, writeStoredJson, STORAGE_KEYS } from '../_actions';
+import { readStoredJson, writeStoredJson, STORAGE_KEYS, notify } from '../_actions';
 
 type SavedSync = {
   saved: string[];
@@ -38,8 +38,8 @@ export function useSavedListings(): SavedSync {
     try {
       const ids = await getSavedListingIds(userId);
       setSaved(ids);
-    } catch {
-      /* keep cached value */
+    } catch (e: any) {
+      console.warn('[useSavedListings] reload failed', e?.message || e);
     }
   }, [userId]);
 
@@ -64,11 +64,16 @@ export function useSavedListings(): SavedSync {
     const wasSaved = saved.includes(id);
     setSaved((arr) => (wasSaved ? arr.filter((x) => x !== id) : [...arr, id]));
     try {
-      if (!userId) return;
+      if (!userId) {
+        notify('Sign in to save listings to your account');
+        return;
+      }
       if (wasSaved) await unsaveListing(userId, id);
       else await saveListing(userId, id);
-    } catch {
+    } catch (e: any) {
       setSaved((arr) => (wasSaved ? [...arr, id] : arr.filter((x) => x !== id)));
+      console.warn('[useSavedListings] toggle failed', e?.message || e);
+      notify(wasSaved ? `Could not unsave: ${e?.message || 'unknown error'}` : `Could not save: ${e?.message || 'unknown error'}`);
     } finally {
       inFlight.current.delete(id);
     }
