@@ -1388,6 +1388,53 @@ export async function findSimilarRenters(
     .slice(0, limit);
 }
 
+export interface DiscoverableRentersOpts {
+  city?: string;
+  budgetMin?: number;
+  budgetMax?: number;
+  search?: string;
+  limit?: number;
+  excludeIds?: string[];
+}
+
+export async function getDiscoverableRenters(
+  agentId: string,
+  opts: DiscoverableRentersOpts = {}
+): Promise<AgentRenter[]> {
+  if (useLocalData()) return [];
+
+  const exclude = [agentId, ...(opts.excludeIds || [])].filter(Boolean);
+  let query = supabase
+    .from('users')
+    .select('id, full_name, age, occupation, avatar_url, last_active_at, gender, city, accept_agent_offers, commute_address, profile:profiles(*)')
+    .eq('role', 'renter')
+    .eq('accept_agent_offers', true)
+    .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
+    .limit(opts.limit ?? 60);
+
+  if (exclude.length > 0) {
+    query = query.not('id', 'in', `(${exclude.join(',')})`);
+  }
+  if (opts.city) query = query.ilike('city', `%${opts.city}%`);
+  if (opts.search) query = query.ilike('full_name', `%${opts.search}%`);
+
+  const { data, error } = await query;
+  if (error || !data) {
+    if (error) console.warn('[AgentService] getDiscoverableRenters error:', error.message);
+    return [];
+  }
+
+  let mapped = data.map((u: any) => {
+    const p = Array.isArray(u.profile) ? u.profile[0] : u.profile;
+    return mapToAgentRenter(u, p);
+  });
+
+  if (opts.budgetMin != null) mapped = mapped.filter(r => (r.budgetMax ?? 0) >= (opts.budgetMin as number));
+  if (opts.budgetMax != null) mapped = mapped.filter(r => (r.budgetMin ?? 0) <= (opts.budgetMax as number));
+
+  return mapped;
+}
+
 export function mapToAgentRenter(user: any, profile: any): AgentRenter {
   const p = Array.isArray(profile) ? (profile[0] ?? null) : (profile ?? null);
   return {

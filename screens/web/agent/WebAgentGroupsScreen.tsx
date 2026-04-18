@@ -1,19 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Card, H1, H4, Sub, Small, Badge, Btn, Avatar, ProgressBar } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
+import { getAgentGroups, AgentGroup } from '../../../services/agentMatchmakerService';
 
 type Stage = 'assembling' | 'invited' | 'active';
-
-const GROUPS: { name: string; emoji: string; stage: Stage; size: number; cap: number; budget: string; loc: string; match?: number; note?: string; members: { i: string; c: string }[] }[] = [
-  { name: 'Brooklyn Bunch', emoji: '🏠', stage: 'assembling', size: 2, cap: 4, budget: '$1,800-$2,200', loc: 'Crown Heights, Bed-Stuy', members: [{ i: 'AK', c: '#FF6B6B' }, { i: 'JT', c: '#4ECDC4' }], note: 'Need 2 more renters' },
-  { name: 'Queens Quartet', emoji: '🌆', stage: 'assembling', size: 1, cap: 3, budget: '$1,400-$1,700', loc: 'Astoria, Long Island City', members: [{ i: 'MR', c: '#FFA500' }], note: 'Need 2 more renters' },
-  { name: 'Williamsburg Creatives', emoji: '🎨', stage: 'invited', size: 3, cap: 4, budget: '$2,200-$2,800', loc: 'Williamsburg', members: [{ i: 'NK', c: '#A855F7' }, { i: 'TC', c: '#5B7FFF' }, { i: 'SR', c: '#3ECF8E' }], match: 82, note: '8 invites sent · 5 pending' },
-  { name: 'Park Slope Squad', emoji: '🌳', stage: 'invited', size: 4, cap: 4, budget: '$2,000-$2,400', loc: 'Park Slope', members: [{ i: 'AB', c: '#3ECF8E' }, { i: 'JT', c: '#FFA500' }, { i: 'KP', c: '#5B7FFF' }, { i: 'LM', c: '#A855F7' }], match: 87, note: '4 invites sent · awaiting reply' },
-  { name: 'Astoria Home Hunters', emoji: '🏘️', stage: 'invited', size: 4, cap: 5, budget: '$1,600-$2,000', loc: 'Astoria', members: [{ i: 'RD', c: '#3ECF8E' }, { i: 'DV', c: '#FFA500' }, { i: 'CV', c: '#5B7FFF' }, { i: 'VN', c: '#3ECF8E' }], match: 76, note: 'Tour scheduled Sat' },
-  { name: 'Crown Heights Crew', emoji: '🏙️', stage: 'active', size: 3, cap: 3, budget: '$1,800', loc: 'Crown Heights', members: [{ i: 'EB', c: '#FF6B6B' }, { i: 'SR', c: '#4ECDC4' }, { i: 'MR', c: '#FFA500' }], match: 92, note: 'Lease in review · $3,600 commission' },
-  { name: 'Bed-Stuy Trio', emoji: '🌆', stage: 'active', size: 3, cap: 3, budget: '$1,950', loc: 'Bed-Stuy', members: [{ i: 'NM', c: '#5B7FFF' }, { i: 'PA', c: '#A855F7' }, { i: 'EL', c: '#3ECF8E' }], match: 89, note: 'Touring this week' },
-  { name: 'Prospect Pals', emoji: '🌳', stage: 'active', size: 4, cap: 4, budget: '$2,100', loc: 'Prospect Heights', members: [{ i: 'OL', c: '#FFA500' }, { i: 'YR', c: '#FF6B6B' }, { i: 'ZK', c: '#4ECDC4' }, { i: 'WS', c: '#5B7FFF' }], match: 84, note: 'Application submitted' },
-];
 
 const COLS: { key: Stage; label: string; tint: string }[] = [
   { key: 'assembling', label: 'Assembling', tint: A.info },
@@ -21,16 +14,58 @@ const COLS: { key: Stage; label: string; tint: string }[] = [
   { key: 'active', label: 'Active', tint: A.success },
 ];
 
+const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
+function colorFor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function initials(name: string) {
+  return name.split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+}
+
 export default function WebAgentGroupsScreen() {
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
   const [filter, setFilter] = useState<'all' | 'week' | 'month'>('all');
+  const [groups, setGroups] = useState<AgentGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
+  const reqRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const reqId = ++reqRef.current;
+    setError(null);
+    setLoading(true);
+    try {
+      const { groups: gs, isStale } = await getAgentGroups(user.id);
+      if (reqId !== reqRef.current) return;
+      setGroups(gs);
+      setStale(isStale);
+    } catch (e: any) {
+      if (reqId === reqRef.current) setError(e?.message || 'Failed to load groups');
+    } finally {
+      if (reqId === reqRef.current) setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const now = Date.now();
+  const cutoff = filter === 'week' ? now - 7 * 86400000 : filter === 'month' ? now - 30 * 86400000 : 0;
+  const filtered = cutoff > 0 ? groups.filter(g => new Date(g.createdAt).getTime() >= cutoff) : groups;
+
   return (
     <AgentShell activeKey="WebAgentGroups">
       <View style={s.headerRow}>
         <View style={{ flex: 1 }}>
           <H1>My Groups</H1>
           <Sub style={{ marginTop: 8 }}>Manage your renter groups across the pipeline.</Sub>
+          {stale ? <Small style={{ marginTop: 6, color: A.warning }}>Showing cached data — couldn't reach the server.</Small> : null}
         </View>
-        <Btn label="+ New Group" />
+        <Btn label="New Group" feather="plus" onPress={() => { try { nav.navigate('WebAgentBuildGroup' as any); } catch { /* no-op */ } }} />
       </View>
 
       <View style={s.filterRow}>
@@ -43,73 +78,115 @@ export default function WebAgentGroupsScreen() {
         ))}
       </View>
 
-      <View style={s.kanban}>
-        {COLS.map((col) => {
-          const items = GROUPS.filter((g) => g.stage === col.key);
-          return (
-            <View key={col.key} style={s.col}>
-              <View style={s.colHeader}>
-                <View style={[s.colDot, { backgroundColor: col.tint }]} />
-                <Text style={s.colTitle}>{col.label}</Text>
-                <View style={[s.colCount, { backgroundColor: col.tint + '22' }]}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: col.tint }}>{items.length}</Text>
+      {loading && groups.length === 0 ? (
+        <Card><View style={{ alignItems: 'center', paddingVertical: 32 }}><ActivityIndicator color={A.primary} /></View></Card>
+      ) : error && groups.length === 0 ? (
+        <Card>
+          <H4>Couldn't load groups</H4>
+          <Sub style={{ marginTop: 6, marginBottom: 14 }}>{error}</Sub>
+          <Btn label="Try again" onPress={load} feather="refresh-cw" />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <View style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }}>
+            <Feather name="users" size={36} color={A.ink4} />
+            <H4>No groups yet</H4>
+            <Sub>Build your first roommate group to get started.</Sub>
+            <Btn label="Build a group" feather="user-plus" onPress={() => { try { nav.navigate('WebAgentBuildGroup' as any); } catch { /* no-op */ } }} />
+          </View>
+        </Card>
+      ) : (
+        <View style={s.kanban}>
+          {COLS.map((col) => {
+            const items = filtered.filter((g) => g.groupStatus === col.key);
+            return (
+              <View key={col.key} style={s.col}>
+                <View style={s.colHeader}>
+                  <View style={[s.colDot, { backgroundColor: col.tint }]} />
+                  <Text style={s.colTitle}>{col.label}</Text>
+                  <View style={[s.colCount, { backgroundColor: col.tint + '22' }]}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: col.tint }}>{items.length}</Text>
+                  </View>
+                </View>
+                <View style={{ gap: 12 }}>
+                  {items.length === 0 ? (
+                    <View style={s.emptyCol}>
+                      <Small>No {col.label.toLowerCase()} groups</Small>
+                    </View>
+                  ) : items.map((g) => {
+                    const cap = 4;
+                    const size = g.members.length;
+                    const match = Math.round(g.avgCompatibility || 0);
+                    const listing = g.targetListing as any;
+                    return (
+                      <Pressable
+                        key={g.id}
+                        onPress={() => { try { nav.navigate('WebAgentGroupDetail', { groupId: g.id }); } catch { /* no-op */ } }}
+                      >
+                        <Card style={{ padding: 16 }}>
+                          <View style={s.gHeader}>
+                            <View style={{ flex: 1 }}>
+                              <H4>{g.name}</H4>
+                              <Small style={{ marginTop: 2 }}>{new Date(g.createdAt).toLocaleDateString()}</Small>
+                            </View>
+                            <Badge variant={col.key === 'active' ? 'success' : col.key === 'invited' ? 'warning' : 'info'}>
+                              {size}/{cap}
+                            </Badge>
+                          </View>
+
+                          {size > 0 ? (
+                            <View style={{ flexDirection: 'row', marginTop: 10, marginBottom: 10 }}>
+                              {g.members.slice(0, 5).map((m, i) => (
+                                <Avatar
+                                  key={m.id}
+                                  initials={initials(m.name)}
+                                  size={28}
+                                  color={colorFor(m.id)}
+                                  style={{ marginRight: -6, borderWidth: 2, borderColor: '#fff', zIndex: 5 - i }}
+                                />
+                              ))}
+                              {size > 5 ? (
+                                <View style={[{ width: 28, height: 28, borderRadius: 14, backgroundColor: A.bg3, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' }]}>
+                                  <Text style={{ fontSize: 11, fontWeight: '700', color: A.ink2 }}>+{size - 5}</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                          ) : null}
+
+                          {listing?.neighborhood ? (
+                            <View style={s.metaRow}><Feather name="map-pin" size={11} color={A.ink3} /><Small>{listing.neighborhood}</Small></View>
+                          ) : null}
+                          {(g.combinedBudgetMin || g.combinedBudgetMax) ? (
+                            <View style={s.metaRow}>
+                              <Feather name="dollar-sign" size={11} color={A.ink3} />
+                              <Small>${g.combinedBudgetMin?.toLocaleString() || 0}-${g.combinedBudgetMax?.toLocaleString() || 0}/mo</Small>
+                            </View>
+                          ) : null}
+
+                          {match > 0 ? (
+                            <View style={{ marginTop: 10, marginBottom: 4 }}>
+                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                                <Text style={{ fontSize: 11, color: A.ink3, fontWeight: '600' }}>Compatibility</Text>
+                                <Text style={{ fontSize: 11, color: A.success, fontWeight: '700' }}>{match}%</Text>
+                              </View>
+                              <ProgressBar pct={match} h={5} />
+                            </View>
+                          ) : null}
+
+                          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                            <Btn label="Manage" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => { try { nav.navigate('WebAgentGroupDetail', { groupId: g.id }); } catch { /* no-op */ } }} />
+                            <Btn label={col.key === 'assembling' ? 'Add' : col.key === 'invited' ? 'Nudge' : 'Tour'} size="sm" style={{ flex: 1 }} onPress={() => { try { nav.navigate('WebAgentGroupDetail', { groupId: g.id }); } catch { /* no-op */ } }} />
+                          </View>
+                        </Card>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
-              <View style={{ gap: 12 }}>
-                {items.map((g) => (
-                  <Card key={g.name} style={{ padding: 16 }}>
-                    <View style={s.gHeader}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 18 }}>{g.emoji}</Text>
-                        <H4 style={{ marginTop: 4 }}>{g.name}</H4>
-                      </View>
-                      <Badge variant={col.key === 'active' ? 'success' : col.key === 'invited' ? 'warning' : 'info'}>
-                        {g.size}/{g.cap}
-                      </Badge>
-                    </View>
-
-                    <View style={{ flexDirection: 'row', marginTop: 10, marginBottom: 10 }}>
-                      {g.members.map((m, i) => (
-                        <Avatar
-                          key={i}
-                          initials={m.i}
-                          size={28}
-                          color={m.c}
-                          style={{ marginRight: -6, borderWidth: 2, borderColor: '#fff' }}
-                        />
-                      ))}
-                    </View>
-
-                    <Small style={{ marginBottom: 4 }}>📍 {g.loc}</Small>
-                    <Small style={{ marginBottom: 10 }}>💰 {g.budget}/mo</Small>
-
-                    {g.match ? (
-                      <View style={{ marginBottom: 10 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                          <Text style={{ fontSize: 11, color: A.ink3, fontWeight: '600' }}>Property Match</Text>
-                          <Text style={{ fontSize: 11, color: A.success, fontWeight: '700' }}>{g.match}%</Text>
-                        </View>
-                        <ProgressBar pct={g.match} h={5} />
-                      </View>
-                    ) : null}
-
-                    {g.note ? (
-                      <View style={s.noteBox}>
-                        <Text style={{ fontSize: 11, color: A.ink2, fontWeight: '600' }}>{g.note}</Text>
-                      </View>
-                    ) : null}
-
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                      <Btn label="Manage" variant="outline" size="sm" style={{ flex: 1 }} />
-                      <Btn label={col.key === 'assembling' ? 'Add' : col.key === 'invited' ? 'Nudge' : 'Tour'} size="sm" style={{ flex: 1 }} />
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            </View>
-          );
-        })}
-      </View>
+            );
+          })}
+        </View>
+      )}
     </AgentShell>
   );
 }
@@ -128,5 +205,6 @@ const s = StyleSheet.create({
   colTitle: { fontSize: 14, fontWeight: '700', color: A.ink, flex: 1 },
   colCount: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
   gHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  noteBox: { padding: 8, backgroundColor: A.bg2, borderRadius: 8 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  emptyCol: { padding: 16, backgroundColor: A.bg2, borderRadius: R.md, borderWidth: 1, borderStyle: 'dashed' as any, borderColor: A.line, alignItems: 'center' },
 });
