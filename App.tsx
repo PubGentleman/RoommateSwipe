@@ -130,6 +130,7 @@ function ThemedNavigation() {
             WebGroupOutreach: 'host/listings/:id/outreach',
             WebRenterGroupDetail: 'host/groups/:id',
             WebJoinTeam: 'team/join',
+            WebInviteRoommates: 'invite-roommates',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
