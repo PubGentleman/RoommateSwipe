@@ -2,7 +2,9 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
+import { WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
 
 const GREEN = '#3ECF8E';
 const BLUE = '#3B82F6';
@@ -30,11 +32,12 @@ const ENTRIES: Entry[] = [
 
 export default function WebBillingHistoryScreen() {
   const navigation = useNavigation<any>();
+  const { activeMode } = useAuth();
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const isRenter = activeMode !== 'host';
 
-  return (
-    <HostShell activeKey="WebSettings" noPadding>
-      <View style={s.layout}>
+  const body = (
+    <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Billing History</Text>
 
@@ -89,7 +92,15 @@ export default function WebBillingHistoryScreen() {
             </View>
           ))}
         </Section>
-      </View>
+    </View>
+  );
+
+  if (isRenter) {
+    return <WebPage>{body}</WebPage>;
+  }
+  return (
+    <HostShell activeKey="WebSettings" noPadding>
+      {body}
     </HostShell>
   );
 }
