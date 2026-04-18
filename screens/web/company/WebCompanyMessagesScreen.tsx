@@ -1,99 +1,372 @@
-import React from 'react';
-import { View, Text, Pressable, TextInput } from 'react-native';
-import { notify } from '../_actions';
-import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, Avatar, Badge, C } from './_shell';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, TextInput, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, Avatar, Badge, C, R } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
+import {
+  getConversations,
+  getMessages,
+  sendMessage,
+  markMessagesAsRead,
+  subscribeToMessages,
+} from '../../../services/messageService';
 
-const THREADS = [
-  { id: 't1', name: 'Sarah Chen', initials: 'SC', color: C.info, last: 'Just confirmed Bay Ridge tour', when: '2m', unread: 2 },
-  { id: 't2', name: 'David Martinez', initials: 'DM', color: C.success, last: 'Group ready to sign Williamsburg', when: '14m', unread: 0 },
-  { id: 't3', name: 'Jessica Kim', initials: 'JK', color: '#FFB366', last: 'Sent shortlist to Astoria Squad', when: '1h', unread: 1 },
-  { id: 't4', name: 'Marcus Brown', initials: 'MB', color: '#E85A5A', last: 'Need approval on $1,600 listing', when: '3h', unread: 0 },
-  { id: 't5', name: 'Brooklyn Property Group', initials: 'BG', color: C.primary, last: 'Team announcement: Q2 goals…', when: '1d', unread: 0 },
-];
+type Conversation = {
+  matchId: string;
+  matchType?: string | null;
+  compatibilityScore?: number | null;
+  participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null } | null;
+  lastMessage?: string | null;
+  lastMessageAt?: string | null;
+  unreadCount?: number;
+};
+type DBMessage = {
+  id: string;
+  match_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+};
 
-const MSGS = [
-  { from: 'them', text: 'Just confirmed the Bay Ridge tour for Saturday at 11am' },
-  { from: 'me', text: 'Great — make sure to send them the application link beforehand' },
-  { from: 'them', text: 'On it. Group is also asking about pet policy on Unit 1B' },
+const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
+function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function initialsOf(name?: string | null) { if (!name) return '?'; return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?'; }
+function bubbleTime(iso: string) { const d = new Date(iso); if (isNaN(d.getTime())) return ''; return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function relTime(iso?: string | null) {
+  if (!iso) return '';
+  const t = new Date(iso).getTime(); if (isNaN(t)) return '';
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'now'; if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60); if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24); if (d < 7) return `${d}d`;
+  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+function kindOf(c: Conversation): 'group' | 'renter' | 'team' {
+  const t = (c.matchType || '').toLowerCase();
+  if (t.includes('group')) return 'group';
+  if (t.includes('team') || t.includes('agent')) return 'team';
+  return 'renter';
+}
+
+const FILTERS: Array<{ id: 'all' | 'group' | 'renter' | 'team'; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'group', label: 'Groups' },
+  { id: 'renter', label: 'Renters' },
+  { id: 'team', label: 'Team' },
 ];
 
 export default function WebCompanyMessagesScreen() {
-  const [active, setActive] = React.useState('t1');
-  const [draft, setDraft] = React.useState('');
-  const send = () => {
-    if (!draft.trim()) { notify('Type something to send'); return; }
-    notify('Message sent');
+  const nav = useNavigation<any>();
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const initialMatchId: string | undefined = route?.params?.matchId || route?.params?.conversationId;
+
+  const [convs, setConvs] = useState<Conversation[]>([]);
+  const [active, setActive] = useState<string | null>(initialMatchId || null);
+  const [filter, setFilter] = useState<'all' | 'group' | 'renter' | 'team'>('all');
+  const [search, setSearch] = useState('');
+  const [messages, setMessages] = useState<DBMessage[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const [listErr, setListErr] = useState<string | null>(null);
+  const [msgErr, setMsgErr] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const listReqRef = useRef(0);
+  const msgReqRef = useRef(0);
+
+  const loadList = useCallback(async () => {
+    if (!user?.id) { setLoadingList(false); return; }
+    const reqId = ++listReqRef.current;
+    setListErr(null); setLoadingList(true);
+    try {
+      const data = (await getConversations(user.id)) as Conversation[];
+      if (reqId !== listReqRef.current) return;
+      setConvs(data);
+      if (!active && data.length > 0) setActive(initialMatchId || data[0].matchId);
+    } catch (e: any) {
+      if (reqId === listReqRef.current) setListErr(e?.message || 'Failed to load conversations');
+    } finally {
+      if (reqId === listReqRef.current) setLoadingList(false);
+    }
+  }, [user?.id, active, initialMatchId]);
+
+  useFocusEffect(useCallback(() => { loadList(); }, [loadList]));
+
+  useEffect(() => {
+    if (!active || !user?.id) { setMessages([]); return; }
+    const reqId = ++msgReqRef.current;
+    setLoadingMsgs(true); setMsgErr(null);
+    (async () => {
+      try {
+        const msgs = (await getMessages(active, 100, 0)) as DBMessage[];
+        if (reqId !== msgReqRef.current) return;
+        setMessages(msgs);
+        markMessagesAsRead(user.id, active).catch(() => { /* no-op */ });
+      } catch (e: any) {
+        if (reqId === msgReqRef.current) setMsgErr(e?.message || 'Could not load messages');
+      } finally {
+        if (reqId === msgReqRef.current) setLoadingMsgs(false);
+      }
+    })();
+  }, [active, user?.id]);
+
+  useEffect(() => {
+    if (!active || !user?.id) return;
+    const cleanup = subscribeToMessages(active, (incoming: any) => {
+      setMessages(curr => {
+        if (curr.some(m => m.id === incoming.id)) return curr;
+        const tempIdx = curr.findIndex(m => m.id.startsWith('temp-') && m.sender_id === incoming.sender_id && m.content === incoming.content);
+        if (tempIdx >= 0) { const next = curr.slice(); next[tempIdx] = incoming as DBMessage; return next; }
+        return [...curr, incoming as DBMessage];
+      });
+      if (incoming.sender_id !== user.id) markMessagesAsRead(user.id, active).catch(() => { /* no-op */ });
+    });
+    return () => { try { (cleanup as any)?.(); } catch { /* no-op */ } };
+  }, [active, user?.id]);
+
+  useEffect(() => {
+    if (messages.length > 0 && scrollRef.current) {
+      try { scrollRef.current.scrollToEnd({ animated: true }); } catch { /* no-op */ }
+    }
+  }, [messages.length]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return convs.filter(c => {
+      if (filter !== 'all' && kindOf(c) !== filter) return false;
+      if (!q) return true;
+      const name = (c.participant?.full_name || '').toLowerCase();
+      const last = (c.lastMessage || '').toLowerCase();
+      return name.includes(q) || last.includes(q);
+    });
+  }, [convs, filter, search]);
+
+  const activeConv = useMemo(() => convs.find(c => c.matchId === active) || null, [convs, active]);
+  const activeKind = activeConv ? kindOf(activeConv) : 'renter';
+
+  const send = useCallback(async () => {
+    const text = draft.trim();
+    if (!text || !user?.id || !active || sending) return;
+    setSending(true);
+    const optimistic: DBMessage = {
+      id: `temp-${Date.now()}`, match_id: active, sender_id: user.id, content: text, created_at: new Date().toISOString(),
+    };
+    setMessages(curr => [...curr, optimistic]);
     setDraft('');
-  };
+    try {
+      const saved = (await sendMessage(user.id, active, text)) as DBMessage;
+      setMessages(curr => {
+        const hasReal = curr.some(m => m.id === saved.id);
+        const withoutTemp = curr.filter(m => m.id !== optimistic.id);
+        return hasReal ? withoutTemp : [...withoutTemp, saved];
+      });
+    } catch (e: any) {
+      setMessages(curr => curr.filter(m => m.id !== optimistic.id));
+      setDraft(text);
+      setMsgErr(e?.message || 'Could not send message');
+    } finally {
+      setSending(false);
+    }
+  }, [draft, user?.id, active, sending]);
+
+  if (!user?.id) {
+    return (
+      <CompanyShell activeKey="WebCompanyMessages">
+        <View style={s.empty}>
+          <Feather name="lock" size={28} color={C.ink3} />
+          <Text style={s.emptyTitle}>Sign in to view messages</Text>
+        </View>
+      </CompanyShell>
+    );
+  }
 
   return (
     <CompanyShell activeKey="WebCompanyMessages" noPadding>
-      <View style={{ flex: 1, padding: 32 }}>
-        <View style={{ marginBottom: 24 }}>
-          <H1>Messages</H1>
-          <Sub style={{ marginTop: 8 }}>Conversations with your team and renter groups</Sub>
-        </View>
-
-        <View style={{ flex: 1, flexDirection: 'row', gap: 16, minHeight: 540 }}>
-          <Card style={{ width: 320, padding: 0 }}>
-            <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <H3>Inbox</H3>
+      <View style={s.layout}>
+        <View style={s.list}>
+          <View style={s.listHeader}>
+            <H1 style={{ fontSize: 22 }}>Messages</H1>
+            <View style={{ position: 'relative' as any }}>
+              <Feather name="search" size={14} color={C.ink4} style={{ position: 'absolute' as any, left: 12, top: 13, zIndex: 1 }} />
+              <TextInput
+                placeholder="Search conversations"
+                placeholderTextColor={C.ink4}
+                value={search}
+                onChangeText={setSearch}
+                style={s.search}
+              />
             </View>
-            {THREADS.map((t) => {
-              const isActive = t.id === active;
+            <View style={s.filterRow}>
+              {FILTERS.map(f => (
+                <Pressable key={f.id} style={[s.filterChip, filter === f.id && s.filterChipActive]} onPress={() => setFilter(f.id)}>
+                  <Text style={[s.filterTxt, filter === f.id && { color: '#fff' }]}>{f.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <ScrollView style={{ flex: 1 }}>
+            {loadingList && convs.length === 0 ? (
+              <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+            ) : listErr && convs.length === 0 ? (
+              <View style={{ padding: 24, alignItems: 'center', gap: 10 }}>
+                <Feather name="alert-circle" size={22} color={C.ink4} />
+                <Small style={{ textAlign: 'center' }}>{listErr}</Small>
+                <Btn label="Try again" feather="refresh-cw" size="sm" onPress={loadList} />
+              </View>
+            ) : filtered.length === 0 ? (
+              <View style={{ padding: 32, alignItems: 'center', gap: 10 }}>
+                <Feather name="message-circle" size={26} color={C.ink4} />
+                <Small style={{ textAlign: 'center' }}>
+                  {convs.length === 0 ? 'No conversations yet.' : 'No matches for this filter.'}
+                </Small>
+              </View>
+            ) : filtered.map((c) => {
+              const isA = c.matchId === active;
+              const k = kindOf(c);
+              const name = c.participant?.full_name || (k === 'group' ? 'Group chat' : 'Conversation');
+              const unread = c.unreadCount || 0;
               return (
-                <Pressable key={t.id} onPress={() => setActive(t.id)} style={{
-                  padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
-                  borderBottomWidth: 1, borderBottomColor: C.lineLight,
-                  backgroundColor: isActive ? C.warningLight : 'transparent',
-                }}>
-                  <Avatar initials={t.initials} color={t.color} />
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <H4>{t.name}</H4>
-                      <Small>{t.when}</Small>
+                <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => setActive(c.matchId)}>
+                  <Avatar initials={initialsOf(name)} size={44} color={colorFor(c.matchId)} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                      <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+                      <Text style={[s.rowTime, unread > 0 ? { color: C.primary, fontWeight: '700' } : null]}>{relTime(c.lastMessageAt)}</Text>
                     </View>
-                    <Text numberOfLines={1} style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{t.last}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {k === 'group' ? <Badge variant="info">Group</Badge> : k === 'team' ? <Badge variant="warning">Team</Badge> : <Badge variant="neutral">Renter</Badge>}
+                      <Text style={[s.rowLast, unread > 0 ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
+                        {c.lastMessage || 'No messages yet'}
+                      </Text>
+                    </View>
                   </View>
-                  {t.unread > 0 ? <Badge variant="primary">{String(t.unread)}</Badge> : null}
+                  {unread > 0 ? (
+                    <View style={s.unread}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{unread}</Text></View>
+                  ) : null}
                 </Pressable>
               );
             })}
-          </Card>
+          </ScrollView>
+        </View>
 
-          <Card style={{ flex: 1, padding: 0 }}>
-            <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Avatar initials="SC" color={C.info} />
-              <View>
-                <H4>Sarah Chen</H4>
-                <Small>Admin · Online</Small>
-              </View>
+        <View style={s.chat}>
+          {!activeConv ? (
+            <View style={s.empty}>
+              <Feather name="message-circle" size={32} color={C.ink3} />
+              <Text style={s.emptyTitle}>Select a conversation</Text>
+              <Sub style={{ textAlign: 'center' }}>Pick a thread from the inbox to start messaging.</Sub>
             </View>
-
-            <View style={{ flex: 1, padding: 16, gap: 12 }}>
-              {MSGS.map((m, i) => (
-                <View key={i} style={{
-                  alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start',
-                  backgroundColor: m.from === 'me' ? C.primary : C.bg2,
-                  paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, maxWidth: '70%',
-                }}>
-                  <Text style={{ color: m.from === 'me' ? '#fff' : C.ink, fontSize: 14 }}>{m.text}</Text>
+          ) : (
+            <>
+              <View style={s.chatHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Avatar initials={initialsOf(activeConv.participant?.full_name || 'Chat')} size={44} color={colorFor(activeConv.matchId)} />
+                  <View>
+                    <H4>{activeConv.participant?.full_name || (activeKind === 'group' ? 'Group chat' : 'Conversation')}</H4>
+                    <Small>
+                      {activeKind === 'group' ? 'Group chat'
+                        : activeKind === 'team' ? `Team${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`
+                        : `Renter${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
+                    </Small>
+                  </View>
                 </View>
-              ))}
-            </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {typeof activeConv.compatibilityScore === 'number' ? (
+                    <Badge variant="success">{Math.round(activeConv.compatibilityScore)}% match</Badge>
+                  ) : null}
+                  {activeConv.participant?.id ? (
+                    <Btn
+                      label="View profile"
+                      variant="outline"
+                      size="sm"
+                      feather="user"
+                      onPress={() => { try { nav.navigate('WebRenterProfileDetail' as any, { userId: activeConv.participant?.id }); } catch { /* no-op */ } }}
+                    />
+                  ) : null}
+                </View>
+              </View>
 
-            <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8 }}>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Type a message…"
-                style={{ flex: 1, height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, fontSize: 14, color: C.ink }}
-              />
-              <Btn label="Send" onPress={send} />
-            </View>
-          </Card>
+              {msgErr ? (
+                <View style={{ padding: 10, backgroundColor: 'rgba(239,68,68,0.08)', borderBottomWidth: 1, borderBottomColor: 'rgba(239,68,68,0.3)' }}>
+                  <Text style={{ color: '#b91c1c', fontSize: 12, fontWeight: '600' }}>{msgErr}</Text>
+                </View>
+              ) : null}
+
+              <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
+                {loadingMsgs ? (
+                  <View style={{ alignItems: 'center', padding: 40 }}><ActivityIndicator color={C.primary} /></View>
+                ) : messages.length === 0 ? (
+                  <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 13, marginTop: 32 }}>
+                    Say hi to start the conversation.
+                  </Text>
+                ) : messages.map(m => {
+                  const isMe = m.sender_id === user.id;
+                  return (
+                    <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 14 }}>
+                      <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
+                        <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
+                      </View>
+                      <Text style={{ fontSize: 11, color: C.ink4, marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={s.composer}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder="Type a message…"
+                  placeholderTextColor={C.ink4}
+                  style={s.input}
+                  onSubmitEditing={send}
+                  returnKeyType="send"
+                  blurOnSubmit={false}
+                  editable={!sending}
+                />
+                <Pressable
+                  style={[s.send, (!draft.trim() || sending) && { opacity: 0.5 }]}
+                  onPress={send}
+                  disabled={!draft.trim() || sending}
+                >
+                  <Feather name="send" size={14} color="#fff" />
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14, marginLeft: 6 }}>{sending ? 'Sending…' : 'Send'}</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       </View>
     </CompanyShell>
   );
 }
+
+const s = StyleSheet.create({
+  layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg },
+  list: { width: 340, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column' },
+  listHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: C.line, gap: 12 },
+  search: { paddingHorizontal: 14, paddingLeft: 32, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  filterRow: { flexDirection: 'row', gap: 6 },
+  filterChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
+  filterChipActive: { backgroundColor: C.primary, borderColor: C.primary },
+  filterTxt: { fontSize: 11, fontWeight: '700', color: C.ink2 },
+  row: { flexDirection: 'row', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, alignItems: 'center' },
+  rowActive: { backgroundColor: C.warningLight, borderLeftWidth: 3, borderLeftColor: C.primary },
+  rowName: { fontWeight: '700', color: C.ink, fontSize: 14, flex: 1 },
+  rowTime: { fontSize: 11, color: C.ink3, marginLeft: 8 },
+  rowLast: { fontSize: 12, color: C.ink3, flex: 1 },
+  unread: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  chat: { flex: 1, flexDirection: 'column' },
+  chatHeader: { padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
+  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: 480 },
+  bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
+  bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.line },
+  composer: { padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.bg },
+  input: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  send: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10, flexDirection: 'row', alignItems: 'center' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+});
