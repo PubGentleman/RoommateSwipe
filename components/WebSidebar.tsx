@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
@@ -28,20 +29,34 @@ interface WebSidebarProps {
   onSelect: (key: string) => void;
 }
 
-const EMOJI: Record<string, string> = {
-  Explore: '🏠',
-  Roommates: '👥',
-  Groups: '👨‍👩‍👧',
-  MyGroup: '👨‍👩‍👧',
-  Messages: '💬',
-  Profile: '👤',
-  Saved: '⭐',
-  Admin: '🛠️',
-  Dashboard: '📊',
-  Listings: '🏘️',
-  BrowseRenters: '🔍',
-  AgentGroups: '👥',
-  Team: '🛠️',
+type FeatherName = React.ComponentProps<typeof Feather>['name'];
+
+const ICONS: Record<string, FeatherName> = {
+  Explore: 'home',
+  WebExplore: 'home',
+  Roommates: 'users',
+  WebRoommates: 'users',
+  Groups: 'grid',
+  WebGroups: 'grid',
+  MyGroup: 'grid',
+  Events: 'calendar',
+  WebEvents: 'calendar',
+  Messages: 'message-circle',
+  WebMessages: 'message-circle',
+  Profile: 'user',
+  WebProfile: 'user',
+  Saved: 'bookmark',
+  Admin: 'shield',
+  Dashboard: 'bar-chart-2',
+  Listings: 'home',
+  BrowseRenters: 'search',
+  AgentGroups: 'users',
+  Team: 'users',
+  Settings: 'settings',
+  Billing: 'file-text',
+  Boosts: 'zap',
+  Liked: 'heart',
+  Invite: 'share-2',
 };
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
@@ -91,7 +106,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           {items.map((item) => (
             <SidebarRow
               key={item.key}
-              emoji={EMOJI[item.key] || '•'}
+              icon={ICONS[item.key]}
               label={item.label}
               active={activeKey === item.key}
               onPress={() => onSelect(item.key)}
@@ -104,8 +119,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <>
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>DISCOVER</Text></View>
             <View style={ss.navSection}>
-              <SidebarRow emoji="🎉" label="Events" onPress={() => goRoute('WebEvents')} />
-              <SidebarRow emoji="🔗" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
+              <SidebarRow icon="calendar" label="Events" onPress={() => goRoute('WebEvents')} />
+              <SidebarRow icon="share-2" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
             </View>
           </>
         ) : null}
@@ -114,22 +129,22 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <>
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>HOST TOOLS</Text></View>
             <View style={ss.navSection}>
-              <SidebarRow emoji="📝" label="Renter reviews" onPress={() => goRoute('WebRenterReviews')} />
+              <SidebarRow icon="file-text" label="Renter reviews" onPress={() => goRoute('WebRenterReviews')} />
             </View>
           </>
         ) : null}
 
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
         <View style={ss.navSection}>
-          <SidebarRow emoji="⭐" label="Saved listings" onPress={goSaved} />
-          <SidebarRow emoji="💜" label="Liked roommates" onPress={goLiked} />
+          <SidebarRow icon="bookmark" label="Saved listings" onPress={goSaved} />
+          <SidebarRow icon="heart" label="Liked roommates" onPress={goLiked} />
         </View>
 
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
         <View style={ss.navSection}>
-          <SidebarRow emoji="⚙️" label="Settings" onPress={goSettings} />
-          <SidebarRow emoji="🧾" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
-          <SidebarRow emoji="🎯" label="Boosts" onPress={goPricing} pillRight="2 left" />
+          <SidebarRow icon="settings" label="Settings" onPress={goSettings} />
+          <SidebarRow icon="file-text" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
+          <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
         </View>
 
         <View style={{ flex: 1 }} />
@@ -146,8 +161,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   );
 }
 
-interface RowProps { emoji: string; label: string; active?: boolean; onPress?: () => void; badge?: number; pillRight?: string }
-function SidebarRow({ emoji, label, active, onPress, badge, pillRight }: RowProps) {
+interface RowProps { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; pillRight?: string }
+function SidebarRow({ icon, label, active, onPress, badge, pillRight }: RowProps) {
   const [hover, setHover] = useState(false);
   const bg = active ? 'rgba(255, 107, 107, 0.10)' : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
   const color = active ? C.primaryDark : hover ? C.ink : C.ink2;
@@ -158,7 +173,9 @@ function SidebarRow({ emoji, label, active, onPress, badge, pillRight }: RowProp
       style={[ss.row, { backgroundColor: bg }]}
       {...(Platform.OS === 'web' ? { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any : {})}
     >
-      <Text style={ss.rowEmoji}>{emoji}</Text>
+      <View style={ss.rowIcon}>
+        {icon ? <Feather name={icon} size={18} color={color} /> : <Text style={{ fontSize: 14, color }}>•</Text>}
+      </View>
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
       {badge ? (
         <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View>
@@ -216,7 +233,7 @@ const ss = StyleSheet.create({
     borderRadius: 10,
     gap: 12,
   },
-  rowEmoji: { fontSize: 18, width: 22 },
+  rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, flex: 1 },
   badge: {
     backgroundColor: C.primary,

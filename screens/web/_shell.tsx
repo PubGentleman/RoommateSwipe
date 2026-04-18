@@ -69,12 +69,12 @@ export function Badge({ children, variant = 'default' }: BadgeProps) {
 }
 
 const badgeVariants = {
-  default: { bg: { backgroundColor: C.primaryLight, borderColor: 'transparent' }, text: { color: C.primaryDark } },
+  default: { bg: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: 'rgba(255,107,91,0.3)' }, text: { color: '#ff6b5b' } },
   primary: { bg: { backgroundColor: C.primary, borderColor: 'transparent' }, text: { color: '#fff' } },
-  success: { bg: { backgroundColor: '#E6F9F0', borderColor: 'transparent' }, text: { color: '#1B7B4F' } },
-  info: { bg: { backgroundColor: '#EAF0FF', borderColor: 'transparent' }, text: { color: '#2D4FCC' } },
-  warning: { bg: { backgroundColor: '#FFF4E0', borderColor: 'transparent' }, text: { color: '#9C5500' } },
-  error: { bg: { backgroundColor: '#FFE5E8', borderColor: 'transparent' }, text: { color: '#B0142A' } },
+  success: { bg: { backgroundColor: 'rgba(62,207,142,0.12)', borderColor: 'rgba(62,207,142,0.25)' }, text: { color: '#3ECF8E' } },
+  info: { bg: { backgroundColor: 'rgba(91,127,255,0.12)', borderColor: 'rgba(91,127,255,0.25)' }, text: { color: '#5B7FFF' } },
+  warning: { bg: { backgroundColor: 'rgba(255,165,0,0.14)', borderColor: 'rgba(255,165,0,0.28)' }, text: { color: '#9C5500' } },
+  error: { bg: { backgroundColor: 'rgba(255,71,87,0.12)', borderColor: 'rgba(255,71,87,0.28)' }, text: { color: '#FF4757' } },
   neutral: { bg: { backgroundColor: C.bg2, borderColor: C.line }, text: { color: C.ink2 } },
 };
 
@@ -198,19 +198,10 @@ const UNAUTH_NAV_ITEMS = [
   { key: 'WebProfile', label: 'Profile' },
 ];
 
-const SIDEBAR_EMOJI: Record<string, string> = {
-  WebExplore: '🏠',
-  WebRoommates: '👥',
-  WebGroups: '👨‍👩‍👧',
-  WebEvents: '🎉',
-  WebMessages: '💬',
-  WebProfile: '👤',
-};
-
 function UnauthSidebar() {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const items = UNAUTH_NAV_ITEMS.map((it) => ({ key: it.key, icon: SIDEBAR_EMOJI[it.key] || '•', label: it.label }));
+  const items = UNAUTH_NAV_ITEMS.map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
     <WebSidebar
       items={items}

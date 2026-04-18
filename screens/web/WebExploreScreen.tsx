@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
@@ -77,11 +78,14 @@ export default function WebExploreScreen() {
       ]}>
         <View style={s.topBar}>
           <View>
-            <Text style={s.locText}>📍 Brooklyn, NY</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+              <Feather name="map-pin" size={12} color={C.primary} />
+              <Text style={s.locText}>Brooklyn, NY</Text>
+            </View>
             <Text style={s.title}>Explore</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Pressable style={s.iconBtn} onPress={openNotifications}><Text style={{ fontSize: 18 }}>🔔</Text></Pressable>
+            <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
             <Pressable onPress={openProfile}><Avatar initials={initials} size={36} /></Pressable>
           </View>
         </View>
@@ -95,8 +99,14 @@ export default function WebExploreScreen() {
               onChangeText={setSearch}
               style={s.input}
             />
-            <Pressable style={s.outlineBtn} onPress={openFilters}><Text style={s.outlineBtnText}>Filters</Text></Pressable>
-            <Pressable style={s.primaryBtn} onPress={openAi}><Text style={s.primaryBtnText}>🤖 AI</Text></Pressable>
+            <Pressable style={s.outlineBtn} onPress={openFilters}>
+              <Feather name="sliders" size={14} color={C.ink2} />
+              <Text style={s.outlineBtnText}>Filters</Text>
+            </Pressable>
+            <Pressable style={s.primaryBtn} onPress={openAi}>
+              <Feather name="cpu" size={14} color="#fff" />
+              <Text style={s.primaryBtnText}>AI</Text>
+            </Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
             {QUICK_FILTERS.map((f) => (
@@ -134,24 +144,38 @@ export default function WebExploreScreen() {
           ) : null}
           {filteredListings.map((l) => (
             <Pressable key={l.id} style={s.card} onPress={() => onCardPress(l.id)}>
-              <View style={[s.cardImg, { backgroundColor: l.grad[0], ...(({ background: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
+              <View style={[s.cardImg, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
                 <Text style={{ fontSize: 36 }}>{l.emoji}</Text>
                 <Pressable
                   style={s.saveBtn}
                   onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
                 >
-                  <Text style={{ fontSize: 14 }}>{saved.includes(l.id) ? '💜' : '♡'}</Text>
+                  <Feather
+                    name="heart"
+                    size={16}
+                    color={saved.includes(l.id) ? C.primary : C.ink2}
+                    style={saved.includes(l.id) ? ({ } as any) : undefined}
+                  />
                 </Pressable>
                 {l.badge ? (
-                  <View style={[s.cardBadge, l.hot && { backgroundColor: C.primary }]}>
-                    <Text style={s.cardBadgeText}>{l.badge}</Text>
-                  </View>
+                  l.hot ? (
+                    <View style={s.hotBadge}>
+                      <Feather name="trending-up" size={10} color="#fff" />
+                      <Text style={s.hotBadgeText}>HOT</Text>
+                    </View>
+                  ) : (
+                    <View style={s.verifiedBadge}>
+                      <Feather name="check" size={9} color="#3ECF8E" />
+                      <Text style={s.verifiedBadgeText}>VERIFIED</Text>
+                    </View>
+                  )
                 ) : null}
               </View>
               <View style={{ padding: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={s.cardPrice}>{l.price}</Text>
                   <View style={s.matchPill}>
+                    <Feather name="heart" size={11} color="#ff8070" />
                     <Text style={s.matchPillText}>{l.match}% match</Text>
                   </View>
                 </View>
@@ -183,7 +207,8 @@ export default function WebExploreScreen() {
               <Pressable style={[s.mapCtrl, { borderTopWidth: 0 }]} onPress={() => setMapZoom((z) => Math.max(z - 1, 1))}><Text style={{ fontSize: 18 }}>−</Text></Pressable>
             </View>
             <Pressable style={s.searchAreaBtn} onPress={() => setSearch('')}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>🔍 Search this area (zoom {mapZoom})</Text>
+              <Feather name="search" size={13} color={C.ink2} />
+              <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Search this area (zoom {mapZoom})</Text>
             </Pressable>
           </View>
         </View>
@@ -195,11 +220,11 @@ export default function WebExploreScreen() {
 
 const Chip = ({ children, dashed, active }: { children: React.ReactNode; dashed?: boolean; active?: boolean }) => (
   <View style={[
-    { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-    dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any },
-    active && { backgroundColor: C.primary, borderColor: C.primary },
+    { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+    dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any, borderColor: C.line },
+    active && { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
   ]}>
-    <Text style={{ fontSize: 12, color: active ? '#fff' : C.ink2, fontWeight: '600' }}>{children}</Text>
+    <Text style={{ fontSize: 13, color: active ? '#FFFFFF' : C.ink3, fontWeight: '600' }}>{children}</Text>
   </View>
 );
 
@@ -223,9 +248,9 @@ const s = StyleSheet.create({
     backgroundColor: C.bg, fontSize: 14, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
-  outlineBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  outlineBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
   outlineBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
-  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
   primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -246,16 +271,27 @@ const s = StyleSheet.create({
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
   },
-  cardBadge: {
-    position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 10, paddingVertical: 3,
-    borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.6)',
+  verifiedBadge: {
+    position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 6, paddingVertical: 3,
+    borderRadius: 6, backgroundColor: 'rgba(62,207,142,0.12)', borderWidth: 1, borderColor: 'rgba(62,207,142,0.25)',
+    flexDirection: 'row', alignItems: 'center', gap: 3,
   },
-  cardBadgeText: { fontSize: 11, fontWeight: '700', color: '#fff' },
+  verifiedBadgeText: { fontSize: 9, fontWeight: '700', color: '#3ECF8E', letterSpacing: 0.4 },
+  hotBadge: {
+    position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3,
+    borderRadius: 6, backgroundColor: '#FF6B5B',
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+  },
+  hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
   cardPrice: { fontSize: 17, fontWeight: '800', color: C.ink },
   cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
   cardMeta: { fontSize: 12, color: C.ink3, marginTop: 2 },
-  matchPill: { backgroundColor: 'rgba(62,207,142,0.18)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  matchPillText: { fontSize: 10, fontWeight: '800', color: '#2CA870' },
+  matchPill: {
+    backgroundColor: 'rgba(255,107,91,0.15)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.3)',
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+  },
+  matchPillText: { fontSize: 11, fontWeight: '700', color: '#ff8070' },
 
   mapPane: { flex: 1, backgroundColor: C.bg2, position: 'relative' as any },
   mapInner: {
@@ -278,6 +314,6 @@ const s = StyleSheet.create({
   searchAreaBtn: {
     position: 'absolute' as any, top: 16, left: '50%' as any, transform: [{ translateX: -90 }],
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 999,
-    paddingHorizontal: 16, paddingVertical: 8,
+    paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6,
   },
 });
