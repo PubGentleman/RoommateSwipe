@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Platform, ActivityIndicator, TextInput } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, Avatar, H2, H3, Sub, WebPage } from './_shell';
@@ -9,10 +9,27 @@ import {
   getAffiliateForUser,
   getAffiliateReferrals,
   getNextPayoutDate,
+  updateAffiliatePayoutMethod,
   Affiliate,
   AffiliateReferral,
 } from '../../services/affiliateService';
+
 import { getReferralLink } from '../../services/referralService';
+
+type PayoutMethod = 'paypal' | 'bank_transfer' | 'in_app_credit';
+
+
+interface PayoutOption {
+  key: PayoutMethod;
+  label: string;
+  disabled?: boolean;
+}
+
+const PAYOUT_OPTIONS: ReadonlyArray<PayoutOption> = [
+  { key: 'paypal', label: 'PayPal' },
+  { key: 'in_app_credit', label: 'In-app credit' },
+  { key: 'bank_transfer', label: 'Bank transfer (coming soon)', disabled: true },
+];
 
 function initialsOf(name: string | null | undefined): string {
   return (name || '?')
@@ -40,6 +57,11 @@ export default function WebAffiliateDashboardScreen() {
   const [aff, setAff] = React.useState<Affiliate | null>(null);
   const [referrals, setReferrals] = React.useState<AffiliateReferral[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [editingPayout, setEditingPayout] = React.useState(false);
+  const [payoutMethod, setPayoutMethod] = React.useState<PayoutMethod>('paypal');
+  const [paypalEmail, setPaypalEmail] = React.useState('');
+  const [payoutError, setPayoutError] = React.useState<string | null>(null);
+  const [savingPayout, setSavingPayout] = React.useState(false);
 
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -188,18 +210,119 @@ export default function WebAffiliateDashboardScreen() {
         <Card style={{ marginTop: 18 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <H3>Payout method</H3>
+            {!editingPayout ? (
+              <Button
+                label={aff.payout_method ? 'Edit' : 'Set up'}
+                size="sm"
+                variant="outline"
+                onPress={() => {
+                  setPayoutMethod((aff.payout_method as PayoutMethod) || 'paypal');
+                  setPaypalEmail(aff.paypal_email || '');
+                  setPayoutError(null);
+                  setEditingPayout(true);
+                }}
+              />
+            ) : null}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Feather name="credit-card" size={18} color={C.ink2} />
-            <Text style={{ color: C.ink, fontWeight: '600' }}>
-              {aff.payout_method === 'paypal' && aff.paypal_email
-                ? `PayPal · ${aff.paypal_email}`
-                : aff.payout_method
-                  ? `${aff.payout_method.replace('_', ' ')}`
-                  : 'No payout method set'}
-            </Text>
-          </View>
-          <Sub style={{ marginTop: 8, fontSize: 12 }}>Update your payout method from the mobile app for now.</Sub>
+
+          {!editingPayout ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Feather name="credit-card" size={18} color={C.ink2} />
+              <Text style={{ color: C.ink, fontWeight: '600' }}>
+                {aff.payout_method === 'paypal' && aff.paypal_email
+                  ? `PayPal · ${aff.paypal_email}`
+                  : aff.payout_method
+                    ? `${aff.payout_method.replace('_', ' ')}`
+                    : 'No payout method set'}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ gap: 14 }}>
+              <View>
+                <Text style={s.fieldLabel}>Method</Text>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {(PAYOUT_OPTIONS).map((opt) => {
+                    const selected = payoutMethod === opt.key;
+                    const disabled = opt.disabled === true;
+                    return (
+                      <Pressable
+                        key={opt.key}
+                        onPress={() => { if (!disabled) { setPayoutMethod(opt.key as PayoutMethod); setPayoutError(null); } }}
+                        style={[
+                          s.methodChip,
+                          selected && { borderColor: C.primary, backgroundColor: C.primaryLight },
+                          disabled && { opacity: 0.5 },
+                        ]}
+                      >
+                        <Text style={{ color: selected ? C.primary : C.ink2, fontWeight: '600', fontSize: 13 }}>{opt.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {payoutMethod === 'paypal' ? (
+                <View>
+                  <Text style={s.fieldLabel}>PayPal email</Text>
+                  <TextInput
+                    value={paypalEmail}
+                    onChangeText={(t) => { setPaypalEmail(t); setPayoutError(null); }}
+                    placeholder="you@example.com"
+                    placeholderTextColor={C.ink4}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    style={s.input}
+                  />
+                </View>
+              ) : null}
+
+              {payoutMethod === 'in_app_credit' ? (
+                <Sub style={{ fontSize: 12 }}>Earnings will be applied as credit toward your Rhome subscription.</Sub>
+              ) : null}
+
+              {payoutError ? (
+                <Text style={{ color: C.error, fontSize: 13 }}>{payoutError}</Text>
+              ) : null}
+
+              <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
+                <Button
+                  label="Cancel"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => { setEditingPayout(false); setPayoutError(null); }}
+                />
+                <Button
+                  label={savingPayout ? 'Saving…' : 'Save payout method'}
+                  size="sm"
+                  onPress={async () => {
+                    if (savingPayout) return;
+                    setPayoutError(null);
+                    const trimmedEmail = paypalEmail.trim();
+                    if (payoutMethod === 'paypal') {
+                      if (!trimmedEmail) { setPayoutError('Enter your PayPal email'); return; }
+                      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) { setPayoutError('Enter a valid email address'); return; }
+                    }
+                    setSavingPayout(true);
+                    try {
+                      await updateAffiliatePayoutMethod(aff.id, payoutMethod, payoutMethod === 'paypal' ? trimmedEmail : null);
+                      setAff({
+                        ...aff,
+                        payout_method: payoutMethod,
+                        paypal_email: payoutMethod === 'paypal' ? trimmedEmail : null,
+                      });
+                      setEditingPayout(false);
+                      notify('Payout method updated');
+                    } catch (err: unknown) {
+                      const message = err instanceof Error ? err.message : 'Failed to update payout method';
+                      setPayoutError(message);
+                    } finally {
+                      setSavingPayout(false);
+                    }
+                  }}
+                />
+              </View>
+            </View>
+          )}
         </Card>
       </ScrollView>
     </WebPage>
@@ -224,4 +347,7 @@ const s = StyleSheet.create({
   th: { flex: 1, fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4 },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight },
   td: { flex: 1, fontSize: 14, color: C.ink2 },
+  fieldLabel: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, letterSpacing: 0.4, textTransform: 'uppercase' },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink },
+  methodChip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
 });

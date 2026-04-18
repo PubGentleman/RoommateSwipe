@@ -113,6 +113,27 @@ export async function updatePayoutSettings(
   if (error) throw new Error(error.message);
 }
 
+export async function updateAffiliatePayoutMethod(
+  affiliateId: string,
+  method: 'paypal' | 'bank_transfer' | 'in_app_credit',
+  paypalEmail?: string | null
+): Promise<void> {
+  const updates: Record<string, unknown> = { payout_method: method };
+  if (method === 'paypal') {
+    const trimmed = (paypalEmail || '').trim();
+    if (!trimmed) throw new Error('PayPal email is required');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) throw new Error('Enter a valid email address');
+    updates.paypal_email = trimmed;
+  } else {
+    updates.paypal_email = null;
+  }
+  const { error } = await supabase
+    .from('affiliates')
+    .update(updates)
+    .eq('id', affiliateId);
+  if (error) throw new Error(error.message);
+}
+
 export async function updatePaypalEmail(affiliateId: string, paypalEmail: string): Promise<void> {
   const { error } = await supabase
     .from('affiliates')
