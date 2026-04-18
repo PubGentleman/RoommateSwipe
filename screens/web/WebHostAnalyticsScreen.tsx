@@ -1,160 +1,313 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
+import { getMyListings } from '../../services/listingService';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
 
-const VIEWS_DATA = [120, 145, 178, 162, 210, 245, 232, 268, 295, 312, 348, 401, 387, 412, 445, 478, 432, 502, 548, 587, 612, 645, 678, 712, 745, 798, 832, 875, 912, 968];
+type RangeKey = '7d' | '30d' | '90d' | '1y';
+const RANGE_DAYS: Record<RangeKey, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365 };
+const RANGE_LABEL: Record<RangeKey, string> = {
+  '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', '1y': 'Last year',
+};
+
+type ListingLite = { id: string; title: string; rent?: number; is_rented?: boolean };
+type DayBucket = { date: string; views: number; inquiries: number };
+type TopRow = { id: string; title: string; views: number; inquiries: number; conv: number };
 
 export default function WebHostAnalyticsScreen() {
-  const [range, setRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
-  const max = Math.max(...VIEWS_DATA);
+  const { user } = useAuth();
+  const [range, setRange] = useState<RangeKey>('30d');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [listings, setListings] = useState<ListingLite[]>([]);
+  const [buckets, setBuckets] = useState<DayBucket[]>([]);
+  const [topListings, setTopListings] = useState<TopRow[]>([]);
+  const [funnel, setFunnel] = useState({ views: 0, saves: 0, inquiries: 0, accepted: 0, booked: 0 });
+  const [avgResponseHours, setAvgResponseHours] = useState<number | null>(null);
+  const [priorViews, setPriorViews] = useState(0);
+  const [priorInquiries, setPriorInquiries] = useState(0);
+  const reqIdRef = useRef(0);
+
+  const days = RANGE_DAYS[range];
+
+  const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const myReq = ++reqIdRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await getMyListings(user.id);
+      const listingsLite: ListingLite[] = (rows || []).map((r: any) => ({
+        id: r.id, title: r.title || 'Untitled', rent: r.rent, is_rented: r.is_rented,
+      }));
+      const ids = listingsLite.map(l => l.id);
+
+      const since = new Date();
+      since.setDate(since.getDate() - days);
+      const sinceISO = since.toISOString();
+      const priorSince = new Date();
+      priorSince.setDate(priorSince.getDate() - days * 2);
+      const priorSinceISO = priorSince.toISOString();
+
+      let events: any[] = [];
+      let priorEvents: any[] = [];
+      let cards: any[] = [];
+      if (ids.length > 0) {
+        const [evRes, priorEvRes, cardRes] = await Promise.all([
+          supabase.from('listing_events')
+            .select('listing_id, event_type, created_at')
+            .in('listing_id', ids)
+            .gte('created_at', sinceISO),
+          supabase.from('listing_events')
+            .select('event_type, created_at')
+            .in('listing_id', ids)
+            .gte('created_at', priorSinceISO)
+            .lt('created_at', sinceISO),
+          supabase.from('interest_cards')
+            .select('listing_id, status, created_at, responded_at')
+            .in('listing_id', ids)
+            .gte('created_at', sinceISO),
+        ]);
+        if (evRes.error) console.warn('[WebHostAnalytics] events failed', evRes.error.message);
+        if (priorEvRes.error) console.warn('[WebHostAnalytics] prior events failed', priorEvRes.error.message);
+        if (cardRes.error) console.warn('[WebHostAnalytics] interest_cards failed', cardRes.error.message);
+        events = evRes.data || [];
+        priorEvents = priorEvRes.data || [];
+        cards = cardRes.data || [];
+      }
+
+      if (myReq !== reqIdRef.current) return;
+
+      const dayMap: Record<string, DayBucket> = {};
+      const cursor = new Date(sinceISO);
+      const today = new Date();
+      while (cursor <= today) {
+        const k = cursor.toISOString().substring(0, 10);
+        dayMap[k] = { date: k, views: 0, inquiries: 0 };
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      for (const e of events) {
+        const k = (e.created_at || '').substring(0, 10);
+        if (!dayMap[k]) continue;
+        if (e.event_type === 'view') dayMap[k].views++;
+        else if (e.event_type === 'inquiry') dayMap[k].inquiries++;
+      }
+      setBuckets(Object.values(dayMap));
+
+      const viewsByListing: Record<string, number> = {};
+      const inqByListing: Record<string, number> = {};
+      let views = 0, saves = 0;
+      for (const e of events) {
+        if (e.event_type === 'view') { views++; viewsByListing[e.listing_id] = (viewsByListing[e.listing_id] || 0) + 1; }
+        else if (e.event_type === 'save') { saves++; }
+        else if (e.event_type === 'inquiry') { inqByListing[e.listing_id] = (inqByListing[e.listing_id] || 0) + 1; }
+      }
+      const inquiries = cards.length;
+      const accepted = cards.filter(c => c.status === 'accepted').length;
+      const booked = listingsLite.filter(l => l.is_rented).length;
+      setFunnel({ views, saves, inquiries, accepted, booked });
+
+      let pv = 0, pi = 0;
+      for (const e of priorEvents) {
+        if (e.event_type === 'view') pv++;
+        else if (e.event_type === 'inquiry') pi++;
+      }
+      setPriorViews(pv);
+      setPriorInquiries(pi);
+
+      const responded = cards.filter(c => c.responded_at);
+      if (responded.length > 0) {
+        const totalMs = responded.reduce((s, c) => s + (new Date(c.responded_at).getTime() - new Date(c.created_at).getTime()), 0);
+        setAvgResponseHours(Math.round((totalMs / responded.length / 3600000) * 10) / 10);
+      } else {
+        setAvgResponseHours(null);
+      }
+
+      const top: TopRow[] = listingsLite
+        .map(l => {
+          const v = viewsByListing[l.id] || 0;
+          const i = inqByListing[l.id] || 0;
+          return { id: l.id, title: l.title, views: v, inquiries: i, conv: v > 0 ? (i / v) * 100 : 0 };
+        })
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 5);
+      setTopListings(top);
+      setListings(listingsLite);
+    } catch (e: any) {
+      console.warn('[WebHostAnalytics] load failed', e?.message || e);
+      if (myReq === reqIdRef.current) setError(e?.message || 'Could not load analytics');
+    } finally {
+      if (myReq === reqIdRef.current) setLoading(false);
+    }
+  }, [user?.id, days]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const max = useMemo(() => Math.max(1, ...buckets.map(b => b.views)), [buckets]);
+  const inquiriesMax = useMemo(() => Math.max(1, ...buckets.map(b => b.inquiries)), [buckets]);
+
+  const conversionPct = funnel.views > 0 ? (funnel.inquiries / funnel.views) * 100 : 0;
+  const monthlyRevenue = listings.filter(l => l.is_rented).reduce((s, l) => s + (l.rent || 0), 0);
+  const viewsDelta = priorViews > 0 ? ((funnel.views - priorViews) / priorViews) * 100 : (funnel.views > 0 ? 100 : 0);
+  const inqDelta = priorInquiries > 0 ? ((funnel.inquiries - priorInquiries) / priorInquiries) * 100 : (funnel.inquiries > 0 ? 100 : 0);
+
+  const fmtDelta = (n: number) => `${n >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(n * 10) / 10)}% vs prior`;
 
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
-      <View style={s.headerRow}>
-        <View>
-          <H2>Analytics</H2>
-          <Sub>Performance across all your listings</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
+        <View style={s.headerRow}>
+          <View>
+            <H2>Analytics</H2>
+            <Sub>Performance across all your listings</Sub>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {(['7d', '30d', '90d', '1y'] as const).map(r => (
+              <Pressable key={r} onPress={() => setRange(r)} style={[s.rangeBtn, range === r && s.rangeBtnActive]}>
+                <Text style={[s.rangeBtnText, range === r && s.rangeBtnTextActive]}>{RANGE_LABEL[r]}</Text>
+              </Pressable>
+            ))}
+            <Button label="Refresh" variant="outline" size="sm" onPress={() => load()} />
+          </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(['7d', '30d', '90d', '1y'] as const).map((r) => (
-            <Pressable key={r} onPress={() => setRange(r)} style={[s.rangeBtn, range === r && s.rangeBtnActive]}>
-              <Text style={[s.rangeBtnText, range === r && s.rangeBtnTextActive]}>{r === '7d' ? 'Last 7 days' : r === '30d' ? 'Last 30 days' : r === '90d' ? 'Last 90 days' : 'Last year'}</Text>
-            </Pressable>
-          ))}
-          <Button label="Export" variant="outline" size="sm" />
-        </View>
-      </View>
 
-      <View style={s.kpiRow}>
-        {[
-          { l: 'TOTAL VIEWS', v: '14,287', d: '↑ 18.4% vs prior', c: C.primary, e: '👁️' },
-          { l: 'INQUIRIES', v: '142', d: '↑ 12.1% vs prior', c: C.secondary, e: '💬' },
-          { l: 'CONVERSION', v: '5.2%', d: '↑ 0.6pp vs prior', c: C.info, e: '🎯' },
-          { l: 'AVG RESPONSE', v: '1.4h', d: '↓ 0.3h vs prior', c: C.success, e: '⚡' },
-          { l: 'BOOKED', v: '3', d: '$28,500 monthly', c: C.warning, e: '✓' },
-        ].map((k) => (
-          <Card key={k.l} style={{ flex: 1 }} elevated>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-              <Text style={s.kpiLabel}>{k.l}</Text>
-              <Text style={{ fontSize: 18 }}>{k.e}</Text>
+        {error ? (
+          <Card style={{ marginBottom: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+            <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn’t load analytics</Text>
+            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 13 }}>{error}</Text>
+            <View style={{ flexDirection: 'row', marginTop: 12 }}>
+              <Button label="Retry" variant="outline" size="sm" onPress={() => load()} />
             </View>
-            <Text style={[s.kpiValue, { color: k.c }]}>{k.v}</Text>
-            <Text style={s.kpiDelta}>{k.d}</Text>
           </Card>
-        ))}
-      </View>
+        ) : null}
 
-      <Card style={{ marginBottom: 24 }}>
-        <View style={s.cardHead}>
-          <H3>Views over time</H3>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <LegendDot color={C.primary} label="Views" />
-            <LegendDot color={C.secondary} label="Inquiries" />
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
           </View>
-        </View>
-        <View style={s.chart}>
-          {VIEWS_DATA.map((v, i) => (
-            <View key={i} style={s.barCol}>
-              <View style={{ flex: 1, justifyContent: 'flex-end', flexDirection: 'row', gap: 2, alignItems: 'flex-end' }}>
-                <View style={[s.bar, { height: `${(v / max) * 100}%` as any, backgroundColor: C.primary }]} />
-                <View style={[s.bar, { height: `${(v / max) * 100 * 0.18}%` as any, backgroundColor: C.secondary, width: 4 }]} />
-              </View>
+        ) : listings.length === 0 ? (
+          <Card>
+            <H3 style={{ marginBottom: 6 }}>No listings yet</H3>
+            <Sub>Create your first listing to start collecting analytics.</Sub>
+          </Card>
+        ) : (
+          <>
+            <View style={s.kpiRow}>
+              {[
+                { l: 'TOTAL VIEWS', v: funnel.views.toLocaleString(), d: priorViews > 0 || funnel.views > 0 ? fmtDelta(viewsDelta) : 'No prior data', c: C.primary, icon: 'eye' as const },
+                { l: 'INQUIRIES', v: funnel.inquiries.toLocaleString(), d: priorInquiries > 0 || funnel.inquiries > 0 ? fmtDelta(inqDelta) : 'No prior data', c: C.secondary, icon: 'message-circle' as const },
+                { l: 'CONVERSION', v: `${conversionPct.toFixed(1)}%`, d: 'inquiries / views', c: C.info, icon: 'target' as const },
+                { l: 'AVG RESPONSE', v: avgResponseHours != null ? `${avgResponseHours}h` : '—', d: avgResponseHours != null ? 'across replies' : 'no replies yet', c: C.success, icon: 'zap' as const },
+                { l: 'BOOKED', v: funnel.booked.toString(), d: monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()} monthly` : 'No active rentals', c: C.warning, icon: 'check-circle' as const },
+              ].map(k => (
+                <Card key={k.l} style={{ flex: 1 }} elevated>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+                    <Text style={s.kpiLabel}>{k.l}</Text>
+                    <Feather name={k.icon} size={16} color={k.c} />
+                  </View>
+                  <Text style={[s.kpiValue, { color: k.c }]}>{k.v}</Text>
+                  <Text style={s.kpiDelta}>{k.d}</Text>
+                </Card>
+              ))}
             </View>
-          ))}
-        </View>
-        <View style={s.chartAxis}>
-          <Text style={s.axisText}>Day 1</Text>
-          <Text style={s.axisText}>Day 10</Text>
-          <Text style={s.axisText}>Day 20</Text>
-          <Text style={s.axisText}>Day 30</Text>
-        </View>
-      </Card>
 
-      <View style={s.twoCol}>
-        <Card style={{ flex: 1 }}>
-          <View style={s.cardHead}>
-            <H3>Top performing listings</H3>
-            <Pressable><Text style={s.viewAll}>See all →</Text></Pressable>
-          </View>
-          {[
-            { l: '1247 Park Pl · 2BR', e: '🏙️', g: ['#FF6B6B', '#FFA500'], v: 4287, i: 47, conv: '6.8%' },
-            { l: '892 Bedford Ave · 1BR', e: '🌆', g: ['#4ECDC4', '#5B7FFF'], v: 3124, i: 32, conv: '5.4%' },
-            { l: '567 Prospect · 3BR', e: '🌳', g: ['#3ECF8E', '#4ECDC4'], v: 2876, i: 41, conv: '8.1%' },
-            { l: '203 Lefferts · Studio', e: '☀️', g: ['#FFA500', '#FF6B6B'], v: 1542, i: 18, conv: '3.9%' },
-          ].map((p, i) => (
-            <View key={p.l} style={s.listRow}>
-              <View style={[s.thumb, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${p.g[0]}, ${p.g[1]})` } as any) : { backgroundColor: p.g[0] }]}>
-                <Text style={{ fontSize: 24 }}>{p.e}</Text>
+            <Card style={{ marginBottom: 24 }}>
+              <View style={s.cardHead}>
+                <H3>Views over time</H3>
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                  <LegendDot color={C.primary} label="Views" />
+                  <LegendDot color={C.secondary} label="Inquiries" />
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{p.l}</Text>
-                <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{p.v} views · {p.i} inquiries</Text>
-              </View>
-              <Badge variant={i === 0 ? 'success' : i === 2 ? 'info' : 'neutral'}>{p.conv}</Badge>
+              {buckets.every(b => b.views === 0 && b.inquiries === 0) ? (
+                <View style={{ height: 180, alignItems: 'center', justifyContent: 'center' }}>
+                  <Sub>No activity in this range yet.</Sub>
+                </View>
+              ) : (
+                <>
+                  <View style={s.chart}>
+                    {buckets.map((b, i) => (
+                      <View key={i} style={s.barCol}>
+                        <View style={{ flex: 1, justifyContent: 'flex-end', flexDirection: 'row', gap: 2, alignItems: 'flex-end' }}>
+                          <View style={[s.bar, { height: `${(b.views / max) * 100}%` as any, backgroundColor: C.primary }]} />
+                          <View style={[s.bar, { height: `${(b.inquiries / inquiriesMax) * 100}%` as any, backgroundColor: C.secondary, width: 4 }]} />
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={s.chartAxis}>
+                    <Text style={s.axisText}>{labelDate(buckets[0]?.date)}</Text>
+                    <Text style={s.axisText}>{labelDate(buckets[Math.floor(buckets.length / 2)]?.date)}</Text>
+                    <Text style={s.axisText}>{labelDate(buckets[buckets.length - 1]?.date)}</Text>
+                  </View>
+                </>
+              )}
+            </Card>
+
+            <View style={s.twoCol}>
+              <Card style={{ flex: 1 }}>
+                <View style={s.cardHead}>
+                  <H3>Top performing listings</H3>
+                </View>
+                {topListings.length === 0 ? (
+                  <Sub>No views yet in this range.</Sub>
+                ) : (
+                  topListings.map((p, i) => (
+                    <View key={p.id} style={s.listRow}>
+                      <View style={[s.thumb, { backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' }]}>
+                        <Feather name="home" size={20} color={C.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }} numberOfLines={1}>{p.title}</Text>
+                        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{p.views} views · {p.inquiries} inquiries</Text>
+                      </View>
+                      <Badge variant={i === 0 ? 'success' : i === 1 ? 'info' : 'neutral'}>{p.conv.toFixed(1)}%</Badge>
+                    </View>
+                  ))
+                )}
+              </Card>
+
+              <Card style={{ flex: 1 }}>
+                <H3 style={{ marginBottom: 16 }}>Conversion funnel</H3>
+                {(() => {
+                  const baseline = Math.max(funnel.views, 1);
+                  const steps = [
+                    { l: 'Views', v: funnel.views, c: C.primary },
+                    { l: 'Saves', v: funnel.saves, c: C.secondary },
+                    { l: 'Inquiries', v: funnel.inquiries, c: C.info },
+                    { l: 'Accepted', v: funnel.accepted, c: C.warning },
+                    { l: 'Booked', v: funnel.booked, c: C.success },
+                  ];
+                  return steps.map(step => (
+                    <View key={step.l} style={s.funnelRow}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600' }}>{step.l}</Text>
+                        <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{step.v.toLocaleString()}</Text>
+                      </View>
+                      <View style={s.funnelTrack}>
+                        <View style={[s.funnelFill, { width: `${Math.max((step.v / baseline) * 100, step.v > 0 ? 4 : 0)}%` as any, backgroundColor: step.c }]} />
+                      </View>
+                    </View>
+                  ));
+                })()}
+              </Card>
             </View>
-          ))}
-        </Card>
-
-        <Card style={{ flex: 1 }}>
-          <H3 style={{ marginBottom: 16 }}>Conversion funnel</H3>
-          {[
-            { l: 'Impressions', v: 28450, pct: 100, c: C.primary },
-            { l: 'Listing views', v: 14287, pct: 50, c: C.secondary },
-            { l: 'Inquiries', v: 742, pct: 2.6, c: C.info },
-            { l: 'Tours booked', v: 187, pct: 0.66, c: C.warning },
-            { l: 'Leases signed', v: 23, pct: 0.08, c: C.success },
-          ].map((step) => (
-            <View key={step.l} style={s.funnelRow}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                <Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600' }}>{step.l}</Text>
-                <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{step.v.toLocaleString()}</Text>
-              </View>
-              <View style={s.funnelTrack}>
-                <View style={[s.funnelFill, { width: `${Math.max(step.pct, 2)}%` as any, backgroundColor: step.c }]} />
-              </View>
-            </View>
-          ))}
-        </Card>
-      </View>
-
-      <View style={[s.twoCol, { marginTop: 24 }]}>
-        <Card style={{ flex: 1 }}>
-          <H3 style={{ marginBottom: 16 }}>Inquiry sources</H3>
-          {[
-            { l: 'Search', pct: 48, v: '342' },
-            { l: 'Match recommendations', pct: 27, v: '193' },
-            { l: 'Group browsing', pct: 14, v: '99' },
-            { l: 'Featured / Boosted', pct: 8, v: '57' },
-            { l: 'Direct link', pct: 3, v: '21' },
-          ].map((src) => (
-            <View key={src.l} style={s.srcRow}>
-              <Text style={{ fontSize: 13, color: C.ink2, flex: 1, fontWeight: '600' }}>{src.l}</Text>
-              <View style={s.srcBarTrack}>
-                <View style={[s.srcBarFill, { width: `${src.pct}%` as any }]} />
-              </View>
-              <Text style={{ fontSize: 12, color: C.ink3, width: 48, textAlign: 'right' as any }}>{src.v} · {src.pct}%</Text>
-            </View>
-          ))}
-        </Card>
-
-        <Card style={{ flex: 1 }}>
-          <H3 style={{ marginBottom: 16 }}>Performance ranking</H3>
-          <View style={s.rankBox}>
-            <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.6 }}>YOUR PORTFOLIO</Text>
-            <Text style={{ fontSize: 36, fontWeight: '800', color: C.success, marginVertical: 6 }}>Top 12%</Text>
-            <Text style={{ fontSize: 13, color: C.ink2 }}>of hosts in Brooklyn this month</Text>
-          </View>
-          <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19, marginTop: 16 }}>
-            Your average response time is <Text style={{ fontWeight: '700' }}>1.4 hours</Text> — faster than 88% of hosts. Your conversion rate is <Text style={{ fontWeight: '700' }}>5.2%</Text>, which is above the Brooklyn average of 3.8%.
-          </Text>
-          <Button label="See full breakdown" variant="outline" full style={{ marginTop: 16 }} />
-        </Card>
-      </View>
-    </ScrollView>
+          </>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
+
+const labelDate = (iso?: string) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
 
 const LegendDot = ({ color, label }: { color: string; label: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -169,25 +322,20 @@ const s = StyleSheet.create({
   rangeBtnActive: { backgroundColor: C.primaryLight, borderColor: C.primary },
   rangeBtnText: { fontSize: 12, fontWeight: '600', color: C.ink2 },
   rangeBtnTextActive: { color: C.primaryDark, fontWeight: '700' },
-  kpiRow: { flexDirection: 'row', gap: 14, marginBottom: 24 },
+  kpiRow: { flexDirection: 'row', gap: 14, marginBottom: 24, flexWrap: 'wrap' },
   kpiLabel: { fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.6 },
   kpiValue: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, marginBottom: 4 },
   kpiDelta: { fontSize: 12, color: C.ink3 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
-  viewAll: { fontSize: 13, color: C.primaryDark, fontWeight: '700' },
   chart: { height: 220, flexDirection: 'row', gap: 4, alignItems: 'flex-end' },
   barCol: { flex: 1, height: '100%' as any },
   bar: { width: 8, borderRadius: 2 },
   chartAxis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingHorizontal: 4 },
   axisText: { fontSize: 11, color: C.ink4, fontWeight: '600' },
-  twoCol: { flexDirection: 'row', gap: 24 },
+  twoCol: { flexDirection: 'row', gap: 24, flexWrap: 'wrap' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight },
-  thumb: { width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: 48, height: 48, borderRadius: 10 },
   funnelRow: { marginBottom: 14 },
   funnelTrack: { height: 12, borderRadius: 6, backgroundColor: C.bg2, overflow: 'hidden' },
   funnelFill: { height: '100%' as any, borderRadius: 6 },
-  srcRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  srcBarTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.bg2, overflow: 'hidden' },
-  srcBarFill: { height: '100%' as any, backgroundColor: C.primary, borderRadius: 4 },
-  rankBox: { padding: 20, backgroundColor: C.bg2, borderRadius: R.md, alignItems: 'center' },
 });
