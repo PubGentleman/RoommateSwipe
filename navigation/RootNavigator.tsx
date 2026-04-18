@@ -47,11 +47,17 @@ import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
 import WebAgentSettingsScreen from '../screens/web/agent/WebAgentSettingsScreen';
 import WebCompanyDashboardScreen from '../screens/web/company/WebCompanyDashboardScreen';
 import WebCompanyPipelineScreen from '../screens/web/company/WebCompanyPipelineScreen';
-import WebCompanyPropertiesScreen from '../screens/web/company/WebCompanyPropertiesScreen';
+import WebCompanyListingsScreen from '../screens/web/company/WebCompanyListingsScreen';
 import WebCompanyTeamScreen from '../screens/web/company/WebCompanyTeamScreen';
 import WebCompanyAnalyticsScreen from '../screens/web/company/WebCompanyAnalyticsScreen';
 import WebCompanyMessagesScreen from '../screens/web/company/WebCompanyMessagesScreen';
 import WebCompanySettingsScreen from '../screens/web/company/WebCompanySettingsScreen';
+import WebCompanyBrowseRentersScreen from '../screens/web/company/WebCompanyBrowseRentersScreen';
+import WebCompanyGroupsScreen from '../screens/web/company/WebCompanyGroupsScreen';
+import WebCompanyRevenueScreen from '../screens/web/company/WebCompanyRevenueScreen';
+import WebCompanyAIPairScreen from '../screens/web/company/WebCompanyAIPairScreen';
+import WebCompanyOnboardingScreen from '../screens/web/company/WebCompanyOnboardingScreen';
+import WebCompanyProfileScreen from '../screens/web/company/WebCompanyProfileScreen';
 import WebActivityFeedScreen from '../screens/web/WebActivityFeedScreen';
 import WebAIAssistantScreen from '../screens/web/WebAIAssistantScreen';
 import WebApartmentGroupScreen from '../screens/web/WebApartmentGroupScreen';
@@ -272,11 +278,18 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
-            <Stack.Screen name="WebCompanyProperties" component={WebCompanyPropertiesScreen} />
+            <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
+            <Stack.Screen name="WebCompanyListingsLegacy" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyTeam" component={WebCompanyTeamScreen} />
             <Stack.Screen name="WebCompanyAnalytics" component={WebCompanyAnalyticsScreen} />
             <Stack.Screen name="WebCompanyMessages" component={WebCompanyMessagesScreen} />
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
+            <Stack.Screen name="WebCompanyBrowseRenters" component={WebCompanyBrowseRentersScreen} />
+            <Stack.Screen name="WebCompanyGroups" component={WebCompanyGroupsScreen} />
+            <Stack.Screen name="WebCompanyRevenue" component={WebCompanyRevenueScreen} />
+            <Stack.Screen name="WebCompanyAIPair" component={WebCompanyAIPairScreen} />
+            <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
+            <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
             <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
@@ -399,11 +412,18 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
-            <Stack.Screen name="WebCompanyProperties" component={WebCompanyPropertiesScreen} />
+            <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
+            <Stack.Screen name="WebCompanyListingsLegacy" component={WebCompanyListingsScreen} />
             <Stack.Screen name="WebCompanyTeam" component={WebCompanyTeamScreen} />
             <Stack.Screen name="WebCompanyAnalytics" component={WebCompanyAnalyticsScreen} />
             <Stack.Screen name="WebCompanyMessages" component={WebCompanyMessagesScreen} />
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
+            <Stack.Screen name="WebCompanyBrowseRenters" component={WebCompanyBrowseRentersScreen} />
+            <Stack.Screen name="WebCompanyGroups" component={WebCompanyGroupsScreen} />
+            <Stack.Screen name="WebCompanyRevenue" component={WebCompanyRevenueScreen} />
+            <Stack.Screen name="WebCompanyAIPair" component={WebCompanyAIPairScreen} />
+            <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
+            <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
             <Stack.Screen name="WebExplore" component={WebExploreScreen} />
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
