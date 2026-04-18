@@ -105,6 +105,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>DISCOVER</Text></View>
             <View style={ss.navSection}>
               <SidebarRow emoji="🎉" label="Events" onPress={() => goRoute('WebEvents')} />
+              <SidebarRow emoji="🔗" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
             </View>
           </>
         ) : null}
@@ -127,6 +128,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
         <View style={ss.navSection}>
           <SidebarRow emoji="⚙️" label="Settings" onPress={goSettings} />
+          <SidebarRow emoji="🧾" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
           <SidebarRow emoji="🎯" label="Boosts" onPress={goPricing} pillRight="2 left" />
         </View>
 

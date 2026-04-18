@@ -31,13 +31,18 @@ const NAV = [
   { key: 'WebHostDashboard', icon: '📊', label: 'Dashboard' },
   { key: 'WebMyListings', icon: '🏠', label: 'My Listings' },
   { key: 'WebBrowseRenterGroups', icon: '👥', label: 'Browse Groups' },
+  { key: 'WebGroupMatches', icon: '✨', label: 'Group Matches' },
   { key: 'WebPiGroups', icon: 'π', label: 'Pi Groups' },
-  { key: 'WebHostAnalytics', icon: '📈', label: 'Analytics' },
   { key: 'WebMessages', icon: '💬', label: 'Messages' },
   { key: 'WebRenterReviews', icon: '📝', label: 'Renter Reviews' },
-  { key: 'WebPlans', icon: '💳', label: 'Pricing' },
+];
+const INSIGHTS = [
+  { key: 'WebHostAnalytics', icon: '📈', label: 'Analytics' },
+  { key: 'WebRevenueOverview', icon: '💰', label: 'Revenue' },
 ];
 const ACCOUNT = [
+  { key: 'WebPlans', icon: '💳', label: 'Pricing' },
+  { key: 'WebBillingHistory', icon: '🧾', label: 'Billing History' },
   { key: 'WebSettings', icon: '⚙️', label: 'Settings' },
 ];
 
@@ -85,6 +90,12 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
         </View>
         <View style={{ gap: 2 }}>
           {NAV.map((it) => (
+            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
+          ))}
+        </View>
+        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>INSIGHTS</Text></View>
+        <View style={{ gap: 2 }}>
+          {INSIGHTS.map((it) => (
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
         </View>
