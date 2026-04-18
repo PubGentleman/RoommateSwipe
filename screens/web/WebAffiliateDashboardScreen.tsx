@@ -9,6 +9,7 @@ import {
   getAffiliateForUser,
   getAffiliateReferrals,
   getAffiliatePayoutHistory,
+  getReferralsByPayoutId,
   getNextPayoutDate,
   updateAffiliatePayoutMethod,
   Affiliate,
@@ -59,6 +60,9 @@ export default function WebAffiliateDashboardScreen() {
   const [aff, setAff] = React.useState<Affiliate | null>(null);
   const [referrals, setReferrals] = React.useState<AffiliateReferral[]>([]);
   const [payouts, setPayouts] = React.useState<AffiliatePayout[]>([]);
+  const [expandedPayoutId, setExpandedPayoutId] = React.useState<string | null>(null);
+  const [payoutReferrals, setPayoutReferrals] = React.useState<Record<string, AffiliateReferral[]>>({});
+  const [loadingPayoutId, setLoadingPayoutId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [editingPayout, setEditingPayout] = React.useState(false);
   const [payoutMethod, setPayoutMethod] = React.useState<PayoutMethod>('paypal');
@@ -175,6 +179,23 @@ export default function WebAffiliateDashboardScreen() {
     }
   };
 
+  const togglePayoutExpanded = async (p: AffiliatePayout) => {
+    if (expandedPayoutId === p.id) {
+      setExpandedPayoutId(null);
+      return;
+    }
+    setExpandedPayoutId(p.id);
+    if (!payoutReferrals[p.id]) {
+      setLoadingPayoutId(p.id);
+      try {
+        const refs = await getReferralsByPayoutId(p.id);
+        setPayoutReferrals((prev) => ({ ...prev, [p.id]: refs }));
+      } finally {
+        setLoadingPayoutId(null);
+      }
+    }
+  };
+
   const shareUrl = (target: 'x' | 'instagram' | 'email') => {
     const text = encodeURIComponent(`Join Rhome — find a roommate and a place to live: ${link}`);
     if (target === 'x') openUrl(`https://twitter.com/intent/tweet?text=${text}`);
@@ -283,26 +304,80 @@ export default function WebAffiliateDashboardScreen() {
                 <Text style={s.th}>Method</Text>
                 <Text style={[s.th, { flex: 1.4 }]}>Reference</Text>
               </View>
-              {payouts.map((p, i) => (
-                <View key={p.id} style={[s.tr, i === payouts.length - 1 && { borderBottomWidth: 0 }]}>
-                  <View style={[s.td, { flex: 1.2 }]}>
-                    <Text style={{ color: C.ink, fontWeight: '700' }}>{formatDate(p.paid_at)}</Text>
-                    <Sub style={{ fontSize: 12, marginTop: 2 }}>
-                      {p.referral_count} referral{p.referral_count === 1 ? '' : 's'}
-                    </Sub>
+              {payouts.map((p, i) => {
+                const expanded = expandedPayoutId === p.id;
+                const refsForPayout = payoutReferrals[p.id] || [];
+                const loadingRefs = loadingPayoutId === p.id;
+                return (
+                  <View key={p.id}>
+                    <Pressable
+                      onPress={() => togglePayoutExpanded(p)}
+                      style={({ hovered }: any) => [
+                        s.tr,
+                        i === payouts.length - 1 && !expanded && { borderBottomWidth: 0 },
+                        hovered && Platform.OS === 'web' ? { backgroundColor: C.bg2 } : null,
+                      ]}
+                    >
+                      <View style={[s.td, { flex: 1.2, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+                        <Feather
+                          name={expanded ? 'chevron-down' : 'chevron-right'}
+                          size={16}
+                          color={C.ink3}
+                        />
+                        <View>
+                          <Text style={{ color: C.ink, fontWeight: '700' }}>{formatDate(p.paid_at)}</Text>
+                          <Sub style={{ fontSize: 12, marginTop: 2 }}>
+                            {p.referral_count} referral{p.referral_count === 1 ? '' : 's'}
+                          </Sub>
+                        </View>
+                      </View>
+                      <Text style={[s.td, { fontWeight: '700', color: C.success }]}>{fmtMoney(p.amount)}</Text>
+                      <View style={s.td}>
+                        {p.method === 'paypal' ? <Badge variant="info">PayPal</Badge>
+                          : p.method === 'in_app_credit' ? <Badge variant="info">In-app credit</Badge>
+                          : p.method === 'bank_transfer' ? <Badge variant="info">Bank transfer</Badge>
+                          : <Badge variant="neutral">—</Badge>}
+                      </View>
+                      <Text style={[s.td, { flex: 1.4, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 12 }]}>
+                        {p.reference}
+                      </Text>
+                    </Pressable>
+                    {expanded ? (
+                      <View style={s.payoutDetail}>
+                        {loadingRefs ? (
+                          <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                            <ActivityIndicator color={C.primary} />
+                          </View>
+                        ) : refsForPayout.length === 0 ? (
+                          <Sub style={{ fontSize: 13, paddingVertical: 8 }}>
+                            No referrals were linked to this payout.
+                          </Sub>
+                        ) : (
+                          <>
+                            <Text style={s.payoutDetailTitle}>
+                              Referrals included ({refsForPayout.length})
+                            </Text>
+                            {refsForPayout.map((r) => (
+                              <View key={r.id} style={s.payoutDetailRow}>
+                                <Avatar initials={initialsOf(r.referred_name)} size={28} />
+                                <View style={{ flex: 1 }}>
+                                  <Text style={{ color: C.ink, fontWeight: '600', fontSize: 14 }}>
+                                    {r.referred_name || 'Member'}
+                                  </Text>
+                                  <Sub style={{ fontSize: 12, marginTop: 2 }}>{r.plan || '—'}</Sub>
+                                </View>
+                                <Text style={{ color: C.success, fontWeight: '700', fontSize: 14 }}>
+                                  {fmtMoney(r.commission || 0)}
+                                </Text>
+                              </View>
+                            ))}
+                          </>
+                        )}
+                      </View>
+                    ) : null}
                   </View>
-                  <Text style={[s.td, { fontWeight: '700', color: C.success }]}>{fmtMoney(p.amount)}</Text>
-                  <View style={s.td}>
-                    {p.method === 'paypal' ? <Badge variant="info">PayPal</Badge>
-                      : p.method === 'in_app_credit' ? <Badge variant="info">In-app credit</Badge>
-                      : p.method === 'bank_transfer' ? <Badge variant="info">Bank transfer</Badge>
-                      : <Badge variant="neutral">—</Badge>}
-                  </View>
-                  <Text style={[s.td, { flex: 1.4, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 12 }]}>
-                    {p.reference}
-                  </Text>
-                </View>
-              ))}
+                );
+              })}
             </>
           )}
         </Card>
@@ -450,4 +525,7 @@ const s = StyleSheet.create({
   fieldLabel: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, letterSpacing: 0.4, textTransform: 'uppercase' },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink },
   methodChip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  payoutDetail: { backgroundColor: C.bg2, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight, gap: 8 },
+  payoutDetailTitle: { fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4 },
+  payoutDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
 });

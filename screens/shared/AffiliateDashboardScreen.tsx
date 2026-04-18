@@ -51,12 +51,12 @@ export const AffiliateDashboardScreen = () => {
       const aff = await getAffiliateForUser(user.id);
       setAffiliate(aff);
       if (aff) {
-        const [refs, hist] = await Promise.all([
+        const [refs, pays] = await Promise.all([
           getAffiliateReferrals(aff.id),
           getAffiliatePayoutHistory(aff.id),
         ]);
         setReferrals(refs);
-        setPayouts(hist);
+        setPayouts(pays);
         setEmailDraft(aff.paypal_email || '');
       }
     } finally {
@@ -378,22 +378,29 @@ export const AffiliateDashboardScreen = () => {
                     : 'circle';
                   const dateLabel = new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                   return (
-                    <View key={p.id} style={st.payoutHistoryCard}>
+                    <Pressable
+                      key={p.id}
+                      onPress={() => (navigation as any).navigate('AffiliatePayoutDetail', { payout: p })}
+                      style={({ pressed }) => [st.payoutHistoryCard, pressed && { opacity: 0.7 }]}
+                    >
                       <View style={st.payoutHistoryTop}>
                         <View style={[st.referralAvatar, { backgroundColor: 'rgba(34,197,94,0.12)' }]}>
                           <Feather name={methodIcon as any} size={14} color={GREEN} />
                         </View>
                         <View style={st.referralInfo}>
                           <Text style={st.referralName}>{methodLbl}</Text>
-                          <Text style={st.referralPlan}>{dateLabel}</Text>
+                          <Text style={st.referralPlan}>{dateLabel} · {p.referral_count} referral{p.referral_count === 1 ? '' : 's'}</Text>
                         </View>
                         <Text style={st.referralCommission}>${(p.amount || 0).toFixed(2)}</Text>
+                        <View style={{ marginLeft: 6 }}>
+                          <Feather name="chevron-right" size={18} color={theme.textFaint} />
+                        </View>
                       </View>
                       <View style={st.payoutHistoryBottom}>
                         <Text style={st.payoutRefLabel}>Reference</Text>
                         <Text style={st.payoutRefValue} numberOfLines={1} ellipsizeMode="middle">{p.reference}</Text>
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </View>

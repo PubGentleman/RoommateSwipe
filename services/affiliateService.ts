@@ -169,6 +169,16 @@ export async function getAffiliateReferrals(affiliateId: string): Promise<Affili
   return (data || []) as AffiliateReferral[];
 }
 
+export async function getReferralsByPayoutId(payoutId: string): Promise<AffiliateReferral[]> {
+  const { data, error } = await supabase
+    .from('affiliate_referrals')
+    .select('*')
+    .eq('payout_id', payoutId)
+    .order('paid_at', { ascending: false });
+  if (error || !data) return [];
+  return data as AffiliateReferral[];
+}
+
 export async function getAffiliatePayoutHistory(affiliateId: string): Promise<AffiliatePayout[]> {
   const { data, error } = await supabase
     .from('affiliate_payouts')

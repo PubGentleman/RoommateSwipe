@@ -37,6 +37,8 @@ import ApartmentPreferencesScreen from '../screens/shared/ApartmentPreferencesSc
 import { TeamManagementScreen } from '../screens/host/TeamManagementScreen';
 import { AffiliateApplyScreen } from '../screens/shared/AffiliateApplyScreen';
 import { AffiliateDashboardScreen } from '../screens/shared/AffiliateDashboardScreen';
+import { AffiliatePayoutDetailScreen } from '../screens/shared/AffiliatePayoutDetailScreen';
+import type { AffiliatePayout } from '../services/affiliateService';
 import MoveInCheckinScreen from '../screens/renter/MoveInCheckinScreen';
 import MoveInSuccessScreen from '../screens/renter/MoveInSuccessScreen';
 import { PiAutoMatchSettingsScreen } from '../screens/renter/PiAutoMatchSettingsScreen';
@@ -90,6 +92,7 @@ export type ProfileStackParamList = {
   AssignListings: { agentId: string; agentName: string };
   AffiliateApply: undefined;
   AffiliateDashboard: undefined;
+  AffiliatePayoutDetail: { payout: AffiliatePayout };
   MoveInCheckin: { bookingId: string };
   MoveInSuccess: undefined;
   PiAutoMatchSettings: undefined;
@@ -456,6 +459,11 @@ export const ProfileStackNavigator = () => {
       <Stack.Screen
         name="AffiliateDashboard"
         component={AffiliateDashboardScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="AffiliatePayoutDetail"
+        component={AffiliatePayoutDetailScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
