@@ -107,6 +107,15 @@ import WebTeamManagementScreen from '../screens/web/WebTeamManagementScreen';
 import WebTermsOfServiceScreen from '../screens/web/WebTermsOfServiceScreen';
 import WebVerificationScreen from '../screens/web/WebVerificationScreen';
 import WebVerificationPendingScreen from '../screens/web/WebVerificationPendingScreen';
+import WebEventsScreen from '../screens/web/WebEventsScreen';
+import WebEventDetailScreen from '../screens/web/WebEventDetailScreen';
+import WebCreateEventScreen from '../screens/web/WebCreateEventScreen';
+import WebTestimonialsScreen from '../screens/web/WebTestimonialsScreen';
+import WebMyInterestsScreen from '../screens/web/WebMyInterestsScreen';
+import WebLifestyleQuestionsScreen from '../screens/web/WebLifestyleQuestionsScreen';
+import WebAffiliateApplyScreen from '../screens/web/WebAffiliateApplyScreen';
+import WebAffiliateDashboardScreen from '../screens/web/WebAffiliateDashboardScreen';
+import WebRenterReviewsScreen from '../screens/web/WebRenterReviewsScreen';
 import WebWhoLikedMeScreen from '../screens/web/WebWhoLikedMeScreen';
 import WebWriteTestimonialScreen from '../screens/web/WebWriteTestimonialScreen';
 
@@ -344,6 +353,15 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
             <Stack.Screen name="WebVerification" component={WebVerificationScreen} />
             <Stack.Screen name="WebVerificationPending" component={WebVerificationPendingScreen} />
+            <Stack.Screen name="WebEvents" component={WebEventsScreen} />
+            <Stack.Screen name="WebEventDetail" component={WebEventDetailScreen} />
+            <Stack.Screen name="WebCreateEvent" component={WebCreateEventScreen} />
+            <Stack.Screen name="WebTestimonials" component={WebTestimonialsScreen} />
+            <Stack.Screen name="WebMyInterests" component={WebMyInterestsScreen} />
+            <Stack.Screen name="WebLifestyleQuestions" component={WebLifestyleQuestionsScreen} />
+            <Stack.Screen name="WebAffiliateApply" component={WebAffiliateApplyScreen} />
+            <Stack.Screen name="WebAffiliateDashboard" component={WebAffiliateDashboardScreen} />
+            <Stack.Screen name="WebRenterReviews" component={WebRenterReviewsScreen} />
             <Stack.Screen name="WebWhoLikedMe" component={WebWhoLikedMeScreen} />
             <Stack.Screen name="WebWriteTestimonial" component={WebWriteTestimonialScreen} />
           </>
@@ -484,6 +502,15 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
             <Stack.Screen name="WebVerification" component={WebVerificationScreen} />
             <Stack.Screen name="WebVerificationPending" component={WebVerificationPendingScreen} />
+            <Stack.Screen name="WebEvents" component={WebEventsScreen} />
+            <Stack.Screen name="WebEventDetail" component={WebEventDetailScreen} />
+            <Stack.Screen name="WebCreateEvent" component={WebCreateEventScreen} />
+            <Stack.Screen name="WebTestimonials" component={WebTestimonialsScreen} />
+            <Stack.Screen name="WebMyInterests" component={WebMyInterestsScreen} />
+            <Stack.Screen name="WebLifestyleQuestions" component={WebLifestyleQuestionsScreen} />
+            <Stack.Screen name="WebAffiliateApply" component={WebAffiliateApplyScreen} />
+            <Stack.Screen name="WebAffiliateDashboard" component={WebAffiliateDashboardScreen} />
+            <Stack.Screen name="WebRenterReviews" component={WebRenterReviewsScreen} />
             <Stack.Screen name="WebWhoLikedMe" component={WebWhoLikedMeScreen} />
             <Stack.Screen name="WebWriteTestimonial" component={WebWriteTestimonialScreen} />
           </>
