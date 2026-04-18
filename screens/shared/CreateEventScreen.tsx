@@ -37,11 +37,20 @@ export function CreateEventScreen() {
   const [isPublic, setIsPublic] = useState(!presetGroupId);
   const [submitting, setSubmitting] = useState(false);
 
+  const validateWhen = (): string | null => {
+    if (!startDate) return 'Pick a start date and time';
+    if (startDate.getTime() < Date.now() - 60 * 1000) return 'Start time can\u2019t be in the past';
+    if (endDate && endDate.getTime() <= startDate.getTime()) return 'End time must be after the start time';
+    return null;
+  };
+
+  const whenError = validateWhen();
+
   const canContinue = () => {
     switch (step) {
       case 1: return !!eventType;
       case 2: return title.trim().length > 0;
-      case 3: return !!startDate;
+      case 3: return !whenError;
       case 4: return true;
       default: return false;
     }
@@ -58,6 +67,11 @@ export function CreateEventScreen() {
 
   const handleSubmit = async () => {
     if (!user?.id || submitting) return;
+    if (whenError) {
+      await showAlert({ title: 'Check date & time', message: whenError });
+      setStep(3);
+      return;
+    }
     setSubmitting(true);
     try {
       const event = await createEvent(user.id, {
@@ -182,12 +196,65 @@ export function CreateEventScreen() {
                   minimumDate={new Date()}
                   onChange={(_, date) => {
                     setShowStartPicker(Platform.OS === 'ios');
-                    if (date) setStartDate(date);
+                    if (date) {
+                      setStartDate(date);
+                      if (endDate && endDate.getTime() <= date.getTime()) {
+                        setEndDate(new Date(date.getTime() + 60 * 60 * 1000));
+                      }
+                    }
                   }}
                   themeVariant="dark"
                 />
               ) : null}
             </View>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>End Date & Time (optional)</Text>
+              {endDate ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable
+                    style={[styles.dateButton, { flex: 1 }]}
+                    onPress={() => setShowEndPicker(true)}
+                  >
+                    <Feather name="calendar" size={16} color="#ff6b5b" />
+                    <Text style={styles.dateButtonText}>{formatDateForDisplay(endDate)}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.dateButton, { paddingHorizontal: 12 }]}
+                    onPress={() => setEndDate(null)}
+                  >
+                    <Feather name="x" size={16} color={theme.textMuted} />
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  style={styles.dateButton}
+                  onPress={() => {
+                    const def = new Date(startDate.getTime() + 60 * 60 * 1000);
+                    setEndDate(def);
+                    setShowEndPicker(true);
+                  }}
+                >
+                  <Feather name="plus" size={16} color="#ff6b5b" />
+                  <Text style={styles.dateButtonText}>Add end time</Text>
+                </Pressable>
+              )}
+              {showEndPicker && endDate ? (
+                <DateTimePicker
+                  value={endDate}
+                  mode="datetime"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  minimumDate={new Date(startDate.getTime() + 60 * 1000)}
+                  onChange={(_, date) => {
+                    setShowEndPicker(Platform.OS === 'ios');
+                    if (date) setEndDate(date);
+                  }}
+                  themeVariant="dark"
+                />
+              ) : null}
+            </View>
+            {whenError ? (
+              <Text style={styles.errorText}>{whenError}</Text>
+            ) : null}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Location Name</Text>
               <TextInput
@@ -370,6 +437,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   dateButtonText: {
     fontSize: 14,
     color: theme.text,
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#ff6b5b',
+    fontWeight: '600',
   },
   settingRow: {
     flexDirection: 'row',
