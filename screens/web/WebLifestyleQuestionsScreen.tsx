@@ -1,56 +1,85 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import type { User } from '../../types/models';
+
+type Preferences = NonNullable<NonNullable<User['profileData']>['preferences']>;
+type SleepSchedule = NonNullable<Preferences['sleepSchedule']>;
+type Cleanliness = NonNullable<Preferences['cleanliness']>;
+type NoiseTolerance = NonNullable<Preferences['noiseTolerance']>;
+type GuestPolicy = NonNullable<Preferences['guestPolicy']>;
 
 type Q = { id: string; q: string; opts: { v: string; label: string; emoji: string }[] };
 
 const QUESTIONS: Q[] = [
-  { id: 'sleep', q: 'When do you usually go to bed?', opts: [
-    { v: 'early', label: 'Early bird (before 10 PM)', emoji: '🌅' },
-    { v: 'normal', label: 'Normal (10 PM – 12 AM)', emoji: '🌙' },
-    { v: 'night', label: 'Night owl (after 12 AM)', emoji: '🦉' },
-    { v: 'varies', label: 'It varies', emoji: '🔄' },
+  { id: 'sleepSchedule', q: 'When do you usually go to bed?', opts: [
+    { v: 'early_sleeper', label: 'Early bird (before 10 PM)', emoji: '🌅' },
+    { v: 'late_sleeper', label: 'Night owl (after midnight)', emoji: '🦉' },
+    { v: 'flexible', label: 'Flexible', emoji: '🔄' },
+    { v: 'irregular', label: 'Irregular', emoji: '🌗' },
   ]},
-  { id: 'clean', q: 'How clean do you keep shared spaces?', opts: [
-    { v: 'spotless', label: 'Spotless — clean daily', emoji: '✨' },
-    { v: 'tidy', label: 'Tidy — weekly cleaning', emoji: '🧹' },
-    { v: 'lived', label: 'Lived-in — bi-weekly', emoji: '🛋️' },
-    { v: 'casual', label: 'Casual — when needed', emoji: '😌' },
+  { id: 'cleanliness', q: 'How clean do you keep shared spaces?', opts: [
+    { v: 'very_tidy', label: 'Very clean — daily', emoji: '✨' },
+    { v: 'moderately_tidy', label: 'Pretty tidy — weekly', emoji: '🧹' },
+    { v: 'relaxed', label: 'Relaxed — when needed', emoji: '😌' },
   ]},
-  { id: 'noise', q: 'How loud is your home environment?', opts: [
-    { v: 'silent', label: 'Library quiet', emoji: '📚' },
-    { v: 'low', label: 'Low — soft music ok', emoji: '🎵' },
-    { v: 'medium', label: 'Medium — TV, calls', emoji: '📺' },
-    { v: 'high', label: 'High — friends often over', emoji: '🎉' },
+  { id: 'noiseTolerance', q: 'How loud is your home environment?', opts: [
+    { v: 'prefer_quiet', label: 'Library quiet', emoji: '📚' },
+    { v: 'normal_noise', label: 'Some music / TV', emoji: '🎵' },
+    { v: 'loud_environments', label: 'Lively', emoji: '🎉' },
   ]},
-  { id: 'guests', q: 'How often do you have guests over?', opts: [
-    { v: 'rare', label: 'Rarely', emoji: '🚪' },
-    { v: 'monthly', label: 'A few times a month', emoji: '📅' },
-    { v: 'weekly', label: 'Weekly', emoji: '🗓️' },
-    { v: 'often', label: 'Multiple times a week', emoji: '🥳' },
-  ]},
-  { id: 'work', q: 'Where do you work most often?', opts: [
-    { v: 'office', label: 'Office full-time', emoji: '🏢' },
-    { v: 'hybrid', label: 'Hybrid', emoji: '🔀' },
-    { v: 'remote', label: 'Fully remote from home', emoji: '🏠' },
-    { v: 'student', label: 'Student / on campus', emoji: '🎓' },
-  ]},
-  { id: 'pets', q: 'How do you feel about pets?', opts: [
-    { v: 'love', label: 'Love them — have one', emoji: '🐶' },
-    { v: 'ok', label: 'Fine with roommate having one', emoji: '🐱' },
-    { v: 'no', label: 'Prefer pet-free', emoji: '🚫' },
-    { v: 'allergic', label: 'Allergic', emoji: '🤧' },
+  { id: 'guestPolicy', q: 'How often do you have guests over?', opts: [
+    { v: 'prefer_no_guests', label: 'No guests', emoji: '🚪' },
+    { v: 'occasionally', label: 'Occasionally', emoji: '📅' },
+    { v: 'frequently', label: 'Guests welcome', emoji: '🥳' },
+    { v: 'rarely', label: 'Rarely', emoji: '🌙' },
   ]},
 ];
 
 export default function WebLifestyleQuestionsScreen() {
   const navigation = useNavigation<any>();
-  const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const { user, updateUser } = useAuth();
+  const prefs: Preferences = user?.profileData?.preferences ?? {};
+  const [answers, setAnswers] = React.useState<Record<string, string>>({
+    sleepSchedule: prefs.sleepSchedule ?? '',
+    cleanliness: prefs.cleanliness ?? '',
+    noiseTolerance: prefs.noiseTolerance ?? '',
+    guestPolicy: prefs.guestPolicy ?? '',
+  });
+  const [saving, setSaving] = React.useState(false);
 
-  const answered = Object.keys(answers).length;
-  const pct = Math.round((answered / QUESTIONS.length) * 100);
+  const answeredCount = Object.values(answers).filter(Boolean).length;
+  const pct = Math.round((answeredCount / QUESTIONS.length) * 100);
+
+  const onSave = async () => {
+    if (!user) { notify('Please sign in'); return; }
+    setSaving(true);
+    try {
+      const nextPrefs: Preferences = {
+        ...(user.profileData?.preferences ?? {}),
+      };
+      if (answers.sleepSchedule) nextPrefs.sleepSchedule = answers.sleepSchedule as SleepSchedule;
+      if (answers.cleanliness) nextPrefs.cleanliness = answers.cleanliness as Cleanliness;
+      if (answers.noiseTolerance) nextPrefs.noiseTolerance = answers.noiseTolerance as NoiseTolerance;
+      if (answers.guestPolicy) nextPrefs.guestPolicy = answers.guestPolicy as GuestPolicy;
+
+      await updateUser({
+        profileData: {
+          ...(user.profileData ?? {}),
+          preferences: nextPrefs,
+        },
+      });
+      notify('Lifestyle answers saved');
+      try { navigation.goBack(); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <WebPage>
@@ -58,11 +87,10 @@ export default function WebLifestyleQuestionsScreen() {
         <H2>Lifestyle questions</H2>
         <Sub style={{ marginTop: 6 }}>Better answers = better matches. Updates your compatibility score in real time.</Sub>
 
-        {/* Progress */}
         <View style={s.progBar}>
           <View style={[s.progFill, { width: `${pct}%` as any }]} />
         </View>
-        <Sub style={{ marginTop: 8, fontSize: 12 }}>{answered} of {QUESTIONS.length} answered · {pct}% complete</Sub>
+        <Sub style={{ marginTop: 8, fontSize: 12 }}>{answeredCount} of {QUESTIONS.length} answered · {pct}% complete</Sub>
 
         <View style={{ gap: 16, marginTop: 22 }}>
           {QUESTIONS.map((q, idx) => (
@@ -73,7 +101,11 @@ export default function WebLifestyleQuestionsScreen() {
                 {q.opts.map((o) => {
                   const sel = answers[q.id] === o.v;
                   return (
-                    <Pressable key={o.v} onPress={() => setAnswers({ ...answers, [q.id]: o.v })} style={[s.opt, sel && s.optActive]}>
+                    <Pressable
+                      key={o.v}
+                      onPress={() => setAnswers((prev) => ({ ...prev, [q.id]: prev[q.id] === o.v ? '' : o.v }))}
+                      style={[s.opt, sel && s.optActive]}
+                    >
                       <Text style={{ fontSize: 22 }}>{o.emoji}</Text>
                       <Text style={{ flex: 1, color: C.ink, fontWeight: '600' }}>{o.label}</Text>
                       <View style={[s.radio, sel && { borderColor: C.primary, backgroundColor: C.primary }]} />
@@ -85,9 +117,10 @@ export default function WebLifestyleQuestionsScreen() {
           ))}
         </View>
 
-        <View style={{ marginTop: 22, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+        <View style={{ marginTop: 22, flexDirection: 'row', justifyContent: 'flex-end', gap: 10, alignItems: 'center' }}>
+          {saving ? <ActivityIndicator color={C.primary} /> : null}
           <Button label="Back" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />
-          <Button label="Save answers" onPress={() => notify('Lifestyle answers saved')} />
+          <Button label={saving ? 'Saving…' : 'Save answers'} onPress={onSave} />
         </View>
       </ScrollView>
     </WebPage>

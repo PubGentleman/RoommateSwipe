@@ -1,28 +1,117 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, Avatar, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { copyToClipboard, notify, openUrl } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getAffiliateForUser,
+  getAffiliateReferrals,
+  getNextPayoutDate,
+  Affiliate,
+  AffiliateReferral,
+} from '../../services/affiliateService';
+import { getReferralLink } from '../../services/referralService';
 
-const REFERRALS = [
-  { id: '1', name: 'Sarah C.', initials: 'SC', plan: 'Plus', joined: 'Apr 14', earned: '$18.00', status: 'paid' as const },
-  { id: '2', name: 'Marcus J.', initials: 'MJ', plan: 'Elite', joined: 'Apr 12', earned: '$36.00', status: 'paid' as const },
-  { id: '3', name: 'Priya K.', initials: 'PK', plan: 'Plus', joined: 'Apr 8', earned: '$18.00', status: 'pending' as const },
-  { id: '4', name: 'Tom W.', initials: 'TW', plan: 'Free', joined: 'Apr 5', earned: '—', status: 'free' as const },
-  { id: '5', name: 'Marina S.', initials: 'MS', plan: 'Plus', joined: 'Apr 1', earned: '$18.00', status: 'paid' as const },
-];
+function initialsOf(name: string | null | undefined): string {
+  return (name || '?')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
 
-const PAYOUTS = [
-  { id: 'p1', date: 'Apr 1, 2026', amt: '$216.00', method: 'Stripe ••••4242', status: 'paid' },
-  { id: 'p2', date: 'Mar 1, 2026', amt: '$144.00', method: 'Stripe ••••4242', status: 'paid' },
-  { id: 'p3', date: 'Feb 1, 2026', amt: '$72.00', method: 'Stripe ••••4242', status: 'paid' },
-];
+function formatDate(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function fmtMoney(n: number) {
+  return `$${(n || 0).toFixed(2)}`;
+}
 
 export default function WebAffiliateDashboardScreen() {
   const navigation = useNavigation<any>();
-  const code = 'JANE-RHOME';
-  const link = `https://rhomeapp.io/?ref=${code}`;
+  const { user } = useAuth();
+  const [aff, setAff] = React.useState<Affiliate | null>(null);
+  const [referrals, setReferrals] = React.useState<AffiliateReferral[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  const load = React.useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const a = await getAffiliateForUser(user.id);
+      setAff(a);
+      if (a) {
+        const r = await getAffiliateReferrals(a.id);
+        setReferrals(r);
+      } else {
+        setReferrals([]);
+      }
+    } catch (err) {
+      console.warn('[WebAffiliateDashboard] load failed', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useFocusEffect(React.useCallback(() => { load(); }, [load]));
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={{ padding: 60, alignItems: 'center' }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
+
+  if (!aff) {
+    return (
+      <WebPage>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 720, alignSelf: 'center', width: '100%' }}>
+          <Card>
+            <H2>Not enrolled yet</H2>
+            <Sub style={{ marginTop: 6 }}>Apply to the affiliate program to get your referral link and earnings dashboard.</Sub>
+            <View style={{ marginTop: 16 }}>
+              <Button label="Apply now" onPress={() => { try { navigation.navigate('WebAffiliateApply' as any); } catch { /* no-op */ } }} />
+            </View>
+          </Card>
+        </ScrollView>
+      </WebPage>
+    );
+  }
+
+  const link = getReferralLink(aff.affiliate_code);
+  const code = aff.affiliate_code;
+
+  const thisMonthRefs = referrals.filter((r) => {
+    const d = new Date(r.created_at);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  const thisMonthEarned = thisMonthRefs.reduce((sum, r) => sum + (r.commission || 0), 0);
+  const pendingPayout = referrals
+    .filter((r) => r.status === 'qualified' || r.status === 'pending')
+    .reduce((sum, r) => sum + (r.commission || 0), 0);
+
+  const onCopy = async () => {
+    const ok = await copyToClipboard(link);
+    notify(ok ? 'Link copied to clipboard' : link);
+  };
+
+  const shareUrl = (target: 'x' | 'instagram' | 'email') => {
+    const text = encodeURIComponent(`Join Rhome — find a roommate and a place to live: ${link}`);
+    if (target === 'x') openUrl(`https://twitter.com/intent/tweet?text=${text}`);
+    else if (target === 'email') openUrl(`mailto:?subject=Join%20me%20on%20Rhome&body=${text}`);
+    else { copyToClipboard(link); notify('Link copied — paste into Instagram'); }
+  };
 
   return (
     <WebPage>
@@ -32,81 +121,85 @@ export default function WebAffiliateDashboardScreen() {
             <H2>Affiliate dashboard</H2>
             <Sub style={{ marginTop: 6 }}>Track referrals, earnings, and payouts</Sub>
           </View>
-          <Badge variant="warning">Pro tier · 20% commission</Badge>
+          <Badge variant={aff.status === 'active' ? 'success' : 'warning'}>
+            {aff.status === 'active' ? 'Active · 70% commission' : aff.status}
+          </Badge>
         </View>
 
-        {/* KPIs */}
         <View style={s.kpiRow}>
-          <Kpi label="Total earned" value="$432.00" sub="Lifetime" tone={C.success} />
-          <Kpi label="This month" value="$108.00" sub="6 referrals" />
-          <Kpi label="Pending payout" value="$54.00" sub="Pays Apr 30" tone={C.warning} />
-          <Kpi label="Conversion rate" value="14.2%" sub="Last 30 days" />
+          <Kpi label="Total earned" value={fmtMoney(aff.total_earned)} sub="Lifetime" tone={C.success} />
+          <Kpi label="This month" value={fmtMoney(thisMonthEarned)} sub={`${thisMonthRefs.length} referrals`} />
+          <Kpi label="Pending payout" value={fmtMoney(pendingPayout)} sub={`Pays ${getNextPayoutDate()}`} tone={C.warning} />
+          <Kpi label="Total referrals" value={String(aff.total_referrals)} sub="Lifetime" />
         </View>
 
-        {/* Referral link */}
         <Card style={{ marginTop: 18 }}>
           <H3>Your referral link</H3>
-          <Sub style={{ marginTop: 4, marginBottom: 12 }}>Share anywhere — every paid signup pays you 20%.</Sub>
+          <Sub style={{ marginTop: 4, marginBottom: 12 }}>Share anywhere — every paid signup pays you 70% of month one.</Sub>
           <View style={s.linkBox}>
             <Text style={{ flex: 1, color: C.ink, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 13 }}>{link}</Text>
-            <Button label="Copy" size="sm" onPress={() => notify('Link copied')} />
+            <Button label="Copy" size="sm" onPress={onCopy} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            <Button label="Share on X" variant="outline" size="sm" onPress={() => notify('Share opened')} />
-            <Button label="Share on Instagram" variant="outline" size="sm" onPress={() => notify('Share opened')} />
-            <Button label="Email link" variant="outline" size="sm" onPress={() => notify('Email opened')} />
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Sub style={{ fontSize: 12 }}>Code: <Text style={{ fontWeight: '700', color: C.ink }}>{code}</Text></Sub>
+            <View style={{ flex: 1 }} />
+            <Button label="Share on X" variant="outline" size="sm" onPress={() => shareUrl('x')} />
+            <Button label="Share on Instagram" variant="outline" size="sm" onPress={() => shareUrl('instagram')} />
+            <Button label="Email link" variant="outline" size="sm" onPress={() => shareUrl('email')} />
           </View>
         </Card>
 
-        {/* Referrals */}
         <Card style={{ marginTop: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <H3>Recent referrals</H3>
-            <Pressable onPress={() => notify('Filters')}><Sub style={{ color: C.primary, fontWeight: '700' }}>All time ▾</Sub></Pressable>
-          </View>
-          <View style={s.tableHead}>
-            <Text style={[s.th, { flex: 2 }]}>User</Text>
-            <Text style={s.th}>Plan</Text>
-            <Text style={s.th}>Joined</Text>
-            <Text style={s.th}>You earned</Text>
-            <Text style={s.th}>Status</Text>
-          </View>
-          {REFERRALS.map((r, i) => (
-            <View key={r.id} style={[s.tr, i === REFERRALS.length - 1 && { borderBottomWidth: 0 }]}>
-              <View style={[s.td, { flex: 2, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-                <Avatar initials={r.initials} size={32} />
-                <Text style={{ fontWeight: '700', color: C.ink }}>{r.name}</Text>
+          <H3>Recent referrals</H3>
+          {referrals.length === 0 ? (
+            <Sub style={{ marginTop: 8 }}>No referrals yet. Share your link to get started.</Sub>
+          ) : (
+            <>
+              <View style={[s.tableHead, { marginTop: 12 }]}>
+                <Text style={[s.th, { flex: 2 }]}>User</Text>
+                <Text style={s.th}>Plan</Text>
+                <Text style={s.th}>Joined</Text>
+                <Text style={s.th}>You earned</Text>
+                <Text style={s.th}>Status</Text>
               </View>
-              <Text style={s.td}>{r.plan}</Text>
-              <Text style={s.td}>{r.joined}</Text>
-              <Text style={[s.td, { fontWeight: '700', color: r.status === 'free' ? C.ink3 : C.success }]}>{r.earned}</Text>
-              <View style={s.td}>
-                {r.status === 'paid' ? <Badge variant="success">Paid</Badge> : r.status === 'pending' ? <Badge variant="warning">Pending</Badge> : <Badge variant="neutral">Free user</Badge>}
-              </View>
-            </View>
-          ))}
+              {referrals.map((r, i) => (
+                <View key={r.id} style={[s.tr, i === referrals.length - 1 && { borderBottomWidth: 0 }]}>
+                  <View style={[s.td, { flex: 2, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+                    <Avatar initials={initialsOf(r.referred_name)} size={32} />
+                    <Text style={{ fontWeight: '700', color: C.ink }}>{r.referred_name || 'Member'}</Text>
+                  </View>
+                  <Text style={s.td}>{r.plan || '—'}</Text>
+                  <Text style={s.td}>{formatDate(r.signup_at || r.created_at)}</Text>
+                  <Text style={[s.td, { fontWeight: '700', color: r.status === 'forfeited' ? C.ink3 : C.success }]}>
+                    {r.commission > 0 ? fmtMoney(r.commission) : '—'}
+                  </Text>
+                  <View style={s.td}>
+                    {r.status === 'paid' ? <Badge variant="success">Paid</Badge>
+                      : r.status === 'qualified' ? <Badge variant="warning">Pending payout</Badge>
+                      : r.status === 'forfeited' ? <Badge variant="neutral">Forfeited</Badge>
+                      : <Badge variant="info">Pending</Badge>}
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
         </Card>
 
-        {/* Payouts */}
         <Card style={{ marginTop: 18 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <H3>Payout history</H3>
-            <Button label="Update payout method" variant="outline" size="sm" onPress={() => notify('Payout method')} />
+            <H3>Payout method</H3>
           </View>
-          <View style={s.tableHead}>
-            <Text style={s.th}>Date</Text>
-            <Text style={s.th}>Amount</Text>
-            <Text style={[s.th, { flex: 2 }]}>Method</Text>
-            <Text style={s.th}>Status</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Feather name="credit-card" size={18} color={C.ink2} />
+            <Text style={{ color: C.ink, fontWeight: '600' }}>
+              {aff.payout_method === 'paypal' && aff.paypal_email
+                ? `PayPal · ${aff.paypal_email}`
+                : aff.payout_method
+                  ? `${aff.payout_method.replace('_', ' ')}`
+                  : 'No payout method set'}
+            </Text>
           </View>
-          {PAYOUTS.map((p, i) => (
-            <View key={p.id} style={[s.tr, i === PAYOUTS.length - 1 && { borderBottomWidth: 0 }]}>
-              <Text style={s.td}>{p.date}</Text>
-              <Text style={[s.td, { fontWeight: '700', color: C.ink }]}>{p.amt}</Text>
-              <Text style={[s.td, { flex: 2 }]}>{p.method}</Text>
-              <View style={s.td}><Badge variant="success">Paid</Badge></View>
-            </View>
-          ))}
+          <Sub style={{ marginTop: 8, fontSize: 12 }}>Update your payout method from the mobile app for now.</Sub>
         </Card>
       </ScrollView>
     </WebPage>

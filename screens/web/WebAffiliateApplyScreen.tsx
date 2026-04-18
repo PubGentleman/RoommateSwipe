@@ -1,46 +1,96 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TextInput, Pressable, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { View, Text, ScrollView, StyleSheet, TextInput, Pressable, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, R, Card, Badge, Button, H1, H2, H3, Sub, WebPage } from './_shell';
+import { C, R, Card, Button, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { applyForAffiliate, getAffiliateForUser } from '../../services/affiliateService';
 
 const TIERS = [
-  { tier: 'Starter', refs: '0–10', commission: '15%', payout: 'Monthly' },
-  { tier: 'Pro', refs: '11–50', commission: '20%', payout: 'Monthly' },
-  { tier: 'Top', refs: '51–200', commission: '25%', payout: 'Bi-weekly' },
-  { tier: 'Elite', refs: '200+', commission: '30%', payout: 'Weekly' },
+  { tier: 'Standard', refs: 'All', commission: '70%', payout: '1st & 15th' },
 ];
 
 const PERKS = [
-  { icon: 'dollar-sign' as const, title: 'Cash payouts', desc: 'Get paid via Stripe or PayPal — no minimums after $50' },
-  { icon: 'trending-up' as const, title: 'Tiered commission', desc: 'Up to 30% on every paid subscription you refer' },
-  { icon: 'gift' as const, title: 'Bonuses', desc: 'Quarterly bonuses for top performers' },
-  { icon: 'bar-chart-2' as const, title: 'Dashboard', desc: 'Real-time clicks, conversions, earnings' },
+  { icon: 'dollar-sign' as const, title: 'Cash payouts', desc: 'Get paid via PayPal — payouts on the 1st and 15th' },
+  { icon: 'trending-up' as const, title: '70% commission', desc: 'Earn 70% of the first month for every paid signup' },
+  { icon: 'gift' as const, title: 'Recurring potential', desc: 'Bonus rewards for high-converting affiliates' },
+  { icon: 'bar-chart-2' as const, title: 'Live dashboard', desc: 'Real-time clicks, conversions, and earnings' },
 ];
 
 export default function WebAffiliateApplyScreen() {
   const navigation = useNavigation<any>();
-  const [name, setName] = React.useState('');
-  const [email, setEmail] = React.useState('');
+  const { user } = useAuth();
+  const [name, setName] = React.useState(user?.name || '');
+  const [email, setEmail] = React.useState(user?.email || '');
   const [audience, setAudience] = React.useState('');
   const [agree, setAgree] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [checking, setChecking] = React.useState(true);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      let active = true;
+      (async () => {
+        if (!user) { setChecking(false); return; }
+        try {
+          const existing = await getAffiliateForUser(user.id);
+          if (existing && active) {
+            try { navigation.navigate('WebAffiliateDashboard' as any); } catch { /* no-op */ }
+            return;
+          }
+        } finally {
+          if (active) setChecking(false);
+        }
+      })();
+      return () => { active = false; };
+    }, [user, navigation]),
+  );
+
+  React.useEffect(() => {
+    if (user?.name && !name) setName(user.name);
+    if (user?.email && !email) setEmail(user.email);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onSubmit = async () => {
+    if (!user) { notify('Please sign in to apply'); return; }
+    if (!name.trim()) { notify('Please add your name'); return; }
+    if (!agree) { notify('Please accept the terms'); return; }
+    setSubmitting(true);
+    try {
+      await applyForAffiliate(user.id, name.trim());
+      notify('Application approved — welcome to the program!');
+      try { navigation.navigate('WebAffiliateDashboard' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Failed to submit application');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (checking) {
+    return (
+      <WebPage>
+        <View style={{ padding: 60, alignItems: 'center' }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
 
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
-        {/* Hero */}
         <View style={s.hero}>
           <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
             <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12, letterSpacing: 0.4 }}>AFFILIATE PROGRAM</Text>
           </View>
-          <Text style={{ marginTop: 12, color: '#fff', fontSize: 30, fontWeight: '800', letterSpacing: -0.4, lineHeight: 36 }}>Earn up to 30% for every renter you refer</Text>
+          <Text style={{ marginTop: 12, color: '#fff', fontSize: 30, fontWeight: '800', letterSpacing: -0.4, lineHeight: 36 }}>Earn 70% on every paid signup you refer</Text>
           <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 15, marginTop: 10, lineHeight: 22 }}>
             Influencers, agents, and community leaders — share Rhome and get paid for every paid subscription.
           </Text>
         </View>
 
-        {/* Perks */}
         <View style={s.perksGrid}>
           {PERKS.map((p) => (
             <View key={p.title} style={s.perk}>
@@ -51,13 +101,12 @@ export default function WebAffiliateApplyScreen() {
           ))}
         </View>
 
-        {/* Commission table */}
         <Card style={{ marginTop: 22 }}>
-          <H3>Commission tiers</H3>
-          <Sub style={{ marginTop: 4, marginBottom: 14 }}>The more renters you refer, the more you earn per signup.</Sub>
+          <H3>Commission</H3>
+          <Sub style={{ marginTop: 4, marginBottom: 14 }}>Every paid signup pays you 70% of the first month.</Sub>
           <View style={s.tableHead}>
             <Text style={s.th}>Tier</Text>
-            <Text style={s.th}>Referrals / mo</Text>
+            <Text style={s.th}>Eligible referrals</Text>
             <Text style={s.th}>Commission</Text>
             <Text style={s.th}>Payout</Text>
           </View>
@@ -71,10 +120,9 @@ export default function WebAffiliateApplyScreen() {
           ))}
         </Card>
 
-        {/* Application form */}
         <Card style={{ marginTop: 22 }}>
           <H3>Apply now</H3>
-          <Sub style={{ marginTop: 4, marginBottom: 16 }}>Most applications are reviewed within 48 hours.</Sub>
+          <Sub style={{ marginTop: 4, marginBottom: 16 }}>Approval is instant — your unique referral code is generated on the spot.</Sub>
           <View style={{ gap: 14 }}>
             <Field label="Full name"><TextInput value={name} onChangeText={setName} placeholder="Jane Doe" placeholderTextColor={C.ink4} style={s.input} /></Field>
             <Field label="Email"><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink4} style={s.input} keyboardType="email-address" /></Field>
@@ -87,7 +135,7 @@ export default function WebAffiliateApplyScreen() {
               </View>
               <Sub style={{ flex: 1, fontSize: 13 }}>I agree to the affiliate terms, FTC disclosure rules, and Rhome's brand guidelines.</Sub>
             </Pressable>
-            <Button label="Submit application" full onPress={() => { if (!agree) { notify('Please accept the terms'); return; } notify('Application submitted'); try { navigation.navigate('WebAffiliateDashboard' as any); } catch { /* no-op */ } }} />
+            <Button label={submitting ? 'Submitting…' : 'Submit application'} full onPress={onSubmit} />
           </View>
         </Card>
       </ScrollView>

@@ -1,25 +1,130 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { C, R, Card, Badge, Button, Avatar, H2, H3, Sub, WebPage } from './_shell';
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { C, R, Card, Badge, Button, Avatar, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getReceivedInterestCards,
+  getSentInterestCards,
+  acceptInterestCard,
+  rejectInterestCard,
+} from '../../services/discoverService';
 
 type Tab = 'received' | 'sent';
 
-const RECEIVED = [
-  { id: 'r1', name: 'Sarah Chen', initials: 'SC', age: 26, occ: 'Designer · Stripe', match: 92, when: '2h ago', note: "Loved your profile — coffee soon?" },
-  { id: 'r2', name: 'Jordan L.', initials: 'JL', age: 25, occ: 'Engineer · Notion', match: 87, when: '5h ago', note: '' },
-  { id: 'r3', name: 'Priya K.', initials: 'PK', age: 24, occ: 'PM · Linear', match: 84, when: 'Yesterday', note: 'We have very similar lifestyles!' },
-];
+type Card = {
+  id: string;
+  name: string;
+  initials: string;
+  occ: string;
+  match: number;
+  when: string;
+  note?: string;
+  status?: string;
+  senderId?: string;
+};
 
-const SENT = [
-  { id: 's1', name: 'Marina S.', initials: 'MS', age: 30, occ: 'Architect', match: 89, when: '3 days ago', status: 'pending' as const },
-  { id: 's2', name: 'Tom W.', initials: 'TW', age: 27, occ: 'Marketer', match: 78, when: '1 week ago', status: 'matched' as const },
-];
+function initialsOf(name: string): string {
+  return (name || '?')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+function timeAgo(iso?: string): string {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${Math.max(1, m)}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'Yesterday' : `${d}d ago`;
+}
 
 export default function WebMyInterestsScreen() {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
   const [tab, setTab] = React.useState<Tab>('received');
+  const [received, setReceived] = React.useState<Card[]>([]);
+  const [sent, setSent] = React.useState<Card[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  const load = React.useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [r, s] = await Promise.all([
+        getReceivedInterestCards(user.id),
+        getSentInterestCards(user.id),
+      ]);
+      setReceived(
+        (r || []).map((c: any): Card => {
+          const name = c.sender?.full_name || 'Someone';
+          return {
+            id: c.id,
+            name,
+            initials: initialsOf(name),
+            occ: c.sender?.occupation || c.listing_title || 'Roommate Match',
+            match: Math.round(c.compatibility_score || 0),
+            when: timeAgo(c.created_at),
+            note: c.personal_note || '',
+            status: c.status || 'pending',
+            senderId: c.sender_id,
+          };
+        }),
+      );
+      setSent(
+        (s || []).map((c: any): Card => {
+          const name = c.recipient?.full_name || 'Someone';
+          return {
+            id: c.id,
+            name,
+            initials: initialsOf(name),
+            occ: c.recipient?.occupation || c.listing_title || 'Roommate Match',
+            match: Math.round(c.compatibility_score || 0),
+            when: timeAgo(c.created_at),
+            status: c.status || 'pending',
+            senderId: c.recipient_id,
+          };
+        }),
+      );
+    } catch (err) {
+      console.warn('[WebMyInterests] load failed', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useFocusEffect(React.useCallback(() => { load(); }, [load]));
+
+  const onAccept = async (card: Card) => {
+    if (!user || !card.senderId) return;
+    try {
+      await acceptInterestCard(user.id, card.id, card.senderId);
+      notify("It's a match!");
+      setReceived((prev) => prev.filter((c) => c.id !== card.id));
+    } catch (e: any) {
+      notify(e?.message || 'Failed to accept');
+    }
+  };
+
+  const onPass = async (card: Card) => {
+    if (!user) return;
+    try {
+      await rejectInterestCard(user.id, card.id);
+      notify('Passed');
+      setReceived((prev) => prev.filter((c) => c.id !== card.id));
+    } catch (e: any) {
+      notify(e?.message || 'Failed to pass');
+    }
+  };
+
+  const list = tab === 'received' ? received : sent;
 
   return (
     <WebPage>
@@ -30,46 +135,71 @@ export default function WebMyInterestsScreen() {
         <View style={s.tabs}>
           {(['received', 'sent'] as Tab[]).map((t) => (
             <Pressable key={t} onPress={() => setTab(t)} style={[s.tab, tab === t && s.tabActive]}>
-              <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'received' ? `Received · ${RECEIVED.length}` : `Sent · ${SENT.length}`}</Text>
+              <Text style={[s.tabText, tab === t && s.tabTextActive]}>
+                {t === 'received' ? `Received · ${received.length}` : `Sent · ${sent.length}`}
+              </Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={s.grid}>
-          {(tab === 'received' ? RECEIVED : SENT).map((p: any) => (
-            <Card key={p.id} style={{ width: 'calc(50% - 8px)' as any }}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <Avatar initials={p.initials} size={56} gradient={[C.primary, C.secondary]} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{p.name}, {p.age}</Text>
-                    <Badge variant="primary">{p.match}% match</Badge>
+        {loading ? (
+          <View style={{ padding: 40, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : list.length === 0 ? (
+          <Card>
+            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+              <Text style={{ fontWeight: '700', color: C.ink }}>
+                {tab === 'received' ? 'No interest cards yet' : 'You haven\'t sent any yet'}
+              </Text>
+              <Sub style={{ marginTop: 4 }}>
+                {tab === 'received' ? 'When someone likes you, they\'ll show up here' : 'Discover roommates and send a like to start'}
+              </Sub>
+            </View>
+          </Card>
+        ) : (
+          <View style={s.grid}>
+            {list.map((p) => (
+              <Card key={p.id} style={{ width: 'calc(50% - 8px)' as any }}>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <Avatar initials={p.initials} size={56} gradient={[C.primary, C.secondary]} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{p.name}</Text>
+                      {p.match > 0 ? <Badge variant="primary">{p.match}% match</Badge> : null}
+                    </View>
+                    <Sub style={{ marginTop: 2 }}>{p.occ}</Sub>
+                    <Sub style={{ fontSize: 12, marginTop: 2 }}>{p.when}</Sub>
                   </View>
-                  <Sub style={{ marginTop: 2 }}>{p.occ}</Sub>
-                  <Sub style={{ fontSize: 12, marginTop: 2 }}>{p.when}</Sub>
                 </View>
-              </View>
 
-              {p.note ? (
-                <View style={s.noteBox}>
-                  <Sub style={{ fontStyle: 'italic', color: C.ink2 }}>"{p.note}"</Sub>
-                </View>
-              ) : null}
+                {p.note ? (
+                  <View style={s.noteBox}>
+                    <Sub style={{ fontStyle: 'italic', color: C.ink2 }}>"{p.note}"</Sub>
+                  </View>
+                ) : null}
 
-              {tab === 'received' ? (
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                  <Button label="Pass" variant="outline" size="sm" onPress={() => notify('Passed')} />
-                  <Button label="Match back" size="sm" onPress={() => notify("It's a match!")} />
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-                  {p.status === 'matched' ? <Badge variant="success">Matched</Badge> : <Badge variant="warning">Awaiting reply</Badge>}
-                  <Button label="View profile" size="sm" variant="outline" onPress={() => { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }} />
-                </View>
-              )}
-            </Card>
-          ))}
-        </View>
+                {tab === 'received' ? (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+                    <Button label="Pass" variant="outline" size="sm" onPress={() => onPass(p)} />
+                    <Button label="Match back" size="sm" onPress={() => onAccept(p)} />
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                    {p.status === 'accepted' || p.status === 'matched' ? (
+                      <Badge variant="success">Matched</Badge>
+                    ) : p.status === 'rejected' || p.status === 'passed' ? (
+                      <Badge variant="neutral">Passed</Badge>
+                    ) : (
+                      <Badge variant="warning">Awaiting reply</Badge>
+                    )}
+                    <Button label="View profile" size="sm" variant="outline" onPress={() => { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }} />
+                  </View>
+                )}
+              </Card>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </WebPage>
   );

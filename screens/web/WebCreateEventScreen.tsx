@@ -1,20 +1,33 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TextInput, Pressable } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TextInput, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { createEvent, EVENT_TYPES } from '../../services/eventService';
 
-const TYPES = [
-  { id: 'social', label: 'Social', emoji: '🌇', desc: 'Mixers, drinks, hangouts' },
-  { id: 'match', label: 'Roommate Match', emoji: '💘', desc: 'Speed-match nights' },
-  { id: 'tour', label: 'Apartment Tour', emoji: '🏘️', desc: 'Group property tours' },
-  { id: 'cowork', label: 'Co-work', emoji: '☕', desc: 'Shared workdays' },
+const TYPES: { id: string; label: string; emoji: string; desc: string }[] = [
+  { id: 'social_hangout', label: 'Social', emoji: '🌇', desc: 'Mixers, drinks, hangouts' },
+  { id: 'roommate_meetup', label: 'Roommate Meetup', emoji: '💘', desc: 'Coffee chats, speed-match nights' },
+  { id: 'apartment_viewing', label: 'Apartment Viewing', emoji: '🏘️', desc: 'Group property tours' },
+  { id: 'open_house', label: 'Open House', emoji: '🔑', desc: 'Showings open to all' },
+  { id: 'neighborhood_tour', label: 'Neighborhood Tour', emoji: '🗺️', desc: 'Explore an area together' },
+  { id: 'move_in_help', label: 'Move-in Help', emoji: '📦', desc: 'Get a hand on moving day' },
+  { id: 'community_event', label: 'Community', emoji: '🌟', desc: 'Workshops, classes, meetups' },
 ];
 
 const STEPS = ['Type', 'Details', 'When & where', 'Settings'];
 
+function parseWhen(input: string): { startsAt: string | null } {
+  if (!input.trim()) return { startsAt: null };
+  const ts = Date.parse(input);
+  if (!Number.isNaN(ts)) return { startsAt: new Date(ts).toISOString() };
+  return { startsAt: null };
+}
+
 export default function WebCreateEventScreen() {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
   const [step, setStep] = React.useState(0);
   const [type, setType] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState('');
@@ -23,12 +36,47 @@ export default function WebCreateEventScreen() {
   const [loc, setLoc] = React.useState('');
   const [cap, setCap] = React.useState('30');
   const [pub, setPub] = React.useState(true);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  // Make sure types we expose exist in the service registry.
+  const validTypes = React.useMemo(() => TYPES.filter((t) => EVENT_TYPES.some((e) => e.key === t.id)), []);
 
   const next = () => setStep((n) => Math.min(n + 1, STEPS.length - 1));
   const back = () => setStep((n) => Math.max(n - 1, 0));
-  const submit = () => {
-    notify('Event created');
-    try { navigation.navigate('WebEvents' as any); } catch { /* no-op */ }
+
+  const canContinue = () => {
+    if (step === 0) return !!type;
+    if (step === 1) return title.trim().length > 0;
+    if (step === 2) return when.trim().length > 0 && loc.trim().length > 0;
+    return true;
+  };
+
+  const submit = async () => {
+    if (!user) { notify('Please sign in to create events'); return; }
+    if (!type) { notify('Pick an event type'); return; }
+    if (!title.trim()) { notify('Add a title'); return; }
+    const { startsAt } = parseWhen(when);
+    if (!startsAt) { notify('Use a date format like "2026-04-27 18:30" or "Apr 27, 2026 6:30 PM"'); return; }
+    const capacity = parseInt(cap, 10);
+    setSubmitting(true);
+    try {
+      const event = await createEvent(user.id, {
+        title: title.trim(),
+        description: desc.trim() || undefined,
+        eventType: type,
+        locationName: loc.trim() || undefined,
+        locationAddress: loc.trim() || undefined,
+        startsAt,
+        maxAttendees: Number.isFinite(capacity) && capacity > 0 ? capacity : undefined,
+        isPublic: pub,
+      });
+      notify('Event created');
+      try { navigation.navigate('WebEventDetail' as any, { id: event.id }); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Failed to create event');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -38,7 +86,6 @@ export default function WebCreateEventScreen() {
         <H2>Create event</H2>
         <Sub style={{ marginTop: 6 }}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Sub>
 
-        {/* Stepper */}
         <View style={s.stepRow}>
           {STEPS.map((label, i) => (
             <View key={label} style={{ flex: 1, alignItems: 'center' }}>
@@ -54,7 +101,7 @@ export default function WebCreateEventScreen() {
           {step === 0 && (
             <View style={{ gap: 10 }}>
               <H3>Pick a type</H3>
-              {TYPES.map((t) => (
+              {validTypes.map((t) => (
                 <Pressable key={t.id} onPress={() => setType(t.id)} style={[s.typeRow, type === t.id && s.typeRowActive]}>
                   <Text style={{ fontSize: 28 }}>{t.emoji}</Text>
                   <View style={{ flex: 1 }}>
@@ -80,7 +127,10 @@ export default function WebCreateEventScreen() {
           {step === 2 && (
             <View style={{ gap: 14 }}>
               <H3>When & where</H3>
-              <Field label="Date & time"><TextInput value={when} onChangeText={setWhen} placeholder="Sat, Apr 27 · 6:30 PM" placeholderTextColor={C.ink4} style={s.input} /></Field>
+              <Field label="Date & time">
+                <TextInput value={when} onChangeText={setWhen} placeholder="2026-04-27 18:30" placeholderTextColor={C.ink4} style={s.input} />
+                <Sub style={{ fontSize: 12, marginTop: 6 }}>Tip: use ISO format (2026-04-27 18:30) or "Apr 27, 2026 6:30 PM".</Sub>
+              </Field>
               <Field label="Location"><TextInput value={loc} onChangeText={setLoc} placeholder="132 N 8th St, Brooklyn, NY" placeholderTextColor={C.ink4} style={s.input} /></Field>
             </View>
           )}
@@ -102,13 +152,16 @@ export default function WebCreateEventScreen() {
           )}
         </Card>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
           <Button label="Back" variant="outline" onPress={back} />
-          {step < STEPS.length - 1 ? (
-            <Button label="Continue" onPress={next} />
-          ) : (
-            <Button label="Publish event" onPress={submit} />
-          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {submitting ? <ActivityIndicator color={C.primary} /> : null}
+            {step < STEPS.length - 1 ? (
+              <Button label="Continue" onPress={() => { if (!canContinue()) { notify('Fill in required fields first'); return; } next(); }} />
+            ) : (
+              <Button label={submitting ? 'Publishing…' : 'Publish event'} onPress={submit} />
+            )}
+          </View>
         </View>
       </ScrollView>
     </WebPage>
