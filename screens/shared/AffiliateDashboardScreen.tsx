@@ -11,12 +11,14 @@ import * as Linking from 'expo-linking';
 import {
   getAffiliateForUser,
   getAffiliateReferrals,
+  getAffiliatePayoutHistory,
   updatePaypalEmail,
   getNextPayoutDate,
   getDaysRemaining,
   COMMISSION_TABLE,
   Affiliate,
   AffiliateReferral,
+  AffiliatePayout,
 } from '../../services/affiliateService';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -33,6 +35,7 @@ export const AffiliateDashboardScreen = () => {
   const { alert } = useConfirm();
   const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [referrals, setReferrals] = useState<AffiliateReferral[]>([]);
+  const [payouts, setPayouts] = useState<AffiliatePayout[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailDraft, setEmailDraft] = useState('');
@@ -45,8 +48,12 @@ export const AffiliateDashboardScreen = () => {
       const aff = await getAffiliateForUser(user.id);
       setAffiliate(aff);
       if (aff) {
-        const refs = await getAffiliateReferrals(aff.id);
+        const [refs, hist] = await Promise.all([
+          getAffiliateReferrals(aff.id),
+          getAffiliatePayoutHistory(aff.id),
+        ]);
         setReferrals(refs);
+        setPayouts(hist);
         setEmailDraft(aff.paypal_email || '');
       }
     } finally {
@@ -258,6 +265,46 @@ export const AffiliateDashboardScreen = () => {
         }
         ListFooterComponent={
           <>
+            <Text style={st.sectionTitle}>Payout History</Text>
+            {payouts.length === 0 ? (
+              <View style={st.payoutEmpty}>
+                <Feather name="inbox" size={22} color={theme.textFaint} />
+                <Text style={st.payoutEmptyText}>No payouts yet. You'll see each lump-sum payout here once your qualified commissions are paid out.</Text>
+              </View>
+            ) : (
+              <View style={st.payoutHistoryList}>
+                {payouts.map((p) => {
+                  const methodLabel = p.method === 'paypal' ? 'PayPal'
+                    : p.method === 'bank_transfer' ? 'Bank Transfer'
+                    : p.method === 'in_app_credit' ? 'In-App Credit'
+                    : 'Unknown';
+                  const methodIcon = p.method === 'paypal' ? 'dollar-sign'
+                    : p.method === 'bank_transfer' ? 'credit-card'
+                    : p.method === 'in_app_credit' ? 'gift'
+                    : 'circle';
+                  const dateLabel = new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                  return (
+                    <View key={p.id} style={st.payoutHistoryCard}>
+                      <View style={st.payoutHistoryTop}>
+                        <View style={[st.referralAvatar, { backgroundColor: 'rgba(34,197,94,0.12)' }]}>
+                          <Feather name={methodIcon as any} size={14} color={GREEN} />
+                        </View>
+                        <View style={st.referralInfo}>
+                          <Text style={st.referralName}>{methodLabel}</Text>
+                          <Text style={st.referralPlan}>{dateLabel}</Text>
+                        </View>
+                        <Text style={st.referralCommission}>${(p.amount || 0).toFixed(2)}</Text>
+                      </View>
+                      <View style={st.payoutHistoryBottom}>
+                        <Text style={st.payoutRefLabel}>Reference</Text>
+                        <Text style={st.payoutRefValue} numberOfLines={1} ellipsizeMode="middle">{p.reference}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+
             <Text style={st.sectionTitle}>Payout Settings</Text>
             <View style={st.payoutCard}>
               <View style={st.payoutRow}>
@@ -355,6 +402,14 @@ const createSt = (theme: any) => StyleSheet.create({
   emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 12 },
   emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 250 },
   payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
+  payoutHistoryList: { marginBottom: 16 },
+  payoutHistoryCard: { backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 8 },
+  payoutHistoryTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  payoutHistoryBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: theme.surface2, paddingTop: 8 },
+  payoutRefLabel: { fontSize: 11, color: theme.textFaint, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  payoutRefValue: { fontSize: 12, color: theme.textMuted, fontWeight: '500', maxWidth: '70%' },
+  payoutEmpty: { alignItems: 'center', backgroundColor: theme.card, borderRadius: 14, padding: 20, marginBottom: 16, gap: 10 },
+  payoutEmptyText: { fontSize: 13, color: theme.textFaint, textAlign: 'center', maxWidth: 280, lineHeight: 18 },
   payoutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   payoutLabel: { fontSize: 13, color: theme.textMuted },
   payoutValue: { fontSize: 14, color: theme.text, fontWeight: '500' },

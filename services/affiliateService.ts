@@ -195,50 +195,6 @@ export async function getAffiliatePayoutHistory(affiliateId: string): Promise<Af
   }));
 }
 
-export async function recordAffiliatePayout(params: {
-  affiliateId: string;
-  amount: number;
-  method: 'paypal' | 'bank_transfer' | 'in_app_credit';
-  reference: string;
-  referralIds: string[];
-  paidAt?: string;
-  notes?: string | null;
-}): Promise<AffiliatePayout> {
-  const { affiliateId, amount, method, reference, referralIds, paidAt, notes } = params;
-  const paidAtIso = paidAt || new Date().toISOString();
-
-  const { data: payout, error: insertError } = await supabase
-    .from('affiliate_payouts')
-    .insert({
-      affiliate_id: affiliateId,
-      amount,
-      method,
-      reference,
-      paid_at: paidAtIso,
-      notes: notes || null,
-    })
-    .select()
-    .single();
-  if (insertError || !payout) throw new Error(insertError?.message || 'Failed to record payout');
-
-  if (referralIds.length > 0) {
-    const { error: updateError } = await supabase
-      .from('affiliate_referrals')
-      .update({ status: 'paid', paid_at: paidAtIso, payout_id: payout.id })
-      .in('id', referralIds);
-    if (updateError) throw new Error(updateError.message);
-  }
-
-  return {
-    id: payout.id,
-    paid_at: payout.paid_at,
-    amount: Math.round((payout.amount || 0) * 100) / 100,
-    method: payout.method,
-    reference: payout.reference,
-    referral_count: referralIds.length,
-  };
-}
-
 export function getNextPayoutDate(): string {
   const now = new Date();
   const y = now.getFullYear();
