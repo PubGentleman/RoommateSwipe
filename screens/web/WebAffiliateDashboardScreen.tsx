@@ -8,10 +8,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   getAffiliateForUser,
   getAffiliateReferrals,
+  getAffiliatePayoutHistory,
   getNextPayoutDate,
   updateAffiliatePayoutMethod,
   Affiliate,
   AffiliateReferral,
+  AffiliatePayout,
 } from '../../services/affiliateService';
 
 import { getReferralLink } from '../../services/referralService';
@@ -56,6 +58,7 @@ export default function WebAffiliateDashboardScreen() {
   const { user } = useAuth();
   const [aff, setAff] = React.useState<Affiliate | null>(null);
   const [referrals, setReferrals] = React.useState<AffiliateReferral[]>([]);
+  const [payouts, setPayouts] = React.useState<AffiliatePayout[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [editingPayout, setEditingPayout] = React.useState(false);
   const [payoutMethod, setPayoutMethod] = React.useState<PayoutMethod>('paypal');
@@ -70,10 +73,15 @@ export default function WebAffiliateDashboardScreen() {
       const a = await getAffiliateForUser(user.id);
       setAff(a);
       if (a) {
-        const r = await getAffiliateReferrals(a.id);
+        const [r, p] = await Promise.all([
+          getAffiliateReferrals(a.id),
+          getAffiliatePayoutHistory(a.id),
+        ]);
         setReferrals(r);
+        setPayouts(p);
       } else {
         setReferrals([]);
+        setPayouts([]);
       }
     } catch (err) {
       console.warn('[WebAffiliateDashboard] load failed', err);
@@ -201,6 +209,49 @@ export default function WebAffiliateDashboardScreen() {
                       : r.status === 'forfeited' ? <Badge variant="neutral">Forfeited</Badge>
                       : <Badge variant="info">Pending</Badge>}
                   </View>
+                </View>
+              ))}
+            </>
+          )}
+        </Card>
+
+        <Card style={{ marginTop: 18 }}>
+          <H3>Payout history</H3>
+          <Sub style={{ marginTop: 4 }}>Lump-sum payouts sent to your payout method.</Sub>
+          {payouts.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28 }}>
+              <Feather name="inbox" size={28} color={C.ink3} />
+              <Text style={{ marginTop: 8, color: C.ink2, fontWeight: '600' }}>No payouts yet</Text>
+              <Sub style={{ marginTop: 4, fontSize: 13, textAlign: 'center' }}>
+                You'll see each lump-sum payout here once your qualified commissions are paid out.
+              </Sub>
+            </View>
+          ) : (
+            <>
+              <View style={[s.tableHead, { marginTop: 12 }]}>
+                <Text style={[s.th, { flex: 1.2 }]}>Date</Text>
+                <Text style={s.th}>Amount</Text>
+                <Text style={s.th}>Method</Text>
+                <Text style={[s.th, { flex: 1.4 }]}>Reference</Text>
+              </View>
+              {payouts.map((p, i) => (
+                <View key={p.id} style={[s.tr, i === payouts.length - 1 && { borderBottomWidth: 0 }]}>
+                  <View style={[s.td, { flex: 1.2 }]}>
+                    <Text style={{ color: C.ink, fontWeight: '700' }}>{formatDate(p.paid_at)}</Text>
+                    <Sub style={{ fontSize: 12, marginTop: 2 }}>
+                      {p.referral_count} referral{p.referral_count === 1 ? '' : 's'}
+                    </Sub>
+                  </View>
+                  <Text style={[s.td, { fontWeight: '700', color: C.success }]}>{fmtMoney(p.amount)}</Text>
+                  <View style={s.td}>
+                    {p.method === 'paypal' ? <Badge variant="info">PayPal</Badge>
+                      : p.method === 'in_app_credit' ? <Badge variant="info">In-app credit</Badge>
+                      : p.method === 'bank_transfer' ? <Badge variant="info">Bank transfer</Badge>
+                      : <Badge variant="neutral">—</Badge>}
+                  </View>
+                  <Text style={[s.td, { flex: 1.4, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 12 }]}>
+                    {p.reference}
+                  </Text>
                 </View>
               ))}
             </>
