@@ -131,6 +131,7 @@ function ThemedNavigation() {
             WebRenterGroupDetail: 'host/groups/:id',
             WebJoinTeam: 'team/join',
             WebInviteRoommates: 'invite-roommates',
+            WebPromoteAdmin: 'groups/:id/promote-admin',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
