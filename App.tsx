@@ -113,6 +113,7 @@ function ThemedNavigation() {
             WebPiInvite: 'pi-invite/:id',
             WebPiReplacementVote: 'pi-vote/:id',
             WebAiGroupInvite: 'ai-invite/:id',
+            WebPiAutoMatchSettings: 'pi-auto-match',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
