@@ -167,6 +167,22 @@ export default function WebAffiliateDashboardScreen() {
     return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
   }, [payouts, payoutYear]);
 
+  const yearlyTotals = React.useMemo(() => {
+    const map = new Map<number, number>();
+    payouts.forEach((p) => {
+      const d = new Date(p.paid_at);
+      if (isNaN(d.getTime())) return;
+      const y = d.getFullYear();
+      map.set(y, (map.get(y) || 0) + (p.amount || 0));
+    });
+    return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
+  }, [payouts]);
+
+  const maxYearlyTotal = React.useMemo(
+    () => yearlyTotals.reduce((m, [, v]) => Math.max(m, v), 0),
+    [yearlyTotals]
+  );
+
   const downloadPayoutsCsv = () => {
     if (!payouts.length) { notify('No payouts to download yet'); return; }
     if (!filteredPayouts.length) {
@@ -369,6 +385,46 @@ export default function WebAffiliateDashboardScreen() {
               </View>
             ) : null}
           </View>
+          {payouts.length > 0 && yearlyTotals.length > 0 ? (
+            <View style={s.chartWrap}>
+              <Text style={s.chartTitle}>Total paid by year</Text>
+              <View style={s.chartBarsRow}>
+                {yearlyTotals.map(([year, total]) => {
+                  const ratio = maxYearlyTotal > 0 ? total / maxYearlyTotal : 0;
+                  const barHeight = Math.max(Math.round(ratio * 100), 4);
+                  const isActive = payoutYear === year;
+                  return (
+                    <Pressable
+                      key={year}
+                      onPress={() => setPayoutYear(year)}
+                      style={({ pressed }) => [
+                        s.chartBarCol,
+                        pressed ? { opacity: 0.7 } : null,
+                      ]}
+                    >
+                      <Text style={[s.chartBarValue, isActive && { color: C.ink, fontWeight: '800' }]}>
+                        {fmtMoney(total)}
+                      </Text>
+                      <View style={s.chartBarTrack}>
+                        <View
+                          style={[
+                            s.chartBarFill,
+                            {
+                              height: barHeight,
+                              backgroundColor: isActive ? C.ink : C.ink4,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[s.chartBarYear, isActive && { color: C.ink, fontWeight: '800' }]}>
+                        {year}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
           {payouts.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 28 }}>
               <Feather name="inbox" size={28} color={C.ink3} />
@@ -630,4 +686,12 @@ const s = StyleSheet.create({
   yearChipActive: { borderColor: C.ink, backgroundColor: C.ink },
   yearChipText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
   yearChipTextActive: { color: '#fff' },
+  chartWrap: { marginTop: 16, paddingTop: 16, paddingBottom: 8, borderTopWidth: 1, borderTopColor: C.lineLight },
+  chartTitle: { fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 12 },
+  chartBarsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, height: 150, paddingHorizontal: 4 },
+  chartBarCol: { flex: 1, minWidth: 40, maxWidth: 100, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
+  chartBarValue: { fontSize: 11, fontWeight: '700', color: C.ink2, marginBottom: 6 },
+  chartBarTrack: { width: '70%', maxWidth: 48, height: 100, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 6 },
+  chartBarFill: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  chartBarYear: { fontSize: 12, color: C.ink3, marginTop: 8, fontWeight: '600' },
 });

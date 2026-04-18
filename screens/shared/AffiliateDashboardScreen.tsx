@@ -123,6 +123,22 @@ export const AffiliateDashboardScreen = () => {
     return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
   }, [payouts, payoutYear]);
 
+  const yearlyTotals = useMemo(() => {
+    const map = new Map<number, number>();
+    payouts.forEach((p) => {
+      const d = new Date(p.paid_at);
+      if (isNaN(d.getTime())) return;
+      const y = d.getFullYear();
+      map.set(y, (map.get(y) || 0) + (p.amount || 0));
+    });
+    return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
+  }, [payouts]);
+
+  const maxYearlyTotal = useMemo(
+    () => yearlyTotals.reduce((m, [, v]) => Math.max(m, v), 0),
+    [yearlyTotals]
+  );
+
   const buildPayoutsCsv = () => {
     const escape = (v: string | number) => {
       const s = String(v ?? '');
@@ -371,6 +387,44 @@ export const AffiliateDashboardScreen = () => {
         }
         ListFooterComponent={
           <>
+            {payouts.length > 0 && yearlyTotals.length > 0 ? (
+              <View style={st.chartCard}>
+                <Text style={st.chartTitle}>Total paid by year</Text>
+                <View style={st.chartBarsRow}>
+                  {yearlyTotals.map(([year, total]) => {
+                    const ratio = maxYearlyTotal > 0 ? total / maxYearlyTotal : 0;
+                    const barHeight = Math.max(Math.round(ratio * 80), 4);
+                    const isActive = payoutYear === year;
+                    return (
+                      <Pressable
+                        key={year}
+                        onPress={() => setPayoutYear(year)}
+                        style={st.chartBarCol}
+                        hitSlop={4}
+                      >
+                        <Text style={[st.chartBarValue, isActive && { color: ACCENT }]}>
+                          ${total >= 1000 ? `${(total / 1000).toFixed(1)}k` : Math.round(total)}
+                        </Text>
+                        <View style={st.chartBarTrack}>
+                          <View
+                            style={[
+                              st.chartBarFill,
+                              {
+                                height: barHeight,
+                                backgroundColor: isActive ? ACCENT : 'rgba(245,158,11,0.35)',
+                              },
+                            ]}
+                          />
+                        </View>
+                        <Text style={[st.chartBarYear, isActive && { color: ACCENT, fontWeight: '700' }]}>
+                          {year}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             <View style={st.payoutHistoryHeader}>
               <Text style={[st.sectionTitle, { marginBottom: 0 }]}>Payout History</Text>
               {payouts.length > 0 ? (
@@ -582,4 +636,12 @@ const createSt = (theme: any) => StyleSheet.create({
   yearChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.12)' },
   yearChipText: { fontSize: 12, fontWeight: '600', color: theme.textMuted },
   yearChipTextActive: { color: ACCENT },
+  chartCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16, marginTop: 4 },
+  chartTitle: { fontSize: 12, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 12 },
+  chartBarsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: 8, height: 120 },
+  chartBarCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
+  chartBarValue: { fontSize: 10, fontWeight: '700', color: theme.textMuted, marginBottom: 4 },
+  chartBarTrack: { width: '70%', maxWidth: 36, height: 80, backgroundColor: 'transparent', borderRadius: 6, justifyContent: 'flex-end', alignItems: 'stretch', overflow: 'hidden' },
+  chartBarFill: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  chartBarYear: { fontSize: 11, color: theme.textFaint, marginTop: 6, fontWeight: '600' },
 });
