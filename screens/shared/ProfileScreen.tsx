@@ -778,10 +778,13 @@ export const ProfileScreen = () => {
                 <Text style={styles.spStatLabel}>Groups</Text>
               </View>
               <View style={styles.spStatDivider} />
-              <View style={styles.spStatItem}>
+              <Pressable
+                style={styles.spStatItem}
+                onPress={() => user?.role === 'renter' ? navigateToSub('MyReviews' as any) : navigateToSub('Testimonials' as any)}
+              >
                 <Text style={styles.spStatValue}>{testimonials.length}</Text>
                 <Text style={styles.spStatLabel}>Reviews</Text>
-              </View>
+              </Pressable>
             </View>
 
             {testimonials.length > 0 ? (
@@ -1178,6 +1181,17 @@ export const ProfileScreen = () => {
                 subtitle="Interest cards you've sent"
                 onPress={() => navigateToSub('MyInterests')}
                 badge={pendingInterestCount}
+              />
+            ) : null}
+            {!isHost ? (
+              <SettingsItem
+                iconName="star"
+                iconColor="#3ECF8E"
+                iconBgColor="rgba(62,207,142,0.12)"
+                iconBorderColor="rgba(62,207,142,0.18)"
+                title="My Reviews"
+                subtitle="Reviews you've received and written"
+                onPress={() => navigateToSub('MyReviews' as any)}
               />
             ) : null}
             {!isHost ? (

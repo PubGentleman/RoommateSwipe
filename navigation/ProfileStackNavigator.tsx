@@ -54,6 +54,7 @@ import TestimonialsScreen from '../screens/shared/TestimonialsScreen';
 import WriteTestimonialScreen from '../screens/shared/WriteTestimonialScreen';
 import InviteFriendsScreen from '../screens/shared/InviteFriendsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
+import MyRenterReviewsScreen from '../screens/shared/MyRenterReviewsScreen';
 
 export type ProfileStackParamList = {
   ProfileMain: undefined;
@@ -105,6 +106,7 @@ export type ProfileStackParamList = {
   WriteTestimonial: { recipientId: string; recipientName: string; recipientPhoto?: string; relationship?: string };
   InviteFriends: undefined;
   SupportChat: { conversationId: string; matchId: string; isSupportChat?: boolean; otherUser?: any };
+  MyReviews: undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -509,6 +511,11 @@ export const ProfileStackNavigator = () => {
       <Stack.Screen
         name="SupportChat"
         component={ChatScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="MyReviews"
+        component={MyRenterReviewsScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>
