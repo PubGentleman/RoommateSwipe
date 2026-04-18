@@ -9,6 +9,7 @@ import AdminModerationScreen from '../screens/admin/AdminModerationScreen';
 import AdminNotificationsScreen from '../screens/admin/AdminNotificationsScreen';
 import AdminSettingsScreen from '../screens/admin/AdminSettingsScreen';
 import PromotionsScreen from '../screens/admin/PromotionsScreen';
+import AdminAffiliatePayoutsScreen from '../screens/admin/AdminAffiliatePayoutsScreen';
 import ModerationQueueScreen from '../screens/admin/ModerationQueueScreen';
 import AdminAffiliatePayoutsScreen from '../screens/admin/AdminAffiliatePayoutsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';

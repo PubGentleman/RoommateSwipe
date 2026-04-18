@@ -287,6 +287,70 @@ export async function recordAffiliatePayout(input: RecordPayoutInput): Promise<R
   return { payout, emailQueued, emailSent, emailMessage };
 }
 
+export interface AdminPayoutRow extends AffiliatePayout {
+  affiliate_code?: string | null;
+  affiliate_user_id?: string | null;
+}
+
+export async function getRecentAffiliatePayouts(limit = 50): Promise<AdminPayoutRow[]> {
+  const { data, error } = await supabase
+    .from('affiliate_payouts')
+    .select('id, affiliate_id, method, destination, reference, amount, notes, paid_at, created_at, affiliates(affiliate_code, user_id), affiliate_referrals(id)')
+    .order('paid_at', { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+
+  return (data as Array<any>).map((row) => ({
+    id: row.id,
+    affiliate_id: row.affiliate_id,
+    method: row.method,
+    destination: row.destination,
+    reference: row.reference || row.id,
+    amount: Math.round((row.amount || 0) * 100) / 100,
+    notes: row.notes,
+    paid_at: row.paid_at,
+    created_at: row.created_at,
+    referral_count: Array.isArray(row.affiliate_referrals) ? row.affiliate_referrals.length : 0,
+    affiliate_code: row.affiliates?.affiliate_code ?? null,
+    affiliate_user_id: row.affiliates?.user_id ?? null,
+  }));
+}
+
+export async function voidAffiliatePayout(payoutId: string): Promise<void> {
+  if (!payoutId) throw new Error('payoutId is required');
+
+  const { data: payout, error: payoutErr } = await supabase
+    .from('affiliate_payouts')
+    .select('id, affiliate_id, amount')
+    .eq('id', payoutId)
+    .single();
+  if (payoutErr || !payout) throw new Error(payoutErr?.message || 'Payout not found');
+
+  const { error: refError } = await supabase
+    .from('affiliate_referrals')
+    .update({ status: 'qualified', paid_at: null, payout_id: null })
+    .eq('payout_id', payoutId);
+  if (refError) throw new Error(refError.message);
+
+  const { data: aff } = await supabase
+    .from('affiliates')
+    .select('total_earned')
+    .eq('id', payout.affiliate_id)
+    .single();
+  const newTotal = Math.max(0, Math.round(((aff?.total_earned || 0) - (payout.amount || 0)) * 100) / 100);
+  await supabase
+    .from('affiliates')
+    .update({ total_earned: newTotal })
+    .eq('id', payout.affiliate_id);
+
+  const { error: delError } = await supabase
+    .from('affiliate_payouts')
+    .delete()
+    .eq('id', payoutId);
+  if (delError) throw new Error(delError.message);
+}
+
 export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
   sent: boolean;
   queued: boolean;

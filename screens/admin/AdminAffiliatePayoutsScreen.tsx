@@ -16,9 +16,12 @@ import { Spacing, BorderRadius } from '../../constants/theme';
 import {
   getAffiliatesWithUnpaidReferrals,
   recordAffiliatePayout,
+  getRecentAffiliatePayouts,
+  voidAffiliatePayout,
   COMMISSION_TABLE,
   type AffiliateWithUnpaid,
   type AffiliatePayoutMethod,
+  type AdminPayoutRow,
 } from '../../services/affiliateService';
 
 type ScreenView = 'list' | 'detail';
@@ -29,6 +32,24 @@ const METHODS: Array<{ value: AffiliatePayoutMethod; label: string }> = [
   { value: 'in_app_credit', label: 'In-App Credit' },
 ];
 
+const methodLabel = (m: AffiliatePayoutMethod | string | null | undefined) =>
+  METHODS.find((x) => x.value === m)?.label || (m ? String(m) : '—');
+
+const formatPayoutDate = (d: string) => {
+  if (!d) return '-';
+  try {
+    return new Date(d).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return d;
+  }
+};
+
 export default function AdminAffiliatePayoutsScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -36,8 +57,10 @@ export default function AdminAffiliatePayoutsScreen() {
 
   const [view, setView] = useState<ScreenView>('list');
   const [rows, setRows] = useState<AffiliateWithUnpaid[]>([]);
+  const [recentPayouts, setRecentPayouts] = useState<AdminPayoutRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [voidingId, setVoidingId] = useState<string | null>(null);
 
   const [selected, setSelected] = useState<AffiliateWithUnpaid | null>(null);
   const [selectedReferralIds, setSelectedReferralIds] = useState<Set<string>>(new Set());
@@ -49,8 +72,12 @@ export default function AdminAffiliatePayoutsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const data = await getAffiliatesWithUnpaidReferrals();
+      const [data, recent] = await Promise.all([
+        getAffiliatesWithUnpaidReferrals(),
+        getRecentAffiliatePayouts(20),
+      ]);
       setRows(data);
+      setRecentPayouts(recent);
     } catch (e) {
       console.error('[AdminPayouts] load error:', e);
     } finally {
@@ -101,7 +128,7 @@ export default function AdminAffiliatePayoutsScreen() {
     const amount = computeAmount();
     const ok = await confirm({
       title: 'Record payout?',
-      message: `Mark ${ids.length} referral${ids.length === 1 ? '' : 's'} as paid for $${amount.toFixed(2)} via ${METHODS.find((m) => m.value === method)?.label}. The affiliate will be emailed a receipt.`,
+      message: `Mark ${ids.length} referral${ids.length === 1 ? '' : 's'} as paid for $${amount.toFixed(2)} via ${methodLabel(method)}. The affiliate will be emailed a receipt.`,
       confirmText: 'Record Payout',
       cancelText: 'Cancel',
       variant: 'info',
@@ -140,6 +167,105 @@ export default function AdminAffiliatePayoutsScreen() {
     }
   };
 
+  const handleVoid = async (payout: AdminPayoutRow) => {
+    const ok = await confirm({
+      title: 'Void payout?',
+      message:
+        `This will reset ${payout.referral_count || 0} referral(s) back to qualified, ` +
+        `subtract $${(payout.amount || 0).toFixed(2)} from the affiliate's total earned, ` +
+        `and remove this payout record. Receipt emails already sent will not be recalled. Continue?`,
+      confirmText: 'Void Payout',
+      cancelText: 'Cancel',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    setVoidingId(payout.id);
+    try {
+      await voidAffiliatePayout(payout.id);
+      setRecentPayouts((prev) => prev.filter((p) => p.id !== payout.id));
+      await alert({
+        title: 'Payout voided',
+        message: 'The referrals have been moved back to qualified and the payout was deleted.',
+        variant: 'success',
+      });
+      // Reload pending list so the freshly re-qualified referrals reappear there.
+      setLoading(true);
+      load();
+    } catch (e: any) {
+      await alert({
+        title: 'Could not void payout',
+        message: e?.message || 'Unknown error',
+        variant: 'warning',
+      });
+    } finally {
+      setVoidingId(null);
+    }
+  };
+
+  const renderRecentPayouts = () => (
+    <>
+      <View style={styles.headerCard}>
+        <Feather name="rotate-ccw" size={20} color="#ef4444" />
+        <View style={{ flex: 1 }}>
+          <ThemedText style={styles.headerTitle}>Recently Recorded Payouts</ThemedText>
+          <ThemedText style={styles.headerSub}>
+            Void a payout if it was recorded by mistake.
+          </ThemedText>
+        </View>
+      </View>
+
+      {recentPayouts.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Feather name="inbox" size={28} color={theme.textFaint} />
+          <ThemedText style={styles.emptyText}>
+            No payouts have been recorded yet.
+          </ThemedText>
+        </View>
+      ) : (
+        recentPayouts.map((p) => {
+          const isVoiding = voidingId === p.id;
+          return (
+            <View key={p.id} style={styles.payoutCard}>
+              <View style={styles.payoutTopRow}>
+                <View style={{ flex: 1 }}>
+                  <ThemedText style={styles.payoutAmount}>${(p.amount || 0).toFixed(2)}</ThemedText>
+                  <ThemedText style={styles.payoutMeta} numberOfLines={1}>
+                    {p.affiliate_code || 'Unknown affiliate'} · {p.referral_count || 0} referral{p.referral_count === 1 ? '' : 's'}
+                  </ThemedText>
+                </View>
+                <View style={styles.methodPill}>
+                  <ThemedText style={styles.methodPillText}>{methodLabel(p.method)}</ThemedText>
+                </View>
+              </View>
+              <View style={styles.payoutDetailRow}>
+                <Feather name="hash" size={12} color={theme.textFaint} />
+                <ThemedText style={styles.payoutDetailText} numberOfLines={1}>{p.reference}</ThemedText>
+              </View>
+              <View style={styles.payoutDetailRow}>
+                <Feather name="clock" size={12} color={theme.textFaint} />
+                <ThemedText style={styles.payoutDetailText}>{formatPayoutDate(p.paid_at)}</ThemedText>
+              </View>
+              <Pressable
+                style={[styles.voidBtn, isVoiding && { opacity: 0.6 }]}
+                onPress={() => handleVoid(p)}
+                disabled={isVoiding}
+              >
+                {isVoiding ? (
+                  <ActivityIndicator size="small" color="#ef4444" />
+                ) : (
+                  <>
+                    <Feather name="rotate-ccw" size={14} color="#ef4444" />
+                    <ThemedText style={styles.voidBtnText}>Void payout</ThemedText>
+                  </>
+                )}
+              </Pressable>
+            </View>
+          );
+        })
+      )}
+    </>
+  );
+
   const renderList = () => (
     <ScrollView
       style={{ flex: 1 }}
@@ -177,7 +303,7 @@ export default function AdminAffiliatePayoutsScreen() {
               </ThemedText>
               <ThemedText style={styles.affMeta}>
                 {row.qualifiedReferrals.length} qualified referral{row.qualifiedReferrals.length === 1 ? '' : 's'}
-                {row.affiliate.payout_method ? ` · ${METHODS.find((m) => m.value === row.affiliate.payout_method)?.label}` : ' · No method set'}
+                {row.affiliate.payout_method ? ` · ${methodLabel(row.affiliate.payout_method as AffiliatePayoutMethod)}` : ' · No method set'}
               </ThemedText>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
@@ -187,6 +313,9 @@ export default function AdminAffiliatePayoutsScreen() {
           </Pressable>
         ))
       )}
+
+      <View style={{ height: Spacing.lg }} />
+      {!loading ? renderRecentPayouts() : null}
       <View style={{ height: 40 }} />
     </ScrollView>
   );
@@ -421,4 +550,29 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  payoutCard: {
+    backgroundColor: theme.card,
+    borderRadius: BorderRadius.large,
+    padding: Spacing.md,
+    marginBottom: 8,
+    gap: 6,
+  },
+  payoutTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  payoutAmount: { fontSize: 18, fontWeight: '800', color: theme.text },
+  payoutMeta: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
+  methodPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: theme.surface2 },
+  methodPillText: { fontSize: 11, fontWeight: '700', color: theme.textMuted },
+  payoutDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  payoutDetailText: { fontSize: 12, color: theme.textFaint, flex: 1 },
+  voidBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: BorderRadius.medium,
+    backgroundColor: 'rgba(239,68,68,0.12)',
+    marginTop: 6,
+  },
+  voidBtnText: { fontSize: 13, fontWeight: '700', color: '#ef4444' },
 });
