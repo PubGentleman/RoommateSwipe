@@ -1388,6 +1388,53 @@ export async function findSimilarRenters(
     .slice(0, limit);
 }
 
+export interface AgentPlacementWithDetails extends AgentPlacement {
+  groupName?: string | null;
+  listingTitle?: string | null;
+  listingCity?: string | null;
+}
+
+export async function getAgentPlacements(agentId: string, sinceISO?: string): Promise<AgentPlacementWithDetails[]> {
+  if (!agentId) return [];
+  if (useLocalData()) {
+    const data = await AsyncStorage.getItem(AGENT_PLACEMENTS_KEY);
+    const placements: AgentPlacement[] = data ? JSON.parse(data) : [];
+    return placements
+      .filter(p => p.agentId === agentId && (!sinceISO || p.placedAt >= sinceISO))
+      .sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime());
+  }
+
+  let q = supabase
+    .from('agent_placements')
+    .select('id, agent_id, group_id, listing_id, placement_fee_cents, placed_at, billing_status, stripe_payment_intent_id, group:agent_groups(name), listing:properties(title, city)')
+    .eq('agent_id', agentId)
+    .order('placed_at', { ascending: false });
+  if (sinceISO) q = q.gte('placed_at', sinceISO);
+
+  const { data, error } = await q;
+  if (error || !data) {
+    if (error) console.warn('[AgentService] getAgentPlacements error:', error.message);
+    return [];
+  }
+  return (data as any[]).map(r => {
+    const g = Array.isArray(r.group) ? r.group[0] : r.group;
+    const l = Array.isArray(r.listing) ? r.listing[0] : r.listing;
+    return {
+      id: r.id,
+      agentId: r.agent_id,
+      groupId: r.group_id,
+      listingId: r.listing_id,
+      placementFeeCents: r.placement_fee_cents,
+      placedAt: r.placed_at,
+      billingStatus: r.billing_status,
+      stripePaymentIntentId: r.stripe_payment_intent_id,
+      groupName: g?.name ?? null,
+      listingTitle: l?.title ?? null,
+      listingCity: l?.city ?? null,
+    } as AgentPlacementWithDetails;
+  });
+}
+
 export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
   if (ids.length === 0) return [];
   if (useLocalData()) return [];
