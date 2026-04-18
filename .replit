@@ -81,3 +81,7 @@ EXPO_PUBLIC_ENV = "development"
 
 [userenv.production]
 EXPO_PUBLIC_ENV = "production"
+
+[postMerge]
+path = "post-merge.sh"
+timeoutMs = 180000
