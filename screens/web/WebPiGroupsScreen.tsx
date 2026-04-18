@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { HostShell, Card, Btn, H1, H4, Sub, Small, H, R } from './host/_shell';
 import { notify } from './_actions';
 
@@ -238,13 +239,16 @@ const SELECT_BOXES: { label: string; w?: number }[] = [
 ];
 
 export default function WebPiGroupsScreen() {
+  const navigation = useNavigation<any>();
   const [minBudget, setMinBudget] = React.useState('');
   const [maxBudget, setMaxBudget] = React.useState('');
 
   const onClaim = () => notify('Group claimed — opening checkout');
   const onContact = () => notify('Opening message thread with group');
   const onWatch = () => notify('You will be notified when this group is ready');
-  const onDetails = () => notify('Opening group details');
+  const onDetails = (id: string) => {
+    try { navigation.navigate('WebPiGroupDetail' as any, { id }); } catch { /* no-op */ }
+  };
 
   return (
     <HostShell activeKey="WebPiGroups">
@@ -301,7 +305,7 @@ export default function WebPiGroupsScreen() {
               onClaim={onClaim}
               onContact={onContact}
               onWatch={onWatch}
-              onDetails={onDetails}
+              onDetails={() => onDetails(g.id)}
             />
           </View>
         ))}
