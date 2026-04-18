@@ -136,6 +136,45 @@ export default function WebAffiliateDashboardScreen() {
     notify(ok ? 'Link copied to clipboard' : link);
   };
 
+  const methodLabel = (m: AffiliatePayout['method']) => {
+    if (m === 'paypal') return 'PayPal';
+    if (m === 'bank_transfer') return 'Bank transfer';
+    if (m === 'in_app_credit') return 'In-app credit';
+    return '—';
+  };
+
+  const downloadPayoutsCsv = () => {
+    if (!payouts.length) { notify('No payouts to download yet'); return; }
+    const escape = (v: string | number) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = ['Date', 'Amount (USD)', 'Method', 'Reference', 'Referral count'];
+    const rows = payouts.map((p) => [
+      new Date(p.paid_at).toISOString().slice(0, 10),
+      p.amount.toFixed(2),
+      methodLabel(p.method),
+      p.reference,
+      String(p.referral_count),
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(escape).join(',')).join('\n');
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rhome-payout-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      notify('Payout history downloaded');
+    } else {
+      copyToClipboard(csv);
+      notify('CSV copied to clipboard');
+    }
+  };
+
   const shareUrl = (target: 'x' | 'instagram' | 'email') => {
     const text = encodeURIComponent(`Join Rhome — find a roommate and a place to live: ${link}`);
     if (target === 'x') openUrl(`https://twitter.com/intent/tweet?text=${text}`);
@@ -216,8 +255,18 @@ export default function WebAffiliateDashboardScreen() {
         </Card>
 
         <Card style={{ marginTop: 18 }}>
-          <H3>Payout history</H3>
-          <Sub style={{ marginTop: 4 }}>Lump-sum payouts sent to your payout method.</Sub>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <H3>Payout history</H3>
+              <Sub style={{ marginTop: 4 }}>Lump-sum payouts sent to your payout method.</Sub>
+            </View>
+            <Button
+              label="Download CSV"
+              size="sm"
+              variant="outline"
+              onPress={downloadPayoutsCsv}
+            />
+          </View>
           {payouts.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 28 }}>
               <Feather name="inbox" size={28} color={C.ink3} />
