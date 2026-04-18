@@ -39,6 +39,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'User Management', icon: 'users', screen: 'AdminUsers' },
     { label: 'Moderation', icon: 'shield', screen: 'AdminModeration' },
     { label: 'Promotions', icon: 'tag', screen: 'AdminPromotions' },
+    { label: 'Affiliate Payouts', icon: 'dollar-sign', screen: 'AdminAffiliatePayouts' },
     { label: 'Notifications', icon: 'bell', screen: 'AdminNotifications' },
     { label: 'Feature Flags', icon: 'toggle-left', screen: 'AdminSettings' },
   ];

@@ -442,6 +442,161 @@ export async function processReferralCommission(
     .eq('id', affiliate.id);
 }
 
+export interface RecordPayoutInput {
+  affiliateId: string;
+  referralIds: string[];
+  method: AffiliatePayoutMethod;
+  reference: string;
+  amount: number;
+  destination?: string | null;
+  notes?: string | null;
+}
+
+export interface RecordPayoutResult {
+  payout: AffiliatePayout;
+  emailSent: boolean;
+  emailError?: string;
+}
+
+export async function recordAffiliatePayout(input: RecordPayoutInput): Promise<RecordPayoutResult> {
+  const { affiliateId, referralIds, method, reference, amount, destination, notes } = input;
+
+  if (!affiliateId) throw new Error('Affiliate is required');
+  if (!referralIds || referralIds.length === 0) throw new Error('Select at least one referral to mark as paid');
+  if (!reference || !reference.trim()) throw new Error('Payout reference is required');
+  if (!(amount > 0)) throw new Error('Payout amount must be greater than zero');
+
+  const { data: referrals, error: refErr } = await supabase
+    .from('affiliate_referrals')
+    .select('id, affiliate_id, status, commission, payout_id')
+    .in('id', referralIds);
+
+  if (refErr) throw new Error(refErr.message);
+  if (!referrals || referrals.length !== referralIds.length) {
+    throw new Error('Some referrals could not be found');
+  }
+  for (const r of referrals) {
+    if (r.affiliate_id !== affiliateId) throw new Error('Referrals do not belong to this affiliate');
+    if (r.status === 'paid' || r.payout_id) throw new Error('One or more referrals have already been paid');
+    if (r.status !== 'qualified') throw new Error('Only qualified referrals can be marked as paid');
+  }
+
+  const { data: payoutRow, error: payoutErr } = await supabase
+    .from('affiliate_payouts')
+    .insert({
+      affiliate_id: affiliateId,
+      method,
+      destination: destination || null,
+      reference: reference.trim(),
+      amount,
+      notes: notes || null,
+      paid_at: new Date().toISOString(),
+    })
+    .select()
+    .single();
+
+  if (payoutErr || !payoutRow) {
+    throw new Error(payoutErr?.message || 'Failed to record payout');
+  }
+
+  const paidAt = payoutRow.paid_at;
+  const { error: updateErr } = await supabase
+    .from('affiliate_referrals')
+    .update({ status: 'paid', paid_at: paidAt, payout_id: payoutRow.id })
+    .in('id', referralIds);
+
+  if (updateErr) {
+    await supabase.from('affiliate_payouts').delete().eq('id', payoutRow.id);
+    throw new Error(updateErr.message);
+  }
+
+  const { data: affiliateRow } = await supabase
+    .from('affiliates')
+    .select('total_earned')
+    .eq('id', affiliateId)
+    .single();
+
+  const newTotal = Math.round(((affiliateRow?.total_earned || 0) + amount) * 100) / 100;
+  await supabase
+    .from('affiliates')
+    .update({ total_earned: newTotal })
+    .eq('id', affiliateId);
+
+  let emailSent = false;
+  let emailError: string | undefined;
+  try {
+    const { data: emailRes, error: emailErr } = await supabase.functions.invoke(
+      'send-affiliate-payout-receipt',
+      { body: { payoutId: payoutRow.id } }
+    );
+    if (emailErr) {
+      emailError = emailErr.message;
+    } else {
+      emailSent = !!(emailRes as { success?: boolean })?.success;
+      if (!emailSent) emailError = (emailRes as { message?: string })?.message;
+    }
+  } catch (e: any) {
+    emailError = e?.message || 'Failed to send receipt email';
+  }
+
+  return {
+    payout: payoutRow as AffiliatePayout,
+    emailSent,
+    emailError,
+  };
+}
+
+export interface AffiliateWithUnpaid {
+  affiliate: Affiliate;
+  user: { id: string; full_name: string | null; email: string | null };
+  qualifiedReferrals: AffiliateReferral[];
+  totalOwed: number;
+}
+
+export async function getAffiliatesWithUnpaidReferrals(): Promise<AffiliateWithUnpaid[]> {
+  const { data: referrals, error } = await supabase
+    .from('affiliate_referrals')
+    .select('*')
+    .eq('status', 'qualified')
+    .is('payout_id', null)
+    .order('qualification_date', { ascending: true });
+
+  if (error || !referrals || referrals.length === 0) return [];
+
+  const affiliateIds = Array.from(new Set(referrals.map((r) => r.affiliate_id)));
+
+  const { data: affiliates } = await supabase
+    .from('affiliates')
+    .select('*')
+    .in('id', affiliateIds);
+
+  if (!affiliates || affiliates.length === 0) return [];
+
+  const userIds = affiliates.map((a) => a.user_id);
+  const { data: users } = await supabase
+    .from('users')
+    .select('id, full_name, email')
+    .in('id', userIds);
+
+  const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+
+  return affiliates
+    .map((a: any) => {
+      const aff = a as Affiliate;
+      const matching = (referrals as AffiliateReferral[]).filter((r) => r.affiliate_id === aff.id);
+      const total = Math.round(matching.reduce((s, r) => s + (r.commission || 0), 0) * 100) / 100;
+      const u = userMap.get(aff.user_id) || { id: aff.user_id, full_name: null, email: null };
+      return {
+        affiliate: aff,
+        user: { id: u.id, full_name: u.full_name, email: u.email },
+        qualifiedReferrals: matching,
+        totalOwed: total,
+      };
+    })
+    .filter((row) => row.qualifiedReferrals.length > 0)
+    .sort((a, b) => b.totalOwed - a.totalOwed);
+}
+
 export async function saveReferralCode(userId: string, code: string): Promise<void> {
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return;
