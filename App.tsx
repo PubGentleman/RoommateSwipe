@@ -107,6 +107,13 @@ function ThemedNavigation() {
             WebAgentBrowseRenters: 'agent/browse-renters',
             WebAgentChat: 'agent/messages',
             WebAgentSettings: 'agent/settings',
+            WebCompanyDashboard: 'company',
+            WebCompanyPipeline: 'company/pipeline',
+            WebCompanyProperties: 'company/properties',
+            WebCompanyTeam: 'company/team',
+            WebCompanyAnalytics: 'company/analytics',
+            WebCompanyMessages: 'company/messages',
+            WebCompanySettings: 'company/settings',
             Login: 'login',
             Main: {
               screens: {
