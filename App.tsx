@@ -112,6 +112,7 @@ function ThemedNavigation() {
             WebPiGroupDetail: 'host/pi-groups/:id',
             WebPiInvite: 'pi-invite/:id',
             WebPiReplacementVote: 'pi-vote/:id',
+            WebAiGroupInvite: 'ai-invite/:id',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
