@@ -69,6 +69,7 @@ export default function WebAffiliateDashboardScreen() {
   const [paypalEmail, setPaypalEmail] = React.useState('');
   const [payoutError, setPayoutError] = React.useState<string | null>(null);
   const [savingPayout, setSavingPayout] = React.useState(false);
+  const [payoutYear, setPayoutYear] = React.useState<number | 'all'>('all');
 
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -147,14 +148,32 @@ export default function WebAffiliateDashboardScreen() {
     return '—';
   };
 
+  const payoutYears = React.useMemo(() => {
+    const set = new Set<number>();
+    payouts.forEach((p) => {
+      const d = new Date(p.paid_at);
+      if (!isNaN(d.getTime())) set.add(d.getFullYear());
+    });
+    return Array.from(set).sort((a, b) => b - a);
+  }, [payouts]);
+
+  const filteredPayouts = React.useMemo(() => {
+    if (payoutYear === 'all') return payouts;
+    return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
+  }, [payouts, payoutYear]);
+
   const downloadPayoutsCsv = () => {
     if (!payouts.length) { notify('No payouts to download yet'); return; }
+    if (!filteredPayouts.length) {
+      notify(payoutYear === 'all' ? 'No payouts to download yet' : `No payouts in ${payoutYear}`);
+      return;
+    }
     const escape = (v: string | number) => {
       const s = String(v ?? '');
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const header = ['Date', 'Amount (USD)', 'Method', 'Reference', 'Referral count'];
-    const rows = payouts.map((p) => [
+    const rows = filteredPayouts.map((p) => [
       new Date(p.paid_at).toISOString().slice(0, 10),
       p.amount.toFixed(2),
       methodLabel(p.method),
@@ -162,12 +181,16 @@ export default function WebAffiliateDashboardScreen() {
       String(p.referral_count),
     ]);
     const csv = [header, ...rows].map((r) => r.map(escape).join(',')).join('\n');
+    const rangeSuffix = payoutYear === 'all'
+      ? `all-${new Date().toISOString().slice(0, 10)}`
+      : String(payoutYear);
+    const filename = `rhome-payout-history-${rangeSuffix}.csv`;
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `rhome-payout-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -281,12 +304,31 @@ export default function WebAffiliateDashboardScreen() {
               <H3>Payout history</H3>
               <Sub style={{ marginTop: 4 }}>Lump-sum payouts sent to your payout method.</Sub>
             </View>
-            <Button
-              label="Download CSV"
-              size="sm"
-              variant="outline"
-              onPress={downloadPayoutsCsv}
-            />
+            {payouts.length > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <Pressable
+                  onPress={() => setPayoutYear('all')}
+                  style={[s.yearChip, payoutYear === 'all' && s.yearChipActive]}
+                >
+                  <Text style={[s.yearChipText, payoutYear === 'all' && s.yearChipTextActive]}>All time</Text>
+                </Pressable>
+                {payoutYears.map((y) => (
+                  <Pressable
+                    key={y}
+                    onPress={() => setPayoutYear(y)}
+                    style={[s.yearChip, payoutYear === y && s.yearChipActive]}
+                  >
+                    <Text style={[s.yearChipText, payoutYear === y && s.yearChipTextActive]}>{y}</Text>
+                  </Pressable>
+                ))}
+                <Button
+                  label="Download CSV"
+                  size="sm"
+                  variant="outline"
+                  onPress={downloadPayoutsCsv}
+                />
+              </View>
+            ) : null}
           </View>
           {payouts.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 28 }}>
@@ -304,7 +346,12 @@ export default function WebAffiliateDashboardScreen() {
                 <Text style={s.th}>Method</Text>
                 <Text style={[s.th, { flex: 1.4 }]}>Reference</Text>
               </View>
-              {payouts.map((p, i) => {
+              {filteredPayouts.length === 0 ? (
+                <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+                  <Sub style={{ fontSize: 13 }}>No payouts in {payoutYear}.</Sub>
+                </View>
+              ) : null}
+              {filteredPayouts.map((p, i) => {
                 const expanded = expandedPayoutId === p.id;
                 const refsForPayout = payoutReferrals[p.id] || [];
                 const loadingRefs = loadingPayoutId === p.id;
@@ -314,7 +361,7 @@ export default function WebAffiliateDashboardScreen() {
                       onPress={() => togglePayoutExpanded(p)}
                       style={({ hovered }: any) => [
                         s.tr,
-                        i === payouts.length - 1 && !expanded && { borderBottomWidth: 0 },
+                        i === filteredPayouts.length - 1 && !expanded && { borderBottomWidth: 0 },
                         hovered && Platform.OS === 'web' ? { backgroundColor: C.bg2 } : null,
                       ]}
                     >
@@ -528,4 +575,8 @@ const s = StyleSheet.create({
   payoutDetail: { backgroundColor: C.bg2, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight, gap: 8 },
   payoutDetailTitle: { fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4 },
   payoutDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  yearChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  yearChipActive: { borderColor: C.ink, backgroundColor: C.ink },
+  yearChipText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
+  yearChipTextActive: { color: '#fff' },
 });

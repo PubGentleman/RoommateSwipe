@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, Share, TextInput, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -43,6 +43,7 @@ export const AffiliateDashboardScreen = () => {
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailDraft, setEmailDraft] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
+  const [payoutYear, setPayoutYear] = useState<number | 'all'>('all');
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -108,13 +109,27 @@ export const AffiliateDashboardScreen = () => {
     return '—';
   };
 
+  const payoutYears = useMemo(() => {
+    const set = new Set<number>();
+    payouts.forEach((p) => {
+      const d = new Date(p.paid_at);
+      if (!isNaN(d.getTime())) set.add(d.getFullYear());
+    });
+    return Array.from(set).sort((a, b) => b - a);
+  }, [payouts]);
+
+  const filteredPayouts = useMemo(() => {
+    if (payoutYear === 'all') return payouts;
+    return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
+  }, [payouts, payoutYear]);
+
   const buildPayoutsCsv = () => {
     const escape = (v: string | number) => {
       const s = String(v ?? '');
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const header = ['Date', 'Amount (USD)', 'Method', 'Reference', 'Referral count'];
-    const rows = payouts.map((p) => [
+    const rows = filteredPayouts.map((p) => [
       new Date(p.paid_at).toISOString().slice(0, 10),
       p.amount.toFixed(2),
       methodLabel(p.method),
@@ -130,10 +145,21 @@ export const AffiliateDashboardScreen = () => {
       await alert({ title: 'No payouts yet', message: 'You\u2019ll be able to export your payout history once you have payouts.', variant: 'info' });
       return;
     }
+    if (!filteredPayouts.length) {
+      await alert({
+        title: 'No payouts',
+        message: payoutYear === 'all' ? "You don't have any payouts to export yet." : `No payouts found for ${payoutYear}.`,
+        variant: 'info',
+      });
+      return;
+    }
     setExportingCsv(true);
     try {
       const csv = buildPayoutsCsv();
-      const filename = `rhome-payout-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      const rangeSuffix = payoutYear === 'all'
+        ? `all-${new Date().toISOString().slice(0, 10)}`
+        : String(payoutYear);
+      const filename = `rhome-payout-history-${rangeSuffix}.csv`;
 
       if (Platform.OS === 'web') {
         if (typeof document !== 'undefined') {
@@ -363,6 +389,25 @@ export const AffiliateDashboardScreen = () => {
                 </Pressable>
               ) : null}
             </View>
+            {payouts.length > 0 ? (
+              <View style={st.yearChipsRow}>
+                <Pressable
+                  onPress={() => setPayoutYear('all')}
+                  style={[st.yearChip, payoutYear === 'all' && st.yearChipActive]}
+                >
+                  <Text style={[st.yearChipText, payoutYear === 'all' && st.yearChipTextActive]}>All time</Text>
+                </Pressable>
+                {payoutYears.map((y) => (
+                  <Pressable
+                    key={y}
+                    onPress={() => setPayoutYear(y)}
+                    style={[st.yearChip, payoutYear === y && st.yearChipActive]}
+                  >
+                    <Text style={[st.yearChipText, payoutYear === y && st.yearChipTextActive]}>{y}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             {payouts.length === 0 ? (
               <View style={st.payoutEmpty}>
                 <Feather name="inbox" size={22} color={theme.textFaint} />
@@ -370,7 +415,13 @@ export const AffiliateDashboardScreen = () => {
               </View>
             ) : (
               <View style={st.payoutHistoryList}>
-                {payouts.map((p) => {
+                {filteredPayouts.length === 0 ? (
+                  <View style={st.payoutEmpty}>
+                    <Feather name="inbox" size={22} color={theme.textFaint} />
+                    <Text style={st.payoutEmptyText}>No payouts in {payoutYear}.</Text>
+                  </View>
+                ) : null}
+                {filteredPayouts.map((p) => {
                   const methodLbl = methodLabel(p.method);
                   const methodIcon = p.method === 'paypal' ? 'dollar-sign'
                     : p.method === 'bank_transfer' ? 'credit-card'
@@ -526,4 +577,9 @@ const createSt = (theme: any) => StyleSheet.create({
   shareItem: { alignItems: 'center', gap: 6 },
   shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
   shareLabel: { fontSize: 11, color: theme.textFaint, fontWeight: '500' },
+  yearChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, flexWrap: 'wrap' },
+  yearChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.card },
+  yearChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.12)' },
+  yearChipText: { fontSize: 12, fontWeight: '600', color: theme.textMuted },
+  yearChipTextActive: { color: ACCENT },
 });
