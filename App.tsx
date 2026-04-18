@@ -98,6 +98,7 @@ function ThemedNavigation() {
             WebMessages: 'messages',
             WebProfile: 'profile',
             WebSettings: 'settings',
+            WebVerification: 'verification',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
