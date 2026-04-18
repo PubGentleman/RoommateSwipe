@@ -50,6 +50,7 @@ The application uses React Native, Expo, and TypeScript, with React Navigation f
 *   **Preferences & Amenities:** Allows hosts to set gender preferences for listings and renters to specify household gender preferences. Features a centralized amenity system and a Host Badge System.
 *   **Promotions & Promo Codes:** Implemented with `promotions`, `promo_codes`, and `promo_code_redemptions` tables, managed by `promoCodeService.ts`, and accessible via `PromotionsScreen.tsx` for admins and `RedeemPromoScreen.tsx` for users.
 *   **Web Admin Dashboard:** A standalone HTML page (`web/admin.html`) provides an admin interface for promotions management, accessed via `/admin`.
+*   **Web Agent Mode:** Standalone web experience for licensed agents managing renter groups end-to-end. Lives under `screens/web/agent/` with shared `_shell.tsx` (AgentShell + AgentSidebar with blue "Agent Mode" badge) and 6 routes: `/agent` (Dashboard with stats, pipeline, activity, top groups), `/agent/groups` (Assembling/Invited/Active kanban), `/agent/build-group` (group setup form + AI-ranked renter picker), `/agent/shortlists` (per-group property shortlist with AI suggestions), `/agent/browse-renters` (filterable renter grid), and `/agent/messages` (group/host/renter chat). Sidebar includes a "Switch to Renter" entry that navigates to `/explore`. All screens are web-only (Platform.OS gated) and use the same coral/teal palette tokens as the rest of the web app.
 
 ## Mock Data
 

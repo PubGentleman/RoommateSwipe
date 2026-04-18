@@ -100,6 +100,12 @@ function ThemedNavigation() {
             WebSettings: 'settings',
             WebPlans: 'plans',
             WebSignUp: 'signup',
+            WebAgentDashboard: 'agent',
+            WebAgentGroups: 'agent/groups',
+            WebAgentBuildGroup: 'agent/build-group',
+            WebAgentShortlists: 'agent/shortlists',
+            WebAgentBrowseRenters: 'agent/browse-renters',
+            WebAgentChat: 'agent/messages',
             Login: 'login',
             Main: {
               screens: {

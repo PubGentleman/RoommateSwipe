@@ -38,6 +38,12 @@ import WebAboutScreen from '../screens/web/marketing/WebAboutScreen';
 import WebDownloadScreen from '../screens/web/marketing/WebDownloadScreen';
 import WebFAQScreen from '../screens/web/marketing/WebFAQScreen';
 import WebContactScreen from '../screens/web/marketing/WebContactScreen';
+import WebAgentDashboardScreen from '../screens/web/agent/WebAgentDashboardScreen';
+import WebAgentGroupsScreen from '../screens/web/agent/WebAgentGroupsScreen';
+import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScreen';
+import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
+import WebAgentBrowseRentersScreen from '../screens/web/agent/WebAgentBrowseRentersScreen';
+import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -203,6 +209,12 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
             <Stack.Screen name="WebPlans" component={WebPlansScreen} />
             <Stack.Screen name="WebSignUp" component={WebSignUpScreen} />
+            <Stack.Screen name="WebAgentDashboard" component={WebAgentDashboardScreen} />
+            <Stack.Screen name="WebAgentGroups" component={WebAgentGroupsScreen} />
+            <Stack.Screen name="WebAgentBuildGroup" component={WebAgentBuildGroupScreen} />
+            <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
+            <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
+            <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
           </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
