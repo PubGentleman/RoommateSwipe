@@ -133,6 +133,7 @@ function ThemedNavigation() {
             WebInviteRoommates: 'invite-roommates',
             WebPromoteAdmin: 'groups/:id/promote-admin',
             WebOnboarding: 'onboarding',
+            WebSharedMedia: 'chat/:id/media',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',

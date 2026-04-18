@@ -96,6 +96,7 @@ import WebJoinTeamScreen from '../screens/web/WebJoinTeamScreen';
 import WebInviteRoommatesScreen from '../screens/web/WebInviteRoommatesScreen';
 import WebPromoteAdminScreen from '../screens/web/WebPromoteAdminScreen';
 import WebOnboardingScreen from '../screens/web/WebOnboardingScreen';
+import WebSharedMediaScreen from '../screens/web/WebSharedMediaScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -367,6 +368,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebInviteRoommates" component={WebInviteRoommatesScreen} />
             <Stack.Screen name="WebPromoteAdmin" component={WebPromoteAdminScreen} />
             <Stack.Screen name="WebOnboarding" component={WebOnboardingScreen} />
+            <Stack.Screen name="WebSharedMedia" component={WebSharedMediaScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -541,6 +543,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebInviteRoommates" component={WebInviteRoommatesScreen} />
             <Stack.Screen name="WebPromoteAdmin" component={WebPromoteAdminScreen} />
             <Stack.Screen name="WebOnboarding" component={WebOnboardingScreen} />
+            <Stack.Screen name="WebSharedMedia" component={WebSharedMediaScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
