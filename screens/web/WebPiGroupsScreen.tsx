@@ -1,11 +1,15 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { HostShell, Card, Btn, H1, H4, Sub, Small, H, R } from './host/_shell';
+import { Feather } from '@expo/vector-icons';
+import { HostShell, Btn, H1, Sub, H, R } from './host/_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getGroups } from '../../services/groupService';
 
 type GroupCard = {
   id: string;
+  name: string;
   size: string;
   bedrooms: string;
   status?: 'forming' | 'preformed';
@@ -19,89 +23,58 @@ type GroupCard = {
   amenities: string[];
   rationale: string;
   forming?: { accepted: number; total: number };
-  listing?: { title: string; meta: string };
   primaryAction?: 'claim' | 'contact' | 'watch';
 };
 
-const GROUPS: GroupCard[] = [
-  {
-    id: 'g1',
-    size: '3 members',
-    bedrooms: '3 BR',
-    score: 92,
-    scoreColor: 'green',
-    city: 'Brooklyn, NY',
-    budget: '$1,200 – $1,800 /mo each',
-    moveIn: 'Jun 1 – Jul 15',
-    gender: 'Mixed',
-    neighborhoods: ['Park Slope', 'Prospect Heights'],
-    amenities: ['Dishwasher', 'Laundry', 'Pet-friendly'],
-    rationale:
-      'All three members share early-bird schedules and moderate cleanliness preferences. Budget overlap is strong with a shared interest in Park Slope.',
-    listing: { title: '3BR on 5th Ave · $4,200/mo', meta: 'Park Slope · 88% listing match' },
-    primaryAction: 'claim',
-  },
-  {
-    id: 'g2',
-    size: '2 / 3',
-    bedrooms: '2 BR',
-    status: 'forming',
-    score: 74,
-    scoreColor: 'gold',
-    city: 'Queens, NY',
-    budget: '$900 – $1,400 /mo each',
-    moveIn: 'Jul 1 – Aug 1',
-    gender: 'Male only',
-    neighborhoods: ['Astoria', 'Long Island City'],
-    amenities: ['Gym', 'Doorman'],
-    forming: { accepted: 2, total: 3 },
-    rationale:
-      'Two members accepted so far. Both are night owls with similar work schedules. Waiting on the third invite.',
-    primaryAction: 'watch',
-  },
-  {
-    id: 'g3',
-    size: '4 members',
-    bedrooms: '4 BR',
-    status: 'preformed',
-    score: 88,
-    scoreColor: 'green',
-    city: 'Brooklyn, NY',
-    budget: '$1,000 – $1,500 /mo each',
-    moveIn: 'Jun 15 – Jul 1',
-    gender: 'Female only',
-    neighborhoods: ['Bushwick', 'Bed-Stuy', 'Williamsburg'],
-    amenities: ['Outdoor space', 'Laundry', 'Natural light'],
-    rationale:
-      'This group came in together already — friends who need a 4BR. Strong budget alignment and flexible on exact neighborhood.',
-    primaryAction: 'contact',
-  },
-  {
-    id: 'g4',
-    size: '2 members',
-    bedrooms: '2 BR',
-    score: 56,
-    scoreColor: 'coral',
-    city: 'Manhattan, NY',
-    budget: '$1,800 – $2,500 /mo each',
-    moveIn: 'Aug 1 – Sep 1',
-    gender: 'Mixed',
-    neighborhoods: ['East Village', 'LES'],
-    amenities: ['Elevator', 'A/C'],
-    rationale:
-      'Lower match score due to differing sleep schedules. Budget overlap is solid though. May suit flexible tenants.',
-    primaryAction: 'claim',
-  },
-];
-
 const PI_PURPLE = '#A855F7';
-const PI_PURPLE_DARK = '#9333EA';
+const SCORE_COLORS = { green: '#4ADE80', gold: '#FBBF24', coral: H.primary };
 
-const SCORE_COLORS = {
-  green: '#4ADE80',
-  gold: '#FBBF24',
-  coral: H.primary,
-};
+function scoreColor(score: number): 'green' | 'gold' | 'coral' {
+  if (score >= 85) return 'green';
+  if (score >= 65) return 'gold';
+  return 'coral';
+}
+function fmtBudget(min?: number, max?: number) {
+  if (min && max) return `$${min.toLocaleString()} – $${max.toLocaleString()} /mo each`;
+  if (max) return `Up to $${max.toLocaleString()} /mo each`;
+  return 'Budget flexible';
+}
+function fmtDateRange(start?: string, end?: string) {
+  const fmt = (d: string) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (start && end) return `${fmt(start)} – ${fmt(end)}`;
+  if (start) return `From ${fmt(start)}`;
+  return 'Flexible';
+}
+
+function mapGroup(g: any): GroupCard {
+  const members = Array.isArray(g.members) ? g.members.filter((m: any) => m.status !== 'rejected') : [];
+  const total = g.target_size || g.max_members || members.length || 1;
+  const accepted = members.filter((m: any) => m.status === 'accepted' || m.status === 'active').length;
+  const forming = accepted > 0 && accepted < total;
+  const preformed = !forming && accepted === total && total >= 2;
+  const score = Math.round(g.compatibility_score || g.match_score || 0);
+  const neighborhoods: string[] = g.preferred_neighborhoods || g.neighborhoods || [];
+  const amenities: string[] = g.preferred_amenities || g.amenities || [];
+
+  return {
+    id: g.id,
+    name: g.name || 'Untitled group',
+    size: forming ? `${accepted} / ${total}` : `${members.length || total} members`,
+    bedrooms: g.bedrooms ? `${g.bedrooms} BR` : 'Any BR',
+    status: preformed ? 'preformed' : forming ? 'forming' : undefined,
+    score,
+    scoreColor: scoreColor(score),
+    city: g.city || 'Any city',
+    budget: fmtBudget(g.budget_min, g.budget_max),
+    moveIn: fmtDateRange(g.move_in_start, g.move_in_end),
+    gender: g.gender_preference || 'Mixed',
+    neighborhoods: neighborhoods.slice(0, 4),
+    amenities: amenities.slice(0, 4),
+    rationale: g.description || g.notes || 'A potential group match for your listings — review their preferences.',
+    forming: forming ? { accepted, total } : undefined,
+    primaryAction: preformed ? 'contact' : forming ? 'watch' : 'claim',
+  };
+}
 
 function ScoreRing({ value, color }: { value: number; color: 'green' | 'gold' | 'coral' }) {
   const c = SCORE_COLORS[color];
@@ -112,19 +85,13 @@ function ScoreRing({ value, color }: { value: number; color: 'green' | 'gold' | 
     </View>
   );
 }
-
 function Chip({ label, bg, fg }: { label: string; bg: string; fg: string }) {
-  return (
-    <View style={[s.chip, { backgroundColor: bg }]}>
-      <Text style={[s.chipText, { color: fg }]}>{label}</Text>
-    </View>
-  );
+  return <View style={[s.chip, { backgroundColor: bg }]}><Text style={[s.chipText, { color: fg }]}>{label}</Text></View>;
 }
-
-function MetaRow({ icon, text }: { icon: string; text: string }) {
+function MetaRow({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string }) {
   return (
     <View style={s.metaRow}>
-      <Text style={{ fontSize: 13 }}>{icon}</Text>
+      <Feather name={icon} size={13} color={H.ink3} />
       <Text style={s.metaText}>{text}</Text>
     </View>
   );
@@ -141,37 +108,36 @@ function GroupCardView({ g, onClaim, onContact, onDetails, onWatch }: {
     <View style={s.card}>
       <View style={s.cardTop}>
         <View style={s.badges}>
-          <Chip label={`👥 ${g.size}`} bg="rgba(168,85,247,0.15)" fg={PI_PURPLE} />
-          <Chip label={`🛏 ${g.bedrooms}`} bg="rgba(59,130,246,0.15)" fg="#3B82F6" />
-          {g.status === 'forming' ? <Chip label="⏳ Forming" bg="rgba(245,158,11,0.15)" fg="#F59E0B" /> : null}
-          {g.status === 'preformed' ? <Chip label="✓ Pre-formed" bg="rgba(46,204,113,0.15)" fg="#2ECC71" /> : null}
+          <Chip label={g.size} bg="rgba(168,85,247,0.15)" fg={PI_PURPLE} />
+          <Chip label={g.bedrooms} bg="rgba(59,130,246,0.15)" fg="#3B82F6" />
+          {g.status === 'forming' ? <Chip label="Forming" bg="rgba(245,158,11,0.15)" fg="#F59E0B" /> : null}
+          {g.status === 'preformed' ? <Chip label="Pre-formed" bg="rgba(46,204,113,0.15)" fg="#2ECC71" /> : null}
         </View>
-        <ScoreRing value={g.score} color={g.scoreColor} />
+        {g.score > 0 ? <ScoreRing value={g.score} color={g.scoreColor} /> : null}
       </View>
 
       <View style={s.cardBody}>
-        <MetaRow icon="📍" text={g.city} />
-        <MetaRow icon="💰" text={g.budget} />
-        <MetaRow icon="📅" text={`Move-in: ${g.moveIn}`} />
-        <View style={[s.metaRow, { marginBottom: 10 }]}>
-          <Text style={{ fontSize: 12, color: H.ink4 }}>⚥ {g.gender}</Text>
-        </View>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: H.ink, marginBottom: 8 }} numberOfLines={1}>{g.name}</Text>
+        <MetaRow icon="map-pin" text={g.city} />
+        <MetaRow icon="dollar-sign" text={g.budget} />
+        <MetaRow icon="calendar" text={`Move-in: ${g.moveIn}`} />
+        <MetaRow icon="users" text={g.gender} />
 
-        <View style={s.tagRow}>
-          {g.neighborhoods.map((n) => (
-            <View key={n} style={s.neighborhoodTag}>
-              <Text style={s.neighborhoodTagText}>{n}</Text>
-            </View>
-          ))}
-        </View>
+        {g.neighborhoods.length > 0 ? (
+          <View style={s.tagRow}>
+            {g.neighborhoods.map((n) => (
+              <View key={n} style={s.neighborhoodTag}><Text style={s.neighborhoodTagText}>{n}</Text></View>
+            ))}
+          </View>
+        ) : null}
 
-        <View style={s.tagRow}>
-          {g.amenities.map((a) => (
-            <View key={a} style={s.amenityChip}>
-              <Text style={s.amenityChipText}>{a}</Text>
-            </View>
-          ))}
-        </View>
+        {g.amenities.length > 0 ? (
+          <View style={s.tagRow}>
+            {g.amenities.map((a) => (
+              <View key={a} style={s.amenityChip}><Text style={s.amenityChipText}>{a}</Text></View>
+            ))}
+          </View>
+        ) : null}
 
         {g.forming ? (
           <View style={{ marginBottom: 12 }}>
@@ -187,18 +153,8 @@ function GroupCardView({ g, onClaim, onContact, onDetails, onWatch }: {
 
         <View style={s.rationale}>
           <Text style={s.rationaleLabel}>π Pi&rsquo;s take</Text>
-          <Text style={s.rationaleText}>{g.rationale}</Text>
+          <Text style={s.rationaleText} numberOfLines={3}>{g.rationale}</Text>
         </View>
-
-        {g.listing ? (
-          <View style={s.listingMatch}>
-            <View style={s.listingThumb} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.listingTitle}>{g.listing.title}</Text>
-              <Text style={s.listingMeta}>{g.listing.meta}</Text>
-            </View>
-          </View>
-        ) : null}
       </View>
 
       <View style={s.cardFooter}>
@@ -232,57 +188,82 @@ function GroupCardView({ g, onClaim, onContact, onDetails, onWatch }: {
   );
 }
 
-const SELECT_BOXES: { label: string; w?: number }[] = [
-  { label: 'All Cities' },
-  { label: 'All Neighborhoods' },
-  { label: 'Any Size' },
-];
-
 export default function WebPiGroupsScreen() {
   const navigation = useNavigation<any>();
-  const [minBudget, setMinBudget] = React.useState('');
-  const [maxBudget, setMaxBudget] = React.useState('');
+  const { user } = useAuth();
+  const [groups, setGroups] = useState<GroupCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [city, setCity] = useState('');
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
 
-  const onClaim = () => notify('Group claimed — opening checkout');
-  const onContact = () => notify('Opening message thread with group');
-  const onWatch = () => notify('You will be notified when this group is ready');
-  const onDetails = (id: string) => {
-    try { navigation.navigate('WebPiGroupDetail' as any, { id }); } catch { /* no-op */ }
-  };
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await getGroups(city || undefined);
+      setGroups((data || []).map(mapGroup));
+    } catch (e: any) {
+      notify(e?.message || 'Could not load groups');
+    } finally {
+      setLoading(false);
+    }
+  }, [city]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = useMemo(() => {
+    const min = minBudget ? parseInt(minBudget, 10) : 0;
+    const max = maxBudget ? parseInt(maxBudget, 10) : Infinity;
+    return groups
+      .filter((g) => {
+        if (!min && !maxBudget) return true;
+        const m = g.budget.match(/\$([\d,]+)\s*–\s*\$([\d,]+)/);
+        if (!m) return true;
+        const gMin = parseInt(m[1].replace(/,/g, ''), 10);
+        const gMax = parseInt(m[2].replace(/,/g, ''), 10);
+        return gMax >= min && gMin <= max;
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [groups, minBudget, maxBudget]);
+
+  const onClaim = (g: GroupCard) => { notify(`Claiming "${g.name}"`); try { navigation.navigate('WebPayment' as any); } catch {} };
+  const onContact = (g: GroupCard) => { try { navigation.navigate('WebMessages' as any, { groupId: g.id }); } catch {} };
+  const onWatch = (g: GroupCard) => notify(`You'll be notified when "${g.name}" is ready`);
+  const onDetails = (id: string) => { try { navigation.navigate('WebPiGroupDetail' as any, { id }); } catch {} };
 
   return (
     <HostShell activeKey="WebPiGroups">
       <View style={s.header}>
         <View style={s.headerTitleRow}>
-          <View style={s.piIcon}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: H.primary }}>π</Text>
-          </View>
+          <View style={s.piIcon}><Text style={{ fontSize: 18, fontWeight: '700', color: H.primary }}>π</Text></View>
           <H1>Pi Matched Groups</H1>
         </View>
       </View>
 
       <View style={s.claimsBanner}>
         <View style={s.claimsLeft}>
-          <Text style={{ fontSize: 16 }}>⚡</Text>
+          <Feather name="zap" size={16} color={H.info} />
           <Text style={s.claimsText}>
-            You have <Text style={{ color: H.info, fontWeight: '700' }}>2 free claims</Text> remaining this month · 3 paid overflow available
+            <Text style={{ color: H.info, fontWeight: '700' }}>Free claims</Text> reset monthly · Upgrade for unlimited contacts
           </Text>
         </View>
-        <Btn label="Upgrade Plan" size="sm" onPress={() => notify('Opening plans')} />
+        <Btn label="Upgrade Plan" size="sm" onPress={() => { try { navigation.navigate('WebPlans' as any); } catch {} }} />
       </View>
 
       <View style={s.filterBar}>
-        {SELECT_BOXES.map((b) => (
-          <Pressable key={b.label} style={s.selectBox} onPress={() => notify(`${b.label} filter`)}>
-            <Text style={s.selectText}>{b.label}</Text>
-            <Text style={s.selectChevron}>▾</Text>
-          </Pressable>
-        ))}
+        <TextInput
+          value={city}
+          onChangeText={setCity}
+          placeholder="City (e.g. Brooklyn)"
+          placeholderTextColor={H.ink4}
+          style={[s.input, { width: 180 }]}
+        />
         <TextInput
           value={minBudget}
           onChangeText={setMinBudget}
           placeholder="Min Budget"
           placeholderTextColor={H.ink4}
+          keyboardType="numeric"
           style={[s.input, { width: 110 }]}
         />
         <TextInput
@@ -290,26 +271,46 @@ export default function WebPiGroupsScreen() {
           onChangeText={setMaxBudget}
           placeholder="Max Budget"
           placeholderTextColor={H.ink4}
+          keyboardType="numeric"
           style={[s.input, { width: 110 }]}
         />
-        <Pressable style={s.sortBtn} onPress={() => notify('Sort options')}>
-          <Text style={{ color: H.ink2, fontSize: 13 }}>⇅ Sort: Match Score</Text>
+        <Pressable style={s.sortBtn} onPress={load}>
+          <Feather name="refresh-cw" size={13} color={H.ink2} />
+          <Text style={{ color: H.ink2, fontSize: 13, marginLeft: 6 }}>Refresh</Text>
         </Pressable>
       </View>
 
-      <View style={s.grid}>
-        {GROUPS.map((g) => (
-          <View key={g.id} style={s.gridItem}>
-            <GroupCardView
-              g={g}
-              onClaim={onClaim}
-              onContact={onContact}
-              onWatch={onWatch}
-              onDetails={() => onDetails(g.id)}
-            />
-          </View>
-        ))}
-      </View>
+      {loading ? (
+        <View style={{ paddingVertical: 64, alignItems: 'center' }}>
+          <ActivityIndicator color={H.primary} />
+        </View>
+      ) : filtered.length === 0 ? (
+        <View style={{ paddingVertical: 64, alignItems: 'center' }}>
+          <Feather name="users" size={28} color={H.ink4} />
+          <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: H.ink2 }}>
+            {groups.length === 0 ? 'No matched groups yet' : 'No groups match your filters'}
+          </Text>
+          <Sub style={{ marginTop: 4, textAlign: 'center', maxWidth: 360 }}>
+            {groups.length === 0
+              ? 'Pi will surface groups here as renters create them and we find a fit for your listings.'
+              : 'Try clearing your budget or city filter.'}
+          </Sub>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={s.grid} showsVerticalScrollIndicator={false}>
+          {filtered.map((g) => (
+            <View key={g.id} style={s.gridItem}>
+              <GroupCardView
+                g={g}
+                onClaim={() => onClaim(g)}
+                onContact={() => onContact(g)}
+                onWatch={() => onWatch(g)}
+                onDetails={() => onDetails(g.id)}
+              />
+            </View>
+          ))}
+        </ScrollView>
+      )}
 
       <View style={{ height: 32 }} />
     </HostShell>
@@ -334,13 +335,6 @@ const s = StyleSheet.create({
   claimsText: { fontSize: 14, color: H.ink, flex: 1 },
 
   filterBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24, alignItems: 'center' },
-  selectBox: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: R.sm, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg,
-  },
-  selectText: { fontSize: 14, color: H.ink },
-  selectChevron: { fontSize: 10, color: H.ink3 },
   input: {
     paddingHorizontal: 14, paddingVertical: 8,
     borderRadius: R.sm, borderWidth: 1, borderColor: H.line,
@@ -349,7 +343,7 @@ const s = StyleSheet.create({
   },
   sortBtn: {
     marginLeft: 'auto',
-    flexDirection: 'row', alignItems: 'center', gap: 6,
+    flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 8,
     borderRadius: R.sm, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg,
   },
@@ -357,10 +351,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -10 },
   gridItem: { width: '50%', paddingHorizontal: 10, marginBottom: 20 },
 
-  card: {
-    backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
-    borderRadius: R.lg, overflow: 'hidden',
-  },
+  card: { backgroundColor: H.bg, borderWidth: 1, borderColor: H.line, borderRadius: R.lg, overflow: 'hidden' },
   cardTop: {
     paddingTop: 16, paddingHorizontal: 18, paddingBottom: 12,
     flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12,
@@ -369,10 +360,7 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm },
   chipText: { fontSize: 11, fontWeight: '700' },
 
-  scoreRing: {
-    width: 52, height: 52, borderRadius: 26, borderWidth: 3,
-    alignItems: 'center', justifyContent: 'center',
-  },
+  scoreRing: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   scoreValue: { fontSize: 16, fontWeight: '800', lineHeight: 18 },
   scoreLabel: { fontSize: 8, color: H.ink3, letterSpacing: 0.5, fontWeight: '700' },
 
@@ -380,49 +368,29 @@ const s = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   metaText: { fontSize: 13, color: H.ink2 },
 
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  neighborhoodTag: {
-    paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: H.bg2,
-  },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 6 },
+  neighborhoodTag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: H.bg2 },
   neighborhoodTagText: { fontSize: 11, color: H.ink2, fontWeight: '500' },
-  amenityChip: {
-    paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm, backgroundColor: '#E6F8F6',
-  },
+  amenityChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm, backgroundColor: '#E6F8F6' },
   amenityChipText: { fontSize: 11, color: '#0E8A80', fontWeight: '600' },
 
-  formingLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  formingLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, marginBottom: 6 },
   formingLabel: { fontSize: 12, color: H.ink3 },
   formingBar: { height: 6, borderRadius: 3, backgroundColor: H.bg3, overflow: 'hidden' },
   formingBarFill: { height: '100%', backgroundColor: '#F59E0B', borderRadius: 3 },
 
   rationale: {
     backgroundColor: 'rgba(168,85,247,0.08)', borderRadius: R.sm,
-    paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12,
+    paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 4,
   },
   rationaleLabel: { fontSize: 11, fontWeight: '700', color: PI_PURPLE, marginBottom: 4 },
   rationaleText: { fontSize: 13, color: H.ink2, lineHeight: 19 },
-
-  listingMatch: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    padding: 10, backgroundColor: H.bg2, borderRadius: R.sm,
-  },
-  listingThumb: {
-    width: 48, height: 36, borderRadius: 6, backgroundColor: H.secondary,
-    ...(Platform.OS === 'web'
-      ? ({ backgroundImage: `linear-gradient(135deg, ${H.secondary}, ${H.info})` } as any)
-      : {}),
-  },
-  listingTitle: { fontSize: 12, fontWeight: '700', color: H.ink },
-  listingMeta: { fontSize: 11, color: H.ink3, marginTop: 2 },
 
   cardFooter: {
     paddingHorizontal: 18, paddingVertical: 12,
     borderTopWidth: 1, borderTopColor: H.line,
     flexDirection: 'row', gap: 8,
   },
-  footerBtn: {
-    flex: 1, paddingVertical: 10, paddingHorizontal: 12,
-    borderRadius: R.sm, alignItems: 'center', justifyContent: 'center',
-  },
+  footerBtn: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
   footerBtnText: { fontSize: 13, fontWeight: '700' },
 });
