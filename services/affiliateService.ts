@@ -169,6 +169,154 @@ export async function getAffiliateReferrals(affiliateId: string): Promise<Affili
   return (data || []) as AffiliateReferral[];
 }
 
+export interface AffiliatePayoutEmail {
+  id: string;
+  payout_id: string;
+  affiliate_id: string;
+  recipient_email: string;
+  subject: string;
+  status: 'queued' | 'sent' | 'failed';
+  attempts: number;
+  sent_at: string | null;
+  last_attempt_at: string | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface RecordPayoutInput {
+  affiliateId: string;
+  method: AffiliatePayoutMethod;
+  reference: string;
+  amount: number;
+  destination?: string | null;
+  notes?: string | null;
+  paidAt?: string;
+  referralIds?: string[];
+}
+
+export interface RecordPayoutResult {
+  payout: AffiliatePayout;
+  emailQueued: boolean;
+  emailSent: boolean;
+  emailMessage?: string;
+}
+
+export async function recordAffiliatePayout(input: RecordPayoutInput): Promise<RecordPayoutResult> {
+  const trimmedRef = (input.reference || '').trim();
+  if (!input.affiliateId) throw new Error('affiliateId is required');
+  if (!trimmedRef) throw new Error('reference is required');
+  if (!Number.isFinite(input.amount) || input.amount < 0) throw new Error('amount must be a positive number');
+  if (!['paypal', 'bank_transfer', 'in_app_credit'].includes(input.method)) {
+    throw new Error('Invalid payout method');
+  }
+
+  const paidAt = input.paidAt || new Date().toISOString();
+
+  const { data: payoutRow, error: insertError } = await supabase
+    .from('affiliate_payouts')
+    .insert({
+      affiliate_id: input.affiliateId,
+      method: input.method,
+      destination: input.destination ?? null,
+      reference: trimmedRef,
+      amount: Math.round(input.amount * 100) / 100,
+      notes: input.notes ?? null,
+      paid_at: paidAt,
+    })
+    .select()
+    .single();
+
+  if (insertError || !payoutRow) {
+    throw new Error(insertError?.message || 'Could not record payout');
+  }
+
+  const referralIds = (input.referralIds || []).filter(Boolean);
+  if (referralIds.length) {
+    const { error: refError } = await supabase
+      .from('affiliate_referrals')
+      .update({ status: 'paid', paid_at: paidAt, payout_id: payoutRow.id })
+      .in('id', referralIds)
+      .eq('affiliate_id', input.affiliateId);
+    if (refError) {
+      console.error('[Affiliate] Failed to link referrals to payout:', refError.message);
+    }
+  }
+
+  const { data: aff } = await supabase
+    .from('affiliates')
+    .select('total_earned')
+    .eq('id', input.affiliateId)
+    .single();
+  await supabase
+    .from('affiliates')
+    .update({ total_earned: Math.round(((aff?.total_earned || 0) + input.amount) * 100) / 100 })
+    .eq('id', input.affiliateId);
+
+  const payout: AffiliatePayout = {
+    id: payoutRow.id,
+    affiliate_id: payoutRow.affiliate_id,
+    method: payoutRow.method,
+    destination: payoutRow.destination,
+    reference: payoutRow.reference,
+    amount: Math.round((payoutRow.amount || 0) * 100) / 100,
+    notes: payoutRow.notes,
+    paid_at: payoutRow.paid_at,
+    created_at: payoutRow.created_at,
+    referral_count: referralIds.length,
+  };
+
+  let emailQueued = false;
+  let emailSent = false;
+  let emailMessage: string | undefined;
+  try {
+    const { data: invokeData, error: invokeError } = await supabase.functions.invoke(
+      'send-affiliate-payout-receipt',
+      { body: { payoutId: payout.id } }
+    );
+    if (invokeError) {
+      emailMessage = invokeError.message;
+    } else {
+      emailQueued = !!(invokeData as any)?.queued;
+      emailSent = !!(invokeData as any)?.sent;
+      emailMessage = (invokeData as any)?.message;
+    }
+  } catch (err: any) {
+    emailMessage = err?.message || 'Could not send receipt email';
+  }
+
+  return { payout, emailQueued, emailSent, emailMessage };
+}
+
+export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
+  sent: boolean;
+  queued: boolean;
+  message?: string;
+}> {
+  if (!payoutId) throw new Error('payoutId is required');
+  const { data, error } = await supabase.functions.invoke('send-affiliate-payout-receipt', {
+    body: { payoutId },
+  });
+  if (error) throw new Error(error.message || 'Could not resend receipt');
+  return {
+    sent: !!(data as any)?.sent,
+    queued: !!(data as any)?.queued,
+    message: (data as any)?.message,
+  };
+}
+
+export async function getLatestPayoutReceipt(payoutId: string): Promise<AffiliatePayoutEmail | null> {
+  if (!payoutId) return null;
+  const { data, error } = await supabase
+    .from('affiliate_payout_emails')
+    .select('*')
+    .eq('payout_id', payoutId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as AffiliatePayoutEmail;
+}
+
 export async function getReferralsByPayoutId(payoutId: string): Promise<AffiliateReferral[]> {
   const { data, error } = await supabase
     .from('affiliate_referrals')

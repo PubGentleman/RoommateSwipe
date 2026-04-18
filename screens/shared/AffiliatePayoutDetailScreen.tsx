@@ -5,9 +5,12 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import {
   getReferralsByPayoutId,
+  getLatestPayoutReceipt,
+  resendPayoutReceiptEmail,
   COMMISSION_TABLE,
   AffiliatePayout,
   AffiliateReferral,
+  AffiliatePayoutEmail,
 } from '../../services/affiliateService';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -35,19 +38,51 @@ export const AffiliatePayoutDetailScreen = () => {
 
   const [referrals, setReferrals] = useState<AffiliateReferral[]>([]);
   const [loading, setLoading] = useState(true);
+  const [receipt, setReceipt] = useState<AffiliatePayoutEmail | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (!payout?.id) { setLoading(false); return; }
-      const refs = await getReferralsByPayoutId(payout.id);
+      const [refs, latestReceipt] = await Promise.all([
+        getReferralsByPayoutId(payout.id),
+        getLatestPayoutReceipt(payout.id),
+      ]);
       if (!cancelled) {
         setReferrals(refs);
+        setReceipt(latestReceipt);
         setLoading(false);
       }
     })();
     return () => { cancelled = true; };
   }, [payout?.id]);
+
+  const handleResend = async () => {
+    if (!payout?.id || resending) return;
+    setResending(true);
+    setResendStatus(null);
+    try {
+      const res = await resendPayoutReceiptEmail(payout.id);
+      setResendStatus(res.message || (res.sent ? 'Receipt re-sent.' : res.queued ? 'Receipt queued for delivery.' : 'Receipt request submitted.'));
+      const latest = await getLatestPayoutReceipt(payout.id);
+      setReceipt(latest);
+    } catch (err: any) {
+      setResendStatus(err?.message || 'Could not resend receipt.');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const receiptStatusText = (() => {
+    if (!receipt) return 'No receipt sent yet.';
+    const when = receipt.sent_at || receipt.last_attempt_at || receipt.created_at;
+    const whenStr = when ? new Date(when).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    if (receipt.status === 'sent') return `Last sent to ${receipt.recipient_email} • ${whenStr}`;
+    if (receipt.status === 'failed') return `Last attempt failed (${whenStr}). Tap to try again.`;
+    return `Queued for ${receipt.recipient_email} • ${whenStr}`;
+  })();
 
   const paidDate = payout?.paid_at
     ? new Date(payout.paid_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -112,6 +147,31 @@ export const AffiliatePayoutDetailScreen = () => {
               </View>
             </View>
 
+            <View style={st.receiptCard}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={st.receiptTitle}>Email receipt</Text>
+                <Text style={st.receiptStatus} numberOfLines={2}>{receiptStatusText}</Text>
+                {resendStatus ? <Text style={st.receiptResult} numberOfLines={2}>{resendStatus}</Text> : null}
+              </View>
+              <Pressable
+                onPress={handleResend}
+                disabled={resending || !payout?.id}
+                style={({ pressed }) => [
+                  st.resendBtn,
+                  (resending || pressed) && { opacity: 0.7 },
+                ]}
+              >
+                {resending ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <>
+                    <Feather name="mail" size={14} color="#fff" />
+                    <Text style={st.resendBtnText}>{receipt ? 'Resend' : 'Send receipt'}</Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
+
             <Text style={st.sectionTitle}>
               Referrals included {referrals.length > 0 ? `(${referrals.length})` : ''}
             </Text>
@@ -155,6 +215,12 @@ const createSt = (theme: any) => StyleSheet.create({
   refName: { fontSize: 15, fontWeight: '600', color: theme.text },
   refPlan: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
   refAmount: { fontSize: 16, fontWeight: '700', color: GREEN },
+  receiptCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },
+  receiptTitle: { fontSize: 14, fontWeight: '700', color: theme.text, marginBottom: 4 },
+  receiptStatus: { fontSize: 12, color: theme.textMuted, lineHeight: 16 },
+  receiptResult: { fontSize: 12, color: ACCENT, marginTop: 6 },
+  resendBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, minWidth: 96, justifyContent: 'center' },
+  resendBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   emptyWrap: { alignItems: 'center', paddingVertical: 32, gap: 10 },
   emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 260 },
 });

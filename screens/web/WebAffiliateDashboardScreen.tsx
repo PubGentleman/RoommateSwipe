@@ -10,11 +10,14 @@ import {
   getAffiliateReferrals,
   getAffiliatePayoutHistory,
   getReferralsByPayoutId,
+  getLatestPayoutReceipt,
+  resendPayoutReceiptEmail,
   getNextPayoutDate,
   updateAffiliatePayoutMethod,
   Affiliate,
   AffiliateReferral,
   AffiliatePayout,
+  AffiliatePayoutEmail,
 } from '../../services/affiliateService';
 
 import { getReferralLink } from '../../services/referralService';
@@ -63,6 +66,8 @@ export default function WebAffiliateDashboardScreen() {
   const [expandedPayoutId, setExpandedPayoutId] = React.useState<string | null>(null);
   const [payoutReferrals, setPayoutReferrals] = React.useState<Record<string, AffiliateReferral[]>>({});
   const [loadingPayoutId, setLoadingPayoutId] = React.useState<string | null>(null);
+  const [payoutReceipts, setPayoutReceipts] = React.useState<Record<string, AffiliatePayoutEmail | null>>({});
+  const [resendingPayoutId, setResendingPayoutId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [editingPayout, setEditingPayout] = React.useState(false);
   const [payoutMethod, setPayoutMethod] = React.useState<PayoutMethod>('paypal');
@@ -211,12 +216,46 @@ export default function WebAffiliateDashboardScreen() {
     if (!payoutReferrals[p.id]) {
       setLoadingPayoutId(p.id);
       try {
-        const refs = await getReferralsByPayoutId(p.id);
+        const [refs, receipt] = await Promise.all([
+          getReferralsByPayoutId(p.id),
+          getLatestPayoutReceipt(p.id),
+        ]);
         setPayoutReferrals((prev) => ({ ...prev, [p.id]: refs }));
+        setPayoutReceipts((prev) => ({ ...prev, [p.id]: receipt }));
       } finally {
         setLoadingPayoutId(null);
       }
+    } else if (payoutReceipts[p.id] === undefined) {
+      const receipt = await getLatestPayoutReceipt(p.id);
+      setPayoutReceipts((prev) => ({ ...prev, [p.id]: receipt }));
     }
+  };
+
+  const handleResendReceipt = async (payoutId: string) => {
+    if (resendingPayoutId) return;
+    setResendingPayoutId(payoutId);
+    try {
+      const res = await resendPayoutReceiptEmail(payoutId);
+      const refreshed = await getLatestPayoutReceipt(payoutId);
+      setPayoutReceipts((prev) => ({ ...prev, [payoutId]: refreshed }));
+      notify(res.message || (res.sent ? 'Receipt re-sent.' : res.queued ? 'Receipt queued for delivery.' : 'Receipt request submitted.'));
+    } catch (err: any) {
+      notify(err?.message || 'Could not resend receipt.');
+    } finally {
+      setResendingPayoutId(null);
+    }
+  };
+
+  const formatReceiptStatus = (receipt: AffiliatePayoutEmail | null | undefined) => {
+    if (receipt === undefined) return 'Loading receipt status...';
+    if (!receipt) return 'No receipt sent yet.';
+    const when = receipt.sent_at || receipt.last_attempt_at || receipt.created_at;
+    const whenStr = when
+      ? new Date(when).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : '';
+    if (receipt.status === 'sent') return `Last sent to ${receipt.recipient_email} • ${whenStr}`;
+    if (receipt.status === 'failed') return `Last attempt failed (${whenStr}).`;
+    return `Queued for ${receipt.recipient_email} • ${whenStr}`;
   };
 
   const shareUrl = (target: 'x' | 'instagram' | 'email') => {
@@ -391,6 +430,18 @@ export default function WebAffiliateDashboardScreen() {
                     </Pressable>
                     {expanded ? (
                       <View style={s.payoutDetail}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
+                          <View style={{ flex: 1, minWidth: 200 }}>
+                            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13 }}>Email receipt</Text>
+                            <Sub style={{ fontSize: 12, marginTop: 2 }}>{formatReceiptStatus(payoutReceipts[p.id])}</Sub>
+                          </View>
+                          <Button
+                            label={resendingPayoutId === p.id ? 'Sending...' : payoutReceipts[p.id] ? 'Resend receipt' : 'Send receipt'}
+                            size="sm"
+                            variant="outline"
+                            onPress={() => handleResendReceipt(p.id)}
+                          />
+                        </View>
                         {loadingRefs ? (
                           <View style={{ paddingVertical: 16, alignItems: 'center' }}>
                             <ActivityIndicator color={C.primary} />
