@@ -1,84 +1,245 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
-import { notify, loadThread, saveThread, formatNowTime, StoredMessage } from './_actions';
+import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getConversations,
+  getMessages,
+  sendMessage,
+  subscribeToMessages,
+  markMessagesAsRead,
+} from '../../services/messageService';
 
-const CONVERSATIONS = [
-  { id: '1', name: 'Sarah Roberts', last: "Yes, let's tour it on Saturday!", time: '2m', online: true, gradient: ['#4ECDC4', '#5B7FFF'], initials: 'SR', active: true },
-  { id: '2', name: 'Maya Rodriguez', last: 'Sent you the apartment listing! 🏠', time: '15m', unread: 2, gradient: ['#FFA500', '#FF6B6B'], initials: 'MR' },
-  { id: '3', name: 'Team Brooklyn 🏠', last: 'Maya: what about the Crown Heights one?', time: '1h', isGroup: true },
-  { id: '4', name: 'David · Crown Heights Host', last: 'Great! When would you like to tour?', time: '3h', gradient: ['#334155', '#64748B'], initials: '🏠' },
-  { id: '5', name: 'Lily Parker', last: 'Thanks for the info! Let me think...', time: 'Yesterday', gradient: ['#A855F7', '#FF6B6B'], initials: 'LP' },
-  { id: '6', name: 'Jordan Taylor', last: 'Nice to meet you! Would love to chat.', time: 'Wed', gradient: ['#3ECF8E', '#4ECDC4'], initials: 'JT' },
+type Conversation = {
+  matchId: string;
+  matchType?: string | null;
+  compatibilityScore?: number | null;
+  participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null } | null;
+  lastMessage?: string | null;
+  lastMessageAt?: string | null;
+  unreadCount?: number;
+};
+
+type DBMessage = {
+  id: string;
+  match_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  read?: boolean;
+  message_type?: string;
+};
+
+const GRADIENTS: Array<[string, string]> = [
+  ['#4ECDC4', '#5B7FFF'],
+  ['#FFA500', '#FF6B6B'],
+  ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'],
+  ['#5B7FFF', '#A855F7'],
+  ['#FF6B6B', '#FFA500'],
 ];
 
-type ChatMsg = StoredMessage;
+function pickGradient(seed: string): [string, string] {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return GRADIENTS[h % GRADIENTS.length];
+}
 
-const SEED_THREADS: Record<string, ChatMsg[]> = {
-  '1': [
-    { id: 'a', from: 'them', text: 'Hey! Really excited we matched 😊', when: '10:23 AM' },
-    { id: 'b', from: 'them', text: 'Are you still looking in Crown Heights? I saw a great 2BR listing I wanted to share.', when: '10:24 AM' },
-    { id: 'c', from: 'me', text: 'Yes definitely! Send it over 🙌', when: '10:25 AM' },
-    { id: 'd', from: 'me', text: 'This looks amazing! Should we tour it together?', when: '10:28 AM' },
-    { id: 'e', from: 'them', text: "Yes, let's tour it on Saturday!", when: '10:30 AM' },
-  ],
-};
+function initialsFor(name?: string | null): string {
+  if (!name) return '?';
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() || '').join('') || '?';
+}
 
-const threadKey = (conversationId: string) => `web-messages-${conversationId}`;
+function formatRelativeTime(iso?: string | null): string {
+  if (!iso) return '';
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  const diffMs = Date.now() - t;
+  const m = Math.floor(diffMs / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d`;
+  return new Date(iso).toLocaleDateString();
+}
 
-const buildInitialThreads = (): Record<string, ChatMsg[]> => {
-  const out: Record<string, ChatMsg[]> = {};
-  for (const c of CONVERSATIONS) {
-    const seed = SEED_THREADS[c.id] || [];
-    const stored = loadThread(threadKey(c.id));
-    out[c.id] = [...seed, ...stored];
-  }
-  return out;
-};
-
-const stripSeed = (conversationId: string, full: ChatMsg[]): ChatMsg[] => {
-  const seedLen = (SEED_THREADS[conversationId] || []).length;
-  return full.slice(seedLen);
-};
+function formatBubbleTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 export default function WebMessagesScreen() {
-  const [active, setActive] = useState(CONVERSATIONS[0].id);
-  const [tab, setTab] = useState<'all' | 'roommates' | 'hosts' | 'groups'>('all');
-  const [draft, setDraft] = useState('');
-  const [search, setSearch] = useState('');
-  const [threads, setThreads] = useState<Record<string, ChatMsg[]>>(() => buildInitialThreads());
-  const hydrated = useRef(false);
+  const { user } = useAuth();
+  const nav = useNavigation<any>();
 
-  useEffect(() => {
-    if (!hydrated.current) {
-      hydrated.current = true;
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [convLoading, setConvLoading] = useState(true);
+  const [convError, setConvError] = useState<string | null>(null);
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'all' | 'roommates' | 'hosts' | 'groups'>('all');
+  const [search, setSearch] = useState('');
+
+  const [messages, setMessages] = useState<DBMessage[]>([]);
+  const [msgLoading, setMsgLoading] = useState(false);
+  const [msgError, setMsgError] = useState<string | null>(null);
+
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const scrollRef = useRef<ScrollView | null>(null);
+
+  const loadConversations = useCallback(async () => {
+    if (!user?.id) {
+      setConversations([]);
+      setConvLoading(false);
       return;
     }
-    for (const id of Object.keys(threads)) {
-      saveThread(threadKey(id), stripSeed(id, threads[id]));
+    setConvError(null);
+    try {
+      const rows = (await getConversations(user.id)) as Conversation[];
+      setConversations(rows);
+      setActiveMatchId((curr) => {
+        const stillExists = curr && rows.some((r) => r.matchId === curr);
+        if (stillExists) return curr;
+        return rows[0]?.matchId || null;
+      });
+    } catch (e: any) {
+      setConvError(e?.message || 'Could not load conversations');
+    } finally {
+      setConvLoading(false);
     }
-  }, [threads]);
+  }, [user?.id]);
 
-  const activeConv = CONVERSATIONS.find((c) => c.id === active) || CONVERSATIONS[0];
+  useFocusEffect(useCallback(() => { loadConversations(); }, [loadConversations]));
 
-  const visibleConversations = CONVERSATIONS.filter((c) => {
-    if (search.trim() && !c.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
-    if (tab === 'all') return true;
-    if (tab === 'groups') return !!c.isGroup;
-    if (tab === 'hosts') return /host/i.test(c.name);
-    if (tab === 'roommates') return !c.isGroup && !/host/i.test(c.name);
-    return true;
-  });
+  const activeMatchRef = useRef<string | null>(null);
+  useEffect(() => { activeMatchRef.current = activeMatchId; }, [activeMatchId]);
 
-  const messages = threads[active] || [];
+  useEffect(() => {
+    if (!activeMatchId || !user?.id) {
+      setMessages([]);
+      return;
+    }
+    let cancelled = false;
+    setMsgError(null);
+    setMsgLoading(true);
+    setMessages([]);
+    (async () => {
+      try {
+        const rows = await getMessages(activeMatchId, 100, 0);
+        if (cancelled || activeMatchRef.current !== activeMatchId) return;
+        setMessages(rows as DBMessage[]);
+      } catch (e: any) {
+        if (cancelled || activeMatchRef.current !== activeMatchId) return;
+        setMsgError(e?.message || 'Could not load messages');
+      } finally {
+        if (!cancelled && activeMatchRef.current === activeMatchId) setMsgLoading(false);
+      }
+    })();
 
-  const send = () => {
+    markMessagesAsRead(user.id, activeMatchId).catch(() => { /* no-op */ });
+
+    const cleanup = subscribeToMessages(activeMatchId, (incoming: any) => {
+      if (incoming.sender_id === user.id) {
+        setMessages((curr) => {
+          if (curr.some((m) => m.id === incoming.id)) return curr;
+          const tempIdx = curr.findIndex(
+            (m) => m.id.startsWith('temp-') && m.sender_id === user.id && m.content === incoming.content,
+          );
+          if (tempIdx >= 0) {
+            const next = curr.slice();
+            next[tempIdx] = incoming as DBMessage;
+            return next;
+          }
+          return [...curr, incoming as DBMessage];
+        });
+        return;
+      }
+      setMessages((curr) => (curr.some((m) => m.id === incoming.id) ? curr : [...curr, incoming as DBMessage]));
+      markMessagesAsRead(user.id, activeMatchId).catch(() => { /* no-op */ });
+    });
+
+    return () => {
+      cancelled = true;
+      try { (cleanup as any)?.(); } catch { /* no-op */ }
+    };
+  }, [activeMatchId, user?.id]);
+
+  useEffect(() => {
+    if (messages.length > 0 && scrollRef.current) {
+      try { scrollRef.current.scrollToEnd({ animated: true }); } catch { /* no-op */ }
+    }
+  }, [messages.length]);
+
+  const visibleConversations = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return conversations.filter((c) => {
+      if (q && !(c.participant?.full_name || '').toLowerCase().includes(q)) return false;
+      if (tab === 'all' || tab === 'roommates') return true;
+      return false;
+    });
+  }, [conversations, search, tab]);
+
+  const activeConv = useMemo(
+    () => conversations.find((c) => c.matchId === activeMatchId) || null,
+    [conversations, activeMatchId],
+  );
+
+  const send = useCallback(async () => {
     const text = draft.trim();
-    if (!text) return;
-    const msg: ChatMsg = { id: `${Date.now()}`, from: 'me', text, when: formatNowTime() };
-    setThreads((prev) => ({ ...prev, [active]: [...(prev[active] || []), msg] }));
+    if (!text || !user?.id || !activeMatchId || sending) return;
+    setSending(true);
+    const optimistic: DBMessage = {
+      id: `temp-${Date.now()}`,
+      match_id: activeMatchId,
+      sender_id: user.id,
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((curr) => [...curr, optimistic]);
     setDraft('');
-  };
+    try {
+      const saved = (await sendMessage(user.id, activeMatchId, text)) as DBMessage;
+      setMessages((curr) => {
+        const hasReal = curr.some((m) => m.id === saved.id);
+        const withoutTemp = curr.filter((m) => m.id !== optimistic.id);
+        return hasReal ? withoutTemp : [...withoutTemp, saved];
+      });
+      setConversations((curr) =>
+        curr.map((c) =>
+          c.matchId === activeMatchId
+            ? { ...c, lastMessage: text, lastMessageAt: saved.created_at || optimistic.created_at }
+            : c,
+        ),
+      );
+    } catch (e: any) {
+      setMessages((curr) => curr.filter((m) => m.id !== optimistic.id));
+      setDraft(text);
+      notify(e?.message || 'Could not send message');
+    } finally {
+      setSending(false);
+    }
+  }, [draft, user?.id, activeMatchId, sending]);
+
+  if (!user?.id) {
+    return (
+      <WebPage>
+        <View style={s.guest}>
+          <Text style={s.guestTitle}>Sign in to see your messages</Text>
+          <Text style={s.guestSub}>Match with roommates and chat in real time.</Text>
+          <Pressable style={s.guestBtn} onPress={() => { try { nav.navigate('WebLogin' as any); } catch { /* no-op */ } }}>
+            <Text style={s.guestBtnText}>Sign in</Text>
+          </Pressable>
+        </View>
+      </WebPage>
+    );
+  }
 
   return (
     <WebPage>
@@ -87,7 +248,7 @@ export default function WebMessagesScreen() {
         <View style={s.listHeader}>
           <Text style={s.listTitle}>Messages</Text>
           <TextInput
-            placeholder="🔍 Search conversations"
+            placeholder="Search conversations"
             placeholderTextColor={C.ink4}
             value={search}
             onChangeText={setSearch}
@@ -105,115 +266,143 @@ export default function WebMessagesScreen() {
           ))}
         </View>
 
-        <View style={s.newMatches}>
-          <Text style={s.newMatchesLabel}>New matches</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
-            {[
-              { i: 'JT', n: 'Jordan', g: ['#3ECF8E', '#4ECDC4'] },
-              { i: 'LP', n: 'Lily', g: ['#A855F7', '#FF6B6B'] },
-              { i: 'MR', n: 'Maya', g: ['#FFA500', '#FF6B6B'] },
-              { i: 'AK', n: 'Alex', g: ['#5B7FFF', '#A855F7'] },
-              { i: 'TC', n: 'Tara', g: ['#4ECDC4', '#5B7FFF'] },
-            ].map((m) => (
-              <View key={m.i} style={{ alignItems: 'center', width: 56 }}>
-                <View style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: C.primary }}>
-                  <Avatar initials={m.i} size={44} gradient={m.g as [string, string]} />
-                </View>
-                <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{m.n}</Text>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
-
         <ScrollView style={{ flex: 1 }}>
-          {visibleConversations.map((c) => {
-            const isActive = c.id === active;
-            return (
-              <Pressable key={c.id} style={[s.row, isActive && s.rowActive]} onPress={() => setActive(c.id)}>
-                {c.isGroup ? (
-                  <View style={{ width: 48, height: 48, position: 'relative' as any }}>
-                    <Avatar initials="E" size={32} gradient={['#FF6B6B', '#FFA500']} style={{ position: 'absolute' as any, top: 0, left: 0, borderWidth: 2, borderColor: '#fff' }} />
-                    <Avatar initials="S" size={32} gradient={['#4ECDC4', '#5B7FFF']} style={{ position: 'absolute' as any, bottom: 0, right: 0, borderWidth: 2, borderColor: '#fff' }} />
-                  </View>
-                ) : (
-                  <View style={{ position: 'relative' as any }}>
-                    <Avatar initials={c.initials || '?'} size={48} gradient={c.gradient as [string, string]} />
-                    {c.online ? <View style={s.onlineDot} /> : null}
-                  </View>
-                )}
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                    <Text style={s.rowName} numberOfLines={1}>{c.name}</Text>
-                    <Text style={[s.rowTime, c.unread ? { color: C.primary, fontWeight: '700' } : null]}>{c.time}</Text>
-                  </View>
-                  <Text style={[s.rowLast, c.unread ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>{c.last}</Text>
-                </View>
-                {c.unread ? (
-                  <View style={s.unreadDot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{c.unread}</Text></View>
-                ) : null}
+          {convLoading ? (
+            <View style={{ padding: 32, alignItems: 'center' }}>
+              <ActivityIndicator color={C.primary} />
+            </View>
+          ) : convError ? (
+            <View style={{ padding: 24 }}>
+              <Text style={s.emptyTitle}>Could not load conversations</Text>
+              <Text style={s.emptySub}>{convError}</Text>
+              <Pressable style={s.retryBtn} onPress={loadConversations}>
+                <Text style={s.retryBtnText}>Try again</Text>
               </Pressable>
-            );
-          })}
+            </View>
+          ) : tab === 'hosts' || tab === 'groups' ? (
+            <View style={{ padding: 24 }}>
+              <Text style={s.emptyTitle}>{tab === 'hosts' ? 'Host chats coming soon' : 'Group chats coming soon'}</Text>
+              <Text style={s.emptySub}>For now, all your matches appear under Roommates.</Text>
+            </View>
+          ) : visibleConversations.length === 0 ? (
+            <View style={{ padding: 24 }}>
+              <Text style={s.emptyTitle}>No conversations yet</Text>
+              <Text style={s.emptySub}>Match with roommates to start chatting.</Text>
+            </View>
+          ) : (
+            visibleConversations.map((c) => {
+              const isActive = c.matchId === activeMatchId;
+              const name = c.participant?.full_name || 'Unknown';
+              const grad = pickGradient(c.participant?.id || c.matchId);
+              return (
+                <Pressable key={c.matchId} style={[s.row, isActive && s.rowActive]} onPress={() => setActiveMatchId(c.matchId)}>
+                  <Avatar initials={initialsFor(name)} size={48} gradient={grad} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                      <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+                      <Text style={[s.rowTime, c.unreadCount ? { color: C.primary, fontWeight: '700' } : null]}>
+                        {formatRelativeTime(c.lastMessageAt)}
+                      </Text>
+                    </View>
+                    <Text style={[s.rowLast, c.unreadCount ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
+                      {c.lastMessage || 'Say hi to start the conversation'}
+                    </Text>
+                  </View>
+                  {c.unreadCount ? (
+                    <View style={s.unreadDot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{c.unreadCount}</Text></View>
+                  ) : null}
+                </Pressable>
+              );
+            })
+          )}
         </ScrollView>
       </View>
 
       <View style={s.chat}>
-        <View style={s.chatHeader}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <View style={{ position: 'relative' as any }}>
-              <Avatar initials={activeConv.initials || '?'} size={44} gradient={activeConv.gradient as [string, string]} />
-              {activeConv.online ? <View style={[s.onlineDot, { width: 12, height: 12, borderRadius: 6 }]} /> : null}
+        {activeConv ? (
+          <>
+            <View style={s.chatHeader}>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Avatar
+                  initials={initialsFor(activeConv.participant?.full_name)}
+                  size={44}
+                  gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
+                />
+                <View>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>
+                    {activeConv.participant?.full_name || 'Unknown'}
+                  </Text>
+                  <Text style={{ fontSize: 13, color: C.ink3 }}>
+                    {activeConv.participant?.city || activeConv.matchType || ''}
+                  </Text>
+                </View>
+              </View>
+              {typeof activeConv.compatibilityScore === 'number' ? (
+                <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
+              ) : null}
             </View>
-            <View>
-              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{activeConv.name}</Text>
-              <Text style={{ fontSize: 13, color: activeConv.online ? C.success : C.ink3 }}>{activeConv.online ? 'Online now' : 'Offline'}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable style={s.iconBtn} onPress={() => notify(`Calling ${activeConv.name}…`)}><Text style={{ fontSize: 16 }}>📞</Text></Pressable>
-            <Pressable style={s.iconBtn} onPress={() => notify(`Starting video call with ${activeConv.name}…`)}><Text style={{ fontSize: 16 }}>📹</Text></Pressable>
-            <Pressable style={s.iconBtn} onPress={() => notify(`Conversation with ${activeConv.name} · ${activeConv.online ? 'Online' : 'Offline'}`)}><Text style={{ fontSize: 16 }}>ℹ️</Text></Pressable>
-          </View>
-        </View>
 
-        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
-          <Text style={s.matchInfo}>You matched 3 days ago · 98% compatibility</Text>
+            <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
+              {msgLoading ? (
+                <View style={{ alignItems: 'center', padding: 24 }}>
+                  <ActivityIndicator color={C.primary} />
+                </View>
+              ) : msgError ? (
+                <Text style={[s.matchInfo, { color: '#E11D48' }]}>{msgError}</Text>
+              ) : messages.length === 0 ? (
+                <Text style={s.matchInfo}>Say hi to start the conversation.</Text>
+              ) : (
+                messages.map((m) => {
+                  const isMe = m.sender_id === user.id;
+                  return (
+                    <Bubble
+                      key={m.id}
+                      side={isMe ? 'me' : 'them'}
+                      avatar={!isMe ? (
+                        <Avatar
+                          initials={initialsFor(activeConv.participant?.full_name)}
+                          size={32}
+                          gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
+                        />
+                      ) : undefined}
+                    >
+                      {m.content}
+                      <Text style={[s.bubbleTime, isMe ? { color: 'rgba(255,255,255,0.7)' } : null]}>
+                        {formatBubbleTime(m.created_at)}
+                      </Text>
+                    </Bubble>
+                  );
+                })
+              )}
+            </ScrollView>
 
-          {messages.length === 0 ? (
-            <Text style={[s.matchInfo, { marginTop: 24 }]}>Say hi to start the conversation.</Text>
-          ) : (
-            messages.map((m) => (
-              <Bubble
-                key={m.id}
-                side={m.from}
-                avatar={m.from === 'them' ? <Avatar initials={activeConv.initials || '?'} size={32} gradient={activeConv.gradient as [string, string]} /> : undefined}
+            <View style={s.composer}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="Type a message..."
+                placeholderTextColor={C.ink4}
+                style={s.composerInput}
+                onSubmitEditing={send}
+                returnKeyType="send"
+                blurOnSubmit={false}
+                editable={!sending}
+              />
+              <Pressable
+                style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
+                onPress={send}
+                disabled={!draft.trim() || sending}
               >
-                {m.text}
-                <Text style={[s.bubbleTime, m.from === 'me' ? { color: 'rgba(255,255,255,0.7)' } : null]}>
-                  {m.when}{m.from === 'me' ? ' · ✓✓' : ''}
-                </Text>
-              </Bubble>
-            ))
-          )}
-        </ScrollView>
-
-        <View style={s.composer}>
-          <Pressable style={s.iconBtn} onPress={() => notify('Attachments coming soon')}><Text style={{ fontSize: 16 }}>📎</Text></Pressable>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Type a message..."
-            placeholderTextColor={C.ink4}
-            style={s.composerInput}
-            onSubmitEditing={send}
-            returnKeyType="send"
-            blurOnSubmit={false}
-          />
-          <Pressable style={s.iconBtn} onPress={() => setDraft((d) => d + ' 😀')}><Text style={{ fontSize: 16 }}>😀</Text></Pressable>
-          <Pressable style={[s.sendBtn, !draft.trim() && { opacity: 0.5 }]} onPress={send} disabled={!draft.trim()}>
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Send</Text>
-          </Pressable>
-        </View>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+            <Text style={s.emptyTitle}>Select a conversation</Text>
+            <Text style={s.emptySub}>Pick someone on the left to start chatting.</Text>
+          </View>
+        )}
       </View>
     </View>
     </WebPage>
@@ -246,8 +435,6 @@ const s = StyleSheet.create({
     ...(({ outlineStyle: 'none' } as any)),
   },
   filterTabs: { flexDirection: 'row', gap: 4, padding: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  newMatches: { paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line },
-  newMatchesLabel: { fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10 },
   filterTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   filterTabActive: { backgroundColor: C.primaryLight },
   filterTabText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
@@ -257,29 +444,29 @@ const s = StyleSheet.create({
   rowName: { fontWeight: '700', color: C.ink, fontSize: 15 },
   rowTime: { fontSize: 12, color: C.ink3 },
   rowLast: { fontSize: 14, color: C.ink3 },
-  onlineDot: {
-    position: 'absolute' as any, bottom: 0, right: 0, width: 12, height: 12, borderRadius: 6,
-    backgroundColor: C.success, borderWidth: 2, borderColor: '#fff',
-  },
   unreadDot: {
     width: 22, height: 22, borderRadius: 999, backgroundColor: C.primary,
     alignItems: 'center', justifyContent: 'center',
   },
+
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 6 },
+  emptySub: { fontSize: 13, color: C.ink3, lineHeight: 18 },
+  retryBtn: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' },
+  retryBtnText: { fontSize: 13, fontWeight: '700', color: C.ink },
+
+  guest: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
+  guestTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 8 },
+  guestSub: { fontSize: 14, color: C.ink3, marginBottom: 20, textAlign: 'center' },
+  guestBtn: { backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
+  guestBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
   chat: { flex: 1, flexDirection: 'column' },
   chatHeader: {
     padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg,
   },
-  iconBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   matchInfo: { textAlign: 'center', color: C.ink4, fontSize: 13, marginBottom: 24 },
   bubbleTime: { fontSize: 11, color: C.ink4, marginTop: 4, display: 'block' as any },
-  shareCard: { backgroundColor: C.bg, borderRadius: 16, overflow: 'hidden', width: 280, borderWidth: 1, borderColor: C.line },
-  shareImg: {
-    height: 140, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FF6B6B',
-    ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : {}),
-  },
   composer: {
     padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line,
     flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.bg,

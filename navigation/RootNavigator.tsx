@@ -167,6 +167,7 @@ export type RootStackParamList = {
   OccupationPicker: undefined;
   LifestyleQuestions: undefined;
   JoinTeam: { inviteId: string };
+  WebMessages: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
