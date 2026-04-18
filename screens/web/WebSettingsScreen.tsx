@@ -1,20 +1,72 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 
-type Toggles = { push: boolean; email: boolean; matches: boolean; group: boolean; host: boolean; show: boolean; online: boolean; receipts: boolean };
+type Toggles = {
+  pushNotifs: boolean;
+  emailUpdates: boolean;
+  matchAlerts: boolean;
+  groupActivity: boolean;
+  hostMessages: boolean;
+  showInSearch: boolean;
+  showOnline: boolean;
+  readReceipts: boolean;
+};
+
+const INITIAL: Toggles = {
+  pushNotifs: true,
+  emailUpdates: true,
+  matchAlerts: true,
+  groupActivity: true,
+  hostMessages: true,
+  showInSearch: true,
+  showOnline: false,
+  readReceipts: true,
+};
+
+function Toggle({ on, onPress }: { on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[s.toggle, { backgroundColor: on ? C.primary : C.line }]}>
+      <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
+    </Pressable>
+  );
+}
+
+function Row({ title, subtitle, action, last }: { title: string; subtitle?: string; action: React.ReactNode; last?: boolean }) {
+  return (
+    <View style={[s.row, last ? null : s.rowDivider]}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '600', color: C.ink, fontSize: 14 }}>{title}</Text>
+        {subtitle ? <Sub style={{ marginTop: 4, fontSize: 13 }}>{subtitle}</Sub> : null}
+      </View>
+      {action}
+    </View>
+  );
+}
+
+function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={[s.row, last ? null : s.rowDivider]}>
+      <Text style={{ flex: 1, fontWeight: '500', color: C.ink, fontSize: 14 }}>{title}</Text>
+      <Text style={{ color: C.ink3, fontSize: 16 }}>→</Text>
+    </Pressable>
+  );
+}
 
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user, logout } = useAuth();
-  const [t, setT] = React.useState<Toggles>({ push: true, email: true, matches: true, group: true, host: true, show: true, online: false, receipts: true });
-  const set = (k: keyof Toggles) => setT((s) => ({ ...s, [k]: !s[k] }));
+  const [t, setT] = React.useState<Toggles>(INITIAL);
+  const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
-  const onLogout = () => {
+  const fullName = `${user?.profileData?.first_name || 'Errol'} ${user?.profileData?.last_name || 'Brown'}`.trim();
+  const email = user?.email || 'errol@example.com';
+
+  const onLogoutAll = () => {
     if (confirmAction('Log out of all devices?')) {
       try { logout(); } catch { /* no-op */ }
     }
@@ -24,108 +76,93 @@ export default function WebSettingsScreen() {
       notify('Account deletion requested');
     }
   };
+  const onCancelPlan = () => {
+    if (confirmAction('Cancel your subscription?')) {
+      notify('Subscription will end on the next billing date');
+    }
+  };
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 800, alignSelf: 'center', width: '100%' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
         <H2 style={{ marginBottom: 24 }}>Settings</H2>
 
+        {/* Account */}
         <Card style={{ marginBottom: 18 }}>
-          <H3 style={{ marginBottom: 14 }}>Account</H3>
-          <Field label="Name" value={`${user?.profileData?.first_name || 'Errol'} ${user?.profileData?.last_name || 'Brown'}`} action="Edit" onPress={() => go('Profile', { screen: 'EditProfile' })} />
-          <Field label="Email" value={user?.email || 'errol@example.com'} action="Edit" onPress={() => notify('Email change requires verification')} />
-          <Field label="Phone" value="Verify your phone number" action="Verify" actionVariant="outline" onPress={() => notify('Verification code sent')} />
-          <Field label="Password" value="Last changed 3 months ago" action="Change" onPress={() => notify('Password reset email sent')} last />
+          <H3 style={{ marginBottom: 8 }}>Account</H3>
+          <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} />} />
+          <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => notify('Email change requires verification')} />} />
+          <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => notify('Verification code sent')} />} />
+          <Row title="Password" subtitle="Last changed 3 months ago" action={<Button label="Change" variant="ghost" size="sm" onPress={() => notify('Password reset email sent')} />} last />
         </Card>
 
+        {/* Notifications */}
         <Card style={{ marginBottom: 18 }}>
-          <H3 style={{ marginBottom: 14 }}>Notifications</H3>
-          <Toggle label="Push notifications" value={t.push} onPress={() => set('push')} />
-          <Toggle label="Email updates" value={t.email} onPress={() => set('email')} />
-          <Toggle label="Match alerts" value={t.matches} onPress={() => set('matches')} />
-          <Toggle label="Group activity" value={t.group} onPress={() => set('group')} />
-          <Toggle label="Host messages" value={t.host} onPress={() => set('host')} last />
+          <H3 style={{ marginBottom: 8 }}>Notifications</H3>
+          <Row title="Push notifications" action={<Toggle on={t.pushNotifs} onPress={() => flip('pushNotifs')} />} />
+          <Row title="Email updates" action={<Toggle on={t.emailUpdates} onPress={() => flip('emailUpdates')} />} />
+          <Row title="Match alerts" action={<Toggle on={t.matchAlerts} onPress={() => flip('matchAlerts')} />} />
+          <Row title="Group activity" action={<Toggle on={t.groupActivity} onPress={() => flip('groupActivity')} />} />
+          <Row title="Host messages" action={<Toggle on={t.hostMessages} onPress={() => flip('hostMessages')} />} last />
         </Card>
 
+        {/* Privacy */}
         <Card style={{ marginBottom: 18 }}>
-          <H3 style={{ marginBottom: 14 }}>Privacy</H3>
-          <Toggle label="Show profile in search" value={t.show} onPress={() => set('show')} />
-          <Toggle label="Show online status" value={t.online} onPress={() => set('online')} />
-          <Toggle label="Read receipts" value={t.receipts} onPress={() => set('receipts')} last />
+          <H3 style={{ marginBottom: 8 }}>Privacy</H3>
+          <Row title="Show profile in search" action={<Toggle on={t.showInSearch} onPress={() => flip('showInSearch')} />} />
+          <Row title="Show online status" action={<Toggle on={t.showOnline} onPress={() => flip('showOnline')} />} />
+          <Row title="Read receipts" action={<Toggle on={t.readReceipts} onPress={() => flip('readReceipts')} />} last />
         </Card>
 
+        {/* Subscription */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 14 }}>Subscription</H3>
-          <View style={s.subBox}>
+          <View style={s.planBox}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Renter Plus</Text>
-                <Sub style={{ marginTop: 2 }}>$9.99/month</Sub>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter Plus</Text>
+                <Sub style={{ fontSize: 13, marginTop: 2 }}>$9.99/month</Sub>
               </View>
               <Badge variant="success">Active</Badge>
             </View>
-            <Sub style={{ marginVertical: 12 }}>Unlimited matches, priority support, and advanced filters</Sub>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Sub style={{ fontSize: 13, color: C.ink2, marginTop: 12, lineHeight: 20 }}>
+              Unlimited matches, priority support, and advanced filters
+            </Sub>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
               <Button label="Manage" variant="outline" size="sm" onPress={() => go('Profile', { screen: 'ManageSubscription' })} style={{ flex: 1 }} />
-              <Button label="Cancel" variant="ghost" size="sm" onPress={() => { if (confirmAction('Cancel your subscription?')) notify('Subscription will end on the next billing date'); }} style={{ flex: 1 }} />
+              <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
             </View>
           </View>
         </Card>
 
+        {/* Support */}
         <Card style={{ marginBottom: 18 }}>
-          <H3 style={{ marginBottom: 14 }}>Support</H3>
-          {[
-            { l: 'Help center', f: () => notify('Opening help center') },
-            { l: 'Report a bug', f: () => notify('Bug report form coming up') },
-            { l: 'Terms of service', f: () => notify('Opening terms') },
-            { l: 'Privacy policy', f: () => notify('Opening privacy policy') },
-          ].map((it, i, arr) => (
-            <Pressable key={it.l} onPress={it.f} style={[s.linkRow, i < arr.length - 1 && { borderBottomWidth: 1, borderBottomColor: C.lineLight }]}>
-              <Text style={{ fontWeight: '600', color: C.ink, fontSize: 14 }}>{it.l}</Text>
-              <Text style={{ color: C.ink4, fontSize: 16 }}>→</Text>
-            </Pressable>
-          ))}
+          <H3 style={{ marginBottom: 8 }}>Support</H3>
+          <LinkRow title="Help center" onPress={() => notify('Open help center')} />
+          <LinkRow title="Report a bug" onPress={() => notify('Report a bug')} />
+          <LinkRow title="Terms of service" onPress={() => notify('Open terms')} />
+          <LinkRow title="Privacy policy" onPress={() => notify('Open privacy policy')} last />
         </Card>
 
+        {/* Danger zone */}
         <Card style={{ borderColor: C.error }}>
-          <H3 style={{ marginBottom: 14, color: C.error }}>Danger Zone</H3>
-          <View style={{ gap: 8 }}>
-            <Button label="Log out of all devices" variant="outline" full onPress={onLogout} />
+          <H3 style={{ color: C.error, marginBottom: 14 }}>Danger zone</H3>
+          <View style={{ gap: 10 }}>
+            <Button label="Log out of all devices" variant="outline" full onPress={onLogoutAll} />
             <Button label="Delete account" variant="danger" full onPress={onDelete} />
           </View>
         </Card>
+
+        <View style={{ height: 32 }} />
       </ScrollView>
     </WebPage>
   );
 }
 
-function Field({ label, value, action, actionVariant = 'ghost', onPress, last }: { label: string; value: string; action: string; actionVariant?: 'ghost' | 'outline'; onPress: () => void; last?: boolean }) {
-  return (
-    <View style={[s.fieldRow, !last && { borderBottomWidth: 1, borderBottomColor: C.lineLight }]}>
-      <View>
-        <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{label}</Text>
-        <Sub style={{ marginTop: 2 }}>{value}</Sub>
-      </View>
-      <Button label={action} size="sm" variant={actionVariant} onPress={onPress} />
-    </View>
-  );
-}
-
-function Toggle({ label, value, onPress, last }: { label: string; value: boolean; onPress: () => void; last?: boolean }) {
-  return (
-    <Pressable onPress={onPress} style={[s.fieldRow, !last && { borderBottomWidth: 1, borderBottomColor: C.lineLight }]}>
-      <Text style={{ fontWeight: '500', color: C.ink, fontSize: 14 }}>{label}</Text>
-      <View style={[s.switch, value && { backgroundColor: C.primary }]}>
-        <View style={[s.knob, value ? { right: 2 } : { left: 2 }]} />
-      </View>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
-  fieldRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
-  switch: { width: 44, height: 24, borderRadius: 12, backgroundColor: C.line, position: 'relative' as any },
-  knob: { position: 'absolute' as any, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
-  subBox: { padding: 16, backgroundColor: C.bg2, borderRadius: 12 },
-  linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: C.lineLight },
+  toggle: { width: 44, height: 24, borderRadius: 12, position: 'relative' as any },
+  toggleKnob: { position: 'absolute' as any, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
+  planBox: { padding: 16, backgroundColor: C.bg3, borderRadius: R.md },
 });
