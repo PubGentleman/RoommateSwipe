@@ -9,10 +9,17 @@ import {
   writeStoredJson,
   STORAGE_KEYS,
   DEFAULT_ADVANCED_FILTERS,
+  notify,
+  promptAction,
   type ExploreAdvancedFilters,
 } from './_actions';
 import { useWebListings } from './_listings';
 import { useSavedListings } from './hooks/useSavedListings';
+import {
+  createSavedSearch,
+  generateSearchName,
+  type SavedSearchFilters,
+} from '../../services/savedSearchService';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -92,6 +99,50 @@ export default function WebExploreScreen() {
   const toggleSaved = (id: string) => { toggleSavedAsync(id); };
 
   const clearAllAdvanced = () => setAdvanced(DEFAULT_ADVANCED_FILTERS);
+
+  const buildSavedFilters = useCallback((): SavedSearchFilters => {
+    const f: SavedSearchFilters = {};
+    if (advanced.minPrice != null) f.minPrice = advanced.minPrice;
+    if (advanced.maxPrice != null) f.maxPrice = advanced.maxPrice;
+    if (activeQuick.includes('Under $2k') && f.maxPrice == null) f.maxPrice = 2000;
+    const bedMap: Record<string, number | undefined> = { '1': 1, '2': 2, '3+': 3 };
+    if (advanced.beds && bedMap[advanced.beds] != null) f.minBedrooms = bedMap[advanced.beds];
+    const amenitySet = new Set<string>(advanced.amenities);
+    if (activeQuick.includes('Pet Friendly')) amenitySet.add('Pet Friendly');
+    if (activeQuick.includes('No Fee')) amenitySet.add('No Fee');
+    if (amenitySet.size) f.amenities = Array.from(amenitySet);
+    if (activeQuick.includes('Pet Friendly')) f.petFriendly = true;
+    if (activeQuick.includes('No Fee')) f.noFee = true;
+    if (activeQuick.includes('Available Now')) f.availableNow = true;
+    if (activeType) f.listingTypes = [activeType];
+    const trimmed = search.trim();
+    if (trimmed) f.neighborhood = trimmed;
+    return f;
+  }, [advanced, activeQuick, activeType, search]);
+
+  const [savingSearch, setSavingSearch] = useState(false);
+  const onSaveSearch = useCallback(async () => {
+    if (!user?.id) {
+      notify('Sign in to save searches');
+      try { nav.navigate('WebLogin' as any); } catch { /* no-op */ }
+      return;
+    }
+    const filters = buildSavedFilters();
+    const defaultName = generateSearchName(filters);
+    const name = promptAction('Name this search', defaultName);
+    if (name === null) return;
+    const finalName = name.trim() || defaultName;
+    setSavingSearch(true);
+    try {
+      await createSavedSearch(user.id, finalName, filters, 'daily', true);
+      notify('Search saved');
+      try { nav.navigate('WebSavedSearches' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not save search');
+    } finally {
+      setSavingSearch(false);
+    }
+  }, [user?.id, buildSavedFilters, nav]);
 
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; remove: () => void }[] = [];
@@ -251,25 +302,40 @@ export default function WebExploreScreen() {
           </Text>
         </View>
 
-        {activeFilterChips.length > 0 ? (
+        {activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim() ? (
           <View style={s.activeChipsRow}>
-            <Text style={s.activeChipsLabel}>Active:</Text>
-            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {activeFilterChips.map((c) => (
-                <Pressable
-                  key={c.key}
-                  onPress={c.remove}
-                  accessibilityLabel={`Remove ${c.label} filter`}
-                  style={s.activeChip}
-                >
-                  <Text style={s.activeChipText}>{c.label}</Text>
-                  <Feather name="x" size={12} color={C.primaryDark} />
-                </Pressable>
-              ))}
-            </View>
-            <Pressable onPress={clearAllAdvanced} accessibilityLabel="Clear all filters">
-              <Text style={s.clearAllText}>Clear all</Text>
+            {activeFilterChips.length > 0 ? (
+              <>
+                <Text style={s.activeChipsLabel}>Active:</Text>
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {activeFilterChips.map((c) => (
+                    <Pressable
+                      key={c.key}
+                      onPress={c.remove}
+                      accessibilityLabel={`Remove ${c.label} filter`}
+                      style={s.activeChip}
+                    >
+                      <Text style={s.activeChipText}>{c.label}</Text>
+                      <Feather name="x" size={12} color={C.primaryDark} />
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : <View style={{ flex: 1 }} />}
+            <Pressable
+              onPress={onSaveSearch}
+              disabled={savingSearch}
+              accessibilityLabel="Save this search"
+              style={s.saveSearchBtn}
+            >
+              <Feather name="bookmark" size={12} color={C.primaryDark} />
+              <Text style={s.saveSearchText}>{savingSearch ? 'Saving…' : 'Save search'}</Text>
             </Pressable>
+            {activeFilterChips.length > 0 ? (
+              <Pressable onPress={clearAllAdvanced} accessibilityLabel="Clear all filters">
+                <Text style={s.clearAllText}>Clear all</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
 
@@ -606,6 +672,12 @@ const s = StyleSheet.create({
     backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
   },
   activeChipText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
+  saveSearchBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+    backgroundColor: C.bg, borderWidth: 1, borderColor: C.primary,
+  },
+  saveSearchText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
   clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
