@@ -17,6 +17,11 @@ import {
   updatePaypalEmail,
   getNextPayoutDate,
   getDaysRemaining,
+  getPayoutYears,
+  filterPayoutsByYear,
+  buildPayoutSummaryHtml,
+  buildPayoutSummaryFilename,
+  buildPayoutSummarySubject,
   COMMISSION_TABLE,
   Affiliate,
   AffiliateReferral,
@@ -40,6 +45,7 @@ export const AffiliateDashboardScreen = () => {
   const [payouts, setPayouts] = useState<AffiliatePayout[]>([]);
   const [loading, setLoading] = useState(true);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [emailingSummary, setEmailingSummary] = useState(false);
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailDraft, setEmailDraft] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
@@ -109,19 +115,16 @@ export const AffiliateDashboardScreen = () => {
     return '—';
   };
 
-  const payoutYears = useMemo(() => {
-    const set = new Set<number>();
-    payouts.forEach((p) => {
-      const d = new Date(p.paid_at);
-      if (!isNaN(d.getTime())) set.add(d.getFullYear());
-    });
-    return Array.from(set).sort((a, b) => b - a);
-  }, [payouts]);
+  const payoutYears = useMemo(() => getPayoutYears(payouts), [payouts]);
 
-  const filteredPayouts = useMemo(() => {
-    if (payoutYear === 'all') return payouts;
-    return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
-  }, [payouts, payoutYear]);
+  const filteredPayouts = useMemo(
+    () => (payoutYear === 'all' ? payouts : filterPayoutsByYear(payouts, payoutYear)),
+    [payouts, payoutYear],
+  );
+
+  const summaryYear = payoutYear === 'all' ? (payoutYears[0] ?? new Date().getFullYear()) : payoutYear;
+  const summaryPayouts = useMemo(() => filterPayoutsByYear(payouts, summaryYear), [payouts, summaryYear]);
+  const summaryTotal = summaryPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
 
   const yearlyTotals = useMemo(() => {
     const map = new Map<number, number>();
@@ -157,10 +160,6 @@ export const AffiliateDashboardScreen = () => {
 
   const handleExportPayoutsCsv = async () => {
     if (exportingCsv) return;
-    if (!payouts.length) {
-      await alert({ title: 'No payouts yet', message: 'You\u2019ll be able to export your payout history once you have payouts.', variant: 'info' });
-      return;
-    }
     if (!filteredPayouts.length) {
       await alert({
         title: 'No payouts',
@@ -217,6 +216,64 @@ export const AffiliateDashboardScreen = () => {
       await alert({ title: 'Export failed', message: err?.message || 'Could not export your payout history.', variant: 'warning' });
     } finally {
       setExportingCsv(false);
+    }
+  };
+
+  const handleEmailPayoutSummary = async () => {
+    if (emailingSummary || !affiliate) return;
+    if (!summaryPayouts.length) {
+      await alert({ title: `No payouts in ${summaryYear}`, message: `You don\u2019t have any payouts to summarize for ${summaryYear} yet.`, variant: 'info' });
+      return;
+    }
+    setEmailingSummary(true);
+    try {
+      const html = buildPayoutSummaryHtml(affiliate, summaryYear, payouts);
+      const subject = buildPayoutSummarySubject(summaryYear);
+      const filename = buildPayoutSummaryFilename(summaryYear, 'html');
+      const body = `Attached is your Rhome ${summaryYear} payout summary.\n\nTotal paid: $${summaryTotal.toFixed(2)}\nPayouts: ${summaryPayouts.length}\n\nSave as PDF from your browser if you need a PDF copy.`;
+
+      if (Platform.OS === 'web') {
+        if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          const mailto = `mailto:${encodeURIComponent(affiliate.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+          try { window.open(mailto, '_self'); } catch (_) {}
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        } else {
+          await Clipboard.setStringAsync(html);
+          await alert({ title: 'Summary copied', message: 'Your payout summary HTML was copied to the clipboard.', variant: 'info' });
+        }
+        return;
+      }
+
+      const file = new File(Paths.cache, filename);
+      try { file.delete(); } catch (_) { /* file may not exist */ }
+      file.create();
+      file.write(html);
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'text/html',
+          dialogTitle: subject,
+          UTI: 'public.html',
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      } else {
+        const mailto = `mailto:${encodeURIComponent(affiliate.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        await Linking.openURL(mailto);
+      }
+    } catch (err: any) {
+      await alert({ title: 'Email failed', message: err?.message || 'Could not prepare your payout summary.', variant: 'warning' });
+    } finally {
+      setEmailingSummary(false);
     }
   };
 
@@ -427,7 +484,41 @@ export const AffiliateDashboardScreen = () => {
             ) : null}
             <View style={st.payoutHistoryHeader}>
               <Text style={[st.sectionTitle, { marginBottom: 0 }]}>Payout History</Text>
-              {payouts.length > 0 ? (
+            </View>
+            {payouts.length > 0 ? (
+              <View style={st.taxYearRow}>
+                <Pressable
+                  onPress={() => setPayoutYear('all')}
+                  style={({ pressed }) => [
+                    st.yearChip,
+                    payoutYear === 'all' && st.yearChipActive,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  hitSlop={4}
+                >
+                  <Text style={[st.yearChipText, payoutYear === 'all' && st.yearChipTextActive]}>All time</Text>
+                </Pressable>
+                {payoutYears.map((y) => {
+                  const active = y === payoutYear;
+                  return (
+                    <Pressable
+                      key={y}
+                      onPress={() => setPayoutYear(y)}
+                      style={({ pressed }) => [
+                        st.yearChip,
+                        active && st.yearChipActive,
+                        pressed && { opacity: 0.7 },
+                      ]}
+                      hitSlop={4}
+                    >
+                      <Text style={[st.yearChipText, active && st.yearChipTextActive]}>{y}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {payouts.length > 0 ? (
+              <View style={st.exportRow}>
                 <Pressable
                   onPress={handleExportPayoutsCsv}
                   disabled={exportingCsv}
@@ -441,25 +532,19 @@ export const AffiliateDashboardScreen = () => {
                   )}
                   <Text style={st.exportBtnText}>Export CSV</Text>
                 </Pressable>
-              ) : null}
-            </View>
-            {payouts.length > 0 ? (
-              <View style={st.yearChipsRow}>
                 <Pressable
-                  onPress={() => setPayoutYear('all')}
-                  style={[st.yearChip, payoutYear === 'all' && st.yearChipActive]}
+                  onPress={handleEmailPayoutSummary}
+                  disabled={emailingSummary}
+                  style={({ pressed }) => [st.exportBtn, (pressed || emailingSummary) && { opacity: 0.6 }]}
+                  hitSlop={6}
                 >
-                  <Text style={[st.yearChipText, payoutYear === 'all' && st.yearChipTextActive]}>All time</Text>
+                  {emailingSummary ? (
+                    <ActivityIndicator color={ACCENT} size="small" />
+                  ) : (
+                    <Feather name="mail" size={14} color={ACCENT} />
+                  )}
+                  <Text style={st.exportBtnText}>Email summary</Text>
                 </Pressable>
-                {payoutYears.map((y) => (
-                  <Pressable
-                    key={y}
-                    onPress={() => setPayoutYear(y)}
-                    style={[st.yearChip, payoutYear === y && st.yearChipActive]}
-                  >
-                    <Text style={[st.yearChipText, payoutYear === y && st.yearChipTextActive]}>{y}</Text>
-                  </Pressable>
-                ))}
               </View>
             ) : null}
             {payouts.length === 0 ? (
@@ -467,14 +552,13 @@ export const AffiliateDashboardScreen = () => {
                 <Feather name="inbox" size={22} color={theme.textFaint} />
                 <Text style={st.payoutEmptyText}>No payouts yet. You'll see each lump-sum payout here once your qualified commissions are paid out.</Text>
               </View>
+            ) : filteredPayouts.length === 0 ? (
+              <View style={st.payoutEmpty}>
+                <Feather name="calendar" size={22} color={theme.textFaint} />
+                <Text style={st.payoutEmptyText}>No payouts in {payoutYear}. Pick a different year above to see those payouts.</Text>
+              </View>
             ) : (
               <View style={st.payoutHistoryList}>
-                {filteredPayouts.length === 0 ? (
-                  <View style={st.payoutEmpty}>
-                    <Feather name="inbox" size={22} color={theme.textFaint} />
-                    <Text style={st.payoutEmptyText}>No payouts in {payoutYear}.</Text>
-                  </View>
-                ) : null}
                 {filteredPayouts.map((p) => {
                   const methodLbl = methodLabel(p.method);
                   const methodIcon = p.method === 'paypal' ? 'dollar-sign'
@@ -608,6 +692,12 @@ const createSt = (theme: any) => StyleSheet.create({
   emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 12 },
   emptyText: { fontSize: 14, color: theme.textFaint, textAlign: 'center', maxWidth: 250 },
   payoutHistoryHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 12 },
+  taxYearRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  yearChip: { borderWidth: 1, borderColor: theme.border || 'rgba(255,255,255,0.08)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: theme.card },
+  yearChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.12)' },
+  yearChipText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
+  yearChipTextActive: { color: ACCENT },
+  exportRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   exportBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
   exportBtnText: { fontSize: 12, fontWeight: '700', color: ACCENT, letterSpacing: 0.3 },
   payoutCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16 },
@@ -632,10 +722,6 @@ const createSt = (theme: any) => StyleSheet.create({
   shareIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
   shareLabel: { fontSize: 11, color: theme.textFaint, fontWeight: '500' },
   yearChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, flexWrap: 'wrap' },
-  yearChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.card },
-  yearChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.12)' },
-  yearChipText: { fontSize: 12, fontWeight: '600', color: theme.textMuted },
-  yearChipTextActive: { color: ACCENT },
   chartCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 16, marginTop: 4 },
   chartTitle: { fontSize: 12, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 12 },
   chartBarsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: 8, height: 120 },

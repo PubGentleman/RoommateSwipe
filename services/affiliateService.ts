@@ -353,6 +353,173 @@ export async function getAffiliatePayoutHistory(affiliateId: string): Promise<Af
   }));
 }
 
+export function getPayoutYears(payouts: AffiliatePayout[]): number[] {
+  const years = new Set<number>();
+  for (const p of payouts) {
+    const y = new Date(p.paid_at).getFullYear();
+    if (!Number.isNaN(y)) years.add(y);
+  }
+  years.add(new Date().getFullYear());
+  return Array.from(years).sort((a, b) => b - a);
+}
+
+export function filterPayoutsByYear(payouts: AffiliatePayout[], year: number): AffiliatePayout[] {
+  return payouts.filter((p) => new Date(p.paid_at).getFullYear() === year);
+}
+
+const PAYOUT_METHOD_LABELS: Record<string, string> = {
+  paypal: 'PayPal',
+  bank_transfer: 'Bank transfer',
+  in_app_credit: 'In-app credit',
+};
+
+function payoutMethodLabel(m: AffiliatePayout['method']): string {
+  return (m && PAYOUT_METHOD_LABELS[m]) || '—';
+}
+
+function escapeHtml(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function buildPayoutSummarySubject(year: number): string {
+  return `Rhome ${year} Payout Summary`;
+}
+
+export function buildPayoutSummaryFilename(year: number, ext: 'html' | 'pdf' = 'html'): string {
+  return `Rhome ${year} Payout Summary.${ext}`;
+}
+
+export function buildPayoutSummaryHtml(
+  affiliate: Pick<Affiliate, 'affiliate_code' | 'payout_method' | 'paypal_email'>,
+  year: number,
+  payouts: AffiliatePayout[]
+): string {
+  const yearPayouts = filterPayoutsByYear(payouts, year)
+    .slice()
+    .sort((a, b) => new Date(a.paid_at).getTime() - new Date(b.paid_at).getTime());
+
+  const totalPaid = yearPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const payoutCount = yearPayouts.length;
+  const referralCount = yearPayouts.reduce((sum, p) => sum + (p.referral_count || 0), 0);
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyTotals = new Array(12).fill(0) as number[];
+  for (const p of yearPayouts) {
+    const idx = new Date(p.paid_at).getMonth();
+    monthlyTotals[idx] += p.amount || 0;
+  }
+
+  const methodLine = affiliate.payout_method === 'paypal' && affiliate.paypal_email
+    ? `PayPal · ${escapeHtml(affiliate.paypal_email)}`
+    : escapeHtml(payoutMethodLabel(affiliate.payout_method ?? null));
+
+  const monthlyRows = monthNames
+    .map((name, i) => {
+      const amt = monthlyTotals[i];
+      const cls = amt > 0 ? 'm-amt has' : 'm-amt';
+      return `<tr><td class="m-name">${name}</td><td class="${cls}">$${amt.toFixed(2)}</td></tr>`;
+    })
+    .join('');
+
+  const payoutRows = yearPayouts.length
+    ? yearPayouts
+        .map((p) => {
+          const date = new Date(p.paid_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+          return `<tr>
+            <td>${escapeHtml(date)}</td>
+            <td>${escapeHtml(payoutMethodLabel(p.method))}</td>
+            <td class="ref">${escapeHtml(p.reference)}</td>
+            <td class="num">${p.referral_count ?? 0}</td>
+            <td class="num amt">$${(p.amount || 0).toFixed(2)}</td>
+          </tr>`;
+        })
+        .join('')
+    : `<tr><td colspan="5" class="empty">No payouts in ${year}.</td></tr>`;
+
+  const generatedOn = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(buildPayoutSummarySubject(year))}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827; margin: 0; padding: 32px; background: #f9fafb; }
+  .page { max-width: 760px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 36px; box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06); }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: #f59e0b; }
+  .title { font-size: 26px; font-weight: 800; margin: 8px 0 4px; color: #0f172a; }
+  .meta { color: #6b7280; font-size: 13px; }
+  .totals { display: flex; gap: 14px; margin: 24px 0 28px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 160px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #f9fafb; }
+  .stat-label { font-size: 11px; font-weight: 700; color: #6b7280; letter-spacing: 0.6px; text-transform: uppercase; }
+  .stat-value { font-size: 22px; font-weight: 800; margin-top: 6px; color: #0f172a; }
+  .stat-value.money { color: #16a34a; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; margin: 24px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #6b7280; }
+  .num { text-align: right; }
+  .amt { font-weight: 700; color: #16a34a; }
+  .ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; word-break: break-all; }
+  .empty { text-align: center; color: #6b7280; padding: 24px 8px; }
+  .monthly { width: 100%; }
+  .monthly td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+  .m-name { color: #475569; width: 60%; }
+  .m-amt { text-align: right; color: #94a3b8; }
+  .m-amt.has { color: #0f172a; font-weight: 700; }
+  .footer { margin-top: 28px; font-size: 12px; color: #94a3b8; text-align: center; }
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    .page { box-shadow: none; border-radius: 0; padding: 24px; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="brand">Rhome</div>
+    <div class="title">${year} Payout Summary</div>
+    <div class="meta">Affiliate code <strong>${escapeHtml(affiliate.affiliate_code)}</strong> · Payout method ${methodLine} · Generated ${escapeHtml(generatedOn)}</div>
+
+    <div class="totals">
+      <div class="stat">
+        <div class="stat-label">Total paid in ${year}</div>
+        <div class="stat-value money">$${totalPaid.toFixed(2)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Payouts</div>
+        <div class="stat-value">${payoutCount}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Referrals paid</div>
+        <div class="stat-value">${referralCount}</div>
+      </div>
+    </div>
+
+    <h2>Monthly totals</h2>
+    <table class="monthly">
+      <tbody>${monthlyRows}</tbody>
+    </table>
+
+    <h2>Payout breakdown</h2>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Referrals</th><th class="num">Amount</th></tr>
+      </thead>
+      <tbody>${payoutRows}</tbody>
+    </table>
+
+    <div class="footer">This summary is for your records. Reach out to support@rhomeapp.io with any questions about your ${year} payouts.</div>
+  </div>
+</body>
+</html>`;
+}
+
 export function getNextPayoutDate(): string {
   const now = new Date();
   const y = now.getFullYear();

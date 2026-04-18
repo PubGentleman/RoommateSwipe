@@ -13,6 +13,11 @@ import {
   getLatestPayoutReceipt,
   resendPayoutReceiptEmail,
   getNextPayoutDate,
+  getPayoutYears,
+  filterPayoutsByYear,
+  buildPayoutSummaryHtml,
+  buildPayoutSummaryFilename,
+  buildPayoutSummarySubject,
   updateAffiliatePayoutMethod,
   Affiliate,
   AffiliateReferral,
@@ -75,6 +80,7 @@ export default function WebAffiliateDashboardScreen() {
   const [payoutError, setPayoutError] = React.useState<string | null>(null);
   const [savingPayout, setSavingPayout] = React.useState(false);
   const [payoutYear, setPayoutYear] = React.useState<number | 'all'>('all');
+  const [emailingSummary, setEmailingSummary] = React.useState(false);
 
   const load = React.useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -153,19 +159,21 @@ export default function WebAffiliateDashboardScreen() {
     return '—';
   };
 
-  const payoutYears = React.useMemo(() => {
-    const set = new Set<number>();
-    payouts.forEach((p) => {
-      const d = new Date(p.paid_at);
-      if (!isNaN(d.getTime())) set.add(d.getFullYear());
-    });
-    return Array.from(set).sort((a, b) => b - a);
-  }, [payouts]);
+  const payoutYears = React.useMemo(() => getPayoutYears(payouts), [payouts]);
 
-  const filteredPayouts = React.useMemo(() => {
-    if (payoutYear === 'all') return payouts;
-    return payouts.filter((p) => new Date(p.paid_at).getFullYear() === payoutYear);
-  }, [payouts, payoutYear]);
+  const filteredPayouts = React.useMemo(
+    () => (payoutYear === 'all' ? payouts : filterPayoutsByYear(payouts, payoutYear)),
+    [payouts, payoutYear],
+  );
+
+  const summaryYear = payoutYear === 'all' ? (payoutYears[0] ?? new Date().getFullYear()) : payoutYear;
+  const summaryPayouts = React.useMemo(
+    () => filterPayoutsByYear(payouts, summaryYear),
+    [payouts, summaryYear],
+  );
+  const summaryTotal = summaryPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const filteredTotal = filteredPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const filteredLabel = payoutYear === 'all' ? 'All-time' : String(payoutYear);
 
   const yearlyTotals = React.useMemo(() => {
     const map = new Map<number, number>();
@@ -184,7 +192,6 @@ export default function WebAffiliateDashboardScreen() {
   );
 
   const downloadPayoutsCsv = () => {
-    if (!payouts.length) { notify('No payouts to download yet'); return; }
     if (!filteredPayouts.length) {
       notify(payoutYear === 'all' ? 'No payouts to download yet' : `No payouts in ${payoutYear}`);
       return;
@@ -216,10 +223,45 @@ export default function WebAffiliateDashboardScreen() {
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 0);
-      notify('Payout history downloaded');
+      notify(`${filteredLabel} payout history downloaded`);
     } else {
       copyToClipboard(csv);
       notify('CSV copied to clipboard');
+    }
+  };
+
+  const emailPayoutSummary = () => {
+    if (emailingSummary) return;
+    if (!summaryPayouts.length) { notify(`No ${summaryYear} payouts to summarize`); return; }
+    setEmailingSummary(true);
+    try {
+      const html = buildPayoutSummaryHtml(aff, summaryYear, payouts);
+      const subject = buildPayoutSummarySubject(summaryYear);
+      const filename = buildPayoutSummaryFilename(summaryYear, 'html');
+      const body = `Attached is your Rhome ${summaryYear} payout summary.\n\nTotal paid: $${summaryTotal.toFixed(2)}\nPayouts: ${summaryPayouts.length}\n\nOpen the HTML attachment in your browser and use Print > Save as PDF if you need a PDF copy.`;
+
+      if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        const mailto = `mailto:${encodeURIComponent(aff.paypal_email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        try { window.location.href = mailto; } catch (_) { /* ignore */ }
+        notify(`${subject} downloaded — opening your email`);
+      } else {
+        copyToClipboard(html);
+        notify('Summary copied to clipboard');
+      }
+    } catch (err) {
+      console.warn('[WebAffiliateDashboard] emailPayoutSummary failed', err);
+      notify('Could not prepare your payout summary');
+    } finally {
+      setEmailingSummary(false);
     }
   };
 
@@ -354,33 +396,18 @@ export default function WebAffiliateDashboardScreen() {
         </Card>
 
         <Card style={{ marginTop: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+            <View style={{ flex: 1, minWidth: 220, paddingRight: 12 }}>
               <H3>Payout history</H3>
               <Sub style={{ marginTop: 4 }}>Lump-sum payouts sent to your payout method.</Sub>
             </View>
             {payouts.length > 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                <Pressable
-                  onPress={() => setPayoutYear('all')}
-                  style={[s.yearChip, payoutYear === 'all' && s.yearChipActive]}
-                >
-                  <Text style={[s.yearChipText, payoutYear === 'all' && s.yearChipTextActive]}>All time</Text>
-                </Pressable>
-                {payoutYears.map((y) => (
-                  <Pressable
-                    key={y}
-                    onPress={() => setPayoutYear(y)}
-                    style={[s.yearChip, payoutYear === y && s.yearChipActive]}
-                  >
-                    <Text style={[s.yearChipText, payoutYear === y && s.yearChipTextActive]}>{y}</Text>
-                  </Pressable>
-                ))}
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <Button label="Download CSV" size="sm" variant="outline" onPress={downloadPayoutsCsv} />
                 <Button
-                  label="Download CSV"
+                  label={emailingSummary ? 'Preparing…' : 'Email summary'}
                   size="sm"
-                  variant="outline"
-                  onPress={downloadPayoutsCsv}
+                  onPress={emailPayoutSummary}
                 />
               </View>
             ) : null}
@@ -425,6 +452,37 @@ export default function WebAffiliateDashboardScreen() {
               </View>
             </View>
           ) : null}
+          {payouts.length > 0 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, alignItems: 'center' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginRight: 4 }}>Tax year</Text>
+              <Pressable
+                onPress={() => setPayoutYear('all')}
+                style={({ hovered }: any) => [
+                  s.yearChip,
+                  payoutYear === 'all' && s.yearChipActive,
+                  hovered && Platform.OS === 'web' && payoutYear !== 'all' ? { borderColor: C.primary } : null,
+                ]}
+              >
+                <Text style={[s.yearChipText, payoutYear === 'all' && s.yearChipTextActive]}>All time</Text>
+              </Pressable>
+              {payoutYears.map((y) => {
+                const active = y === payoutYear;
+                return (
+                  <Pressable
+                    key={y}
+                    onPress={() => setPayoutYear(y)}
+                    style={({ hovered }: any) => [
+                      s.yearChip,
+                      active && s.yearChipActive,
+                      hovered && Platform.OS === 'web' && !active ? { borderColor: C.primary } : null,
+                    ]}
+                  >
+                    <Text style={[s.yearChipText, active && s.yearChipTextActive]}>{y}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           {payouts.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 28 }}>
               <Feather name="inbox" size={28} color={C.ink3} />
@@ -433,19 +491,28 @@ export default function WebAffiliateDashboardScreen() {
                 You'll see each lump-sum payout here once your qualified commissions are paid out.
               </Sub>
             </View>
+          ) : filteredPayouts.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28 }}>
+              <Feather name="calendar" size={28} color={C.ink3} />
+              <Text style={{ marginTop: 8, color: C.ink2, fontWeight: '600' }}>No payouts in {payoutYear}</Text>
+              <Sub style={{ marginTop: 4, fontSize: 13, textAlign: 'center' }}>
+                Pick a different tax year above to see those payouts.
+              </Sub>
+            </View>
           ) : (
             <>
-              <View style={[s.tableHead, { marginTop: 12 }]}>
+              <View style={{ marginTop: 14, marginBottom: 4, flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Sub style={{ fontSize: 13 }}>
+                  {filteredLabel} total: <Text style={{ fontWeight: '800', color: C.success }}>{fmtMoney(filteredTotal)}</Text>
+                </Sub>
+                <Sub style={{ fontSize: 13 }}>{filteredPayouts.length} payout{filteredPayouts.length === 1 ? '' : 's'}</Sub>
+              </View>
+              <View style={[s.tableHead, { marginTop: 6 }]}>
                 <Text style={[s.th, { flex: 1.2 }]}>Date</Text>
                 <Text style={s.th}>Amount</Text>
                 <Text style={s.th}>Method</Text>
                 <Text style={[s.th, { flex: 1.4 }]}>Reference</Text>
               </View>
-              {filteredPayouts.length === 0 ? (
-                <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-                  <Sub style={{ fontSize: 13 }}>No payouts in {payoutYear}.</Sub>
-                </View>
-              ) : null}
               {filteredPayouts.map((p, i) => {
                 const expanded = expandedPayoutId === p.id;
                 const refsForPayout = payoutReferrals[p.id] || [];
@@ -676,16 +743,16 @@ const s = StyleSheet.create({
   th: { flex: 1, fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4 },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight },
   td: { flex: 1, fontSize: 14, color: C.ink2 },
+  yearChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  yearChipActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
+  yearChipText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  yearChipTextActive: { color: C.primary },
   fieldLabel: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, letterSpacing: 0.4, textTransform: 'uppercase' },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink },
   methodChip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   payoutDetail: { backgroundColor: C.bg2, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight, gap: 8 },
   payoutDetailTitle: { fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4 },
   payoutDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  yearChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  yearChipActive: { borderColor: C.ink, backgroundColor: C.ink },
-  yearChipText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
-  yearChipTextActive: { color: '#fff' },
   chartWrap: { marginTop: 16, paddingTop: 16, paddingBottom: 8, borderTopWidth: 1, borderTopColor: C.lineLight },
   chartTitle: { fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 12 },
   chartBarsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, height: 150, paddingHorizontal: 4 },
