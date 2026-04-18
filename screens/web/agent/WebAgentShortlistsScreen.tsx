@@ -15,10 +15,10 @@ const PROPS = [
   { id: '4', price: '$2,000/mo', addr: '12 7th Ave', area: 'Park Slope · 2BR', match: 82, em: '☀️', g: ['#FFA500', '#FF6B6B'] },
 ];
 
-const AI = [
-  { em: '🎯', text: 'Crown Heights Crew has 92% match — schedule a tour this week.' },
-  { em: '💡', text: '2 new listings in Bed-Stuy match your group budget.' },
-  { em: '⚡', text: 'Park Slope Squad budget increased — 3 new options unlocked.' },
+const AI: { em: string; price: string; addr: string; area: string; reason: string }[] = [
+  { em: '🌇', price: '$1,800/mo', addr: '210 Sterling Pl', area: 'Crown Heights · 2BR', reason: 'Matches budget · 3 stops to group hub' },
+  { em: '🏡', price: '$1,900/mo', addr: '76 Putnam Ave', area: 'Bed-Stuy · 2BR', reason: '88% match · pet-friendly' },
+  { em: '🌳', price: '$1,750/mo', addr: '14 Lincoln Rd', area: 'Prospect Hts · 2BR', reason: 'New today · low competition' },
 ];
 
 export default function WebAgentShortlistsScreen() {
@@ -79,8 +79,8 @@ export default function WebAgentShortlistsScreen() {
                   <Small style={{ marginTop: 2 }}>{p.addr}</Small>
                   <Small>{p.area}</Small>
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
-                    <Btn label="View" variant="outline" size="sm" style={{ flex: 1 }} />
-                    <Btn label="Send" size="sm" style={{ flex: 1 }} />
+                    <Btn label="Schedule Tour" size="sm" style={{ flex: 1 }} />
+                    <Btn label="Remove" variant="outline" size="sm" style={{ flex: 1 }} />
                   </View>
                 </View>
               </View>
@@ -96,8 +96,13 @@ export default function WebAgentShortlistsScreen() {
           <View style={{ gap: 12 }}>
             {AI.map((a, i) => (
               <View key={i} style={s.aiRow}>
-                <Text style={{ fontSize: 16 }}>{a.em}</Text>
-                <Text style={{ flex: 1, fontSize: 13, color: A.ink2, lineHeight: 18 }}>{a.text}</Text>
+                <Text style={{ fontSize: 22 }}>{a.em}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: A.ink }}>{a.price}</Text>
+                  <Small style={{ marginTop: 2 }}>{a.addr} · {a.area}</Small>
+                  <Small style={{ marginTop: 2, color: A.info }}>{a.reason}</Small>
+                  <Btn label="+ Add to Shortlist" size="sm" style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+                </View>
               </View>
             ))}
           </View>

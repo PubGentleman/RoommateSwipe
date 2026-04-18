@@ -106,6 +106,7 @@ function ThemedNavigation() {
             WebAgentShortlists: 'agent/shortlists',
             WebAgentBrowseRenters: 'agent/browse-renters',
             WebAgentChat: 'agent/messages',
+            WebAgentSettings: 'agent/settings',
             Login: 'login',
             Main: {
               screens: {

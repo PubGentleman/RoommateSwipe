@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useAuth } from '../../../contexts/AuthContext';
 
 export const A = {
   bg: '#FFFFFF',
@@ -35,6 +36,10 @@ const NAV = [
   { key: 'WebAgentChat', icon: '💬', label: 'Messages' },
 ];
 
+const ACCOUNT_NAV = [
+  { key: 'WebAgentSettings', icon: '⚙️', label: 'Settings' },
+];
+
 const SIDEBAR_W = 240;
 
 function SidebarRow({
@@ -62,9 +67,15 @@ function SidebarRow({
 export function AgentSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
+  const { user, switchMode } = useAuth();
   const active = activeKey || route.name;
   const go = (k: string) => { try { navigation.navigate(k as any); } catch {} };
-  const switchToRenter = () => { try { navigation.navigate('WebExplore' as any); } catch {} };
+  const switchToRenter = async () => {
+    if (user && switchMode) {
+      try { await switchMode('renter'); } catch {}
+    }
+    try { navigation.navigate('WebExplore' as any); } catch {}
+  };
   return (
     <View style={ss.sidebar}>
       <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
@@ -88,7 +99,15 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
         </View>
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
         <View style={{ gap: 2 }}>
-          <SidebarRow icon="⚙️" label="Settings" onPress={() => go('WebSettings')} />
+          {ACCOUNT_NAV.map((it) => (
+            <SidebarRow
+              key={it.key}
+              icon={it.icon}
+              label={it.label}
+              active={active === it.key}
+              onPress={() => go(it.key)}
+            />
+          ))}
           <SidebarRow icon="🔄" label="Switch to Renter" onPress={switchToRenter} />
         </View>
         <View style={{ flex: 1 }} />

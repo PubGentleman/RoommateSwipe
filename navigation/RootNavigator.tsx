@@ -44,6 +44,7 @@ import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScr
 import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
 import WebAgentBrowseRentersScreen from '../screens/web/agent/WebAgentBrowseRentersScreen';
 import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
+import WebAgentSettingsScreen from '../screens/web/agent/WebAgentSettingsScreen';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -215,6 +216,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
             <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
             <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
+            <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
           </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
@@ -280,6 +282,18 @@ export const RootNavigator = () => {
     <>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main" component={MainScreen} />
+        {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebAgentDashboard" component={WebAgentDashboardScreen} />
+            <Stack.Screen name="WebAgentGroups" component={WebAgentGroupsScreen} />
+            <Stack.Screen name="WebAgentBuildGroup" component={WebAgentBuildGroupScreen} />
+            <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
+            <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
+            <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
+            <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
+            <Stack.Screen name="WebExplore" component={WebExploreScreen} />
+          </>
+        ) : null}
         <Stack.Screen
           name="Plans"
           component={PlansScreen}
