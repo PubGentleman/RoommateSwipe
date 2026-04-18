@@ -73,6 +73,7 @@ import WebBoostManagementScreen from '../screens/web/WebBoostManagementScreen';
 import WebBrowseRenterGroupsScreen from '../screens/web/WebBrowseRenterGroupsScreen';
 import WebPiGroupsScreen from '../screens/web/WebPiGroupsScreen';
 import WebPiGroupDetailScreen from '../screens/web/WebPiGroupDetailScreen';
+import WebPiInviteScreen from '../screens/web/WebPiInviteScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -321,6 +322,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBrowseRenterGroups" component={WebBrowseRenterGroupsScreen} />
             <Stack.Screen name="WebPiGroups" component={WebPiGroupsScreen} />
             <Stack.Screen name="WebPiGroupDetail" component={WebPiGroupDetailScreen} />
+            <Stack.Screen name="WebPiInvite" component={WebPiInviteScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -472,6 +474,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBrowseRenterGroups" component={WebBrowseRenterGroupsScreen} />
             <Stack.Screen name="WebPiGroups" component={WebPiGroupsScreen} />
             <Stack.Screen name="WebPiGroupDetail" component={WebPiGroupDetailScreen} />
+            <Stack.Screen name="WebPiInvite" component={WebPiInviteScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
