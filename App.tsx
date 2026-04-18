@@ -126,6 +126,7 @@ function ThemedNavigation() {
             WebInquiryTrends: 'host/insights/inquiries',
             WebRevenueOverview: 'host/insights/revenue',
             WebBillingHistory: 'billing/history',
+            WebGroupMatches: 'host/group-matches',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
