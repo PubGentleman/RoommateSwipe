@@ -44,6 +44,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'Feature Flags', icon: 'toggle-left', screen: 'AdminSettings' },
     { label: 'Affiliate Receipts', icon: 'mail', screen: 'AdminAffiliateReceipts' },
     { label: 'Yearly Summary Emails', icon: 'calendar', screen: 'AdminAffiliateSummaryEmails' },
+    { label: 'Contact Inquiries', icon: 'mail', screen: 'AdminMarketingInquiries' },
   ];
 
   return (
