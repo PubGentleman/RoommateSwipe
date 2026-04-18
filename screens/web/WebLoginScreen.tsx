@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
@@ -15,6 +16,7 @@ export default function WebLoginScreen() {
   const { login } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
   const onLogin = async () => {
@@ -54,14 +56,23 @@ export default function WebLoginScreen() {
               </View>
               <View>
                 <Text style={s.lbl}>Password</Text>
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="••••••••"
-                  placeholderTextColor={C.ink3}
-                  secureTextEntry
-                  style={s.input}
-                />
+                <View style={s.pwWrap}>
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="••••••••"
+                    placeholderTextColor={C.ink3}
+                    secureTextEntry={!showPassword}
+                    style={[s.input, { paddingRight: 44, flex: 1 }]}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword((v) => !v)}
+                    style={s.pwToggle}
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={C.ink2} />
+                  </Pressable>
+                </View>
               </View>
               <Pressable onPress={() => notify('Reset link will be sent to your email')} style={{ alignSelf: 'flex-end' }}>
                 <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
@@ -114,6 +125,8 @@ const s = StyleSheet.create({
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  pwWrap: { position: 'relative', justifyContent: 'center' },
+  pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: C.line },
   orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },

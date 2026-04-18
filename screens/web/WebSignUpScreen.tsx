@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
@@ -22,6 +23,7 @@ export default function WebSignUpScreen() {
   const { register } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
   const [role, setRole] = React.useState('renter');
   const [busy, setBusy] = React.useState(false);
 
@@ -75,7 +77,23 @@ export default function WebSignUpScreen() {
               </View>
               <View>
                 <Text style={s.lbl}>Password</Text>
-                <TextInput value={password} onChangeText={setPassword} placeholder="At least 8 characters" placeholderTextColor={C.ink3} secureTextEntry style={s.input} />
+                <View style={s.pwWrap}>
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="At least 8 characters"
+                    placeholderTextColor={C.ink3}
+                    secureTextEntry={!showPassword}
+                    style={[s.input, { paddingRight: 44, flex: 1 }]}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword((v) => !v)}
+                    style={s.pwToggle}
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={C.ink2} />
+                  </Pressable>
+                </View>
               </View>
             </View>
 
@@ -130,6 +148,8 @@ const s = StyleSheet.create({
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  pwWrap: { position: 'relative', justifyContent: 'center' },
+  pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   roleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 28 },
   roleCard: { width: 'calc(50% - 6px)' as any, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', alignItems: 'center' },
   roleTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
