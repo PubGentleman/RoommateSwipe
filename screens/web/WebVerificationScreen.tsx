@@ -1,107 +1,220 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TextInput, Platform } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 
-const SCORE = 72;
-const SCORE_DEG = (SCORE / 100) * 360;
+type VerificationState = {
+  emailVerified: boolean;
+  phone?: string;
+  phoneVerified: boolean;
+  selfieVerified: boolean;
+  bgCheckStatus: 'none' | 'pending' | 'clear' | 'flagged';
+  instagramHandle?: string;
+  instagramVerified: boolean;
+};
+
+const DEFAULT_STATE: VerificationState = {
+  emailVerified: false,
+  phoneVerified: false,
+  selfieVerified: false,
+  bgCheckStatus: 'none',
+  instagramVerified: false,
+};
+
+function computeScore(v: VerificationState) {
+  let score = 20; // base for having a profile
+  if (v.emailVerified) score += 15;
+  if (v.phoneVerified) score += 20;
+  if (v.selfieVerified) score += 20;
+  if (v.bgCheckStatus === 'clear') score += 20;
+  if (v.instagramVerified) score += 5;
+  return Math.min(100, score);
+}
 
 export default function WebVerificationScreen() {
-  const [phone, setPhone] = React.useState('+1 (555) 123-4567');
+  const { user } = useAuth();
+  const [state, setState] = useState<VerificationState>(DEFAULT_STATE);
+  const [loading, setLoading] = useState(true);
+  const [phoneInput, setPhoneInput] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [usrRes, profRes] = await Promise.all([
+        supabase.from('users').select('email, phone, verification').eq('id', user.id).maybeSingle(),
+        supabase.from('profiles').select('instagram_handle, instagram_verified').eq('user_id', user.id).maybeSingle(),
+      ]);
+      const usr: any = usrRes.data || {};
+      const prof: any = profRes.data || {};
+      const v = usr.verification || {};
+      const next: VerificationState = {
+        emailVerified: !!(v.email?.verified ?? user.email),
+        phone: usr.phone || '',
+        phoneVerified: !!v.phone?.verified,
+        selfieVerified: !!(v.government_id?.verified || v.selfie?.verified),
+        bgCheckStatus: (v.background_check?.status as any) || (v.background_check?.verified ? 'clear' : 'none'),
+        instagramHandle: prof.instagram_handle || '',
+        instagramVerified: !!prof.instagram_verified,
+      };
+      setState(next);
+      setPhoneInput(next.phone || '');
+    } catch {
+      // keep defaults
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const onSendCode = async () => {
+    if (!phoneInput.trim()) { notify('Enter a phone number first'); return; }
+    if (!user) return;
+    setSavingPhone(true);
+    try {
+      await supabase.from('users').update({ phone: phoneInput.trim() }).eq('id', user.id);
+      notify('Verification code sent (demo). Production wires SMS via Twilio.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not save phone');
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
+  const score = computeScore(state);
+  const scoreDeg = (score / 100) * 360;
+  const standing = score >= 80 ? 'Excellent Standing' : score >= 60 ? 'Good Standing' : score >= 40 ? 'Building Trust' : 'New Member';
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
 
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
         <View style={{ marginBottom: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ fontSize: 22 }}>🛡️</Text>
-            <H2>Verify Your Identity</H2>
+            <Feather name="shield" size={22} color={C.primary} />
+            <H2 style={{ marginVertical: 0 }}>Verify Your Identity</H2>
           </View>
           <Sub style={{ marginTop: 6 }}>Build trust with verified members on Rhome</Sub>
         </View>
 
-        {/* Trust Score */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 14 }}>Your Trust Score</H3>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24 }}>
-            <View style={[s.scoreRing, Platform.OS === 'web' ? ({ backgroundImage: `conic-gradient(${C.primary} 0deg ${SCORE_DEG}deg, ${C.bg3} ${SCORE_DEG}deg 360deg)` } as any) : { backgroundColor: C.primary }]}>
+            <View style={[s.scoreRing, Platform.OS === 'web' ? ({ backgroundImage: `conic-gradient(${C.primary} 0deg ${scoreDeg}deg, ${C.bg3} ${scoreDeg}deg 360deg)` } as any) : { backgroundColor: C.primary }]}>
               <View style={s.scoreInner}>
-                <Text style={{ fontSize: 28, fontWeight: '900', color: C.primary }}>{SCORE}</Text>
+                <Text style={{ fontSize: 28, fontWeight: '900', color: C.primary }}>{score}</Text>
                 <Text style={{ fontSize: 10, color: C.ink4, fontWeight: '700' }}>out of 100</Text>
               </View>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>Good Standing</Text>
-              <Sub style={{ marginBottom: 14, lineHeight: 20 }}>Your profile is trusted by most members. Complete more verifications to increase your score and get matched with more people.</Sub>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Badge variant="default">Email ✓</Badge>
-                <Badge variant="default">Phone ✓</Badge>
+              <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>{standing}</Text>
+              <Sub style={{ marginBottom: 14, lineHeight: 20 }}>
+                {score >= 80
+                  ? 'Your profile is highly trusted. You appear in more searches and matches.'
+                  : 'Complete more verifications to increase your score and reach more matches.'}
+              </Sub>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {state.emailVerified ? <Badge variant="success">Email verified</Badge> : null}
+                {state.phoneVerified ? <Badge variant="success">Phone verified</Badge> : null}
+                {state.selfieVerified ? <Badge variant="success">Selfie verified</Badge> : null}
+                {state.bgCheckStatus === 'clear' ? <Badge variant="success">Background clear</Badge> : null}
               </View>
             </View>
           </View>
         </Card>
 
-        {/* Phone */}
         <Card style={{ marginBottom: 18 }}>
           <View style={s.cardHeader}>
             <View>
               <H3>Phone Verification</H3>
               <Sub style={{ marginTop: 2 }}>Verify with a phone number</Sub>
             </View>
-            <Badge variant="success">✓ Verified</Badge>
+            <Badge variant={state.phoneVerified ? 'success' : 'warning'}>
+              {state.phoneVerified ? 'Verified' : 'Not verified'}
+            </Badge>
           </View>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', marginTop: 14 }}>
             <View style={{ flex: 1 }}>
               <Text style={s.lbl}>Phone Number</Text>
-              <TextInput value={phone} onChangeText={setPhone} style={s.input} />
+              <TextInput
+                value={phoneInput}
+                onChangeText={setPhoneInput}
+                placeholder="+1 (555) 123-4567"
+                placeholderTextColor={C.ink4}
+                style={s.input}
+                keyboardType="phone-pad"
+              />
             </View>
-            <Button label="Send Code" variant="ghost" size="sm" onPress={() => notify('Verification code sent')} />
+            <Button label={savingPhone ? 'Saving…' : 'Send Code'} variant="ghost" size="sm" onPress={onSendCode} />
           </View>
         </Card>
 
-        {/* Government ID */}
         <Card style={{ marginBottom: 18 }}>
           <View style={s.cardHeader}>
             <View>
               <H3>Government ID</H3>
               <Sub style={{ marginTop: 2 }}>Verify with a government-issued ID</Sub>
             </View>
-            <Badge variant="warning">⏳ Pending</Badge>
+            <Badge variant={state.selfieVerified ? 'success' : 'warning'}>
+              {state.selfieVerified ? 'Verified' : 'Pending'}
+            </Badge>
           </View>
-          <Sub style={{ marginVertical: 12 }}>We use Plaid to securely verify your identity without storing your ID information.</Sub>
+          <Sub style={{ marginVertical: 12 }}>We use Stripe Identity to securely verify your identity without storing your ID information.</Sub>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="🔗  Verify with Plaid" variant="outline" onPress={() => notify('Opening Plaid verification')} style={{ flex: 1 }} />
-            <Button label="Upload" variant="ghost" onPress={() => notify('Upload ID')} />
+            <Button label="Verify with Stripe" variant="outline" onPress={() => notify('Identity verification opens shortly')} style={{ flex: 1 }} />
+            <Button label="Upload" variant="ghost" onPress={() => notify('Upload coming soon')} />
           </View>
         </Card>
 
-        {/* Social */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 6 }}>Social Verification</H3>
           <Sub style={{ marginBottom: 6 }}>Connect your social media accounts to strengthen your profile.</Sub>
-          <SocialRow brand="Instagram" handle="@sarah.mitchell" connected emoji="📷" gradient={['#F09433', '#BC1888']} />
-          <SocialRow brand="LinkedIn" handle="Not connected" emoji="💼" solid="#0A66C2" />
-          <SocialRow brand="Facebook" handle="Not connected" emoji="f" solid="#1877F2" last />
+          <SocialRow brand="Instagram" handle={state.instagramHandle ? `@${state.instagramHandle}` : 'Not connected'} connected={state.instagramVerified} icon="instagram" gradient={['#F09433', '#BC1888']} />
+          <SocialRow brand="LinkedIn" handle="Not connected" icon="linkedin" solid="#0A66C2" />
+          <SocialRow brand="Facebook" handle="Not connected" icon="facebook" solid="#1877F2" last />
         </Card>
 
-        {/* Background Check */}
         <Card style={{ marginBottom: 18, backgroundColor: C.primaryLight, borderColor: C.primary }}>
           <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
             <View style={s.bgIcon}>
-              <Text style={{ fontSize: 24, color: '#fff' }}>🛡️</Text>
+              <Feather name="shield" size={24} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 17, fontWeight: '700', color: C.primary, marginBottom: 4 }}>Background Check</Text>
-              <Sub style={{ marginBottom: 12 }}>Additional layer of security — get verified for $29</Sub>
-              <Button label="Get Verified" variant="primary" onPress={() => notify('Background check checkout')} />
+              <Sub style={{ marginBottom: 12 }}>
+                {state.bgCheckStatus === 'clear' ? 'You\'re cleared. Hosts and roommates can see your verified status.'
+                  : state.bgCheckStatus === 'pending' ? 'Your check is in progress — usually 1-2 business days.'
+                  : 'Additional layer of security — get verified for $29'}
+              </Sub>
+              {state.bgCheckStatus === 'clear' ? (
+                <Badge variant="success">Cleared</Badge>
+              ) : state.bgCheckStatus === 'pending' ? (
+                <Badge variant="warning">Pending review</Badge>
+              ) : (
+                <Button label="Get Verified · $29" variant="primary" onPress={() => notify('Background check checkout opens shortly')} />
+              )}
             </View>
           </View>
         </Card>
 
-        {/* Benefits */}
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <Text style={{ fontSize: 16 }}>✨</Text>
+            <Feather name="award" size={16} color={C.primary} />
             <H3>Verified Profile Benefits</H3>
           </View>
           <BenefitRow n={1} title="3x More Matches" desc="Verified profiles appear higher in search results" />
@@ -113,7 +226,10 @@ export default function WebVerificationScreen() {
   );
 }
 
-function SocialRow({ brand, handle, connected, emoji, gradient, solid, last }: { brand: string; handle: string; connected?: boolean; emoji: string; gradient?: [string, string]; solid?: string; last?: boolean }) {
+function SocialRow({ brand, handle, connected, icon, gradient, solid, last }: {
+  brand: string; handle: string; connected?: boolean;
+  icon: keyof typeof Feather.glyphMap; gradient?: [string, string]; solid?: string; last?: boolean;
+}) {
   return (
     <View style={[s.row, !last && { borderBottomWidth: 1, borderBottomColor: C.lineLight }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -121,14 +237,14 @@ function SocialRow({ brand, handle, connected, emoji, gradient, solid, last }: {
           { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: solid || (gradient ? gradient[0] : C.primary) },
           gradient && Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any) : null,
         ]}>
-          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{emoji}</Text>
+          <Feather name={icon} size={18} color="#fff" />
         </View>
         <View>
           <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{brand}</Text>
           <Sub style={{ fontSize: 12, marginTop: 2 }}>{handle}</Sub>
         </View>
       </View>
-      {connected ? <Badge variant="success">Connected</Badge> : <Button label="Connect" variant="ghost" size="sm" onPress={() => { /* no-op */ }} />}
+      {connected ? <Badge variant="success">Connected</Badge> : <Button label="Connect" variant="ghost" size="sm" onPress={() => notify(`${brand} connect coming soon`)} />}
     </View>
   );
 }
