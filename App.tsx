@@ -120,6 +120,7 @@ function ThemedNavigation() {
             WebJoinRequests: 'group/:id/join-requests',
             WebGroupInvite: 'group-invite/:id',
             WebGroupInfo: 'group/:id/info',
+            WebNewGroup: 'groups/new',
             WebPlans: 'plans',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
