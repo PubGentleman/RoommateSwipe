@@ -2103,6 +2103,10 @@ export const ExploreScreen = () => {
               onPress={() => (navigation as any).navigate('ActivityFeed')}
               badge={unreadFeedCount > 0}
             />
+            <HeaderIconButton
+              icon="calendar"
+              onPress={() => (navigation as any).navigate('Events')}
+            />
             {!isWebDesktop ? (
               <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>
                 <HeaderIconButton

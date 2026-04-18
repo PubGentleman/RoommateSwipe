@@ -1443,6 +1443,10 @@ export const HostDashboardScreen = () => {
             <Feather name="star" size={15} color={GOLD} />
             <Text style={styles.qaSecondaryText}>Plans</Text>
           </Pressable>
+          <Pressable style={styles.qaSecondary} onPress={() => setShowHostReviews(true)}>
+            <Feather name="message-square" size={15} color={theme.textMuted} />
+            <Text style={styles.qaSecondaryText}>Reviews</Text>
+          </Pressable>
           {(() => {
             const planBase = isAgent ? agentPlanBase : hostPlan.replace(/^(agent_|company_)/, '');
             return planBase === 'business' || planBase === 'enterprise';

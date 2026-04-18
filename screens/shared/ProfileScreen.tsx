@@ -12,6 +12,7 @@ import { useThemeContext } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
+import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { ProfileCompletionCard } from '../../components/ProfileCompletionCard';
 import { getCompletionPercentage, getProfileGaps } from '../../utils/profileReminderUtils';
@@ -1177,6 +1178,17 @@ export const ProfileScreen = () => {
                 subtitle="Interest cards you've sent"
                 onPress={() => navigateToSub('MyInterests')}
                 badge={pendingInterestCount}
+              />
+            ) : null}
+            {!isHost ? (
+              <SettingsItem
+                iconName="moon"
+                iconColor="#6366f1"
+                iconBgColor="rgba(99,102,241,0.12)"
+                iconBorderColor="rgba(99,102,241,0.18)"
+                title="Lifestyle Questions"
+                subtitle="Help us match you better"
+                onPress={() => navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate('LifestyleQuestions')}
                 isLast
               />
             ) : null}
