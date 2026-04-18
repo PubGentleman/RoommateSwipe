@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator, Modal, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Image, ActivityIndicator, Modal, useWindowDimensions, PanResponder, Animated } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import {
@@ -418,6 +418,7 @@ function PhotoLightbox({ photos, index, onIndexChange, onClose, width, height }:
   const total = photos.length;
   const safeIndex = Math.max(0, Math.min(index, total - 1));
   const current = photos[safeIndex];
+  const dragX = React.useRef(new Animated.Value(0)).current;
 
   const prev = useCallback(() => {
     if (total === 0) return;
@@ -428,6 +429,41 @@ function PhotoLightbox({ photos, index, onIndexChange, onClose, width, height }:
     if (total === 0) return;
     onIndexChange((safeIndex + 1) % total);
   }, [safeIndex, total, onIndexChange]);
+
+  const swipeThreshold = Math.min(80, Math.max(40, width * 0.15));
+  const panResponder = React.useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_evt, g) =>
+          total > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+        onMoveShouldSetPanResponderCapture: (_evt, g) =>
+          total > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+        onPanResponderGrant: () => {
+          dragX.setValue(0);
+        },
+        onPanResponderMove: (_evt, g) => {
+          dragX.setValue(g.dx);
+        },
+        onPanResponderRelease: (_evt, g) => {
+          const passed = Math.abs(g.dx) > swipeThreshold || Math.abs(g.vx) > 0.4;
+          if (passed && g.dx < 0) {
+            next();
+          } else if (passed && g.dx > 0) {
+            prev();
+          }
+          Animated.spring(dragX, { toValue: 0, useNativeDriver: true, bounciness: 4, speed: 18 }).start();
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(dragX, { toValue: 0, useNativeDriver: true, bounciness: 4, speed: 18 }).start();
+        },
+      }),
+    [dragX, total, next, prev, swipeThreshold],
+  );
+
+  useEffect(() => {
+    dragX.setValue(0);
+  }, [safeIndex, dragX]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -464,10 +500,14 @@ function PhotoLightbox({ photos, index, onIndexChange, onClose, width, height }:
         <Text style={lb.closeText}>×</Text>
       </Pressable>
 
-      <View style={lb.imageWrap} pointerEvents="box-none">
-        <Image
+      <View style={lb.imageWrap} {...panResponder.panHandlers}>
+        <Animated.Image
           source={{ uri: current }}
-          style={{ width: Math.min(width - 120, 1400), height: Math.min(height - 160, 900) }}
+          style={{
+            width: Math.min(width - 120, 1400),
+            height: Math.min(height - 160, 900),
+            transform: [{ translateX: dragX }],
+          }}
           resizeMode="contain"
         />
       </View>
