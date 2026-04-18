@@ -5,14 +5,14 @@ import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 
 const LISTINGS = [
-  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡' },
-  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜' },
-  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: '2BR · Garden · 900 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡' },
-  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡' },
-  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: '2BR · Renovated · 820 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡' },
-  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡' },
-  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: '2BR · Rooftop · 880 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡' },
-  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡' },
+  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit' },
+  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜', type: 'Entire Unit' },
+  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: 'Private room in 3BR · 130 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡', type: 'Private Room' },
+  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡', type: 'Entire Unit' },
+  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: 'Shared room · 2 beds · 220 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡', type: 'Shared Room' },
+  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡', type: 'Entire Unit' },
+  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: 'Private room in 4BR · 150 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡', type: 'Private Room' },
+  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡', type: 'Entire Unit' },
 ];
 
 const QUICK_FILTERS = ['Under $2k', 'Pet Friendly', 'No Fee', 'Available Now'];
@@ -32,12 +32,40 @@ export default function WebExploreScreen() {
   const { width } = useWindowDimensions();
   const showMap = width >= 1100;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
+  const [search, setSearch] = useState('');
+  const [activeQuick, setActiveQuick] = useState<string[]>([]);
+  const [activeType, setActiveType] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [mapZoom, setMapZoom] = useState(3);
   const { user } = useAuth();
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
 
+  const toggleQuick = (f: string) => setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
+  const toggleSaved = (id: string) => setSaved((arr) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]));
+
+  const filteredListings = useMemo(() => {
+    let list = LISTINGS;
+    if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
+    if (tab === 'foryou') list = list.filter((l) => l.match >= 90);
+    const q = search.trim().toLowerCase();
+    if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
+    if (activeQuick.includes('Under $2k')) {
+      list = list.filter((l) => {
+        const num = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
+        return !Number.isNaN(num) && num < 2000;
+      });
+    }
+    if (activeType) list = list.filter((l) => l.type === activeType);
+    return list;
+  }, [tab, saved, search, activeQuick, activeType]);
+
   const onCardPress = (id: string) => {
-    try { nav.navigate('Listings' as any, { listingId: id }); } catch {}
+    try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
   };
+  const openFilters = () => nav.navigate('WebSavedSearches' as any);
+  const openAi = () => nav.navigate('WebAIAssistant' as any);
+  const openNotifications = () => nav.navigate('WebNotifications' as any);
+  const openProfile = () => nav.navigate('WebProfile' as any);
 
   return (
     <WebPage>
@@ -53,8 +81,8 @@ export default function WebExploreScreen() {
             <Text style={s.title}>Explore</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Pressable style={s.iconBtn}><Text style={{ fontSize: 18 }}>🔔</Text></Pressable>
-            <Avatar initials={initials} size={36} />
+            <Pressable style={s.iconBtn} onPress={openNotifications}><Text style={{ fontSize: 18 }}>🔔</Text></Pressable>
+            <Pressable onPress={openProfile}><Avatar initials={initials} size={36} /></Pressable>
           </View>
         </View>
 
@@ -63,17 +91,27 @@ export default function WebExploreScreen() {
             <TextInput
               placeholder="Search neighborhoods, zip codes..."
               placeholderTextColor={C.ink4}
+              value={search}
+              onChangeText={setSearch}
               style={s.input}
             />
-            <Pressable style={s.outlineBtn}><Text style={s.outlineBtnText}>Filters</Text></Pressable>
-            <Pressable style={s.primaryBtn}><Text style={s.primaryBtnText}>🤖 AI</Text></Pressable>
+            <Pressable style={s.outlineBtn} onPress={openFilters}><Text style={s.outlineBtnText}>Filters</Text></Pressable>
+            <Pressable style={s.primaryBtn} onPress={openAi}><Text style={s.primaryBtnText}>🤖 AI</Text></Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            {QUICK_FILTERS.map((f) => <Chip key={f}>{f}</Chip>)}
-            <Chip dashed>+ Add</Chip>
+            {QUICK_FILTERS.map((f) => (
+              <Pressable key={f} onPress={() => toggleQuick(f)}>
+                <Chip active={activeQuick.includes(f)}>{f}</Chip>
+              </Pressable>
+            ))}
+            <Pressable onPress={openFilters}><Chip dashed>+ Add</Chip></Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            {TYPE_FILTERS.map((f, i) => <Chip key={f} active={i === 0}>{f}</Chip>)}
+            {TYPE_FILTERS.map((f) => (
+              <Pressable key={f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>
+                <Chip active={activeType === f}>{f}</Chip>
+              </Pressable>
+            ))}
           </View>
         </View>
 
@@ -85,15 +123,25 @@ export default function WebExploreScreen() {
               </Pressable>
             ))}
           </View>
-          <Text style={{ fontSize: 13, color: C.ink3 }}>{LISTINGS.length} results</Text>
+          <Text style={{ fontSize: 13, color: C.ink3 }}>{filteredListings.length} results</Text>
         </View>
 
         <ScrollView contentContainerStyle={s.grid}>
-          {LISTINGS.map((l) => (
+          {filteredListings.length === 0 ? (
+            <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>No listings match those filters.</Text>
+            </View>
+          ) : null}
+          {filteredListings.map((l) => (
             <Pressable key={l.id} style={s.card} onPress={() => onCardPress(l.id)}>
               <View style={[s.cardImg, { backgroundColor: l.grad[0], ...(({ background: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
                 <Text style={{ fontSize: 36 }}>{l.emoji}</Text>
-                <View style={s.saveBtn}><Text style={{ fontSize: 14 }}>{l.save}</Text></View>
+                <Pressable
+                  style={s.saveBtn}
+                  onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
+                >
+                  <Text style={{ fontSize: 14 }}>{saved.includes(l.id) ? '💜' : '♡'}</Text>
+                </Pressable>
                 {l.badge ? (
                   <View style={[s.cardBadge, l.hot && { backgroundColor: C.primary }]}>
                     <Text style={s.cardBadgeText}>{l.badge}</Text>
@@ -131,12 +179,12 @@ export default function WebExploreScreen() {
             ))}
 
             <View style={s.mapControls}>
-              <Pressable style={s.mapCtrl}><Text style={{ fontSize: 18 }}>+</Text></Pressable>
-              <Pressable style={[s.mapCtrl, { borderTopWidth: 0 }]}><Text style={{ fontSize: 18 }}>−</Text></Pressable>
+              <Pressable style={s.mapCtrl} onPress={() => setMapZoom((z) => Math.min(z + 1, 8))}><Text style={{ fontSize: 18 }}>+</Text></Pressable>
+              <Pressable style={[s.mapCtrl, { borderTopWidth: 0 }]} onPress={() => setMapZoom((z) => Math.max(z - 1, 1))}><Text style={{ fontSize: 18 }}>−</Text></Pressable>
             </View>
-            <View style={s.searchAreaBtn}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>🔍 Search this area</Text>
-            </View>
+            <Pressable style={s.searchAreaBtn} onPress={() => setSearch('')}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>🔍 Search this area (zoom {mapZoom})</Text>
+            </Pressable>
           </View>
         </View>
       ) : null}

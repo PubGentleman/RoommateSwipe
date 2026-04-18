@@ -3,7 +3,9 @@ import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-
 import { useNavigation } from '@react-navigation/native';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
 
-const MSGS = [
+type ChatItem = { id: string; from: 'me' | 'them'; text?: string; kind?: 'listing'; addr?: string; price?: string; meta?: string; when: string };
+
+const SEED: ChatItem[] = [
   { id: '1', from: 'them', text: 'Hey! Loved your profile. Are you still looking for May 1?', when: '10:14 AM' },
   { id: '2', from: 'me', text: 'Yes! Looking in Brooklyn — 2BR ideally.', when: '10:16 AM' },
   { id: '3', from: 'them', text: 'Same! I have a place in Bed-Stuy I want to share.', when: '10:18 AM' },
@@ -11,9 +13,25 @@ const MSGS = [
   { id: '5', from: 'me', text: 'Beautiful! When can we tour?', when: '10:21 AM' },
 ];
 
+const formatTime = () => {
+  const d = new Date();
+  let h = d.getHours();
+  const m = d.getMinutes().toString().padStart(2, '0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ap}`;
+};
+
 export default function WebChatScreen() {
   const navigation = useNavigation<any>();
   const [text, setText] = useState('');
+  const [msgs, setMsgs] = useState<ChatItem[]>(SEED);
+  const send = () => {
+    const t = text.trim();
+    if (!t) return;
+    setMsgs((m) => [...m, { id: `${Date.now()}`, from: 'me', text: t, when: formatTime() }]);
+    setText('');
+  };
   return (
     <WebPage>
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -27,7 +45,7 @@ export default function WebChatScreen() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 8 }}>
-        {MSGS.map((m: any) => (
+        {msgs.map((m: any) => (
           <View key={m.id} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start' }}>
             {m.kind === 'listing' ? (
               <View style={s.listingCard}>
@@ -50,15 +68,20 @@ export default function WebChatScreen() {
       </ScrollView>
 
       <View style={s.composer}>
-        <Pressable style={s.iconBtn}><Text style={{ fontSize: 18 }}>📎</Text></Pressable>
+        <Pressable style={s.iconBtn} onPress={() => setMsgs((m) => [...m, { id: `${Date.now()}`, from: 'me', text: '📎 Sent an attachment', when: formatTime() }])}><Text style={{ fontSize: 18 }}>📎</Text></Pressable>
         <TextInput
           value={text}
           onChangeText={setText}
           placeholder="Type a message..."
           placeholderTextColor={C.ink4}
           style={s.input}
+          onSubmitEditing={send}
+          returnKeyType="send"
+          blurOnSubmit={false}
         />
-        <Pressable style={s.sendBtn}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Send</Text></Pressable>
+        <Pressable style={[s.sendBtn, !text.trim() && { opacity: 0.5 }]} onPress={send} disabled={!text.trim()}>
+          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Send</Text>
+        </Pressable>
       </View>
     </View>
     </WebPage>

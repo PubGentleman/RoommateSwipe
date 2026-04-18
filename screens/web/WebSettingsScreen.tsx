@@ -3,7 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify, confirmAction } from './_actions';
+import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
 
 type Toggles = {
   pushNotifs: boolean;
@@ -59,7 +59,8 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user, logout } = useAuth();
-  const [t, setT] = React.useState<Toggles>(INITIAL);
+  const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
+  React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
@@ -138,10 +139,10 @@ export default function WebSettingsScreen() {
         {/* Support */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Support</H3>
-          <LinkRow title="Help center" onPress={() => notify('Open help center')} />
-          <LinkRow title="Report a bug" onPress={() => notify('Report a bug')} />
-          <LinkRow title="Terms of service" onPress={() => notify('Open terms')} />
-          <LinkRow title="Privacy policy" onPress={() => notify('Open privacy policy')} last />
+          <LinkRow title="Help center" onPress={() => go('WebContact')} />
+          <LinkRow title="Report a bug" onPress={() => go('WebContact')} />
+          <LinkRow title="Terms of service" onPress={() => go('WebTermsOfService')} />
+          <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} last />
         </Card>
 
         {/* Danger zone */}

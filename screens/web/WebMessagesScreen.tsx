@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
+import { notify } from './_actions';
 
 const CONVERSATIONS = [
   { id: '1', name: 'Sarah Roberts', last: "Yes, let's tour it on Saturday!", time: '2m', online: true, gradient: ['#4ECDC4', '#5B7FFF'], initials: 'SR', active: true },
@@ -11,11 +12,53 @@ const CONVERSATIONS = [
   { id: '6', name: 'Jordan Taylor', last: 'Nice to meet you! Would love to chat.', time: 'Wed', gradient: ['#3ECF8E', '#4ECDC4'], initials: 'JT' },
 ];
 
+type ChatMsg = { id: string; from: 'me' | 'them'; text: string; when: string };
+
+const SEED_THREADS: Record<string, ChatMsg[]> = {
+  '1': [
+    { id: 'a', from: 'them', text: 'Hey! Really excited we matched 😊', when: '10:23 AM' },
+    { id: 'b', from: 'them', text: 'Are you still looking in Crown Heights? I saw a great 2BR listing I wanted to share.', when: '10:24 AM' },
+    { id: 'c', from: 'me', text: 'Yes definitely! Send it over 🙌', when: '10:25 AM' },
+    { id: 'd', from: 'me', text: 'This looks amazing! Should we tour it together?', when: '10:28 AM' },
+    { id: 'e', from: 'them', text: "Yes, let's tour it on Saturday!", when: '10:30 AM' },
+  ],
+};
+
+const formatTime = () => {
+  const d = new Date();
+  let h = d.getHours();
+  const m = d.getMinutes().toString().padStart(2, '0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ap}`;
+};
+
 export default function WebMessagesScreen() {
   const [active, setActive] = useState(CONVERSATIONS[0].id);
   const [tab, setTab] = useState<'all' | 'roommates' | 'hosts' | 'groups'>('all');
   const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const [threads, setThreads] = useState<Record<string, ChatMsg[]>>(SEED_THREADS);
   const activeConv = CONVERSATIONS.find((c) => c.id === active) || CONVERSATIONS[0];
+
+  const visibleConversations = CONVERSATIONS.filter((c) => {
+    if (search.trim() && !c.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
+    if (tab === 'all') return true;
+    if (tab === 'groups') return !!c.isGroup;
+    if (tab === 'hosts') return /host/i.test(c.name);
+    if (tab === 'roommates') return !c.isGroup && !/host/i.test(c.name);
+    return true;
+  });
+
+  const messages = threads[active] || [];
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    const msg: ChatMsg = { id: `${Date.now()}`, from: 'me', text, when: formatTime() };
+    setThreads((prev) => ({ ...prev, [active]: [...(prev[active] || []), msg] }));
+    setDraft('');
+  };
 
   return (
     <WebPage>
@@ -26,6 +69,8 @@ export default function WebMessagesScreen() {
           <TextInput
             placeholder="🔍 Search conversations"
             placeholderTextColor={C.ink4}
+            value={search}
+            onChangeText={setSearch}
             style={s.search}
           />
         </View>
@@ -61,7 +106,7 @@ export default function WebMessagesScreen() {
         </View>
 
         <ScrollView style={{ flex: 1 }}>
-          {CONVERSATIONS.map((c) => {
+          {visibleConversations.map((c) => {
             const isActive = c.id === active;
             return (
               <Pressable key={c.id} style={[s.row, isActive && s.rowActive]} onPress={() => setActive(c.id)}>
@@ -105,60 +150,49 @@ export default function WebMessagesScreen() {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable style={s.iconBtn}><Text style={{ fontSize: 16 }}>📞</Text></Pressable>
-            <Pressable style={s.iconBtn}><Text style={{ fontSize: 16 }}>📹</Text></Pressable>
-            <Pressable style={s.iconBtn}><Text style={{ fontSize: 16 }}>ℹ️</Text></Pressable>
+            <Pressable style={s.iconBtn} onPress={() => notify(`Calling ${activeConv.name}…`)}><Text style={{ fontSize: 16 }}>📞</Text></Pressable>
+            <Pressable style={s.iconBtn} onPress={() => notify(`Starting video call with ${activeConv.name}…`)}><Text style={{ fontSize: 16 }}>📹</Text></Pressable>
+            <Pressable style={s.iconBtn} onPress={() => notify(`Conversation with ${activeConv.name} · ${activeConv.online ? 'Online' : 'Offline'}`)}><Text style={{ fontSize: 16 }}>ℹ️</Text></Pressable>
           </View>
         </View>
 
         <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
           <Text style={s.matchInfo}>You matched 3 days ago · 98% compatibility</Text>
 
-          <Bubble side="them" avatar={<Avatar initials="SR" size={32} gradient={['#4ECDC4', '#5B7FFF']} />}>
-            Hey! Really excited we matched 😊
-            <Text style={s.bubbleTime}>10:23 AM</Text>
-          </Bubble>
-          <Bubble side="them" avatar={<Avatar initials="SR" size={32} gradient={['#4ECDC4', '#5B7FFF']} />}>
-            Are you still looking in Crown Heights? I saw a great 2BR listing I wanted to share.
-          </Bubble>
-          <Bubble side="me">
-            Yes definitely! Send it over 🙌
-            <Text style={[s.bubbleTime, { color: 'rgba(255,255,255,0.7)' }]}>10:25 AM · ✓✓</Text>
-          </Bubble>
-
-          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
-            <Avatar initials="SR" size={32} gradient={['#4ECDC4', '#5B7FFF']} />
-            <View style={s.shareCard}>
-              <View style={s.shareImg}><Text style={{ fontSize: 40 }}>🏙️</Text></View>
-              <View style={{ padding: 12 }}>
-                <Text style={{ fontWeight: '700', color: C.ink }}>$1,850/mo</Text>
-                <Text style={{ fontSize: 13, color: C.ink3 }}>Crown Heights · 2BR · 1BA</Text>
-                <View style={{ marginTop: 8 }}><Badge variant="success">✓ Verified</Badge></View>
-              </View>
-            </View>
-          </View>
-
-          <Bubble side="me">
-            This looks amazing! Should we tour it together?
-            <Text style={[s.bubbleTime, { color: 'rgba(255,255,255,0.7)' }]}>10:28 AM · ✓✓</Text>
-          </Bubble>
-          <Bubble side="them" avatar={<Avatar initials="SR" size={32} gradient={['#4ECDC4', '#5B7FFF']} />}>
-            Yes, let's tour it on Saturday!
-            <Text style={s.bubbleTime}>10:30 AM</Text>
-          </Bubble>
+          {messages.length === 0 ? (
+            <Text style={[s.matchInfo, { marginTop: 24 }]}>Say hi to start the conversation.</Text>
+          ) : (
+            messages.map((m) => (
+              <Bubble
+                key={m.id}
+                side={m.from}
+                avatar={m.from === 'them' ? <Avatar initials={activeConv.initials || '?'} size={32} gradient={activeConv.gradient as [string, string]} /> : undefined}
+              >
+                {m.text}
+                <Text style={[s.bubbleTime, m.from === 'me' ? { color: 'rgba(255,255,255,0.7)' } : null]}>
+                  {m.when}{m.from === 'me' ? ' · ✓✓' : ''}
+                </Text>
+              </Bubble>
+            ))
+          )}
         </ScrollView>
 
         <View style={s.composer}>
-          <Pressable style={s.iconBtn}><Text style={{ fontSize: 16 }}>📎</Text></Pressable>
+          <Pressable style={s.iconBtn} onPress={() => notify('Attachments coming soon')}><Text style={{ fontSize: 16 }}>📎</Text></Pressable>
           <TextInput
             value={draft}
             onChangeText={setDraft}
             placeholder="Type a message..."
             placeholderTextColor={C.ink4}
             style={s.composerInput}
+            onSubmitEditing={send}
+            returnKeyType="send"
+            blurOnSubmit={false}
           />
-          <Pressable style={s.iconBtn}><Text style={{ fontSize: 16 }}>😀</Text></Pressable>
-          <Pressable style={s.sendBtn}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Send</Text></Pressable>
+          <Pressable style={s.iconBtn} onPress={() => setDraft((d) => d + ' 😀')}><Text style={{ fontSize: 16 }}>😀</Text></Pressable>
+          <Pressable style={[s.sendBtn, !draft.trim() && { opacity: 0.5 }]} onPress={send} disabled={!draft.trim()}>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Send</Text>
+          </Pressable>
         </View>
       </View>
     </View>
