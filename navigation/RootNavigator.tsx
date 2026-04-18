@@ -45,6 +45,11 @@ import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScr
 import WebAgentBrowseRentersScreen from '../screens/web/agent/WebAgentBrowseRentersScreen';
 import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
 import WebAgentSettingsScreen from '../screens/web/agent/WebAgentSettingsScreen';
+import WebAgentAIPairingScreen from '../screens/web/agent/WebAgentAIPairingScreen';
+import WebAgentGroupDetailScreen from '../screens/web/agent/WebAgentGroupDetailScreen';
+import WebAgentOnboardingScreen from '../screens/web/agent/WebAgentOnboardingScreen';
+import WebAgentRevenueScreen from '../screens/web/agent/WebAgentRevenueScreen';
+import WebAgentTopAgentScreen from '../screens/web/agent/WebAgentTopAgentScreen';
 import WebCompanyDashboardScreen from '../screens/web/company/WebCompanyDashboardScreen';
 import WebCompanyPipelineScreen from '../screens/web/company/WebCompanyPipelineScreen';
 import WebCompanyListingsScreen from '../screens/web/company/WebCompanyListingsScreen';
@@ -276,6 +281,11 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
             <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
             <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
+            <Stack.Screen name="WebAgentAIPairing" component={WebAgentAIPairingScreen} />
+            <Stack.Screen name="WebAgentGroupDetail" component={WebAgentGroupDetailScreen} />
+            <Stack.Screen name="WebAgentOnboarding" component={WebAgentOnboardingScreen} />
+            <Stack.Screen name="WebAgentRevenue" component={WebAgentRevenueScreen} />
+            <Stack.Screen name="WebAgentTopAgent" component={WebAgentTopAgentScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
             <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
@@ -410,6 +420,11 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
             <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
             <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
+            <Stack.Screen name="WebAgentAIPairing" component={WebAgentAIPairingScreen} />
+            <Stack.Screen name="WebAgentGroupDetail" component={WebAgentGroupDetailScreen} />
+            <Stack.Screen name="WebAgentOnboarding" component={WebAgentOnboardingScreen} />
+            <Stack.Screen name="WebAgentRevenue" component={WebAgentRevenueScreen} />
+            <Stack.Screen name="WebAgentTopAgent" component={WebAgentTopAgentScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
             <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />

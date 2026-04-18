@@ -36,6 +36,11 @@ const NAV = [
   { key: 'WebAgentChat', icon: '💬', label: 'Messages' },
 ];
 
+const GROWTH_NAV = [
+  { key: 'WebAgentTopAgent', icon: '🏆', label: 'Top Agent' },
+  { key: 'WebAgentRevenue', icon: '📈', label: 'Revenue' },
+];
+
 const ACCOUNT_NAV = [
   { key: 'WebAgentSettings', icon: '⚙️', label: 'Settings' },
 ];
@@ -88,6 +93,18 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
         </View>
         <View style={{ gap: 2 }}>
           {NAV.map((it) => (
+            <SidebarRow
+              key={it.key}
+              icon={it.icon}
+              label={it.label}
+              active={active === it.key}
+              onPress={() => go(it.key)}
+            />
+          ))}
+        </View>
+        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>GROW YOUR BUSINESS</Text></View>
+        <View style={{ gap: 2 }}>
+          {GROWTH_NAV.map((it) => (
             <SidebarRow
               key={it.key}
               icon={it.icon}
