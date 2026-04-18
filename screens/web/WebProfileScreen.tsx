@@ -125,6 +125,16 @@ export default function WebProfileScreen() {
                 </Text>
               </View>
             </Card>
+
+            <Card>
+              <H3 style={{ marginBottom: 12 }}>More about you</H3>
+              <View style={{ gap: 4 }}>
+                <QuickLink emoji="✍️" label="Testimonials" sub="Vouches from friends & roommates" onPress={() => go('WebTestimonials')} />
+                <QuickLink emoji="💜" label="My interests" sub="People you've liked" onPress={() => go('WebMyInterests')} />
+                <QuickLink emoji="🌙" label="Lifestyle questions" sub="Help us match you better" onPress={() => go('WebLifestyleQuestions')} />
+                <QuickLink emoji="💰" label="Affiliate dashboard" sub="Earn by referring friends" onPress={() => go('WebAffiliateDashboard')} />
+              </View>
+            </Card>
           </View>
 
           {showRail ? (
@@ -157,6 +167,25 @@ export default function WebProfileScreen() {
         </View>
       </ScrollView>
     </WebPage>
+  );
+}
+
+function QuickLink({ emoji, label, sub, onPress }: { emoji: string; label: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ hovered }: any) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
+        hovered ? { backgroundColor: C.bg2 } : null,
+      ]}
+    >
+      <Text style={{ fontSize: 22, width: 28 }}>{emoji}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{label}</Text>
+        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{sub}</Text>
+      </View>
+      <Text style={{ fontSize: 18, color: C.ink4 }}>›</Text>
+    </Pressable>
   );
 }
 

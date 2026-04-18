@@ -33,6 +33,7 @@ const NAV = [
   { key: 'WebBrowseRenterGroups', icon: '👥', label: 'Browse Groups' },
   { key: 'WebHostAnalytics', icon: '📈', label: 'Analytics' },
   { key: 'WebMessages', icon: '💬', label: 'Messages' },
+  { key: 'WebRenterReviews', icon: '📝', label: 'Renter Reviews' },
   { key: 'WebPlans', icon: '💳', label: 'Pricing' },
 ];
 const ACCOUNT = [

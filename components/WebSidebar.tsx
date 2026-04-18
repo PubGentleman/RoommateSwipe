@@ -71,6 +71,14 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
       navigation.navigate('Profile' as any, { screen: 'MyInterests' } as any);
     } catch {}
   };
+  const goRoute = (route: string) => {
+    try {
+      navigation.navigate(route as any);
+    } catch {}
+  };
+
+  const isHost = user?.role === 'host';
+  const isRenter = user?.role === 'renter';
 
   return (
     <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
@@ -91,6 +99,24 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             />
           ))}
         </View>
+
+        {isRenter ? (
+          <>
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>DISCOVER</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow emoji="🎉" label="Events" onPress={() => goRoute('WebEvents')} />
+            </View>
+          </>
+        ) : null}
+
+        {isHost ? (
+          <>
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>HOST TOOLS</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow emoji="📝" label="Renter reviews" onPress={() => goRoute('WebRenterReviews')} />
+            </View>
+          </>
+        ) : null}
 
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
         <View style={ss.navSection}>
