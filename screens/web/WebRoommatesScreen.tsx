@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, Card, Avatar, Button, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, readStoredJson, writeStoredJson } from './_actions';
 
 const TAGS = ['Non-smoker', 'Morning person', 'Has a cat', 'Quiet weekends', 'Very clean'];
 
@@ -19,6 +19,7 @@ type Candidate = {
   match: number;
   emoji: string;
   gradient: string;
+  avatarGradient: [string, string];
   dealbreaker?: string;
 };
 
@@ -28,6 +29,7 @@ const CANDIDATES: Candidate[] = [
     bio: '"Love dinner parties, morning yoga, and new coffee shops. Looking for clean, chill roommates!"',
     budget: '$1,400-1,800/mo', location: 'Brooklyn, NY', match: 98, emoji: '👩',
     gradient: 'linear-gradient(160deg, #B8B8D1 0%, #8B8FB5 55%, #4A4E7A 100%)',
+    avatarGradient: ['#FF6B6B', '#FF8787'],
     dealbreaker: 'They have pets — you said no pets',
   },
   {
@@ -35,23 +37,50 @@ const CANDIDATES: Candidate[] = [
     bio: '"Big into cooking, hiking weekends, and quiet weeknights. Need clean roommates who respect space."',
     budget: '$1,600-2,000/mo', location: 'Crown Heights, NY', match: 94, emoji: '🧑',
     gradient: 'linear-gradient(160deg, #FFD9B5 0%, #FFA060 55%, #C75A1A 100%)',
+    avatarGradient: ['#4ECDC4', '#44A08D'],
   },
   {
     id: 'c3', name: 'Jordan', age: 25, role: 'Visual Artist · Brooklyn, NY',
     bio: '"Plant lover, vinyl collector, occasional dinner party host. Looking for fun, kind humans."',
     budget: '$1,500-1,900/mo', location: 'Bed-Stuy, NY', match: 91, emoji: '🧑‍🎨',
     gradient: 'linear-gradient(160deg, #B5E8D0 0%, #4ECDB0 55%, #1F7A60 100%)',
+    avatarGradient: ['#FFA500', '#FFB84D'],
   },
   {
     id: 'c4', name: 'Alex', age: 27, role: 'Data Scientist · Brooklyn, NY',
     bio: '"WFH most days, gym 4x/week, low-key social. Searching for a tidy, considerate roommate."',
     budget: '$1,800-2,200/mo', location: 'Park Slope, NY', match: 88, emoji: '👨',
     gradient: 'linear-gradient(160deg, #B5C7FF 0%, #5B7FFF 55%, #1F3FA8 100%)',
+    avatarGradient: ['#5B7FFF', '#7FA1FF'],
   },
 ];
 
 type Decision = 'pass' | 'like' | 'super' | 'message';
 type HistoryEntry = { id: string; decision: Decision };
+
+const STORAGE_KEY = 'roommates.swipeState.v1';
+
+type StoredState = {
+  index: number;
+  history: HistoryEntry[];
+  liked: string[];
+};
+
+const EMPTY_STATE: StoredState = { index: 0, history: [], liked: [] };
+
+function loadState(): StoredState {
+  const stored = readStoredJson<StoredState>(STORAGE_KEY, EMPTY_STATE);
+  // Defensive: clamp to current candidate set in case CANDIDATES shrinks
+  // between sessions, and drop liked ids that no longer exist.
+  const validIds = new Set(CANDIDATES.map((c) => c.id));
+  return {
+    index: Math.min(Math.max(stored.index ?? 0, 0), CANDIDATES.length),
+    history: Array.isArray(stored.history)
+      ? stored.history.filter((h) => h && validIds.has(h.id))
+      : [],
+    liked: Array.isArray(stored.liked) ? stored.liked.filter((id) => validIds.has(id)) : [],
+  };
+}
 
 export default function WebRoommatesScreen() {
   const navigation = useNavigation<any>();
@@ -59,9 +88,14 @@ export default function WebRoommatesScreen() {
   const showRail = width >= 1180;
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
-  const [index, setIndex] = useState(0);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [liked, setLiked] = useState<string[]>([]);
+  const initial = useMemo(() => loadState(), []);
+  const [index, setIndex] = useState(initial.index);
+  const [history, setHistory] = useState<HistoryEntry[]>(initial.history);
+  const [liked, setLiked] = useState<string[]>(initial.liked);
+
+  useEffect(() => {
+    writeStoredJson<StoredState>(STORAGE_KEY, { index, history, liked });
+  }, [index, history, liked]);
 
   const current = CANDIDATES[index];
   const remaining = CANDIDATES.length - index;
@@ -206,14 +240,20 @@ export default function WebRoommatesScreen() {
                 <Text style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{remaining}</Text>
                 <Sub style={{ marginBottom: 14 }}>remaining</Sub>
                 <View style={{ flexDirection: 'row' }}>
-                  {[
-                    ['#FF6B6B', '#FF8787', 'S'],
-                    ['#4ECDC4', '#44A08D', 'M'],
-                    ['#FFA500', '#FFB84D', 'J'],
-                    ['#5B7FFF', '#7FA1FF', 'A'],
-                  ].map((g, i) => (
-                    <Avatar key={i} initials={g[2]} size={32} gradient={[g[0], g[1]]} style={{ marginLeft: i === 0 ? 0 : -8, borderWidth: 2, borderColor: '#fff' }} />
+                  {CANDIDATES.slice(index, index + 4).map((p, i) => (
+                    <Avatar
+                      key={p.id}
+                      initials={p.name[0]}
+                      size={32}
+                      gradient={p.avatarGradient}
+                      style={{ marginLeft: i === 0 ? 0 : -8, borderWidth: 2, borderColor: '#fff' }}
+                    />
                   ))}
+                  {remaining > 4 ? (
+                    <View style={[s.plus, { marginLeft: -8 }]}>
+                      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>+{remaining - 4}</Text>
+                    </View>
+                  ) : null}
                 </View>
               </Card>
 
@@ -222,15 +262,23 @@ export default function WebRoommatesScreen() {
                 {likedPeople.length === 0 ? (
                   <Sub>Like someone to see them here.</Sub>
                 ) : (
-                  likedPeople.map((u) => (
-                    <View key={u.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}>
-                      <Avatar initials={u.name[0]} size={32} gradient={['#4ECDC4', '#44A08D']} />
-                      <View>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>{u.name}</Text>
-                        <Text style={{ fontSize: 12, color: C.ink3 }}>Waiting to hear</Text>
+                  likedPeople.map((u) => {
+                    const lastEntry = [...history].reverse().find((h) => h.id === u.id);
+                    const label = lastEntry?.decision === 'super'
+                      ? 'Super liked'
+                      : lastEntry?.decision === 'message'
+                        ? 'Messaged'
+                        : 'Waiting to hear';
+                    return (
+                      <View key={u.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+                        <Avatar initials={u.name[0]} size={32} gradient={u.avatarGradient} />
+                        <View>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>{u.name}</Text>
+                          <Text style={{ fontSize: 12, color: C.ink3 }}>{label}</Text>
+                        </View>
                       </View>
-                    </View>
-                  ))
+                    );
+                  })
                 )}
               </Card>
 
@@ -315,5 +363,6 @@ const s = StyleSheet.create({
   action: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   actionLg: { width: 60, height: 60, borderRadius: 30 },
   miniHead: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginBottom: 10 },
+  plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   boostCard: { padding: 18, borderRadius: 14, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
 });

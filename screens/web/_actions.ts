@@ -43,7 +43,8 @@ export function readStoredJson<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(STORAGE_PREFIX + key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw);
+    return parsed == null ? fallback : (parsed as T);
   } catch {
     return fallback;
   }
@@ -54,6 +55,6 @@ export function writeStoredJson<T>(key: string, value: T): void {
   try {
     window.localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
   } catch {
-    /* no-op */
+    /* ignore quota / serialization errors */
   }
 }
