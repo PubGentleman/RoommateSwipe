@@ -101,6 +101,12 @@ import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
 import WebForgotPasswordScreen from '../screens/web/WebForgotPasswordScreen';
+import WebNewPasswordScreen from '../screens/web/WebNewPasswordScreen';
+import WebResetEmailSentScreen from '../screens/web/WebResetEmailSentScreen';
+import WebPrivacySecurityScreen from '../screens/web/WebPrivacySecurityScreen';
+import WebAboutInAppScreen from '../screens/web/WebAboutInAppScreen';
+import WebCompanyGroupInviteScreen from '../screens/web/company/WebCompanyGroupInviteScreen';
+import WebHostBrowseRentersScreen from '../screens/web/host/WebHostBrowseRentersScreen';
 import WebGroupSetupScreen from '../screens/web/WebGroupSetupScreen';
 import WebHostAnalyticsScreen from '../screens/web/WebHostAnalyticsScreen';
 import WebHostDashboardScreen from '../screens/web/WebHostDashboardScreen';
@@ -375,6 +381,12 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
             <Stack.Screen name="WebForgotPassword" component={WebForgotPasswordScreen} />
+            <Stack.Screen name="WebNewPassword" component={WebNewPasswordScreen} />
+            <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
+            <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
+            <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
+            <Stack.Screen name="WebCompanyGroupInvite" component={WebCompanyGroupInviteScreen} />
+            <Stack.Screen name="WebHostBrowseRenters" component={WebHostBrowseRentersScreen} />
             <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
             <Stack.Screen name="WebHostDashboard" component={WebHostDashboardScreen} />
@@ -552,6 +564,12 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
             <Stack.Screen name="WebForgotPassword" component={WebForgotPasswordScreen} />
+            <Stack.Screen name="WebNewPassword" component={WebNewPasswordScreen} />
+            <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
+            <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
+            <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
+            <Stack.Screen name="WebCompanyGroupInvite" component={WebCompanyGroupInviteScreen} />
+            <Stack.Screen name="WebHostBrowseRenters" component={WebHostBrowseRentersScreen} />
             <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
             <Stack.Screen name="WebHostDashboard" component={WebHostDashboardScreen} />

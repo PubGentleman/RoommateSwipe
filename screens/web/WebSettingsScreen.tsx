@@ -112,7 +112,8 @@ export default function WebSettingsScreen() {
           <H3 style={{ marginBottom: 8 }}>Privacy</H3>
           <Row title="Show profile in search" action={<Toggle on={t.showInSearch} onPress={() => flip('showInSearch')} />} />
           <Row title="Show online status" action={<Toggle on={t.showOnline} onPress={() => flip('showOnline')} />} />
-          <Row title="Read receipts" action={<Toggle on={t.readReceipts} onPress={() => flip('readReceipts')} />} last />
+          <Row title="Read receipts" action={<Toggle on={t.readReceipts} onPress={() => flip('readReceipts')} />} />
+          <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>
 
         {/* Subscription */}

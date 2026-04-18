@@ -11,7 +11,8 @@ export default function WebForgotPasswordScreen() {
   const onSend = async () => {
     if (!email.trim()) { notify('Please enter your email'); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-    notify(error ? `Error: ${error.message}` : 'Reset link sent. Check your email.');
+    if (error) { notify(`Error: ${error.message}`); return; }
+    try { navigation.navigate('WebResetEmailSent', { email: email.trim() }); } catch { /* no-op */ }
   };
   const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (

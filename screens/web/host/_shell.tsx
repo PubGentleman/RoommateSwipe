@@ -34,6 +34,7 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostDashboard', icon: 'grid', label: 'Dashboard' },
   { key: 'WebMyListings', icon: 'home', label: 'My Listings' },
   { key: 'WebBrowseRenterGroups', icon: 'users', label: 'Browse Groups' },
+  { key: 'WebHostBrowseRenters', icon: 'user', label: 'Browse Renters' },
   { key: 'WebGroupMatches', icon: 'star', label: 'Group Matches' },
   { key: 'WebPiGroups', icon: 'target', label: 'Pi Groups' },
   { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
