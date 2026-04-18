@@ -587,7 +587,26 @@ export const AffiliateDashboardScreen = () => {
                       </View>
                       <View style={st.payoutHistoryBottom}>
                         <Text style={st.payoutRefLabel}>Reference</Text>
-                        <Text style={st.payoutRefValue} numberOfLines={1} ellipsizeMode="middle">{p.reference}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '70%' }}>
+                          {(() => {
+                            const s = p.latest_email_status;
+                            if (!s) return null;
+                            const cfg = s === 'sent'
+                              ? { color: GREEN, bg: 'rgba(34,197,94,0.12)', icon: 'check-circle' as const, label: 'Receipt sent' }
+                              : s === 'queued'
+                                ? { color: ACCENT, bg: 'rgba(245,158,11,0.12)', icon: 'clock' as const, label: 'Pending' }
+                                : s === 'abandoned'
+                                  ? { color: RED, bg: 'rgba(239,68,68,0.12)', icon: 'alert-octagon' as const, label: 'Delivery abandoned' }
+                                  : { color: RED, bg: 'rgba(239,68,68,0.12)', icon: 'alert-circle' as const, label: 'Delivery failed' };
+                            return (
+                              <View style={[st.statusBadge, { backgroundColor: cfg.bg }]}>
+                                <Feather name={cfg.icon} size={11} color={cfg.color} />
+                                <Text style={[st.statusText, { color: cfg.color }]}>{cfg.label}</Text>
+                              </View>
+                            );
+                          })()}
+                          <Text style={st.payoutRefValue} numberOfLines={1} ellipsizeMode="middle">{p.reference}</Text>
+                        </View>
                       </View>
                     </Pressable>
                   );

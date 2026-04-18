@@ -313,7 +313,16 @@ export default function WebAffiliateDashboardScreen() {
       : '';
     if (receipt.status === 'sent') return `Last sent to ${receipt.recipient_email} • ${whenStr}`;
     if (receipt.status === 'failed') return `Last attempt failed (${whenStr}).`;
+    if (receipt.status === 'abandoned') return `Delivery abandoned after ${receipt.attempts} attempt${receipt.attempts === 1 ? '' : 's'} (${whenStr}).`;
     return `Queued for ${receipt.recipient_email} • ${whenStr}`;
+  };
+
+  const renderDeliveryBadge = (status: AffiliatePayout['latest_email_status']) => {
+    if (!status) return <Badge variant="neutral">Not sent</Badge>;
+    if (status === 'sent') return <Badge variant="success">Receipt sent</Badge>;
+    if (status === 'queued') return <Badge variant="warning">Pending</Badge>;
+    if (status === 'abandoned') return <Badge variant="error">Delivery abandoned</Badge>;
+    return <Badge variant="error">Delivery failed</Badge>;
   };
 
   const shareUrl = (target: 'x' | 'instagram' | 'email') => {
@@ -511,6 +520,7 @@ export default function WebAffiliateDashboardScreen() {
                 <Text style={[s.th, { flex: 1.2 }]}>Date</Text>
                 <Text style={s.th}>Amount</Text>
                 <Text style={s.th}>Method</Text>
+                <Text style={s.th}>Receipt</Text>
                 <Text style={[s.th, { flex: 1.4 }]}>Reference</Text>
               </View>
               {filteredPayouts.map((p, i) => {
@@ -547,6 +557,7 @@ export default function WebAffiliateDashboardScreen() {
                           : p.method === 'bank_transfer' ? <Badge variant="info">Bank transfer</Badge>
                           : <Badge variant="neutral">—</Badge>}
                       </View>
+                      <View style={s.td}>{renderDeliveryBadge(p.latest_email_status)}</View>
                       <Text style={[s.td, { flex: 1.4, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 12 }]}>
                         {p.reference}
                       </Text>
@@ -558,12 +569,26 @@ export default function WebAffiliateDashboardScreen() {
                             <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13 }}>Email receipt</Text>
                             <Sub style={{ fontSize: 12, marginTop: 2 }}>{formatReceiptStatus(payoutReceipts[p.id])}</Sub>
                           </View>
-                          <Button
-                            label={resendingPayoutId === p.id ? 'Sending...' : payoutReceipts[p.id] ? 'Resend receipt' : 'Send receipt'}
-                            size="sm"
-                            variant="outline"
-                            onPress={() => handleResendReceipt(p.id)}
-                          />
+                          {(() => {
+                            const r = payoutReceipts[p.id];
+                            const queuedRetry = r?.status === 'queued';
+                            const sending = resendingPayoutId === p.id;
+                            const disabled = sending || queuedRetry;
+                            return (
+                              <Button
+                                label={
+                                  sending ? 'Sending...'
+                                    : queuedRetry ? 'Retry queued'
+                                    : r ? 'Resend receipt'
+                                    : 'Send receipt'
+                                }
+                                size="sm"
+                                variant="outline"
+                                disabled={disabled}
+                                onPress={() => { if (!disabled) handleResendReceipt(p.id); }}
+                              />
+                            );
+                          })()}
                         </View>
                         {loadingRefs ? (
                           <View style={{ paddingVertical: 16, alignItems: 'center' }}>

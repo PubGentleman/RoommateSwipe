@@ -32,6 +32,8 @@ export interface AffiliateReferral {
 
 export type AffiliatePayoutMethod = 'paypal' | 'bank_transfer' | 'in_app_credit';
 
+export type AffiliatePayoutEmailStatus = 'queued' | 'sent' | 'failed' | 'abandoned';
+
 export interface AffiliatePayout {
   id: string;
   affiliate_id?: string;
@@ -43,6 +45,8 @@ export interface AffiliatePayout {
   paid_at: string;
   created_at?: string;
   referral_count?: number;
+  latest_email_status?: AffiliatePayoutEmailStatus | null;
+  latest_email_at?: string | null;
 }
 
 export const COMMISSION_TABLE: Record<string, { label: string; monthlyCost: number; commission: number }> = {
@@ -175,7 +179,8 @@ export interface AffiliatePayoutEmail {
   affiliate_id: string;
   recipient_email: string;
   subject: string;
-  status: 'queued' | 'sent' | 'failed';
+  status: AffiliatePayoutEmailStatus;
+  provider_message_id?: string | null;
   attempts: number;
   sent_at: string | null;
   last_attempt_at: string | null;
@@ -394,7 +399,7 @@ export async function getReferralsByPayoutId(payoutId: string): Promise<Affiliat
 export async function getAffiliatePayoutHistory(affiliateId: string): Promise<AffiliatePayout[]> {
   const { data, error } = await supabase
     .from('affiliate_payouts')
-    .select('id, amount, method, reference, paid_at, affiliate_referrals(id)')
+    .select('id, amount, method, reference, paid_at, affiliate_referrals(id), affiliate_payout_emails(status, sent_at, last_attempt_at, created_at)')
     .eq('affiliate_id', affiliateId)
     .order('paid_at', { ascending: false });
 
@@ -407,13 +412,94 @@ export async function getAffiliatePayoutHistory(affiliateId: string): Promise<Af
     reference: string | null;
     paid_at: string;
     affiliate_referrals?: Array<{ id: string }> | null;
-  }>).map((row) => ({
+    affiliate_payout_emails?: Array<{
+      status: AffiliatePayoutEmailStatus;
+      sent_at: string | null;
+      last_attempt_at: string | null;
+      created_at: string;
+    }> | null;
+  }>).map((row) => {
+    const emails = Array.isArray(row.affiliate_payout_emails) ? row.affiliate_payout_emails : [];
+    const latest = emails
+      .slice()
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+    return {
+      id: row.id,
+      paid_at: row.paid_at,
+      amount: Math.round((row.amount || 0) * 100) / 100,
+      method: row.method,
+      reference: row.reference || row.id,
+      referral_count: Array.isArray(row.affiliate_referrals) ? row.affiliate_referrals.length : 0,
+      latest_email_status: latest?.status ?? null,
+      latest_email_at: latest?.sent_at || latest?.last_attempt_at || latest?.created_at || null,
+    };
+  });
+}
+
+export interface AdminPayoutEmailRow extends AffiliatePayoutEmail {
+  payout_amount: number;
+  payout_paid_at: string;
+  payout_reference: string;
+  affiliate_code: string | null;
+  recipient_name: string | null;
+}
+
+export async function getAdminPayoutEmails(
+  filter: 'attention' | 'all' = 'attention'
+): Promise<AdminPayoutEmailRow[]> {
+  let query = supabase
+    .from('affiliate_payout_emails')
+    .select(`
+      id, payout_id, affiliate_id, recipient_email, subject, status,
+      attempts, sent_at, last_attempt_at, error, created_at, provider_message_id,
+      affiliate_payouts!inner(amount, paid_at, reference),
+      affiliates!inner(affiliate_code, user_id)
+    `)
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (filter === 'attention') {
+    query = query.in('status', ['failed', 'abandoned', 'queued']);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  const userIds = Array.from(
+    new Set(
+      (data as any[])
+        .map((r) => r.affiliates?.user_id)
+        .filter((v): v is string => !!v)
+    )
+  );
+
+  let nameMap: Record<string, string | null> = {};
+  if (userIds.length) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, full_name')
+      .in('id', userIds);
+    nameMap = Object.fromEntries((users || []).map((u: any) => [u.id, u.full_name]));
+  }
+
+  return (data as any[]).map((row) => ({
     id: row.id,
-    paid_at: row.paid_at,
-    amount: Math.round((row.amount || 0) * 100) / 100,
-    method: row.method,
-    reference: row.reference || row.id,
-    referral_count: Array.isArray(row.affiliate_referrals) ? row.affiliate_referrals.length : 0,
+    payout_id: row.payout_id,
+    affiliate_id: row.affiliate_id,
+    recipient_email: row.recipient_email,
+    subject: row.subject,
+    status: row.status,
+    attempts: row.attempts,
+    sent_at: row.sent_at,
+    last_attempt_at: row.last_attempt_at,
+    error: row.error,
+    created_at: row.created_at,
+    provider_message_id: row.provider_message_id,
+    payout_amount: Math.round((row.affiliate_payouts?.amount || 0) * 100) / 100,
+    payout_paid_at: row.affiliate_payouts?.paid_at || row.created_at,
+    payout_reference: row.affiliate_payouts?.reference || row.payout_id,
+    affiliate_code: row.affiliates?.affiliate_code || null,
+    recipient_name: row.affiliates?.user_id ? nameMap[row.affiliates.user_id] || null : null,
   }));
 }
 

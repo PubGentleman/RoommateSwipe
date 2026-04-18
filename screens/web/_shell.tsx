@@ -98,8 +98,9 @@ interface ButtonProps {
   full?: boolean;
   icon?: string;
   style?: any;
+  disabled?: boolean;
 }
-export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, style }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, style, disabled }: ButtonProps) {
   const sizeStyle = size === 'sm' ? btn.sm : size === 'lg' ? btn.lg : btn.md;
   const variantBg =
     variant === 'primary' ? { backgroundColor: C.primary, borderColor: C.primary } :
@@ -113,8 +114,9 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', full,
     C.ink2;
   return (
     <Pressable
-      onPress={onPress}
-      style={[btn.base, sizeStyle, variantBg, full ? { width: '100%' } : null, style]}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
+      style={[btn.base, sizeStyle, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
       {icon ? <Text style={{ fontSize: 14 }}>{icon}</Text> : null}
       <Text style={[btn.text, { color: variantTxt, fontSize: size === 'sm' ? 13 : 14 }]}>{label}</Text>

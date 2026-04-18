@@ -81,8 +81,12 @@ export const AffiliatePayoutDetailScreen = () => {
     const whenStr = when ? new Date(when).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     if (receipt.status === 'sent') return `Last sent to ${receipt.recipient_email} • ${whenStr}`;
     if (receipt.status === 'failed') return `Last attempt failed (${whenStr}). Tap to try again.`;
+    if (receipt.status === 'abandoned') return `Delivery abandoned after ${receipt.attempts} attempt${receipt.attempts === 1 ? '' : 's'} (${whenStr}). Tap to try again.`;
     return `Queued for ${receipt.recipient_email} • ${whenStr}`;
   })();
+
+  const retryQueued = receipt?.status === 'queued';
+  const resendDisabled = resending || !payout?.id || retryQueued;
 
   const paidDate = payout?.paid_at
     ? new Date(payout.paid_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -155,18 +159,20 @@ export const AffiliatePayoutDetailScreen = () => {
               </View>
               <Pressable
                 onPress={handleResend}
-                disabled={resending || !payout?.id}
+                disabled={resendDisabled}
                 style={({ pressed }) => [
                   st.resendBtn,
-                  (resending || pressed) && { opacity: 0.7 },
+                  (resendDisabled || pressed) && { opacity: 0.5 },
                 ]}
               >
                 {resending ? (
                   <ActivityIndicator color="#fff" size="small" />
                 ) : (
                   <>
-                    <Feather name="mail" size={14} color="#fff" />
-                    <Text style={st.resendBtnText}>{receipt ? 'Resend' : 'Send receipt'}</Text>
+                    <Feather name={retryQueued ? 'clock' : 'mail'} size={14} color="#fff" />
+                    <Text style={st.resendBtnText}>
+                      {retryQueued ? 'Retry queued' : receipt ? 'Resend' : 'Send receipt'}
+                    </Text>
                   </>
                 )}
               </Pressable>
