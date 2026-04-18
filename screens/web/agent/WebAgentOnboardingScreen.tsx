@@ -1,26 +1,80 @@
-import React from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { A, R, Btn, H3, Sub, Small } from './_shell';
+import { Feather } from '@expo/vector-icons';
+import { A, R, Btn, Sub, Small } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
+import { notify } from '../_actions';
 
 const BENEFITS = [
-  { icon: '👥', text: 'Reach thousands of verified renters actively looking' },
-  { icon: '💰', text: 'No listing fees — free to post and manage' },
-  { icon: '⚡', text: 'Smart AI matching connects your listings to ideal tenants' },
-  { icon: '🔔', text: 'Instant notifications when renters show interest' },
+  { icon: 'users' as const, text: 'Reach thousands of verified renters actively looking' },
+  { icon: 'dollar-sign' as const, text: 'No listing fees — free to post and manage' },
+  { icon: 'zap' as const, text: 'Smart AI matching connects your listings to ideal tenants' },
+  { icon: 'bell' as const, text: 'Instant notifications when renters show interest' },
 ];
 
 const STATES = [
   { v: 'NY', l: 'New York (NY)' }, { v: 'CA', l: 'California (CA)' }, { v: 'TX', l: 'Texas (TX)' },
-  { v: 'FL', l: 'Florida (FL)' }, { v: 'IL', l: 'Illinois (IL)' },
+  { v: 'FL', l: 'Florida (FL)' }, { v: 'IL', l: 'Illinois (IL)' }, { v: 'NJ', l: 'New Jersey (NJ)' },
+  { v: 'MA', l: 'Massachusetts (MA)' }, { v: 'WA', l: 'Washington (WA)' }, { v: 'CO', l: 'Colorado (CO)' },
 ];
 
 export default function WebAgentOnboardingScreen() {
   const nav = useNavigation<any>();
-  const [state, setState] = React.useState('NY');
-  const [license, setLicense] = React.useState('NY-12345678');
-  const [agency, setAgency] = React.useState('RE/MAX Metro');
-  const [open, setOpen] = React.useState(false);
+  const { user, updateUser } = useAuth();
+
+  const [state, setState] = useState('NY');
+  const [license, setLicense] = useState('');
+  const [agency, setAgency] = useState('');
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.licenseState) setState(user.licenseState);
+    if (user.licenseNumber) setLicense(user.licenseNumber);
+    if (user.brokerageName || user.agencyName) setAgency(user.brokerageName || user.agencyName || '');
+  }, [user?.id]);
+
+  const verStatus = user?.licenseVerificationStatus || 'unverified';
+  const verified = !!user?.licenseVerified || verStatus === 'verified';
+  const pending = verStatus === 'pending' || verStatus === 'manual_review';
+  const failed = verStatus === 'failed';
+  const hasDoc = !!user?.licenseDocumentUrl;
+
+  const onContinue = async () => {
+    if (saving) return;
+    if (!license.trim()) {
+      notify('Please enter your license number');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updates: any = {
+        licenseState: state,
+        licenseNumber: license.trim(),
+        brokerageName: agency.trim() || undefined,
+        hasCompletedHostOnboarding: true,
+      };
+      if (!verified && verStatus === 'unverified') {
+        updates.licenseVerificationStatus = 'pending';
+      }
+      await updateUser(updates);
+      try { nav.navigate('WebAgentDashboard' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not save your details');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!user) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: A.bg2 }}>
+        <ActivityIndicator color={A.primary} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: A.bg2, alignItems: 'center', justifyContent: 'center', minHeight: '100%' as any }}>
@@ -29,20 +83,37 @@ export default function WebAgentOnboardingScreen() {
           <Text style={s.step}>STEP 2 OF 4</Text>
 
           <View style={{ alignItems: 'center', marginBottom: 32 }}>
-            <View style={s.iconBadge}><Text style={{ fontSize: 28 }}>🏆</Text></View>
+            <View style={s.iconBadge}><Feather name="award" size={28} color="#F59E0B" /></View>
             <Text style={{ fontSize: 24, fontWeight: '800', color: A.ink, marginBottom: 8 }}>Agent Details</Text>
             <Sub style={{ textAlign: 'center' }}>Verify your credentials to build trust with renters.</Sub>
           </View>
 
-          <View style={s.verifiedBanner}>
-            <Text style={{ fontSize: 18, color: '#1E9B5F' }}>✓</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E9B5F' }}>License Verified</Text>
-          </View>
+          {verified ? (
+            <View style={[s.statusBanner, { backgroundColor: 'rgba(62,207,142,0.12)' }]}>
+              <Feather name="check-circle" size={18} color="#1E9B5F" />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E9B5F' }}>License Verified</Text>
+            </View>
+          ) : pending ? (
+            <View style={[s.statusBanner, { backgroundColor: 'rgba(245,158,11,0.12)' }]}>
+              <Feather name="clock" size={18} color="#B45309" />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#B45309' }}>License Under Review</Text>
+            </View>
+          ) : failed ? (
+            <View style={[s.statusBanner, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
+              <Feather name="x-circle" size={18} color="#B91C1C" />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#B91C1C' }}>License Verification Failed — Re-submit Below</Text>
+            </View>
+          ) : (
+            <View style={[s.statusBanner, { backgroundColor: 'rgba(100,116,139,0.10)' }]}>
+              <Feather name="info" size={18} color={A.ink2} />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: A.ink2 }}>License Not Yet Verified</Text>
+            </View>
+          )}
 
           <Text style={s.label}>Licensing State</Text>
           <Pressable style={s.input} onPress={() => setOpen(!open)}>
-            <Text style={{ fontSize: 15, color: A.ink, flex: 1 }}>{STATES.find((x) => x.v === state)?.l}</Text>
-            <Text style={{ fontSize: 12, color: A.ink2 }}>▼</Text>
+            <Text style={{ fontSize: 15, color: A.ink, flex: 1 }}>{STATES.find((x) => x.v === state)?.l || state}</Text>
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={A.ink2} />
           </Pressable>
           {open ? (
             <View style={s.dropdown}>
@@ -54,11 +125,11 @@ export default function WebAgentOnboardingScreen() {
             </View>
           ) : null}
 
-          <Text style={s.label}>License Number</Text>
+          <Text style={[s.label, { marginTop: 16 }]}>License Number</Text>
           <TextInput
             value={license}
             onChangeText={setLicense}
-            placeholder="NY-12345678"
+            placeholder="e.g. NY-12345678"
             placeholderTextColor={A.ink4}
             style={s.input}
           />
@@ -68,26 +139,37 @@ export default function WebAgentOnboardingScreen() {
           <TextInput
             value={agency}
             onChangeText={setAgency}
-            placeholder="RE/MAX Metro"
+            placeholder="e.g. RE/MAX Metro"
             placeholderTextColor={A.ink4}
             style={[s.input, { marginBottom: 24 }]}
           />
 
           <Text style={s.label}>License Document</Text>
-          <View style={[s.uploadBox, s.uploadBoxDone]}>
-            <Text style={{ fontSize: 32, color: A.success, marginBottom: 12 }}>✓</Text>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: A.success, marginBottom: 4 }}>License uploaded</Text>
-            <Small>Photo or PDF — Optional but speeds up verification</Small>
-          </View>
+          {hasDoc ? (
+            <View style={[s.uploadBox, s.uploadBoxDone]}>
+              <Feather name="check-circle" size={28} color={A.success} style={{ marginBottom: 10 }} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: A.success, marginBottom: 4 }}>License uploaded</Text>
+              <Small>Photo or PDF on file — speeds up verification</Small>
+            </View>
+          ) : (
+            <Pressable
+              style={s.uploadBox}
+              onPress={() => notify('License upload from web is coming soon — submit it from the mobile app for now.')}
+            >
+              <Feather name="upload-cloud" size={26} color={A.ink3} style={{ marginBottom: 10 }} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: A.ink, marginBottom: 4 }}>Upload license</Text>
+              <Small>Photo or PDF — Optional but speeds up verification</Small>
+            </Pressable>
+          )}
 
-          <Btn label="Continue" onPress={() => { try { nav.navigate('WebAgentDashboard' as any); } catch { /* no-op */ } }} full style={{ marginTop: 32, paddingVertical: 14 }} />
+          <Btn label={saving ? 'Saving…' : 'Continue'} onPress={onContinue} full style={{ marginTop: 32, paddingVertical: 14 }} />
 
           <View style={{ marginTop: 32, paddingTop: 32, borderTopWidth: 1, borderTopColor: A.line }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: A.ink, textAlign: 'center', marginBottom: 20 }}>Why list on Rhome?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {BENEFITS.map((b) => (
                 <View key={b.text} style={{ width: '50%', alignItems: 'center', padding: 8, gap: 8 }}>
-                  <View style={s.benIcon}><Text style={{ fontSize: 20, color: '#6C63FF' }}>{b.icon}</Text></View>
+                  <View style={s.benIcon}><Feather name={b.icon} size={18} color="#6C63FF" /></View>
                   <Text style={{ fontSize: 13, color: A.ink, textAlign: 'center', lineHeight: 18, fontWeight: '500' }}>{b.text}</Text>
                 </View>
               ))}
@@ -103,7 +185,7 @@ const s = StyleSheet.create({
   container: { width: '100%', maxWidth: 480, backgroundColor: A.bg, borderRadius: R.lg, padding: 40, ...(Platform.OS === 'web' ? ({ boxShadow: '0 4px 16px rgba(15,23,42,0.06)' } as any) : {}) },
   step: { textAlign: 'center', marginBottom: 32, fontSize: 12, fontWeight: '700', color: A.ink2, letterSpacing: 1 },
   iconBadge: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,158,11,0.12)', marginBottom: 16 },
-  verifiedBanner: { marginBottom: 32, padding: 16, borderRadius: R.md, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(62,207,142,0.12)' },
+  statusBanner: { marginBottom: 32, padding: 16, borderRadius: R.md, flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { fontSize: 14, fontWeight: '700', color: A.ink, marginBottom: 8 },
   input: { width: '100%', paddingHorizontal: 16, paddingVertical: 12, borderRadius: R.sm, borderWidth: 1, borderColor: A.line, backgroundColor: A.bg, fontSize: 15, color: A.ink, flexDirection: 'row', alignItems: 'center' },
   dropdown: { borderWidth: 1, borderColor: A.line, borderRadius: R.sm, backgroundColor: A.bg, marginTop: 4, marginBottom: 8 },

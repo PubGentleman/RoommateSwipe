@@ -28,6 +28,7 @@ export default function WebAgentBuildGroupScreen() {
   const route = useRoute<any>();
   const { user } = useAuth();
   const initialRenterId: string | undefined = route.params?.renterId;
+  const initialRenterIds: string[] | undefined = Array.isArray(route.params?.renterIds) ? route.params.renterIds : undefined;
 
   const [name, setName] = useState('New Roommate Group');
   const [neighborhood, setNeighborhood] = useState('');
@@ -40,7 +41,9 @@ export default function WebAgentBuildGroupScreen() {
   const [renters, setRenters] = useState<AgentRenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string[]>(initialRenterId ? [initialRenterId] : []);
+  const [picked, setPicked] = useState<string[]>(
+    initialRenterIds && initialRenterIds.length > 0 ? initialRenterIds : initialRenterId ? [initialRenterId] : []
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const reqRef = useRef(0);
@@ -67,8 +70,11 @@ export default function WebAgentBuildGroupScreen() {
     if (initialRenterId && !picked.includes(initialRenterId)) {
       setPicked(p => [...p, initialRenterId]);
     }
+    if (initialRenterIds && initialRenterIds.length > 0) {
+      setPicked(p => Array.from(new Set([...p, ...initialRenterIds])));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialRenterId]);
+  }, [initialRenterId, initialRenterIds?.join(',')]);
 
   const pickedSet = useMemo(() => new Set(picked), [picked]);
   const pickedRenters = useMemo(() => renters.filter(r => pickedSet.has(r.id)), [renters, pickedSet]);
