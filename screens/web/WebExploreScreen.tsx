@@ -1,21 +1,70 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
-import { readStoredJson, writeStoredJson, STORAGE_KEYS } from './_actions';
+import {
+  readStoredJson,
+  writeStoredJson,
+  STORAGE_KEYS,
+  DEFAULT_ADVANCED_FILTERS,
+  type ExploreAdvancedFilters,
+} from './_actions';
 
-export const LISTINGS = [
-  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit' },
-  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜', type: 'Entire Unit' },
-  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: 'Private room in 3BR · 130 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡', type: 'Private Room' },
-  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡', type: 'Entire Unit' },
-  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: 'Shared room · 2 beds · 220 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡', type: 'Shared Room' },
-  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡', type: 'Entire Unit' },
-  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: 'Private room in 4BR · 150 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡', type: 'Private Room' },
-  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡', type: 'Entire Unit' },
+type Listing = {
+  id: string;
+  price: string;
+  neighborhood: string;
+  meta: string;
+  emoji: string;
+  grad: string[];
+  badge?: string;
+  hot?: boolean;
+  match: number;
+  save: string;
+  type: string;
+  beds: 'studio' | '1' | '2' | '3+';
+  amenities: string[];
+};
+
+export const LISTINGS: Listing[] = [
+  { id: '1', price: '$1,850/mo', neighborhood: 'Crown Heights', meta: '2BR · 1BA · 850 sqft', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'], badge: '✓ Verified', match: 94, save: '♡', type: 'Entire Unit', beds: '2', amenities: ['Pet Friendly', 'Laundry', 'Furnished'] },
+  { id: '2', price: '$2,200/mo', neighborhood: 'Williamsburg', meta: '1BR · Loft · 720 sqft', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'], badge: '🔥 Hot', hot: true, match: 89, save: '💜', type: 'Entire Unit', beds: '1', amenities: ['No Fee', 'Gym', 'Laundry'] },
+  { id: '3', price: '$1,650/mo', neighborhood: 'Bed-Stuy', meta: 'Private room in 3BR · 130 sqft', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'], badge: '✓ Verified', match: 92, save: '♡', type: 'Private Room', beds: '1', amenities: ['Pet Friendly', 'Furnished'] },
+  { id: '4', price: '$2,100/mo', neighborhood: 'Park Slope', meta: '1BR · Pre-war · 680 sqft', emoji: '🏢', grad: ['#5B7FFF', '#A855F7'], match: 86, save: '♡', type: 'Entire Unit', beds: '1', amenities: ['No Fee', 'Laundry'] },
+  { id: '5', price: '$1,950/mo', neighborhood: 'Prospect Hts', meta: 'Shared room · 2 beds · 220 sqft', emoji: '☀️', grad: ['#FFA500', '#FF6B6B'], badge: '✓ Verified', match: 91, save: '♡', type: 'Shared Room', beds: '1', amenities: ['Furnished', 'Gym'] },
+  { id: '6', price: '$2,450/mo', neighborhood: 'DUMBO', meta: '1BR · Waterfront · 750 sqft', emoji: '🌃', grad: ['#E85555', '#A855F7'], match: 84, save: '♡', type: 'Entire Unit', beds: '1', amenities: ['Gym', 'Parking', 'Laundry'] },
+  { id: '7', price: '$1,750/mo', neighborhood: 'Bushwick', meta: 'Private room in 4BR · 150 sqft', emoji: '🎨', grad: ['#A855F7', '#FF6B6B'], match: 88, save: '♡', type: 'Private Room', beds: '1', amenities: ['Pet Friendly', 'No Fee'] },
+  { id: '8', price: '$2,000/mo', neighborhood: 'Greenpoint', meta: 'Studio · 520 sqft', emoji: '🏛️', grad: ['#5B7FFF', '#3ECF8E'], badge: '✓ Verified', match: 90, save: '♡', type: 'Entire Unit', beds: 'studio', amenities: ['No Fee', 'Laundry', 'Parking'] },
 ];
+
+const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
+const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
+  { value: 'any', label: 'Any' },
+  { value: 'studio', label: 'Studio' },
+  { value: '1', label: '1 bed' },
+  { value: '2', label: '2 beds' },
+  { value: '3+', label: '3+ beds' },
+];
+
+function sanitizeAdvanced(raw: any): ExploreAdvancedFilters {
+  const base = { ...DEFAULT_ADVANCED_FILTERS };
+  if (!raw || typeof raw !== 'object') return base;
+  if (typeof raw.minPrice === 'number' && Number.isFinite(raw.minPrice)) base.minPrice = raw.minPrice;
+  if (typeof raw.maxPrice === 'number' && Number.isFinite(raw.maxPrice)) base.maxPrice = raw.maxPrice;
+  if (['any', 'studio', '1', '2', '3+'].includes(raw.beds)) base.beds = raw.beds;
+  if (Array.isArray(raw.amenities)) base.amenities = raw.amenities.filter((a: any) => typeof a === 'string' && AMENITY_OPTIONS.includes(a));
+  return base;
+}
+
+function countAdvanced(f: ExploreAdvancedFilters): number {
+  let n = 0;
+  if (f.minPrice != null || f.maxPrice != null) n += 1;
+  if (f.beds !== 'any') n += 1;
+  n += f.amenities.length;
+  return n;
+}
 
 const QUICK_FILTERS = ['Under $2k', 'Pet Friendly', 'No Fee', 'Available Now'];
 const TYPE_FILTERS = ['Entire Unit', 'Private Room', 'Shared Room'];
@@ -47,6 +96,10 @@ export default function WebExploreScreen() {
   const [saved, setSaved] = useState<string[]>(() =>
     readStoredJson<string[]>(STORAGE_KEYS.exploreSavedListings, []),
   );
+  const [advanced, setAdvanced] = useState<ExploreAdvancedFilters>(() =>
+    sanitizeAdvanced(readStoredJson<any>(STORAGE_KEYS.exploreAdvancedFilters, DEFAULT_ADVANCED_FILTERS)),
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapZoom, setMapZoom] = useState(3);
   const { user } = useAuth();
   const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
@@ -54,6 +107,7 @@ export default function WebExploreScreen() {
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreSavedListings, saved); }, [saved]);
+  useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreAdvancedFilters, advanced); }, [advanced]);
 
   // Re-read saved listings whenever Explore regains focus so removing a heart
   // from the dedicated Saved listings page is reflected here.
@@ -82,14 +136,39 @@ export default function WebExploreScreen() {
         return !Number.isNaN(num) && num < 2000;
       });
     }
+    if (activeQuick.includes('Pet Friendly')) list = list.filter((l) => l.amenities.includes('Pet Friendly'));
+    if (activeQuick.includes('No Fee')) list = list.filter((l) => l.amenities.includes('No Fee'));
     if (activeType) list = list.filter((l) => l.type === activeType);
+    if (advanced.minPrice != null) {
+      list = list.filter((l) => {
+        const n = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
+        return !Number.isNaN(n) && n >= advanced.minPrice!;
+      });
+    }
+    if (advanced.maxPrice != null) {
+      list = list.filter((l) => {
+        const n = parseInt(l.price.replace(/[^0-9]/g, ''), 10);
+        return !Number.isNaN(n) && n <= advanced.maxPrice!;
+      });
+    }
+    if (advanced.beds !== 'any') {
+      list = list.filter((l) => {
+        if (advanced.beds === '3+') return l.beds === '3+';
+        return l.beds === advanced.beds;
+      });
+    }
+    if (advanced.amenities.length > 0) {
+      list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
+    }
     return list;
-  }, [tab, saved, search, activeQuick, activeType]);
+  }, [tab, saved, search, activeQuick, activeType, advanced]);
+
+  const advancedCount = countAdvanced(advanced);
 
   const onCardPress = (id: string) => {
     try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
   };
-  const openFilters = () => nav.navigate('WebSavedSearches' as any);
+  const openFilters = () => setFiltersOpen(true);
   const openAi = () => nav.navigate('WebAIAssistant' as any);
   const openNotifications = () => nav.navigate('WebNotifications' as any);
   const openProfile = () => nav.navigate('WebProfile' as any);
@@ -125,9 +204,16 @@ export default function WebExploreScreen() {
               onChangeText={setSearch}
               style={s.input}
             />
-            <Pressable style={s.outlineBtn} onPress={openFilters}>
-              <Feather name="sliders" size={14} color={C.ink2} />
-              <Text style={s.outlineBtnText}>Filters</Text>
+            <Pressable
+              style={[s.outlineBtn, advancedCount > 0 && s.outlineBtnActive]}
+              onPress={openFilters}
+              accessibilityLabel="Open filters"
+            >
+              <Feather name="sliders" size={14} color={advancedCount > 0 ? C.primary : C.ink2} />
+              <Text style={[s.outlineBtnText, advancedCount > 0 && { color: C.primary }]}>Filters</Text>
+              {advancedCount > 0 ? (
+                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{advancedCount}</Text></View>
+              ) : null}
             </Pressable>
             <Pressable style={s.primaryBtn} onPress={openAi}>
               <Feather name="cpu" size={14} color="#fff" />
@@ -241,9 +327,185 @@ export default function WebExploreScreen() {
         </View>
       ) : null}
     </View>
+    <FiltersModal
+      visible={filtersOpen}
+      initial={advanced}
+      onClose={() => setFiltersOpen(false)}
+      onApply={(next) => { setAdvanced(next); setFiltersOpen(false); }}
+    />
     </WebPage>
   );
 }
+
+function FiltersModal({
+  visible,
+  initial,
+  onClose,
+  onApply,
+}: {
+  visible: boolean;
+  initial: ExploreAdvancedFilters;
+  onClose: () => void;
+  onApply: (next: ExploreAdvancedFilters) => void;
+}) {
+  const [draft, setDraft] = useState<ExploreAdvancedFilters>(initial);
+  const [minStr, setMinStr] = useState<string>(initial.minPrice != null ? String(initial.minPrice) : '');
+  const [maxStr, setMaxStr] = useState<string>(initial.maxPrice != null ? String(initial.maxPrice) : '');
+
+  useEffect(() => {
+    if (visible) {
+      setDraft(initial);
+      setMinStr(initial.minPrice != null ? String(initial.minPrice) : '');
+      setMaxStr(initial.maxPrice != null ? String(initial.maxPrice) : '');
+    }
+  }, [visible, initial]);
+
+  const toggleAmenity = (a: string) =>
+    setDraft((d) => ({ ...d, amenities: d.amenities.includes(a) ? d.amenities.filter((x) => x !== a) : [...d.amenities, a] }));
+
+  const handleApply = () => {
+    const minNum = minStr.trim() === '' ? null : parseInt(minStr.replace(/[^0-9]/g, ''), 10);
+    const maxNum = maxStr.trim() === '' ? null : parseInt(maxStr.replace(/[^0-9]/g, ''), 10);
+    let minPrice = Number.isFinite(minNum as number) ? (minNum as number) : null;
+    let maxPrice = Number.isFinite(maxNum as number) ? (maxNum as number) : null;
+    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+      const t = minPrice; minPrice = maxPrice; maxPrice = t;
+    }
+    onApply({ ...draft, minPrice, maxPrice });
+  };
+
+  const handleReset = () => {
+    setDraft(DEFAULT_ADVANCED_FILTERS);
+    setMinStr('');
+    setMaxStr('');
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={fs.backdrop} onPress={onClose}>
+        <Pressable style={fs.panel} onPress={(e) => e.stopPropagation()}>
+          <View style={fs.header}>
+            <Text style={fs.title}>Filters</Text>
+            <Pressable onPress={onClose} accessibilityLabel="Close filters" style={fs.closeBtn}>
+              <Feather name="x" size={18} color={C.ink2} />
+            </Pressable>
+          </View>
+
+          <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ padding: 20, gap: 22 }}>
+            <View>
+              <Text style={fs.sectionLabel}>Price range</Text>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={fs.priceField}>
+                  <Text style={fs.priceFieldLabel}>Min</Text>
+                  <TextInput
+                    value={minStr}
+                    onChangeText={(t) => setMinStr(t.replace(/[^0-9]/g, ''))}
+                    keyboardType="numeric"
+                    placeholder="$0"
+                    placeholderTextColor={C.ink4}
+                    style={fs.priceInput}
+                  />
+                </View>
+                <Text style={{ color: C.ink3 }}>to</Text>
+                <View style={fs.priceField}>
+                  <Text style={fs.priceFieldLabel}>Max</Text>
+                  <TextInput
+                    value={maxStr}
+                    onChangeText={(t) => setMaxStr(t.replace(/[^0-9]/g, ''))}
+                    keyboardType="numeric"
+                    placeholder="Any"
+                    placeholderTextColor={C.ink4}
+                    style={fs.priceInput}
+                  />
+                </View>
+              </View>
+            </View>
+
+            <View>
+              <Text style={fs.sectionLabel}>Bedrooms</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {BED_OPTIONS.map((opt) => {
+                  const active = draft.beds === opt.value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      onPress={() => setDraft((d) => ({ ...d, beds: opt.value }))}
+                      style={[fs.choice, active && fs.choiceActive]}
+                    >
+                      <Text style={[fs.choiceText, active && fs.choiceTextActive]}>{opt.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View>
+              <Text style={fs.sectionLabel}>Amenities</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {AMENITY_OPTIONS.map((a) => {
+                  const active = draft.amenities.includes(a);
+                  return (
+                    <Pressable key={a} onPress={() => toggleAmenity(a)} style={[fs.choice, active && fs.choiceActive]}>
+                      <Text style={[fs.choiceText, active && fs.choiceTextActive]}>{a}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </ScrollView>
+
+          <View style={fs.footer}>
+            <Pressable onPress={handleReset} style={fs.resetBtn}>
+              <Text style={fs.resetBtnText}>Reset</Text>
+            </Pressable>
+            <Pressable onPress={handleApply} style={fs.applyBtn}>
+              <Text style={fs.applyBtnText}>Apply filters</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const fs = StyleSheet.create({
+  backdrop: {
+    flex: 1, backgroundColor: 'rgba(15, 18, 30, 0.55)',
+    alignItems: 'center', justifyContent: 'center', padding: 20,
+  },
+  panel: {
+    width: '100%', maxWidth: 520, backgroundColor: C.bg, borderRadius: R.lg,
+    borderWidth: 1, borderColor: C.lineLight, overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight,
+  },
+  title: { fontSize: 18, fontWeight: '800', color: C.ink },
+  closeBtn: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  sectionLabel: { fontSize: 13, fontWeight: '700', color: C.ink2, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  priceField: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.bg },
+  priceFieldLabel: { fontSize: 11, color: C.ink3, fontWeight: '600' },
+  priceInput: {
+    height: 28, fontSize: 15, color: C.ink, paddingVertical: 0,
+    ...(({ outlineStyle: 'none' } as any)),
+  },
+  choice: {
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
+    borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
+  },
+  choiceActive: { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
+  choiceText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
+  choiceTextActive: { color: '#fff' },
+  footer: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.lineLight, gap: 12,
+  },
+  resetBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  resetBtnText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
+  applyBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, backgroundColor: C.primary },
+  applyBtnText: { fontSize: 14, color: '#fff', fontWeight: '700' },
+});
 
 const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode; dashed?: boolean; active?: boolean; onPress?: () => void }) => (
   <Pressable
@@ -279,7 +541,13 @@ const s = StyleSheet.create({
     ...(({ outlineStyle: 'none' } as any)),
   },
   outlineBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  outlineBtnActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
   outlineBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  filterCountPill: {
+    minWidth: 18, height: 18, borderRadius: 999, backgroundColor: C.primary,
+    paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
+  },
+  filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#fff' },
   primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
   primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
   tabsRow: {

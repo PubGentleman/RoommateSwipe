@@ -97,4 +97,19 @@ export const STORAGE_KEYS = {
   exploreSavedListings: 'explore.savedListings',
   exploreQuickFilters: 'explore.quickFilters',
   exploreTypeFilter: 'explore.typeFilter',
+  exploreAdvancedFilters: 'explore.advancedFilters',
 } as const;
+
+export type ExploreAdvancedFilters = {
+  minPrice: number | null;
+  maxPrice: number | null;
+  beds: 'any' | 'studio' | '1' | '2' | '3+';
+  amenities: string[];
+};
+
+export const DEFAULT_ADVANCED_FILTERS: ExploreAdvancedFilters = {
+  minPrice: null,
+  maxPrice: null,
+  beds: 'any',
+  amenities: [],
+};
