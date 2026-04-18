@@ -81,6 +81,7 @@ import WebGroupApartmentSuggestionsScreen from '../screens/web/WebGroupApartment
 import WebRequestJoinGroupScreen from '../screens/web/WebRequestJoinGroupScreen';
 import WebJoinRequestsScreen from '../screens/web/WebJoinRequestsScreen';
 import WebGroupInviteScreen from '../screens/web/WebGroupInviteScreen';
+import WebGroupInfoScreen from '../screens/web/WebGroupInfoScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
@@ -337,6 +338,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebRequestJoinGroup" component={WebRequestJoinGroupScreen} />
             <Stack.Screen name="WebJoinRequests" component={WebJoinRequestsScreen} />
             <Stack.Screen name="WebGroupInvite" component={WebGroupInviteScreen} />
+            <Stack.Screen name="WebGroupInfo" component={WebGroupInfoScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
@@ -496,6 +498,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebRequestJoinGroup" component={WebRequestJoinGroupScreen} />
             <Stack.Screen name="WebJoinRequests" component={WebJoinRequestsScreen} />
             <Stack.Screen name="WebGroupInvite" component={WebGroupInviteScreen} />
+            <Stack.Screen name="WebGroupInfo" component={WebGroupInfoScreen} />
             <Stack.Screen name="WebChat" component={WebChatScreen} />
             <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
             <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
