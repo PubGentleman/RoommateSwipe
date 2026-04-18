@@ -68,8 +68,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
 
   const goSettings = () => {
     try {
-      navigation.navigate('Profile' as any, { screen: 'Settings' } as any);
-    } catch {}
+      navigation.navigate('WebSettings' as any);
+    } catch { /* no-op */ }
   };
   const goPricing = () => {
     try {
@@ -83,8 +83,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   };
   const goLiked = () => {
     try {
-      navigation.navigate('Profile' as any, { screen: 'MyInterests' } as any);
-    } catch {}
+      navigation.navigate('WebMyInterests' as any);
+    } catch { /* no-op */ }
   };
   const goRoute = (route: string) => {
     try {
