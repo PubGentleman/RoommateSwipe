@@ -69,6 +69,17 @@ import WebCompanyProfileScreen from '../screens/web/company/WebCompanyProfileScr
 import WebActivityFeedScreen from '../screens/web/WebActivityFeedScreen';
 import WebAIAssistantScreen from '../screens/web/WebAIAssistantScreen';
 import WebApartmentGroupScreen from '../screens/web/WebApartmentGroupScreen';
+import WebAdminDashboardScreen from '../screens/web/admin/WebAdminDashboardScreen';
+import WebAdminUsersScreen from '../screens/web/admin/WebAdminUsersScreen';
+import WebAdminModerationScreen from '../screens/web/admin/WebAdminModerationScreen';
+import WebModerationQueueScreen from '../screens/web/admin/WebModerationQueueScreen';
+import WebAdminSettingsScreen from '../screens/web/admin/WebAdminSettingsScreen';
+import WebAdminPromotionsScreen from '../screens/web/admin/WebAdminPromotionsScreen';
+import WebAdminNotificationsScreen from '../screens/web/admin/WebAdminNotificationsScreen';
+import WebAdminSupportScreen from '../screens/web/admin/WebAdminSupportScreen';
+import WebApartmentPreferencesScreen from '../screens/web/WebApartmentPreferencesScreen';
+import WebOccupationPickerScreen from '../screens/web/WebOccupationPickerScreen';
+import WebPlanComparisonScreen from '../screens/web/WebPlanComparisonScreen';
 import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
@@ -354,6 +365,17 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
             <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
+            <Stack.Screen name="WebAdminDashboard" component={WebAdminDashboardScreen} />
+            <Stack.Screen name="WebAdminUsers" component={WebAdminUsersScreen} />
+            <Stack.Screen name="WebAdminModeration" component={WebAdminModerationScreen} />
+            <Stack.Screen name="WebModerationQueue" component={WebModerationQueueScreen} />
+            <Stack.Screen name="WebAdminSettings" component={WebAdminSettingsScreen} />
+            <Stack.Screen name="WebAdminPromotions" component={WebAdminPromotionsScreen} />
+            <Stack.Screen name="WebAdminNotifications" component={WebAdminNotificationsScreen} />
+            <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
+            <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
+            <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
+            <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
             <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
@@ -547,6 +569,17 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
             <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
+            <Stack.Screen name="WebAdminDashboard" component={WebAdminDashboardScreen} />
+            <Stack.Screen name="WebAdminUsers" component={WebAdminUsersScreen} />
+            <Stack.Screen name="WebAdminModeration" component={WebAdminModerationScreen} />
+            <Stack.Screen name="WebModerationQueue" component={WebModerationQueueScreen} />
+            <Stack.Screen name="WebAdminSettings" component={WebAdminSettingsScreen} />
+            <Stack.Screen name="WebAdminPromotions" component={WebAdminPromotionsScreen} />
+            <Stack.Screen name="WebAdminNotifications" component={WebAdminNotificationsScreen} />
+            <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
+            <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
+            <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
+            <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
             <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
