@@ -8,7 +8,6 @@ import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } fr
 import { calculateWeightedCompatibility } from '../utils/matchingAlgorithm';
 import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
-import { withRetry } from '../utils/retry';
 
 export async function getSwipeDeck(userId: string, city?: string, filters?: {
   budgetMin?: number;
@@ -91,7 +90,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
       query = query.eq('city', city);
     }
 
-    const result = await withRetry(() => query.limit(50));
+    const result = await query.limit(50);
     if (result.error) throw result.error;
     let staged = result.data || [];
 
