@@ -102,7 +102,10 @@ export default function WebMessagesScreen() {
     }
     setConvError(null);
     try {
-      const rows = (await getConversations(user.id)) as Conversation[];
+      const rows = (await Promise.race([
+        getConversations(user.id),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000)),
+      ])) as Conversation[];
       setConversations(rows);
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
