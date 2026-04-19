@@ -1,28 +1,36 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { C } from './_shell';
+import { getConversationMedia } from '../../services/chatAttachmentService';
 
-type Cell = { emoji: string; gradient: [string, string] };
-
-const PHOTOS: Cell[] = [
-  { emoji: '📷', gradient: ['#667EEA', '#764BA2'] },
-  { emoji: '🏠', gradient: ['#F59E0B', '#EF4444'] },
-  { emoji: '📷', gradient: ['#4ADE80', '#3B82F6'] },
-  { emoji: '🏠', gradient: ['#EC4899', '#A855F7'] },
-  { emoji: '📷', gradient: ['#3ECF8E', '#4ECDC4'] },
-  { emoji: '🏠', gradient: ['#FF6B6B', '#FF8A7A'] },
-  { emoji: '📷', gradient: ['#6366F1', '#3B82F6'] },
-  { emoji: '🏠', gradient: ['#F59E0B', '#FBBF24'] },
-  { emoji: '📷', gradient: ['#A855F7', '#EC4899'] },
-];
+type MediaItem = { url: string; thumbnailUrl?: string; messageId: string; createdAt: string };
 
 export default function WebSharedMediaScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const empty = route.params?.empty === '1' || route.params?.empty === true;
+  const matchId: string | undefined = route?.params?.id || route?.params?.matchId;
+
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+
+  const load = useCallback(async () => {
+    if (!matchId) { setErr('No conversation selected'); setLoading(false); return; }
+    setLoading(true); setErr(null);
+    try {
+      const data = await getConversationMedia(matchId);
+      setItems(data || []);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not load shared media');
+    } finally {
+      setLoading(false);
+    }
+  }, [matchId]);
+
+  useEffect(() => { load(); }, [load]);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }}>
@@ -35,7 +43,21 @@ export default function WebSharedMediaScreen() {
           <View style={{ width: 40 }} />
         </View>
 
-        {empty ? (
+        {loading ? (
+          <View style={s.empty}>
+            <ActivityIndicator color={C.primary} />
+            <Text style={s.emptySub}>Loading shared media…</Text>
+          </View>
+        ) : err ? (
+          <View style={s.empty}>
+            <Text style={s.emptyText}>{err}</Text>
+            {matchId ? (
+              <Pressable onPress={load} style={s.retryBtn}>
+                <Text style={s.retryText}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : items.length === 0 ? (
           <View style={s.empty}>
             <Text style={[s.emptyIcon, { color: C.ink3 }]}>🖼</Text>
             <Text style={s.emptyText}>No shared media yet</Text>
@@ -43,18 +65,13 @@ export default function WebSharedMediaScreen() {
           </View>
         ) : (
           <View style={s.grid}>
-            {PHOTOS.map((p, i) => (
-              <Pressable
-                key={i}
-                style={[
-                  s.cell,
-                  {
-                    backgroundColor: p.gradient[0],
-                    backgroundImage: `linear-gradient(135deg, ${p.gradient[0]}, ${p.gradient[1]})`,
-                  } as any,
-                ]}
-              >
-                <Text style={s.cellEmoji}>{p.emoji}</Text>
+            {items.map((m, i) => (
+              <Pressable key={`${m.messageId}-${i}`} style={s.cell}>
+                <Image
+                  source={{ uri: m.thumbnailUrl || m.url }}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
               </Pressable>
             ))}
           </View>
@@ -82,15 +99,20 @@ const s = StyleSheet.create({
   cell: {
     width: 'calc((100% - 4px) / 3)' as any,
     aspectRatio: 1, borderRadius: 4, overflow: 'hidden',
-    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: C.bg2,
   },
-  cellEmoji: { fontSize: 24, color: 'rgba(255,255,255,0.5)' },
 
   empty: {
     alignItems: 'center', justifyContent: 'center',
     paddingVertical: 80, paddingHorizontal: 20, gap: 10,
   },
   emptyIcon: { fontSize: 48 },
-  emptyText: { fontSize: 17, fontWeight: '700', color: C.ink2 },
-  emptySub: { fontSize: 13, color: C.ink3, textAlign: 'center', maxWidth: 260 },
+  emptyText: { fontSize: 17, fontWeight: '700', color: C.ink2, textAlign: 'center' },
+  emptySub: { fontSize: 13, color: C.ink3, textAlign: 'center', maxWidth: 320 },
+
+  retryBtn: {
+    marginTop: 6, paddingVertical: 8, paddingHorizontal: 16,
+    borderRadius: 20, backgroundColor: C.primary,
+  },
+  retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 });
