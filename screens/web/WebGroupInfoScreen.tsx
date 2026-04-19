@@ -1,49 +1,30 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform, TextInput } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, TextInput, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getGroupDetails, leaveGroup, updateGroup } from '../../services/groupService';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
 
-type Member = {
-  initial: string;
-  name: string;
-  role: string;
-  piSummary: string;
-  isAdmin?: boolean;
-  gradient: [string, string];
-};
-
-const MEMBERS: Member[] = [
-  {
-    initial: 'A', name: 'Alex Rivera', role: 'Software Engineer · 26',
-    piSummary: '\u201CEarly riser, budget anchor of the group\u201D',
-    isAdmin: true, gradient: ['#667EEA', '#764BA2'],
-  },
-  {
-    initial: 'J', name: 'Jordan Kim', role: 'Graduate Student · 24',
-    piSummary: '\u201CQuiet presence, perfect study partner\u201D',
-    gradient: ['#F59E0B', '#EF4444'],
-  },
+const GRADIENTS: [string, string][] = [
+  ['#667EEA', '#764BA2'],
+  ['#F59E0B', '#EF4444'],
+  ['#4ADE80', '#3B82F6'],
+  ['#EC4899', '#A855F7'],
+  ['#06B6D4', '#3B82F6'],
 ];
 
-type Liker = { initial: string; name: string; detail: string; gradient: [string, string] };
-
-const LIKERS: Liker[] = [
-  { initial: 'S', name: 'Sam Chen', detail: '28 · Product Designer', gradient: ['#EC4899', '#A855F7'] },
-  { initial: 'T', name: 'Taylor Ortiz', detail: '23 · Nurse', gradient: ['#4ADE80', '#3B82F6'] },
-];
-
-function GradientCircle({ initial, gradient, size = 44 }: { initial: string; gradient: [string, string]; size?: number }) {
+function GradientCircle({ initial, gradIdx, size = 44 }: { initial: string; gradIdx: number; size?: number }) {
+  const g = GRADIENTS[gradIdx % GRADIENTS.length];
   return (
     <View
       style={[
-        { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: gradient[0] },
-        Platform.OS === 'web'
-          ? ({ backgroundImage: `linear-gradient(135deg, ${gradient[0]}, ${gradient[1]})` } as any)
-          : null,
+        { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: g[0] },
+        Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any) : null,
       ]}
     >
       <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.42 }}>{initial}</Text>
@@ -51,31 +32,118 @@ function GradientCircle({ initial, gradient, size = 44 }: { initial: string; gra
   );
 }
 
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <Pressable
-      onPress={() => onChange(!value)}
-      style={[s.toggle, { backgroundColor: value ? 'rgba(255,107,91,0.5)' : C.line }]}
+      onPress={() => !disabled && onChange(!value)}
+      style={[s.toggle, { backgroundColor: value ? 'rgba(255,107,91,0.5)' : C.line, opacity: disabled ? 0.5 : 1 }]}
     >
       <View style={[s.knob, { backgroundColor: value ? '#FF6B5B' : '#888', left: value ? 22 : 2 }]} />
     </Pressable>
   );
 }
 
+type Details = Awaited<ReturnType<typeof getGroupDetails>>;
+
 export default function WebGroupInfoScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+
+  const [details, setDetails] = useState<Details | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [discoverable, setDiscoverable] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
-  const [discoverable, setDiscoverable] = React.useState(true);
-  const [muted, setMuted] = React.useState(false);
-  const [likers, setLikers] = React.useState(LIKERS);
+  const load = useCallback(async () => {
+    if (!groupId || !user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const d = await getGroupDetails(user.id, groupId);
+      setDetails(d);
+      setDiscoverable(!!d.discoverable);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load group');
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId, user]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const isAdmin = useMemo(() => {
+    if (!details || !user) return false;
+    return details.adminId === user.id;
+  }, [details, user]);
+
+  const inviteUrl = useMemo(() => {
+    if (!groupId) return '';
+    const base = (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.origin : 'https://rhomeapp.io';
+    return `${base}/group/${groupId}/info`;
+  }, [groupId]);
 
   const onCopy = () => {
-    if (Platform.OS === 'web') {
-      try { navigator.clipboard.writeText('rhome.app/join/PSC-7X4K'); } catch { /* no-op */ }
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+      try { navigator.clipboard.writeText(inviteUrl); } catch { /* no-op */ }
     }
     notify('Invite link copied');
   };
+
+  const onToggleDiscoverable = async (v: boolean) => {
+    if (!groupId || !isAdmin) return;
+    const prev = discoverable;
+    setDiscoverable(v);
+    try {
+      await updateGroup(groupId, { is_visible_to_hosts: v } as any);
+      notify(v ? 'Group is now discoverable' : 'Discovery turned off');
+    } catch (e: any) {
+      setDiscoverable(prev);
+      notify(e?.message || 'Could not update');
+    }
+  };
+
+  const onLeave = async () => {
+    if (!user || !groupId) return;
+    if (!confirmAction('Leave this group? You can be re-invited later.')) return;
+    setBusy(true);
+    try {
+      await leaveGroup(user.id, groupId);
+      notify('You left the group');
+      try { navigation.navigate('WebMyGroup' as any); } catch { back(); }
+    } catch (e: any) {
+      notify(e?.message || 'Could not leave');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
+
+  if (!details) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
+          <Feather name="users" size={28} color={C.ink3} />
+          <Text style={{ color: C.ink, fontWeight: '700', fontSize: 16 }}>Group not found</Text>
+        </View>
+      </WebPage>
+    );
+  }
+
+  const memberCount = details.memberCount ?? details.members.length;
+  const memberLimit = details.memberLimit ?? memberCount;
+  const healthPct = memberLimit > 0 ? Math.min(100, Math.round((memberCount / memberLimit) * 100)) : 100;
 
   return (
     <WebPage>
@@ -84,110 +152,89 @@ export default function WebGroupInfoScreen() {
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
       >
         <Pressable onPress={back} style={s.back}>
-          <Text style={{ color: C.ink2, fontSize: 14 }}>← Back to Groups</Text>
+          <Text style={{ color: C.ink2, fontSize: 14 }}>← Back</Text>
         </Pressable>
 
-        {/* Group Header */}
+        {/* Header */}
         <View style={s.card}>
-          <Text style={s.groupTitle}>Park Slope Crew</Text>
-          <Text style={s.groupSubtitle}>Looking for a 3BR near Prospect Park. Pet-friendly preferred!</Text>
+          <Text style={s.groupTitle}>{details.name}</Text>
+          {details.description ? <Text style={s.groupSubtitle}>{details.description}</Text> : null}
           <View style={s.metaRow}>
-            <View style={s.meta}><Text style={s.metaText}>👥 2/3 members</Text></View>
-            <View style={s.meta}><Text style={s.metaText}>📍 Brooklyn, NY</Text></View>
-            <View style={s.meta}><Text style={s.metaText}>💰 $1,200–$1,800/mo</Text></View>
-            <View style={s.meta}><Text style={s.metaText}>🛏 3 Bedrooms</Text></View>
+            <View style={s.meta}><Feather name="users" size={13} color={C.ink2} /><Text style={s.metaText}>{memberCount}/{memberLimit} members</Text></View>
+            {details.targetNeighborhood ? (
+              <View style={s.meta}><Feather name="map-pin" size={13} color={C.ink2} /><Text style={s.metaText}>{details.targetNeighborhood}</Text></View>
+            ) : null}
+            {details.minBudget ? (
+              <View style={s.meta}><Feather name="dollar-sign" size={13} color={C.ink2} /><Text style={s.metaText}>${details.minBudget.toLocaleString()}+/mo</Text></View>
+            ) : null}
           </View>
         </View>
 
         {/* Health */}
         <View style={[s.card, { padding: 16, marginBottom: 16 }]}>
           <View style={s.healthHeader}>
-            <Text style={{ fontSize: 14 }}>💚</Text>
-            <Text style={s.healthTitle}>Group Health: 78%</Text>
+            <Feather name="heart" size={14} color={GREEN} />
+            <Text style={s.healthTitle}>Group Capacity: {healthPct}%</Text>
           </View>
           <View style={s.healthBarWrap}>
-            <View style={[s.healthBar, { width: '78%', backgroundColor: GREEN }]} />
+            <View style={[s.healthBar, { width: `${healthPct}%`, backgroundColor: healthPct >= 100 ? GREEN : C.primary }]} />
           </View>
-          <Text style={s.healthLabel}>Good — filling the last spot will boost your score</Text>
+          <Text style={s.healthLabel}>
+            {healthPct >= 100 ? 'Group is full' : `Add ${memberLimit - memberCount} more member${memberLimit - memberCount === 1 ? '' : 's'} to fill the group`}
+          </Text>
         </View>
 
         {/* Linked Listing */}
-        <Text style={s.sectionLabel}>LINKED LISTING</Text>
-        <View style={s.linkedListing}>
-          <View
-            style={[
-              s.listingThumb,
-              Platform.OS === 'web'
-                ? ({ backgroundImage: `linear-gradient(135deg, #4ECDC4, #5B7FFF)` } as any)
-                : null,
-            ]}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={s.listingTitle}>Bright 3BR on 5th Ave</Text>
-            <Text style={s.listingAddr}>Park Slope, Brooklyn</Text>
-            <Text style={[s.listingPrice, { color: C.primary }]}>$4,200/mo · 3 BR</Text>
-          </View>
-        </View>
+        {details.linkedListing ? (
+          <>
+            <Text style={s.sectionLabel}>LINKED LISTING</Text>
+            <View style={s.linkedListing}>
+              <View
+                style={[
+                  s.listingThumb,
+                  Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, #4ECDC4, #5B7FFF)` } as any) : null,
+                ]}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={s.listingTitle}>{details.linkedListing.title}</Text>
+                <Text style={s.listingAddr}>{details.linkedListing.address}{details.linkedListing.city ? `, ${details.linkedListing.city}` : ''}</Text>
+                <Text style={[s.listingPrice, { color: C.primary }]}>${details.linkedListing.rent?.toLocaleString()}/mo · {details.linkedListing.bedrooms} BR</Text>
+              </View>
+            </View>
+          </>
+        ) : null}
 
         {/* Members */}
         <View style={s.sectionHeader}>
-          <Text style={s.sectionLabel}>MEMBERS (2/3)</Text>
-          <Pressable style={[s.sectionAction, { backgroundColor: C.primary }]} onPress={() => notify('Invite sent')}>
-            <Text style={s.sectionActionText}>👤+ Invite</Text>
-          </Pressable>
+          <Text style={s.sectionLabel}>MEMBERS ({memberCount}/{memberLimit})</Text>
+          {isAdmin ? (
+            <Pressable
+              style={[s.sectionAction, { backgroundColor: C.primary }]}
+              onPress={() => { try { navigation.navigate('WebInviteRoommates' as any, { groupId }); } catch { /* no-op */ } }}
+            >
+              <Feather name="user-plus" size={13} color="#fff" />
+              <Text style={s.sectionActionText}>Invite</Text>
+            </Pressable>
+          ) : null}
         </View>
-        {MEMBERS.map((m) => (
-          <View key={m.name} style={s.memberCard}>
-            <GradientCircle initial={m.initial} gradient={m.gradient} />
+        {details.members.map((m: any, i: number) => (
+          <View key={m.id || i} style={s.memberCard}>
+            <GradientCircle initial={(m.name || '?').charAt(0).toUpperCase()} gradIdx={i} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={s.memberName}>{m.name}</Text>
+                <Text style={s.memberName}>{m.name || 'Member'}</Text>
                 {m.isAdmin ? (
                   <View style={[s.adminBadge, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
                     <Text style={[s.adminBadgeText, { color: C.primary }]}>Admin</Text>
                   </View>
                 ) : null}
+                {m.isHost ? (
+                  <View style={[s.adminBadge, { backgroundColor: 'rgba(78,205,196,0.15)' }]}>
+                    <Text style={[s.adminBadgeText, { color: '#0E8A80' }]}>Host</Text>
+                  </View>
+                ) : null}
               </View>
-              <Text style={s.memberRole}>{m.role}</Text>
-              <Text style={s.memberPi}>{m.piSummary}</Text>
-            </View>
-            {!m.isAdmin ? (
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Pressable style={s.memberActionBtn} onPress={() => notify(`Promoted ${m.name}`)}>
-                  <Text style={{ fontSize: 14, color: C.ink2 }}>⬆</Text>
-                </Pressable>
-                <Pressable style={s.memberActionBtn} onPress={() => notify(`Removed ${m.name}`)}>
-                  <Text style={{ fontSize: 14, color: C.ink2 }}>✕</Text>
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-        ))}
-
-        {/* Likers */}
-        <View style={[s.sectionHeader, { marginTop: 20 }]}>
-          <Text style={s.sectionLabel}>PEOPLE INTERESTED ({likers.length})</Text>
-        </View>
-        {likers.map((l) => (
-          <View key={l.name} style={s.likerCard}>
-            <GradientCircle initial={l.initial} gradient={l.gradient} size={40} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.likerName}>{l.name}</Text>
-              <Text style={s.likerDetail}>{l.detail}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              <Pressable
-                style={[s.likeBackBtn, { backgroundColor: C.primary }]}
-                onPress={() => { notify(`Liked ${l.name} back`); setLikers((cur) => cur.filter((x) => x.name !== l.name)); }}
-              >
-                <Text style={s.likeBackText}>Like Back</Text>
-              </Pressable>
-              <Pressable
-                style={s.dismissBtn}
-                onPress={() => { notify('Dismissed'); setLikers((cur) => cur.filter((x) => x.name !== l.name)); }}
-              >
-                <Text style={s.dismissText}>Dismiss</Text>
-              </Pressable>
+              <Text style={s.memberRole}>{m.role || 'renter'}{m.age ? ` · ${m.age}` : ''}</Text>
             </View>
           </View>
         ))}
@@ -196,11 +243,7 @@ export default function WebGroupInfoScreen() {
         <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>
           <Text style={s.inviteLabel}>Invite Link</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput
-              value="rhome.app/join/PSC-7X4K"
-              editable={false}
-              style={s.inviteCode}
-            />
+            <TextInput value={inviteUrl} editable={false} style={s.inviteCode} />
             <Pressable style={[s.copyBtn, { backgroundColor: C.primary }]} onPress={onCopy}>
               <Text style={s.copyBtnText}>Copy</Text>
             </Pressable>
@@ -211,30 +254,21 @@ export default function WebGroupInfoScreen() {
         <Text style={s.sectionLabel}>SETTINGS</Text>
         <View style={s.settingRow}>
           <View style={[s.settingIcon, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
-            <Text style={{ fontSize: 15, color: C.primary }}>🔎</Text>
+            <Feather name="search" size={16} color={C.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.settingLabel}>Discoverable</Text>
-            <Text style={s.settingDesc}>Let others find and request to join your group</Text>
+            <Text style={s.settingLabel}>Discoverable to hosts</Text>
+            <Text style={s.settingDesc}>{isAdmin ? 'Let hosts find this group in search' : 'Only the group admin can change this'}</Text>
           </View>
-          <Toggle value={discoverable} onChange={setDiscoverable} />
-        </View>
-        <View style={s.settingRow}>
-          <View style={[s.settingIcon, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
-            <Text style={{ fontSize: 15, color: C.primary }}>🔕</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.settingLabel}>Mute Notifications</Text>
-            <Text style={s.settingDesc}>Silence group chat notifications</Text>
-          </View>
-          <Toggle value={muted} onChange={setMuted} />
+          <Toggle value={discoverable} onChange={onToggleDiscoverable} disabled={!isAdmin} />
         </View>
 
         <Pressable
-          style={[s.dangerBtn, { borderColor: RED }]}
-          onPress={() => notify('Leave group requested')}
+          style={[s.dangerBtn, { borderColor: RED, opacity: busy ? 0.5 : 1 }]}
+          onPress={onLeave}
+          disabled={busy}
         >
-          <Text style={{ color: RED, fontSize: 14, fontWeight: '600' }}>Leave Group</Text>
+          <Text style={{ color: RED, fontSize: 14, fontWeight: '600' }}>{busy ? 'Leaving…' : 'Leave Group'}</Text>
         </Pressable>
       </ScrollView>
     </WebPage>
@@ -243,95 +277,40 @@ export default function WebGroupInfoScreen() {
 
 const s = StyleSheet.create({
   back: { marginBottom: 16, alignSelf: 'flex-start' },
-
-  card: {
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.lg, padding: 20, marginBottom: 20,
-  },
-
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 20, marginBottom: 20 },
   groupTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 4 },
   groupSubtitle: { fontSize: 14, color: C.ink2, lineHeight: 21, marginBottom: 12 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { fontSize: 13, color: C.ink2 },
-
   healthHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   healthTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
   healthBarWrap: { height: 8, borderRadius: 4, backgroundColor: C.bg2, overflow: 'hidden' },
   healthBar: { height: '100%', borderRadius: 4 },
   healthLabel: { fontSize: 12, color: C.ink3, marginTop: 6 },
-
   sectionLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, color: C.ink3, marginBottom: 12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm,
-  },
+  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm },
   sectionActionText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-
-  linkedListing: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.primary,
-    borderRadius: R.md, padding: 12, marginBottom: 16,
-  },
+  linkedListing: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.primary, borderRadius: R.md, padding: 12, marginBottom: 16 },
   listingThumb: { width: 52, height: 52, borderRadius: 10, backgroundColor: '#4ECDC4' },
   listingTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   listingAddr: { fontSize: 12, color: C.ink2, marginTop: 2 },
   listingPrice: { fontSize: 12, fontWeight: '800', marginTop: 3 },
-
-  memberCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.md, padding: 14, marginBottom: 8,
-  },
+  memberCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
   memberName: { fontSize: 15, fontWeight: '700', color: C.ink },
   memberRole: { fontSize: 12, color: C.ink3, marginTop: 2 },
-  memberPi: { fontSize: 12, color: C.ink2, marginTop: 4, fontStyle: 'italic' },
-  memberActionBtn: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: C.bg2,
-    alignItems: 'center', justifyContent: 'center',
-  },
   adminBadge: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999 },
   adminBadgeText: { fontSize: 10, fontWeight: '800' },
-
-  likerCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.md, padding: 12, marginBottom: 8,
-  },
-  likerName: { fontSize: 14, fontWeight: '700', color: C.ink },
-  likerDetail: { fontSize: 12, color: C.ink2 },
-  likeBackBtn: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm },
-  likeBackText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  dismissBtn: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm, backgroundColor: C.bg2 },
-  dismissText: { color: C.ink2, fontSize: 12 },
-
   inviteLabel: { fontSize: 13, color: C.ink2, marginBottom: 8 },
-  inviteCode: {
-    flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: R.sm,
-    backgroundColor: C.bg2, fontSize: 14, color: C.ink,
-    borderWidth: 1, borderColor: C.line,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', fontFamily: 'monospace' } as any) : null),
-  },
+  inviteCode: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: R.sm, backgroundColor: C.bg2, fontSize: 13, color: C.ink, borderWidth: 1, borderColor: C.line, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', fontFamily: 'monospace' } as any) : null) },
   copyBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
   copyBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-
-  settingRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.md, padding: 14, marginBottom: 8,
-  },
-  settingIcon: {
-    width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-  },
+  settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
+  settingIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   settingLabel: { fontSize: 14, fontWeight: '700', color: C.ink },
   settingDesc: { fontSize: 12, color: C.ink2, marginTop: 2 },
-
   toggle: { width: 44, height: 24, borderRadius: 12, justifyContent: 'center' },
   knob: { width: 20, height: 20, borderRadius: 10, position: 'absolute', top: 2 },
-
-  dangerBtn: {
-    paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderRadius: R.md,
-    marginTop: 24, backgroundColor: 'transparent',
-  },
+  dangerBtn: { paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderRadius: R.md, marginTop: 24, backgroundColor: 'transparent' },
 });

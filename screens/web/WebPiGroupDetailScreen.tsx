@@ -1,107 +1,81 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { HostShell, H4, Sub, H, R } from './host/_shell';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { HostShell, H4, H, R } from './host/_shell';
 import { notify, confirmAction } from './_actions';
+import { getGroupById, getGroupMembers, getShortlist } from '../../services/preformedGroupService';
+import type { PreformedGroup, PreformedGroupMember, GroupShortlistItem } from '../../types/models';
 
 const PI_PURPLE = '#A855F7';
-const PI_PURPLE_DARK = '#9333EA';
 const SCORE_GREEN = '#4ADE80';
-const SCORE_GOLD = '#FBBF24';
+const RED = '#E04848';
 
-type Step = { label: string; state: 'done' | 'active' | 'pending' };
-const STEPS: Step[] = [
-  { label: 'Claimed', state: 'done' },
-  { label: 'Contacted', state: 'active' },
-  { label: 'Applied', state: 'pending' },
-  { label: 'Placed', state: 'pending' },
+const GRADIENTS: [string, string][] = [
+  ['#667EEA', '#764BA2'],
+  ['#F59E0B', '#EF4444'],
+  ['#4ADE80', '#3B82F6'],
+  ['#EC4899', '#A855F7'],
+  ['#06B6D4', '#3B82F6'],
 ];
 
-type Member = {
-  initial: string;
-  name: string;
-  sub: string;
-  score: number;
-  scoreColor: string;
-  bio: string;
-  reason: string;
-  avatarGradient: [string, string];
+const STATUS_FLOW: PreformedGroup['status'][] = ['forming', 'ready', 'searching', 'applied', 'placed'];
+const STATUS_LABELS: Record<PreformedGroup['status'], string> = {
+  forming: 'Forming',
+  ready: 'Ready',
+  searching: 'Searching',
+  applied: 'Applied',
+  placed: 'Placed',
 };
 
-const MEMBERS: Member[] = [
-  {
-    initial: 'A',
-    name: 'Alex Rivera',
-    sub: '26 · Software Engineer · Brooklyn',
-    score: 94,
-    scoreColor: SCORE_GREEN,
-    bio: 'Early riser, works from home 3 days a week. Loves cooking and having a clean shared kitchen.',
-    reason:
-      'Highest budget in the group, balances the other members\u2019 ranges. Schedule aligns perfectly with the other two early birds.',
-    avatarGradient: ['#667EEA', '#764BA2'],
-  },
-  {
-    initial: 'J',
-    name: 'Jordan Kim',
-    sub: '24 · Graduate Student · Manhattan',
-    score: 89,
-    scoreColor: SCORE_GREEN,
-    bio: 'Studying data science at NYU. Quiet and organized, prefers a calm living environment.',
-    reason:
-      'Very compatible sleep and study habits with Alex. Prefers same neighborhoods, moderate budget stretches well.',
-    avatarGradient: ['#F59E0B', '#EF4444'],
-  },
-  {
-    initial: 'S',
-    name: 'Sam Chen',
-    sub: '28 · Product Designer · Brooklyn',
-    score: 76,
-    scoreColor: SCORE_GOLD,
-    bio: 'Freelance designer who works odd hours but keeps shared spaces tidy. Has a small dog.',
-    reason:
-      'Slightly different schedule but strong cleanliness alignment. The pet-friendly requirement comes from Sam.',
-    avatarGradient: ['#4ADE80', '#3B82F6'],
-  },
-];
+function fmtDate(v?: string) {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
-function StatusTracker() {
+function StatusTracker({ status }: { status: PreformedGroup['status'] }) {
+  const activeIdx = STATUS_FLOW.indexOf(status);
   return (
     <View style={s.tracker}>
-      {STEPS.map((step, i) => (
-        <React.Fragment key={step.label}>
-          <View style={s.step}>
-            <View
-              style={[
-                s.dot,
-                step.state === 'done' && { backgroundColor: SCORE_GREEN, borderColor: SCORE_GREEN },
-                step.state === 'active' && { backgroundColor: PI_PURPLE, borderColor: PI_PURPLE },
-              ]}
-            >
-              <Text
+      {STATUS_FLOW.map((step, i) => {
+        const state: 'done' | 'active' | 'pending' = i < activeIdx ? 'done' : i === activeIdx ? 'active' : 'pending';
+        return (
+          <React.Fragment key={step}>
+            <View style={s.step}>
+              <View
                 style={[
-                  s.dotText,
-                  step.state === 'pending' && { color: H.ink3 },
-                  (step.state === 'done' || step.state === 'active') && { color: '#fff' },
+                  s.dot,
+                  state === 'done' && { backgroundColor: SCORE_GREEN, borderColor: SCORE_GREEN },
+                  state === 'active' && { backgroundColor: PI_PURPLE, borderColor: PI_PURPLE },
                 ]}
               >
-                {step.state === 'done' ? '✓' : i + 1}
+                <Text
+                  style={[
+                    s.dotText,
+                    state === 'pending' && { color: H.ink3 },
+                    (state === 'done' || state === 'active') && { color: '#fff' },
+                  ]}
+                >
+                  {state === 'done' ? '✓' : i + 1}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  s.stepLabel,
+                  state === 'active' && { color: PI_PURPLE, fontWeight: '700' },
+                  state === 'done' && { color: SCORE_GREEN, fontWeight: '600' },
+                ]}
+              >
+                {STATUS_LABELS[step]}
               </Text>
             </View>
-            <Text
-              style={[
-                s.stepLabel,
-                step.state === 'active' && { color: PI_PURPLE, fontWeight: '700' },
-                step.state === 'done' && { color: SCORE_GREEN, fontWeight: '600' },
-              ]}
-            >
-              {step.label}
-            </Text>
-          </View>
-          {i < STEPS.length - 1 ? (
-            <View style={[s.line, step.state === 'done' && { backgroundColor: SCORE_GREEN }]} />
-          ) : null}
-        </React.Fragment>
-      ))}
+            {i < STATUS_FLOW.length - 1 ? (
+              <View style={[s.line, state === 'done' && { backgroundColor: SCORE_GREEN }]} />
+            ) : null}
+          </React.Fragment>
+        );
+      })}
     </View>
   );
 }
@@ -116,53 +90,36 @@ function StatBox({ value, label, color }: { value: string; label: string; color:
 }
 
 function TagPill({ label }: { label: string }) {
-  return (
-    <View style={s.tagPill}>
-      <Text style={s.tagPillText}>{label}</Text>
-    </View>
-  );
+  return <View style={s.tagPill}><Text style={s.tagPillText}>{label}</Text></View>;
 }
 
-function AmenityItem({ icon, label }: { icon: string; label: string }) {
-  return (
-    <View style={s.amenityItem}>
-      <Text style={{ fontSize: 12 }}>{icon}</Text>
-      <Text style={s.amenityText}>{label}</Text>
-    </View>
-  );
-}
-
-function MemberCard({ m }: { m: Member }) {
+function MemberCard({ m, idx }: { m: PreformedGroupMember; idx: number }) {
+  const grad = GRADIENTS[idx % GRADIENTS.length];
+  const initial = (m.name || '?').charAt(0).toUpperCase();
+  const status = m.status;
   return (
     <View style={s.memberCard}>
       <View style={s.memberTop}>
         <View
           style={[
             s.avatar,
-            { backgroundColor: m.avatarGradient[0] },
-            Platform.OS === 'web'
-              ? ({
-                  backgroundImage: `linear-gradient(135deg, ${m.avatarGradient[0]}, ${m.avatarGradient[1]})`,
-                } as any)
-              : null,
+            { backgroundColor: grad[0] },
+            Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : null,
           ]}
         >
-          <Text style={s.avatarText}>{m.initial}</Text>
+          <Text style={s.avatarText}>{initial}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.memberName}>{m.name}</Text>
-          <Text style={s.memberSub}>{m.sub}</Text>
+          <Text style={s.memberName}>{m.name || 'Member'}</Text>
+          <Text style={s.memberSub}>
+            {status === 'joined' ? `Confirmed${m.joined_at ? ` · ${fmtDate(m.joined_at)}` : ''}` : status === 'declined' ? 'Declined invite' : `Pending${m.invited_at ? ` · invited ${fmtDate(m.invited_at)}` : ''}`}
+          </Text>
         </View>
-        <View style={[s.memberScore, { borderColor: m.scoreColor }]}>
-          <Text style={[s.memberScoreVal, { color: m.scoreColor }]}>{m.score}%</Text>
+        <View style={[s.memberBadge, status === 'joined' ? { backgroundColor: 'rgba(74,222,128,0.12)' } : status === 'declined' ? { backgroundColor: 'rgba(224,72,72,0.10)' } : { backgroundColor: 'rgba(251,191,36,0.14)' }]}>
+          <Text style={[s.memberBadgeText, { color: status === 'joined' ? SCORE_GREEN : status === 'declined' ? RED : '#B45309' }]}>
+            {status === 'joined' ? 'In' : status === 'declined' ? 'Out' : 'Pending'}
+          </Text>
         </View>
-      </View>
-      <Text style={s.memberBio}>{m.bio}</Text>
-      <View style={s.memberPiReason}>
-        <Text style={s.memberPiReasonText}>
-          <Text style={{ color: PI_PURPLE, fontWeight: '700', fontSize: 11 }}>π Why Pi picked them: </Text>
-          {m.reason}
-        </Text>
       </View>
     </View>
   );
@@ -170,9 +127,42 @@ function MemberCard({ m }: { m: Member }) {
 
 export default function WebPiGroupDetailScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+
+  const [group, setGroup] = useState<PreformedGroup | null>(null);
+  const [members, setMembers] = useState<PreformedGroupMember[]>([]);
+  const [shortlist, setShortlist] = useState<GroupShortlistItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const back = () => { try { navigation.navigate('WebPiGroups' as any); } catch { /* no-op */ } };
-  const onIntro = () => notify('Introduction message sent to the group');
-  const onMatch = () => notify('Choose a listing to match this group with');
+
+  const load = useCallback(async () => {
+    if (!groupId) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [g, ms, sl] = await Promise.all([
+        getGroupById(groupId),
+        getGroupMembers(groupId),
+        getShortlist(groupId).catch(() => []),
+      ]);
+      setGroup(g);
+      setMembers(ms || []);
+      setShortlist(sl || []);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load group');
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onIntro = () => {
+    if (!groupId) return;
+    try { navigation.navigate('WebMessages' as any, { groupId }); } catch { notify('Open Messages to introduce yourself'); }
+  };
+  const onMatch = () => { try { navigation.navigate('WebShortlists' as any, { groupId }); } catch { notify('Open Shortlists to match a listing'); } };
   const onRelease = () => {
     if (confirmAction('Release this group? It will return to the Pi pool for other hosts.')) {
       notify('Group released');
@@ -180,94 +170,137 @@ export default function WebPiGroupDetailScreen() {
     }
   };
 
+  if (loading) {
+    return (
+      <HostShell activeKey="WebPiGroups">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
+          <ActivityIndicator color={H.primary} />
+        </View>
+      </HostShell>
+    );
+  }
+
+  if (!group) {
+    return (
+      <HostShell activeKey="WebPiGroups">
+        <View style={{ alignItems: 'center', padding: 48, gap: 12 }}>
+          <Feather name="users" size={28} color={H.ink3} />
+          <Text style={{ color: H.ink, fontWeight: '700', fontSize: 16 }}>Group not found</Text>
+          <Pressable onPress={back}><Text style={{ color: H.primary, fontWeight: '700' }}>← Back to Pi Groups</Text></Pressable>
+        </View>
+      </HostShell>
+    );
+  }
+
+  const joined = members.filter((m) => m.status === 'joined').length;
+  const budgetLabel = group.combined_budget_min && group.combined_budget_max
+    ? `$${group.combined_budget_min.toLocaleString()} – $${group.combined_budget_max.toLocaleString()}`
+    : 'Flexible';
+  const featuredListing = shortlist[0]?.listing;
+
   return (
     <HostShell activeKey="WebPiGroups">
       <Pressable onPress={back} style={s.backRow}>
         <Text style={{ color: H.ink2, fontSize: 14 }}>← Back to Pi Groups</Text>
       </Pressable>
 
-      <StatusTracker />
+      <StatusTracker status={group.status} />
 
       <View style={s.grid}>
         {/* Left column */}
         <View style={s.left}>
-          {/* Group Summary */}
           <View style={s.card}>
             <View style={s.summaryHeader}>
               <Text style={{ fontSize: 18, color: PI_PURPLE, fontWeight: '700' }}>π</Text>
-              <Text style={s.cardTitle}>Group Summary</Text>
+              <Text style={s.cardTitle}>{group.name || 'Group Summary'}</Text>
             </View>
 
             <View style={s.statsRow}>
-              <StatBox value="3" label="Members" color={PI_PURPLE} />
-              <StatBox value="$1,200 – $1,800" label="Budget / mo" color="#3B82F6" />
-              <StatBox value="3 BR" label="Target" color={H.primary} />
-              <StatBox value="92%" label="Match" color={SCORE_GREEN} />
+              <StatBox value={`${joined}/${group.group_size}`} label="Members" color={PI_PURPLE} />
+              <StatBox value={budgetLabel} label="Budget / mo" color="#3B82F6" />
+              <StatBox value={group.desired_bedroom_count ? `${group.desired_bedroom_count} BR` : 'Any'} label="Target" color={H.primary} />
+              <StatBox value={STATUS_LABELS[group.status]} label="Stage" color={SCORE_GREEN} />
             </View>
 
-            <View style={s.tagList}>
-              <TagPill label="Park Slope" />
-              <TagPill label="Prospect Heights" />
-            </View>
+            {group.preferred_neighborhoods && group.preferred_neighborhoods.length > 0 ? (
+              <View style={s.tagList}>
+                {group.preferred_neighborhoods.map((n) => <TagPill key={n} label={n} />)}
+              </View>
+            ) : null}
 
             <View style={s.piBox}>
               <Text style={s.piBoxLabel}>π Pi&rsquo;s Rationale</Text>
               <Text style={s.piBoxText}>
-                All three members share early-bird schedules and moderate cleanliness preferences. Budget overlap is strong with a shared interest in Park Slope. High lifestyle compatibility across the board.
+                Pi assembled this group from candidates with overlapping budgets, similar move-in timing, and shared neighborhood preferences. Reach out before another host claims them.
               </Text>
             </View>
 
-            <View style={s.amenityGrid}>
-              <AmenityItem icon="💧" label="Dishwasher" />
-              <AmenityItem icon="👕" label="Laundry" />
-              <AmenityItem icon="🐶" label="Pet-friendly" />
-              <AmenityItem icon="🌳" label="Outdoor space" />
-            </View>
-
-            <View>
-              <Text style={s.subsectionTitle}>Location Preferences</Text>
-              <View style={s.tagList}>
-                <TagPill label="Near subway" />
-                <TagPill label="Quiet street" />
-                <TagPill label="Near parks" />
+            <View style={s.detailsList}>
+              <View style={s.detailRow}>
+                <Feather name="calendar" size={13} color={H.ink3} />
+                <Text style={s.detailLabel}>Move-in</Text>
+                <Text style={s.detailValue}>{fmtDate(group.move_in_date) || 'Flexible'}</Text>
+              </View>
+              <View style={s.detailRow}>
+                <Feather name="map-pin" size={13} color={H.ink3} />
+                <Text style={s.detailLabel}>City</Text>
+                <Text style={s.detailValue}>{group.city || '—'}</Text>
+              </View>
+              <View style={s.detailRow}>
+                <Feather name="hash" size={13} color={H.ink3} />
+                <Text style={s.detailLabel}>Invite code</Text>
+                <Text style={[s.detailValue, { fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }]}>{group.invite_code}</Text>
               </View>
             </View>
           </View>
 
-          {/* Members */}
-          <Text style={s.sectionTitle}>Group Members</Text>
-          {MEMBERS.map((m) => <MemberCard key={m.name} m={m} />)}
+          <Text style={s.sectionTitle}>Group Members ({members.length})</Text>
+          {members.length === 0 ? (
+            <Text style={{ color: H.ink3, fontSize: 13 }}>No members yet.</Text>
+          ) : members.map((m, i) => <MemberCard key={m.id} m={m} idx={i} />)}
         </View>
 
         {/* Right column */}
         <View style={s.right}>
-          <H4 style={{ marginBottom: 12 }}>Matched Listing</H4>
-          <View style={s.listingCard}>
-            <View
-              style={[
-                s.listingImg,
-                Platform.OS === 'web'
-                  ? ({ backgroundImage: `linear-gradient(135deg, ${H.secondary} 0%, ${H.info} 100%)` } as any)
-                  : null,
-              ]}
-            />
-            <View style={s.listingBody}>
-              <Text style={s.listingTitle}>Bright 3BR on 5th Ave</Text>
-              <Text style={s.listingMeta}>Park Slope, Brooklyn · 3 bed / 1 bath</Text>
-              <Text style={s.listingMeta}>88% listing match</Text>
-              <Text style={s.listingPrice}>$4,200/mo</Text>
+          <H4 style={{ marginBottom: 12 }}>Shortlist</H4>
+          {featuredListing ? (
+            <View style={s.listingCard}>
+              <View
+                style={[
+                  s.listingImg,
+                  Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${H.secondary} 0%, ${H.info} 100%)` } as any) : null,
+                ]}
+              />
+              <View style={s.listingBody}>
+                <Text style={s.listingTitle}>{featuredListing.title}</Text>
+                <Text style={s.listingMeta}>{featuredListing.address}</Text>
+                <Text style={s.listingMeta}>{featuredListing.bedrooms} bed · {featuredListing.bathrooms} bath</Text>
+                <Text style={s.listingPrice}>${(featuredListing as any).price?.toLocaleString() || (featuredListing as any).rent?.toLocaleString() || '—'}/mo</Text>
+              </View>
             </View>
-          </View>
+          ) : (
+            <View style={[s.listingCard, { padding: 18, alignItems: 'center', gap: 8 }]}>
+              <Feather name="home" size={20} color={H.ink3} />
+              <Text style={{ color: H.ink2, fontSize: 13, textAlign: 'center' }}>No listings shortlisted yet.</Text>
+            </View>
+          )}
+
+          {shortlist.length > 1 ? (
+            <Text style={{ fontSize: 12, color: H.ink3, marginBottom: 16 }}>+{shortlist.length - 1} more on shortlist</Text>
+          ) : null}
 
           <View style={s.actionStack}>
             <Pressable style={[s.actionBtn, { backgroundColor: PI_PURPLE }]} onPress={onIntro}>
-              <Text style={[s.actionBtnText, { color: '#fff' }]}>✉  Send Introduction</Text>
+              <Feather name="mail" size={14} color="#fff" />
+              <Text style={[s.actionBtnText, { color: '#fff' }]}>Send Introduction</Text>
             </Pressable>
             <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: PI_PURPLE }]} onPress={onMatch}>
-              <Text style={[s.actionBtnText, { color: PI_PURPLE }]}>🏠  Match to Listing</Text>
+              <Feather name="home" size={14} color={PI_PURPLE} />
+              <Text style={[s.actionBtnText, { color: PI_PURPLE }]}>Manage Shortlist</Text>
             </Pressable>
-            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#E04848' }]} onPress={onRelease}>
-              <Text style={[s.actionBtnText, { color: '#E04848' }]}>🔓  Release Group</Text>
+            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: RED }]} onPress={onRelease}>
+              <Feather name="unlock" size={14} color={RED} />
+              <Text style={[s.actionBtnText, { color: RED }]}>Release Group</Text>
             </Pressable>
           </View>
         </View>
@@ -306,12 +339,12 @@ const s = StyleSheet.create({
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   cardTitle: { fontSize: 16, fontWeight: '700', color: H.ink },
 
-  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 16, flexWrap: 'wrap' },
   statBox: {
-    flex: 1, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center',
+    flex: 1, minWidth: 110, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center',
     backgroundColor: H.bg2, borderRadius: R.sm,
   },
-  statValue: { fontSize: 18, fontWeight: '800' },
+  statValue: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
   statLabel: { fontSize: 11, color: H.ink3, marginTop: 4, textAlign: 'center' },
 
   tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
@@ -325,45 +358,28 @@ const s = StyleSheet.create({
   piBoxLabel: { fontSize: 12, fontWeight: '700', color: PI_PURPLE, marginBottom: 6 },
   piBoxText: { fontSize: 13, color: H.ink2, lineHeight: 21 },
 
-  amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  amenityItem: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingVertical: 6, paddingHorizontal: 12,
-    backgroundColor: '#E6F8F6', borderRadius: R.sm,
-  },
-  amenityText: { fontSize: 12, color: '#0E8A80', fontWeight: '600' },
-
-  subsectionTitle: { fontSize: 14, fontWeight: '700', color: H.ink, marginBottom: 8 },
+  detailsList: { gap: 8 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  detailLabel: { fontSize: 13, color: H.ink3, width: 90 },
+  detailValue: { fontSize: 13, color: H.ink, fontWeight: '600', flex: 1 },
 
   sectionTitle: { fontSize: 18, fontWeight: '700', color: H.ink, marginBottom: 16 },
 
   memberCard: {
     backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
-    borderRadius: R.lg, padding: 18, marginBottom: 14,
+    borderRadius: R.lg, padding: 16, marginBottom: 12,
   },
-  memberTop: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
-  avatar: {
-    width: 52, height: 52, borderRadius: 26,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  avatarText: { color: '#fff', fontWeight: '700', fontSize: 20 },
-  memberName: { fontSize: 16, fontWeight: '700', color: H.ink },
-  memberSub: { fontSize: 13, color: H.ink2, marginTop: 2 },
-  memberScore: {
-    width: 48, height: 48, borderRadius: 24, borderWidth: 2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  memberScoreVal: { fontSize: 13, fontWeight: '800' },
-  memberBio: { fontSize: 13, color: H.ink2, lineHeight: 20, marginBottom: 10 },
-  memberPiReason: {
-    backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.sm,
-    paddingVertical: 8, paddingHorizontal: 12,
-  },
-  memberPiReasonText: { fontSize: 12, color: H.ink2, lineHeight: 19 },
+  memberTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontWeight: '700', fontSize: 18 },
+  memberName: { fontSize: 15, fontWeight: '700', color: H.ink },
+  memberSub: { fontSize: 12, color: H.ink2, marginTop: 2 },
+  memberBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  memberBadgeText: { fontSize: 11, fontWeight: '800' },
 
   listingCard: {
     backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
-    borderRadius: R.lg, overflow: 'hidden', marginBottom: 16,
+    borderRadius: R.lg, overflow: 'hidden', marginBottom: 12,
   },
   listingImg: { height: 140, backgroundColor: H.secondary },
   listingBody: { padding: 16 },
@@ -373,8 +389,9 @@ const s = StyleSheet.create({
 
   actionStack: { gap: 10 },
   actionBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     width: '100%', paddingVertical: 12, paddingHorizontal: 16,
-    borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 10,
   },
   actionBtnText: { fontSize: 14, fontWeight: '700' },
 });
