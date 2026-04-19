@@ -61,7 +61,7 @@ const ICONS: Record<string, FeatherName> = {
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
-  const { user, canSwitchMode, switchMode, updateUser } = useAuth();
+  const { user, canSwitchMode, switchMode, updateUser, logout } = useAuth();
   const navigation = useNavigation<any>();
 
   if (Platform.OS !== 'web') return null;
@@ -175,6 +175,16 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           ) : isRenter ? (
             <SidebarRow icon="home" label="Become a Host" onPress={becomeHost} />
           ) : null}
+          <SidebarRow
+            icon="log-out"
+            label="Sign out"
+            onPress={() => {
+              try {
+                if (typeof window !== 'undefined' && !window.confirm('Sign out of Rhome?')) return;
+              } catch { /* no-op */ }
+              try { logout(); } catch { /* no-op */ }
+            }}
+          />
         </View>
 
         <View style={{ flex: 1 }} />
