@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
+import { supabase } from '../../lib/supabase';
 
 type Toggles = {
   pushNotifs: boolean;
@@ -58,7 +59,7 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
-  const { user, logout, updateUser, canSwitchMode, switchMode, resetPassword } = useAuth();
+  const { user, logout, updateUser, canSwitchMode, switchMode } = useAuth();
   const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
   React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
@@ -131,8 +132,17 @@ export default function WebSettingsScreen() {
                 size="sm"
                 onPress={async () => {
                   if (!user?.email) { notify('No email on file'); return; }
-                  try { await resetPassword(user.email); notify('Reset link sent — check your email'); }
-                  catch (err: any) { notify(err?.message || 'Could not send reset link'); }
+                  try {
+                    const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
+                      ? `${window.location.origin}/auth/new-password`
+                      : undefined;
+                    const { error } = await supabase.auth.resetPasswordForEmail(
+                      user.email.trim().toLowerCase(),
+                      redirectTo ? { redirectTo } : undefined,
+                    );
+                    if (error) throw error;
+                    notify('Reset link sent — check your email');
+                  } catch (err: any) { notify(err?.message || 'Could not send reset link'); }
                 }}
               />
             }

@@ -84,48 +84,56 @@ export async function castVote(
   userId: string,
   vote: 1 | -1
 ): Promise<boolean> {
-  const { data: existing } = await supabase
+  const { data: existing, error: selErr } = await supabase
     .from('group_shortlist_votes')
     .select('id, vote')
     .eq('shortlist_item_id', shortlistItemId)
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
+
+  if (selErr) throw new Error(selErr.message);
 
   if (existing) {
     if (existing.vote === vote) {
-      await supabase
+      const { error: delErr } = await supabase
         .from('group_shortlist_votes')
         .delete()
         .eq('id', existing.id);
+      if (delErr) throw new Error(delErr.message);
 
-      await supabase.rpc('increment_vote_count', {
+      const { error: rpcErr } = await supabase.rpc('increment_vote_count', {
         item_id: shortlistItemId,
         delta: -vote,
       });
+      if (rpcErr) throw new Error(rpcErr.message);
     } else {
-      await supabase
+      const { error: updErr } = await supabase
         .from('group_shortlist_votes')
         .update({ vote, voted_at: new Date().toISOString() })
         .eq('id', existing.id);
+      if (updErr) throw new Error(updErr.message);
 
-      await supabase.rpc('increment_vote_count', {
+      const { error: rpcErr } = await supabase.rpc('increment_vote_count', {
         item_id: shortlistItemId,
         delta: vote - existing.vote,
       });
+      if (rpcErr) throw new Error(rpcErr.message);
     }
   } else {
-    await supabase
+    const { error: insErr } = await supabase
       .from('group_shortlist_votes')
       .insert({
         shortlist_item_id: shortlistItemId,
         user_id: userId,
         vote,
       });
+    if (insErr) throw new Error(insErr.message);
 
-    await supabase.rpc('increment_vote_count', {
+    const { error: rpcErr } = await supabase.rpc('increment_vote_count', {
       item_id: shortlistItemId,
       delta: vote,
     });
+    if (rpcErr) throw new Error(rpcErr.message);
   }
 
   return true;

@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
+import { supabase } from '../../lib/supabase';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -13,7 +14,7 @@ const C = {
 
 export default function WebLoginScreen() {
   const navigation = useNavigation<any>();
-  const { login, resetPassword } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
@@ -76,10 +77,19 @@ export default function WebLoginScreen() {
               </View>
               <Pressable
                 onPress={async () => {
-                  const e = email.trim();
+                  const e = email.trim().toLowerCase();
                   if (!e) { notify('Enter your email above first'); return; }
-                  try { await resetPassword(e); notify('Reset link sent — check your email'); }
-                  catch (err: any) { notify(err?.message || 'Could not send reset link'); }
+                  try {
+                    const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
+                      ? `${window.location.origin}/auth/new-password`
+                      : undefined;
+                    const { error } = await supabase.auth.resetPasswordForEmail(
+                      e,
+                      redirectTo ? { redirectTo } : undefined,
+                    );
+                    if (error) throw error;
+                    notify('Reset link sent — check your email');
+                  } catch (err: any) { notify(err?.message || 'Could not send reset link'); }
                 }}
                 style={{ alignSelf: 'flex-end' }}
               >
