@@ -60,12 +60,17 @@ export default function WebTestimonialsScreen() {
   const [loading, setLoading] = React.useState(true);
 
   const load = React.useCallback(async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user?.id) { setLoading(false); return; }
     setLoading(true);
     try {
+      const withTimeout = <T,>(p: Promise<T>, ms = 10000): Promise<T> =>
+        Promise.race([
+          p,
+          new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Request timed out')), ms)),
+        ]);
       const [r, w] = await Promise.all([
-        getReceivedTestimonials(user.id),
-        getTestimonialsWrittenByMe(user.id),
+        withTimeout(getReceivedTestimonials(user.id)).catch((e) => { console.warn('[WebTestimonials] received', e); return []; }),
+        withTimeout(getTestimonialsWrittenByMe(user.id)).catch((e) => { console.warn('[WebTestimonials] written', e); return []; }),
       ]);
       setReceived(
         (r || []).map((t: any): ReceivedItem => {
