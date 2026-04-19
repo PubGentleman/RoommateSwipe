@@ -135,6 +135,10 @@ import WebProfileViewsScreen from '../screens/web/WebProfileViewsScreen';
 import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
 import WebRedeemPromoScreen from '../screens/web/WebRedeemPromoScreen';
 import WebRenterProfileDetailScreen from '../screens/web/WebRenterProfileDetailScreen';
+import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
+import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
+import WebHostSubscriptionScreen from '../screens/web/WebHostSubscriptionScreen';
+import WebCompatibilityMatrixScreen from '../screens/web/WebCompatibilityMatrixScreen';
 import WebSavedListingsScreen from '../screens/web/WebSavedListingsScreen';
 import WebSavedSearchesScreen from '../screens/web/WebSavedSearchesScreen';
 import WebTeamManagementScreen from '../screens/web/WebTeamManagementScreen';
@@ -416,6 +420,11 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
             <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
+            <Stack.Screen name="WebRoommateDetail" component={WebRoommateDetailScreen} />
+            <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />
+            <Stack.Screen name="WebHostSubscription" component={WebHostSubscriptionScreen} />
+            <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
+            <Stack.Screen name="WebListingDetail" component={WebHostListingDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
             <Stack.Screen name="WebSavedSearches" component={WebSavedSearchesScreen} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
@@ -602,6 +611,11 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
             <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
+            <Stack.Screen name="WebRoommateDetail" component={WebRoommateDetailScreen} />
+            <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />
+            <Stack.Screen name="WebHostSubscription" component={WebHostSubscriptionScreen} />
+            <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
+            <Stack.Screen name="WebListingDetail" component={WebHostListingDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
             <Stack.Screen name="WebSavedSearches" component={WebSavedSearchesScreen} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />

@@ -1,0 +1,155 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getSubscription, cancelSubscription, reactivateSubscription, getPlanLimits,
+} from '../../services/subscriptionService';
+
+const PLAN_DISPLAY: Record<string, { name: string; price: string; tagline: string }> = {
+  starter: { name: 'Starter', price: '$0', tagline: 'Free for first-time hosts' },
+  pro: { name: 'Pro', price: '$49', tagline: 'Active hosts with multiple listings' },
+  business: { name: 'Business', price: '$149', tagline: 'Property management at scale' },
+  basic: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
+  plus: { name: 'Plus', price: '$14.99', tagline: 'Unlock matches & messaging' },
+  elite: { name: 'Elite', price: '$29.99', tagline: 'Unlimited everything' },
+};
+
+function formatDate(s?: string | null): string {
+  if (!s) return '—';
+  try {
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  } catch { return '—'; }
+}
+
+export default function WebHostSubscriptionScreen() {
+  const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const [sub, setSub] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const s = await getSubscription(user.id);
+      setSub(s);
+    } finally { setLoading(false); }
+  }, [user?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const planId: string = sub?.plan || 'starter';
+  const display = PLAN_DISPLAY[planId] || PLAN_DISPLAY.starter;
+  const limits = getPlanLimits(planId) as any;
+  const cycle: string = sub?.billing_cycle || 'monthly';
+  const status: string = sub?.status || (planId === 'starter' || planId === 'basic' ? 'free' : 'active');
+  const cancelAt = sub?.cancel_at_period_end ? sub?.current_period_end : null;
+
+  const onCancel = async () => {
+    if (!user || busy) return;
+    setBusy(true);
+    try {
+      await cancelSubscription(user.id);
+      notify('Subscription will end at the period end.');
+      await load();
+    } catch (e: any) { notify(e?.message || 'Could not cancel'); }
+    finally { setBusy(false); }
+  };
+
+  const onReactivate = async () => {
+    if (!user || busy) return;
+    setBusy(true);
+    try {
+      await reactivateSubscription(user.id);
+      notify('Subscription reactivated.');
+      await load();
+    } catch (e: any) { notify(e?.message || 'Could not reactivate'); }
+    finally { setBusy(false); }
+  };
+
+  if (loading) {
+    return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
+  }
+
+  return (
+    <WebPage>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <H2>Subscription</H2>
+        <Sub style={{ marginTop: 4, marginBottom: 20 }}>Manage your host plan and billing</Sub>
+
+        <Card style={{ marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <View>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{display.name}</Text>
+              <Sub>{display.tagline}</Sub>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontSize: 24, fontWeight: '900', color: C.primary }}>{display.price}</Text>
+              <Sub>/{cycle === 'annual' ? 'yr' : cycle === '3month' ? '3 mo' : 'mo'}</Sub>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            {status === 'active' ? <Badge variant="success">Active</Badge> : null}
+            {status === 'free' ? <Badge>Free plan</Badge> : null}
+            {status === 'past_due' ? <Badge variant="warning">Payment past due</Badge> : null}
+            {cancelAt ? <Badge variant="warning">Ends {formatDate(cancelAt)}</Badge> : null}
+          </View>
+        </Card>
+
+        {sub?.current_period_end ? (
+          <Card style={{ marginBottom: 16 }}>
+            <H3>Billing</H3>
+            <View style={s.row}><Sub>Renews on</Sub><Text style={s.value}>{formatDate(sub.current_period_end)}</Text></View>
+            <View style={s.row}><Sub>Billing cycle</Sub><Text style={s.value}>{cycle === 'annual' ? 'Yearly' : cycle === '3month' ? 'Quarterly' : 'Monthly'}</Text></View>
+            {sub?.last_payment_at ? <View style={s.row}><Sub>Last payment</Sub><Text style={s.value}>{formatDate(sub.last_payment_at)}</Text></View> : null}
+          </Card>
+        ) : null}
+
+        {limits && (limits.activeListings != null || limits.inquiryResponsesPerMonth != null) ? (
+          <Card style={{ marginBottom: 16 }}>
+            <H3>Plan limits</H3>
+            {limits.activeListings != null ? (
+              <View style={s.row}>
+                <Sub>Active listings</Sub>
+                <Text style={s.value}>{limits.activeListings === Infinity ? 'Unlimited' : limits.activeListings}</Text>
+              </View>
+            ) : null}
+            {limits.inquiryResponsesPerMonth != null ? (
+              <View style={s.row}>
+                <Sub>Inquiry responses / mo</Sub>
+                <Text style={s.value}>{limits.inquiryResponsesPerMonth === Infinity ? 'Unlimited' : limits.inquiryResponsesPerMonth}</Text>
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+          <Button label="Change plan" onPress={() => { try { navigation.navigate('WebHostPricing' as any); } catch {} }} style={{ flex: 1, minWidth: 160 }} />
+          <Button label="Billing history" variant="outline" onPress={() => { try { navigation.navigate('WebBillingHistory' as any); } catch {} }} style={{ flex: 1, minWidth: 160 }} />
+          {cancelAt ? (
+            <Button label={busy ? 'Working…' : 'Reactivate'} onPress={onReactivate} disabled={busy} style={{ flex: 1, minWidth: 160 }} />
+          ) : status === 'active' ? (
+            <Button label={busy ? 'Working…' : 'Cancel plan'} variant="outline" onPress={onCancel} disabled={busy} style={{ flex: 1, minWidth: 160 }} />
+          ) : null}
+        </View>
+
+        <Sub style={{ marginTop: 24, fontSize: 12, textAlign: 'center' }}>
+          Secure payments via Stripe · Need help? <Text style={{ color: C.primary }}>Contact support</Text>
+        </Sub>
+      </ScrollView>
+    </WebPage>
+  );
+}
+
+const s = StyleSheet.create({
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
+  value: { fontSize: 14, fontWeight: '700', color: C.ink },
+});
