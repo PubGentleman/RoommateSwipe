@@ -11,6 +11,25 @@ const corsHeaders = {
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
 type PlanType = 'renter' | 'host';
+type BoostType = 'quick' | 'standard' | 'extended';
+
+const BOOST_PRICE_CENTS: Record<BoostType, number> = {
+  quick: 299,
+  standard: 499,
+  extended: 799,
+};
+
+const BOOST_DURATION_HOURS: Record<BoostType, number> = {
+  quick: 24,
+  standard: 72,
+  extended: 168,
+};
+
+const BOOST_LABEL: Record<BoostType, string> = {
+  quick: '24-hour Listing Boost',
+  standard: '3-day Listing Boost',
+  extended: '7-day Listing Boost',
+};
 
 const MONTHLY_CENTS: Record<string, number> = {
   plus: 1499,
@@ -91,11 +110,78 @@ Deno.serve(async (req) => {
     if (authError || !user || !user.email) return jsonError('Unauthorized', 401);
 
     const body = await req.json();
+    const purchaseType = String(body.purchaseType || 'subscription');
+    const successUrl = String(body.successUrl || '');
+    const cancelUrl = String(body.cancelUrl || '');
+
+    if (!isAllowedReturnUrl(successUrl) || !isAllowedReturnUrl(cancelUrl)) {
+      return jsonError('successUrl and cancelUrl must point to an approved Rhome domain');
+    }
+
+    if (purchaseType === 'boost') {
+      const boostType = String(body.boostType || '') as BoostType;
+      const listingId = String(body.listingId || '');
+      const listingTitle = String(body.listingTitle || 'Listing');
+      if (!BOOST_PRICE_CENTS[boostType]) return jsonError(`Unsupported boost type: ${boostType}`);
+      if (!listingId) return jsonError('listingId is required for boost purchases');
+
+      const { data: listing, error: listingErr } = await supabase
+        .from('listings')
+        .select('id, host_id, title')
+        .eq('id', listingId)
+        .maybeSingle();
+      if (listingErr || !listing) return jsonError('Listing not found', 404);
+      if (!listing.host_id || listing.host_id !== user.id) {
+        return jsonError('You can only boost listings you own', 403);
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: 'usd',
+              unit_amount: BOOST_PRICE_CENTS[boostType],
+              product_data: {
+                name: BOOST_LABEL[boostType],
+                description: `Boost "${listing.title || listingTitle}" to the top of search results`,
+                metadata: { boost_type: boostType, listing_id: listingId },
+              },
+            },
+          },
+        ],
+        payment_intent_data: {
+          metadata: {
+            type: 'boost_purchase',
+            boost_type: boostType,
+            listing_id: listingId,
+            duration_hours: String(BOOST_DURATION_HOURS[boostType]),
+            supabase_user_id: user.id,
+          },
+        },
+        metadata: {
+          type: 'boost_purchase',
+          boost_type: boostType,
+          listing_id: listingId,
+          duration_hours: String(BOOST_DURATION_HOURS[boostType]),
+          supabase_user_id: user.id,
+        },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+
+      return new Response(
+        JSON.stringify({ url: session.url, sessionId: session.id }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
     const plan = String(body.plan || '');
     const billingCycle = (body.billingCycle as BillingCycle) || 'monthly';
     const planType = (body.planType as PlanType) || 'renter';
-    const successUrl = String(body.successUrl || '');
-    const cancelUrl = String(body.cancelUrl || '');
 
     if (!MONTHLY_CENTS[plan]) return jsonError(`Unsupported plan: ${plan}`);
     if (!['monthly', '3month', 'annual'].includes(billingCycle)) {
@@ -104,9 +190,6 @@ Deno.serve(async (req) => {
     if (!['renter', 'host'].includes(planType)) return jsonError(`Unsupported plan type: ${planType}`);
     if (!PLANS_BY_TYPE[planType].includes(plan)) {
       return jsonError(`Plan "${plan}" is not valid for plan type "${planType}"`);
-    }
-    if (!isAllowedReturnUrl(successUrl) || !isAllowedReturnUrl(cancelUrl)) {
-      return jsonError('successUrl and cancelUrl must point to an approved Rhome domain');
     }
 
     let stripeCustomerId: string | undefined;

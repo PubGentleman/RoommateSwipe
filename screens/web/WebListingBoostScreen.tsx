@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getListing, updateListing } from '../../services/listingService';
 import { useBoostCredit } from '../../services/boostPurchaseService';
 import { recordBoostActivation } from '../../services/boostManagementService';
+import { createBoostCheckoutSession } from '../../services/paymentService';
 import { StorageService } from '../../utils/storage';
 import { BOOST_PACKS } from '../../utils/hostPricing';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -64,49 +64,73 @@ export default function WebListingBoostScreen() {
     if (!user?.id || !listingId || !listing || busy) return;
     const remaining = credits?.[pick] ?? 0;
     const price = priceForPack(pick);
-    const msg = remaining > 0
-      ? `Use 1 ${pick} boost credit? (${remaining} remaining)`
-      : `Boost listing for $${price.toFixed(2)}?`;
-    if (!(await confirmAction(msg))) return;
+
+    if (remaining > 0) {
+      const ok = await confirmAction(`Use 1 ${pick} boost credit? (${remaining} remaining)`);
+      if (!ok) return;
+      setBusy(true);
+      try {
+        const r = await useBoostCredit(user.id, pick);
+        if (!r.success) { notify(r.message || 'Could not use credit'); setBusy(false); return; }
+        setCredits(prev => prev ? { ...prev, [pick]: r.remaining } : prev);
+
+        const pack = PACKS.find(p => p.id === pick)!;
+        const startedAt = new Date();
+        const expiresAt = new Date(startedAt.getTime() + pack.durationHours * 3600_000);
+
+        await updateListing(listingId, { is_boosted: true, boosted_until: expiresAt.toISOString() } as any);
+        await recordBoostActivation({
+          hostId: user.id,
+          listingId,
+          listingTitle: listing?.title || 'Listing',
+          boostType: pick,
+          duration: `${pack.durationHours}h`,
+          startedAt: startedAt.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+          usedFreeBoost: false,
+          usedCredit: true,
+          pricePaidCents: 0,
+        });
+
+        notify('Boost activated');
+        try { navigation.goBack(); } catch { /* no-op */ }
+      } catch (e: any) {
+        console.warn('[WebListingBoost] credit boost failed', e?.message || e);
+        notify(`Could not activate boost: ${e?.message || 'unknown error'}`);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (Platform.OS !== 'web') {
+      notify('Open this on the web to complete checkout.');
+      return;
+    }
+    const ok = await confirmAction(`Boost listing for $${price.toFixed(2)}? You'll be redirected to Stripe.`);
+    if (!ok) return;
 
     setBusy(true);
     try {
-      let usedCredit = false;
-      if (remaining > 0) {
-        const r = await useBoostCredit(user.id, pick);
-        if (!r.success) {
-          notify(r.message || 'Could not use credit');
-          setBusy(false); return;
-        }
-        usedCredit = true;
-        setCredits(prev => prev ? { ...prev, [pick]: r.remaining } : prev);
-      }
-
-      const pack = PACKS.find(p => p.id === pick)!;
-      const startedAt = new Date();
-      const expiresAt = new Date(startedAt.getTime() + pack.durationHours * 3600_000);
-
-      await updateListing(listingId, { is_boosted: true, boosted_until: expiresAt.toISOString() } as any);
-
-      await recordBoostActivation({
-        hostId: user.id,
-        listingId,
-        listingTitle: listing?.title || 'Listing',
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rhomeapp.io';
+      const successUrl = `${origin}/host/listings/${encodeURIComponent(listingId)}/boost?boosted=1`;
+      const cancelUrl = `${origin}/host/listings/${encodeURIComponent(listingId)}/boost?canceled=1`;
+      const { url } = await createBoostCheckoutSession({
         boostType: pick,
-        duration: `${pack.durationHours}h`,
-        startedAt: startedAt.toISOString(),
-        expiresAt: expiresAt.toISOString(),
-        usedFreeBoost: false,
-        usedCredit,
-        pricePaidCents: usedCredit ? 0 : Math.round(price * 100),
+        listingId,
+        listingTitle: listing?.title || undefined,
+        successUrl,
+        cancelUrl,
       });
-
-      notify('Boost activated');
-      try { navigation.goBack(); } catch { /* no-op */ }
+      if (typeof window !== 'undefined' && url) {
+        window.location.href = url;
+      } else {
+        notify('Could not open checkout');
+        setBusy(false);
+      }
     } catch (e: any) {
-      console.warn('[WebListingBoost] confirm failed', e?.message || e);
-      notify(`Could not activate boost: ${e?.message || 'unknown error'}`);
-    } finally {
+      console.warn('[WebListingBoost] checkout failed', e?.message || e);
+      notify(`Could not start checkout: ${e?.message || 'unknown error'}`);
       setBusy(false);
     }
   };

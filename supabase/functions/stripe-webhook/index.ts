@@ -38,6 +38,83 @@ Deno.serve(async (req) => {
     return new Response('Webhook signature invalid', { status: 400 });
   }
 
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const meta = session.metadata || {};
+    if (meta.type === 'boost_purchase' && meta.listing_id && meta.boost_type) {
+      // Idempotency: short-circuit if this Stripe event was already processed.
+      const claim = await supabase
+        .from('stripe_processed_events')
+        .insert({ event_id: event.id, event_type: event.type })
+        .select('event_id')
+        .maybeSingle();
+      if (claim.error) {
+        // Unique violation = already processed → no-op success.
+        const code = (claim.error as any).code;
+        if (code === '23505') {
+          return new Response(JSON.stringify({ received: true, deduped: true }), { status: 200 });
+        }
+        console.error('stripe_processed_events insert failed', claim.error);
+        return new Response(JSON.stringify({ error: 'event ledger failed' }), { status: 500 });
+      }
+
+      // Require Stripe to have actually collected payment before activating.
+      if (session.payment_status !== 'paid') {
+        return new Response(JSON.stringify({ received: true, skipped: 'unpaid' }), { status: 200 });
+      }
+
+      const listingId = String(meta.listing_id);
+      const boostType = String(meta.boost_type);
+      const hours = Number(meta.duration_hours || 24);
+      const userId = String(meta.supabase_user_id || '');
+
+      // Use Stripe's event timestamp (deterministic across retries).
+      const startedAt = new Date(event.created * 1000);
+      const expiresAt = new Date(startedAt.getTime() + hours * 3600_000);
+
+      const { data: listing, error: listingErr } = await supabase
+        .from('listings')
+        .select('id, host_id, title')
+        .eq('id', listingId)
+        .maybeSingle();
+      if (listingErr || !listing) {
+        console.error('boost activation: listing lookup failed', listingErr);
+        return new Response(JSON.stringify({ error: 'listing not found' }), { status: 500 });
+      }
+      if (userId && listing.host_id && listing.host_id !== userId) {
+        console.error('boost activation: ownership mismatch', { listingId, userId, host_id: listing.host_id });
+        return new Response(JSON.stringify({ error: 'ownership mismatch' }), { status: 500 });
+      }
+
+      const upd = await supabase
+        .from('listings')
+        .update({ is_boosted: true, boosted_until: expiresAt.toISOString() })
+        .eq('id', listingId);
+      if (upd.error) {
+        console.error('listing boost update failed', upd.error);
+        return new Response(JSON.stringify({ error: 'listing update failed' }), { status: 500 });
+      }
+
+      const ins = await supabase.from('boost_history').insert({
+        host_id: userId || listing.host_id || null,
+        listing_id: listingId,
+        listing_title: listing.title ?? null,
+        boost_type: boostType,
+        duration: `${hours}h`,
+        started_at: startedAt.toISOString(),
+        expires_at: expiresAt.toISOString(),
+        used_free_boost: false,
+        used_credit: false,
+        price_paid_cents: session.amount_total ?? 0,
+      });
+      if (ins.error) {
+        console.error('boost_history insert failed', ins.error);
+        return new Response(JSON.stringify({ error: 'history insert failed' }), { status: 500 });
+      }
+    }
+    return new Response(JSON.stringify({ received: true }), { status: 200 });
+  }
+
   if (event.type === 'identity.verification_session.verified') {
     const session = event.data.object as any;
     await supabase.from('users')
