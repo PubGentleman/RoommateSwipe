@@ -6,32 +6,26 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!);
 Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization');
-    let userId: string;
-
-    if (authHeader) {
-      const supabase = createClient(
-        Deno.env.get('SUPABASE_URL')!,
-        Deno.env.get('SUPABASE_ANON_KEY')!,
-        { global: { headers: { Authorization: authHeader } } }
-      );
-      const { data: { user }, error } = await supabase.auth.getUser();
-      if (error || !user) {
-        const body = await req.json();
-        userId = body.userId;
-      } else {
-        userId = user.id;
-      }
-    } else {
-      const body = await req.json();
-      userId = body.userId;
-    }
-
-    if (!userId) {
+    if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: 'User ID is required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Missing authorization header' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    const userId = user.id;
 
     const session = await stripe.identity.verificationSessions.create({
       type: 'document',

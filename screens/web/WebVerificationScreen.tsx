@@ -6,6 +6,8 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { createVerificationSession } from '../../services/paymentService';
+import { startBackgroundCheck } from '../../services/backgroundCheckService';
 
 type VerificationState = {
   emailVerified: boolean;
@@ -41,29 +43,54 @@ export default function WebVerificationScreen() {
   const [loading, setLoading] = useState(true);
   const [phoneInput, setPhoneInput] = useState('');
   const [savingPhone, setSavingPhone] = useState(false);
+  const [igInput, setIgInput] = useState('');
+  const [savingIg, setSavingIg] = useState(false);
+  const [startingId, setStartingId] = useState(false);
+  const [startingBg, setStartingBg] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [usrRes, profRes] = await Promise.all([
-        supabase.from('users').select('email, phone, verification').eq('id', user.id).maybeSingle(),
+      const [usrRes, profRes, bgRes] = await Promise.all([
+        supabase.from('users').select('email, phone, verification, identity_verified').eq('id', user.id).maybeSingle(),
         supabase.from('profiles').select('instagram_handle, instagram_verified').eq('user_id', user.id).maybeSingle(),
+        supabase.from('background_checks')
+          .select('status, identity_verified, criminal_clear')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
       const usr: any = usrRes.data || {};
       const prof: any = profRes.data || {};
+      const bg: any = bgRes.data || null;
       const v = usr.verification || {};
+
+      let bgStatus: VerificationState['bgCheckStatus'] = 'none';
+      if (bg) {
+        const s = String(bg.status || '').toLowerCase();
+        if (s === 'approved' || s === 'clear' || (bg.identity_verified && bg.criminal_clear)) bgStatus = 'clear';
+        else if (s === 'declined' || s === 'flagged') bgStatus = 'flagged';
+        else if (s === 'pending' || s === 'processing') bgStatus = 'pending';
+      } else if (v.background_check?.status) {
+        bgStatus = v.background_check.status;
+      } else if (v.background_check?.verified) {
+        bgStatus = 'clear';
+      }
+
       const next: VerificationState = {
         emailVerified: !!(v.email?.verified ?? user.email),
         phone: usr.phone || '',
         phoneVerified: !!v.phone?.verified,
-        selfieVerified: !!(v.government_id?.verified || v.selfie?.verified),
-        bgCheckStatus: (v.background_check?.status as any) || (v.background_check?.verified ? 'clear' : 'none'),
+        selfieVerified: !!(usr.identity_verified || v.government_id?.verified || v.selfie?.verified),
+        bgCheckStatus: bgStatus,
         instagramHandle: prof.instagram_handle || '',
         instagramVerified: !!prof.instagram_verified,
       };
       setState(next);
       setPhoneInput(next.phone || '');
+      setIgInput(next.instagramHandle || '');
     } catch {
       // keep defaults
     } finally {
@@ -78,12 +105,75 @@ export default function WebVerificationScreen() {
     if (!user) return;
     setSavingPhone(true);
     try {
-      await supabase.from('users').update({ phone: phoneInput.trim() }).eq('id', user.id);
-      notify('Verification code sent (demo). Production wires SMS via Twilio.');
+      const { error } = await supabase.from('users').update({ phone: phoneInput.trim() }).eq('id', user.id);
+      if (error) throw error;
+      setState((s) => ({ ...s, phone: phoneInput.trim() }));
+      notify('Phone saved. SMS verification arrives in a future release.');
     } catch (e: any) {
       notify(e?.message || 'Could not save phone');
     } finally {
       setSavingPhone(false);
+    }
+  };
+
+  const onSaveInstagram = async () => {
+    if (!user) return;
+    const handle = igInput.trim().replace(/^@/, '');
+    if (!handle) { notify('Enter your Instagram handle'); return; }
+    setSavingIg(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ user_id: user.id, instagram_handle: handle }, { onConflict: 'user_id' });
+      if (error) throw error;
+      setState((s) => ({ ...s, instagramHandle: handle }));
+      notify('Instagram handle saved. Verification will appear after your account is reviewed.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not save Instagram handle');
+    } finally {
+      setSavingIg(false);
+    }
+  };
+
+  const onVerifyId = async () => {
+    if (!user) { notify('Please log in first'); return; }
+    if (Platform.OS !== 'web') { notify('Open this on the web to verify.'); return; }
+    setStartingId(true);
+    try {
+      const session = await createVerificationSession(user.id);
+      if (session?.url && typeof window !== 'undefined') {
+        window.location.href = session.url;
+        return;
+      }
+      notify('Could not open Stripe Identity. Please try again.');
+    } catch (e: any) {
+      notify(e?.message || 'Identity verification failed to start');
+    } finally {
+      setStartingId(false);
+    }
+  };
+
+  const onStartBackgroundCheck = async () => {
+    if (!user) { notify('Please log in first'); return; }
+    if (Platform.OS !== 'web') { notify('Open this on the web to start.'); return; }
+    setStartingBg(true);
+    try {
+      const result = await startBackgroundCheck('standard');
+      if (result?.shareableUrl && typeof window !== 'undefined') {
+        window.location.href = result.shareableUrl;
+        return;
+      }
+      if (result?.sandbox) {
+        setState((s) => ({ ...s, bgCheckStatus: 'pending' }));
+        notify('Background check started in sandbox mode. Status will update once review completes.');
+        return;
+      }
+      notify('Background check started. We\'ll notify you when it completes.');
+      setState((s) => ({ ...s, bgCheckStatus: 'pending' }));
+    } catch (e: any) {
+      notify(e?.message || 'Could not start background check');
+    } finally {
+      setStartingBg(false);
     }
   };
 
@@ -176,15 +266,52 @@ export default function WebVerificationScreen() {
           </View>
           <Sub style={{ marginVertical: 12 }}>We use Stripe Identity to securely verify your identity without storing your ID information.</Sub>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Verify with Stripe" variant="outline" onPress={() => notify('Identity verification opens shortly')} style={{ flex: 1 }} />
-            <Button label="Upload" variant="ghost" onPress={() => notify('Upload coming soon')} />
+            <Button
+              label={startingId ? 'Opening Stripe…' : 'Verify with Stripe'}
+              variant="outline"
+              onPress={onVerifyId}
+              disabled={startingId || state.selfieVerified}
+              style={{ flex: 1 }}
+            />
           </View>
         </Card>
 
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 6 }}>Social Verification</H3>
-          <Sub style={{ marginBottom: 6 }}>Connect your social media accounts to strengthen your profile.</Sub>
-          <SocialRow brand="Instagram" handle={state.instagramHandle ? `@${state.instagramHandle}` : 'Not connected'} connected={state.instagramVerified} icon="instagram" gradient={['#F09433', '#BC1888']} />
+          <Sub style={{ marginBottom: 14 }}>Connect your social media accounts to strengthen your profile.</Sub>
+
+          <View style={[s.row, { borderBottomWidth: 1, borderBottomColor: C.lineLight }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+              <View style={[
+                { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F09433' },
+                Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #F09433, #BC1888)' } as any) : null,
+              ]}>
+                <Feather name="instagram" size={18} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Instagram</Text>
+                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
+                  <TextInput
+                    value={igInput}
+                    onChangeText={setIgInput}
+                    placeholder="your_handle"
+                    placeholderTextColor={C.ink4}
+                    style={[s.input, { flex: 1, paddingVertical: 6 }]}
+                    autoCapitalize="none"
+                  />
+                  <Button
+                    label={savingIg ? 'Saving…' : state.instagramHandle ? 'Update' : 'Save'}
+                    variant="ghost"
+                    size="sm"
+                    onPress={onSaveInstagram}
+                    disabled={savingIg}
+                  />
+                </View>
+              </View>
+            </View>
+            {state.instagramVerified ? <Badge variant="success">Verified</Badge> : state.instagramHandle ? <Badge variant="warning">Pending</Badge> : null}
+          </View>
+
           <SocialRow brand="LinkedIn" handle="Not connected" icon="linkedin" solid="#0A66C2" />
           <SocialRow brand="Facebook" handle="Not connected" icon="facebook" solid="#1877F2" last />
         </Card>
@@ -206,7 +333,12 @@ export default function WebVerificationScreen() {
               ) : state.bgCheckStatus === 'pending' ? (
                 <Badge variant="warning">Pending review</Badge>
               ) : (
-                <Button label="Get Verified · $29" variant="primary" onPress={() => notify('Background check checkout opens shortly')} />
+                <Button
+                  label={startingBg ? 'Starting…' : 'Get Verified · $29'}
+                  variant="primary"
+                  onPress={onStartBackgroundCheck}
+                  disabled={startingBg}
+                />
               )}
             </View>
           </View>
