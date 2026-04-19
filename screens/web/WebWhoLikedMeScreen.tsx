@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
+import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
 
 type Like = {
@@ -44,7 +45,7 @@ export default function WebWhoLikedMeScreen() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const data = await getReceivedInterestCards(user.id);
+      const data = await withTimeout(getReceivedInterestCards(user.id), 10000, 'likes');
       const mapped: Like[] = (data || []).map((c: any) => {
         const name = c.sender?.full_name || 'Someone';
         const age = c.sender?.age;

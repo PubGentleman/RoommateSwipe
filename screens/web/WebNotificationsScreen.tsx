@@ -3,7 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Sub, H2, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getNotifications,
@@ -62,7 +62,7 @@ export default function WebNotificationsScreen() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const rows = await getNotifications(user.id, 100);
+      const rows = await withTimeout(getNotifications(user.id, 100), 10000, 'notifications');
       setItems(rows || []);
     } finally {
       setLoading(false);

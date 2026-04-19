@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getGroups, joinGroup } from '../../services/groupService';
 
@@ -30,10 +30,10 @@ export default function WebGroupsScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [mine, all] = await Promise.all([
+      const [mine, all] = await withTimeout(Promise.all([
         user ? getMyGroups(user.id) : Promise.resolve([]),
         getGroups(),
-      ]);
+      ]), 10000, 'groups');
       setMyGroups(mine || []);
       const myIds = new Set((mine || []).map((g: any) => g.id));
       setDiscover((all || []).filter((g: any) => !myIds.has(g.id)));

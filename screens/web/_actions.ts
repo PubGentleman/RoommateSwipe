@@ -178,3 +178,12 @@ export const DEFAULT_ADVANCED_FILTERS: ExploreAdvancedFilters = {
   beds: 'any',
   amenities: [],
 };
+
+export function withTimeout<T>(p: Promise<T>, ms = 10000, label = 'request'): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out`)), ms)
+    ),
+  ]);
+}

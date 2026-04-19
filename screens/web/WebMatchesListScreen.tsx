@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getConversations } from '../../services/messageService';
+import { withTimeout } from './_actions';
 
 type Convo = {
   id: string;
@@ -54,7 +55,7 @@ export default function WebMatchesListScreen() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const data = await getConversations(user.id);
+      const data = await withTimeout(getConversations(user.id), 10000, 'matches');
       const mapped: Convo[] = (data || []).map((m: any) => {
         const other = m.otherUser || (m.user1?.id === user.id ? m.user2 : m.user1) || {};
         const name = other.full_name || other.name || 'Match';
