@@ -1,8 +1,10 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
+import { getListing } from '../../services/listingService';
+import { getListingPerformance, type ListingPerformanceData } from '../../services/listingAnalyticsService';
 
 const PURPLE = '#6C5CE7';
 const BLUE = '#3B82F6';
@@ -12,26 +14,90 @@ const GREEN = '#3ECF8E';
 const RED = '#EF4444';
 
 type Period = '7d' | '30d' | '90d';
+const PERIOD_DAYS: Record<Period, number> = { '7d': 7, '30d': 30, '90d': 90 };
+
+const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function formatPctTrend(curr: number, prev: number): { kind: 'up' | 'down'; text: string } | null {
+  if (prev <= 0 && curr <= 0) return null;
+  if (prev <= 0) return { kind: 'up', text: '+100%' };
+  const pct = Math.round(((curr - prev) / prev) * 100);
+  if (pct === 0) return null;
+  return { kind: pct > 0 ? 'up' : 'down', text: `${pct > 0 ? '+' : ''}${pct}%` };
+}
+
+function splitHalves(arr: { date: string; count: number }[]): { recent: number; prior: number; bars: number[]; labels: string[] } {
+  const half = Math.max(1, Math.floor(arr.length / 2));
+  const prior = arr.slice(0, arr.length - half).reduce((s, d) => s + d.count, 0);
+  const recent = arr.slice(arr.length - half).reduce((s, d) => s + d.count, 0);
+  const tail = arr.slice(-7);
+  const bars = tail.map(d => d.count);
+  const labels = tail.map(d => {
+    const dt = new Date(d.date + 'T00:00:00');
+    return isNaN(dt.getTime()) ? '' : SHORT_DAY[dt.getDay()];
+  });
+  return { recent, prior, bars, labels };
+}
+
+function responseQuality(hours: number | null): { label: string; pct: number; color: string } {
+  if (hours == null) return { label: 'Not enough data', pct: 0, color: H.ink3 };
+  if (hours <= 2) return { label: 'Excellent — Under 2 hours', pct: 95, color: GREEN };
+  if (hours <= 6) return { label: 'Good — Under 6 hours', pct: 75, color: GREEN };
+  if (hours <= 24) return { label: 'Average — Within a day', pct: 50, color: AMBER };
+  return { label: 'Slow — Over a day', pct: 25, color: RED };
+}
 
 export default function WebListingPerformanceScreen() {
   const navigation = useNavigation<any>();
-  const [period, setPeriod] = React.useState<Period>('7d');
+  const route = useRoute<any>();
+  const listingId: string | undefined = route?.params?.listingId || route?.params?.id;
+  const [period, setPeriod] = useState<Period>('7d');
+  const [listing, setListing] = useState<any | null>(null);
+  const [perf, setPerf] = useState<ListingPerformanceData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!listingId) { setErr('No listing selected'); setLoading(false); return; }
+    setLoading(true); setErr(null);
+    try {
+      const [l, p] = await Promise.all([
+        getListing(listingId).catch(() => null),
+        getListingPerformance(listingId, PERIOD_DAYS[period]),
+      ]);
+      setListing(l);
+      setPerf(p);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not load performance');
+    } finally {
+      setLoading(false);
+    }
+  }, [listingId, period]);
+
+  useEffect(() => { load(); }, [load]);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
-  const viewBars = [45, 60, 35, 80, 55, 100, 70];
-  const inquiryBars = [30, 50, 20, 60, 100, 40, 70];
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const viewSplit = perf ? splitHalves(perf.viewsByDay) : null;
+  const inquirySplit = perf ? splitHalves(perf.inquiriesByDay) : null;
+  const saveSplit = perf ? splitHalves(perf.savesByDay) : null;
+  const viewTrend = viewSplit ? formatPctTrend(viewSplit.recent, viewSplit.prior) : null;
+  const inquiryTrend = inquirySplit ? formatPctTrend(inquirySplit.recent, inquirySplit.prior) : null;
+  const saveTrend = saveSplit ? formatPctTrend(saveSplit.recent, saveSplit.prior) : null;
+  const respQ = responseQuality(perf?.avgResponseTimeHours ?? null);
+
+  const headerTitle = listing?.title || 'Listing performance';
+  const headerSub = listing ? [listing.neighborhood, listing.city].filter(Boolean).join(', ') || listing.address || '' : '';
+  const headerPrice = listing
+    ? `$${Number(listing.rent || 0).toLocaleString()}/mo · ${listing.bedrooms ?? '—'} BR / ${listing.bathrooms ?? '—'} BA`
+    : '';
 
   return (
     <HostShell activeKey="WebMyListings" noPadding>
       <View style={s.layout}>
-        <Pressable onPress={back}>
-          <Text style={s.back}>← Back</Text>
-        </Pressable>
+        <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Listing Performance</Text>
 
-        {/* Listing header */}
         <View style={s.listingHeader}>
           <View
             style={[
@@ -41,29 +107,21 @@ export default function WebListingPerformanceScreen() {
                 : { backgroundColor: H.secondary },
             ]}
           />
-          <View>
-            <Text style={s.listingTitle}>Bright 3BR on 5th Ave</Text>
-            <Text style={s.listingAddr}>Park Slope, Brooklyn</Text>
-            <Text style={[s.listingPrice, { color: H.primary }]}>$4,200/mo · 3 BR / 1.5 BA</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={s.listingTitle} numberOfLines={1}>{headerTitle}</Text>
+            {headerSub ? <Text style={s.listingAddr}>{headerSub}</Text> : null}
+            {headerPrice ? <Text style={[s.listingPrice, { color: H.primary }]}>{headerPrice}</Text> : null}
           </View>
         </View>
 
-        {/* Period selector */}
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 20 }}>
-          {([
-            ['7d', '7 days'],
-            ['30d', '30 days'],
-            ['90d', '90 days'],
-          ] as const).map(([key, label]) => {
+          {([['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days']] as const).map(([key, label]) => {
             const active = period === key;
             return (
               <Pressable
                 key={key}
                 onPress={() => setPeriod(key as Period)}
-                style={[
-                  s.periodBtn,
-                  active && { backgroundColor: H.primary, borderColor: H.primary },
-                ]}
+                style={[s.periodBtn, active && { backgroundColor: H.primary, borderColor: H.primary }]}
               >
                 <Text style={[s.periodText, active && { color: '#fff' }]}>{label}</Text>
               </Pressable>
@@ -71,88 +129,103 @@ export default function WebListingPerformanceScreen() {
           })}
         </View>
 
-        {/* Stats grid */}
-        <View style={s.statsGrid}>
-          <StatCard icon="👁" iconColor={BLUE} value="1,247" label="Total Views" trend="up" trendText="+12%" />
-          <StatCard icon="👤" iconColor={VIOLET} value="834" label="Unique Visitors" trend="up" trendText="+8%" />
-          <StatCard icon="🔖" iconColor={AMBER} value="67" label="Saves" trend="up" trendText="+23%" />
-          <StatCard icon="💬" iconColor={GREEN} value="18" label="Inquiries" trend="down" trendText="-5%" />
-        </View>
-
-        {/* Views over time */}
-        <Section icon="📊" iconColor={BLUE} title="Views Over Time">
-          <ChartCard bars={viewBars} barColor={BLUE} labels={days} />
-        </Section>
-
-        {/* Inquiries over time */}
-        <Section icon="💬" iconColor={GREEN} title="Inquiries Over Time">
-          <ChartCard bars={inquiryBars} barColor={GREEN} labels={days} />
-        </Section>
-
-        {/* Response time */}
-        <Section icon="⏱" iconColor={GREEN} title="Response Time">
-          <Card style={{ padding: 16 }}>
-            <Text style={s.responseValue}>1.8 hours</Text>
-            <View style={s.responseBarBg}>
-              <View style={[s.responseBarFill, { width: '85%', backgroundColor: GREEN }]} />
-            </View>
-            <Text style={[s.responseLabel, { color: GREEN }]}>Excellent — Under 2 hours</Text>
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={H.primary} /></View>
+        ) : err ? (
+          <Card style={{ padding: 18, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+            <Text style={{ color: '#B91C1C', fontWeight: '700' }}>{err}</Text>
+            {listingId ? (
+              <Pressable onPress={load} style={[s.periodBtn, { marginTop: 10, alignSelf: 'flex-start' }]}>
+                <Text style={s.periodText}>Retry</Text>
+              </Pressable>
+            ) : null}
           </Card>
-        </Section>
+        ) : perf ? (
+          <>
+            <View style={s.statsGrid}>
+              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Total Views" trend={viewTrend} />
+              <StatCard iconColor={VIOLET} value={perf.uniqueViews.toLocaleString()} label="Unique Visitors" trend={null} />
+              <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} />
+              <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} />
+            </View>
 
-        {/* Boost impact */}
-        <Section icon="⚡" iconColor={VIOLET} title="Boost Impact">
-          <Card style={{ padding: 16 }}>
-            <View style={s.boostRow}>
-              <Text style={s.boostLabel}>Views during boost</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={s.boostValue}>342</Text>
-                <Trend kind="up" text="+58%" />
-              </View>
-            </View>
-            <View style={s.boostRow}>
-              <Text style={s.boostLabel}>Views before boost</Text>
-              <Text style={s.boostValueMuted}>217</Text>
-            </View>
-            <View style={[s.boostRow, { marginTop: 8 }]}>
-              <Text style={s.boostLabel}>Inquiries during boost</Text>
-              <Text style={s.boostValue}>12</Text>
-            </View>
-            <View style={s.boostRow}>
-              <Text style={s.boostLabel}>Inquiries before boost</Text>
-              <Text style={s.boostValueMuted}>5</Text>
-            </View>
-          </Card>
-        </Section>
+            <Section iconColor={BLUE} title="Views Over Time">
+              <ChartCard bars={viewSplit?.bars || []} barColor={BLUE} labels={viewSplit?.labels || []} />
+            </Section>
 
-        {/* CTAs */}
-        <Pressable
-          onPress={() => { try { navigation.navigate('WebListingBoost' as any); } catch { notify('Opening boost'); } }}
-          style={[
-            s.ctaBtn,
-            Platform.OS === 'web'
-              ? ({ backgroundImage: `linear-gradient(90deg, ${H.primary}, #FF8A7A)` } as any)
-              : { backgroundColor: H.primary },
-          ]}
-        >
-          <Text style={[s.ctaText, { color: '#fff' }]}>⚡ Boost This Listing</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => { try { navigation.navigate('WebComparativeInsights' as any); } catch { notify('Opening comparison'); } }}
-          style={[s.ctaBtn, { backgroundColor: H.bg, borderWidth: 1.5, borderColor: PURPLE }]}
-        >
-          <Text style={[s.ctaText, { color: PURPLE }]}>📊 Compare to Area</Text>
-        </Pressable>
+            <Section iconColor={GREEN} title="Inquiries Over Time">
+              <ChartCard bars={inquirySplit?.bars || []} barColor={GREEN} labels={inquirySplit?.labels || []} />
+            </Section>
+
+            <Section iconColor={GREEN} title="Response Time">
+              <Card style={{ padding: 16 }}>
+                <Text style={s.responseValue}>
+                  {perf.avgResponseTimeHours != null ? `${perf.avgResponseTimeHours} hours` : '—'}
+                </Text>
+                <View style={s.responseBarBg}>
+                  <View style={[s.responseBarFill, { width: `${respQ.pct}%`, backgroundColor: respQ.color }]} />
+                </View>
+                <Text style={[s.responseLabel, { color: respQ.color }]}>{respQ.label}</Text>
+              </Card>
+            </Section>
+
+            {perf.boostImpact ? (
+              <Section iconColor={VIOLET} title="Boost Impact">
+                <Card style={{ padding: 16 }}>
+                  <View style={s.boostRow}>
+                    <Text style={s.boostLabel}>Views during boost</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={s.boostValue}>{perf.boostImpact.viewsDuringBoost.toLocaleString()}</Text>
+                      {perf.boostImpact.liftPercentage !== 0 ? (
+                        <Trend kind={perf.boostImpact.liftPercentage > 0 ? 'up' : 'down'} text={`${perf.boostImpact.liftPercentage > 0 ? '+' : ''}${perf.boostImpact.liftPercentage}%`} />
+                      ) : null}
+                    </View>
+                  </View>
+                  <View style={s.boostRow}>
+                    <Text style={s.boostLabel}>Views before boost</Text>
+                    <Text style={s.boostValueMuted}>{perf.boostImpact.viewsBeforeBoost.toLocaleString()}</Text>
+                  </View>
+                  <View style={[s.boostRow, { marginTop: 8 }]}>
+                    <Text style={s.boostLabel}>Inquiries during boost</Text>
+                    <Text style={s.boostValue}>{perf.boostImpact.inquiriesDuringBoost.toLocaleString()}</Text>
+                  </View>
+                  <View style={s.boostRow}>
+                    <Text style={s.boostLabel}>Inquiries before boost</Text>
+                    <Text style={s.boostValueMuted}>{perf.boostImpact.inquiriesBeforeBoost.toLocaleString()}</Text>
+                  </View>
+                </Card>
+              </Section>
+            ) : null}
+
+            <Pressable
+              onPress={() => { try { navigation.navigate('WebListingBoost' as any, { listingId }); } catch { notify('Opening boost'); } }}
+              style={[
+                s.ctaBtn,
+                Platform.OS === 'web'
+                  ? ({ backgroundImage: `linear-gradient(90deg, ${H.primary}, #FF8A7A)` } as any)
+                  : { backgroundColor: H.primary },
+              ]}
+            >
+              <Text style={[s.ctaText, { color: '#fff' }]}>Boost This Listing</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { try { navigation.navigate('WebComparativeInsights' as any, { listingId }); } catch { notify('Opening comparison'); } }}
+              style={[s.ctaBtn, { backgroundColor: H.bg, borderWidth: 1.5, borderColor: PURPLE }]}
+            >
+              <Text style={[s.ctaText, { color: PURPLE }]}>Compare to Area</Text>
+            </Pressable>
+          </>
+        ) : null}
       </View>
     </HostShell>
   );
 }
 
-function Section({ icon, iconColor, title, children }: { icon: string; iconColor: string; title: string; children: React.ReactNode }) {
+function Section({ iconColor, title, children }: { iconColor: string; title: string; children: React.ReactNode }) {
   return (
     <View style={{ marginBottom: 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <Text style={{ color: iconColor, fontSize: 15 }}>{icon}</Text>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: iconColor }} />
         <Text style={s.sectionTitle}>{title}</Text>
       </View>
       {children}
@@ -160,17 +233,19 @@ function Section({ icon, iconColor, title, children }: { icon: string; iconColor
   );
 }
 
-function StatCard({ icon, iconColor, value, label, trend, trendText }: {
-  icon: string; iconColor: string; value: string; label: string; trend: 'up' | 'down'; trendText: string;
+function StatCard({ iconColor, value, label, trend }: {
+  iconColor: string; value: string; label: string; trend: { kind: 'up' | 'down'; text: string } | null;
 }) {
   return (
     <View style={s.statCard}>
-      <Text style={[s.statIcon, { color: iconColor }]}>{icon}</Text>
+      <View style={{ width: 32, height: 4, borderRadius: 2, backgroundColor: iconColor, marginBottom: 8 }} />
       <Text style={s.statValue}>{value}</Text>
       <Text style={s.statLabel}>{label}</Text>
-      <View style={{ marginTop: 6, alignSelf: 'center' }}>
-        <Trend kind={trend} text={trendText} />
-      </View>
+      {trend ? (
+        <View style={{ marginTop: 6, alignSelf: 'center' }}>
+          <Trend kind={trend.kind} text={trend.text} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -185,16 +260,31 @@ function Trend({ kind, text }: { kind: 'up' | 'down'; text: string }) {
 }
 
 function ChartCard({ bars, barColor, labels }: { bars: number[]; barColor: string; labels: string[] }) {
+  const max = Math.max(1, ...bars);
+  const empty = bars.length === 0 || bars.every(b => b === 0);
   return (
     <Card style={{ padding: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 80 }}>
-        {bars.map((h, i) => (
-          <View key={i} style={{ flex: 1, minWidth: 8, height: `${h}%`, backgroundColor: barColor, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        {labels.map((l) => <Text key={l} style={{ fontSize: 10, color: H.ink3 }}>{l}</Text>)}
-      </View>
+      {empty ? (
+        <Text style={{ fontSize: 12, color: H.ink3, textAlign: 'center', paddingVertical: 28 }}>No activity in this window yet</Text>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 80 }}>
+            {bars.map((h, i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1, minWidth: 8,
+                  height: `${Math.max(4, Math.round((h / max) * 100))}%`,
+                  backgroundColor: barColor, borderTopLeftRadius: 3, borderTopRightRadius: 3,
+                }}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+            {labels.map((l, i) => <Text key={i} style={{ fontSize: 10, color: H.ink3 }}>{l}</Text>)}
+          </View>
+        </>
+      )}
     </Card>
   );
 }
@@ -226,7 +316,6 @@ const s = StyleSheet.create({
     backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
     borderRadius: R.md, padding: 16, alignItems: 'center',
   },
-  statIcon: { fontSize: 18, marginBottom: 6 },
   statValue: { fontSize: 24, fontWeight: '800', color: H.ink },
   statLabel: { fontSize: 12, color: H.ink2, marginTop: 2 },
 
