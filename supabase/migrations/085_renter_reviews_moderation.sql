@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS renter_reviews (
   renter_replied_at TIMESTAMPTZ,
   helpful_count INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_renter_reviews_unique
