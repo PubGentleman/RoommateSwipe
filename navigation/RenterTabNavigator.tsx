@@ -344,10 +344,12 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
 });
 
 function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
-  const items = state.routes.map((route) => {
-    const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
-    return { key: route.name, icon: config.icon, label: config.label };
-  });
+  const items = state.routes
+    .filter((route) => route.name !== 'Events')
+    .map((route) => {
+      const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
+      return { key: route.name, icon: config.icon, label: config.label };
+    });
   const activeKey = state.routes[state.index]?.name || '';
 
   return (
