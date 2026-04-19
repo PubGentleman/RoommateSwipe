@@ -58,7 +58,7 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
-  const { user, logout, updateUser, canSwitchMode, switchMode } = useAuth();
+  const { user, logout, updateUser, canSwitchMode, switchMode, resetPassword } = useAuth();
   const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
   React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
@@ -121,7 +121,23 @@ export default function WebSettingsScreen() {
           <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} />} />
           <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => notify('Email change requires verification')} />} />
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => notify('Verification code sent')} />} />
-          <Row title="Password" subtitle="Last changed 3 months ago" action={<Button label="Change" variant="ghost" size="sm" onPress={() => notify('Password reset email sent')} />} last />
+          <Row
+            title="Password"
+            subtitle="We'll email you a secure reset link"
+            action={
+              <Button
+                label="Change"
+                variant="ghost"
+                size="sm"
+                onPress={async () => {
+                  if (!user?.email) { notify('No email on file'); return; }
+                  try { await resetPassword(user.email); notify('Reset link sent — check your email'); }
+                  catch (err: any) { notify(err?.message || 'Could not send reset link'); }
+                }}
+              />
+            }
+            last
+          />
         </Card>
 
         {/* Mode */}

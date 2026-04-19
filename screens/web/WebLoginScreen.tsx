@@ -13,7 +13,7 @@ const C = {
 
 export default function WebLoginScreen() {
   const navigation = useNavigation<any>();
-  const { login } = useAuth();
+  const { login, resetPassword } = useAuth();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
@@ -74,7 +74,15 @@ export default function WebLoginScreen() {
                   </Pressable>
                 </View>
               </View>
-              <Pressable onPress={() => notify('Reset link will be sent to your email')} style={{ alignSelf: 'flex-end' }}>
+              <Pressable
+                onPress={async () => {
+                  const e = email.trim();
+                  if (!e) { notify('Enter your email above first'); return; }
+                  try { await resetPassword(e); notify('Reset link sent — check your email'); }
+                  catch (err: any) { notify(err?.message || 'Could not send reset link'); }
+                }}
+                style={{ alignSelf: 'flex-end' }}
+              >
                 <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
               </Pressable>
               <Btn label={busy ? 'Logging in…' : 'Log in'} full onPress={onLogin} />
