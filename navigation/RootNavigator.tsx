@@ -131,6 +131,7 @@ import WebHostAnalyticsScreen from '../screens/web/WebHostAnalyticsScreen';
 import WebHostDashboardScreen from '../screens/web/WebHostDashboardScreen';
 import WebHostInquiriesScreen from '../screens/web/WebHostInquiriesScreen';
 import WebHostListingDetailScreen from '../screens/web/WebHostListingDetailScreen';
+import WebListingDetailScreen from '../screens/web/WebListingDetailScreen';
 import WebHostPublicProfileScreen from '../screens/web/WebHostPublicProfileScreen';
 import WebHostReviewsScreen from '../screens/web/WebHostReviewsScreen';
 import WebInterestedUsersScreen from '../screens/web/WebInterestedUsersScreen';
@@ -462,7 +463,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />
             <Stack.Screen name="WebHostSubscription" component={WebHostSubscriptionScreen} />
             <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
-            <Stack.Screen name="WebListingDetail" component={WebHostListingDetailScreen} />
+            <Stack.Screen name="WebListingDetail" component={WebListingDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
             <Stack.Screen name="WebSavedSearches" component={WebSavedSearchesScreen} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
@@ -672,7 +673,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />
             <Stack.Screen name="WebHostSubscription" component={WebHostSubscriptionScreen} />
             <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
-            <Stack.Screen name="WebListingDetail" component={WebHostListingDetailScreen} />
+            <Stack.Screen name="WebListingDetail" component={WebListingDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
             <Stack.Screen name="WebSavedSearches" component={WebSavedSearchesScreen} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
