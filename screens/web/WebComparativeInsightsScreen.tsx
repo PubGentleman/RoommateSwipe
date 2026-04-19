@@ -1,138 +1,212 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { H, R, HostShell, Card } from './host/_shell';
+import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getMarketPosition, getAreaSnapshot, getImprovementTips, MarketPosition, AreaSnapshot, ImprovementTip } from '../../services/comparativeService';
+import { getMyListings } from '../../services/listingService';
 
 const GREEN_BRIGHT = '#4ADE80';
 const GREEN = '#3ECF8E';
 const VIOLET = '#A855F7';
 const AMBER = '#F59E0B';
 const RED = '#EF4444';
-const MUTED_AVATAR = '#888888';
+const MUTED = '#888888';
 
-type Listing = { id: string; name: string };
-const LISTINGS: Listing[] = [
-  { id: 'l1', name: 'Bright 3BR on 5th Ave' },
-  { id: 'l2', name: 'Modern 2BR Williamsburg' },
-];
+const IMPACT_COLOR: Record<string, { color: string; bg: string }> = {
+  high: { color: RED, bg: 'rgba(239,68,68,0.12)' },
+  medium: { color: AMBER, bg: 'rgba(245,158,11,0.12)' },
+  low: { color: GREEN, bg: 'rgba(62,207,142,0.12)' },
+};
+
+const VERDICT: Record<MarketPosition['priceVerdict'], { label: string; color: string; bg: string }> = {
+  below_market: { label: 'Below Market', color: GREEN, bg: 'rgba(62,207,142,0.12)' },
+  at_market:    { label: 'At Market',    color: GREEN, bg: 'rgba(62,207,142,0.12)' },
+  above_market: { label: 'Above Market', color: RED,   bg: 'rgba(239,68,68,0.12)' },
+};
+
+function pct(p?: number) { return Math.max(0, Math.min(100, Math.round(p ?? 0))); }
 
 export default function WebComparativeInsightsScreen() {
   const navigation = useNavigation<any>();
-  const [selected, setSelected] = React.useState<string>('l1');
-
+  const { user } = useAuth();
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+
+  const [listings, setListings] = useState<any[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [position, setPosition] = useState<MarketPosition | null>(null);
+  const [area, setArea] = useState<AreaSnapshot | null>(null);
+  const [loadingListings, setLoadingListings] = useState(true);
+  const [loadingPos, setLoadingPos] = useState(false);
+
+  const loadListings = useCallback(async () => {
+    if (!user) { setLoadingListings(false); return; }
+    setLoadingListings(true);
+    try {
+      const ls = await getMyListings(user.id);
+      setListings(ls || []);
+      if ((ls || []).length > 0 && !selected) setSelected(ls[0].id);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load listings');
+    } finally {
+      setLoadingListings(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => { loadListings(); }, [loadListings]);
+
+  useEffect(() => {
+    if (!user || !selected) return;
+    const sel = listings.find((l) => l.id === selected);
+    if (!sel) return;
+    setLoadingPos(true);
+    (async () => {
+      try {
+        const [pos, snap] = await Promise.all([
+          getMarketPosition(selected, user.id),
+          getAreaSnapshot(sel.neighborhood || sel.city || 'Unknown', sel.city || 'Unknown'),
+        ]);
+        setPosition(pos);
+        setArea(snap);
+      } catch (e: any) {
+        notify(e?.message || 'Could not load market data');
+      } finally {
+        setLoadingPos(false);
+      }
+    })();
+  }, [user?.id, selected, listings]);
+
+  const tips: ImprovementTip[] = useMemo(() => (position ? getImprovementTips(position) : []), [position]);
+
+  const body = (
+    <View style={s.layout}>
+      <Pressable onPress={back}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 }}>
+          <Feather name="arrow-left" size={14} color={H.ink2} />
+          <Text style={s.back}>Back</Text>
+        </View>
+      </Pressable>
+      <Text style={s.pageTitle}>How You Compare</Text>
+
+      {loadingListings ? (
+        <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={H.primary} /></View>
+      ) : listings.length === 0 ? (
+        <Card style={{ padding: 32, alignItems: 'center' }}>
+          <Feather name="home" size={28} color={H.ink3} />
+          <Text style={{ marginTop: 12, fontWeight: '700', color: H.ink, fontSize: 15 }}>No listings to compare</Text>
+          <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>
+            Create a listing to see how it stacks up against the area.
+          </Text>
+        </Card>
+      ) : (
+        <>
+          <View style={s.chipRow}>
+            {listings.map((l) => {
+              const active = selected === l.id;
+              return (
+                <Pressable
+                  key={l.id}
+                  onPress={() => setSelected(l.id)}
+                  style={[s.chip, active && { borderColor: H.primary, backgroundColor: 'rgba(255,107,107,0.10)' }]}
+                >
+                  <Text style={[s.chipText, active && { color: H.primary }]}>{l.title || 'Listing'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {loadingPos ? (
+            <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={H.primary} /></View>
+          ) : !position ? (
+            <Card style={{ padding: 24, alignItems: 'center' }}>
+              <Feather name="bar-chart-2" size={26} color={H.ink3} />
+              <Text style={{ marginTop: 10, color: H.ink, fontWeight: '700' }}>Not enough comps yet</Text>
+              <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>We need a few similar listings nearby to generate insights.</Text>
+            </Card>
+          ) : (
+            <>
+              <View style={s.scoreCard}>
+                <ScoreRing value={position.overallScore} />
+                <Text style={s.scoreLabel}>Competitiveness Score</Text>
+                <Text style={s.rankText}>You rank <Text style={{ color: GREEN_BRIGHT, fontWeight: '800' }}>{position.overallRank}</Text> in {position.neighborhood}</Text>
+              </View>
+
+              <Section title="Price Comparison">
+                <Card style={{ padding: 16 }}>
+                  <Text style={s.priceRangeText}>Area range: ${position.areaPriceRange.min.toLocaleString()} — ${position.areaPriceRange.max.toLocaleString()}</Text>
+                  <View style={s.priceBarContainer}>
+                    <View style={[s.priceBar, { backgroundColor: H.bg2 }]} />
+                    <View style={[s.priceMarker, { left: '50%', marginLeft: -10, alignItems: 'center' }]}>
+                      <View style={[s.medianLine, { backgroundColor: H.ink3 }]} />
+                      <Text style={[s.medianLabel, { color: H.ink3 }]}>Median</Text>
+                    </View>
+                    <View style={[s.priceMarker, { left: `${pct(position.pricePercentile)}%`, marginLeft: -16, alignItems: 'center' }]}>
+                      <View style={[s.priceDot, { backgroundColor: GREEN }]} />
+                      <Text style={s.yourPriceLabel}>${position.yourPrice.toLocaleString()}</Text>
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'center', marginTop: 6 }}>
+                    <View style={[s.verdictBadge, { backgroundColor: VERDICT[position.priceVerdict].bg }]}>
+                      <Text style={{ color: VERDICT[position.priceVerdict].color, fontSize: 12, fontWeight: '800' }}>{VERDICT[position.priceVerdict].label}</Text>
+                    </View>
+                  </View>
+                </Card>
+              </Section>
+
+              <Section title="Views (per day)">
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <MetricCard icon="user" iconColor={VIOLET} value={position.yourViewsPerDay.toFixed(1)} label="You" pillText={`Top ${100 - pct(position.engagementPercentile)}%`} pillColor={GREEN_BRIGHT} pillBg="rgba(78,173,80,0.12)" />
+                  <MetricCard icon="users" iconColor={MUTED} value={position.areaAvgViewsPerDay.toFixed(1)} label="Area Avg" />
+                </View>
+              </Section>
+
+              <Section title="Response Time">
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <MetricCard
+                    icon="user"
+                    iconColor={VIOLET}
+                    value={position.yourResponseHours != null ? `${position.yourResponseHours.toFixed(1)}h` : '—'}
+                    label="You"
+                    pillText={position.yourResponseHours != null ? `Top ${100 - pct(position.responsePercentile)}%` : undefined}
+                    pillColor={GREEN_BRIGHT}
+                    pillBg="rgba(78,173,80,0.12)"
+                  />
+                  <MetricCard icon="users" iconColor={MUTED} value={`${position.areaAvgResponseHours.toFixed(1)}h`} label="Area Avg" />
+                </View>
+              </Section>
+
+              {area ? (
+                <Section title="Area Snapshot">
+                  <Card style={{ padding: 16 }}>
+                    <AreaRow icon="home" text={`${area.totalActiveListings} active listings`} />
+                    <AreaRow icon="dollar-sign" text={`Median: $${area.medianPrice.toLocaleString()}/mo`} />
+                    {area.topAmenities.length > 0 ? (
+                      <AreaRow icon="check-circle" text={`Top amenities: ${area.topAmenities.slice(0, 4).join(', ')}`} />
+                    ) : null}
+                    <AreaRow icon="camera" text={`Avg photos: ${Math.round(area.avgPhotosCount)} per listing`} />
+                  </Card>
+                </Section>
+              ) : null}
+
+              {tips.length > 0 ? (
+                <Section title="Improvement Tips">
+                  {tips.map((t, i) => (
+                    <Tip key={i} tip={t} />
+                  ))}
+                </Section>
+              ) : null}
+            </>
+          )}
+        </>
+      )}
+    </View>
+  );
 
   return (
     <HostShell activeKey="WebHostAnalytics" noPadding>
-      <View style={s.layout}>
-        <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
-        <Text style={s.pageTitle}>How You Compare</Text>
-
-        {/* Listing chips */}
-        <View style={s.chipRow}>
-          {LISTINGS.map((l) => {
-            const active = selected === l.id;
-            return (
-              <Pressable
-                key={l.id}
-                onPress={() => setSelected(l.id)}
-                style={[
-                  s.chip,
-                  active && { borderColor: H.primary, backgroundColor: 'rgba(255,107,107,0.10)' },
-                ]}
-              >
-                <Text style={[s.chipText, active && { color: H.primary }]}>{l.name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Score card */}
-        <View style={s.scoreCard}>
-          <ScoreRing value={78} />
-          <Text style={s.scoreLabel}>Competitiveness Score</Text>
-          <Text style={s.rankText}>You rank <Text style={{ color: GREEN_BRIGHT, fontWeight: '800' }}>Top 22%</Text> in Park Slope</Text>
-        </View>
-
-        {/* Price comparison */}
-        <Section title="Price Comparison">
-          <Card style={{ padding: 16 }}>
-            <Text style={s.priceRangeText}>Area range: $2,800 — $5,200</Text>
-            <View style={s.priceBarContainer}>
-              <View style={[s.priceBar, { backgroundColor: H.bg2 }]} />
-              {/* Median marker @ 50% */}
-              <View style={[s.priceMarker, { left: '50%', marginLeft: -10, alignItems: 'center' }]}>
-                <View style={[s.medianLine, { backgroundColor: H.ink3 }]} />
-                <Text style={[s.medianLabel, { color: H.ink3 }]}>Median</Text>
-              </View>
-              {/* Your price marker @ 58% */}
-              <View style={[s.priceMarker, { left: '58%', marginLeft: -16, alignItems: 'center' }]}>
-                <View style={[s.priceDot, { backgroundColor: GREEN }]} />
-                <Text style={s.yourPriceLabel}>$4,200</Text>
-              </View>
-            </View>
-            <View style={{ alignItems: 'center', marginTop: 6 }}>
-              <View style={[s.verdictBadge, { backgroundColor: 'rgba(62,207,142,0.12)' }]}>
-                <Text style={{ color: GREEN, fontSize: 12, fontWeight: '800' }}>At Market</Text>
-              </View>
-            </View>
-          </Card>
-        </Section>
-
-        {/* Views comparison */}
-        <Section title="Views (30 days)">
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <MetricCard icon="👤" iconColor={VIOLET} value="1,247" label="You" pillText="Top 18%" pillColor={GREEN_BRIGHT} pillBg="rgba(78,173,80,0.12)" />
-            <MetricCard icon="👥" iconColor={MUTED_AVATAR} value="890" label="Area Avg" />
-          </View>
-        </Section>
-
-        {/* Response time comparison */}
-        <Section title="Response Time">
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <MetricCard icon="👤" iconColor={VIOLET} value="1.8h" label="You" pillText="Top 10%" pillColor={GREEN_BRIGHT} pillBg="rgba(78,173,80,0.12)" />
-            <MetricCard icon="👥" iconColor={MUTED_AVATAR} value="6.2h" label="Area Avg" />
-          </View>
-        </Section>
-
-        {/* Area snapshot */}
-        <Section title="Area Snapshot">
-          <Card style={{ padding: 16 }}>
-            <AreaRow icon="🏠" text="142 active listings" />
-            <AreaRow icon="💰" text="Median: $3,800/mo" />
-            <AreaRow icon="✅" text="Top amenities: Laundry, Dishwasher, Pet-friendly, Elevator" />
-            <AreaRow icon="📷" text="Avg photos: 8 per listing" />
-          </Card>
-        </Section>
-
-        {/* Improvement tips */}
-        <Section title="Improvement Tips">
-          <Tip
-            icon="📷"
-            impact="HIGH"
-            impactColor={RED}
-            impactBg="rgba(239,68,68,0.12)"
-            title="Add more photos"
-            desc="Listings with 10+ photos get 2.3x more inquiries. You currently have 6 photos."
-          />
-          <Tip
-            icon="📝"
-            impact="MEDIUM"
-            impactColor={AMBER}
-            impactBg="rgba(245,158,11,0.12)"
-            title="Expand description"
-            desc="Your listing description is shorter than average. Add details about the neighborhood and nearby transit."
-          />
-          <Tip
-            icon="⚡"
-            impact="LOW"
-            impactColor={GREEN}
-            impactBg="rgba(62,207,142,0.12)"
-            title="Consider a boost"
-            desc="Boosted listings in Park Slope see an average 45% increase in views for 7 days."
-          />
-        </Section>
-      </View>
+      {body}
     </HostShell>
   );
 }
@@ -147,18 +221,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function ScoreRing({ value }: { value: number }) {
-  // Use conic-gradient on web to render the ring fill at the right percentage.
-  const pct = Math.max(0, Math.min(100, value));
+  const p = pct(value);
   const fillStyle = Platform.OS === 'web'
-    ? ({
-        backgroundImage: `conic-gradient(${GREEN_BRIGHT} ${pct * 3.6}deg, ${H.bg2} 0deg)`,
-      } as any)
+    ? ({ backgroundImage: `conic-gradient(${GREEN_BRIGHT} ${p * 3.6}deg, ${H.bg2} 0deg)` } as any)
     : { backgroundColor: GREEN_BRIGHT };
   return (
     <View style={s.scoreRingWrap}>
       <View style={[s.scoreRingOuter, fillStyle]}>
         <View style={s.scoreRingInner}>
-          <Text style={s.scoreNumber}>{value}</Text>
+          <Text style={s.scoreNumber}>{p}</Text>
         </View>
       </View>
     </View>
@@ -166,12 +237,12 @@ function ScoreRing({ value }: { value: number }) {
 }
 
 function MetricCard({ icon, iconColor, value, label, pillText, pillColor, pillBg }: {
-  icon: string; iconColor: string; value: string; label: string;
+  icon: keyof typeof Feather.glyphMap; iconColor: string; value: string; label: string;
   pillText?: string; pillColor?: string; pillBg?: string;
 }) {
   return (
     <View style={s.metricCard}>
-      <Text style={[s.metricIcon, { color: iconColor }]}>{icon}</Text>
+      <Feather name={icon} size={14} color={iconColor} style={{ marginBottom: 4 }} />
       <Text style={s.metricValue}>{value}</Text>
       <Text style={s.metricLabel}>{label}</Text>
       {pillText ? (
@@ -183,59 +254,46 @@ function MetricCard({ icon, iconColor, value, label, pillText, pillColor, pillBg
   );
 }
 
-function AreaRow({ icon, text }: { icon: string; text: string }) {
+function AreaRow({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-      <Text style={{ fontSize: 14, color: H.ink3 }}>{icon}</Text>
+      <Feather name={icon} size={14} color={H.ink3} />
       <Text style={{ fontSize: 13, color: H.ink, flex: 1 }}>{text}</Text>
     </View>
   );
 }
 
-function Tip({ icon, impact, impactColor, impactBg, title, desc }: {
-  icon: string; impact: string; impactColor: string; impactBg: string; title: string; desc: string;
-}) {
+function Tip({ tip }: { tip: ImprovementTip }) {
+  const c = IMPACT_COLOR[tip.impact] || IMPACT_COLOR.medium;
   return (
     <Card style={{ padding: 14, marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <View style={[s.tipIconBg, { backgroundColor: 'rgba(168,85,247,0.12)' }]}>
-          <Text style={{ color: VIOLET, fontSize: 14 }}>{icon}</Text>
+          <Feather name={(tip.icon as any) || 'zap'} size={14} color={VIOLET} />
         </View>
-        <View style={[s.impactBadge, { backgroundColor: impactBg }]}>
-          <Text style={{ color: impactColor, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{impact}</Text>
+        <View style={[s.impactBadge, { backgroundColor: c.bg }]}>
+          <Text style={{ color: c.color, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{tip.impact.toUpperCase()}</Text>
         </View>
       </View>
-      <Text style={s.tipTitle}>{title}</Text>
-      <Text style={s.tipDesc}>{desc}</Text>
+      <Text style={s.tipTitle}>{tip.title}</Text>
+      <Text style={s.tipDesc}>{tip.description}</Text>
     </Card>
   );
 }
 
 const s = StyleSheet.create({
   layout: { maxWidth: 620, width: '100%', alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 32 },
-  back: { color: H.ink2, fontSize: 14, marginBottom: 16 },
+  back: { color: H.ink2, fontSize: 14 },
   pageTitle: { fontSize: 20, fontWeight: '800', color: H.ink, marginBottom: 20 },
 
   chipRow: { flexDirection: 'row', gap: 8, marginBottom: 20, flexWrap: 'wrap' },
-  chip: {
-    paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20,
-    borderWidth: 1.5, borderColor: H.line, backgroundColor: H.bg,
-  },
+  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: H.line, backgroundColor: H.bg },
   chipText: { fontSize: 13, fontWeight: '700', color: H.ink2 },
 
-  scoreCard: {
-    backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
-    borderRadius: R.lg, padding: 24, alignItems: 'center', marginBottom: 20,
-  },
+  scoreCard: { backgroundColor: H.bg, borderWidth: 1, borderColor: H.line, borderRadius: R.lg, padding: 24, alignItems: 'center', marginBottom: 20 },
   scoreRingWrap: { marginBottom: 12 },
-  scoreRingOuter: {
-    width: 100, height: 100, borderRadius: 50,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  scoreRingInner: {
-    width: 88, height: 88, borderRadius: 44, backgroundColor: H.bg,
-    alignItems: 'center', justifyContent: 'center',
-  },
+  scoreRingOuter: { width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center' },
+  scoreRingInner: { width: 88, height: 88, borderRadius: 44, backgroundColor: H.bg, alignItems: 'center', justifyContent: 'center' },
   scoreNumber: { fontSize: 32, fontWeight: '800', color: H.ink },
   scoreLabel: { fontSize: 12, color: H.ink3 },
   rankText: { fontSize: 14, color: H.ink2, marginTop: 8 },
@@ -252,11 +310,7 @@ const s = StyleSheet.create({
   yourPriceLabel: { fontSize: 11, fontWeight: '800', color: H.ink, marginTop: 4 },
   verdictBadge: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 10 },
 
-  metricCard: {
-    flex: 1, backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
-    borderRadius: R.md, padding: 14, alignItems: 'center',
-  },
-  metricIcon: { fontSize: 14, marginBottom: 4 },
+  metricCard: { flex: 1, backgroundColor: H.bg, borderWidth: 1, borderColor: H.line, borderRadius: R.md, padding: 14, alignItems: 'center' },
   metricValue: { fontSize: 20, fontWeight: '800', color: H.ink },
   metricLabel: { fontSize: 12, color: H.ink3, marginTop: 2 },
   percentilePill: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 8, marginTop: 6 },
