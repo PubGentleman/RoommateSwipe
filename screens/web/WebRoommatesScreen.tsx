@@ -96,7 +96,12 @@ export default function WebRoommatesScreen() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getSwipeDeck(user.id);
+      const data = await Promise.race([
+        getSwipeDeck(user.id),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 15000)
+        ),
+      ]);
       setDeck((data || []).map(mapToCandidate));
       setIndex(0);
       setHistory([]);
