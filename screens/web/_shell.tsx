@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useAuth } from '../../contexts/AuthContext';
 import { WebSidebar } from '../../components/WebSidebar';
 
 export const C = {
@@ -215,8 +214,7 @@ function UnauthSidebar() {
 
 export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
   const offset = useSidebarOffset();
-  const { user } = useAuth();
-  const showOwnSidebar = Platform.OS === 'web' && !user;
+  const showOwnSidebar = Platform.OS === 'web';
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <UnauthSidebar /> : null}
