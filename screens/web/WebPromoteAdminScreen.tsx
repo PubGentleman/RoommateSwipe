@@ -52,15 +52,20 @@ export default function WebPromoteAdminScreen() {
   useEffect(() => { load(); }, [load]);
 
   const confirm = async () => {
-    if (!selected || !groupId || !user?.id) return;
+    if (!groupId || !user?.id) return;
+    if (members.length > 0 && !selected) return;
     setSubmitting(true);
     try {
-      await promoteMember(user.id, groupId, selected);
+      if (members.length > 0 && selected) {
+        await promoteMember(user.id, groupId, selected);
+      }
       await leaveGroup(user.id, groupId);
-      notify('Admin promoted — you have left the group');
+      notify(members.length === 0
+        ? 'You left the group — it has been deleted'
+        : 'Admin promoted — you have left the group');
       back();
     } catch (e: any) {
-      notify(e?.message || 'Could not complete the promotion');
+      notify(e?.message || 'Could not complete the action');
     } finally {
       setSubmitting(false);
     }
@@ -145,16 +150,20 @@ export default function WebPromoteAdminScreen() {
           })
         )}
 
-        <Pressable
-          onPress={confirm}
-          disabled={!selected || submitting || members.length === 0}
-          style={[
-            s.confirmBtn,
-            { backgroundColor: C.primary, opacity: !selected || submitting || members.length === 0 ? 0.5 : 1 },
-          ]}
-        >
-          <Text style={s.confirmText}>{submitting ? 'Working…' : 'Promote & Leave'}</Text>
-        </Pressable>
+        {!loading && !err && user?.id ? (
+          <Pressable
+            onPress={confirm}
+            disabled={submitting || (members.length > 0 && !selected)}
+            style={[
+              s.confirmBtn,
+              { backgroundColor: C.primary, opacity: submitting || (members.length > 0 && !selected) ? 0.5 : 1 },
+            ]}
+          >
+            <Text style={s.confirmText}>
+              {submitting ? 'Working…' : members.length === 0 ? 'Leave & Delete Group' : 'Promote & Leave'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </WebPage>
   );
