@@ -50,7 +50,7 @@ export default function WebRenterGroupDetailScreen() {
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
   const compose = () => {
     if (!groupId) return;
-    try { navigation.navigate('WebGroupOutreach' as any, { id: groupId }); } catch { notify('Open Outreach to compose'); }
+    try { navigation.navigate('WebMessages' as any, { groupId }); } catch { notify('Open Messages to compose'); }
   };
 
   const load = useCallback(async () => {

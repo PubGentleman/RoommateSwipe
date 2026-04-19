@@ -20,19 +20,27 @@ export default function WebRedeemPromoScreen() {
 
   const [history, setHistory] = useState<Redemption[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const loadHistory = useCallback(async () => {
-    if (!user?.id) { setHistory([]); setHistoryLoading(false); return; }
+    if (!user?.id) { setHistory([]); setHistoryError(null); setHistoryLoading(false); return; }
     setHistoryLoading(true);
+    setHistoryError(null);
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('promo_code_redemptions')
         .select('id, redeemed_at, promo_codes(code, duration_months)')
         .eq('user_id', user.id)
         .order('redeemed_at', { ascending: false })
         .limit(5);
-      setHistory((data as any) || []);
-    } catch {
+      if (error) {
+        setHistoryError(error.message || 'Could not load redemption history');
+        setHistory([]);
+      } else {
+        setHistory((data as any) || []);
+      }
+    } catch (e: any) {
+      setHistoryError(e?.message || 'Could not load redemption history');
       setHistory([]);
     } finally {
       setHistoryLoading(false);
@@ -110,6 +118,8 @@ export default function WebRedeemPromoScreen() {
             <View style={{ paddingVertical: 16, alignItems: 'center' }}>
               <ActivityIndicator color={C.primary} />
             </View>
+          ) : historyError ? (
+            <Text style={{ fontSize: 13, color: C.error }}>{historyError}</Text>
           ) : history.length === 0 ? (
             <Text style={{ fontSize: 13, color: C.ink3 }}>
               {user?.id ? 'No codes redeemed yet.' : 'Sign in to see your redemption history.'}

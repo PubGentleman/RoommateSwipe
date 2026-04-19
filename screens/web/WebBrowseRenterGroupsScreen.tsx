@@ -195,12 +195,12 @@ export default function WebBrowseRenterGroupsScreen() {
                   <Btn
                     label="View"
                     variant="outline"
-                    onPress={() => { try { navigation.navigate('WebGroupDetail' as any, { groupId: g.id }); } catch { /* no-op */ } }}
+                    onPress={() => { try { navigation.navigate('WebRenterGroupDetail' as any, { groupId: g.id }); } catch { /* no-op */ } }}
                   />
                   <Btn
                     label="Contact"
                     full
-                    onPress={() => { try { navigation.navigate('WebGroupDetail' as any, { groupId: g.id, action: 'contact' }); notify(`Opening ${g.name}`); } catch { /* no-op */ } }}
+                    onPress={() => { try { navigation.navigate('WebRenterGroupDetail' as any, { groupId: g.id, action: 'contact' }); notify(`Opening ${g.name}`); } catch { /* no-op */ } }}
                   />
                 </View>
               </Card>
