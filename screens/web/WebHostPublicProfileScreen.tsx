@@ -1,56 +1,167 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { C, R, Card, Avatar, Badge, Button, H3, Sub, WebPage } from './_shell';
+import { getUserProfile } from '../../services/profileService';
+import { getMyListings, mapListingToProperty } from '../../services/listingService';
 
-const LISTINGS = [
-  { id: '1', price: '$1,850/mo', neigh: 'Crown Heights', emoji: '🏙️', grad: ['#FF6B6B', '#FFA500'] },
-  { id: '2', price: '$2,200/mo', neigh: 'Williamsburg', emoji: '🌆', grad: ['#4ECDC4', '#5B7FFF'] },
-  { id: '3', price: '$1,650/mo', neigh: 'Bed-Stuy', emoji: '🌳', grad: ['#3ECF8E', '#4ECDC4'] },
+const GRADIENTS: Array<[string, string]> = [
+  ['#FF6B6B', '#FFA500'],
+  ['#4ECDC4', '#5B7FFF'],
+  ['#3ECF8E', '#4ECDC4'],
+  ['#A855F7', '#FF6B6B'],
+  ['#3B82F6', '#A855F7'],
 ];
+
+function initialsOf(name?: string): string {
+  if (!name) return '?';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+}
+
+function memberSince(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return `Member since ${d.getFullYear()}`;
+}
+
+function hostTypeLabel(type?: string | null): string {
+  if (!type) return 'Independent host';
+  const t = type.toLowerCase();
+  if (t === 'company') return 'Company';
+  if (t === 'agent') return 'Licensed agent';
+  if (t === 'individual') return 'Independent host';
+  return type;
+}
 
 export default function WebHostPublicProfileScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const hostId: string | undefined = route?.params?.hostId || route?.params?.userId || route?.params?.id;
+
+  const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [listings, setListings] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!hostId) { setErr('No host selected'); setLoading(false); return; }
+    setLoading(true); setErr(null);
+    try {
+      const [{ user: u, profile: p }, raw] = await Promise.all([
+        getUserProfile(hostId),
+        getMyListings(hostId).catch(() => [] as any[]),
+      ]);
+      setUser(u); setProfile(p);
+      setListings((raw || []).filter((l: any) => l.is_active !== false && !l.is_archived).map((l: any) => mapListingToProperty(l)));
+    } catch (e: any) {
+      setErr(e?.message || 'Could not load host profile');
+    } finally {
+      setLoading(false);
+    }
+  }, [hostId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const name = user?.full_name || user?.name || 'Host';
+  const verified = !!(user?.is_verified || user?.verified || profile?.verified);
+  const isSelect = !!(user?.is_select || user?.host_badge === 'select' || profile?.host_badge === 'select');
+  const city = profile?.city || user?.city || '';
+  const sub = [hostTypeLabel(user?.host_type), city, memberSince(user?.created_at)].filter(Boolean).join(' · ');
+  const rating = user?.average_rating ?? profile?.average_rating ?? null;
+  const responseRate = user?.response_rate_percent ?? user?.response_rate ?? null;
+  const avgReplyHours = user?.avg_response_hours ?? user?.avg_response_time_hours ?? null;
+  const about = profile?.bio || user?.bio || '';
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 24 }}>
-        <Avatar initials="JD" size={88} gradient={['#FF6B6B', '#4ECDC4']} />
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>James D.</Text>
-            <Badge variant="success">✓ Verified</Badge>
-            <Badge variant="primary">Rhome Select</Badge>
-          </View>
-          <Sub>Independent host · Brooklyn · Member since 2023</Sub>
-          <View style={{ flexDirection: 'row', gap: 24, marginTop: 12 }}>
-            <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>4.9★</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Rating</Text></View>
-            <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>3</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Active listings</Text></View>
-            <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>92%</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Response</Text></View>
-            <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>~2h</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Avg reply</Text></View>
-          </View>
-        </View>
-        <Button label="Message" onPress={() => navigation.navigate('WebMessages')} />
-      </Card>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: C.bg }}
+        contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}
+      >
+        {loading ? (
+          <View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : err ? (
+          <Card style={{ padding: 18 }}>
+            <Text style={{ color: '#B91C1C', fontWeight: '700' }}>{err}</Text>
+          </Card>
+        ) : (
+          <>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 24 }}>
+              <Avatar initials={initialsOf(name)} size={88} gradient={GRADIENTS[0]} />
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{name}</Text>
+                  {verified ? <Badge variant="success">✓ Verified</Badge> : null}
+                  {isSelect ? <Badge variant="primary">Rhome Select</Badge> : null}
+                </View>
+                {sub ? <Sub>{sub}</Sub> : null}
+                <View style={{ flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' }}>
+                  {rating != null ? (
+                    <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{Number(rating).toFixed(1)}★</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Rating</Text></View>
+                  ) : null}
+                  <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{listings.length}</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Active listings</Text></View>
+                  {responseRate != null ? (
+                    <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{Math.round(Number(responseRate))}%</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Response</Text></View>
+                  ) : null}
+                  {avgReplyHours != null ? (
+                    <View><Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>~{Number(avgReplyHours).toFixed(avgReplyHours < 10 ? 1 : 0)}h</Text><Text style={{ fontSize: 12, color: C.ink3 }}>Avg reply</Text></View>
+                  ) : null}
+                </View>
+              </View>
+              <Button
+                label="Message"
+                onPress={() => { try { navigation.navigate('WebMessages' as any, { hostId }); } catch { /* no-op */ } }}
+              />
+            </Card>
 
-      <H3 style={{ marginTop: 24, marginBottom: 12 }}>About</H3>
-      <Card><Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22 }}>I manage a small portfolio of well-maintained Brooklyn brownstones. I value clear communication and quiet, considerate tenants. Background checks required, pets considered case by case.</Text></Card>
+            {about ? (
+              <>
+                <H3 style={{ marginTop: 24, marginBottom: 12 }}>About</H3>
+                <Card><Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22 }}>{about}</Text></Card>
+              </>
+            ) : null}
 
-      <H3 style={{ marginTop: 24, marginBottom: 12 }}>Active listings</H3>
-      <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
-        {LISTINGS.map((l) => (
-          <View key={l.id} style={s.card}>
-            <View style={[s.img, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
-              <Text style={{ fontSize: 32 }}>{l.emoji}</Text>
-            </View>
-            <View style={{ padding: 12 }}>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{l.price}</Text>
-              <Text style={{ fontSize: 12, color: C.ink3 }}>{l.neigh}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+            <H3 style={{ marginTop: 24, marginBottom: 12 }}>Active listings</H3>
+            {listings.length === 0 ? (
+              <Card><Text style={{ fontSize: 14, color: C.ink3 }}>No active listings yet.</Text></Card>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+                {listings.map((l, idx) => {
+                  const grad = GRADIENTS[idx % GRADIENTS.length];
+                  const photo = (l.photos && l.photos[0]) || null;
+                  const neigh = l.neighborhood || l.city || '';
+                  return (
+                    <Pressable
+                      key={l.id}
+                      onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: l.id }); } catch { /* no-op */ } }}
+                      style={s.card}
+                    >
+                      <View
+                        style={[
+                          s.img,
+                          {
+                            backgroundColor: grad[0],
+                            ...(photo
+                              ? ({ backgroundImage: `url(${photo})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)
+                              : ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any)),
+                          },
+                        ]}
+                      />
+                      <View style={{ padding: 12 }}>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>${Number(l.price || 0).toLocaleString()}/mo</Text>
+                        <Text style={{ fontSize: 12, color: C.ink3 }}>{neigh}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
