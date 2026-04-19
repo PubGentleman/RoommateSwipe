@@ -576,6 +576,9 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
             <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
             <Stack.Screen name="WebExplore" component={WebExploreScreen} />
+            <Stack.Screen name="WebRoommates" component={WebRoommatesScreen} />
+            <Stack.Screen name="WebGroups" component={WebGroupsScreen} />
+            <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
             <Stack.Screen name="WebPlans" component={WebPlansScreen} />
