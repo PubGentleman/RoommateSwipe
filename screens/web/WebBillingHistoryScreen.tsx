@@ -7,9 +7,19 @@ import { WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
+import { getRecentTransactions, formatCents, type Transaction } from '../../services/revenueService';
 
 const GREEN = '#3ECF8E';
 const BLUE = '#3B82F6';
+const PURPLE = '#6C5CE7';
+
+function describeTx(t: Transaction): string {
+  if (t.description) return t.description;
+  if (t.type === 'subscription_payment') return 'Subscription payment';
+  if (t.type === 'boost_purchase') return 'Listing boost';
+  if (t.type === 'booking_confirmed') return 'Booking revenue';
+  return t.type.replace(/_/g, ' ');
+}
 
 function fmtDate(v: any) {
   if (!v) return null;
@@ -35,13 +45,19 @@ export default function WebBillingHistoryScreen() {
   const isRenter = activeMode !== 'host';
 
   const [sub, setSub] = useState<any>(null);
+  const [txs, setTxs] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      setSub(await getSubscription(user.id));
+      const [s, t] = await Promise.all([
+        getSubscription(user.id),
+        getRecentTransactions(user.id, 20).catch(() => [] as Transaction[]),
+      ]);
+      setSub(s);
+      setTxs(t);
     } catch (e: any) {
       notify(e?.message || 'Could not load subscription');
     } finally {
@@ -98,19 +114,49 @@ export default function WebBillingHistoryScreen() {
           </Section>
 
           <Section title="PAYMENT HISTORY">
-            <Card style={{ padding: 24, alignItems: 'center' }}>
-              <Feather name="file-text" size={28} color={H.ink3} />
-              <Text style={{ marginTop: 12, fontWeight: '700', color: H.ink, fontSize: 14 }}>No invoices yet</Text>
-              <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>
-                Receipts for upgrades, boosts, and other charges will appear here.
-              </Text>
-              <Pressable
-                onPress={() => notify('Stripe customer portal coming soon')}
-                style={{ marginTop: 14 }}
-              >
-                <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
-              </Pressable>
-            </Card>
+            {txs.length === 0 ? (
+              <Card style={{ padding: 24, alignItems: 'center' }}>
+                <Feather name="file-text" size={28} color={H.ink3} />
+                <Text style={{ marginTop: 12, fontWeight: '700', color: H.ink, fontSize: 14 }}>No invoices yet</Text>
+                <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>
+                  Receipts for upgrades, boosts, and other charges will appear here.
+                </Text>
+                <Pressable
+                  onPress={() => notify('Stripe customer portal coming soon')}
+                  style={{ marginTop: 14 }}
+                >
+                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
+                </Pressable>
+              </Card>
+            ) : (
+              <Card style={{ padding: 8 }}>
+                {txs.map((t, idx) => {
+                  const isRevenue = t.type === 'booking_confirmed';
+                  const sign = isRevenue ? '+' : '-';
+                  return (
+                    <View
+                      key={t.id}
+                      style={[s.txRow, idx !== txs.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.line }]}
+                    >
+                      <View style={[s.txDot, { backgroundColor: isRevenue ? GREEN : PURPLE }]} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.txLabel} numberOfLines={1}>{describeTx(t)}</Text>
+                        <Text style={s.txDate}>{fmtDate(t.createdAt) || ''}</Text>
+                      </View>
+                      <Text style={[s.txAmount, { color: isRevenue ? GREEN : H.ink }]}>
+                        {sign}{formatCents(Math.abs(t.amountCents))}
+                      </Text>
+                    </View>
+                  );
+                })}
+                <Pressable
+                  onPress={() => notify('Stripe customer portal coming soon')}
+                  style={{ paddingVertical: 12, alignItems: 'center' }}
+                >
+                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
+                </Pressable>
+              </Card>
+            )}
           </Section>
         </>
       )}
@@ -142,4 +188,10 @@ const s = StyleSheet.create({
   planNext: { fontSize: 12, color: H.ink3, marginTop: 4 },
   planBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: H.primary, alignItems: 'center', justifyContent: 'center' },
   planBtnText: { fontSize: 13, fontWeight: '700' },
+
+  txRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8 },
+  txDot: { width: 10, height: 10, borderRadius: 5 },
+  txLabel: { fontSize: 14, fontWeight: '700', color: H.ink },
+  txDate: { fontSize: 12, color: H.ink3, marginTop: 1 },
+  txAmount: { fontSize: 14, fontWeight: '800' },
 });
