@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from
 import { Feather } from './VectorIcons';
 import { useTheme } from '../hooks/useTheme';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { useAuth } from '../contexts/AuthContext';
 
 interface NavItem {
   key: string;
@@ -21,10 +22,19 @@ export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: We
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { unreadCount } = useNotificationContext();
+  const { logout } = useAuth();
   const { width } = useWindowDimensions();
   const isCompact = width < 900;
 
   if (Platform.OS !== 'web') return null;
+
+  const onSignOut = () => {
+    const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm('Sign out of Rhome?')
+      : true;
+    if (!ok) return;
+    logout().catch(() => {});
+  };
 
   return (
     <View style={styles.bar} accessibilityRole="navigation">
@@ -57,6 +67,15 @@ export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: We
               </Pressable>
             );
           })}
+          <Pressable
+            style={styles.navItem}
+            onPress={onSignOut}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+          >
+            <Feather name="log-out" size={18} color="#A0A0A0" />
+            {!isCompact ? <Text style={[styles.navLabel, { color: '#A0A0A0' }]}>Sign out</Text> : null}
+          </Pressable>
         </View>
       </View>
     </View>
