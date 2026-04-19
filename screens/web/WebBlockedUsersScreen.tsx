@@ -1,42 +1,106 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getBlockedUsers, unblockUser } from '../../services/moderationService';
 
-const BLOCKED = [
-  { id: '1', name: 'Anonymous user', initials: 'AU', when: 'Blocked Mar 28', grad: ['#FF6B6B', '#FFA500'] as [string, string] },
-  { id: '2', name: 'Anonymous user', initials: 'AU', when: 'Blocked Mar 12', grad: ['#A855F7', '#FF6B6B'] as [string, string] },
+const GRADS: [string, string][] = [
+  ['#FF6B6B', '#FFA500'], ['#A855F7', '#FF6B6B'],
+  ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
 ];
 
+function initialsOf(name?: string | null) {
+  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+}
+
+function fmtDate(v: any): string {
+  if (!v) return '';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return '';
+  return `Blocked ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+}
+
 export default function WebBlockedUsersScreen() {
+  const { user } = useAuth();
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const rows = await getBlockedUsers(user.id);
+      setItems(rows || []);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load blocked users');
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onUnblock = async (row: any) => {
+    if (!user) return;
+    const blockedId = row.blocked_id || row.blocked?.id;
+    const name = row.blocked?.full_name || 'this user';
+    if (!blockedId) return;
+    if (!confirmAction(`Unblock ${name}?`)) return;
+    setBusyId(blockedId);
+    try {
+      await unblockUser(user.id, blockedId);
+      setItems((cur) => cur.filter((x) => (x.blocked_id || x.blocked?.id) !== blockedId));
+      notify(`${name} unblocked`);
+    } catch (e: any) {
+      notify(e?.message || 'Could not unblock');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-      <H2>Blocked users</H2>
-      <Sub>People you've blocked won't see your profile or messages</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <H2>Blocked users</H2>
+        <Sub>People you've blocked won't see your profile or messages</Sub>
 
-      {BLOCKED.length === 0 ? (
-        <Card style={{ marginTop: 20, alignItems: 'center', paddingVertical: 32 }}>
-          <Text style={{ fontSize: 32 }}>🛡️</Text>
-          <Text style={{ fontSize: 14, color: C.ink2, marginTop: 8 }}>No blocked users</Text>
-        </Card>
-      ) : (
-        <View style={{ marginTop: 20, gap: 10 }}>
-          {BLOCKED.map((b) => (
-            <Card key={b.id}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Avatar initials={b.initials} size={44} gradient={b.grad} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{b.name}</Text>
-                  <Text style={{ fontSize: 12, color: C.ink3 }}>{b.when}</Text>
-                </View>
-                <Button label="Unblock" variant="outline" onPress={() => { if (confirmAction(`Unblock ${b.name}?`)) notify(`${b.name} unblocked`); }} />
-              </View>
-            </Card>
-          ))}
-        </View>
-      )}
-    </ScrollView>
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : items.length === 0 ? (
+          <Card style={{ marginTop: 20, alignItems: 'center', paddingVertical: 32 }}>
+            <Feather name="shield" size={28} color={C.ink3} />
+            <Text style={{ fontSize: 14, color: C.ink2, marginTop: 12, fontWeight: '700' }}>No blocked users</Text>
+            <Sub style={{ marginTop: 4 }}>Anyone you block will appear here.</Sub>
+          </Card>
+        ) : (
+          <View style={{ marginTop: 20, gap: 10 }}>
+            {items.map((b, i) => {
+              const name = b.blocked?.full_name || 'Anonymous user';
+              const id = b.blocked_id || b.blocked?.id || String(i);
+              return (
+                <Card key={id}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Avatar initials={initialsOf(b.blocked?.full_name)} size={44} gradient={GRADS[i % GRADS.length]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{name}</Text>
+                      <Text style={{ fontSize: 12, color: C.ink3 }}>{fmtDate(b.created_at)}</Text>
+                    </View>
+                    <Button
+                      label={busyId === id ? 'Unblocking…' : 'Unblock'}
+                      variant="outline"
+                      onPress={() => onUnblock(b)}
+                      disabled={busyId === id}
+                    />
+                  </View>
+                </Card>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }
