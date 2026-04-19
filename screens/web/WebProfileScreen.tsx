@@ -5,6 +5,23 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { uploadProfilePhoto, updateProfile, getMyProfile } from '../../services/profileService';
+
+function pickImageFile(): Promise<{ uri: string; name: string } | null> {
+  if (Platform.OS !== 'web') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return resolve(null);
+      const ext = file.name.split('.').pop() || 'jpg';
+      resolve({ uri: URL.createObjectURL(file), name: `${Date.now()}.${ext}` });
+    };
+    input.click();
+  });
+}
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -27,15 +44,79 @@ export default function WebProfileScreen() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
   const goEdit = () => go('Profile', { screen: 'EditProfile' });
 
+  const [coverUrl, setCoverUrl] = React.useState<string | null>(null);
+  const [photos, setPhotos] = React.useState<string[]>([]);
+  const [uploading, setUploading] = React.useState<'cover' | 'photo' | null>(null);
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    getMyProfile(user.id).then((p: any) => {
+      if (cancelled || !p) return;
+      const prof = p.profile || p;
+      setCoverUrl(prof?.cover_photo_url || null);
+      const ph = prof?.photos;
+      if (Array.isArray(ph)) setPhotos(ph);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const onUploadCover = async () => {
+    if (!user?.id || uploading) return;
+    const picked = await pickImageFile();
+    if (!picked) return;
+    setUploading('cover');
+    try {
+      const url = await uploadProfilePhoto(user.id, picked.uri, `cover-${picked.name}`);
+      await updateProfile(user.id, { cover_photo_url: url });
+      setCoverUrl(url);
+      notify('Cover photo updated');
+    } catch (e: any) {
+      notify(e?.message || 'Cover upload failed');
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const onAddPhoto = async () => {
+    if (!user?.id || uploading) return;
+    const picked = await pickImageFile();
+    if (!picked) return;
+    setUploading('photo');
+    try {
+      const url = await uploadProfilePhoto(user.id, picked.uri, picked.name);
+      const next = [...photos, url];
+      // updateProfile enforces 3+ photos minimum on save; only persist when safe.
+      if (next.length >= 3) {
+        await updateProfile(user.id, { photos: next });
+      }
+      setPhotos(next);
+      notify('Photo uploaded');
+    } catch (e: any) {
+      notify(e?.message || 'Photo upload failed');
+    } finally {
+      setUploading(null);
+    }
+  };
+
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
         <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
           <View style={{ flex: 1, gap: 24 }}>
             <View style={{ position: 'relative', marginBottom: 8 }}>
-              <View style={s.cover}>
-                <Pressable onPress={() => notify('Cover photo upload coming soon')} style={s.coverEdit}>
-                  <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>Edit cover</Text>
+              <View
+                style={[
+                  s.cover,
+                  coverUrl && Platform.OS === 'web'
+                    ? ({ backgroundImage: `url(${coverUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)
+                    : null,
+                ]}
+              >
+                <Pressable onPress={onUploadCover} disabled={uploading === 'cover'} style={s.coverEdit}>
+                  <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>
+                    {uploading === 'cover' ? 'Uploading…' : 'Edit cover'}
+                  </Text>
                 </Pressable>
               </View>
               <View style={s.headerRow}>
@@ -104,13 +185,42 @@ export default function WebProfileScreen() {
             <Card>
               <H3 style={{ marginBottom: 12 }}>Photos</H3>
               <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-                {PHOTOS.map((g, i) => (
-                  <View key={i} style={[s.photo, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any) : { backgroundColor: g[0] }]} />
-                ))}
-                <Pressable onPress={() => notify('Upload coming soon')} style={[s.photo, { backgroundColor: '#5B7FFF', alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>+ Add</Text>
+                {photos.length > 0
+                  ? photos.map((url, i) => (
+                      <View
+                        key={`${url}-${i}`}
+                        style={[
+                          s.photo,
+                          Platform.OS === 'web'
+                            ? ({ backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)
+                            : { backgroundColor: '#ccc' },
+                        ]}
+                      />
+                    ))
+                  : PHOTOS.map((g, i) => (
+                      <View
+                        key={i}
+                        style={[
+                          s.photo,
+                          Platform.OS === 'web'
+                            ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any)
+                            : { backgroundColor: g[0] },
+                        ]}
+                      />
+                    ))}
+                <Pressable
+                  onPress={onAddPhoto}
+                  disabled={uploading === 'photo'}
+                  style={[s.photo, { backgroundColor: '#5B7FFF', alignItems: 'center', justifyContent: 'center', opacity: uploading === 'photo' ? 0.6 : 1 }]}
+                >
+                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
+                    {uploading === 'photo' ? '…' : '+ Add'}
+                  </Text>
                 </Pressable>
               </View>
+              {photos.length > 0 && photos.length < 3 ? (
+                <Sub style={{ marginTop: 10 }}>Upload at least 3 photos to save your gallery.</Sub>
+              ) : null}
             </Card>
 
             <Card>

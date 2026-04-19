@@ -36,6 +36,7 @@ export interface ProfileData {
   pi_auto_match_enabled?: boolean;
   listing_type_preference?: 'room' | 'entire_apartment' | 'any';
   apartment_search_type?: 'solo' | 'with_partner' | 'with_roommates' | 'have_group' | null;
+  cover_photo_url?: string | null;
 }
 
 export interface UserData {
