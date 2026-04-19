@@ -1,60 +1,109 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getGroupById, getGroupMembers } from '../../services/preformedGroupService';
+import { requestToJoin } from '../../services/groupJoinService';
+import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
 const PI_PURPLE = '#8B5CF6';
 const FRIENDS_GREEN = '#22C55E';
-const FRIENDS_GREEN_DARK = '#16A34A';
-const AMBER = '#F59E0B';
 
-type Member = {
-  initial: string;
-  name: string;
-  occupation: string;
-  age: number;
-  gradient: [string, string];
-};
-
-const MEMBERS: Member[] = [
-  { initial: 'A', name: 'Alex Rivera', occupation: 'Software Engineer', age: 26, gradient: ['#667EEA', '#764BA2'] },
-  { initial: 'J', name: 'Jordan Kim', occupation: 'Graduate Student', age: 24, gradient: ['#F59E0B', '#EF4444'] },
+const GRADIENTS: [string, string][] = [
+  ['#667EEA', '#764BA2'],
+  ['#F59E0B', '#EF4444'],
+  ['#4ADE80', '#3B82F6'],
+  ['#EC4899', '#A855F7'],
+  ['#06B6D4', '#3B82F6'],
 ];
 
-function MemberRow({ m }: { m: Member }) {
+const MAX = 200;
+
+function MemberRow({ m, idx }: { m: PreformedGroupMember; idx: number }) {
+  const grad = GRADIENTS[idx % GRADIENTS.length];
+  const initial = (m.name || '?').charAt(0).toUpperCase();
   return (
     <View style={s.memberRow}>
       <View
         style={[
           s.avatar,
-          { backgroundColor: m.gradient[0] },
+          { backgroundColor: grad[0] },
           Platform.OS === 'web'
-            ? ({ backgroundImage: `linear-gradient(135deg, ${m.gradient[0]}, ${m.gradient[1]})` } as any)
+            ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any)
             : null,
         ]}
       >
-        <Text style={s.avatarText}>{m.initial}</Text>
+        <Text style={s.avatarText}>{initial}</Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.memberName}>{m.name}</Text>
-        <Text style={s.memberOcc}>{m.occupation}</Text>
+        <Text style={s.memberName}>{m.name || 'Member'}</Text>
+        <Text style={s.memberOcc}>{m.status === 'joined' ? 'Confirmed member' : 'Pending'}</Text>
       </View>
-      <Text style={s.memberAge}>{m.age}</Text>
     </View>
   );
 }
 
 export default function WebRequestJoinGroupScreen() {
   const navigation = useNavigation<any>();
-  const [message, setMessage] = React.useState('');
-  const MAX = 200;
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+
+  const [group, setGroup] = useState<PreformedGroup | null>(null);
+  const [members, setMembers] = useState<PreformedGroupMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
-  const onSend = () => {
-    notify('Request sent — they\u2019ll be notified');
-    back();
+
+  const load = useCallback(async () => {
+    if (!groupId) { setErr('No group selected'); setLoading(false); return; }
+    setLoading(true); setErr(null);
+    try {
+      const [g, ms] = await Promise.all([
+        getGroupById(groupId),
+        getGroupMembers(groupId),
+      ]);
+      setGroup(g);
+      setMembers((ms || []).filter((m) => m.status !== 'declined'));
+    } catch (e: any) {
+      setErr(e?.message || 'Could not load group');
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onSend = async () => {
+    if (!groupId) return;
+    if (!user?.id) { notify('Sign in to request to join'); return; }
+    setSubmitting(true);
+    try {
+      await requestToJoin(user.id, groupId, 'preformed', message.trim() || undefined);
+      notify('Request sent — they\u2019ll be notified');
+      back();
+    } catch (e: any) {
+      notify(e?.message || 'Could not send request');
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const joined = members.filter((m) => m.status === 'joined').length;
+  const total = group?.group_size ?? members.length;
+  const openSpots = Math.max(0, total - joined);
+  const budget = group?.combined_budget_min && group?.combined_budget_max
+    ? `$${group.combined_budget_min.toLocaleString()}–$${group.combined_budget_max.toLocaleString()}/mo`
+    : 'Flexible';
+  const neighborhoods = group?.preferred_neighborhoods?.length
+    ? group.preferred_neighborhoods.join(', ')
+    : (group?.city || 'Open to neighborhoods');
+  const bedrooms = group?.desired_bedroom_count;
 
   return (
     <WebPage>
@@ -67,64 +116,86 @@ export default function WebRequestJoinGroupScreen() {
         </Pressable>
         <Text style={s.pageTitle}>Request to Join</Text>
 
-        {/* Group card */}
-        <View style={s.card}>
-          <View style={s.cardTop}>
-            <View style={[s.typeBadge, { backgroundColor: 'rgba(139,92,246,0.15)' }]}>
-              <Text style={[s.typeBadgeText, { color: PI_PURPLE }]}>Pi Matched</Text>
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : err || !group ? (
+          <View style={s.errorBox}>
+            <Text style={{ color: C.error, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>
+              {err || 'Group not found'}
+            </Text>
+            {groupId ? (
+              <Pressable onPress={load} style={s.retryBtn}>
+                <Text style={s.retryText}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <>
+            <View style={s.card}>
+              <View style={s.cardTop}>
+                <View style={[s.typeBadge, { backgroundColor: 'rgba(139,92,246,0.15)' }]}>
+                  <Text style={[s.typeBadgeText, { color: PI_PURPLE }]}>
+                    {group.name || 'Roommate group'}
+                  </Text>
+                </View>
+                <Text style={[s.spotsText, { color: openSpots > 0 ? C.primary : C.ink3 }]}>
+                  {openSpots > 0 ? `${openSpots} spot${openSpots === 1 ? '' : 's'} open` : 'Full'}
+                </Text>
+              </View>
+
+              <Text style={s.sectionLabel}>MEMBERS ({members.length})</Text>
+              {members.length === 0 ? (
+                <Text style={{ fontSize: 13, color: C.ink3, marginBottom: 8 }}>No members yet.</Text>
+              ) : (
+                members.map((m, i) => <MemberRow key={m.id} m={m} idx={i} />)
+              )}
+
+              <View style={s.divider} />
+
+              <View style={s.detailItem}>
+                <Text style={s.detailIcon}>📍</Text>
+                <Text style={s.detailText}>{neighborhoods}</Text>
+              </View>
+              <View style={s.detailItem}>
+                <Text style={s.detailIcon}>💰</Text>
+                <Text style={s.detailText}>{budget}</Text>
+              </View>
+              {bedrooms ? (
+                <View style={s.detailItem}>
+                  <Text style={s.detailIcon}>🏠</Text>
+                  <Text style={s.detailText}>{bedrooms} Bedroom{bedrooms === 1 ? '' : 's'}</Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={[s.spotsText, { color: C.primary }]}>1 spot open</Text>
-          </View>
 
-          <Text style={s.sectionLabel}>MEMBERS</Text>
-          {MEMBERS.map((m) => <MemberRow key={m.name} m={m} />)}
+            <Text style={[s.sectionLabel, { marginTop: 20 }]}>SAY HI (OPTIONAL)</Text>
+            <TextInput
+              value={message}
+              onChangeText={(t) => setMessage(t.slice(0, MAX))}
+              placeholder="Tell them a bit about yourself..."
+              placeholderTextColor={C.ink4}
+              multiline
+              editable={!submitting}
+              style={s.input}
+            />
+            <Text style={s.charCount}>{message.length}/{MAX}</Text>
 
-          <View style={s.divider} />
-
-          <View style={s.detailItem}>
-            <Text style={s.detailIcon}>📍</Text>
-            <Text style={s.detailText}>Park Slope, Prospect Heights</Text>
-          </View>
-          <View style={s.detailItem}>
-            <Text style={s.detailIcon}>💰</Text>
-            <Text style={s.detailText}>$1,200–$1,800/mo</Text>
-          </View>
-          <View style={s.detailItem}>
-            <Text style={s.detailIcon}>🏠</Text>
-            <Text style={s.detailText}>3 Bedrooms</Text>
-          </View>
-        </View>
-
-        {/* Compatibility */}
-        <View style={s.compat}>
-          <View style={s.compatHeader}>
-            <Text style={{ fontSize: 14 }}>⚡</Text>
-            <Text style={[s.compatScore, { color: AMBER }]}>82% Compatible</Text>
-          </View>
-          <Text style={s.piTake}>
-            Similar sleep schedules and cleanliness standards. Budget overlap is strong. You&rsquo;d balance the group&rsquo;s neighborhood preferences nicely.
-          </Text>
-        </View>
-
-        {/* Message */}
-        <Text style={[s.sectionLabel, { marginTop: 20 }]}>SAY HI (OPTIONAL)</Text>
-        <TextInput
-          value={message}
-          onChangeText={(t) => setMessage(t.slice(0, MAX))}
-          placeholder="Tell them a bit about yourself..."
-          placeholderTextColor={C.ink4}
-          multiline
-          style={s.input}
-        />
-        <Text style={s.charCount}>{message.length}/{MAX}</Text>
-
-        <Pressable style={[s.sendBtn, { backgroundColor: FRIENDS_GREEN }]} onPress={onSend}
-          onHoverIn={() => { /* no-op */ }}>
-          <Text style={s.sendBtnText}>✉  Send Request</Text>
-        </Pressable>
-        <Pressable style={s.cancelBtn} onPress={back}>
-          <Text style={s.cancelText}>Cancel</Text>
-        </Pressable>
+            <Pressable
+              style={[s.sendBtn, { backgroundColor: FRIENDS_GREEN, opacity: submitting || openSpots === 0 ? 0.5 : 1 }]}
+              onPress={onSend}
+              disabled={submitting || openSpots === 0}
+            >
+              <Text style={s.sendBtnText}>
+                {submitting ? 'Sending…' : openSpots === 0 ? 'Group is full' : '✉  Send Request'}
+              </Text>
+            </Pressable>
+            <Pressable style={s.cancelBtn} onPress={back}>
+              <Text style={s.cancelText}>Cancel</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
     </WebPage>
   );
@@ -138,8 +209,8 @@ const s = StyleSheet.create({
     backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
     borderRadius: R.lg, padding: 16, marginBottom: 14,
   },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  typeBadge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8 },
+  typeBadge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, flexShrink: 1 },
   typeBadgeText: { fontSize: 12, fontWeight: '800' },
   spotsText: { fontSize: 13, fontWeight: '700' },
 
@@ -153,21 +224,19 @@ const s = StyleSheet.create({
   avatarText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   memberName: { fontSize: 15, fontWeight: '700', color: C.ink },
   memberOcc: { fontSize: 12, color: C.ink2, marginTop: 2 },
-  memberAge: { fontSize: 13, color: C.ink3 },
 
   divider: { height: 1, backgroundColor: C.line, marginVertical: 14 },
 
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   detailIcon: { fontSize: 14 },
-  detailText: { fontSize: 14, color: C.ink },
+  detailText: { fontSize: 14, color: C.ink, flex: 1 },
 
-  compat: {
-    backgroundColor: 'rgba(245,158,11,0.06)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)',
-    borderRadius: R.md, padding: 14, marginBottom: 14,
+  errorBox: {
+    padding: 24, borderRadius: 14, borderWidth: 1, borderColor: C.line,
+    backgroundColor: '#fff', alignItems: 'center', gap: 12,
   },
-  compatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  compatScore: { fontSize: 16, fontWeight: '800' },
-  piTake: { fontSize: 14, color: C.ink, lineHeight: 21 },
+  retryBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.primary },
+  retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
   input: {
     width: '100%', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line,
