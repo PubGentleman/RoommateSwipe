@@ -14,7 +14,7 @@ export default function WebForgotPasswordScreen() {
     if (error) { notify(`Error: ${error.message}`); return; }
     try { navigation.navigate('WebResetEmailSent', { email: email.trim() }); } catch { /* no-op */ }
   };
-  const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
+  const onBack = () => { try { navigation.navigate('WebLogin'); } catch { /* no-op */ } };
   return (
     <WebPage>
     <View style={s.page}>

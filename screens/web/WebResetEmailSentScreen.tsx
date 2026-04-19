@@ -31,7 +31,7 @@ export default function WebResetEmailSentScreen() {
   };
 
   const onOpen = () => openUrl('mailto:');
-  const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
+  const onBack = () => { try { navigation.navigate('WebLogin'); } catch { /* no-op */ } };
 
   return (
     <WebPage>

@@ -272,7 +272,7 @@ export default function WebHostListingDetailScreen() {
                 )}
               </View>
             </View>
-            <Button label="Message host" onPress={() => go('Main', { screen: 'Chat' })} />
+            <Button label="Message host" onPress={() => go('WebMessages')} />
           </View>
         </Card>
 

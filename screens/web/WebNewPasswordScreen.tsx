@@ -33,7 +33,7 @@ export default function WebNewPasswordScreen() {
     setSubmitting(false);
     if (error) { notify(`Error: ${error.message}`); return; }
     notify('Password updated. You can now log in.');
-    try { navigation.navigate('Login'); } catch { /* no-op */ }
+    try { navigation.navigate('WebLogin'); } catch { /* no-op */ }
   };
 
   return (
@@ -110,7 +110,7 @@ export default function WebNewPasswordScreen() {
             onPress={onSubmit}
             style={{ marginTop: 20 }}
           />
-          <Pressable onPress={() => { try { navigation.navigate('Login'); } catch { /* no-op */ } }}>
+          <Pressable onPress={() => { try { navigation.navigate('WebLogin'); } catch { /* no-op */ } }}>
             <Text style={s.backLink}>← Back to login</Text>
           </Pressable>
         </View>
