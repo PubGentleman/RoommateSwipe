@@ -25,31 +25,17 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
 
   const [blockedResult, swipedResult] = await Promise.all([
     supabase.from('blocked_users').select('blocked_id').eq('blocker_id', userId),
-    supabase.from('interest_cards').select('recipient_id').eq('sender_id', userId),
+    supabase.from('interest_cards').select('recipient_id, action').eq('sender_id', userId),
   ]);
   const blocked = (blockedResult.data || []).map((b: any) => b.blocked_id);
-  const swiped = (swipedResult.data || []).map((s: any) => s.recipient_id);
+  const allSwiped = (swipedResult.data || []).map((s: any) => s.recipient_id);
+  // Treat both regular likes and super-interest as "liked" — never recycle these.
+  const likedIds = (swipedResult.data || [])
+    .filter((s: any) => s.action === 'like' || s.action === 'super_like' || s.action === 'super_interest')
+    .map((s: any) => s.recipient_id);
 
-  const excludeIds = [...blocked, ...swiped, userId];
-
-  let query = supabase
-    .from('users')
-    .select(`
-      *,
-      profile:profiles(*),
-      boost:boosts(is_active, expires_at)
-    `)
-    .eq('role', 'renter')
-    .eq('onboarding_step', 'complete')
-    .not('id', 'in', `(${excludeIds.join(',')})`);
-
-  if (city) {
-    query = query.eq('city', city);
-  }
-
-  const { data, error } = await withRetry(() => query.limit(50));
-  if (error) throw error;
-
+  // Resolve the current user's prefs once up front so we can apply them inside
+  // the staged loop and decide whether to fall back based on POST-filter counts.
   let currentSearchType: string | undefined = filters?.searchType;
   let genderPref: string | undefined = filters?.genderPref;
   let currentGender: string | undefined = filters?.gender;
@@ -69,42 +55,8 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
     if (!currentGender) currentGender = userDataResult.data?.gender;
   }
 
-  let profiles = (data || []).filter(p => {
-    if (p.profile?.search_paused === true) return false;
-    const photos = p.profile?.photos || p.photos || [];
-    if (!Array.isArray(photos) || photos.length < 1) return false;
-    const pSearchType = p.profile?.apartment_search_type;
-    if (pSearchType === 'solo' || pSearchType === 'with_partner') return false;
-    return true;
-  });
-
   if (currentSearchType === 'solo' || currentSearchType === 'with_partner') {
     return [];
-  }
-
-  if (genderPref && genderPref !== 'any') {
-    profiles = profiles.filter(p => {
-      const candidateGender = p.gender;
-      if (!candidateGender) return true;
-      if (genderPref === 'female_only' && candidateGender !== 'female') return false;
-      if (genderPref === 'male_only' && candidateGender !== 'male') return false;
-      if (genderPref === 'same_gender' && currentGender && candidateGender !== currentGender) return false;
-      return true;
-    });
-  }
-
-  if (currentGender) {
-    profiles = profiles.filter(p => {
-      const candidatePref = p.profile?.household_gender_preference;
-      if (!candidatePref || candidatePref === 'any') return true;
-      if (candidatePref === 'female_only' && currentGender !== 'female') return false;
-      if (candidatePref === 'male_only' && currentGender !== 'male') return false;
-      if (candidatePref === 'same_gender') {
-        const candidateGender = p.gender;
-        if (candidateGender && candidateGender !== currentGender) return false;
-      }
-      return true;
-    });
   }
 
   const { data: currentUserProfile } = await supabase
@@ -113,56 +65,124 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
     .eq('user_id', userId)
     .single();
 
-  if (currentUserProfile?.dealbreakers?.length > 0) {
-    profiles = profiles.filter(p => {
-      const candidateProfile = p.profile || {};
-      for (const db of currentUserProfile.dealbreakers) {
-        switch (db) {
-          case 'no_smokers':
-            if (candidateProfile.smoking === 'yes' || candidateProfile.smoking === 'only_outside') return false;
-            break;
-          case 'no_cats':
-            if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'cat') return false;
-            break;
-          case 'no_dogs':
-            if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'dog') return false;
-            break;
-          case 'no_pets':
-            if (candidateProfile.pets === 'have_pets') return false;
-            break;
-          case 'no_overnight_guests':
-            if (candidateProfile.guest_policy === 'frequently') return false;
-            break;
-        }
-      }
-      return true;
-    });
-  }
+  // Progressive deck expansion: try strict first, then recycle passed swipes,
+  // then drop city filter to widen the radius. Falls back based on the
+  // POST-filtered candidate count, not the raw query result.
+  let profiles: any[] = [];
 
-  if (currentUserProfile) {
-    profiles = profiles.filter(p => {
-      const candidateDealbreakers: string[] = p.profile?.dealbreakers || [];
-      for (const db of candidateDealbreakers) {
-        switch (db) {
-          case 'no_smokers':
-            if (currentUserProfile.smoking === 'yes' || currentUserProfile.smoking === 'only_outside') return false;
-            break;
-          case 'no_cats':
-            if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'cat') return false;
-            break;
-          case 'no_dogs':
-            if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'dog') return false;
-            break;
-          case 'no_pets':
-            if (currentUserProfile.pets === 'have_pets') return false;
-            break;
-          case 'no_overnight_guests':
-            if (currentUserProfile.guest_policy === 'frequently') return false;
-            break;
-        }
-      }
+  for (const stage of ['normal', 'recycled', 'expanded'] as const) {
+    const excludeIds =
+      stage === 'normal'
+        ? [...blocked, ...allSwiped, userId]
+        : [...blocked, ...likedIds, userId];
+
+    let query = supabase
+      .from('users')
+      .select(`
+        *,
+        profile:profiles(*),
+        boost:boosts(is_active, expires_at)
+      `)
+      .eq('role', 'renter')
+      .eq('onboarding_step', 'complete')
+      .not('id', 'in', `(${excludeIds.join(',')})`);
+
+    if (city && stage !== 'expanded') {
+      query = query.eq('city', city);
+    }
+
+    const result = await withRetry(() => query.limit(50));
+    if (result.error) throw result.error;
+    let staged = result.data || [];
+
+    staged = staged.filter(p => {
+      if (p.profile?.search_paused === true) return false;
+      const photos = p.profile?.photos || p.photos || [];
+      if (!Array.isArray(photos) || photos.length < 1) return false;
+      const pSearchType = p.profile?.apartment_search_type;
+      if (pSearchType === 'solo' || pSearchType === 'with_partner') return false;
       return true;
     });
+
+    if (genderPref && genderPref !== 'any') {
+      staged = staged.filter(p => {
+        const candidateGender = p.gender;
+        if (!candidateGender) return true;
+        if (genderPref === 'female_only' && candidateGender !== 'female') return false;
+        if (genderPref === 'male_only' && candidateGender !== 'male') return false;
+        if (genderPref === 'same_gender' && currentGender && candidateGender !== currentGender) return false;
+        return true;
+      });
+    }
+
+    if (currentGender) {
+      staged = staged.filter(p => {
+        const candidatePref = p.profile?.household_gender_preference;
+        if (!candidatePref || candidatePref === 'any') return true;
+        if (candidatePref === 'female_only' && currentGender !== 'female') return false;
+        if (candidatePref === 'male_only' && currentGender !== 'male') return false;
+        if (candidatePref === 'same_gender') {
+          const candidateGender = p.gender;
+          if (candidateGender && candidateGender !== currentGender) return false;
+        }
+        return true;
+      });
+    }
+
+    if (currentUserProfile?.dealbreakers?.length > 0) {
+      staged = staged.filter(p => {
+        const candidateProfile = p.profile || {};
+        for (const db of currentUserProfile.dealbreakers) {
+          switch (db) {
+            case 'no_smokers':
+              if (candidateProfile.smoking === 'yes' || candidateProfile.smoking === 'only_outside') return false;
+              break;
+            case 'no_cats':
+              if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'cat') return false;
+              break;
+            case 'no_dogs':
+              if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'dog') return false;
+              break;
+            case 'no_pets':
+              if (candidateProfile.pets === 'have_pets') return false;
+              break;
+            case 'no_overnight_guests':
+              if (candidateProfile.guest_policy === 'frequently') return false;
+              break;
+          }
+        }
+        return true;
+      });
+    }
+
+    if (currentUserProfile) {
+      staged = staged.filter(p => {
+        const candidateDealbreakers: string[] = p.profile?.dealbreakers || [];
+        for (const db of candidateDealbreakers) {
+          switch (db) {
+            case 'no_smokers':
+              if (currentUserProfile.smoking === 'yes' || currentUserProfile.smoking === 'only_outside') return false;
+              break;
+            case 'no_cats':
+              if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'cat') return false;
+              break;
+            case 'no_dogs':
+              if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'dog') return false;
+              break;
+            case 'no_pets':
+              if (currentUserProfile.pets === 'have_pets') return false;
+              break;
+            case 'no_overnight_guests':
+              if (currentUserProfile.guest_policy === 'frequently') return false;
+              break;
+          }
+        }
+        return true;
+      });
+    }
+
+    profiles = staged;
+    if (profiles.length > 0) break;
   }
 
   if (filters?.budgetMin || filters?.budgetMax) {
