@@ -38,7 +38,7 @@ CREATE POLICY "join_requests_select_preformed_member"
     preformed_group_id IS NOT NULL
     AND EXISTS (
       SELECT 1 FROM public.preformed_group_members m
-      WHERE m.group_id = group_join_requests.preformed_group_id
+      WHERE m.preformed_group_id = group_join_requests.preformed_group_id
         AND m.user_id = auth.uid()
         AND m.status = 'joined'
     )
