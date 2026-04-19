@@ -80,6 +80,12 @@ import WebAdminSupportScreen from '../screens/web/admin/WebAdminSupportScreen';
 import WebApartmentPreferencesScreen from '../screens/web/WebApartmentPreferencesScreen';
 import WebOccupationPickerScreen from '../screens/web/WebOccupationPickerScreen';
 import WebPlanComparisonScreen from '../screens/web/WebPlanComparisonScreen';
+import WebManageSubscriptionScreen from '../screens/web/WebManageSubscriptionScreen';
+import WebPaymentMethodsScreen from '../screens/web/WebPaymentMethodsScreen';
+import WebDiagnosticScreen from '../screens/web/WebDiagnosticScreen';
+import WebRoommateOnboardingScreen from '../screens/web/WebRoommateOnboardingScreen';
+import WebPlaceSeekerOnboardingScreen from '../screens/web/WebPlaceSeekerOnboardingScreen';
+import WebAcceptGroupInviteScreen from '../screens/web/WebAcceptGroupInviteScreen';
 import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
@@ -376,6 +382,12 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
             <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
+            <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
+            <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
+            <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />
+            <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
+            <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
+            <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
             <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
@@ -580,6 +592,12 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
             <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
+            <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
+            <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
+            <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />
+            <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
+            <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
+            <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
             <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
