@@ -14,6 +14,7 @@ import {
   type ExploreAdvancedFilters,
 } from './_actions';
 import { useWebListings } from './_listings';
+import WebGoogleMap from '../../components/web/WebGoogleMap';
 import { useSavedListings } from './hooks/useSavedListings';
 import {
   createSavedSearch,
@@ -277,6 +278,19 @@ export default function WebExploreScreen() {
     [filteredListings],
   );
 
+  const realMapPins = useMemo(
+    () => filteredListings
+      .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
+      .map((l) => ({
+        id: l.id,
+        lat: l.lat as number,
+        lng: l.lng as number,
+        label: l.price.replace('/mo', ''),
+        onPress: () => onCardPress(l.id),
+      })),
+    [filteredListings],
+  );
+
   const onCardPress = (id: string) => {
     try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
   };
@@ -464,28 +478,7 @@ export default function WebExploreScreen() {
 
       {showMap ? (
         <View style={s.mapPane}>
-          <View style={s.mapInner}>
-            <Text style={[s.mapNeighborhood, { left: '20%', top: '20%' }]}>WILLIAMSBURG</Text>
-            <Text style={[s.mapNeighborhood, { left: '60%', top: '30%' }]}>BUSHWICK</Text>
-            <Text style={[s.mapNeighborhood, { left: '25%', top: '55%' }]}>CROWN HTS</Text>
-            <Text style={[s.mapNeighborhood, { left: '60%', top: '65%' }]}>BED-STUY</Text>
-            <Text style={[s.mapNeighborhood, { left: '40%', top: '80%' }]}>PROSPECT</Text>
-
-            {mapPins.map((p, i) => (
-              <View key={i} style={[s.pin, { left: `${p.x}%` as any, top: `${p.y}%` as any }]}>
-                <View style={s.pinLabel}><Text style={s.pinLabelText}>{p.label}</Text></View>
-              </View>
-            ))}
-
-            <View style={s.mapControls}>
-              <Pressable style={s.mapCtrl} onPress={() => setMapZoom((z) => Math.min(z + 1, 8))}><Text style={{ fontSize: 18 }}>+</Text></Pressable>
-              <Pressable style={[s.mapCtrl, { borderTopWidth: 0 }]} onPress={() => setMapZoom((z) => Math.max(z - 1, 1))}><Text style={{ fontSize: 18 }}>−</Text></Pressable>
-            </View>
-            <Pressable style={s.searchAreaBtn} onPress={() => setSearch('')}>
-              <Feather name="search" size={13} color={C.ink2} />
-              <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Search this area (zoom {mapZoom})</Text>
-            </Pressable>
-          </View>
+          <WebGoogleMap pins={realMapPins} zoom={12} />
         </View>
       ) : null}
     </View>

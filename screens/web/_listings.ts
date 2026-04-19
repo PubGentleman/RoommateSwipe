@@ -25,6 +25,8 @@ export type WebListing = {
   badge?: string;
   featured?: boolean;
   createdAt?: string;
+  lat?: number;
+  lng?: number;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -116,6 +118,8 @@ export function mapToWebListing(l: any): WebListing {
     badge: l.is_featured ? 'Featured' : undefined,
     featured: !!l.is_featured,
     createdAt: l.created_at,
+    lat: l.coordinates?.lat ?? l.coordinates?.latitude ?? l.latitude ?? undefined,
+    lng: l.coordinates?.lng ?? l.coordinates?.longitude ?? l.longitude ?? undefined,
   };
 }
 
