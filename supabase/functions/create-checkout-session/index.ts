@@ -85,6 +85,19 @@ function totalCentsFor(plan: string, cycle: BillingCycle): number {
   return monthly;
 }
 
+function staticPriceId(plan: string, cycle: BillingCycle): string | undefined {
+  const cycleKey = cycle === 'annual' ? 'ANNUAL' : cycle === '3month' ? '3MONTH' : 'MONTHLY';
+  const key = `STRIPE_PRICE_${plan.toUpperCase()}_${cycleKey}`;
+  const v = Deno.env.get(key);
+  return v && v.startsWith('price_') ? v : undefined;
+}
+
+function staticBoostPriceId(boostType: BoostType): string | undefined {
+  const key = `STRIPE_PRICE_BOOST_${boostType.toUpperCase()}`;
+  const v = Deno.env.get(key);
+  return v && v.startsWith('price_') ? v : undefined;
+}
+
 function jsonError(message: string, status = 400) {
   return new Response(JSON.stringify({ error: message }), {
     status,
@@ -135,11 +148,10 @@ Deno.serve(async (req) => {
         return jsonError('You can only boost listings you own', 403);
       }
 
-      const session = await stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: user.email,
-        line_items: [
-          {
+      const boostPriceId = staticBoostPriceId(boostType);
+      const boostLineItem = boostPriceId
+        ? { quantity: 1, price: boostPriceId }
+        : {
             quantity: 1,
             price_data: {
               currency: 'usd',
@@ -150,8 +162,12 @@ Deno.serve(async (req) => {
                 metadata: { boost_type: boostType, listing_id: listingId },
               },
             },
-          },
-        ],
+          };
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [boostLineItem as any],
         payment_intent_data: {
           metadata: {
             type: 'boost_purchase',
@@ -221,11 +237,10 @@ Deno.serve(async (req) => {
     const cycleAmount = totalCentsFor(plan, billingCycle);
     const recurring = intervalFor(billingCycle);
 
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: stripeCustomerId,
-      line_items: [
-        {
+    const subPriceId = staticPriceId(plan, billingCycle);
+    const subLineItem = subPriceId
+      ? { quantity: 1, price: subPriceId }
+      : {
           quantity: 1,
           price_data: {
             currency: 'usd',
@@ -236,8 +251,12 @@ Deno.serve(async (req) => {
               metadata: { plan, billing_cycle: billingCycle, plan_type: planType },
             },
           },
-        },
-      ],
+        };
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: stripeCustomerId,
+      line_items: [subLineItem as any],
       subscription_data: {
         metadata: {
           plan,
