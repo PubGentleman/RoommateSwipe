@@ -6,6 +6,7 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { updateProfile } from '../../services/profileService';
 
 type Toggles = {
   hideProfile: boolean;
@@ -32,8 +33,9 @@ const INITIAL: Toggles = {
 
 export default function WebPrivacySecurityScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, softDeleteAccount } = useAuth();
   const [t, setT] = useState<Toggles>(INITIAL);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const stored = readStoredJson<Toggles>(STORAGE_KEY, INITIAL);
@@ -63,15 +65,30 @@ export default function WebPrivacySecurityScreen() {
     }
   };
 
-  const onPauseAccount = () => {
-    if (confirmAction('Pause your account? Your profile will be hidden from search and matches until you reactivate.')) {
+  const onPauseAccount = async () => {
+    if (!user) { notify('Please log in'); return; }
+    if (!confirmAction('Pause your account? Your profile will be hidden from search and matches until you reactivate.')) return;
+    setBusy(true);
+    try {
+      await updateProfile(user.id, { search_paused: true, search_paused_at: new Date().toISOString() } as any);
       notify('Account paused. You can reactivate from Settings any time.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not pause account');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const onDeleteAccount = () => {
-    if (confirmAction('Delete your account? This is permanent and removes all your data after a 30-day grace period.')) {
+  const onDeleteAccount = async () => {
+    if (!confirmAction('Delete your account? This is permanent and removes all your data after a 30-day grace period.')) return;
+    setBusy(true);
+    try {
+      await softDeleteAccount();
       notify('Account deletion scheduled. You have 30 days to undo from Settings.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not delete account');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -189,7 +206,7 @@ export default function WebPrivacySecurityScreen() {
             icon="pause-circle"
             title="Pause my account"
             sub="Hide your profile temporarily — reactivate any time"
-            cta="Pause"
+            cta={busy ? '…' : 'Pause'}
             onPress={onPauseAccount}
           />
           <Divider />
@@ -197,7 +214,7 @@ export default function WebPrivacySecurityScreen() {
             icon="trash-2"
             title="Delete my account"
             sub="Permanently remove your data after 30 days"
-            cta="Delete"
+            cta={busy ? '…' : 'Delete'}
             tone="danger"
             onPress={onDeleteAccount}
           />

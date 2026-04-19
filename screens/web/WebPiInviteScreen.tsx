@@ -1,93 +1,64 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getGroupById, getGroupMembers, acceptGroupInvite, declineGroupInvite } from '../../services/preformedGroupService';
+import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
 const PI_PURPLE = '#A855F7';
 const SCORE_GREEN = '#4ADE80';
-const SCORE_GOLD = '#FBBF24';
 const RED = '#F87171';
-
-type Member = {
-  initial: string;
-  name: string;
-  sub: string;
-  insight: string;
-  score: number;
-  scoreColor: string;
-  gradient: [string, string];
-};
-
-const MEMBERS: Member[] = [
-  {
-    initial: 'A',
-    name: 'Alex Rivera',
-    sub: '26 · Software Engineer',
-    insight:
-      'Shares your early-bird schedule and moderate cleanliness preferences. Both of you prefer Park Slope.',
-    score: 91,
-    scoreColor: SCORE_GREEN,
-    gradient: ['#667EEA', '#764BA2'],
-  },
-  {
-    initial: 'J',
-    name: 'Jordan Kim',
-    sub: '24 · Graduate Student',
-    insight:
-      'Very compatible study/work schedule. Prefers quiet evenings, which aligns with the group\u2019s lifestyle.',
-    score: 85,
-    scoreColor: SCORE_GREEN,
-    gradient: ['#F59E0B', '#EF4444'],
-  },
-  {
-    initial: 'S',
-    name: 'Sam Chen',
-    sub: '28 · Product Designer',
-    insight:
-      'Freelance schedule means slightly different hours, but shared cleanliness values and Park Slope interest.',
-    score: 72,
-    scoreColor: SCORE_GOLD,
-    gradient: ['#4ADE80', '#3B82F6'],
-  },
+const GRADIENTS: [string, string][] = [
+  ['#667EEA', '#764BA2'],
+  ['#F59E0B', '#EF4444'],
+  ['#4ADE80', '#3B82F6'],
+  ['#EC4899', '#8B5CF6'],
 ];
 
-function MemberRow({ m }: { m: Member }) {
+function fmtDate(v?: string) {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function MemberRow({ m, idx }: { m: PreformedGroupMember; idx: number }) {
+  const grad = GRADIENTS[idx % GRADIENTS.length];
+  const initial = (m.name || '?').trim().charAt(0).toUpperCase();
   return (
     <View style={s.memberRow}>
       <View
         style={[
           s.memberPhoto,
-          { backgroundColor: m.gradient[0] },
-          Platform.OS === 'web'
-            ? ({ backgroundImage: `linear-gradient(135deg, ${m.gradient[0]}, ${m.gradient[1]})` } as any)
-            : null,
+          { backgroundColor: grad[0] },
+          Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : null,
         ]}
       >
-        <Text style={s.memberPhotoText}>{m.initial}</Text>
+        <Text style={s.memberPhotoText}>{initial}</Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.memberName}>{m.name}</Text>
-        <Text style={s.memberSub}>{m.sub}</Text>
-        <View style={s.memberInsight}>
-          <Text style={s.memberInsightText}>
-            <Text style={{ color: PI_PURPLE, fontWeight: '700', fontSize: 11 }}>π Insight: </Text>
-            {m.insight}
-          </Text>
-        </View>
+        <Text style={s.memberName}>{m.name || 'Member'}</Text>
+        <Text style={s.memberSub}>
+          {m.status === 'joined' ? 'Confirmed' : m.status === 'declined' ? 'Declined' : 'Pending'}
+          {m.joined_at ? ` · joined ${fmtDate(m.joined_at)}` : ''}
+        </Text>
       </View>
-      <View style={[s.memberScore, { borderColor: m.scoreColor }]}>
-        <Text style={[s.memberScoreText, { color: m.scoreColor }]}>{m.score}%</Text>
+      <View style={[s.memberBadge, m.status === 'joined' ? { backgroundColor: 'rgba(74,222,128,0.12)' } : m.status === 'declined' ? { backgroundColor: 'rgba(248,113,113,0.12)' } : { backgroundColor: 'rgba(251,191,36,0.14)' }]}>
+        <Text style={[s.memberBadgeText, { color: m.status === 'joined' ? SCORE_GREEN : m.status === 'declined' ? RED : '#B45309' }]}>
+          {m.status === 'joined' ? 'In' : m.status === 'declined' ? 'Out' : 'Pending'}
+        </Text>
       </View>
     </View>
   );
 }
 
-function SummaryRow({ icon, label, value, last }: { icon: string; label: string; value: string; last?: boolean }) {
+function SummaryRow({ icon, label, value, last }: { icon: keyof typeof Feather.glyphMap; label: string; value: string; last?: boolean }) {
   return (
     <View style={[s.summaryRow, !last && s.summaryDivider]}>
       <View style={s.summaryLabel}>
-        <Text style={{ fontSize: 13 }}>{icon}</Text>
+        <Feather name={icon} size={13} color={C.ink3} />
         <Text style={{ fontSize: 13, color: C.ink2 }}>{label}</Text>
       </View>
       <Text style={s.summaryValue}>{value}</Text>
@@ -97,17 +68,95 @@ function SummaryRow({ icon, label, value, last }: { icon: string; label: string;
 
 export default function WebPiInviteScreen() {
   const navigation = useNavigation<any>();
-  const onDecline = () => {
-    if (confirmAction('Decline this invite? Pi will look for another match.')) {
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+
+  const [group, setGroup] = useState<PreformedGroup | null>(null);
+  const [members, setMembers] = useState<PreformedGroupMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
+
+  const load = useCallback(async () => {
+    if (!groupId) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [g, ms] = await Promise.all([getGroupById(groupId), getGroupMembers(groupId)]);
+      setGroup(g);
+      setMembers(ms || []);
+    } catch (e: any) {
+      notify(e?.message || 'Could not load invite');
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const myRow = useMemo(() => members.find((m) => m.user_id === user?.id), [members, user?.id]);
+  const pendingCount = useMemo(() => members.filter((m) => m.status === 'invited').length, [members]);
+  const joinedCount = useMemo(() => members.filter((m) => m.status === 'joined').length, [members]);
+
+  const onDecline = async () => {
+    if (!user || !groupId) return;
+    if (!confirmAction('Decline this invite? Pi will look for another match.')) return;
+    setBusy('decline');
+    try {
+      const ok = await declineGroupInvite(user.id, groupId);
+      if (!ok) throw new Error('Could not decline');
       notify('Invite declined');
       try { navigation.goBack(); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not decline');
+    } finally {
+      setBusy(null);
     }
   };
-  const onAccept = () => {
-    notify('You joined the group — opening group chat');
-    try { navigation.navigate('WebGroups' as any); } catch { /* no-op */ }
+
+  const onAccept = async () => {
+    if (!user || !groupId) return;
+    setBusy('accept');
+    try {
+      const ok = await acceptGroupInvite(user.id, groupId);
+      if (!ok) throw new Error('Could not join group');
+      notify('You joined the group');
+      try { navigation.navigate('WebMyGroup' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not join');
+    } finally {
+      setBusy(null);
+    }
   };
-  const onExtend = () => notify('Got it — you have 24 more hours to respond');
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
+
+  if (!group) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
+          <Feather name="users" size={28} color={C.ink3} />
+          <Text style={{ color: C.ink, fontWeight: '700', fontSize: 16 }}>Invite not found</Text>
+          <Text style={{ color: C.ink3, fontSize: 13 }}>This group may have been deleted or expired.</Text>
+        </View>
+      </WebPage>
+    );
+  }
+
+  const alreadyJoined = myRow?.status === 'joined';
+  const alreadyDeclined = myRow?.status === 'declined';
+  const budget = group.combined_budget_min && group.combined_budget_max
+    ? `$${group.combined_budget_min.toLocaleString()} – $${group.combined_budget_max.toLocaleString()} /mo`
+    : 'Flexible';
+  const moveIn = fmtDate(group.move_in_date) || 'Flexible';
+  const beds = group.desired_bedroom_count ? `${group.desired_bedroom_count} Bedrooms` : 'Any size';
 
   return (
     <WebPage>
@@ -115,93 +164,83 @@ export default function WebPiInviteScreen() {
         style={{ flex: 1, backgroundColor: C.bg2 }}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 16, alignSelf: 'center', width: '100%', maxWidth: 680 }}
       >
-        {/* Hero */}
         <View
           style={[
             s.hero,
-            Platform.OS === 'web'
-              ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any)
-              : null,
+            Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any) : null,
           ]}
         >
           <View style={s.heroIcon}>
             <Text style={{ fontSize: 28, color: '#FF6B5B', fontWeight: '800' }}>π</Text>
           </View>
-          <Text style={s.heroTitle}>Pi found you a group!</Text>
+          <Text style={s.heroTitle}>{group.name || 'Pi found you a group!'}</Text>
           <Text style={s.heroSub}>
-            Based on your profile, lifestyle, and preferences, Pi assembled a roommate group that&rsquo;s a great fit for you.
+            Pi assembled this roommate group based on shared budget, neighborhoods, and lifestyle.
           </Text>
         </View>
 
-        {/* Score gauge */}
-        <View style={s.scoreGauge}>
-          <View style={s.scoreCircle}>
-            <Text style={s.scoreValue}>87</Text>
-            <Text style={s.scoreLabel}>MATCH</Text>
+        {pendingCount > 0 ? (
+          <View style={s.risk}>
+            <Feather name="alert-triangle" size={14} color="#B45309" />
+            <Text style={s.riskText}>{pendingCount} member{pendingCount === 1 ? "" : "s"} haven&rsquo;t responded — group may change.</Text>
           </View>
-          <Text style={s.scoreCaption}>Group compatibility score</Text>
-        </View>
+        ) : null}
 
-        {/* Countdown */}
-        <View style={s.countdown}>
-          <View style={s.countdownLeft}>
-            <Text style={{ fontSize: 16 }}>⏰</Text>
-            <Text style={s.countdownText}>36h 24m left to respond</Text>
-          </View>
-          <Pressable onPress={onExtend}>
-            <Text style={s.countdownExtend}>I need more time (+24h)</Text>
-          </Pressable>
-        </View>
-
-        {/* Risk banner */}
-        <View style={s.risk}>
-          <Text style={{ fontSize: 14 }}>⚠️</Text>
-          <Text style={s.riskText}>1 member hasn&rsquo;t responded yet — group may change if they decline</Text>
-        </View>
-
-        {/* Members */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>👥 Your Group (3 members)</Text>
-          {MEMBERS.map((m) => <MemberRow key={m.name} m={m} />)}
-        </View>
-
-        {/* Summary */}
-        <View style={s.summaryCard}>
-          <Text style={s.summaryHeader}>Group Details</Text>
-          <SummaryRow icon="💰" label="Budget range" value="$1,200 – $1,800 /mo each" />
-          <SummaryRow icon="🛏" label="Apartment size" value="3 Bedrooms" />
-          <SummaryRow icon="📅" label="Move-in window" value="Jun 1 – Jul 15" />
-          <SummaryRow icon="⚥" label="Gender" value="Mixed" last />
-        </View>
-
-        {/* Neighborhoods */}
-        <View style={{ marginBottom: 16 }}>
-          <Text style={s.subHeader}>Preferred Neighborhoods</Text>
-          <View style={s.tagRow}>
-            {['Park Slope', 'Prospect Heights', 'Crown Heights'].map((n) => (
-              <View key={n} style={s.tag}>
-                <Text style={s.tagText}>{n}</Text>
-              </View>
-            ))}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+            <Feather name="users" size={16} color={C.ink} />
+            <Text style={s.sectionTitle}>Your group ({joinedCount} of {group.group_size} confirmed)</Text>
           </View>
+          {members.length === 0 ? (
+            <Text style={{ color: C.ink3, fontSize: 13 }}>No members yet.</Text>
+          ) : members.map((m, i) => <MemberRow key={m.id} m={m} idx={i} />)}
         </View>
 
-        {/* Pi rationale */}
+        <View style={s.summaryCard}>
+          <Text style={s.summaryHeader}>Group details</Text>
+          <SummaryRow icon="dollar-sign" label="Budget range" value={budget} />
+          <SummaryRow icon="home" label="Apartment size" value={beds} />
+          <SummaryRow icon="calendar" label="Move-in" value={moveIn} />
+          <SummaryRow icon="map-pin" label="City" value={group.city || 'Flexible'} last />
+        </View>
+
+        {group.preferred_neighborhoods && group.preferred_neighborhoods.length > 0 ? (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={s.subHeader}>Preferred neighborhoods</Text>
+            <View style={s.tagRow}>
+              {group.preferred_neighborhoods.map((n) => (
+                <View key={n} style={s.tag}><Text style={s.tagText}>{n}</Text></View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <View style={s.piCard}>
           <Text style={s.piLabel}>π Why Pi built this group</Text>
           <Text style={s.piText}>
-            All three members share early-bird schedules and moderate cleanliness preferences. Budget overlap is strong with a shared interest in Park Slope. High lifestyle compatibility across the board — this group has one of the highest match scores Pi has assembled this week.
+            Members share overlapping budgets, similar move-in windows, and target the same neighborhoods. Pi chose this combination from the highest-compatibility candidates available this week.
           </Text>
         </View>
 
-        {/* Actions */}
         <View style={s.actionBar}>
-          <Pressable style={s.declineBtn} onPress={onDecline}>
-            <Text style={s.declineText}>Decline</Text>
-          </Pressable>
-          <Pressable style={s.acceptBtn} onPress={onAccept}>
-            <Text style={s.acceptText}>Accept &amp; Join</Text>
-          </Pressable>
+          {alreadyJoined ? (
+            <Pressable style={[s.acceptBtn, { backgroundColor: C.ink3 }]} disabled>
+              <Text style={s.acceptText}>You&rsquo;re in this group</Text>
+            </Pressable>
+          ) : alreadyDeclined ? (
+            <Pressable style={[s.acceptBtn, { backgroundColor: C.ink3 }]} disabled>
+              <Text style={s.acceptText}>You declined this invite</Text>
+            </Pressable>
+          ) : (
+            <>
+              <Pressable style={s.declineBtn} onPress={onDecline} disabled={!!busy}>
+                <Text style={s.declineText}>{busy === 'decline' ? '…' : 'Decline'}</Text>
+              </Pressable>
+              <Pressable style={s.acceptBtn} onPress={onAccept} disabled={!!busy}>
+                <Text style={s.acceptText}>{busy === 'accept' ? 'Joining…' : 'Accept & join'}</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </ScrollView>
     </WebPage>
@@ -209,81 +248,27 @@ export default function WebPiInviteScreen() {
 }
 
 const s = StyleSheet.create({
-  hero: {
-    backgroundColor: '#1A1A2E',
-    borderRadius: R.xl, padding: 32, marginBottom: 24, alignItems: 'center',
-  },
-  heroIcon: {
-    width: 64, height: 64, borderRadius: 32,
-    backgroundColor: 'rgba(255,107,91,0.2)',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-  },
+  hero: { backgroundColor: '#1A1A2E', borderRadius: R.xl, padding: 32, marginBottom: 24, alignItems: 'center' },
+  heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   heroTitle: { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  heroSub: {
-    fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center',
-    maxWidth: 400, lineHeight: 22,
-  },
+  heroSub: { fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', maxWidth: 400, lineHeight: 22 },
 
-  scoreGauge: { alignItems: 'center', marginBottom: 24 },
-  scoreCircle: {
-    width: 100, height: 100, borderRadius: 50, borderWidth: 4, borderColor: SCORE_GREEN,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(74,222,128,0.06)',
-  },
-  scoreValue: { fontSize: 32, fontWeight: '800', color: SCORE_GREEN },
-  scoreLabel: { fontSize: 11, color: C.ink3, letterSpacing: 1, fontWeight: '700' },
-  scoreCaption: { fontSize: 13, color: C.ink2, marginTop: 8 },
-
-  countdown: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.md, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 20, gap: 12,
-  },
-  countdownLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  countdownText: { fontSize: 14, fontWeight: '700', color: C.ink },
-  countdownExtend: { fontSize: 13, color: C.info, fontWeight: '600' },
-
-  risk: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.25)',
-    borderRadius: R.md, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 20,
-  },
+  risk: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.25)', borderRadius: R.md, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 20 },
   riskText: { fontSize: 13, color: '#B45309', flex: 1 },
 
   section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 12 },
-  memberRow: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 14,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.lg, padding: 16, marginBottom: 10,
-  },
-  memberPhoto: {
-    width: 48, height: 48, borderRadius: 24,
-    alignItems: 'center', justifyContent: 'center',
-  },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: C.ink },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 16, marginBottom: 10 },
+  memberPhoto: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   memberPhotoText: { color: '#fff', fontWeight: '700', fontSize: 18 },
   memberName: { fontSize: 15, fontWeight: '700', color: C.ink },
   memberSub: { fontSize: 13, color: C.ink2, marginTop: 2 },
-  memberInsight: {
-    marginTop: 8, paddingVertical: 8, paddingHorizontal: 10,
-    backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.sm,
-  },
-  memberInsightText: { fontSize: 12, color: C.ink2, lineHeight: 19 },
-  memberScore: {
-    width: 44, height: 44, borderRadius: 22, borderWidth: 2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  memberScoreText: { fontSize: 13, fontWeight: '800' },
+  memberBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  memberBadgeText: { fontSize: 11, fontWeight: '800' },
 
-  summaryCard: {
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.lg, paddingHorizontal: 18, paddingVertical: 6, marginBottom: 16,
-  },
+  summaryCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, paddingHorizontal: 18, paddingVertical: 6, marginBottom: 16 },
   summaryHeader: { fontSize: 15, fontWeight: '700', color: C.ink, paddingTop: 12, paddingBottom: 8 },
-  summaryRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 10,
-  },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
   summaryDivider: { borderBottomWidth: 1, borderBottomColor: C.line },
   summaryLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   summaryValue: { fontSize: 14, fontWeight: '700', color: C.ink },
@@ -293,22 +278,13 @@ const s = StyleSheet.create({
   tag: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.bg2 },
   tagText: { fontSize: 12, color: C.ink2, fontWeight: '500' },
 
-  piCard: {
-    backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.lg,
-    paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24,
-  },
+  piCard: { backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.lg, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24 },
   piLabel: { fontSize: 12, fontWeight: '700', color: PI_PURPLE, marginBottom: 6 },
   piText: { fontSize: 13, color: C.ink2, lineHeight: 21 },
 
   actionBar: { flexDirection: 'row', gap: 12, paddingVertical: 16 },
-  declineBtn: {
-    flex: 1, paddingVertical: 14, alignItems: 'center', justifyContent: 'center',
-    borderRadius: R.md, borderWidth: 2, borderColor: RED, backgroundColor: 'transparent',
-  },
+  declineBtn: { flex: 1, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', borderRadius: R.md, borderWidth: 2, borderColor: RED, backgroundColor: 'transparent' },
   declineText: { fontSize: 15, color: RED, fontWeight: '700' },
-  acceptBtn: {
-    flex: 1, paddingVertical: 14, alignItems: 'center', justifyContent: 'center',
-    borderRadius: R.md, backgroundColor: SCORE_GREEN,
-  },
+  acceptBtn: { flex: 1, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', borderRadius: R.md, backgroundColor: SCORE_GREEN },
   acceptText: { fontSize: 15, color: '#fff', fontWeight: '700' },
 });
