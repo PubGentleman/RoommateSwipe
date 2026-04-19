@@ -40,7 +40,7 @@ export default function WebProfileScreen() {
               </View>
               <View style={s.headerRow}>
                 <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
-                <View style={{ paddingTop: 32, flex: 1 }}>
+                <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <H2>{fullName}</H2>
                     <Badge variant="success">✓ Verified</Badge>
