@@ -1,27 +1,69 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getGroup, getGroupMembers, promoteMember, leaveGroup } from '../../services/groupService';
+import type { GroupMember } from '../../types/models';
 
-type Member = { id: string; name: string; gradient: [string, string] };
-
-const MEMBERS: Member[] = [
-  { id: 'm1', name: 'Jordan Kim', gradient: ['#F59E0B', '#EF4444'] },
-  { id: 'm2', name: 'Taylor Morgan', gradient: ['#4ADE80', '#3B82F6'] },
+const GRADIENTS: [string, string][] = [
+  ['#F59E0B', '#EF4444'],
+  ['#4ADE80', '#3B82F6'],
+  ['#667EEA', '#764BA2'],
+  ['#EC4899', '#A855F7'],
+  ['#06B6D4', '#3B82F6'],
 ];
 
 export default function WebPromoteAdminScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const groupName = (route.params?.group as string) || 'Park Slope Crew';
-  const [selected, setSelected] = React.useState<string | null>('m1');
+  const { user } = useAuth();
+  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+
+  const [groupName, setGroupName] = useState<string>(route?.params?.group || 'this group');
+  const [members, setMembers] = useState<GroupMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
-  const confirm = () => {
-    if (!selected) return;
-    notify('Admin promoted — you have left the group');
-    back();
+
+  const load = useCallback(async () => {
+    if (!groupId) { setErr('No group selected'); setLoading(false); return; }
+    setLoading(true); setErr(null);
+    try {
+      const [g, ms] = await Promise.all([
+        getGroup(groupId).catch(() => null),
+        getGroupMembers(groupId),
+      ]);
+      if (g?.name) setGroupName(g.name);
+      const others = (ms || []).filter((m: GroupMember) => m.userId !== user?.id);
+      setMembers(others);
+      if (others.length > 0) setSelected(others[0].userId);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not load group members');
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId, user?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const confirm = async () => {
+    if (!selected || !groupId || !user?.id) return;
+    setSubmitting(true);
+    try {
+      await promoteMember(user.id, groupId, selected);
+      await leaveGroup(user.id, groupId);
+      notify('Admin promoted — you have left the group');
+      back();
+    } catch (e: any) {
+      notify(e?.message || 'Could not complete the promotion');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -36,46 +78,82 @@ export default function WebPromoteAdminScreen() {
         </View>
 
         <Text style={s.desc}>
-          Select someone to take over "{groupName}" before you leave.
+          Select someone to take over &quot;{groupName}&quot; before you leave.
         </Text>
 
-        {MEMBERS.map((m) => {
-          const isSel = selected === m.id;
-          return (
-            <Pressable
-              key={m.id}
-              onPress={() => setSelected(m.id)}
-              style={[
-                s.row,
-                {
-                  borderColor: isSel ? C.primary : C.line,
-                  backgroundColor: isSel ? 'rgba(255,107,91,0.06)' : C.bg,
-                },
-              ]}
-            >
-              <View
+        {loading ? (
+          <View style={{ padding: 32, alignItems: 'center' }}>
+            <ActivityIndicator color={C.primary} />
+          </View>
+        ) : err ? (
+          <View style={s.emptyBox}>
+            <Text style={{ color: C.error, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{err}</Text>
+            {groupId ? (
+              <Pressable onPress={load} style={s.retryBtn}>
+                <Text style={s.retryText}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : !user?.id ? (
+          <View style={s.emptyBox}>
+            <Text style={{ color: C.ink2, fontSize: 14, textAlign: 'center' }}>Sign in to manage this group.</Text>
+          </View>
+        ) : members.length === 0 ? (
+          <View style={s.emptyBox}>
+            <Text style={{ color: C.ink2, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>No other members</Text>
+            <Text style={{ color: C.ink3, fontSize: 13, textAlign: 'center', marginTop: 6 }}>
+              You&apos;re the only member. Leaving will delete the group.
+            </Text>
+          </View>
+        ) : (
+          members.map((m, idx) => {
+            const grad = GRADIENTS[idx % GRADIENTS.length];
+            const isSel = selected === m.userId;
+            const name = m.user?.full_name || 'Member';
+            return (
+              <Pressable
+                key={m.id}
+                onPress={() => setSelected(m.userId)}
                 style={[
-                  s.avatar,
-                  { backgroundImage: `linear-gradient(135deg, ${m.gradient[0]}, ${m.gradient[1]})` } as any,
+                  s.row,
+                  {
+                    borderColor: isSel ? C.primary : C.line,
+                    backgroundColor: isSel ? 'rgba(255,107,91,0.06)' : C.bg,
+                  },
                 ]}
               >
-                <Text style={s.avatarText}>{m.name.charAt(0)}</Text>
-              </View>
-              <Text style={s.name}>{m.name}</Text>
-              {isSel ? <Text style={[s.check, { color: C.primary }]}>✓</Text> : null}
-            </Pressable>
-          );
-        })}
+                <View
+                  style={[
+                    s.avatar,
+                    { backgroundColor: grad[0] },
+                    Platform.OS === 'web'
+                      ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any)
+                      : null,
+                  ]}
+                >
+                  <Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.name}>{name}</Text>
+                  {m.user?.occupation ? (
+                    <Text style={s.sub}>{m.user.occupation}{m.user.age ? ` · ${m.user.age}` : ''}</Text>
+                  ) : null}
+                </View>
+                {isSel ? <Text style={[s.check, { color: C.primary }]}>✓</Text> : null}
+              </Pressable>
+            );
+          })
+        )}
 
         <Pressable
           onPress={confirm}
-          disabled={!selected}
+          disabled={!selected || submitting || members.length === 0}
           style={[
             s.confirmBtn,
-            { backgroundColor: C.primary, opacity: selected ? 1 : 0.5 },
+            { backgroundColor: C.primary, opacity: !selected || submitting || members.length === 0 ? 0.5 : 1 },
           ]}
         >
-          <Text style={s.confirmText}>Promote & Leave</Text>
+          <Text style={s.confirmText}>{submitting ? 'Working…' : 'Promote & Leave'}</Text>
         </Pressable>
       </View>
     </WebPage>
@@ -100,8 +178,16 @@ const s = StyleSheet.create({
     backgroundColor: '#667EEA',
   },
   avatarText: { color: '#fff', fontWeight: '800', fontSize: 18 },
-  name: { flex: 1, fontSize: 15, fontWeight: '700', color: C.ink },
+  name: { fontSize: 15, fontWeight: '700', color: C.ink },
+  sub: { fontSize: 12, color: C.ink3, marginTop: 2 },
   check: { fontSize: 20, fontWeight: '800' },
+
+  emptyBox: {
+    padding: 24, borderRadius: 14, borderWidth: 1, borderColor: C.line,
+    backgroundColor: C.bg2, alignItems: 'center', gap: 12,
+  },
+  retryBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.primary },
+  retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
   confirmBtn: {
     width: '100%', paddingVertical: 16, borderRadius: 14,
