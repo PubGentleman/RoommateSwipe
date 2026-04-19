@@ -100,6 +100,7 @@ function ThemedNavigation() {
             WebProfile: 'profile',
             WebSettings: 'settings',
             WebVerification: 'verification',
+            WebAIAssistant: 'ai-assistant',
             WebEvents: 'events',
             WebEventDetail: 'events/:id',
             WebCreateEvent: 'events/new',
