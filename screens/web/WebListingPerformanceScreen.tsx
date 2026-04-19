@@ -127,7 +127,7 @@ export default function WebListingPerformanceScreen() {
 
         {/* CTAs */}
         <Pressable
-          onPress={() => notify('Boost flow opens')}
+          onPress={() => { try { navigation.navigate('WebListingBoost' as any); } catch { notify('Opening boost'); } }}
           style={[
             s.ctaBtn,
             Platform.OS === 'web'
@@ -138,7 +138,7 @@ export default function WebListingPerformanceScreen() {
           <Text style={[s.ctaText, { color: '#fff' }]}>⚡ Boost This Listing</Text>
         </Pressable>
         <Pressable
-          onPress={() => notify('Compare to area opens')}
+          onPress={() => { try { navigation.navigate('WebComparativeInsights' as any); } catch { notify('Opening comparison'); } }}
           style={[s.ctaBtn, { backgroundColor: H.bg, borderWidth: 1.5, borderColor: PURPLE }]}
         >
           <Text style={[s.ctaText, { color: PURPLE }]}>📊 Compare to Area</Text>

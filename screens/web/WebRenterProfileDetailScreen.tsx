@@ -95,7 +95,7 @@ export default function WebRenterProfileDetailScreen() {
           </View>
           <View style={{ gap: 8 }}>
             <Button label="Message" onPress={() => { try { navigation.navigate('WebMessages' as any, { userId: user.id }); } catch { notify('Opening messages'); } }} />
-            <Button label="Add to group" variant="outline" onPress={() => notify('Open Groups to invite')} />
+            <Button label="Add to group" variant="outline" onPress={() => { try { navigation.navigate('WebGroups' as any); } catch { notify('Opening groups'); } }} />
           </View>
         </Card>
 
