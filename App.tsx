@@ -128,6 +128,7 @@ function ThemedNavigation() {
             WebJoinRequests: 'group/:id/join-requests',
             WebGroupInvite: 'group-invite/:id',
             WebGroupInfo: 'group/:id/info',
+            WebApartmentGroup: 'groups/apartment',
             WebNewGroup: 'groups/new',
             WebListingPerformance: 'host/listings/:id/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
