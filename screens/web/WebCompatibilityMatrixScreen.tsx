@@ -8,31 +8,9 @@ import { getGroupDetails } from '../../services/groupService';
 import { getUserProfile } from '../../services/profileService';
 import { calculateWeightedCompatibility } from '../../utils/matchingAlgorithm';
 import { getWeightProfile } from '../../services/matchWeightService';
+import { buildRoommateProfile, buildUserForMatch } from './_matchMappers';
 
 type Person = { id: string; name: string; avatar?: string | null; user: any; profile: any };
-
-function buildMatchInput(user: any, profile: any) {
-  return {
-    id: user.id,
-    full_name: user.full_name,
-    age: user.age,
-    preferred_neighborhoods: profile?.preferred_neighborhoods || [],
-    budget: profile?.budget_max || profile?.budget_min,
-    profileData: {
-      ...profile,
-      budget: profile?.budget_max || profile?.budget_min,
-      preferences: {
-        sleepSchedule: profile?.sleep_schedule,
-        cleanliness: profile?.cleanliness,
-        smoking: profile?.smoking,
-        pets: profile?.pets,
-        guestPolicy: profile?.guests,
-        noiseTolerance: profile?.noise_tolerance,
-      },
-    },
-    lifestyle: profile,
-  };
-}
 
 function colorFor(score: number): string {
   if (score >= 80) return '#3ECF8E';
@@ -84,7 +62,7 @@ export default function WebCompatibilityMatrixScreen() {
         for (let j = i + 1; j < ppl.length; j++) {
           const a = ppl[i], b = ppl[j];
           try {
-            const r = calculateWeightedCompatibility(buildMatchInput(a.user, a.profile) as any, buildMatchInput(b.user, b.profile) as any, wp);
+            const r = calculateWeightedCompatibility(buildUserForMatch(a.user, a.profile), buildRoommateProfile(b.user, b.profile), wp);
             map[`${a.id}|${b.id}`] = Math.round(r.total);
             map[`${b.id}|${a.id}`] = Math.round(r.total);
           } catch { /* swallow */ }

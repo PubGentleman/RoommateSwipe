@@ -9,6 +9,7 @@ import { getUserProfile, recordProfileView } from '../../services/profileService
 import { sendLike, sendPass } from '../../services/discoverService';
 import { sendSuperInterest } from '../../services/superInterestService';
 import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from '../../services/compatibilityBreakdownService';
+import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
 
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
@@ -21,28 +22,6 @@ const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
-}
-
-function buildTargetForBreakdown(targetUser: any, targetProfile: any) {
-  return {
-    id: targetUser.id,
-    full_name: targetUser.full_name,
-    age: targetUser.age,
-    preferred_neighborhoods: targetProfile?.preferred_neighborhoods || [],
-    budget: targetProfile?.budget_max || targetProfile?.budget_min,
-    profileData: {
-      ...targetProfile,
-      preferences: {
-        sleepSchedule: targetProfile?.sleep_schedule,
-        cleanliness: targetProfile?.cleanliness,
-        smoking: targetProfile?.smoking,
-        pets: targetProfile?.pets,
-        guestPolicy: targetProfile?.guests,
-        noiseTolerance: targetProfile?.noise_tolerance,
-      },
-    },
-    lifestyle: targetProfile,
-  };
 }
 
 export default function WebRoommateDetailScreen() {
@@ -74,7 +53,7 @@ export default function WebRoommateDetailScreen() {
         try {
           const b = await getRoommateBreakdown(
             me as any,
-            buildTargetForBreakdown(t.user, t.profile),
+            buildRoommateProfile(t.user, t.profile),
             me.id,
             isPremium,
           );
@@ -92,7 +71,7 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      await sendLike(me.id, userId, breakdown?.overallScore || 0);
+      await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown));
       notify('Liked!');
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
@@ -101,7 +80,7 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      await sendPass(me.id, userId, breakdown?.overallScore || 0);
+      await sendPass(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown));
       navigation.goBack();
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
