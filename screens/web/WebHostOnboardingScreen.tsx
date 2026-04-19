@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Btn } from './host/_shell';
@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
   primary: '#FF6B6B', primaryLight: '#FFEEEE', line: '#E2E8F0', danger: '#EF4444',
+  success: '#10B981', successLight: '#ECFDF5',
 };
 
 const TYPES = [
@@ -15,147 +16,334 @@ const TYPES = [
   { key: 'agent', emoji: 'A', title: 'Real Estate Agent', sub: 'I list properties for clients' },
   { key: 'company', emoji: 'C', title: 'Property Management Company', sub: 'I manage properties for owners' },
 ] as const;
+type HostType = typeof TYPES[number]['key'];
 
-const YEARS = ['Select...', 'Less than 1 year', '1-3 years', '3-5 years', '5+ years'];
+const ROOM_TYPES = ['Entire place', 'Private room', 'Shared room'];
+
+const TOTAL_STEPS = 4;
+
+type State = {
+  // Step 1
+  hostType: HostType;
+  license: string;
+  // Step 2
+  fullName: string;
+  bio: string;
+  // Step 3
+  title: string;
+  address: string;
+  city: string;
+  rent: string;
+  bedrooms: string;
+  bathrooms: string;
+  roomType: string;
+};
+
+const EMPTY: State = {
+  hostType: 'individual', license: '',
+  fullName: '', bio: '',
+  title: '', address: '', city: '', rent: '', bedrooms: '1', bathrooms: '1', roomType: 'Entire place',
+};
 
 export default function WebHostOnboardingScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const [picked, setPicked] = useState<typeof TYPES[number]['key']>('individual');
-  const [license, setLicense] = useState('');
-  const [years, setYears] = useState('Select...');
+  const [step, setStep] = useState(1);
+  const [s, setS] = useState<State>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [listingId, setListingId] = useState<string | null>(null);
+
+  const set = (patch: Partial<State>) => setS((prev) => ({ ...prev, ...patch }));
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     try {
       const { data } = await supabase
         .from('users')
-        .select('host_type, company_name')
+        .select('host_type, company_name, agent_license_number, full_name, bio')
         .eq('id', user.id)
         .maybeSingle();
-      if (data?.host_type === 'individual' || data?.host_type === 'agent' || data?.host_type === 'company') {
-        setPicked(data.host_type);
+      if (data) {
+        const ht: HostType = (data as any).host_type === 'agent' || (data as any).host_type === 'company' ? (data as any).host_type : 'individual';
+        const licenseValue =
+          ht === 'agent' ? ((data as any).agent_license_number ?? '')
+          : ht === 'company' ? ((data as any).company_name ?? '')
+          : '';
+        set({
+          hostType: ht,
+          license: licenseValue,
+          fullName: (data as any).full_name ?? '',
+          bio: (data as any).bio ?? '',
+        });
       }
-      if ((data as any)?.company_name) setLicense((data as any).company_name);
+
+      // Resume the user's existing inactive draft listing if one exists,
+      // so step 3 updates it instead of creating duplicates.
+      const { data: draft } = await supabase
+        .from('listings')
+        .select('id, title, address, city, rent, bedrooms, bathrooms, room_type')
+        .eq('host_id', user.id)
+        .eq('is_active', false)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (draft?.id) {
+        setListingId(draft.id);
+        set({
+          title: (draft as any).title ?? '',
+          address: (draft as any).address ?? '',
+          city: (draft as any).city ?? '',
+          rent: (draft as any).rent != null ? String((draft as any).rent) : '',
+          bedrooms: (draft as any).bedrooms != null ? String((draft as any).bedrooms) : '1',
+          bathrooms: (draft as any).bathrooms != null ? String((draft as any).bathrooms) : '1',
+          roomType: (draft as any).room_type ?? 'Entire place',
+        });
+      }
     } catch {/* keep defaults */}
     finally { setLoading(false); }
   }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
-  const cont = async () => {
-    if (!user) {
-      try { navigation.navigate('WebSignUp' as any); } catch {}
-      return;
+  const stepValid = useMemo(() => {
+    if (step === 1) {
+      if (s.hostType === 'agent' && !s.license.trim()) return false;
+      if (s.hostType === 'company' && !s.license.trim()) return false;
+      return true;
     }
-    if (saving) return;
-    setSaving(true);
+    if (step === 2) return s.fullName.trim().length >= 2;
+    if (step === 3) {
+      const r = parseInt(s.rent, 10);
+      return s.title.trim().length >= 3 && s.address.trim().length >= 3 && Number.isFinite(r) && r > 0;
+    }
+    return true;
+  }, [step, s]);
+
+  const back = () => {
+    if (step === 1) { try { navigation.goBack(); } catch {} return; }
+    setStep((n) => n - 1);
     setError(null);
-    try {
-      const updates: any = { host_type: picked, role: 'host' };
-      if (license.trim() && (picked === 'company' || picked === 'agent')) {
-        updates.company_name = license.trim();
+  };
+
+  const persistStep = async (): Promise<boolean> => {
+    if (!user) { try { navigation.navigate('WebSignUp' as any); } catch {} return false; }
+    if (step === 1) {
+      // Always clear the inverse field so switching host types doesn't leave stale data.
+      const trimmed = s.license.trim();
+      const updates: any = {
+        host_type: s.hostType,
+        role: 'host',
+        company_name: s.hostType === 'company' ? (trimmed || null) : null,
+        agent_license_number: s.hostType === 'agent' ? (trimmed || null) : null,
+      };
+      const { error: e } = await supabase.from('users').update(updates).eq('id', user.id);
+      if (e) throw e;
+      return true;
+    }
+    if (step === 2) {
+      // Send bio explicitly (null when cleared) so users can wipe an old bio.
+      const updates: any = {
+        full_name: s.fullName.trim(),
+        bio: s.bio.trim() ? s.bio.trim() : null,
+      };
+      const { error: e } = await supabase.from('users').update(updates).eq('id', user.id);
+      if (e) throw e;
+      return true;
+    }
+    if (step === 3) {
+      const payload: any = {
+        host_id: user.id,
+        title: s.title.trim(),
+        address: s.address.trim(),
+        rent: parseInt(s.rent, 10),
+        bedrooms: parseInt(s.bedrooms, 10) || 1,
+        bathrooms: parseInt(s.bathrooms, 10) || 1,
+        room_type: s.roomType,
+        is_active: false,
+      };
+      if (s.city.trim()) payload.city = s.city.trim();
+      if (listingId) {
+        const { error: e } = await supabase.from('listings').update(payload).eq('id', listingId).eq('host_id', user.id);
+        if (e) throw e;
+      } else {
+        const { data, error: e } = await supabase.from('listings').insert(payload).select('id').single();
+        if (e) throw e;
+        if (data?.id) setListingId(data.id);
       }
-      const { error: upErr } = await supabase.from('users').update(updates).eq('id', user.id);
-      if (upErr) throw upErr;
-      try { navigation.navigate('WebHostDashboard' as any); }
-      catch { /* no-op */ }
+      return true;
+    }
+    return true;
+  };
+
+  const next = async () => {
+    if (saving || !stepValid) return;
+    setSaving(true); setError(null);
+    try {
+      const ok = await persistStep();
+      if (!ok) return;
+      if (step < TOTAL_STEPS) setStep((n) => n + 1);
     } catch (e: any) {
-      setError(e?.message || 'Could not save your details. Please try again.');
+      setError(e?.message || 'Could not save. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
+  const finish = (target: 'dashboard' | 'listing') => {
+    try {
+      if (target === 'listing' && listingId) {
+        navigation.navigate('WebHostListingDetail' as any, { listingId });
+      } else {
+        navigation.navigate('WebHostDashboard' as any);
+      }
+    } catch {/* no-op */}
+  };
+
+  const titleFor = step === 1 ? 'What type of host are you?'
+    : step === 2 ? 'Tell renters about you'
+    : step === 3 ? 'Add your first property'
+    : 'You\'re all set';
+
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={s.split}>
-        <View style={s.left}>
-          <View style={s.form}>
-            <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+      <View style={st.split}>
+        <View style={st.left}>
+          <View style={st.form}>
+            <Text style={st.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
 
-            <View style={s.steps}>
-              <View style={[s.step, s.stepDone]} />
-              <View style={[s.step, s.stepDone]} />
-              <View style={s.step} />
-              <View style={s.step} />
+            <View style={st.steps}>
+              {[1,2,3,4].map((n) => (
+                <View key={n} style={[st.step, n <= step && st.stepDone]} />
+              ))}
             </View>
 
-            <Text style={s.h1}>List your property</Text>
-            <Text style={s.lead}>Step 2 of 4: What type of host are you?</Text>
+            <Text style={st.h1}>List your property</Text>
+            <Text style={st.lead}>Step {step} of {TOTAL_STEPS}: {titleFor}</Text>
 
             {loading ? (
               <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
             ) : (
               <>
-                <View style={{ gap: 14, marginBottom: 28 }}>
-                  {TYPES.map((t) => {
-                    const sel = picked === t.key;
-                    return (
-                      <Pressable
-                        key={t.key}
-                        onPress={() => setPicked(t.key)}
-                        style={[s.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}
-                      >
-                        <View style={s.typeBadge}><Text style={{ fontSize: 16, fontWeight: '800', color: C.primary }}>{t.emoji}</Text></View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={s.typeTitle}>{t.title}</Text>
-                          <Text style={s.typeSub}>{t.sub}</Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                {step === 1 && (
+                  <View style={{ gap: 14, marginBottom: 24 }}>
+                    {TYPES.map((t) => {
+                      const sel = s.hostType === t.key;
+                      return (
+                        <Pressable key={t.key} onPress={() => set({ hostType: t.key })} style={[st.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}>
+                          <View style={st.typeBadge}><Text style={{ fontSize: 16, fontWeight: '800', color: C.primary }}>{t.emoji}</Text></View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={st.typeTitle}>{t.title}</Text>
+                            <Text style={st.typeSub}>{t.sub}</Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                    <View>
+                      <Text style={st.lbl}>{s.hostType === 'agent' ? 'License Number' : s.hostType === 'company' ? 'Company Name' : 'License or Company Name (optional)'}</Text>
+                      <TextInput value={s.license} onChangeText={(v) => set({ license: v })} placeholder="Your license number or company" placeholderTextColor={C.ink3} style={st.input} />
+                    </View>
+                  </View>
+                )}
 
-                <View style={{ gap: 14, marginBottom: 28 }}>
-                  <View>
-                    <Text style={s.lbl}>{picked === 'agent' ? 'License Number' : picked === 'company' ? 'Company Name' : 'License or Company Name (optional)'}</Text>
-                    <TextInput
-                      value={license}
-                      onChangeText={setLicense}
-                      placeholder="Your license number or company"
-                      placeholderTextColor={C.ink3}
-                      style={s.input}
-                    />
+                {step === 2 && (
+                  <View style={{ gap: 14, marginBottom: 24 }}>
+                    <View>
+                      <Text style={st.lbl}>Display name</Text>
+                      <TextInput value={s.fullName} onChangeText={(v) => set({ fullName: v })} placeholder="How renters will see you" placeholderTextColor={C.ink3} style={st.input} />
+                    </View>
+                    <View>
+                      <Text style={st.lbl}>Short intro (optional)</Text>
+                      <TextInput value={s.bio} onChangeText={(v) => set({ bio: v })} placeholder="A line or two about you, your style, what you look for in a tenant" placeholderTextColor={C.ink3} multiline numberOfLines={4} style={[st.input, { minHeight: 100, textAlignVertical: 'top' as any, paddingTop: 12 }]} />
+                    </View>
+                    <Text style={{ fontSize: 12, color: C.ink3 }}>You can add a profile photo later from your dashboard.</Text>
                   </View>
-                  <View>
-                    <Text style={s.lbl}>Years of Experience</Text>
-                    {Platform.OS === 'web' ? (
-                      <View style={s.input}>
-                        <select
-                          value={years}
-                          onChange={(e: any) => setYears(e.target.value)}
-                          style={{ border: 'none', backgroundColor: 'transparent', width: '100%', font: 'inherit', color: C.ink, outline: 'none' } as any}
-                        >
-                          {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-                        </select>
+                )}
+
+                {step === 3 && (
+                  <View style={{ gap: 14, marginBottom: 24 }}>
+                    <View>
+                      <Text style={st.lbl}>Listing title</Text>
+                      <TextInput value={s.title} onChangeText={(v) => set({ title: v })} placeholder="e.g. Sunny 1BR in Williamsburg" placeholderTextColor={C.ink3} style={st.input} />
+                    </View>
+                    <View>
+                      <Text style={st.lbl}>Address</Text>
+                      <TextInput value={s.address} onChangeText={(v) => set({ address: v })} placeholder="Street address" placeholderTextColor={C.ink3} style={st.input} />
+                    </View>
+                    <View>
+                      <Text style={st.lbl}>City</Text>
+                      <TextInput value={s.city} onChangeText={(v) => set({ city: v })} placeholder="City" placeholderTextColor={C.ink3} style={st.input} />
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 12 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={st.lbl}>Monthly rent (USD)</Text>
+                        <TextInput value={s.rent} onChangeText={(v) => set({ rent: v.replace(/[^0-9]/g, '') })} placeholder="2500" keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
                       </View>
-                    ) : (
-                      <Text style={[s.input, { color: C.ink2 }]}>{years}</Text>
-                    )}
+                      <View style={{ width: 100 }}>
+                        <Text style={st.lbl}>Beds</Text>
+                        <TextInput value={s.bedrooms} onChangeText={(v) => set({ bedrooms: v.replace(/[^0-9]/g, '') })} keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
+                      </View>
+                      <View style={{ width: 100 }}>
+                        <Text style={st.lbl}>Baths</Text>
+                        <TextInput value={s.bathrooms} onChangeText={(v) => set({ bathrooms: v.replace(/[^0-9]/g, '') })} keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
+                      </View>
+                    </View>
+                    <View>
+                      <Text style={st.lbl}>Room type</Text>
+                      {Platform.OS === 'web' ? (
+                        <View style={st.input}>
+                          <select value={s.roomType} onChange={(e: any) => set({ roomType: e.target.value })} style={{ border: 'none', backgroundColor: 'transparent', width: '100%', font: 'inherit', color: C.ink, outline: 'none' } as any}>
+                            {ROOM_TYPES.map((y) => <option key={y} value={y}>{y}</option>)}
+                          </select>
+                        </View>
+                      ) : (
+                        <Text style={[st.input, { color: C.ink2 }]}>{s.roomType}</Text>
+                      )}
+                    </View>
+                    <Text style={{ fontSize: 12, color: C.ink3 }}>This creates a draft listing. Add photos and publish from the dashboard when you're ready.</Text>
                   </View>
-                </View>
+                )}
+
+                {step === 4 && (
+                  <View style={{ gap: 14, marginBottom: 24 }}>
+                    <View style={st.summary}>
+                      <Text style={st.sumRow}>Host type: <Text style={st.sumVal}>{TYPES.find((t) => t.key === s.hostType)?.title}</Text></Text>
+                      {s.fullName ? <Text style={st.sumRow}>Display name: <Text style={st.sumVal}>{s.fullName}</Text></Text> : null}
+                      {s.title ? <Text style={st.sumRow}>First listing: <Text style={st.sumVal}>{s.title}</Text></Text> : null}
+                      {s.address ? <Text style={st.sumRow}>Address: <Text style={st.sumVal}>{s.address}{s.city ? `, ${s.city}` : ''}</Text></Text> : null}
+                      {s.rent ? <Text style={st.sumRow}>Rent: <Text style={st.sumVal}>${s.rent}/mo</Text></Text> : null}
+                    </View>
+                    <View style={st.callout}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 4 }}>What's next</Text>
+                      <Text style={{ fontSize: 12, color: C.ink2, lineHeight: 18 }}>Add photos to your draft listing and publish it from your dashboard. Verifying your identity unlocks the trusted host badge and higher placement.</Text>
+                    </View>
+                  </View>
+                )}
 
                 {error ? <Text style={{ color: C.danger, marginBottom: 12, fontSize: 13 }}>{error}</Text> : null}
 
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Btn label="Back" variant="outline" full onPress={back} style={{ flex: 1 }} />
-                  <Btn label={saving ? 'Saving…' : 'Continue'} full onPress={cont} style={{ flex: 1 }} />
-                </View>
+                {step < TOTAL_STEPS ? (
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <Btn label="Back" variant="outline" full onPress={back} style={{ flex: 1 }} />
+                    <Btn label={saving ? 'Saving…' : (step === TOTAL_STEPS - 1 ? 'Review' : 'Continue')} full onPress={next} disabled={!stepValid || saving} style={{ flex: 1 }} />
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <Btn label="Edit listing" variant="outline" full onPress={() => finish('listing')} style={{ flex: 1 }} disabled={!listingId} />
+                    <Btn label="Go to dashboard" full onPress={() => finish('dashboard')} style={{ flex: 1 }} />
+                  </View>
+                )}
               </>
             )}
           </View>
         </View>
 
-        <View style={s.right}>
+        <View style={st.right}>
           <View style={{ alignItems: 'center', maxWidth: 320 }}>
-            <View style={s.heroOrb}><Text style={{ fontSize: 56, color: '#fff', fontWeight: '900' }}>R</Text></View>
-            <Text style={s.rTitle}>Share Your Space</Text>
-            <Text style={s.rSub}>List your property and find responsible tenants or roommates quickly</Text>
+            <View style={st.heroOrb}><Text style={{ fontSize: 56, color: '#fff', fontWeight: '900' }}>R</Text></View>
+            <Text style={st.rTitle}>Share Your Space</Text>
+            <Text style={st.rSub}>List your property and find responsible tenants or roommates quickly</Text>
           </View>
         </View>
       </View>
@@ -163,10 +351,10 @@ export default function WebHostOnboardingScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const st = StyleSheet.create({
   split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#fff' },
   left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#fff' },
-  form: { width: '100%' as any, maxWidth: 460 },
+  form: { width: '100%' as any, maxWidth: 480 },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 24 },
   steps: { flexDirection: 'row', gap: 8, marginBottom: 32 },
   step: { flex: 1, height: 4, backgroundColor: C.line, borderRadius: 2 },
@@ -179,6 +367,10 @@ const s = StyleSheet.create({
   typeSub: { fontSize: 13, color: C.ink3 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  summary: { padding: 18, borderRadius: 12, backgroundColor: C.successLight, borderWidth: 1, borderColor: '#A7F3D0', gap: 8 },
+  sumRow: { fontSize: 13, color: C.ink2 },
+  sumVal: { color: C.ink, fontWeight: '700' },
+  callout: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#F8FAFC' },
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #FF8787 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
   heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },

@@ -132,6 +132,7 @@ function ThemedNavigation() {
             WebListingPerformance: 'host/listings/:id/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
             WebDownloadData: 'account/download-data',
+            WebHostOnboarding: 'host/onboarding',
             WebComparativeInsights: 'host/insights/compare',
             WebInquiryTrends: 'host/insights/inquiries',
             WebRevenueOverview: 'host/insights/revenue',
