@@ -39,12 +39,21 @@ export default function WebEventsScreen() {
   const [loading, setLoading] = React.useState(true);
 
   const load = React.useCallback(async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user?.id) { setLoading(false); return; }
     setLoading(true);
     try {
+      const withTimeout = <T,>(p: Promise<T>, ms = 10000): Promise<T> =>
+        Promise.race([
+          p,
+          new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Request timed out')), ms)),
+        ]);
       const [up, mine] = await Promise.all([
-        getUpcomingEvents(user.id, undefined, undefined, 20, 0),
-        getMyEvents(user.id),
+        withTimeout(getUpcomingEvents(user.id, undefined, undefined, 20, 0)).catch((e) => {
+          console.warn('[WebEvents] upcoming', e); return [] as RhomeEvent[];
+        }),
+        withTimeout(getMyEvents(user.id)).catch((e) => {
+          console.warn('[WebEvents] mine', e); return { hosting: [] as RhomeEvent[], attending: [] as RhomeEvent[] };
+        }),
       ]);
       setDiscover(up);
       setHosting(mine.hosting);
