@@ -1,21 +1,45 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  isAutoMatchEnabled,
+  setAutoMatchEnabled,
+  updateAutoMatchPreferences,
+  getAutoMatchStats,
+  getUserAutoGroups,
+} from '../../services/piAutoMatchService';
 
 const PI_PURPLE = '#A78BFA';
 const BLUE = '#60A5FA';
 const GREEN = '#4ADE80';
 const GOLD = '#F59E0B';
 
-type ChipGroupProps = {
-  label: string;
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
+const ROOMMATE_OPTIONS = ['No preference', '1 roommate', '2 roommates', '3 roommates', '4+ roommates'];
+const BEDROOM_OPTIONS = ['No preference', 'Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4+ bedrooms'];
+const GENDER_OPTIONS = ['Any', 'Same gender', 'Male only', 'Female only'];
+
+const ROOMMATE_NUMS: Record<string, number | null> = {
+  'No preference': null, '1 roommate': 1, '2 roommates': 2, '3 roommates': 3, '4+ roommates': 4,
 };
-function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
+const BEDROOM_NUMS: Record<string, number | null> = {
+  'No preference': null, 'Studio': 0, '1 bedroom': 1, '2 bedrooms': 2, '3 bedrooms': 3, '4+ bedrooms': 4,
+};
+const GENDER_KEYS: Record<string, string> = {
+  'Any': 'any', 'Same gender': 'same', 'Male only': 'male', 'Female only': 'female',
+};
+
+const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
+  forming: { bg: 'rgba(251,191,36,0.15)', color: GOLD, label: 'Forming' },
+  ready: { bg: 'rgba(74,222,128,0.15)', color: GREEN, label: 'Ready' },
+  claimed: { bg: 'rgba(167,139,250,0.15)', color: PI_PURPLE, label: 'Claimed' },
+  dissolved: { bg: 'rgba(148,163,184,0.18)', color: '#64748B', label: 'Dissolved' },
+};
+
+function ChipGroup({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
   return (
     <View style={{ marginBottom: 18 }}>
       <Text style={s.prefLabel}>{label}</Text>
@@ -23,14 +47,7 @@ function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
         {options.map((o) => {
           const active = value === o;
           return (
-            <Pressable
-              key={o}
-              onPress={() => onChange(o)}
-              style={[
-                s.chip,
-                active && { borderColor: C.primary, backgroundColor: 'rgba(255,107,107,0.08)' },
-              ]}
-            >
+            <Pressable key={o} onPress={() => onChange(o)} style={[s.chip, active && { borderColor: C.primary, backgroundColor: 'rgba(255,107,107,0.08)' }]}>
               <Text style={[s.chipText, active && { color: C.primary }]}>{o}</Text>
             </Pressable>
           );
@@ -40,19 +57,10 @@ function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
   );
 }
 
-function Toggle({ on, onPress }: { on: boolean; onPress: () => void }) {
+function Toggle({ on, onPress, disabled }: { on: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={[s.toggle, on && { backgroundColor: 'rgba(255,107,107,0.5)' }]}
-    >
-      <View
-        style={[
-          s.toggleKnob,
-          { backgroundColor: '#888', left: 2 },
-          on && { left: 24, backgroundColor: C.primary },
-        ]}
-      />
+    <Pressable onPress={onPress} disabled={disabled} style={[s.toggle, on && { backgroundColor: 'rgba(255,107,107,0.5)' }, disabled && { opacity: 0.5 }]}>
+      <View style={[s.toggleKnob, { backgroundColor: '#888', left: 2 }, on && { left: 24, backgroundColor: C.primary }]} />
     </Pressable>
   );
 }
@@ -66,33 +74,70 @@ function PlanRow({ label, value, accent }: { label: string; value: string; accen
   );
 }
 
-type GroupItem = {
-  status: 'forming' | 'claimed' | 'ready';
-  date: string;
-  members: string;
-  location: string;
-};
-const GROUP_ITEMS: GroupItem[] = [
-  { status: 'forming', date: 'Apr 15, 2:30 PM', members: '3 members max', location: 'Brooklyn' },
-  { status: 'claimed', date: 'Apr 8, 11:00 AM', members: '2 members max', location: 'Queens' },
-  { status: 'ready', date: 'Mar 28, 9:15 AM', members: '4 members max', location: 'Manhattan' },
-];
-
-const STATUS_STYLES: Record<GroupItem['status'], { bg: string; color: string; label: string }> = {
-  forming: { bg: 'rgba(251,191,36,0.15)', color: GOLD, label: '⏳ Forming' },
-  claimed: { bg: 'rgba(167,139,250,0.15)', color: PI_PURPLE, label: '🏠 Claimed' },
-  ready: { bg: 'rgba(74,222,128,0.15)', color: GREEN, label: '✓ Ready' },
-};
+function fmtDate(v: any): string {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
 
 export default function WebPiAutoMatchSettingsScreen() {
   const navigation = useNavigation<any>();
-  const [enabled, setEnabled] = React.useState(true);
-  const [roommates, setRoommates] = React.useState('2 Roommates');
-  const [bedrooms, setBedrooms] = React.useState('3 Bedrooms');
-  const [gender, setGender] = React.useState('Any');
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [roommates, setRoommates] = useState<string>('No preference');
+  const [bedrooms, setBedrooms] = useState<string>('No preference');
+  const [gender, setGender] = useState<string>('Any');
+  const [stats, setStats] = useState<any>({ totalGroups: 0, pendingInvites: 0, lastMatchAttempt: null });
+  const [groups, setGroups] = useState<any[]>([]);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [en, st, gs] = await Promise.all([
+        isAutoMatchEnabled(user.id),
+        getAutoMatchStats(user.id),
+        getUserAutoGroups(user.id),
+      ]);
+      setEnabled(en);
+      setStats(st);
+      setGroups(gs || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => { load(); }, [load]);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
   const upgrade = () => { try { navigation.navigate('WebPlans' as any); } catch { /* no-op */ } };
+
+  const onToggle = async () => {
+    if (!user) return;
+    const next = !enabled;
+    setEnabled(next);
+    const ok = await setAutoMatchEnabled(user.id, next);
+    if (!ok) { setEnabled(!next); notify('Could not update. Try again.'); }
+    else notify(next ? 'Auto-match enabled' : 'Auto-match disabled');
+  };
+
+  const onSavePrefs = async () => {
+    if (!user) return;
+    setSaving(true);
+    try {
+      const ok = await updateAutoMatchPreferences(user.id, {
+        desired_roommate_count: ROOMMATE_NUMS[roommates] ?? undefined,
+        desired_bedroom_count: BEDROOM_NUMS[bedrooms] ?? undefined,
+        household_gender_preference: GENDER_KEYS[gender] ?? 'any',
+      });
+      notify(ok ? 'Preferences saved' : 'Could not save preferences');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <WebPage>
@@ -101,18 +146,13 @@ export default function WebPiAutoMatchSettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: 32, paddingTop: 28, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
       >
         <Pressable onPress={back} style={s.backLink}>
-          <Text style={{ color: C.ink2, fontSize: 14 }}>← Back to Profile</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Feather name="arrow-left" size={14} color={C.ink2} />
+            <Text style={{ color: C.ink2, fontSize: 14 }}>Back to profile</Text>
+          </View>
         </Pressable>
 
-        {/* Hero */}
-        <View
-          style={[
-            s.hero,
-            Platform.OS === 'web'
-              ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any)
-              : null,
-          ]}
-        >
+        <View style={[s.hero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any) : null]}>
           <View style={s.heroIcon}>
             <Text style={{ fontSize: 28, color: '#FF6B5B', fontWeight: '800' }}>π</Text>
           </View>
@@ -122,123 +162,117 @@ export default function WebPiAutoMatchSettingsScreen() {
           </Text>
         </View>
 
-        {/* Status indicator */}
-        <View style={[s.statusInd, { backgroundColor: 'rgba(96,165,250,0.08)', borderColor: 'rgba(96,165,250,0.3)' }]}>
-          <Text style={{ fontSize: 16 }}>🔍</Text>
-          <Text style={[s.statusText, { color: BLUE }]}>Pi is searching...</Text>
-        </View>
-
-        {/* Enable toggle */}
-        <View style={s.card}>
-          <View style={s.settingRow}>
-            <View style={{ flex: 1, marginRight: 16 }}>
-              <Text style={s.settingLabel}>Enable Auto-Match</Text>
-              <Text style={s.settingDesc}>
-                Pi will scan for compatible roommates and invite you to groups automatically
-              </Text>
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : (
+          <>
+            <View style={[s.statusInd, { backgroundColor: enabled ? 'rgba(96,165,250,0.08)' : 'rgba(148,163,184,0.10)', borderColor: enabled ? 'rgba(96,165,250,0.3)' : C.line }]}>
+              <Feather name={enabled ? 'search' : 'pause-circle'} size={16} color={enabled ? BLUE : C.ink3} />
+              <Text style={[s.statusText, { color: enabled ? BLUE : C.ink3 }]}>{enabled ? 'Pi is searching for matches' : 'Auto-match is paused'}</Text>
             </View>
-            <Toggle on={enabled} onPress={() => { setEnabled(!enabled); notify(enabled ? 'Auto-Match disabled' : 'Auto-Match enabled'); }} />
-          </View>
-        </View>
 
-        {/* Matching Preferences */}
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <Text style={[s.cardHeaderIcon, { color: C.primary }]}>⚙</Text>
-            <Text style={s.cardHeaderText}>Matching Preferences</Text>
-          </View>
-          <ChipGroup
-            label="Desired Roommates"
-            options={['No Preference', '1 Roommate', '2 Roommates', '3 Roommates', '4+ Roommates']}
-            value={roommates}
-            onChange={setRoommates}
-          />
-          <ChipGroup
-            label="Desired Bedrooms"
-            options={['No Preference', 'Studio', '1 Bedroom', '2 Bedrooms', '3 Bedrooms', '4+ Bedrooms']}
-            value={bedrooms}
-            onChange={setBedrooms}
-          />
-          <ChipGroup
-            label="Household Gender Preference"
-            options={['Any', 'Same Gender', 'Male Only', 'Female Only']}
-            value={gender}
-            onChange={setGender}
-          />
-        </View>
-
-        {/* Plan card */}
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <Text style={[s.cardHeaderIcon, { color: C.primary }]}>⚡</Text>
-            <Text style={s.cardHeaderText}>Your Plan: Free</Text>
-          </View>
-          <PlanRow label="Max pending groups" value="1" />
-          <PlanRow label="Match priority" value="Standard" accent />
-          <PlanRow label="Pi messages/day" value="5" />
-          <Pressable style={s.upgradeBtn} onPress={upgrade}>
-            <Text style={s.upgradeBtnText}>⬆  Upgrade for priority matching</Text>
-          </Pressable>
-        </View>
-
-        {/* Activity */}
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <Text style={[s.cardHeaderIcon, { color: C.primary }]}>📈</Text>
-            <Text style={s.cardHeaderText}>Activity</Text>
-          </View>
-          <View style={s.statsGrid}>
-            <View style={s.statItem}>
-              <Text style={s.statNumber}>3</Text>
-              <Text style={s.statLabel}>Total Groups</Text>
-            </View>
-            <View style={s.statItem}>
-              <Text style={s.statNumber}>1</Text>
-              <Text style={s.statLabel}>Pending</Text>
-            </View>
-            <View style={s.statItem}>
-              <Text style={[s.statNumber, { fontSize: 14 }]}>Apr 15, 2:30 PM</Text>
-              <Text style={s.statLabel}>Last Match</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Your Pi Groups */}
-        <View style={{ marginBottom: 16 }}>
-          <View style={[s.cardHeader, { marginBottom: 12 }]}>
-            <Text style={[s.cardHeaderIcon, { color: C.primary }]}>📂</Text>
-            <Text style={s.cardHeaderText}>Your Pi Groups</Text>
-          </View>
-          {GROUP_ITEMS.map((g, idx) => {
-            const sty = STATUS_STYLES[g.status];
-            return (
-              <View key={idx} style={s.groupItem}>
-                <View style={s.groupTop}>
-                  <View style={[s.statusBadge, { backgroundColor: sty.bg }]}>
-                    <Text style={[s.statusBadgeText, { color: sty.color }]}>{sty.label}</Text>
-                  </View>
-                  <Text style={s.groupDate}>{g.date}</Text>
+            <View style={s.card}>
+              <View style={s.settingRow}>
+                <View style={{ flex: 1, marginRight: 16 }}>
+                  <Text style={s.settingLabel}>Enable auto-match</Text>
+                  <Text style={s.settingDesc}>Pi will scan for compatible roommates and invite you to groups automatically.</Text>
                 </View>
-                <View style={s.groupDetailRow}>
-                  <Text style={{ fontSize: 14 }}>👥</Text>
-                  <Text style={s.groupDetailText}>{g.members}</Text>
+                <Toggle on={enabled} onPress={onToggle} />
+              </View>
+            </View>
+
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <Feather name="settings" size={16} color={C.primary} />
+                <Text style={s.cardHeaderText}>Matching preferences</Text>
+              </View>
+              <ChipGroup label="Desired roommates" options={ROOMMATE_OPTIONS} value={roommates} onChange={setRoommates} />
+              <ChipGroup label="Desired bedrooms" options={BEDROOM_OPTIONS} value={bedrooms} onChange={setBedrooms} />
+              <ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={setGender} />
+              <Pressable style={[s.saveBtn, saving && { opacity: 0.7 }]} disabled={saving} onPress={onSavePrefs}>
+                <Text style={s.saveBtnText}>{saving ? 'Saving…' : 'Save preferences'}</Text>
+              </Pressable>
+            </View>
+
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <Feather name="zap" size={16} color={C.primary} />
+                <Text style={s.cardHeaderText}>Your plan: Free</Text>
+              </View>
+              <PlanRow label="Max pending groups" value="1" />
+              <PlanRow label="Match priority" value="Standard" accent />
+              <PlanRow label="Pi messages/day" value="5" />
+              <Pressable style={s.upgradeBtn} onPress={upgrade}>
+                <Feather name="arrow-up-circle" size={16} color="#fff" />
+                <Text style={s.upgradeBtnText}>Upgrade for priority matching</Text>
+              </Pressable>
+            </View>
+
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <Feather name="trending-up" size={16} color={C.primary} />
+                <Text style={s.cardHeaderText}>Activity</Text>
+              </View>
+              <View style={s.statsGrid}>
+                <View style={s.statItem}>
+                  <Text style={s.statNumber}>{stats.totalGroups}</Text>
+                  <Text style={s.statLabel}>Total groups</Text>
                 </View>
-                <View style={s.groupDetailRow}>
-                  <Text style={{ fontSize: 14 }}>📍</Text>
-                  <Text style={s.groupDetailText}>{g.location}</Text>
+                <View style={s.statItem}>
+                  <Text style={s.statNumber}>{stats.pendingInvites}</Text>
+                  <Text style={s.statLabel}>Pending</Text>
+                </View>
+                <View style={s.statItem}>
+                  <Text style={[s.statNumber, { fontSize: 14 }]}>{fmtDate(stats.lastMatchAttempt)}</Text>
+                  <Text style={s.statLabel}>Last match</Text>
                 </View>
               </View>
-            );
-          })}
-        </View>
+            </View>
 
-        {/* Info note */}
-        <View style={s.infoNote}>
-          <Text style={{ fontSize: 14, color: C.ink3 }}>ℹ</Text>
-          <Text style={s.infoNoteText}>
-            Pi runs periodically to assemble groups. You will receive a notification when a match is found. Invites expire after 48 hours if not accepted.
-          </Text>
-        </View>
+            <View style={{ marginBottom: 16 }}>
+              <View style={[s.cardHeader, { marginBottom: 12 }]}>
+                <Feather name="folder" size={16} color={C.primary} />
+                <Text style={s.cardHeaderText}>Your Pi groups</Text>
+              </View>
+              {groups.length === 0 ? (
+                <View style={[s.card, { alignItems: 'center', paddingVertical: 28 }]}>
+                  <Feather name="inbox" size={26} color={C.ink3} />
+                  <Text style={{ marginTop: 10, color: C.ink, fontWeight: '700' }}>No Pi groups yet</Text>
+                  <Text style={{ marginTop: 4, color: C.ink2, fontSize: 13, textAlign: 'center' }}>Pi will assemble groups for you in the background.</Text>
+                </View>
+              ) : (
+                groups.map((g, idx) => {
+                  const sty = STATUS_STYLES[g.status] || STATUS_STYLES.forming;
+                  return (
+                    <View key={g.id || idx} style={s.groupItem}>
+                      <View style={s.groupTop}>
+                        <View style={[s.statusBadge, { backgroundColor: sty.bg }]}>
+                          <Text style={[s.statusBadgeText, { color: sty.color }]}>{sty.label}</Text>
+                        </View>
+                        <Text style={s.groupDate}>{fmtDate(g.created_at)}</Text>
+                      </View>
+                      <View style={s.groupDetailRow}>
+                        <Feather name="users" size={13} color={C.ink2} />
+                        <Text style={s.groupDetailText}>{g.member_count || g.max_members || 4} members max</Text>
+                      </View>
+                      <View style={s.groupDetailRow}>
+                        <Feather name="map-pin" size={13} color={C.ink2} />
+                        <Text style={s.groupDetailText}>{g.city || g.location || '—'}</Text>
+                      </View>
+                    </View>
+                  );
+                })
+              )}
+            </View>
+
+            <View style={s.infoNote}>
+              <Feather name="info" size={14} color={C.ink3} />
+              <Text style={s.infoNoteText}>
+                Pi runs periodically to assemble groups. You will receive a notification when a match is found. Invites expire after 48 hours if not accepted.
+              </Text>
+            </View>
+          </>
+        )}
       </ScrollView>
     </WebPage>
   );
@@ -247,66 +281,37 @@ export default function WebPiAutoMatchSettingsScreen() {
 const s = StyleSheet.create({
   backLink: { marginBottom: 20, alignSelf: 'flex-start' },
 
-  hero: {
-    backgroundColor: '#1A1A2E', borderRadius: R.xl,
-    padding: 28, marginBottom: 16, alignItems: 'center',
-  },
-  heroIcon: {
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: 'rgba(255,107,91,0.2)',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 14,
-  },
+  hero: { backgroundColor: '#1A1A2E', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
+  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   heroTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 8 },
-  heroSub: {
-    fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center',
-    maxWidth: 420, lineHeight: 22,
-  },
+  heroSub: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', maxWidth: 420, lineHeight: 22 },
 
-  statusInd: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingVertical: 12, paddingHorizontal: 16, borderRadius: R.md,
-    borderWidth: 1, marginBottom: 16,
-  },
+  statusInd: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: R.md, borderWidth: 1, marginBottom: 16 },
   statusText: { fontSize: 14, fontWeight: '700', flex: 1 },
 
-  card: {
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.lg, padding: 18, marginBottom: 16,
-  },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 18, marginBottom: 16 },
   settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   settingLabel: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
   settingDesc: { fontSize: 13, color: C.ink2, lineHeight: 19 },
 
-  toggle: {
-    width: 48, height: 26, borderRadius: 13, backgroundColor: C.line,
-    position: 'relative',
-  },
-  toggleKnob: {
-    width: 22, height: 22, borderRadius: 11, position: 'absolute', top: 2,
-  },
+  toggle: { width: 48, height: 26, borderRadius: 13, backgroundColor: C.line, position: 'relative' },
+  toggleKnob: { width: 22, height: 22, borderRadius: 11, position: 'absolute', top: 2 },
 
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  cardHeaderIcon: { fontSize: 16 },
   cardHeaderText: { fontSize: 16, fontWeight: '700', color: C.ink },
 
   prefLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10,
-    borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent',
-  },
+  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   chipText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
 
-  planRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 8,
-  },
+  saveBtn: { paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, alignItems: 'center', marginTop: 6 },
+  saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+
+  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   planLabel: { fontSize: 14, color: C.ink2 },
   planValue: { fontSize: 14, fontWeight: '700', color: C.ink },
-  upgradeBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, marginTop: 14,
-  },
+  upgradeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, marginTop: 14 },
   upgradeBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 
   statsGrid: { flexDirection: 'row', gap: 12 },
@@ -314,24 +319,14 @@ const s = StyleSheet.create({
   statNumber: { fontSize: 22, fontWeight: '800', color: C.ink },
   statLabel: { fontSize: 12, color: C.ink2, marginTop: 4, textAlign: 'center' },
 
-  groupItem: {
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.md, padding: 14, marginBottom: 8,
-  },
-  groupTop: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8,
-  },
-  statusBadge: {
-    paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999,
-  },
+  groupItem: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
+  groupTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  statusBadge: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999 },
   statusBadgeText: { fontSize: 12, fontWeight: '700' },
   groupDate: { fontSize: 12, color: C.ink3 },
   groupDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   groupDetailText: { fontSize: 13, color: C.ink2 },
 
-  infoNote: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-    paddingVertical: 4, marginTop: 8, marginBottom: 24,
-  },
+  infoNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4, marginTop: 8, marginBottom: 24 },
   infoNoteText: { fontSize: 13, color: C.ink2, lineHeight: 19, flex: 1 },
 });

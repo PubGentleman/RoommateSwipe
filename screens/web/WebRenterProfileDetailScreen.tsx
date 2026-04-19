@@ -1,62 +1,140 @@
-import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getUserProfile, recordProfileView } from '../../services/profileService';
+
+function initialsOf(name?: string | null) {
+  if (!name) return '?';
+  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+}
+
+function ageOf(birthdate?: string | null) {
+  if (!birthdate) return '';
+  const d = new Date(birthdate);
+  if (isNaN(d.getTime())) return '';
+  const diff = Date.now() - d.getTime();
+  return `, ${Math.floor(diff / (365.25 * 24 * 3600 * 1000))}`;
+}
 
 export default function WebRenterProfileDetailScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const { user: me } = useAuth();
+  const userId: string | undefined = route.params?.userId;
+  const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!userId) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const { user: u, profile: p } = await getUserProfile(userId);
+      setUser(u);
+      setProfile(p);
+      if (me?.id && me.id !== userId) {
+        try { await recordProfileView(me.id, userId); } catch { /* swallow */ }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, me?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
+          <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
+
+  if (!user) {
+    return (
+      <WebPage>
+        <ScrollView contentContainerStyle={{ padding: 64, alignItems: 'center' }}>
+          <Feather name="user-x" size={32} color={C.ink3} />
+          <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Profile not found</Text>
+          <Sub style={{ marginTop: 4 }}>This person’s profile is private or unavailable.</Sub>
+          <Button label="Go back" variant="outline" onPress={() => navigation.goBack()} style={{ marginTop: 16 }} />
+        </ScrollView>
+      </WebPage>
+    );
+  }
+
+  const tags: string[] = Array.isArray(profile?.lifestyle_tags) ? profile.lifestyle_tags : [];
+  const interests: string[] = Array.isArray(profile?.interests) ? profile.interests : [];
+  const neighborhoods: string[] = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
+  const verified = !!user.is_verified;
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-        <Avatar initials="SM" size={88} gradient={['#FF6B6B', '#FFA500']} />
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>Sarah M., 26</Text>
-            <Badge variant="success">✓ Verified</Badge>
-            <Badge variant="success">96% match</Badge>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+          <Avatar initials={initialsOf(user.full_name)} size={88} gradient={['#FF6B6B', '#FFA500']} />
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{user.full_name || 'Renter'}{ageOf(profile?.birthdate)}</Text>
+              {verified ? <Badge variant="success">Verified</Badge> : null}
+            </View>
+            <Sub>
+              {[profile?.occupation, profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}
+            </Sub>
+            {tags.length > 0 ? (
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                {tags.slice(0, 6).map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
+              </View>
+            ) : null}
           </View>
-          <Sub>Designer · Brooklyn · Move-in May 1</Sub>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            {['🌅 Early bird', '✨ Tidy', '🐾 Pet-friendly', '🚭 Non-smoker'].map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
-          </View>
-        </View>
-        <View style={{ gap: 8 }}>
-          <Button label="💬 Message" onPress={() => navigation.navigate('WebMessages')} />
-          <Button label="Add to group" variant="outline" onPress={() => notify('Added to your group')} />
-        </View>
-      </Card>
-
-      <View style={{ flexDirection: 'row', gap: 16, marginTop: 16, flexWrap: 'wrap' }}>
-        <Card style={{ flex: 1, minWidth: 280 }}>
-          <H3>About</H3>
-          <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>Designer at a tech startup, originally from Boston. Looking for a chill, communicative roommate who loves cooking and weekend brunches. Quiet most nights, social on weekends.</Text>
-        </Card>
-
-        <Card style={{ flex: 1, minWidth: 280 }}>
-          <H3>Budget & area</H3>
-          <View style={{ marginTop: 12, gap: 10 }}>
-            <Row label="Budget" value="$1,500–$2,000" />
-            <Row label="Move-in" value="May 1, 2026" />
-            <Row label="Lease" value="12 months" />
-            <Row label="Areas" value="Brooklyn · Williamsburg · Bushwick" />
+          <View style={{ gap: 8 }}>
+            <Button label="Message" onPress={() => { try { navigation.navigate('WebMessages' as any, { userId: user.id }); } catch { notify('Opening messages'); } }} />
+            <Button label="Add to group" variant="outline" onPress={() => notify('Open Groups to invite')} />
           </View>
         </Card>
-      </View>
 
-      <Card style={{ marginTop: 16 }}>
-        <H3>Lifestyle</H3>
-        <View style={{ flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' }}>
-          <Stat label="Cleanliness" val="4/5" />
-          <Stat label="Social" val="3/5" />
-          <Stat label="Sleep" val="Early bird" />
-          <Stat label="Work" val="Hybrid" />
-          <Stat label="Pets" val="Cat 🐱" />
-          <Stat label="Smoking" val="No" />
+        <View style={{ flexDirection: 'row', gap: 16, marginTop: 16, flexWrap: 'wrap' }}>
+          <Card style={{ flex: 1, minWidth: 280 }}>
+            <H3>About</H3>
+            <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>
+              {profile?.bio || 'No bio yet — message them to learn more.'}
+            </Text>
+            {interests.length > 0 ? (
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+                {interests.slice(0, 8).map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
+              </View>
+            ) : null}
+          </Card>
+
+          <Card style={{ flex: 1, minWidth: 280 }}>
+            <H3>Budget & area</H3>
+            <View style={{ marginTop: 12, gap: 10 }}>
+              <Row label="Budget" value={profile?.budget_min && profile?.budget_max ? `$${Number(profile.budget_min).toLocaleString()}–$${Number(profile.budget_max).toLocaleString()}` : '—'} />
+              <Row label="Move-in" value={profile?.move_in_date || 'Flexible'} />
+              <Row label="Lease" value={profile?.lease_length || '—'} />
+              <Row label="Areas" value={neighborhoods.slice(0, 3).join(' · ') || '—'} />
+            </View>
+          </Card>
         </View>
-      </Card>
-    </ScrollView>
+
+        <Card style={{ marginTop: 16 }}>
+          <H3>Lifestyle</H3>
+          <View style={{ flexDirection: 'row', gap: 24, marginTop: 12, flexWrap: 'wrap' }}>
+            <Stat label="Cleanliness" val={profile?.cleanliness ? `${profile.cleanliness}/5` : '—'} />
+            <Stat label="Social" val={profile?.social_level ? `${profile.social_level}/5` : '—'} />
+            <Stat label="Sleep" val={profile?.sleep_schedule || '—'} />
+            <Stat label="Work" val={profile?.work_schedule || '—'} />
+            <Stat label="Pets" val={profile?.has_pets ? 'Yes' : profile?.pet_friendly ? 'OK with pets' : 'No'} />
+            <Stat label="Smoking" val={profile?.smoker ? 'Yes' : 'No'} />
+          </View>
+        </Card>
+      </ScrollView>
     </WebPage>
   );
 }

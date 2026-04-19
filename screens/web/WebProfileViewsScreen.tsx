@@ -1,47 +1,122 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { getProfileViews } from '../../services/profileService';
+import { getSubscription } from '../../services/subscriptionService';
 
-const VIEWS = [
-  { id: '1', name: 'Sarah M.', initials: 'SM', meta: 'Designer · Brooklyn', when: 'Just now', match: 96, blurred: false },
-  { id: '2', name: 'Maya R.', initials: 'MR', meta: 'Engineer · Williamsburg', when: '2 hours ago', match: 92, blurred: false },
-  { id: '3', name: '???', initials: '??', meta: 'Hidden · Upgrade to see', when: '5 hours ago', match: 88, blurred: true },
-  { id: '4', name: '???', initials: '??', meta: 'Hidden · Upgrade to see', when: 'Yesterday', match: 84, blurred: true },
+const AV_GRADIENTS: [string, string][] = [
+  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
+  ['#3ECF8E', '#4ECDC4'], ['#A855F7', '#FF6B6B'],
 ];
+
+function timeAgo(iso?: string | null): string {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (isNaN(ms)) return '';
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return 'Just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'Yesterday';
+  if (d < 7) return `${d}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function initialsOf(name?: string | null): string {
+  if (!name) return '?';
+  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+}
 
 export default function WebProfileViewsScreen() {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const [views, setViews] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [premium, setPremium] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [rows, sub] = await Promise.all([
+        getProfileViews(user.id),
+        getSubscription(user.id).catch(() => null),
+      ]);
+      setViews(rows || []);
+      const plan = String((sub as any)?.plan || (sub as any)?.plan_id || '').toLowerCase();
+      setPremium(plan === 'plus' || plan === 'elite' || plan === 'pro' || plan === 'business' || plan === 'premium');
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const visible = useMemo(() => {
+    if (premium) return views.map((v) => ({ ...v, blurred: false }));
+    return views.map((v, i) => ({ ...v, blurred: i >= 2 }));
+  }, [views, premium]);
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-      <H2>Profile views</H2>
-      <Sub>People who checked out your profile this week</Sub>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+        <H2>Profile views</H2>
+        <Sub>People who checked out your profile recently</Sub>
 
-      <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>👀 Unlock who's viewing you</Text>
-        <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
-        <Button label="Upgrade" onPress={() => navigation.navigate('WebPlans')} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
-      </Card>
-
-      <View style={{ marginTop: 16, gap: 10 }}>
-        {VIEWS.map((v) => (
-          <Card key={v.id}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={v.blurred ? ({ filter: 'blur(8px)' } as any) : null}>
-                <Avatar initials={v.initials} size={48} gradient={['#FF6B6B', '#4ECDC4']} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{v.name}</Text>
-                <Text style={{ fontSize: 13, color: C.ink3 }}>{v.meta}</Text>
-                <Text style={{ fontSize: 11, color: C.ink4, marginTop: 2 }}>{v.when}</Text>
-              </View>
-              <Badge variant="success">{v.match}%</Badge>
+        {!premium ? (
+          <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <Feather name="eye" size={16} color={C.ink} />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Unlock who's viewing you</Text>
             </View>
+            <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
+            <Button label="Upgrade" onPress={() => navigation.navigate('WebPlans' as any)} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
           </Card>
-        ))}
-      </View>
-    </ScrollView>
+        ) : null}
+
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : visible.length === 0 ? (
+          <Card style={{ marginTop: 16, padding: 32, alignItems: 'center' }}>
+            <Feather name="eye-off" size={28} color={C.ink3} />
+            <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>No views yet</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center' }}>Complete your profile and start matching to attract views.</Sub>
+          </Card>
+        ) : (
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {visible.map((v, i) => {
+              const viewer = v.viewer || {};
+              const name = v.blurred ? '???' : (viewer.full_name || 'Someone');
+              const initials = v.blurred ? '??' : initialsOf(viewer.full_name);
+              return (
+                <Card key={v.id || i}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={v.blurred ? ({ filter: 'blur(8px)' } as any) : null}>
+                      <Avatar initials={initials} size={48} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+                      <Text style={{ fontSize: 13, color: C.ink3 }}>{v.blurred ? 'Hidden · Upgrade to see' : 'Viewed your profile'}</Text>
+                      <Text style={{ fontSize: 11, color: C.ink4, marginTop: 2 }}>{timeAgo(v.created_at)}</Text>
+                    </View>
+                    {!v.blurred && viewer.id ? (
+                      <Button label="View" variant="outline" size="sm" onPress={() => navigation.navigate('WebRenterProfileDetail' as any, { userId: viewer.id })} />
+                    ) : (
+                      <Badge variant="neutral">Locked</Badge>
+                    )}
+                  </View>
+                </Card>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }

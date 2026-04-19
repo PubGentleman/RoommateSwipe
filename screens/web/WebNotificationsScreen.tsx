@@ -1,43 +1,145 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { C, Badge, H2, Sub, WebPage } from './_shell';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { C, Sub, H2, WebPage } from './_shell';
+import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  subscribeToNotifications,
+} from '../../services/notificationService';
 
-const NOTES = [
-  { id: '1', emoji: '💜', text: 'Sarah M. liked you back!', when: '2m', unread: true },
-  { id: '2', emoji: '💬', text: 'Maya: "Brunch sounds amazing"', when: '14m', unread: true },
-  { id: '3', emoji: '🏠', text: 'Price drop on a saved listing', when: '1h', unread: true },
-  { id: '4', emoji: '👥', text: 'Ella requested to join your group', when: '3h', unread: false },
-  { id: '5', emoji: '📅', text: 'Tour tomorrow at 11:00 AM', when: '1d', unread: false },
-  { id: '6', emoji: '🎁', text: 'You earned $20 in referral credits', when: '2d', unread: false },
-];
+const ICON_BY_TYPE: Record<string, keyof typeof Feather.glyphMap> = {
+  match: 'heart',
+  like: 'thumbs-up',
+  message: 'message-circle',
+  group_invite: 'users',
+  group_request: 'user-plus',
+  listing_price_drop: 'trending-down',
+  listing: 'home',
+  tour: 'calendar',
+  review: 'star',
+  referral: 'gift',
+  system: 'bell',
+};
+
+const ROUTE_BY_TYPE: Record<string, string> = {
+  match: 'WebMatchesList',
+  like: 'WebMatchesList',
+  message: 'WebMessages',
+  group_invite: 'WebGroups',
+  group_request: 'WebGroups',
+  listing_price_drop: 'WebSavedListings',
+  listing: 'WebExplore',
+  tour: 'WebMessages',
+};
+
+function timeAgo(iso?: string | null): string {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (isNaN(ms)) return '';
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return 'now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d`;
+  return new Date(iso).toLocaleDateString();
+}
 
 export default function WebNotificationsScreen() {
+  const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const rows = await getNotifications(user.id, 100);
+      setItems(rows || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    if (!user) return;
+    const sub = subscribeToNotifications(user.id, (n) => {
+      setItems((cur) => [n, ...cur]);
+    });
+    return () => { try { (sub as any)?.unsubscribe?.(); } catch { /* no-op */ } };
+  }, [user?.id]);
+
+  const unreadCount = items.filter((n) => !n.is_read && !n.read).length;
+
+  const onMarkAll = async () => {
+    if (!user) return;
+    setItems((cur) => cur.map((n) => ({ ...n, is_read: true, read: true })));
+    try { await markAllNotificationsRead(user.id); } catch { /* swallow */ }
+  };
+
+  const onTap = async (n: any) => {
+    if (!user) { notify('Please log in'); return; }
+    if (!n.is_read && !n.read) {
+      setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, is_read: true, read: true } : x)));
+      try { await markNotificationRead(n.id); } catch { /* swallow */ }
+    }
+    const route = ROUTE_BY_TYPE[String(n.type || '')];
+    if (route) navigation.navigate(route as any);
+  };
+
   return (
     <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View>
-          <H2>Notifications</H2>
-          <Sub>{NOTES.filter((n) => n.unread).length} unread</Sub>
-        </View>
-        <Pressable><Text style={{ fontSize: 13, fontWeight: '600', color: C.primary }}>Mark all read</Text></Pressable>
-      </View>
-
-      <View style={{ marginTop: 20, gap: 6 }}>
-        {NOTES.map((n) => (
-          <View key={n.id} style={[s.item, n.unread && { backgroundColor: C.primaryLight }]}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 18 }}>{n.emoji}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, color: C.ink, fontWeight: n.unread ? '700' : '500' }}>{n.text}</Text>
-              <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{n.when} ago</Text>
-            </View>
-            {n.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} /> : null}
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <View>
+            <H2>Notifications</H2>
+            <Sub>{unreadCount > 0 ? `${unreadCount} unread` : 'You’re all caught up'}</Sub>
           </View>
-        ))}
-      </View>
-    </ScrollView>
+          {unreadCount > 0 ? (
+            <Pressable onPress={onMarkAll}><Text style={{ fontSize: 13, fontWeight: '600', color: C.primary }}>Mark all read</Text></Pressable>
+          ) : null}
+        </View>
+
+        {loading ? (
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : items.length === 0 ? (
+          <View style={{ marginTop: 36, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, backgroundColor: '#fff' }}>
+            <Feather name="bell-off" size={28} color={C.ink3} />
+            <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Nothing new</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center' }}>Matches, messages, and group activity will show up here.</Sub>
+          </View>
+        ) : (
+          <View style={{ marginTop: 20, gap: 6 }}>
+            {items.map((n) => {
+              const unread = !n.is_read && !n.read;
+              const icon = ICON_BY_TYPE[String(n.type || '')] || 'bell';
+              const text = n.body || n.title || n.message || 'Notification';
+              return (
+                <Pressable key={n.id} onPress={() => onTap(n)} style={[s.item, unread && { backgroundColor: C.primaryLight }]}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather name={icon} size={18} color={unread ? C.primary : C.ink3} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, color: C.ink, fontWeight: unread ? '700' : '500' }}>{text}</Text>
+                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{timeAgo(n.created_at)} ago</Text>
+                  </View>
+                  {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
     </WebPage>
   );
 }

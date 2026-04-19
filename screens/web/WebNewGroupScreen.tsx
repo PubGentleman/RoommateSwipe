@@ -1,36 +1,58 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { createGroup, GroupData } from '../../services/groupService';
 
 const PINK = '#EC4899';
 
 type InviteType = 'email' | 'phone';
 type Invite = { id: string; value: string; type: InviteType; couple?: boolean };
 
+const NAME_MAX = 60;
+const DESC_MAX = 200;
+
 export default function WebNewGroupScreen() {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
 
-  const [name, setName] = React.useState('Park Slope Crew');
-  const [description, setDescription] = React.useState('');
-  const [inviteType, setInviteType] = React.useState<InviteType>('email');
-  const [inviteInput, setInviteInput] = React.useState('');
-  const [couple, setCouple] = React.useState(false);
-  const [invites, setInvites] = React.useState<Invite[]>([
-    { id: '1', value: 'sam@email.com', type: 'email' },
-    { id: '2', value: 'morgan@email.com', type: 'email', couple: true },
-  ]);
-
-  const NAME_MAX = 60;
-  const DESC_MAX = 200;
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [inviteType, setInviteType] = useState<InviteType>('email');
+  const [inviteInput, setInviteInput] = useState('');
+  const [couple, setCouple] = useState(false);
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
-  const onCreate = () => {
-    if (!name.trim()) { notify('Please enter a group name'); return; }
-    notify(`Created “${name.trim()}”`);
-    back();
+
+  const onCreate = async () => {
+    setError(null);
+    if (!name.trim()) { setError('Please enter a group name'); return; }
+    if (!user) { notify('Please log in to create a group'); return; }
+    setSaving(true);
+    try {
+      const payload: GroupData = {
+        name: name.trim(),
+        description: description.trim() || undefined,
+        max_members: 4,
+        type: 'roommate' as any,
+      };
+      const created: any = await createGroup(user.id, payload);
+      notify(`Created “${name.trim()}”${invites.length ? ` · ${invites.length} invite(s) noted` : ''}`);
+      if (created?.id) navigation.navigate('WebRenterGroupDetail' as any, { groupId: created.id });
+      else navigation.navigate('WebGroups' as any);
+    } catch (e: any) {
+      setError(e?.message || 'Could not create group');
+    } finally {
+      setSaving(false);
+    }
   };
+
   const onAddInvite = () => {
     const v = inviteInput.trim();
     if (!v) return;
@@ -38,8 +60,7 @@ export default function WebNewGroupScreen() {
     setInviteInput('');
     setCouple(false);
   };
-  const onRemoveInvite = (id: string) =>
-    setInvites((cur) => cur.filter((i) => i.id !== id));
+  const onRemoveInvite = (id: string) => setInvites((cur) => cur.filter((i) => i.id !== id));
 
   return (
     <WebPage>
@@ -47,40 +68,32 @@ export default function WebNewGroupScreen() {
         style={{ flex: 1, backgroundColor: C.bg2 }}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 580 }}
       >
-        {/* Header */}
         <View style={s.header}>
-          <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
-          <Text style={s.pageTitle}>New Group</Text>
-          <Pressable style={[s.headerCreate, { backgroundColor: C.primary }]} onPress={onCreate}>
-            <Text style={s.headerCreateText}>Create</Text>
+          <Pressable onPress={back} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Feather name="arrow-left" size={16} color={C.ink2} />
+            <Text style={s.back}>Back</Text>
+          </Pressable>
+          <Text style={s.pageTitle}>New group</Text>
+          <Pressable
+            style={[s.headerCreate, { backgroundColor: C.primary, opacity: saving ? 0.7 : 1 }]}
+            onPress={onCreate}
+            disabled={saving}
+          >
+            <Text style={s.headerCreateText}>{saving ? 'Saving…' : 'Create'}</Text>
           </Pressable>
         </View>
 
-        {/* Hero */}
         <View style={{ alignItems: 'center', paddingHorizontal: 16, paddingBottom: 28, paddingTop: 8 }}>
           <View style={[s.heroIcon, { backgroundColor: 'rgba(255,107,107,0.10)', borderColor: 'rgba(255,107,91,0.2)' }]}>
-            <Text style={{ fontSize: 28, color: C.primary }}>👥</Text>
+            <Feather name="users" size={28} color={C.primary} />
           </View>
           <Text style={s.heroTitle}>Start your search together</Text>
           <Text style={s.heroSubtitle}>Create a group to find roommates and browse listings as a team</Text>
         </View>
 
-        {/* Match banner */}
-        <View style={[s.matchBanner, { backgroundColor: 'rgba(255,107,107,0.10)', borderColor: 'rgba(255,107,91,0.15)' }]}>
-          <View style={[s.matchAvatar, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-            <Text style={{ fontSize: 16, color: C.primary }}>👤</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.matchTitle}>Starting with Jordan Kim</Text>
-            <Text style={s.matchSub}>They&rsquo;ll be added as the first member</Text>
-          </View>
-          <Text style={{ color: C.primary, fontSize: 18 }}>✓</Text>
-        </View>
-
-        {/* Group name */}
         <View style={s.field}>
           <View style={s.labelRow}>
-            <View style={s.labelIcon}><Text style={{ fontSize: 12, color: C.ink3 }}>✏</Text></View>
+            <View style={s.labelIcon}><Feather name="edit-3" size={11} color={C.ink3} /></View>
             <Text style={s.fieldLabel}>GROUP NAME</Text>
             <Text style={[s.required, { color: C.primary }]}>Required</Text>
           </View>
@@ -94,10 +107,9 @@ export default function WebNewGroupScreen() {
           <Text style={s.charCount}>{name.length}/{NAME_MAX}</Text>
         </View>
 
-        {/* Description */}
         <View style={s.field}>
           <View style={s.labelRow}>
-            <View style={s.labelIcon}><Text style={{ fontSize: 12, color: C.ink3 }}>≡</Text></View>
+            <View style={s.labelIcon}><Feather name="align-left" size={11} color={C.ink3} /></View>
             <Text style={s.fieldLabel}>DESCRIPTION</Text>
             <Text style={s.optional}>Optional</Text>
           </View>
@@ -114,13 +126,12 @@ export default function WebNewGroupScreen() {
 
         <View style={s.divider} />
 
-        {/* Invite section */}
         <View style={s.sectionHeader}>
-          <Text style={[s.sectionIcon, { color: C.ink2 }]}>✉</Text>
-          <Text style={s.sectionTitle}>Invite Your Crew</Text>
+          <Feather name="mail" size={15} color={C.ink2} />
+          <Text style={s.sectionTitle}>Invite your crew</Text>
           <Text style={s.optional}>Optional</Text>
         </View>
-        <Text style={s.sectionHint}>Add friends by email or phone number</Text>
+        <Text style={s.sectionHint}>Add friends by email or phone number — we’ll notify them once your group is live.</Text>
 
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
           {(['email', 'phone'] as const).map((t) => {
@@ -135,10 +146,8 @@ export default function WebNewGroupScreen() {
                   active && { backgroundColor: 'rgba(255,107,107,0.10)', borderColor: C.primary },
                 ]}
               >
-                <Text style={[
-                  s.inviteTypeText,
-                  active && { color: C.primary },
-                ]}>{t === 'email' ? '✉ Email' : '📱 Phone'}</Text>
+                <Feather name={t === 'email' ? 'mail' : 'phone'} size={12} color={active ? C.primary : C.ink2} />
+                <Text style={[s.inviteTypeText, active && { color: C.primary }]}>{t === 'email' ? 'Email' : 'Phone'}</Text>
               </Pressable>
             );
           })}
@@ -155,7 +164,7 @@ export default function WebNewGroupScreen() {
             onSubmitEditing={onAddInvite}
           />
           <Pressable style={[s.addInviteBtn, { backgroundColor: 'rgba(255,107,107,0.10)' }]} onPress={onAddInvite}>
-            <Text style={{ fontSize: 18, color: C.primary, fontWeight: '700' }}>+</Text>
+            <Feather name="plus" size={18} color={C.primary} />
           </Pressable>
         </View>
 
@@ -163,26 +172,22 @@ export default function WebNewGroupScreen() {
           onPress={() => setCouple((v) => !v)}
           style={[s.coupleRow, couple && { borderColor: PINK, backgroundColor: 'rgba(236,72,153,0.05)' }]}
         >
-          <Text style={{ fontSize: 13 }}>💗</Text>
-          <Text style={[s.coupleText, couple && { color: PINK, fontWeight: '700' }]}>
-            Joining as a couple?
-          </Text>
+          <Feather name="heart" size={13} color={couple ? PINK : C.ink2} />
+          <Text style={[s.coupleText, couple && { color: PINK, fontWeight: '700' }]}>Joining as a couple?</Text>
         </Pressable>
 
         <View style={{ gap: 6, marginBottom: 14, marginTop: 4 }}>
           {invites.map((i) => (
             <View key={i.id} style={s.inviteItem}>
-              <Text style={[s.inviteItemIcon, { color: C.ink3 }]}>
-                {i.type === 'email' ? '✉' : '📱'}
-              </Text>
+              <Feather name={i.type === 'email' ? 'mail' : 'phone'} size={13} color={C.ink3} />
               <Text style={s.inviteItemText}>{i.value}</Text>
               {i.couple ? (
                 <View style={[s.coupleBadge, { backgroundColor: 'rgba(236,72,153,0.10)' }]}>
-                  <Text style={[s.coupleBadgeText, { color: PINK }]}>💗 Couple</Text>
+                  <Text style={[s.coupleBadgeText, { color: PINK }]}>Couple</Text>
                 </View>
               ) : null}
               <Pressable onPress={() => onRemoveInvite(i.id)}>
-                <Text style={[s.inviteRemove, { color: C.ink3 }]}>×</Text>
+                <Feather name="x" size={16} color={C.ink3} />
               </Pressable>
             </View>
           ))}
@@ -190,42 +195,30 @@ export default function WebNewGroupScreen() {
 
         <View style={s.divider} />
 
-        {/* Link a property */}
-        <View style={s.sectionHeader}>
-          <Text style={[s.sectionIcon, { color: C.ink2 }]}>🏠</Text>
-          <Text style={s.sectionTitle}>Link a Property</Text>
-          <Text style={s.optional}>Optional</Text>
-        </View>
-        <Text style={s.sectionHint}>Pin a listing to the group so everyone can see the property details</Text>
-
-        <Pressable style={s.searchTrigger} onPress={() => notify('Search opens listings picker')}>
-          <View style={s.searchIconWrap}>
-            <Text style={{ fontSize: 16, color: C.ink2 }}>🔎</Text>
-          </View>
-          <Text style={s.searchText}>Search for a listing to link...</Text>
-          <Text style={{ color: C.ink3, fontSize: 18 }}>›</Text>
-        </Pressable>
-
         <View style={s.memberCap}>
           <View style={s.memberCapIcon}>
-            <Text style={{ fontSize: 14, color: C.ink2 }}>👥</Text>
+            <Feather name="users" size={14} color={C.ink2} />
           </View>
           <View>
             <Text style={s.memberCapLabel}>Up to 4 members</Text>
-            <Text style={s.memberCapSub}>Link a listing to adjust the limit</Text>
+            <Text style={s.memberCapSub}>Adjust the limit later from group settings</Text>
           </View>
         </View>
 
+        {error ? <Text style={{ color: C.error, marginBottom: 12, fontSize: 13 }}>{error}</Text> : null}
+
         <Pressable
           onPress={onCreate}
+          disabled={saving}
           style={[
             s.createBtn,
+            { opacity: saving ? 0.7 : 1 },
             Platform.OS === 'web'
               ? ({ backgroundImage: `linear-gradient(90deg, ${C.primary}, #FF8A7A)` } as any)
               : { backgroundColor: C.primary },
           ]}
         >
-          <Text style={s.createBtnText}>+ Create Group</Text>
+          {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.createBtnText}>+ Create group</Text>}
         </Pressable>
       </ScrollView>
     </WebPage>
@@ -233,10 +226,7 @@ export default function WebNewGroupScreen() {
 }
 
 const s = StyleSheet.create({
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    marginBottom: 24,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
   back: { color: C.ink2, fontSize: 14 },
   pageTitle: { fontSize: 17, fontWeight: '800', color: C.ink },
   headerCreate: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: R.sm },
@@ -248,16 +238,6 @@ const s = StyleSheet.create({
   },
   heroTitle: { fontSize: 20, fontWeight: '800', color: C.ink, marginBottom: 6, textAlign: 'center' },
   heroSubtitle: { fontSize: 14, color: C.ink2, lineHeight: 21, textAlign: 'center' },
-
-  matchBanner: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 14, borderRadius: R.md, borderWidth: 1, marginBottom: 20,
-  },
-  matchAvatar: {
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-  },
-  matchTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
-  matchSub: { fontSize: 12, color: C.ink2, marginTop: 1 },
 
   field: {
     padding: 16, borderRadius: R.lg, borderWidth: 1, borderColor: C.line,
@@ -280,7 +260,6 @@ const s = StyleSheet.create({
   divider: { height: 1, backgroundColor: C.line, marginTop: 6, marginBottom: 20 },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  sectionIcon: { fontSize: 15 },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: C.ink, flex: 1 },
   sectionHint: { fontSize: 13, color: C.ink2, marginBottom: 14, lineHeight: 18 },
 
@@ -317,22 +296,9 @@ const s = StyleSheet.create({
     paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10,
     backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
   },
-  inviteItemIcon: { fontSize: 13 },
   inviteItemText: { flex: 1, fontSize: 13, color: C.ink2 },
   coupleBadge: { paddingVertical: 2, paddingHorizontal: 6, borderRadius: 8 },
   coupleBadgeText: { fontSize: 9, fontWeight: '700' },
-  inviteRemove: { fontSize: 16 },
-
-  searchTrigger: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: R.md,
-    backgroundColor: '#fff', marginBottom: 14,
-  },
-  searchIconWrap: {
-    width: 34, height: 34, borderRadius: 10, backgroundColor: C.bg2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  searchText: { flex: 1, fontSize: 14, color: C.ink2 },
 
   memberCap: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
