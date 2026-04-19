@@ -8,6 +8,22 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
 import { getRecentTransactions, formatCents, type Transaction } from '../../services/revenueService';
+import { supabase } from '../../lib/supabase';
+
+async function openStripePortal() {
+  try {
+    const returnUrl = typeof window !== 'undefined' ? window.location.href : 'https://rhomeapp.io/settings';
+    const { data, error } = await supabase.functions.invoke('create-billing-portal-session', {
+      body: { returnUrl },
+    });
+    if (error) throw error;
+    const url = (data as any)?.url;
+    if (!url) throw new Error('No portal URL returned');
+    if (typeof window !== 'undefined') window.location.href = url;
+  } catch (e: any) {
+    notify(e?.message || 'Could not open Stripe portal');
+  }
+}
 
 const GREEN = '#3ECF8E';
 const BLUE = '#3B82F6';
@@ -122,7 +138,7 @@ export default function WebBillingHistoryScreen() {
                   Receipts for upgrades, boosts, and other charges will appear here.
                 </Text>
                 <Pressable
-                  onPress={() => notify('Stripe customer portal coming soon')}
+                  onPress={openStripePortal}
                   style={{ marginTop: 14 }}
                 >
                   <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
@@ -150,7 +166,7 @@ export default function WebBillingHistoryScreen() {
                   );
                 })}
                 <Pressable
-                  onPress={() => notify('Stripe customer portal coming soon')}
+                  onPress={openStripePortal}
                   style={{ paddingVertical: 12, alignItems: 'center' }}
                 >
                   <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
