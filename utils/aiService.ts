@@ -101,13 +101,25 @@ export async function sendAIMessage(
   );
 
   if (!response.ok) {
-    if (onChunk) {
-      onChunk("I'm having a bit of trouble connecting right now. Try sending your message again in a moment.");
-      onComplete?.(0, 'unknown');
-      return { reply: "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.", remainingMessages: 0, plan: 'unknown' };
+    let serverMsg = '';
+    try {
+      const j = await response.clone().json();
+      serverMsg = (j && (j.error || j.message)) || '';
+    } catch {
+      serverMsg = await response.text().catch(() => '');
     }
-    const errBody = await response.text().catch(() => '');
-    throw new Error(errBody || 'AI request failed');
+    const isLimit = response.status === 429;
+    const fallback =
+      serverMsg ||
+      (isLimit
+        ? "You've hit today's question limit. Upgrade to Plus for more, or come back tomorrow."
+        : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.");
+    if (onChunk) {
+      onChunk(fallback);
+      onComplete?.(0, isLimit ? 'limit' : 'unknown');
+      return { reply: fallback, remainingMessages: 0, plan: isLimit ? 'limit' : 'unknown' };
+    }
+    throw new Error(fallback);
   }
 
   const contentType = response.headers.get('content-type') || '';

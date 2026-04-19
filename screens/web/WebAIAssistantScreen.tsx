@@ -48,6 +48,7 @@ export default function WebAIAssistantScreen() {
   const [plan, setPlan] = useState<string>('free');
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const activeSessionRef = useRef<string>('');
 
   const greet = useCallback(() => ({
     id: 'greet',
@@ -83,9 +84,11 @@ export default function WebAIAssistantScreen() {
   }, [user?.id]);
 
   const openSession = useCallback(async (sid: string) => {
+    activeSessionRef.current = sid;
     setSessionId(sid);
     setError(null);
     const history = await loadConversationHistory(sid);
+    if (activeSessionRef.current !== sid) return;
     if (history.length === 0) {
       setMsgs([greet()]);
     } else {
@@ -102,6 +105,7 @@ export default function WebAIAssistantScreen() {
   useEffect(() => {
     if (!user?.id) return;
     const sid = createSessionId();
+    activeSessionRef.current = sid;
     setSessionId(sid);
     setMsgs([greet()]);
     loadRecents();
@@ -109,6 +113,7 @@ export default function WebAIAssistantScreen() {
 
   const newChat = () => {
     const sid = createSessionId();
+    activeSessionRef.current = sid;
     setSessionId(sid);
     setMsgs([greet()]);
     setError(null);
@@ -120,6 +125,7 @@ export default function WebAIAssistantScreen() {
     setError(null);
     setDraft('');
 
+    const sidAtSend = sessionId;
     const userMsg: Msg = { id: `u-${Date.now()}`, me: true, body, time: fmtTime(new Date()) };
     const replyId = `a-${Date.now() + 1}`;
     const replyMsg: Msg = { id: replyId, me: false, body: '', time: fmtTime(new Date()), pending: true };
@@ -130,30 +136,36 @@ export default function WebAIAssistantScreen() {
     try {
       await sendAIMessage(
         body,
-        sessionId,
+        sidAtSend,
         (chunk) => {
+          if (activeSessionRef.current !== sidAtSend) return;
           setMsgs((prev) =>
             prev.map((m) => (m.id === replyId ? { ...m, body: m.body + chunk, pending: false } : m)),
           );
           scrollRef.current?.scrollToEnd({ animated: false });
         },
         (rem, p) => {
+          if (activeSessionRef.current !== sidAtSend) return;
           setRemaining(rem);
           setPlan(p);
+          if (rem === 0 || p === 'limit') setError('limit');
         },
       );
-      loadRecents();
+      if (activeSessionRef.current === sidAtSend) loadRecents();
     } catch (e: any) {
-      const errBody = e?.message || 'Pi is having trouble right now. Try again in a moment.';
+      if (activeSessionRef.current !== sidAtSend) return;
+      const errBody = e?.message || '';
       const isLimit = /limit|429/i.test(errBody);
       setMsgs((prev) =>
         prev.map((m) =>
           m.id === replyId
             ? {
                 ...m,
-                body: isLimit
-                  ? "You've hit today's free question limit. Upgrade to Plus for 50 messages a day, or come back tomorrow."
-                  : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.",
+                body:
+                  errBody ||
+                  (isLimit
+                    ? "You've hit today's free question limit. Upgrade to Plus for 50 messages a day, or come back tomorrow."
+                    : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment."),
                 pending: false,
               }
             : m,
