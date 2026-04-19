@@ -23,17 +23,21 @@ function fmtDate(iso?: string) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function statusVariant(s: string): 'warning' | 'success' | 'neutral' {
+function statusVariant(s: string): 'warning' | 'success' | 'neutral' | 'info' {
   const k = (s || '').toLowerCase();
-  if (k === 'resolved') return 'success';
-  if (k === 'reviewing' || k === 'in_review' || k === 'pending') return 'warning';
+  if (k === 'actioned' || k === 'resolved') return 'success';
+  if (k === 'pending') return 'warning';
+  if (k === 'reviewed' || k === 'reviewing' || k === 'in_review') return 'info';
   return 'neutral';
 }
 
 function statusLabel(s: string): string {
   const k = (s || '').toLowerCase();
-  if (k === 'in_review') return 'Reviewing';
-  return k.charAt(0).toUpperCase() + k.slice(1) || 'Submitted';
+  if (k === 'in_review' || k === 'reviewing') return 'Reviewing';
+  if (k === 'reviewed') return 'Reviewed';
+  if (k === 'actioned') return 'Resolved';
+  if (!k) return 'Submitted';
+  return k.charAt(0).toUpperCase() + k.slice(1);
 }
 
 function typeLabel(t: string): string {
@@ -52,7 +56,7 @@ export default function WebMyReportsScreen() {
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!user?.id) { setLoading(false); return; }
+    if (!user?.id) { setItems([]); setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
       const rows = await getMyReports(user.id);
@@ -81,7 +85,13 @@ export default function WebMyReportsScreen() {
           />
         </View>
 
-        {loading ? (
+        {!user ? (
+          <Card style={{ marginTop: 20, alignItems: 'center', paddingVertical: 32 }}>
+            <Feather name="lock" size={28} color={C.ink3} />
+            <Text style={{ fontSize: 14, color: C.ink2, marginTop: 12, fontWeight: '700' }}>Sign in to view your reports</Text>
+            <Sub style={{ marginTop: 4 }}>You need to be signed in to see reports you've submitted.</Sub>
+          </Card>
+        ) : loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : err ? (
           <Card style={{ marginTop: 20, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>

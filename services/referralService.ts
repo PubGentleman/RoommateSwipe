@@ -37,11 +37,12 @@ export interface RewardMilestone {
 }
 
 export async function getMyReferralCode(userId: string): Promise<string> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('users')
     .select('referral_code')
     .eq('id', userId)
     .single();
+  if (error) throw error;
   return data?.referral_code || '';
 }
 
@@ -289,10 +290,11 @@ async function checkAndAwardMilestones(userId: string) {
 }
 
 export async function getReferralStats(userId: string): Promise<ReferralStats> {
-  const { data: referrals } = await supabase
+  const { data: referrals, error: refErr } = await supabase
     .from('referrals')
     .select('status')
     .eq('referrer_id', userId);
+  if (refErr) throw refErr;
 
   const stats = {
     totalInvited: referrals?.length || 0,
@@ -301,17 +303,19 @@ export async function getReferralStats(userId: string): Promise<ReferralStats> {
     subscribed: referrals?.filter(r => r.status === 'subscribed').length || 0,
   };
 
-  const { data: user } = await supabase
+  const { data: user, error: userErr } = await supabase
     .from('users')
     .select('referral_credits')
     .eq('id', userId)
     .single();
+  if (userErr) throw userErr;
 
-  const { data: txs } = await supabase
+  const { data: txs, error: txErr } = await supabase
     .from('credit_transactions')
     .select('amount')
     .eq('user_id', userId)
     .gt('amount', 0);
+  if (txErr) throw txErr;
 
   const totalEarned = (txs || []).reduce((sum: number, tx: any) => sum + tx.amount, 0);
 
