@@ -95,8 +95,7 @@ export default function WebPaymentScreen() {
     setStatusBanner(null);
     try {
       const origin = getOrigin();
-      const returnPath = isHost ? '/host/subscription' : '/plans';
-      const successUrl = `${origin}${returnPath}?status=ok&plan=${encodeURIComponent(plan)}&cycle=${encodeURIComponent(billingCycle)}`;
+      const successUrl = `${origin}/payment/success?kind=subscription&plan=${encodeURIComponent(plan)}&cycle=${encodeURIComponent(billingCycle)}${isHost ? '&isHost=1' : ''}`;
       const cancelUrl = `${origin}/payment?status=cancelled&plan=${encodeURIComponent(plan)}&billingCycle=${encodeURIComponent(billingCycle)}${isHost ? '&isHost=1' : ''}`;
 
       const { url } = await createCheckoutSession({

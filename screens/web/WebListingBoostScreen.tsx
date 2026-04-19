@@ -113,7 +113,7 @@ export default function WebListingBoostScreen() {
     setBusy(true);
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : 'https://rhomeapp.io';
-      const successUrl = `${origin}/host/listings/${encodeURIComponent(listingId)}/boost?boosted=1`;
+      const successUrl = `${origin}/payment/success?kind=boost&listingId=${encodeURIComponent(listingId)}`;
       const cancelUrl = `${origin}/host/listings/${encodeURIComponent(listingId)}/boost?canceled=1`;
       const { url } = await createBoostCheckoutSession({
         boostType: pick,

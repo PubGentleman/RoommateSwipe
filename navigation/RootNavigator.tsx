@@ -32,6 +32,7 @@ import WebSettingsScreen from '../screens/web/WebSettingsScreen';
 import WebPlansScreen from '../screens/web/WebPlansScreen';
 import WebSignUpScreen from '../screens/web/WebSignUpScreen';
 import WebHostOnboardingScreen from '../screens/web/WebHostOnboardingScreen';
+import WebPaymentSuccessScreen from '../screens/web/WebPaymentSuccessScreen';
 import WebHomeScreen from '../screens/web/marketing/WebHomeScreen';
 import WebHowItWorksScreen from '../screens/web/marketing/WebHowItWorksScreen';
 import WebPricingScreen from '../screens/web/marketing/WebPricingScreen';
@@ -397,6 +398,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
             <Stack.Screen name="WebHostDashboard" component={WebHostDashboardScreen} />
             <Stack.Screen name="WebHostOnboarding" component={WebHostOnboardingScreen} />
+            <Stack.Screen name="WebPaymentSuccess" component={WebPaymentSuccessScreen} />
             <Stack.Screen name="WebHostInquiries" component={WebHostInquiriesScreen} />
             <Stack.Screen name="WebHostListingDetail" component={WebHostListingDetailScreen} />
             <Stack.Screen name="WebHostPublicProfile" component={WebHostPublicProfileScreen} />
@@ -589,6 +591,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
             <Stack.Screen name="WebHostDashboard" component={WebHostDashboardScreen} />
             <Stack.Screen name="WebHostOnboarding" component={WebHostOnboardingScreen} />
+            <Stack.Screen name="WebPaymentSuccess" component={WebPaymentSuccessScreen} />
             <Stack.Screen name="WebHostInquiries" component={WebHostInquiriesScreen} />
             <Stack.Screen name="WebHostListingDetail" component={WebHostListingDetailScreen} />
             <Stack.Screen name="WebHostPublicProfile" component={WebHostPublicProfileScreen} />
