@@ -151,6 +151,7 @@ function ThemedNavigation() {
             WebCompanyGroupInvite: 'company/group-invite/:id',
             WebHostBrowseRenters: 'host/browse-renters',
             WebPlans: 'plans',
+            WebPayment: 'payment',
             WebSignUp: 'signup',
             WebAgentDashboard: 'agent',
             WebAgentGroups: 'agent/groups',

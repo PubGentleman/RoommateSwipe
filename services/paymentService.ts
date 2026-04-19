@@ -33,6 +33,29 @@ export const processSubscription = async (
   return data;
 };
 
+export type CheckoutPlanType = 'renter' | 'host';
+export type CheckoutBillingCycle = 'monthly' | '3month' | 'annual';
+
+export const createCheckoutSession = async (params: {
+  plan: string;
+  billingCycle: CheckoutBillingCycle;
+  planType: CheckoutPlanType;
+  successUrl: string;
+  cancelUrl: string;
+}): Promise<{ url: string; sessionId: string }> => {
+  const { data, error } = await withTimeout(
+    supabase.functions.invoke('create-checkout-session', { body: params }),
+    30000,
+    'create-checkout-session',
+  );
+  if (error) {
+    const msg = (error as any)?.context?.error || (error as any)?.message || 'Checkout failed';
+    throw new Error(msg);
+  }
+  if (!data?.url) throw new Error('Checkout session did not return a URL');
+  return data as { url: string; sessionId: string };
+};
+
 export const createVerificationSession = async (userId: string) => {
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-verification-session', {
