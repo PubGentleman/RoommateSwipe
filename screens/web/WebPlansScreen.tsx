@@ -60,10 +60,17 @@ export default function WebPlansScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user?.id) { setLoading(false); return; }
     setLoading(true);
     try {
-      const sub = await getSubscription(user.id);
+      const withTimeout = <T,>(p: Promise<T>, ms = 10000): Promise<T> =>
+        Promise.race([
+          p,
+          new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Request timed out')), ms)),
+        ]);
+      const sub = await withTimeout(getSubscription(user.id)).catch((e) => {
+        console.warn('[WebPlans] subscription', e); return null as any;
+      });
       const plan = (sub?.plan as Plan['id']) || 'basic';
       setCurrentPlan(plan);
       if (plan !== 'basic') setSelected(plan);
