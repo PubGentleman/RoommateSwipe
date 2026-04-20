@@ -134,8 +134,13 @@ export function useWebListings() {
     setState('loading');
     setError(null);
     try {
-      const { data } = await getListings({ pageSize: 50 });
-      setListings((data || []).map(mapToWebListing));
+      const result = await Promise.race([
+        getListings({ pageSize: 50 }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 10000)
+        ),
+      ]);
+      setListings((result.data || []).map(mapToWebListing));
       setState('ready');
     } catch (e: any) {
       setError(e?.message || 'Could not load listings');
