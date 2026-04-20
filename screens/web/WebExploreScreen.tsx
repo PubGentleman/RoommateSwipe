@@ -348,17 +348,13 @@ export default function WebExploreScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
             {QUICK_FILTERS.map((f) => (
-              <Pressable key={f} onPress={() => toggleQuick(f)}>
-                <Chip active={activeQuick.includes(f)}>{f}</Chip>
-              </Pressable>
+              <Chip key={f} active={activeQuick.includes(f)} onPress={() => toggleQuick(f)}>{f}</Chip>
             ))}
-            <Pressable onPress={openFilters}><Chip dashed>+ Add</Chip></Pressable>
+            <Chip dashed onPress={openFilters}>+ Add</Chip>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
             {TYPE_FILTERS.map((f) => (
-              <Pressable key={f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>
-                <Chip active={activeType === f}>{f}</Chip>
-              </Pressable>
+              <Chip key={f} active={activeType === f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>{f}</Chip>
             ))}
           </View>
         </View>
