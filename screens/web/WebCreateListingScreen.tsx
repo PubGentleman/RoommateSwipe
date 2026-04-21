@@ -81,9 +81,94 @@ export default function WebCreateListingScreen() {
   const togglePick = (a: string) => set('amenities', form.amenities.includes(a) ? form.amenities.filter((x) => x !== a) : [...form.amenities, a]);
 
   const fileInputRef = useRef<any>(null);
+  const addressInputRef = useRef<any>(null);
+  const autocompleteRef = useRef<any>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [missingFields, setMissingFields] = useState<string[]>([]);
+  const [mapCoords, setMapCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Load Google Maps Places script once on web
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const w = window as any;
+    if (w.google?.maps?.places) return;
+    const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+    if (!key) return;
+    if (document.getElementById('rhome-gmaps-places')) return;
+    const script = document.createElement('script');
+    script.id = 'rhome-gmaps-places';
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async`;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, []);
+
+  // Attach Places Autocomplete to the address input when on the Location step
+  useEffect(() => {
+    if (Platform.OS !== 'web' || step !== 2) return;
+    let cancelled = false;
+    const tryAttach = () => {
+      if (cancelled) return;
+      const w = window as any;
+      const node = addressInputRef.current as HTMLInputElement | null;
+      if (!w.google?.maps?.places || !node) {
+        setTimeout(tryAttach, 250);
+        return;
+      }
+      if (autocompleteRef.current) return;
+      try {
+        const ac = new w.google.maps.places.Autocomplete(node, {
+          types: ['address'],
+          componentRestrictions: { country: ['us'] },
+          fields: ['address_components', 'formatted_address', 'geometry', 'name'],
+        });
+        ac.addListener('place_changed', () => {
+          const place = ac.getPlace();
+          if (!place) return;
+          const comps: any[] = place.address_components || [];
+          const get = (type: string, short = false) => {
+            const c = comps.find((x) => x.types?.includes(type));
+            return c ? (short ? c.short_name : c.long_name) : '';
+          };
+          const streetNumber = get('street_number');
+          const route = get('route');
+          const street = [streetNumber, route].filter(Boolean).join(' ');
+          const neighborhood =
+            get('neighborhood') ||
+            get('sublocality_level_1') ||
+            get('sublocality') ||
+            '';
+          const city =
+            get('locality') ||
+            get('postal_town') ||
+            get('administrative_area_level_2') ||
+            '';
+          const state = get('administrative_area_level_1', true);
+          const zip = get('postal_code');
+          setForm((prev) => ({
+            ...prev,
+            address: street || prev.address,
+            neighborhood: neighborhood || prev.neighborhood,
+            city: city || prev.city,
+            state: state || prev.state,
+            zip: zip || prev.zip,
+          }));
+          const loc = place.geometry?.location;
+          if (loc) {
+            const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
+            const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
+            if (Number.isFinite(lat) && Number.isFinite(lng)) setMapCoords({ lat, lng });
+          }
+        });
+        autocompleteRef.current = ac;
+      } catch (e) {
+        console.warn('[Autocomplete] failed to attach', e);
+      }
+    };
+    tryAttach();
+    return () => { cancelled = true; };
+  }, [step]);
 
   const DRAFT_KEY = 'rhome:listing:draft:v1';
   const draftRestoredRef = useRef(false);
