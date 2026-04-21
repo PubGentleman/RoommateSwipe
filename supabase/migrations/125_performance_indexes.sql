@@ -39,8 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_messages_match_created
   ON messages (match_id, created_at DESC);
 
 -- ─── Groups ─────────────────────────────────────────────────────────
-CREATE INDEX IF NOT EXISTS idx_groups_creator
-  ON groups (creator_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_groups_created_by
+  ON groups (created_by, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_group_members_user
   ON group_members (user_id, group_id);
 CREATE INDEX IF NOT EXISTS idx_group_members_group
