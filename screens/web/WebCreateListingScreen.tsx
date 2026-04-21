@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createListing, ListingData, uploadListingPhoto } from '../../services/listingService';
@@ -290,7 +291,7 @@ export default function WebCreateListingScreen() {
   };
 
   return (
-    <WebPage>
+    <HostShell activeKey="MyListings">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
         <View style={s.headerRow}>
           <View>
@@ -577,7 +578,7 @@ export default function WebCreateListingScreen() {
           </View>
         </View>
       </ScrollView>
-    </WebPage>
+    </HostShell>
   );
 }
 

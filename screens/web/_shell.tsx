@@ -251,6 +251,27 @@ function ContextualSidebar() {
 export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
   const offset = useSidebarOffset();
   const showOwnSidebar = Platform.OS === 'web';
+
+  if (Platform.OS === 'web') {
+    const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
+    const u = auth?.user;
+    const ht = u?.hostType;
+    const role = u?.role;
+    const mode = u?.activeMode || (role === 'host' ? 'host' : 'renter');
+    if (mode === 'host') {
+      if (ht === 'company' || role === 'company') {
+        const { CompanyShell } = require('./company/_shell');
+        return <CompanyShell>{children}</CompanyShell>;
+      }
+      if (ht === 'agent' || role === 'agent') {
+        const { AgentShell } = require('./agent/_shell');
+        return <AgentShell>{children}</AgentShell>;
+      }
+      const { HostShell } = require('./host/_shell');
+      return <HostShell>{children}</HostShell>;
+    }
+  }
+
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
