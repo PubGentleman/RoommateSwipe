@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -64,6 +64,37 @@ export default function WebCreateListingScreen() {
 
   const fileInputRef = useRef<any>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
+  const [missingFields, setMissingFields] = useState<string[]>([]);
+
+  const DRAFT_KEY = 'rhome:listing:draft:v1';
+  const draftRestoredRef = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || draftRestoredRef.current) return;
+    try {
+      const raw = (window as any).localStorage?.getItem(DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved === 'object' && saved.form) {
+          setForm({ ...INITIAL, ...saved.form });
+          if (typeof saved.step === 'number') setStep(Math.max(0, Math.min(STEPS.length - 1, saved.step)));
+        }
+      }
+    } catch { /* ignore */ }
+    draftRestoredRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !draftRestoredRef.current) return;
+    try {
+      (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now() }));
+    } catch { /* ignore */ }
+  }, [form, step]);
+
+  const clearLocalDraft = () => {
+    try { (window as any).localStorage?.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+  };
 
   const onPickPhotos = () => {
     if (Platform.OS !== 'web') {
@@ -73,8 +104,8 @@ export default function WebCreateListingScreen() {
     fileInputRef.current?.click?.();
   };
 
-  const compressImage = async (file: File, maxDim = 1920, quality = 0.82): Promise<string> => {
-    return new Promise((resolve, reject) => {
+  const compressImageToBlob = async (file: File, maxDim = 1600, quality = 0.78): Promise<Blob> => {
+    return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
       const img = new (window as any).Image();
       img.onload = () => {
@@ -88,15 +119,14 @@ export default function WebCreateListingScreen() {
           ctx.drawImage(img, 0, 0, w, h);
           canvas.toBlob((blob: Blob | null) => {
             URL.revokeObjectURL(url);
-            if (!blob) { resolve(URL.createObjectURL(file)); return; }
-            resolve(URL.createObjectURL(blob));
+            resolve(blob || file);
           }, 'image/jpeg', quality);
         } catch {
           URL.revokeObjectURL(url);
-          resolve(URL.createObjectURL(file));
+          resolve(file);
         }
       };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
       img.src = url;
     });
   };
@@ -108,33 +138,69 @@ export default function WebCreateListingScreen() {
     if (remainingSlots <= 0) { notify('You can upload up to 20 photos'); return; }
     const list = Array.from(files).slice(0, remainingSlots);
     setUploading(true);
-    try {
-      await Promise.all(list.map(async (f) => {
-        let objectUrl = '';
+    setUploadProgress({ done: 0, total: list.length });
+
+    const concurrency = 4;
+    let cursor = 0;
+    let done = 0;
+    const worker = async () => {
+      while (cursor < list.length) {
+        const i = cursor++;
+        const f = list[i];
         try {
-          objectUrl = await compressImage(f);
+          const blob = await compressImageToBlob(f);
           const safeName = (f.name || 'photo.jpg').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_');
           const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}.jpg`;
-          const url = await uploadListingPhoto(user.id, objectUrl, uniqueName);
+          const url = await uploadListingPhoto(user.id, blob, uniqueName);
           setForm((prev) => ({ ...prev, photos: [...prev.photos, url] }));
         } catch (err: any) {
           notify(err?.message || `Could not upload ${f.name}`);
         } finally {
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          done++;
+          setUploadProgress({ done, total: list.length });
         }
-      }));
+      }
+    };
+
+    try {
+      await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, () => worker()));
     } finally {
       setUploading(false);
+      setUploadProgress(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const canAdvance = (): string | null => {
-    if (step === 0 && !form.title.trim()) return 'Add a title to continue';
-    if (step === 1 && (num(form.rent) <= 0)) return 'Add a monthly rent';
-    if (step === 2 && (!form.city.trim() || !form.state.trim())) return 'City and state are required';
-    return null;
+  const validateStep = (s: number): { error: string | null; missing: string[] } => {
+    const missing: string[] = [];
+    if (s === 0) {
+      if (!form.title.trim()) missing.push('title');
+    } else if (s === 1) {
+      if (num(form.rent) <= 0) missing.push('rent');
+      if (!form.bedrooms.trim() || num(form.bedrooms) < 0) missing.push('bedrooms');
+      if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
+    } else if (s === 2) {
+      if (!form.address.trim()) missing.push('address');
+      if (!form.neighborhood.trim()) missing.push('neighborhood');
+      if (!form.city.trim()) missing.push('city');
+      if (!form.state.trim()) missing.push('state');
+      if (!form.zip.trim()) missing.push('zip');
+    } else if (s === 4) {
+      if (form.photos.length === 0) missing.push('photos');
+    } else if (s === 5) {
+      if (!form.availableDate.trim()) missing.push('availableDate');
+    }
+    if (missing.length === 0) return { error: null, missing };
+    const labels: Record<string, string> = {
+      title: 'listing title', rent: 'monthly rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms',
+      address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
+      photos: 'at least one photo', availableDate: 'available date',
+    };
+    const names = missing.map((k) => labels[k] || k);
+    const error = `Please add ${names.join(', ')} before continuing.`;
+    return { error, missing };
   };
+  const isMissing = (key: string) => missingFields.includes(key);
 
   const buildPayload = (active: boolean): ListingData => ({
     title: form.title.trim(),
@@ -159,16 +225,21 @@ export default function WebCreateListingScreen() {
   const onSaveDraft = async () => {
     if (!user) { notify('Please log in to save a draft'); return; }
     if (!form.title.trim()) {
-      setError('Add a title before saving a draft');
+      setError('Add a title before saving a draft.');
+      setMissingFields(['title']);
       setStep(0);
       return;
     }
     setError(null);
+    setMissingFields([]);
     setPublishing(true);
     try {
-      await createListing(user.id, buildPayload(false));
+      const created = await createListing(user.id, buildPayload(false));
       notify('Draft saved to My Listings');
-      try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+      clearLocalDraft();
+      if (created?.id) {
+        try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+      }
     } catch (e: any) {
       console.warn('[CreateListing] draft save failed', e);
       setError(e?.message || 'Could not save draft. Please try again.');
@@ -178,18 +249,34 @@ export default function WebCreateListingScreen() {
   };
 
   const onContinue = async () => {
-    const block = canAdvance();
-    if (block) { setError(block); return; }
+    const { error: stepError, missing } = validateStep(step);
+    if (stepError) {
+      setError(stepError);
+      setMissingFields(missing);
+      return;
+    }
     setError(null);
+    setMissingFields([]);
     if (step < STEPS.length - 1) {
       setStep(step + 1);
       return;
+    }
+    // Final publish — re-validate every step to be safe.
+    for (let i = 0; i <= STEPS.length - 1; i++) {
+      const v = validateStep(i);
+      if (v.error) {
+        setError(v.error);
+        setMissingFields(v.missing);
+        setStep(i);
+        return;
+      }
     }
     if (!user) { notify('Please log in to publish'); return; }
     setPublishing(true);
     try {
       const listing = await createListing(user.id, buildPayload(true));
       notify('Listing published');
+      clearLocalDraft();
       try {
         if (listing?.id) navigation.navigate('WebHostListingDetail' as any, { id: listing.id });
         else navigation.navigate('WebHostDashboard' as any);
@@ -210,7 +297,10 @@ export default function WebCreateListingScreen() {
             <H2>Create new listing</H2>
             <Sub>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Sub>
           </View>
-          <Button label={publishing ? 'Saving…' : 'Save draft'} variant="outline" onPress={onSaveDraft} />
+          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <Button label={publishing ? 'Saving…' : 'Save draft'} variant="outline" onPress={onSaveDraft} disabled={publishing} />
+            <Text style={{ fontSize: 11, color: C.ink3 }}>Progress auto-saves on this device</Text>
+          </View>
         </View>
 
         <View style={s.stepperRow}>
@@ -232,8 +322,8 @@ export default function WebCreateListingScreen() {
             {step === 0 ? (
               <View style={{ gap: 18 }}>
                 <H3>Basics</H3>
-                <Field label="Listing title" hint="A short, catchy headline">
-                  <TextInput value={form.title} onChangeText={(v) => set('title', v)} placeholder="Sunny 2BR in Crown Heights with rooftop" placeholderTextColor={C.ink4} style={s.input} />
+                <Field label="Listing title" hint="A short, catchy headline" required missing={isMissing('title')}>
+                  <TextInput value={form.title} onChangeText={(v) => set('title', v)} placeholder="Sunny 2BR in Crown Heights with rooftop" placeholderTextColor={C.ink4} style={[s.input, isMissing('title') && s.inputError]} />
                 </Field>
                 <Field label="Description" hint="Describe the space, neighborhood, and vibe">
                   <TextInput value={form.description} onChangeText={(v) => set('description', v)} placeholder="Tell renters what makes this place special..." placeholderTextColor={C.ink4} multiline numberOfLines={5} style={[s.input, { minHeight: 120, paddingTop: 12 }]} />
@@ -263,19 +353,19 @@ export default function WebCreateListingScreen() {
               <View style={{ gap: 18 }}>
                 <H3>Details</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Monthly rent" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.rent} onChangeText={(v) => set('rent', v)} placeholder="1850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                  <Field label="Monthly rent" containerStyle={{ flex: 1 }} required missing={isMissing('rent')}>
+                    <TextInput value={form.rent} onChangeText={(v) => set('rent', v)} placeholder="1850" placeholderTextColor={C.ink4} style={[s.input, isMissing('rent') && s.inputError]} keyboardType="numeric" />
                   </Field>
                   <Field label="Square feet" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.sqft} onChangeText={(v) => set('sqft', v)} placeholder="850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
                   </Field>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Bedrooms" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', v)} placeholder="2" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                  <Field label="Bedrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bedrooms')}>
+                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', v)} placeholder="2" placeholderTextColor={C.ink4} style={[s.input, isMissing('bedrooms') && s.inputError]} keyboardType="numeric" />
                   </Field>
-                  <Field label="Bathrooms" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                  <Field label="Bathrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bathrooms')}>
+                    <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={[s.input, isMissing('bathrooms') && s.inputError]} keyboardType="numeric" />
                   </Field>
                   <Field label="Existing roommates" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.existingRoommates} onChangeText={(v) => set('existingRoommates', v)} placeholder="0" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
@@ -287,23 +377,23 @@ export default function WebCreateListingScreen() {
             {step === 2 ? (
               <View style={{ gap: 18 }}>
                 <H3>Location</H3>
-                <Field label="Street address">
-                  <TextInput value={form.address} onChangeText={(v) => set('address', v)} placeholder="1247 Park Place" placeholderTextColor={C.ink4} style={s.input} />
+                <Field label="Street address" required missing={isMissing('address')}>
+                  <TextInput value={form.address} onChangeText={(v) => set('address', v)} placeholder="1247 Park Place" placeholderTextColor={C.ink4} style={[s.input, isMissing('address') && s.inputError]} />
                 </Field>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Neighborhood" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} placeholder="Crown Heights" placeholderTextColor={C.ink4} style={s.input} />
+                  <Field label="Neighborhood" containerStyle={{ flex: 1 }} required missing={isMissing('neighborhood')}>
+                    <TextInput value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} placeholder="Crown Heights" placeholderTextColor={C.ink4} style={[s.input, isMissing('neighborhood') && s.inputError]} />
                   </Field>
-                  <Field label="City" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.city} onChangeText={(v) => set('city', v)} placeholder="Brooklyn" placeholderTextColor={C.ink4} style={s.input} />
+                  <Field label="City" containerStyle={{ flex: 1 }} required missing={isMissing('city')}>
+                    <TextInput value={form.city} onChangeText={(v) => set('city', v)} placeholder="Brooklyn" placeholderTextColor={C.ink4} style={[s.input, isMissing('city') && s.inputError]} />
                   </Field>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="State" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.state} onChangeText={(v) => set('state', v)} placeholder="NY" placeholderTextColor={C.ink4} style={s.input} />
+                  <Field label="State" containerStyle={{ flex: 1 }} required missing={isMissing('state')}>
+                    <TextInput value={form.state} onChangeText={(v) => set('state', v)} placeholder="NY" placeholderTextColor={C.ink4} style={[s.input, isMissing('state') && s.inputError]} />
                   </Field>
-                  <Field label="ZIP code" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.zip} onChangeText={(v) => set('zip', v)} placeholder="11213" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                  <Field label="ZIP code" containerStyle={{ flex: 1 }} required missing={isMissing('zip')}>
+                    <TextInput value={form.zip} onChangeText={(v) => set('zip', v)} placeholder="11213" placeholderTextColor={C.ink4} style={[s.input, isMissing('zip') && s.inputError]} keyboardType="numeric" />
                   </Field>
                 </View>
                 <View style={s.mapPreview}>
@@ -353,12 +443,15 @@ export default function WebCreateListingScreen() {
                 <Pressable
                   onPress={onPickPhotos}
                   disabled={uploading || form.photos.length >= 20}
-                  style={[s.uploadDrop, (uploading || form.photos.length >= 20) ? { opacity: 0.6 } : null]}
+                  style={[s.uploadDrop, (uploading || form.photos.length >= 20) ? { opacity: 0.6 } : null, isMissing('photos') && !uploading && { borderColor: C.error }]}
                 >
                   {uploading ? (
                     <>
                       <ActivityIndicator color={C.primary} />
-                      <Text style={{ marginTop: 10, fontSize: 14, color: C.ink2, fontWeight: '600' }}>Uploading…</Text>
+                      <Text style={{ marginTop: 10, fontSize: 14, color: C.ink2, fontWeight: '700' }}>
+                        {uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}…` : 'Uploading…'}
+                      </Text>
+                      <Text style={{ marginTop: 4, fontSize: 12, color: C.ink3 }}>Photos are compressed before upload to save time.</Text>
                     </>
                   ) : (
                     <>
@@ -488,11 +581,14 @@ export default function WebCreateListingScreen() {
   );
 }
 
-const Field = ({ label, hint, children, containerStyle }: { label: string; hint?: string; children: React.ReactNode; containerStyle?: any }) => (
+const Field = ({ label, hint, required, missing, children, containerStyle }: { label: string; hint?: string; required?: boolean; missing?: boolean; children: React.ReactNode; containerStyle?: any }) => (
   <View style={containerStyle}>
-    <Text style={s.label}>{label}</Text>
+    <Text style={s.label}>
+      {label}{required ? <Text style={{ color: C.error }}> *</Text> : null}
+    </Text>
     {hint ? <Text style={s.hint}>{hint}</Text> : null}
     {children}
+    {missing ? <Text style={{ color: C.error, fontSize: 11, marginTop: 4, fontWeight: '600' }}>Required</Text> : null}
   </View>
 );
 
@@ -507,6 +603,7 @@ const s = StyleSheet.create({
   label: { fontSize: 13, color: C.ink2, fontWeight: '700', marginBottom: 4 },
   hint: { fontSize: 12, color: C.ink3, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  inputError: { borderColor: C.error, backgroundColor: 'rgba(239,68,68,0.04)' },
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   optBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   optBtnActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
