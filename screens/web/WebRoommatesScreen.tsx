@@ -1,42 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, Image, ActivityIndicator, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, R, Card, Avatar, Button, Sub, WebPage } from './_shell';
+import { C, Button, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getSwipeDeck, sendLike, sendPass } from '../../services/discoverService';
-import { sendSuperInterest } from '../../services/superInterestService';
+import { getSwipeDeck, sendLike } from '../../services/discoverService';
 
-const GRADIENT_OVERLAY = 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.45) 60%, rgba(0,0,0,0.92) 100%)';
-
-type Candidate = {
+type RoommateCard = {
   id: string;
   name: string;
   age: number;
-  role: string;
-  bio: string;
+  occupation: string;
+  neighborhood: string;
   budget: string;
-  location: string;
+  budgetMin?: number;
+  budgetMax?: number;
   match: number;
   photo?: string;
-  gradient: string;
   avatarGradient: [string, string];
   tags: string[];
-  dealbreaker?: string;
+  verified: boolean;
 };
 
-const PALETTE_GRADS: string[] = [
-  'linear-gradient(160deg, #B8B8D1 0%, #8B8FB5 55%, #4A4E7A 100%)',
-  'linear-gradient(160deg, #FFD9B5 0%, #FFA060 55%, #C75A1A 100%)',
-  'linear-gradient(160deg, #B5E8D0 0%, #4ECDB0 55%, #1F7A60 100%)',
-  'linear-gradient(160deg, #B5C7FF 0%, #5B7FFF 55%, #1F3FA8 100%)',
-  'linear-gradient(160deg, #FFD4D4 0%, #FF8A8A 55%, #C73838 100%)',
-  'linear-gradient(160deg, #E0CFFF 0%, #A855F7 55%, #6B21A8 100%)',
-];
 const AVATAR_PALETTE: [string, string][] = [
-  ['#FF6B6B', '#FF8787'], ['#4ECDC4', '#44A08D'], ['#FFA500', '#FFB84D'],
-  ['#5B7FFF', '#7FA1FF'], ['#A855F7', '#C084FC'], ['#3ECF8E', '#5BD9A6'],
+  ['#667eea', '#764ba2'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d'],
+  ['#fc4a1a', '#f7b733'], ['#f093fb', '#f5576c'], ['#4facfe', '#00f2fe'],
+  ['#a18cd1', '#fbc2eb'], ['#ff9a9e', '#fecfef'],
 ];
 function pick<T>(arr: T[], seed: string): T {
   let h = 0;
@@ -44,52 +34,63 @@ function pick<T>(arr: T[], seed: string): T {
   return arr[h % arr.length];
 }
 
-function mapToCandidate(p: any): Candidate {
+function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
   const name = (p.full_name || p.name || 'Roommate').split(' ')[0];
   const age = p.age || profile.age || 0;
-  const occ = p.occupation || profile.occupation || '';
-  const city = p.city || profile.city || '';
-  const role = [occ, city].filter(Boolean).join(' · ') || 'Roommate';
-  const bio = profile.about_me || profile.bio || '';
+  const occupation = p.occupation || profile.occupation || '';
+  const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
+  const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const min = profile.budget_min, max = profile.budget_max;
-  const budget = min && max ? `$${min}-${max}/mo` : max ? `Up to $${max}/mo` : 'Budget flexible';
+  const budget = min && max ? `$${min} - $${max}` : max ? `Up to $${max}` : 'Budget flexible';
   const photos: string[] = profile.photos || p.photos || [];
   const first = photos[0] as any;
   const photo = typeof first === 'string' ? first : first?.uri;
-  const tags = (profile.lifestyle_tags || profile.interests || []).slice(0, 5);
+  const tags = (profile.lifestyle_tags || profile.interests || []).slice(0, 6);
+  const verified = !!(p.phone_verified || p.identity_verified || p.verification?.phone?.verified || p.verification?.government_id?.verified);
   return {
     id: p.id,
     name,
     age,
-    role,
-    bio: bio ? `"${bio}"` : '',
+    occupation,
+    neighborhood,
     budget,
-    location: city,
+    budgetMin: min,
+    budgetMax: max,
     match: Math.round(p.compatibility_score || profile.compatibility_score || 0),
     photo,
-    gradient: pick(PALETTE_GRADS, p.id),
     avatarGradient: pick(AVATAR_PALETTE, p.id),
     tags,
+    verified,
   };
 }
 
-type Decision = 'pass' | 'like' | 'super' | 'message';
-type HistoryEntry = { id: string; decision: Decision };
+function scoreColor(score: number): string {
+  if (score >= 80) return '#22c55e';
+  if (score >= 65) return '#f59e0b';
+  if (score >= 50) return '#f97316';
+  return '#ef4444';
+}
+
+type SortKey = 'match' | 'budget_low' | 'budget_high' | 'recent';
+
+const PAGE_SIZE = 12;
 
 export default function WebRoommatesScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
-  const showRail = width >= 1180;
+  const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 
-  const [deck, setDeck] = useState<Candidate[]>([]);
+  const [cards, setCards] = useState<RoommateCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [liked, setLiked] = useState<string[]>([]);
-  const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortKey>('match');
+  const [neighborhood, setNeighborhood] = useState<string>('');
+  const [maxBudget, setMaxBudget] = useState<number | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -102,11 +103,10 @@ export default function WebRoommatesScreen() {
           setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 15000)
         ),
       ]);
-      setDeck((data || []).map(mapToCandidate));
-      setIndex(0);
-      setHistory([]);
+      setCards((data || []).map(mapToCard));
+      setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
-      setError(e?.message || 'Could not load matches');
+      setError(e?.message || 'Could not load roommates');
     } finally {
       setLoading(false);
     }
@@ -114,56 +114,50 @@ export default function WebRoommatesScreen() {
 
   useEffect(() => { load(); }, [load]);
 
-  const current = deck[index];
-  const remaining = Math.max(deck.length - index, 0);
+  const neighborhoods = useMemo(() => {
+    const set = new Set<string>();
+    cards.forEach((c) => { if (c.neighborhood) set.add(c.neighborhood); });
+    return Array.from(set).sort();
+  }, [cards]);
 
-  const advance = async (decision: Decision) => {
-    if (!current || submitting || !user) return;
-    setSubmitting(true);
-    try {
-      if (decision === 'pass') {
-        await sendPass(user.id, current.id, current.match);
-      } else if (decision === 'like') {
-        await sendLike(user.id, current.id, current.match);
-      } else if (decision === 'super') {
-        try { await sendSuperInterest(user.id, current.id); }
-        catch (e: any) { notify(e?.message || 'Out of super interests'); }
-      }
-      setHistory((h) => [...h, { id: current.id, decision }]);
-      if (decision === 'like' || decision === 'super') {
-        setLiked((arr) => (arr.includes(current.id) ? arr : [...arr, current.id]));
-      }
-      setIndex((i) => i + 1);
-    } catch (e: any) {
-      notify(e?.message || 'Something went wrong');
-    } finally {
-      setSubmitting(false);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = cards.filter((c) => {
+      if (q && !`${c.name} ${c.occupation} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
+      if (neighborhood && c.neighborhood !== neighborhood) return false;
+      if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
+      return true;
+    });
+    if (sort === 'match') list = [...list].sort((a, b) => b.match - a.match);
+    else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
+    else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
+    return list;
+  }, [cards, search, neighborhood, maxBudget, sort]);
+
+  const visible = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visibleCount;
+
+  const clearFilters = () => {
+    setSearch('');
+    setNeighborhood('');
+    setMaxBudget(null);
+    setSort('match');
+    setVisibleCount(PAGE_SIZE);
+  };
+
+  const onView = (c: RoommateCard) => {
+    try { navigation.navigate('WebRoommateDetail' as any, { userId: c.id }); } catch { /* no-op */ }
+  };
+  const onLike = async (c: RoommateCard, e?: any) => {
+    e?.stopPropagation?.();
+    if (!user || likedIds.has(c.id)) return;
+    setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
+    try { await sendLike(user.id, c.id, c.match); }
+    catch (err: any) {
+      setLikedIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
+      notify(err?.message || 'Could not send like');
     }
   };
-
-  const onPass = () => advance('pass');
-  const onLike = () => advance('like');
-  const onSuper = () => advance('super');
-  const onMessage = () => {
-    if (!current) return;
-    advance('like');
-    try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ }
-  };
-  const onUndo = () => {
-    if (history.length === 0) return;
-    const last = history[history.length - 1];
-    setHistory((h) => h.slice(0, -1));
-    if (last.decision === 'like' || last.decision === 'super') {
-      setLiked((arr) => arr.filter((id) => id !== last.id));
-    }
-    setIndex((i) => Math.max(i - 1, 0));
-    notify('Undo applied locally');
-  };
-
-  const likedPeople = useMemo(
-    () => deck.filter((c) => liked.includes(c.id)).slice(-4),
-    [deck, liked]
-  );
 
   if (loading) {
     return (
@@ -187,155 +181,157 @@ export default function WebRoommatesScreen() {
     );
   }
 
-  if (!current) {
-    return (
-      <WebPage>
-        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, alignItems: 'center', justifyContent: 'center', flexGrow: 1 }}>
-          <View style={{ alignItems: 'center', maxWidth: 460 }}>
-            <Feather name="check-circle" size={48} color={C.success} />
-            <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 16, marginBottom: 8 }}>You&rsquo;re all caught up</Text>
-            <Sub style={{ textAlign: 'center', marginBottom: 20 }}>
-              {deck.length === 0
-                ? 'No matches yet — adjust your preferences or check back soon.'
-                : 'You\'ve gone through everyone in your deck. We\'ll add new matches every day.'}
-            </Sub>
-            <Button label="Refresh deck" onPress={load} />
-          </View>
-        </ScrollView>
-      </WebPage>
-    );
-  }
-
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
-        <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <View style={{ width: '100%' as any, marginBottom: 24 }}>
-              <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Find roommates</Text>
-              <Sub style={{ marginTop: 4 }}>{remaining} {remaining === 1 ? 'match' : 'matches'} in your deck</Sub>
-            </View>
-
-            <View style={s.swipe}>
-              <View style={[s.photo, Platform.OS === 'web' ? ({ backgroundImage: current.gradient } as any) : { backgroundColor: '#8B8FB5' }]}>
-                {current.photo ? (
-                  <Image source={{ uri: current.photo }} style={s.photoImg} resizeMode="cover" />
-                ) : (
-                  <Feather name="user" size={120} color="rgba(255,255,255,0.85)" />
-                )}
-                {Platform.OS === 'web' ? <View style={s.photoOverlay} /> : null}
-                <Pressable style={s.piBadge} onPress={() => notify(`Pi: ${current.match}% match based on lifestyle, schedule, and budget overlap.`)}>
-                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800', fontStyle: 'italic' }}>π</Text>
-                </Pressable>
-
-                <View style={s.cardInfo}>
-                  <Text style={s.cardName}>{current.name}{current.age ? `, ${current.age}` : ''}</Text>
-                  <Text style={s.cardRole}>{current.role}</Text>
-                  {current.bio ? <Text style={s.cardBio} numberOfLines={2}>{current.bio}</Text> : null}
-
-                  <View style={s.chipRow}>
-                    <View style={s.glassChip}><Text style={s.glassChipText}>{current.budget}</Text></View>
-                    {current.location ? <View style={s.glassChip}><Text style={s.glassChipText}>{current.location}</Text></View> : null}
-                  </View>
-
-                  {current.match > 0 ? (
-                    <View style={s.chipRow}>
-                      <View style={s.matchChip}><Text style={s.matchChipText}>♥ {current.match}% Match</Text></View>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 14, marginTop: 24, justifyContent: 'center' }}>
-              <Pressable
-                style={[s.action, { borderColor: C.line, opacity: history.length === 0 || submitting ? 0.5 : 1 }]}
-                disabled={history.length === 0 || submitting}
-                onPress={onUndo}
-              >
-                <Feather name="rotate-ccw" size={18} color={C.ink2} />
-              </Pressable>
-              <Pressable disabled={submitting} style={[s.action, s.actionLg, { borderColor: '#FFD4D4', backgroundColor: '#FFF5F5', opacity: submitting ? 0.6 : 1 }]} onPress={onPass}>
-                <Feather name="x" size={24} color="#FF4D4D" />
-              </Pressable>
-              <Pressable disabled={submitting} style={[s.action, s.actionLg, { backgroundColor: '#3B82F6', borderColor: '#3B82F6', opacity: submitting ? 0.6 : 1 }]} onPress={onSuper}>
-                <Feather name="star" size={22} color="#fff" />
-              </Pressable>
-              <Pressable disabled={submitting} style={[s.action, { borderColor: '#FFD4D4', backgroundColor: '#FFF5F5', opacity: submitting ? 0.6 : 1 }]} onPress={onMessage}>
-                <Feather name="message-circle" size={18} color="#FF6B6B" />
-              </Pressable>
-              <Pressable disabled={submitting} style={[s.action, { borderColor: '#C4F5DC', backgroundColor: '#F0FBF5', opacity: submitting ? 0.6 : 1 }]} onPress={onLike}>
-                <Feather name="heart" size={18} color="#3ECF8E" />
-              </Pressable>
-            </View>
-
-            {current.dealbreaker ? (
-              <View style={s.dealbreaker}>
-                <Feather name="alert-triangle" size={14} color="#92400E" />
-                <Text style={{ color: '#92400E', fontSize: 13, fontWeight: '600', marginLeft: 6 }}>{current.dealbreaker}</Text>
-              </View>
-            ) : null}
-
-            {current.tags.length > 0 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 16, justifyContent: 'center', maxWidth: 460 }}>
-                {current.tags.map((t) => (
-                  <View key={t} style={s.tag}><Text style={s.tagText}>{t}</Text></View>
-                ))}
-              </View>
-            ) : null}
+        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any }}>
+          <View style={{ marginBottom: 20 }}>
+            <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Find roommates</Text>
+            <Sub style={{ marginTop: 4 }}>{filtered.length} {filtered.length === 1 ? 'profile' : 'profiles'}</Sub>
           </View>
 
-          {showRail ? (
-            <View style={{ width: 280, gap: 16 }}>
-              <Card>
-                <Text style={s.miniHead}>TODAY'S STACK</Text>
-                <Text style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{remaining}</Text>
-                <Sub style={{ marginBottom: 14 }}>remaining</Sub>
-                <View style={{ flexDirection: 'row' }}>
-                  {deck.slice(index, index + 4).map((p, i) => (
-                    <Avatar
-                      key={p.id}
-                      initials={p.name[0]}
-                      size={32}
-                      gradient={p.avatarGradient}
-                      style={{ marginLeft: i === 0 ? 0 : -8, borderWidth: 2, borderColor: '#fff' }}
-                    />
-                  ))}
-                  {remaining > 4 ? (
-                    <View style={[s.plus, { marginLeft: -8 }]}>
-                      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>+{remaining - 4}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </Card>
+          {/* Filter bar */}
+          <View style={s.filterBar}>
+            <FilterChip label="Best Match" active={sort === 'match'} onPress={() => setSort('match')} />
+            <FilterChip label="Budget: Low to High" active={sort === 'budget_low'} onPress={() => setSort('budget_low')} />
+            <FilterChip label="Budget: High to Low" active={sort === 'budget_high'} onPress={() => setSort('budget_high')} />
+            {neighborhoods.length > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <FilterChip
+                  label={neighborhood || 'All neighborhoods'}
+                  active={!!neighborhood}
+                  onPress={() => {
+                    if (!neighborhood) {
+                      const next = neighborhoods[0];
+                      if (next) setNeighborhood(next);
+                    } else {
+                      const i = neighborhoods.indexOf(neighborhood);
+                      const next = neighborhoods[(i + 1) % neighborhoods.length];
+                      setNeighborhood(next);
+                    }
+                  }}
+                />
+                {neighborhood ? (
+                  <Pressable onPress={() => setNeighborhood('')} style={s.clearChip}>
+                    <Feather name="x" size={12} color={C.ink3} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }} />
+            <View style={s.search}>
+              <Feather name="search" size={14} color={C.ink3} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search name, occupation, area"
+                placeholderTextColor={C.ink3}
+                style={s.searchInput as any}
+              />
+            </View>
+          </View>
 
-              <Card>
-                <Text style={s.miniHead}>YOU LIKED</Text>
-                {likedPeople.length === 0 ? (
-                  <Sub>Like someone to see them here.</Sub>
-                ) : (
-                  likedPeople.map((u) => {
-                    const lastEntry = [...history].reverse().find((h) => h.id === u.id);
-                    const label = lastEntry?.decision === 'super' ? 'Super liked' : 'Waiting to hear';
-                    return (
-                      <View key={u.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}>
-                        <Avatar initials={u.name[0]} size={32} gradient={u.avatarGradient} />
-                        <View>
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>{u.name}</Text>
-                          <Text style={{ fontSize: 12, color: C.ink3 }}>{label}</Text>
+          {visible.length === 0 ? (
+            <View style={s.empty}>
+              <Feather name="users" size={48} color={C.ink3} />
+              <Text style={{ fontSize: 18, fontWeight: '700', color: C.ink, marginTop: 12, marginBottom: 4 }}>No roommates found</Text>
+              <Sub style={{ textAlign: 'center', marginBottom: 16 }}>Try adjusting your filters or expanding your budget.</Sub>
+              <Button label="Clear filters" onPress={clearFilters} />
+            </View>
+          ) : (
+            <View style={[s.grid, { gap: 16 }]}>
+              {visible.map((c) => {
+                const cardWidth = cols === 1 ? '100%' : cols === 2 ? 'calc(50% - 8px)' : 'calc(33.333% - 11px)';
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => onView(c)}
+                    style={({ hovered }: any) => [s.card, { width: cardWidth as any }, hovered ? s.cardHover : null]}
+                  >
+                    <View style={s.photoBox}>
+                      {c.photo ? (
+                        <Image source={{ uri: c.photo }} style={s.photoImg} resizeMode="cover" />
+                      ) : (
+                        <View
+                          style={[
+                            s.photoFallback,
+                            Platform.OS === 'web'
+                              ? ({ backgroundImage: `linear-gradient(135deg, ${c.avatarGradient[0]} 0%, ${c.avatarGradient[1]} 100%)` } as any)
+                              : { backgroundColor: c.avatarGradient[0] },
+                          ]}
+                        >
+                          <Text style={s.fallbackInitials}>{c.name[0]?.toUpperCase()}</Text>
+                        </View>
+                      )}
+                      {c.match > 0 ? (
+                        <View style={[s.scoreBadge, { backgroundColor: scoreColor(c.match) }]}>
+                          <Text style={s.scoreBadgeText}>{c.match}%</Text>
+                        </View>
+                      ) : null}
+                      <Pressable
+                        style={s.heart}
+                        onPress={(e) => onLike(c, e)}
+                        accessibilityLabel="Like"
+                      >
+                        <Feather
+                          name="heart"
+                          size={16}
+                          color={likedIds.has(c.id) ? '#fff' : '#FF6B6B'}
+                          style={likedIds.has(c.id) ? null : { opacity: 0.95 }}
+                        />
+                      </Pressable>
+                    </View>
+
+                    <View style={s.body}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={s.name} numberOfLines={1}>
+                          {c.name}{c.age ? `, ${c.age}` : ''}
+                        </Text>
+                        {c.verified ? <Feather name="shield" size={14} color="#3ECF8E" /> : null}
+                      </View>
+                      {c.occupation ? <Text style={s.sub} numberOfLines={1}>{c.occupation}</Text> : null}
+
+                      <View style={s.metaRow}>
+                        {c.neighborhood ? (
+                          <View style={s.metaItem}>
+                            <Feather name="map-pin" size={12} color={C.ink3} />
+                            <Text style={s.metaText} numberOfLines={1}>{c.neighborhood}</Text>
+                          </View>
+                        ) : null}
+                        <View style={s.metaItem}>
+                          <Feather name="dollar-sign" size={12} color={C.ink3} />
+                          <Text style={s.metaText} numberOfLines={1}>{c.budget}</Text>
                         </View>
                       </View>
-                    );
-                  })
-                )}
-              </Card>
 
-              <View style={s.boostCard}>
-                <Feather name="zap" size={24} color={C.primaryDark} />
-                <Text style={{ fontWeight: '800', color: C.primaryDark, marginTop: 6, marginBottom: 4 }}>Boost Your Profile</Text>
-                <Sub style={{ marginBottom: 12 }}>Stand out and get 3x more matches</Sub>
-                <Button label="Get Boost" size="sm" full onPress={() => { try { navigation.navigate('WebPlans' as any); } catch {} }} />
-              </View>
+                      {c.tags.length > 0 ? (
+                        <View style={s.chipRow}>
+                          {c.tags.slice(0, 3).map((t) => (
+                            <View key={t} style={s.tag}><Text style={s.tagText} numberOfLines={1}>{t}</Text></View>
+                          ))}
+                          {c.tags.length > 3 ? (
+                            <View style={s.tag}><Text style={s.tagText}>+{c.tags.length - 3} more</Text></View>
+                          ) : null}
+                        </View>
+                      ) : null}
+
+                      <Pressable style={s.cta} onPress={() => onView(c)}>
+                        <Text style={s.ctaText}>View profile</Text>
+                      </Pressable>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {hasMore ? (
+            <View style={{ alignItems: 'center', marginTop: 24 }}>
+              <Button
+                label={`Load more (${filtered.length - visibleCount})`}
+                variant="outline"
+                onPress={() => setVisibleCount((n) => n + PAGE_SIZE)}
+              />
             </View>
           ) : null}
         </View>
@@ -344,56 +340,80 @@ export default function WebRoommatesScreen() {
   );
 }
 
+function FilterChip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[s.chip, active ? { backgroundColor: C.primary, borderColor: C.primary } : null]}
+    >
+      <Text style={[s.chipText, active ? { color: '#fff' } : null]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  layout: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
-  swipe: {
-    width: '100%' as any, maxWidth: 460, borderRadius: 24, overflow: 'hidden',
-    ...(Platform.OS === 'web' ? ({ boxShadow: '0 20px 50px rgba(15, 23, 42, 0.18)' } as any) : {}),
+  filterBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16, flexWrap: 'wrap',
   },
-  photo: { aspectRatio: 0.72, alignItems: 'center', justifyContent: 'center', position: 'relative' as any },
-  photoImg: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  photoOverlay: {
-    position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0,
-    ...(Platform.OS === 'web' ? ({ backgroundImage: GRADIENT_OVERLAY } as any) : {}),
+  chip: {
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: C.bg, borderWidth: 1, borderColor: C.line,
   },
-  piBadge: {
-    position: 'absolute' as any, top: 16, left: 16,
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: 'rgba(15,23,42,0.55)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
+  chipText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  clearChip: {
+    width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line,
   },
-  cardInfo: {
-    position: 'absolute' as any, left: 0, right: 0, bottom: 0,
-    paddingHorizontal: 22, paddingBottom: 22, paddingTop: 30,
+  search: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, minWidth: 220,
   },
-  cardName: { color: '#fff', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  cardRole: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', marginTop: 2 },
-  cardBio: { color: 'rgba(255,255,255,0.92)', fontSize: 14, lineHeight: 20, marginTop: 10 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  glassChip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
+  searchInput: {
+    flex: 1, fontSize: 13, color: C.ink, borderWidth: 0, outlineWidth: 0,
+  } as any,
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  card: {
+    backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line, overflow: 'hidden',
+    ...(Platform.OS === 'web' ? ({ transition: 'box-shadow 0.18s ease, transform 0.18s ease', cursor: 'pointer' } as any) : {}),
   },
-  glassChipText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  matchChip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
-    backgroundColor: 'rgba(255, 77, 109, 0.22)',
-    borderWidth: 1, borderColor: 'rgba(255, 77, 109, 0.55)',
+  cardHover: Platform.OS === 'web'
+    ? ({ boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)', transform: 'translateY(-2px)' } as any)
+    : {},
+  photoBox: { width: '100%', aspectRatio: 1, position: 'relative' as any, backgroundColor: C.bg2 },
+  photoImg: { width: '100%', height: '100%' },
+  photoFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  fallbackInitials: { color: '#fff', fontSize: 56, fontWeight: '800' },
+  scoreBadge: {
+    position: 'absolute' as any, top: 12, right: 12,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
   },
-  matchChipText: { color: '#FF6B7E', fontSize: 12, fontWeight: '700' },
-  dealbreaker: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    marginTop: 16, paddingHorizontal: 14, paddingVertical: 10,
-    borderRadius: 12, backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#FCD34D',
-    maxWidth: 460, alignSelf: 'center',
+  scoreBadgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  heart: {
+    position: 'absolute' as any, top: 12, left: 12,
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(4px)' } as any) : {}),
   },
-  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
-  tagText: { fontSize: 11, fontWeight: '600', color: C.primaryDark },
-  action: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  actionLg: { width: 60, height: 60, borderRadius: 30 },
-  miniHead: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginBottom: 10 },
-  plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  boostCard: { padding: 18, borderRadius: 14, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary, alignItems: 'flex-start' },
+  body: { padding: 16, gap: 6 },
+  name: { fontSize: 16, fontWeight: '800', color: C.ink, letterSpacing: -0.2 },
+  sub: { fontSize: 13, color: C.ink2, fontWeight: '500' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaText: { fontSize: 12, color: C.ink3, fontWeight: '500' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  tag: {
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
+    backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line,
+  },
+  tagText: { fontSize: 11, fontWeight: '600', color: C.ink2 },
+  cta: {
+    marginTop: 12, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 10, borderRadius: 8, backgroundColor: C.primary,
+  },
+  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  empty: {
+    alignItems: 'center', justifyContent: 'center', padding: 48,
+    borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
+  },
 });
