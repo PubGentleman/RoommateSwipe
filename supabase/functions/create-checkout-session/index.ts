@@ -210,10 +210,10 @@ Deno.serve(async (req) => {
 
     let stripeCustomerId: string | undefined;
     const { data: profile } = await supabase
-      .from('profiles')
+      .from('users')
       .select('stripe_customer_id')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (profile?.stripe_customer_id) {
       stripeCustomerId = profile.stripe_customer_id;
@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
         stripeCustomerId = customer.id;
       }
       await supabase
-        .from('profiles')
+        .from('users')
         .update({ stripe_customer_id: stripeCustomerId })
         .eq('id', user.id);
     }

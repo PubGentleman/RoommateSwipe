@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Platform, Pressable } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -73,6 +73,7 @@ export default function WebPaymentScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{ kind: 'ok' | 'cancelled' | 'error'; msg: string } | null>(null);
+  const [stripeUrl, setStripeUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const status = readQueryParam('status');
@@ -106,13 +107,22 @@ export default function WebPaymentScreen() {
         cancelUrl,
       });
 
+      if (!url) throw new Error('Stripe did not return a checkout URL. Please try again.');
+
       if (typeof window !== 'undefined') {
-        window.location.href = url;
+        window.location.assign(url);
+        setTimeout(() => {
+          setStatusBanner({
+            kind: 'error',
+            msg: 'Redirect to Stripe was blocked. Tap the link to continue:',
+          });
+          setStripeUrl(url);
+          setSubmitting(false);
+        }, 4000);
         return;
       }
     } catch (e: any) {
       setStatusBanner({ kind: 'error', msg: e?.message || 'Could not start checkout. Please try again.' });
-    } finally {
       setSubmitting(false);
     }
   };
@@ -202,7 +212,16 @@ export default function WebPaymentScreen() {
             {submitting ? (
               <View style={{ alignItems: 'center', marginTop: 10 }}>
                 <ActivityIndicator color={C.primary} />
+                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6 }}>This can take a few seconds…</Text>
               </View>
+            ) : null}
+            {stripeUrl && !submitting ? (
+              <Pressable
+                onPress={() => { if (typeof window !== 'undefined') window.open(stripeUrl, '_blank'); }}
+                style={{ marginTop: 10, paddingVertical: 10, alignItems: 'center', borderRadius: 10, backgroundColor: C.bg2 }}
+              >
+                <Text style={{ fontSize: 13, color: C.primary, fontWeight: '700' }}>Open Stripe checkout</Text>
+              </Pressable>
             ) : null}
             <Button label="Back" onPress={onBack} variant="ghost" full style={{ marginTop: 8 }} />
             <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>
