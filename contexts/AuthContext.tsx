@@ -2903,7 +2903,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
   const hasCompletedHostOnboarding = user?.hasCompletedHostOnboarding ?? false;
-  const canSwitchMode = user?.role === 'host' && (hostType === 'individual' || hostType === null || hostType === undefined) && hostType !== 'agent' && hostType !== 'company';
+  const canSwitchMode = (user?.role === 'host' || user?.activeMode === 'host')
+    && (hostType === 'individual' || hostType === null || hostType === undefined)
+    && hostType !== 'agent'
+    && hostType !== 'company';
   const isFirstTimeHost = !hasCompletedHostOnboarding && hostType !== 'agent' && hostType !== 'company' && user?.role !== 'host';
   const effectiveMode: 'renter' | 'host' =
     hostType === 'agent' || hostType === 'company'
