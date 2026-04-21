@@ -3027,7 +3027,7 @@ export const RoommatesScreen = () => {
                           </Text>
                         </View>
                         <Text style={{
-                          color: 'rgba(255,255,255,0.85)',
+                          color: theme.text,
                           fontSize: 14,
                           lineHeight: 21,
                           fontStyle: 'italic',
