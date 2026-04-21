@@ -6,6 +6,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getConversations,
+  getHostConversations,
   getMessages,
   sendMessage,
   subscribeToMessages,
@@ -77,6 +78,10 @@ function formatBubbleTime(iso: string): string {
 export default function WebMessagesScreen() {
   const { user } = useAuth();
   const nav = useNavigation<any>();
+  const isHost = useMemo(() => {
+    const r = (user as any)?.role;
+    return r === 'host' || r === 'agent' || r === 'company';
+  }, [user]);
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [convLoading, setConvLoading] = useState(true);
@@ -102,10 +107,23 @@ export default function WebMessagesScreen() {
     }
     setConvError(null);
     try {
-      const rows = (await Promise.race([
-        getConversations(user.id),
+      const fetcher = isHost ? getHostConversations(user.id) : getConversations(user.id);
+      const raw = (await Promise.race([
+        fetcher,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000)),
-      ])) as Conversation[];
+      ])) as any[];
+      const rows: Conversation[] = isHost
+        ? (raw || []).map((g: any) => ({
+            matchId: g.id,
+            matchType: 'inquiry',
+            participant: g.participant
+              ? { id: g.participant.id, full_name: g.participant.full_name, avatar_url: g.participant.avatar_url, city: null }
+              : { id: undefined, full_name: g.name || 'Renter', avatar_url: g.avatar || null, city: g.listingAddress || null },
+            lastMessage: g.lastMessage || '',
+            lastMessageAt: g.timestamp || null,
+            unreadCount: g.unread || 0,
+          }))
+        : (raw as Conversation[]);
       setConversations(rows);
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
