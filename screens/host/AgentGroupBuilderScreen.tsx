@@ -686,7 +686,7 @@ export const AgentGroupBuilderScreen = () => {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={styles.selectName}>{r.name}, {r.age}</Text>
+                <Text style={styles.selectName}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
                 <Text style={styles.selectMeta}>{r.occupation}</Text>
                 {r.budgetMax ? (
                   <Text style={styles.selectBudget}>${r.budgetMax.toLocaleString()}/mo max</Text>

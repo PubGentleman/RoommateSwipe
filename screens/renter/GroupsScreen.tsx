@@ -2247,7 +2247,7 @@ export const GroupsScreen = () => {
                 ) : null}
                 
                 <View style={styles.memberProfileSection}>
-                  <ThemedText style={[Typography.h2]}>{selectedMember.name}, {selectedMember.age}{selectedMember.zodiacSign ? ` ${getZodiacSymbol(selectedMember.zodiacSign)}` : ''}</ThemedText>
+                  <ThemedText style={[Typography.h2]}>{selectedMember.name}{selectedMember.age ? `, ${selectedMember.age}` : ''}{selectedMember.zodiacSign ? ` ${getZodiacSymbol(selectedMember.zodiacSign)}` : ''}</ThemedText>
                   <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.xs }]}>
                     {selectedMember.occupation}
                   </ThemedText>

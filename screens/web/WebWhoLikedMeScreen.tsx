@@ -54,7 +54,7 @@ export default function WebWhoLikedMeScreen() {
         return {
           id: c.id,
           initials: initialsOf(name),
-          name: age ? `${name.split(' ')[0]}, ${age}` : name,
+          name: age ? `${name.split(' ')[0]}, ${age}` : name.split(' ')[0],
           meta: [occ, city].filter(Boolean).join(' · ') || 'Roommate match',
           match: Math.round(c.compatibility_score || 0),
           blurred: false,

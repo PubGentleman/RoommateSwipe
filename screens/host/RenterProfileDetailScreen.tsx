@@ -92,7 +92,7 @@ export const RenterProfileDetailScreen = () => {
           </View>
         )}
 
-        <Text style={styles.name}>{renter.name}, {renter.age}</Text>
+        <Text style={styles.name}>{renter.name}{renter.age ? `, ${renter.age}` : ''}</Text>
         <Text style={styles.occupation}>{renter.occupation}</Text>
 
         {renter.bio ? <Text style={styles.bio}>{renter.bio}</Text> : null}

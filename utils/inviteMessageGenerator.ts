@@ -105,17 +105,18 @@ export function generateInviteMessage(
 
   if (otherMembers.length === 1) {
     const other = otherMembers[0];
-    msg += `I'd like to introduce you to ${other.name.split(' ')[0]}, ${other.age}`;
+    msg += `I'd like to introduce you to ${other.name.split(' ')[0]}${other.age ? `, ${other.age}` : ''}`;
     if (other.occupation) msg += `, a ${other.occupation.toLowerCase()}`;
     if (other.neighborhood) msg += ` from ${other.neighborhood}`;
     msg += `.\n\n`;
   } else {
     msg += `I'd like to introduce you to ${namesStr} \u2014 `;
     msg += otherMembers.map(m => {
-      let desc = `${m.name.split(' ')[0]} (${m.age}`;
-      if (m.occupation) desc += `, ${m.occupation.toLowerCase()}`;
-      desc += ')';
-      return desc;
+      const parts: string[] = [];
+      if (m.age) parts.push(String(m.age));
+      if (m.occupation) parts.push(m.occupation.toLowerCase());
+      const inner = parts.length ? ` (${parts.join(', ')})` : '';
+      return `${m.name.split(' ')[0]}${inner}`;
     }).join(', ') + `.\n\n`;
   }
 

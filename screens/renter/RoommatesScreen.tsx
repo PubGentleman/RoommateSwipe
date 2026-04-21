@@ -2005,7 +2005,7 @@ export const RoommatesScreen = () => {
               style={[styles.cardGradient, { pointerEvents: 'none' }]}
             />
             <View style={styles.cardInfo}>
-              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}, {nextProfile.age}</ThemedText>
+              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}{nextProfile.age ? `, ${nextProfile.age}` : ''}</ThemedText>
             </View>
           </View>
         ) : null}
@@ -2074,7 +2074,7 @@ export const RoommatesScreen = () => {
             <View style={styles.cardInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                 <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]} numberOfLines={1}>
-                  {currentProfile.name}, {currentProfile.age}
+                  {currentProfile.name}{currentProfile.age ? `, ${currentProfile.age}` : ''}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
                 {getVerificationLevel(currentProfile.verification) >= 2 ? (
@@ -2862,7 +2862,7 @@ export const RoommatesScreen = () => {
                       <Text style={styles.pdMatchText}>{matchScore}% Match</Text>
                     </View>
 
-                    <Text style={styles.pdName}>{currentProfile.name}, {currentProfile.age}</Text>
+                    <Text style={styles.pdName}>{currentProfile.name}{currentProfile.age ? `, ${currentProfile.age}` : ''}</Text>
 
                     <View style={styles.pdSubRow}>
                       <Text style={styles.pdOccupation}>

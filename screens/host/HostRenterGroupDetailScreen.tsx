@@ -381,7 +381,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                   )}
                   <View style={styles.memberInfo}>
                     <View style={styles.memberNameRow}>
-                      <Text style={styles.memberName}>{member.name}, {member.age}</Text>
+                      <Text style={styles.memberName}>{member.name}{member.age ? `, ${member.age}` : ''}</Text>
                       {member.verified ? (
                         <View style={styles.verifiedBadge}>
                           <Feather name="check" size={10} color="#22c55e" />
