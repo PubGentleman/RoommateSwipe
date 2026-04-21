@@ -157,7 +157,13 @@ export default function WebRoommatesScreen() {
   };
 
   const onView = (c: RoommateCard) => {
-    try { navigation.navigate('WebRoommateDetail' as any, { userId: c.id }); } catch { /* no-op */ }
+    if (!c?.id) { notify('Could not open this profile'); return; }
+    try {
+      navigation.navigate('WebRoommateDetail' as any, { userId: c.id });
+    } catch (err: any) {
+      console.warn('[WebRoommates] navigate failed', err);
+      notify(err?.message || 'Could not open this profile');
+    }
   };
   const onLike = async (c: RoommateCard, e?: any) => {
     e?.stopPropagation?.();
@@ -337,8 +343,8 @@ export default function WebRoommatesScreen() {
                       </Pressable>
 
                       {/* Dark gradient overlay with all card info */}
-                      {Platform.OS === 'web' ? <View style={s.overlayGradient} /> : <View style={s.overlayFallback} />}
-                      <View style={s.overlayContent}>
+                      {Platform.OS === 'web' ? <View pointerEvents="none" style={s.overlayGradient} /> : <View pointerEvents="none" style={s.overlayFallback} />}
+                      <View pointerEvents="none" style={s.overlayContent}>
                         <Text style={s.nameText} numberOfLines={1}>
                           {c.name}{c.age ? `, ${c.age}` : ''}
                         </Text>
