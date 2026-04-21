@@ -78,7 +78,7 @@ export default function WebRevenueOverviewScreen() {
     : 1;
 
   return (
-    <HostShell activeKey="WebHostAnalytics" noPadding>
+    <HostShell activeKey="WebRevenueOverview" noPadding>
       <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Revenue & Spending</Text>
