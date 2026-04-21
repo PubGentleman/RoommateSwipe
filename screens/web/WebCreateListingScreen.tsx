@@ -134,15 +134,15 @@ export default function WebCreateListingScreen() {
           const streetNumber = get('street_number');
           const route = get('route');
           const street = [streetNumber, route].filter(Boolean).join(' ');
-          const neighborhood =
-            get('neighborhood') ||
-            get('sublocality_level_1') ||
-            get('sublocality') ||
-            '';
+          const neighborhood = get('neighborhood') || '';
+          // For NYC boroughs Google returns locality empty and the borough as
+          // sublocality_level_1 (e.g. "Brooklyn"), with administrative_area_level_2
+          // being the county ("Kings County") — which we never want as City.
           const city =
             get('locality') ||
+            get('sublocality_level_1') ||
+            get('sublocality') ||
             get('postal_town') ||
-            get('administrative_area_level_2') ||
             '';
           const state = get('administrative_area_level_1', true);
           const zip = get('postal_code');
