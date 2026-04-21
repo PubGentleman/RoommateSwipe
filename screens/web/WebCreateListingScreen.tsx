@@ -480,8 +480,16 @@ export default function WebCreateListingScreen() {
             {step === 2 ? (
               <View style={{ gap: 18 }}>
                 <H3>Location</H3>
-                <Field label="Street address" required missing={isMissing('address')}>
-                  <TextInput value={form.address} onChangeText={(v) => set('address', v)} placeholder="1247 Park Place" placeholderTextColor={C.ink4} style={[s.input, isMissing('address') && s.inputError]} />
+                <Field label="Street address" required missing={isMissing('address')} hint="Start typing — we'll auto-fill the rest">
+                  <TextInput
+                    ref={addressInputRef}
+                    value={form.address}
+                    onChangeText={(v) => set('address', v)}
+                    placeholder="Start typing an address…"
+                    placeholderTextColor={C.ink4}
+                    style={[s.input, isMissing('address') && s.inputError]}
+                    autoComplete="street-address"
+                  />
                 </Field>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Neighborhood" containerStyle={{ flex: 1 }} required missing={isMissing('neighborhood')}>
@@ -499,10 +507,35 @@ export default function WebCreateListingScreen() {
                     <TextInput value={form.zip} onChangeText={(v) => set('zip', v)} placeholder="11213" placeholderTextColor={C.ink4} style={[s.input, isMissing('zip') && s.inputError]} keyboardType="numeric" />
                   </Field>
                 </View>
-                <View style={s.mapPreview}>
-                  <Feather name="map" size={48} color={C.ink4} />
-                  <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>Map preview will appear after publishing</Text>
-                </View>
+                {(() => {
+                  const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+                  const query = mapCoords
+                    ? `${mapCoords.lat},${mapCoords.lng}`
+                    : [form.address, form.city, form.state, form.zip].filter(Boolean).join(', ');
+                  const canShow = Platform.OS === 'web' && key && query.length > 4;
+                  if (!canShow) {
+                    return (
+                      <View style={s.mapPreview}>
+                        <Feather name="map" size={48} color={C.ink4} />
+                        <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>
+                          Start typing the street address to see a map preview
+                        </Text>
+                      </View>
+                    );
+                  }
+                  const src = `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(query)}&zoom=16`;
+                  return (
+                    <View style={[s.mapPreview, { padding: 0, overflow: 'hidden' }]}>
+                      {React.createElement('iframe' as any, {
+                        src,
+                        style: { width: '100%', height: '100%', border: 0 },
+                        loading: 'lazy',
+                        referrerPolicy: 'no-referrer-when-downgrade',
+                        allowFullScreen: true,
+                      })}
+                    </View>
+                  );
+                })()}
               </View>
             ) : null}
 
