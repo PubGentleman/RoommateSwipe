@@ -73,6 +73,34 @@ export default function WebCreateListingScreen() {
     fileInputRef.current?.click?.();
   };
 
+  const compressImage = async (file: File, maxDim = 1920, quality = 0.82): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new (window as any).Image();
+      img.onload = () => {
+        try {
+          const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.round(img.width * ratio);
+          const h = Math.round(img.height * ratio);
+          const canvas = (window as any).document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob: Blob | null) => {
+            URL.revokeObjectURL(url);
+            if (!blob) { resolve(URL.createObjectURL(file)); return; }
+            resolve(URL.createObjectURL(blob));
+          }, 'image/jpeg', quality);
+        } catch {
+          URL.revokeObjectURL(url);
+          resolve(URL.createObjectURL(file));
+        }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
+      img.src = url;
+    });
+  };
+
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     if (!user) { notify('Please log in first'); return; }
@@ -81,19 +109,20 @@ export default function WebCreateListingScreen() {
     const list = Array.from(files).slice(0, remainingSlots);
     setUploading(true);
     try {
-      for (const f of list) {
-        const objectUrl = URL.createObjectURL(f);
+      await Promise.all(list.map(async (f) => {
+        let objectUrl = '';
         try {
-          const safeName = (f.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
-          const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
+          objectUrl = await compressImage(f);
+          const safeName = (f.name || 'photo.jpg').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+          const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}.jpg`;
           const url = await uploadListingPhoto(user.id, objectUrl, uniqueName);
           setForm((prev) => ({ ...prev, photos: [...prev.photos, url] }));
         } catch (err: any) {
           notify(err?.message || `Could not upload ${f.name}`);
         } finally {
-          URL.revokeObjectURL(objectUrl);
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
         }
-      }
+      }));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
