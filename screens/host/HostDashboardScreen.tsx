@@ -16,6 +16,7 @@ import { useHostBadge } from '../../hooks/useHostBadge';
 import { HostBadge } from '../../components/HostBadge';
 import { BadgeProgressCard } from '../../components/BadgeProgressCard';
 import { getMyListings, mapListingToProperty, getAgentStats, getCompanyAgents, reassignListingAgent, getCompanyListingsWithAgents, getAgentDetailData, reassignConversation, AgentConversationSummary, AgentBookingSummary } from '../../services/listingService';
+import { getAgentGroups, getShortlistedRenterIds } from '../../services/agentMatchmakerService';
 import { getReceivedInterestCards, acceptInterestCard, rejectInterestCard } from '../../services/discoverService';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { RhomeLogo } from '../../components/RhomeLogo';
@@ -144,6 +145,8 @@ export const HostDashboardScreen = () => {
   const [piTopPicks, setPiTopPicks] = useState<{ name: string; reason: string; strength: string }[]>([]);
   const [piAvailableGroups, setPiAvailableGroups] = useState(0);
   const [agentPlacementCount, setAgentPlacementCount] = useState(0);
+  const [agentGroupCount, setAgentGroupCount] = useState(0);
+  const [agentShortlistCount, setAgentShortlistCount] = useState(0);
   const [agentCancellationRate, setAgentCancellationRate] = useState(0);
   const [reviewCount, setReviewCount] = useState(0);
   const [avgRating, setAvgRating] = useState(0);
@@ -338,6 +341,21 @@ export const HostDashboardScreen = () => {
         const totalPlacements = (placementCount || 0) + (cancelledCount || 0);
         setAgentCancellationRate(totalPlacements > 0 ? (cancelledCount || 0) / totalPlacements : 0);
       } catch (e) { console.warn('[HostDashboard] Failed to load placement data:', e); setAgentPlacementCount(0); setAgentCancellationRate(0); }
+
+      if (user.hostType === 'agent') {
+        try {
+          const [groupsRes, shortIds] = await Promise.all([
+            getAgentGroups(user.id),
+            getShortlistedRenterIds(user.id),
+          ]);
+          setAgentGroupCount(groupsRes?.groups?.length || 0);
+          setAgentShortlistCount(shortIds?.length || 0);
+        } catch (e) {
+          console.warn('[HostDashboard] Failed to load agent groups/shortlist:', e);
+          setAgentGroupCount(0);
+          setAgentShortlistCount(0);
+        }
+      }
 
       try {
         const listingIds = freshListings.length > 0
@@ -1065,6 +1083,34 @@ export const HostDashboardScreen = () => {
             >
               <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{companyAgents.length}</Text>
               <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Agents</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {isAgent ? (
+          <View style={[styles.groupMatchCard, { flexDirection: 'row', gap: 10, paddingVertical: 14 }]}>
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigation.navigate('AgentGroups')}
+            >
+              <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{agentGroupCount}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Groups</Text>
+            </Pressable>
+            <View style={{ width: 1, backgroundColor: theme.border }} />
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigation.navigate('BrowseRenters')}
+            >
+              <Text style={{ color: PURPLE, fontSize: 22, fontWeight: '800' }}>{agentShortlistCount}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Shortlisted</Text>
+            </Pressable>
+            <View style={{ width: 1, backgroundColor: theme.border }} />
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigateToTab('Listings')}
+            >
+              <Text style={{ color: GREEN, fontSize: 22, fontWeight: '800' }}>{agentPlacementCount}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Placements</Text>
             </Pressable>
           </View>
         ) : null}
