@@ -2581,11 +2581,20 @@ export const ExploreScreen = () => {
                         e.stopPropagation?.();
                         setProfileNudgeDismissed(true);
                       }}
-                      hitSlop={8}
+                      hitSlop={12}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        backgroundColor: 'rgba(255,107,91,0.18)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginLeft: 4,
+                      }}
                       accessibilityLabel="Dismiss profile completion nudge"
                       accessibilityRole="button"
                     >
-                      <Feather name="x" size={16} color={theme.textSecondary} />
+                      <Feather name="x" size={16} color="#ff6b5b" />
                     </Pressable>
                   </Pressable>
                 ) : null}
