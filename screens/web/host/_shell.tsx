@@ -38,7 +38,7 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebGroupMatches', icon: 'star', label: 'Group Matches' },
   { key: 'WebPiGroups', icon: 'target', label: 'Pi Groups' },
   { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
-  { key: 'WebRenterReviews', icon: 'edit-3', label: 'Renter Reviews' },
+  { key: 'WebHostReviews', icon: 'edit-3', label: 'Renter Reviews' },
 ];
 const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },

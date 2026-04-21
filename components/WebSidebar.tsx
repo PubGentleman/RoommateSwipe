@@ -166,7 +166,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <>
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>HOST TOOLS</Text></View>
             <View style={ss.navSection}>
-              <SidebarRow icon="file-text" label="Renter reviews" onPress={() => goRoute('WebRenterReviews')} />
+              <SidebarRow icon="file-text" label="Renter reviews" onPress={() => goRoute('WebHostReviews')} />
             </View>
           </>
         ) : null}
