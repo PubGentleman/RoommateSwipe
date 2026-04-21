@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, Modal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../../components/VectorIcons';
 import { H, R, HostShell, Card, H1, H4, Sub, Small, Badge, Btn } from './_shell';
@@ -56,9 +56,8 @@ export default function WebHostBrowseRentersScreen() {
     return list;
   }, [search, area, budget, verifiedOnly, petsOk, sort]);
 
-  const onProfile = (r: Renter) => {
-    try { navigation.navigate('WebRenterProfileDetail', { id: r.i }); } catch { /* no-op */ }
-  };
+  const [selected, setSelected] = useState<Renter | null>(null);
+  const onProfile = (r: Renter) => setSelected(r);
   const onInvite = (r: Renter) => notify(`Invitation sent to ${r.n}`);
   const onMessage = (r: Renter) => notify(`Opening chat with ${r.n}`);
 
@@ -217,6 +216,61 @@ export default function WebHostBrowseRentersScreen() {
           ))}
         </Card>
       )}
+      {selected ? (
+        <Modal transparent animationType="fade" visible onRequestClose={() => setSelected(null)}>
+          <Pressable onPress={() => setSelected(null)} style={s.modalBackdrop}>
+            <Pressable onPress={(e) => e.stopPropagation && e.stopPropagation()} style={s.modalCard}>
+              <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+                <View style={[s.modalHero, { backgroundColor: selected.c }]}>
+                  <Text style={s.fallbackInitials}>{selected.i}</Text>
+                  {selected.verified ? (
+                    <View style={s.verifiedBadge}>
+                      <Feather name="check" size={12} color="#fff" />
+                    </View>
+                  ) : null}
+                  <Pressable onPress={() => setSelected(null)} style={s.closeBtn}>
+                    <Feather name="x" size={18} color="#fff" />
+                  </Pressable>
+                </View>
+                <View style={{ padding: 22 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <H1>{selected.n}, {selected.age}</H1>
+                    {selected.verified ? <Badge label="Verified ID" tone="success" /> : null}
+                  </View>
+                  <Sub>{selected.job} · {selected.area} · {selected.income}</Sub>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                    <View style={s.statPill}><Feather name="heart" size={12} color={H.success} /><Text style={s.statPillText}>{selected.match}% Match</Text></View>
+                    <View style={s.statPill}><Feather name="dollar-sign" size={12} color={H.ink2} /><Text style={s.statPillText}>${selected.budget.toLocaleString()}/mo budget</Text></View>
+                    {selected.pets ? <View style={s.statPill}><Feather name="heart" size={12} color={H.ink2} /><Text style={s.statPillText}>Has pets</Text></View> : null}
+                  </View>
+
+                  <View style={{ marginTop: 20 }}>
+                    <H4>Lifestyle tags</H4>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                      {selected.tags.map((t) => (
+                        <View key={t} style={s.tagPill}><Text style={s.tagPillText}>{t}</Text></View>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={{ marginTop: 20 }}>
+                    <H4>About</H4>
+                    <Sub style={{ marginTop: 6 }}>
+                      {selected.n.split(' ')[0]} is a {selected.age}-year-old {selected.job.toLowerCase()} based in {selected.area}. Looking for a friendly, respectful roommate situation around ${selected.budget.toLocaleString()}/mo. Verified income of {selected.income}.
+                    </Sub>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 24 }}>
+                    <Btn label="Message" style={{ flex: 1 }} onPress={() => { onMessage(selected); setSelected(null); }} />
+                    <Btn label="Invite to listing" variant="outline" style={{ flex: 1 }} onPress={() => { onInvite(selected); setSelected(null); }} />
+                  </View>
+                </View>
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
     </HostShell>
   );
 }
@@ -304,4 +358,12 @@ const s = StyleSheet.create({
   cardFooter: { padding: 12, backgroundColor: H.bg, borderRadius: 12, marginTop: 8, borderWidth: 1, borderColor: H.line },
   avatarSm: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  modalCard: { width: '100%', maxWidth: 560, maxHeight: '90%' as any, backgroundColor: H.bg, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: H.line },
+  modalHero: { width: '100%', height: 220, alignItems: 'center', justifyContent: 'center', position: 'relative' as any },
+  closeBtn: { position: 'absolute' as any, top: 12, left: 12, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
+  statPillText: { fontSize: 12, fontWeight: '700', color: H.ink },
+  tagPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
+  tagPillText: { fontSize: 12, fontWeight: '600', color: H.ink2 },
 });
