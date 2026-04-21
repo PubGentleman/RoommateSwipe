@@ -5,7 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getMyListings } from '../../services/listingService';
-import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 
 type RangeKey = '7d' | '30d' | '90d' | '1y';
@@ -158,7 +159,7 @@ export default function WebHostAnalyticsScreen() {
   const fmtDelta = (n: number) => `${n >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(n * 10) / 10)}% vs prior`;
 
   return (
-    <WebPage>
+    <HostShell activeKey="WebHostAnalytics" noPadding>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
         <View style={s.headerRow}>
           <View>
@@ -299,7 +300,7 @@ export default function WebHostAnalyticsScreen() {
           </>
         )}
       </ScrollView>
-    </WebPage>
+    </HostShell>
   );
 }
 
