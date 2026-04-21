@@ -308,14 +308,16 @@ export default function WebRoommateDetailScreen() {
       ) : null}
 
       {/* About */}
-      {(profile?.about_me || profile?.bio) ? (
-        <>
-          <Text style={s.sectionLabel}>About</Text>
-          <Card>
-            <Text style={s.bioText}>{profile.about_me || profile.bio}</Text>
-          </Card>
-        </>
-      ) : null}
+      <Text style={s.sectionLabel}>About</Text>
+      <Card>
+        {(profile?.about_me || profile?.bio) ? (
+          <Text style={s.bioText}>{profile.about_me || profile.bio}</Text>
+        ) : (
+          <Text style={[s.bioText, { color: C.ink3, fontStyle: 'italic' }]}>
+            {(profile?.name || 'This roommate') + " hasn't added a bio yet."}
+          </Text>
+        )}
+      </Card>
 
       {/* Pi Looking For */}
       {piText ? (
