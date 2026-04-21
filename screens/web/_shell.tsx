@@ -192,7 +192,6 @@ const UNAUTH_NAV_ITEMS = [
   { key: 'WebExplore', label: 'Explore' },
   { key: 'WebRoommates', label: 'Roommates' },
   { key: 'WebGroups', label: 'Groups' },
-  { key: 'WebEvents', label: 'Events' },
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
 ];

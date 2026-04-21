@@ -148,10 +148,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
               <SidebarRow
                 icon="calendar"
                 label="Events"
-                onPress={() => {
-                  try { navigation.navigate('Events' as any, { screen: 'EventsMain' } as any); return; } catch {}
-                  try { navigation.navigate('WebEvents' as any); } catch {}
-                }}
+                onPress={() => goRoute('WebEvents')}
               />
               <SidebarRow icon="share-2" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
             </View>
