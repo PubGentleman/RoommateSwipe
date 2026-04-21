@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../../components/VectorIcons';
 import { H, R, HostShell, Card, H1, H4, Sub, Small, Badge, Btn } from './_shell';
@@ -136,41 +136,63 @@ export default function WebHostBrowseRentersScreen() {
         </Card>
       ) : view === 'grid' ? (
         <View style={s.grid}>
-          {filtered.map((r) => (
-            <Card key={r.i} style={s.tile}>
-              <View style={{ alignItems: 'center' }}>
-                <View style={[s.avatar, { backgroundColor: r.c }]}>
-                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 22 }}>{r.i}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, alignItems: 'center' }}>
-                  <Badge variant="success">{r.match}% match</Badge>
-                  {r.verified ? (
-                    <View style={s.verifiedDot}>
-                      <Feather name="check" size={10} color="#fff" />
+          {filtered.map((r) => {
+            const tone = r.match >= 80
+              ? { bg: 'rgba(34,197,94,0.95)', fg: '#fff' }
+              : r.match >= 65
+              ? { bg: 'rgba(245,158,11,0.95)', fg: '#fff' }
+              : { bg: 'rgba(249,115,22,0.95)', fg: '#fff' };
+            return (
+              <View key={r.i} style={s.tile}>
+                <Pressable onPress={() => onProfile(r)} style={s.photoCard}>
+                  <View style={[s.photoBox, { backgroundColor: r.c }]}>
+                    <Text style={s.fallbackInitials}>{r.i}</Text>
+                    {r.verified ? (
+                      <View style={s.verifiedBadge}>
+                        <Feather name="check" size={12} color="#fff" />
+                      </View>
+                    ) : null}
+                    {Platform.OS === 'web' ? (
+                      <View pointerEvents="none" style={s.overlayGradient} />
+                    ) : (
+                      <View pointerEvents="none" style={s.overlayFallback} />
+                    )}
+                    <View pointerEvents="none" style={s.overlayContent}>
+                      <Text style={s.nameText} numberOfLines={1}>{r.n}, {r.age}</Text>
+                      <Text style={s.occText} numberOfLines={1}>{r.job} · {r.area}</Text>
+                      <View style={s.chipRow}>
+                        <View style={s.budgetChip}>
+                          <Feather name="dollar-sign" size={10} color="#fff" />
+                          <Text style={s.budgetChipText}>${r.budget.toLocaleString()}/mo</Text>
+                        </View>
+                        <View style={[s.matchChip, { backgroundColor: tone.bg }]}>
+                          <Feather name="heart" size={10} color={tone.fg} />
+                          <Text style={[s.matchChipText, { color: tone.fg }]}>{r.match}% Match</Text>
+                        </View>
+                      </View>
+                      {r.tags.length > 0 ? (
+                        <View style={s.tagOverlayRow}>
+                          {r.tags.slice(0, 3).map((t) => (
+                            <View key={t} style={s.tagOverlay}>
+                              <Text style={s.tagOverlayText}>{t}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
+                      <Text style={s.incomeText}>{r.income}</Text>
                     </View>
-                  ) : null}
+                  </View>
+                </Pressable>
+                <View style={s.cardFooter}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <Btn label="Profile" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => onProfile(r)} />
+                    <Btn label="Message" size="sm" style={{ flex: 1 }} onPress={() => onMessage(r)} />
+                  </View>
+                  <Btn label="Invite to listing" variant="ghost" size="sm" style={{ marginTop: 6 }} onPress={() => onInvite(r)} />
                 </View>
               </View>
-              <H4 style={{ textAlign: 'center', marginTop: 8 }}>{r.n}, {r.age}</H4>
-              <Small style={{ textAlign: 'center', marginTop: 2 }}>{r.job} · {r.area}</Small>
-              <View style={s.budgetRow}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: H.ink }}>${r.budget.toLocaleString()}</Text>
-                <Small>/mo · {r.income}</Small>
-              </View>
-              <View style={s.tagRow}>
-                {r.tags.map((t) => (
-                  <View key={t} style={s.tag}>
-                    <Text style={{ fontSize: 11, color: H.ink3, fontWeight: '600' }}>{t}</Text>
-                  </View>
-                ))}
-              </View>
-              <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
-                <Btn label="Profile" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => onProfile(r)} />
-                <Btn label="Message" size="sm" style={{ flex: 1 }} onPress={() => onMessage(r)} />
-              </View>
-              <Btn label="Invite to listing" variant="ghost" size="sm" style={{ marginTop: 6 }} onPress={() => onInvite(r)} />
-            </Card>
-          ))}
+            );
+          })}
         </View>
       ) : (
         <Card style={{ padding: 0 }}>
@@ -240,12 +262,46 @@ const s = StyleSheet.create({
   subHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   sortPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  tile: { width: 'calc(33.333% - 11px)' as any, padding: 18 },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 'calc(33.333% - 11px)' as any },
+  photoCard: {
+    backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: H.line, overflow: 'hidden',
+    ...(Platform.OS === 'web' ? ({ transition: 'box-shadow 0.2s, transform 0.2s', cursor: 'pointer' } as any) : {}),
+  },
+  photoBox: { width: '100%', aspectRatio: 3 / 4, position: 'relative' as any, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  fallbackInitials: { color: 'rgba(255,255,255,0.85)', fontSize: 72, fontWeight: '800', letterSpacing: -1 },
+  verifiedBadge: {
+    position: 'absolute' as any, top: 12, right: 12,
+    width: 26, height: 26, borderRadius: 13,
+    backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: '#fff',
+  },
+  overlayGradient: Platform.OS === 'web'
+    ? ({
+      position: 'absolute' as any, left: 0, right: 0, bottom: 0, top: '40%',
+      backgroundImage: 'linear-gradient(to top, rgba(20,20,20,0.96) 0%, rgba(20,20,20,0.85) 60%, rgba(20,20,20,0) 100%)',
+    } as any)
+    : ({} as any),
+  overlayFallback: { position: 'absolute' as any, left: 0, right: 0, bottom: 0, top: '40%', backgroundColor: 'rgba(20,20,20,0.85)' },
+  overlayContent: { position: 'absolute' as any, left: 0, right: 0, bottom: 0, padding: 14 },
+  nameText: {
+    color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 2,
+    ...(Platform.OS === 'web' ? ({ textShadow: '0 1px 3px rgba(0,0,0,0.5)' } as any) : {}),
+  },
+  occText: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginBottom: 10 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  budgetChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  budgetChipText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  matchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  matchChipText: { fontSize: 11, fontWeight: '700' },
+  tagOverlayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 6 },
+  tagOverlay: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
+  tagOverlayText: { color: '#fff', fontSize: 10, fontWeight: '600' },
+  incomeText: { color: 'rgba(255,255,255,0.7)', fontSize: 11 },
+  cardFooter: { padding: 12, backgroundColor: H.bg, borderRadius: 12, marginTop: 8, borderWidth: 1, borderColor: H.line },
   avatarSm: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  verifiedDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' },
-  budgetRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, marginTop: 8 },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: 10 },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
 });
