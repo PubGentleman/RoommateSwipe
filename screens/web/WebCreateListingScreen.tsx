@@ -104,8 +104,8 @@ export default function WebCreateListingScreen() {
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     if (!user) { notify('Please log in first'); return; }
-    const remainingSlots = 10 - form.photos.length;
-    if (remainingSlots <= 0) { notify('You can upload up to 10 photos'); return; }
+    const remainingSlots = 20 - form.photos.length;
+    if (remainingSlots <= 0) { notify('You can upload up to 20 photos'); return; }
     const list = Array.from(files).slice(0, remainingSlots);
     setUploading(true);
     try {
@@ -336,7 +336,7 @@ export default function WebCreateListingScreen() {
             {step === 4 ? (
               <View style={{ gap: 18 }}>
                 <H3>Photos</H3>
-                <Sub>Upload up to 10 photos. The first photo will be your cover image.</Sub>
+                <Sub>Upload up to 20 photos. The first photo will be your cover image.</Sub>
 
                 {Platform.OS === 'web' ? (
                   // @ts-ignore - native web element
@@ -352,8 +352,8 @@ export default function WebCreateListingScreen() {
 
                 <Pressable
                   onPress={onPickPhotos}
-                  disabled={uploading || form.photos.length >= 10}
-                  style={[s.uploadDrop, (uploading || form.photos.length >= 10) ? { opacity: 0.6 } : null]}
+                  disabled={uploading || form.photos.length >= 20}
+                  style={[s.uploadDrop, (uploading || form.photos.length >= 20) ? { opacity: 0.6 } : null]}
                 >
                   {uploading ? (
                     <>
@@ -364,10 +364,10 @@ export default function WebCreateListingScreen() {
                     <>
                       <Feather name="upload-cloud" size={36} color={C.ink3} />
                       <Text style={{ marginTop: 10, fontSize: 15, color: C.ink, fontWeight: '700' }}>
-                        {form.photos.length >= 10 ? 'Photo limit reached' : 'Click to upload photos'}
+                        {form.photos.length >= 20 ? 'Photo limit reached' : 'Click to upload photos'}
                       </Text>
                       <Text style={{ marginTop: 4, fontSize: 12, color: C.ink3 }}>
-                        JPG, PNG, or WebP · up to 10 photos
+                        JPG, PNG, or WebP · up to 20 photos
                       </Text>
                     </>
                   )}
