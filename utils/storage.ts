@@ -1080,35 +1080,13 @@ export const StorageService = {
   },
 
   async initializeWithMockData(): Promise<void> {
-    if (!__DEV__) return;
     try {
-      const MOCK_DATA_VERSION = '2';
-      const VERSION_KEY = '@rhome/mock_data_version';
-      const isEmpty = (raw: string | null): boolean => {
-        if (!raw) return true;
-        try {
-          const parsed = JSON.parse(raw);
-          return !Array.isArray(parsed) || parsed.length === 0;
-        } catch {
-          return true;
-        }
-      };
-      const storedVersion = await AsyncStorage.getItem(VERSION_KEY);
-      const versionMismatch = storedVersion !== MOCK_DATA_VERSION;
-
-      const existingProfiles = await AsyncStorage.getItem(STORAGE_KEYS.ROOMMATE_PROFILES);
-      if (isEmpty(existingProfiles) || versionMismatch) {
-        await AsyncStorage.setItem(STORAGE_KEYS.ROOMMATE_PROFILES, JSON.stringify(MOCK_ROOMMATE_PROFILES));
-      }
-      const existingProperties = await AsyncStorage.getItem(STORAGE_KEYS.PROPERTIES);
-      if (isEmpty(existingProperties) || versionMismatch) {
-        await AsyncStorage.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(MOCK_PROPERTIES));
-      }
-      if (versionMismatch) {
-        await AsyncStorage.setItem(VERSION_KEY, MOCK_DATA_VERSION);
-      }
-    } catch (error) {
-      console.error('Error initializing mock data:', error);
+      await AsyncStorage.multiRemove([
+        STORAGE_KEYS.ROOMMATE_PROFILES,
+        STORAGE_KEYS.PROPERTIES,
+        '@rhome/mock_data_version',
+      ]);
+    } catch {
     }
   },
 
@@ -1116,36 +1094,8 @@ export const StorageService = {
     return;
   },
 
-  async seedUserSpecificMockData(userId: string, userName?: string, userRole?: string, _hostType?: string): Promise<void> {
-    if (!__DEV__) return;
-    if (!userId) return;
-    if (userRole === 'host') return;
-    try {
-      const SEED_VERSION = '1';
-      const seededKey = `@rhome/user_mock_seeded:${userId}`;
-      const existing = await AsyncStorage.getItem(seededKey);
-      if (existing === SEED_VERSION) return;
-
-      const displayName = userName || 'You';
-
-      const existingGroups = await this.getGroups();
-      const newGroups = buildMockGroupsForUser(userId, displayName)
-        .filter(g => !existingGroups.some(eg => eg.id === g.id));
-      if (newGroups.length > 0) {
-        await this.setGroups([...existingGroups, ...newGroups]);
-      }
-
-      const existingConvs = await this.getConversations();
-      const newConvs = buildMockConversationsForUser(userId, displayName)
-        .filter(c => !existingConvs.some(ec => ec.id === c.id));
-      if (newConvs.length > 0) {
-        await this.setConversations([...existingConvs, ...newConvs]);
-      }
-
-      await AsyncStorage.setItem(seededKey, SEED_VERSION);
-    } catch (error) {
-      console.error('Error seeding user-specific mock data:', error);
-    }
+  async seedUserSpecificMockData(_userId: string, _userName?: string, _userRole?: string, _hostType?: string): Promise<void> {
+    return;
   },
 
   async getNotifications(userId: string): Promise<Notification[]> {
