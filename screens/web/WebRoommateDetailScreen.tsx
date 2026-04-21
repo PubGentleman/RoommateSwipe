@@ -146,7 +146,9 @@ export default function WebRoommateDetailScreen() {
   const initials = initialsOf(user.full_name);
   const score = breakdown?.overallScore || 0;
   const matchColor = breakdown ? matchPillColor(score) : AMBER;
-  const tags: string[] = profile?.lifestyle_tags || profile?.interests || [];
+  const interests: string[] = (profile?.interests || profile?.lifestyle_tags || []) as string[];
+  const myInterests: string[] = ((me as any)?.profileData?.interests || (me as any)?.interests || []) as string[];
+  const profileNote: string | undefined = profile?.profileData?.profileNote || (profile as any)?.profile_note;
   const neighborhoods: string[] = profile?.preferred_neighborhoods || [];
   const budgetMin = profile?.budget_min;
   const budgetMax = profile?.budget_max;
@@ -319,6 +321,21 @@ export default function WebRoommateDetailScreen() {
         )}
       </Card>
 
+      {/* In Their Own Words */}
+      {profileNote ? (
+        <View style={s.ownWordsCard}>
+          <View style={s.ownWordsHeader}>
+            <Feather name="edit-3" size={11} color={C.primary} />
+            <Text style={s.ownWordsLabel}>In their own words</Text>
+          </View>
+          <Text style={s.ownWordsText}>"{profileNote}"</Text>
+          <View style={s.ownWordsAttr}>
+            <Feather name="eye" size={10} color={C.ink4} />
+            <Text style={s.ownWordsAttrText}>Written by {firstName}</Text>
+          </View>
+        </View>
+      ) : null}
+
       {/* Pi Looking For */}
       {piText ? (
         <View style={s.piSection}>
@@ -351,15 +368,19 @@ export default function WebRoommateDetailScreen() {
       ) : null}
 
       {/* Interests */}
-      {tags.length > 0 ? (
+      {interests.length > 0 ? (
         <>
           <Text style={s.sectionLabel}>Interests</Text>
           <View style={s.chipsWrap}>
-            {tags.map((t: string) => (
-              <View key={t} style={s.interestTag}>
-                <Text style={s.interestTagText}>{t}</Text>
-              </View>
-            ))}
+            {interests.map((t: string) => {
+              const shared = myInterests.includes(t);
+              return (
+                <View key={t} style={[s.interestTag, shared && s.interestTagShared]}>
+                  {shared ? <Feather name="heart" size={10} color={C.primary} style={{ marginRight: 4 }} /> : null}
+                  <Text style={[s.interestTagText, shared && s.interestTagTextShared]}>{t}</Text>
+                </View>
+              );
+            })}
           </View>
         </>
       ) : null}
@@ -476,8 +497,17 @@ const s = StyleSheet.create({
   lifestyleTitle: { fontSize: 15, fontWeight: '600', color: C.ink, marginBottom: 2 },
   lifestyleSub: { fontSize: 12, color: C.ink3 },
 
-  interestTag: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.lineLight },
+  interestTag: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.lineLight },
   interestTagText: { fontSize: 12, fontWeight: '500', color: C.ink },
+  interestTagShared: { backgroundColor: 'rgba(255,107,91,0.12)', borderColor: 'rgba(255,107,91,0.25)' },
+  interestTagTextShared: { color: C.primary, fontWeight: '700' },
+
+  ownWordsCard: { marginTop: 12, padding: 14, backgroundColor: 'rgba(255,107,91,0.04)', borderRadius: 14, borderLeftWidth: 3, borderLeftColor: '#ff6b5b' },
+  ownWordsHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  ownWordsLabel: { fontSize: 11, fontWeight: '700', color: C.primary, letterSpacing: 0.5, textTransform: 'uppercase' },
+  ownWordsText: { fontSize: 14, lineHeight: 21, color: C.ink2, fontStyle: 'italic' },
+  ownWordsAttr: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
+  ownWordsAttrText: { fontSize: 10, color: C.ink4 },
 
   aiBtnRow: { flexDirection: 'row', gap: 10, marginTop: 24, marginBottom: 32 },
   btnAi: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 12, backgroundColor: 'rgba(255,107,91,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.18)' },

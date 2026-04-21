@@ -89,7 +89,7 @@ export async function getRoommateBreakdown(
     const meta = FACTOR_META[key];
     if (!meta) continue;
 
-    const percentage = data.maxRaw > 0 ? Math.round((data.raw / data.maxRaw) * 100) : 0;
+    const percentage = data.maxRaw > 0 ? Math.min(100, Math.max(0, Math.round((data.raw / data.maxRaw) * 100))) : 0;
     const status = getScoreStatus(percentage);
     const detail = generateFactorDetail(key, data.raw, data.maxRaw, currentUser, roommateProfile);
 
