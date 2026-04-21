@@ -170,11 +170,17 @@ export async function createListing(userId: string, listing: ListingData) {
   };
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
 
-  const { data, error } = await supabase
+  const insertPromise = supabase
     .from('listings')
     .insert({ host_id: userId, ...sanitizedListing })
     .select()
     .single();
+
+  const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
+    setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 30s. Please check your connection and try again.') }), 30000),
+  );
+
+  const { data, error } = (await Promise.race([insertPromise as any, timeoutPromise])) as any;
 
   if (error) throw error;
   return data;
@@ -676,11 +682,16 @@ export async function uploadListingPhoto(userId: string, uriOrBlob: string | Blo
   const filePath = `${userId}/${fileName}`;
   const contentType = blob.type || 'image/jpeg';
 
-  const { error } = await supabase.storage
+  const uploadPromise = supabase.storage
     .from('listing-photos')
     .upload(filePath, blob, { upsert: true, contentType, cacheControl: '3600' });
 
-  if (error) throw error;
+  const timeoutPromise = new Promise<{ error: Error }>((resolve) =>
+    setTimeout(() => resolve({ error: new Error('Upload timed out after 45s. Check your connection and try again.') }), 45000),
+  );
+
+  const result: any = await Promise.race([uploadPromise, timeoutPromise]);
+  if (result?.error) throw result.error;
 
   const { data: urlData } = supabase.storage
     .from('listing-photos')
