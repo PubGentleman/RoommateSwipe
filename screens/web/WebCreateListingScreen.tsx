@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { createListing, ListingData } from '../../services/listingService';
+import { createListing, ListingData, uploadListingPhoto } from '../../services/listingService';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -61,6 +61,44 @@ export default function WebCreateListingScreen() {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const togglePick = (a: string) => set('amenities', form.amenities.includes(a) ? form.amenities.filter((x) => x !== a) : [...form.amenities, a]);
+
+  const fileInputRef = useRef<any>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const onPickPhotos = () => {
+    if (Platform.OS !== 'web') {
+      notify('Photo upload is currently web-only here. Use the mobile app to upload from your phone.');
+      return;
+    }
+    fileInputRef.current?.click?.();
+  };
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    if (!user) { notify('Please log in first'); return; }
+    const remainingSlots = 10 - form.photos.length;
+    if (remainingSlots <= 0) { notify('You can upload up to 10 photos'); return; }
+    const list = Array.from(files).slice(0, remainingSlots);
+    setUploading(true);
+    try {
+      for (const f of list) {
+        const objectUrl = URL.createObjectURL(f);
+        try {
+          const safeName = (f.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+          const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
+          const url = await uploadListingPhoto(user.id, objectUrl, uniqueName);
+          setForm((prev) => ({ ...prev, photos: [...prev.photos, url] }));
+        } catch (err: any) {
+          notify(err?.message || `Could not upload ${f.name}`);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const canAdvance = (): string | null => {
     if (step === 0 && !form.title.trim()) return 'Add a title to continue';
@@ -246,29 +284,80 @@ export default function WebCreateListingScreen() {
             {step === 4 ? (
               <View style={{ gap: 18 }}>
                 <H3>Photos</H3>
-                <Sub>Add up to 10 photo URLs. (Direct upload coming soon — for now paste an image URL.)</Sub>
-                {form.photos.map((url, i) => (
-                  <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                    <Text style={{ width: 80, fontSize: 13, color: C.ink3 }}>{i === 0 ? 'Cover' : `Photo ${i + 1}`}</Text>
-                    <TextInput
-                      value={url}
-                      onChangeText={(v) => { const p = [...form.photos]; p[i] = v; set('photos', p); }}
-                      placeholder="https://…"
-                      placeholderTextColor={C.ink4}
-                      style={[s.input, { flex: 1 }]}
-                    />
-                    <Pressable onPress={() => set('photos', form.photos.filter((_, j) => j !== i))} style={{ padding: 8 }}>
-                      <Feather name="trash-2" size={16} color={C.ink3} />
-                    </Pressable>
-                  </View>
-                ))}
-                {form.photos.length < 10 ? (
-                  <Button
-                    label="+ Add photo URL"
-                    variant="outline"
-                    onPress={() => set('photos', [...form.photos, ''])}
+                <Sub>Upload up to 10 photos. The first photo will be your cover image.</Sub>
+
+                {Platform.OS === 'web' ? (
+                  // @ts-ignore - native web element
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    style={{ display: 'none' } as any}
+                    onChange={(e: any) => handleFiles(e.target.files)}
                   />
                 ) : null}
+
+                <Pressable
+                  onPress={onPickPhotos}
+                  disabled={uploading || form.photos.length >= 10}
+                  style={[s.uploadDrop, (uploading || form.photos.length >= 10) ? { opacity: 0.6 } : null]}
+                >
+                  {uploading ? (
+                    <>
+                      <ActivityIndicator color={C.primary} />
+                      <Text style={{ marginTop: 10, fontSize: 14, color: C.ink2, fontWeight: '600' }}>Uploading…</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Feather name="upload-cloud" size={36} color={C.ink3} />
+                      <Text style={{ marginTop: 10, fontSize: 15, color: C.ink, fontWeight: '700' }}>
+                        {form.photos.length >= 10 ? 'Photo limit reached' : 'Click to upload photos'}
+                      </Text>
+                      <Text style={{ marginTop: 4, fontSize: 12, color: C.ink3 }}>
+                        JPG, PNG, or WebP · up to 10 photos
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+
+                {form.photos.length > 0 ? (
+                  <View style={s.thumbGrid}>
+                    {form.photos.map((url, i) => (
+                      <View key={`${url}-${i}`} style={s.thumbWrap}>
+                        <Image source={{ uri: url }} style={s.thumb} resizeMode="cover" />
+                        {i === 0 ? (
+                          <View style={s.coverBadge}>
+                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>COVER</Text>
+                          </View>
+                        ) : (
+                          <Pressable
+                            onPress={() => {
+                              const next = [...form.photos];
+                              const [moved] = next.splice(i, 1);
+                              next.unshift(moved);
+                              set('photos', next);
+                            }}
+                            style={s.makeCoverBtn}
+                          >
+                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>Set cover</Text>
+                          </Pressable>
+                        )}
+                        <Pressable
+                          onPress={() => set('photos', form.photos.filter((_, j) => j !== i))}
+                          style={s.removeThumbBtn}
+                          accessibilityLabel="Remove photo"
+                        >
+                          <Feather name="x" size={14} color="#fff" />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                <Sub style={{ fontSize: 12 }}>
+                  Tip: a bright, well-staged cover photo can double your inquiry rate.
+                </Sub>
               </View>
             ) : null}
 
@@ -379,4 +468,11 @@ const s = StyleSheet.create({
   reviewBlock: { borderRadius: R.lg, overflow: 'hidden', borderWidth: 1, borderColor: C.line },
   reviewHero: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center' },
   footerRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: C.lineLight },
+  uploadDrop: { borderWidth: 2, borderColor: C.line, borderStyle: 'dashed' as any, borderRadius: R.md, paddingVertical: 36, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
+  thumbGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  thumbWrap: { width: 'calc(25% - 9px)' as any, aspectRatio: 1, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.bg2, position: 'relative' },
+  thumb: { width: '100%', height: '100%' },
+  coverBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: C.primary, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  makeCoverBtn: { position: 'absolute', bottom: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
+  removeThumbBtn: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
 });
