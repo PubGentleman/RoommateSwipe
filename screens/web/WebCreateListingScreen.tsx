@@ -107,6 +107,47 @@ export default function WebCreateListingScreen() {
     return null;
   };
 
+  const buildPayload = (active: boolean): ListingData => ({
+    title: form.title.trim(),
+    description: form.description.trim() || undefined,
+    rent: num(form.rent),
+    bedrooms: form.bedrooms ? num(form.bedrooms) : undefined,
+    bathrooms: form.bathrooms ? num(form.bathrooms) : undefined,
+    sqft: form.sqft ? num(form.sqft) : undefined,
+    property_type: form.propType,
+    room_type: form.roomType,
+    address: form.address.trim() || undefined,
+    neighborhood: form.neighborhood.trim() || undefined,
+    city: form.city.trim() || 'TBD',
+    state: form.state.trim() || 'TBD',
+    zip_code: form.zip.trim() || undefined,
+    amenities: form.amenities,
+    photos: form.photos,
+    available_date: form.availableDate.trim() || undefined,
+    is_active: active,
+  });
+
+  const onSaveDraft = async () => {
+    if (!user) { notify('Please log in to save a draft'); return; }
+    if (!form.title.trim()) {
+      setError('Add a title before saving a draft');
+      setStep(0);
+      return;
+    }
+    setError(null);
+    setPublishing(true);
+    try {
+      await createListing(user.id, buildPayload(false));
+      notify('Draft saved to My Listings');
+      try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+    } catch (e: any) {
+      console.warn('[CreateListing] draft save failed', e);
+      setError(e?.message || 'Could not save draft. Please try again.');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   const onContinue = async () => {
     const block = canAdvance();
     if (block) { setError(block); return; }
@@ -118,32 +159,14 @@ export default function WebCreateListingScreen() {
     if (!user) { notify('Please log in to publish'); return; }
     setPublishing(true);
     try {
-      const payload: ListingData = {
-        title: form.title.trim(),
-        description: form.description.trim() || undefined,
-        rent: num(form.rent),
-        bedrooms: form.bedrooms ? num(form.bedrooms) : undefined,
-        bathrooms: form.bathrooms ? num(form.bathrooms) : undefined,
-        sqft: form.sqft ? num(form.sqft) : undefined,
-        property_type: form.propType,
-        room_type: form.roomType,
-        address: form.address.trim() || undefined,
-        neighborhood: form.neighborhood.trim() || undefined,
-        city: form.city.trim(),
-        state: form.state.trim(),
-        zip_code: form.zip.trim() || undefined,
-        amenities: form.amenities,
-        photos: form.photos,
-        available_date: form.availableDate.trim() || undefined,
-        is_active: true,
-      };
-      const listing = await createListing(user.id, payload);
+      const listing = await createListing(user.id, buildPayload(true));
       notify('Listing published');
       try {
         if (listing?.id) navigation.navigate('WebHostListingDetail' as any, { id: listing.id });
         else navigation.navigate('WebHostDashboard' as any);
       } catch { /* no-op */ }
     } catch (e: any) {
+      console.warn('[CreateListing] publish failed', e);
       setError(e?.message || 'Could not publish listing. Please try again.');
     } finally {
       setPublishing(false);
@@ -158,7 +181,7 @@ export default function WebCreateListingScreen() {
             <H2>Create new listing</H2>
             <Sub>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Sub>
           </View>
-          <Button label="Save draft" variant="outline" onPress={() => notify('Draft saving coming soon')} />
+          <Button label={publishing ? 'Saving…' : 'Save draft'} variant="outline" onPress={onSaveDraft} />
         </View>
 
         <View style={s.stepperRow}>
