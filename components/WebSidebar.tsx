@@ -118,8 +118,15 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     } catch {}
   };
 
-  const isHost = user?.role === 'host';
-  const isRenter = user?.role === 'renter';
+  const activeMode = (user as any)?.activeMode;
+  const isHost = activeMode === 'host' || user?.role === 'host' || (user as any)?.role === 'agent' || (user as any)?.role === 'company';
+  const isRenter = !isHost && user?.role === 'renter';
+  const switchToRenter = async () => {
+    if (user && switchMode) {
+      try { await switchMode('renter'); } catch { /* no-op */ }
+    }
+    try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
+  };
 
   return (
     <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
@@ -175,7 +182,9 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <SidebarRow icon="settings" label="Settings" onPress={goSettings} />
           <SidebarRow icon="file-text" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
           <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
-          {canSwitchMode ? (
+          {isHost ? (
+            <SidebarRow icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
+          ) : canSwitchMode ? (
             <SidebarRow icon="refresh-cw" label="Switch to Host" onPress={switchToHost} />
           ) : isRenter ? (
             <SidebarRow icon="home" label="Become a Host" onPress={becomeHost} />

@@ -188,7 +188,7 @@ export function useSidebarOffset() {
   if (typeof window === 'undefined') return SIDEBAR_OFFSET;
   return window.innerWidth >= 768 ? SIDEBAR_OFFSET : 0;
 }
-const UNAUTH_NAV_ITEMS = [
+const RENTER_NAV_ITEMS = [
   { key: 'WebExplore', label: 'Explore' },
   { key: 'WebRoommates', label: 'Roommates' },
   { key: 'WebGroups', label: 'Groups' },
@@ -196,10 +196,47 @@ const UNAUTH_NAV_ITEMS = [
   { key: 'WebProfile', label: 'Profile' },
 ];
 
-function UnauthSidebar() {
+const HOST_NAV_ITEMS = [
+  { key: 'WebHostDashboard', label: 'Dashboard' },
+  { key: 'WebMyListings', label: 'My listings' },
+  { key: 'WebHostInquiries', label: 'Inquiries' },
+  { key: 'WebInterestedUsers', label: 'Interested renters' },
+  { key: 'WebHostAnalytics', label: 'Analytics' },
+  { key: 'WebMessages', label: 'Messages' },
+  { key: 'WebProfile', label: 'Profile' },
+];
+
+const AGENT_NAV_ITEMS = [
+  { key: 'WebAgentDashboard', label: 'Dashboard' },
+  { key: 'WebAgentGroups', label: 'Groups' },
+  { key: 'WebAgentBuildGroup', label: 'Build group' },
+  { key: 'WebAgentShortlists', label: 'Shortlists' },
+  { key: 'WebAgentBrowseRenters', label: 'Browse renters' },
+  { key: 'WebMessages', label: 'Messages' },
+];
+
+const COMPANY_NAV_ITEMS = [
+  { key: 'WebCompanyDashboard', label: 'Dashboard' },
+  { key: 'WebCompanyPipeline', label: 'Pipeline' },
+  { key: 'WebCompanyListings', label: 'Properties' },
+  { key: 'WebCompanyTeam', label: 'Team' },
+  { key: 'WebCompanyAnalytics', label: 'Analytics' },
+  { key: 'WebMessages', label: 'Messages' },
+];
+
+function ContextualSidebar() {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const items = UNAUTH_NAV_ITEMS.map((it) => ({ key: it.key, icon: '', label: it.label }));
+  const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
+  const user = auth?.user;
+  const mode = user?.activeMode || (user?.role === 'host' ? 'host' : 'renter');
+  let base = RENTER_NAV_ITEMS;
+  if (mode === 'host') {
+    if (user?.hostType === 'agent') base = AGENT_NAV_ITEMS;
+    else if (user?.hostType === 'company') base = COMPANY_NAV_ITEMS;
+    else base = HOST_NAV_ITEMS;
+  }
+  const items = base.map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
     <WebSidebar
       items={items}
@@ -216,7 +253,7 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
   const showOwnSidebar = Platform.OS === 'web';
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
-      {showOwnSidebar ? <UnauthSidebar /> : null}
+      {showOwnSidebar ? <ContextualSidebar /> : null}
       {children}
     </View>
   );
