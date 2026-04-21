@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-n
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { HostShell } from './host/_shell';
 import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
 import { supabase } from '../../lib/supabase';
 
@@ -111,8 +112,12 @@ export default function WebSettingsScreen() {
     try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
   };
 
+  const isHost = (user as any)?.activeMode === 'host' || user?.role === 'host' || user?.role === 'agent' || user?.role === 'company' || !!(user as any)?.hostType;
+  const Shell: any = isHost ? HostShell : WebPage;
+  const shellProps: any = isHost ? { activeKey: 'WebSettings', noPadding: true } : {};
+
   return (
-    <WebPage>
+    <Shell {...shellProps}>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
         <H2 style={{ marginBottom: 24 }}>Settings</H2>
 
@@ -233,7 +238,7 @@ export default function WebSettingsScreen() {
 
         <View style={{ height: 32 }} />
       </ScrollView>
-    </WebPage>
+    </Shell>
   );
 }
 

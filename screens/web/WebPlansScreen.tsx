@@ -180,7 +180,7 @@ export default function WebPlansScreen() {
           <Text style={{ fontSize: 12, color: C.ink3, marginTop: 12 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
         </View>
       </ScrollView>
-    </WebPage>
+    </Shell>
   );
 }
 
