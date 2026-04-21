@@ -185,7 +185,7 @@ export default function WebBillingHistoryScreen() {
   );
 
   if (isRenter) return <WebPage>{body}</WebPage>;
-  return <HostShell activeKey="WebSettings" noPadding>{body}</HostShell>;
+  return <HostShell activeKey="WebBillingHistory" noPadding>{body}</HostShell>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

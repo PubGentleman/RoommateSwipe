@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, H2, Sub, WebPage, Button } from './_shell';
+import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription, updateSubscription, BillingCycle } from '../../services/subscriptionService';
@@ -52,7 +53,12 @@ function priceFor(plan: Plan, cycle: BillingCycle) {
 
 export default function WebPlansScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, activeMode } = useAuth();
+  const isHost = activeMode === 'host'
+    || user?.role === 'host'
+    || (user as any)?.role === 'agent'
+    || (user as any)?.role === 'company'
+    || !!(user as any)?.hostType;
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [selected, setSelected] = useState<Plan['id']>('plus');
   const [currentPlan, setCurrentPlan] = useState<string>('basic');
@@ -108,8 +114,11 @@ export default function WebPlansScreen() {
     { id: 'annual', label: 'Yearly · save 20%' },
   ]), []);
 
+  const Shell: any = isHost ? HostShell : WebPage;
+  const shellProps: any = isHost ? { activeKey: 'WebPlans', noPadding: true } : { bg: C.bg };
+
   return (
-    <WebPage bg={C.bg}>
+    <Shell {...shellProps}>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2>Choose your plan</H2>
