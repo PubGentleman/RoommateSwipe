@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -15,6 +15,8 @@ const C = {
 export default function WebLoginScreen() {
   const navigation = useNavigation<any>();
   const { login } = useAuth();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 768;
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
@@ -35,7 +37,7 @@ export default function WebLoginScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={s.split}>
+      <View style={[s.split, isNarrow && { flexDirection: 'column' }]}>
         <View style={s.left}>
           <View style={s.form}>
             <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
@@ -115,7 +117,7 @@ export default function WebLoginScreen() {
           </View>
         </View>
 
-        <View style={s.right}>
+        {isNarrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
             <Feather name="message-circle" size={56} color="#fff" style={{ marginBottom: 24 }} />
             <Text style={s.quote}>"Finding the right roommate changed my life. Rhome made it so easy!"</Text>
@@ -128,7 +130,7 @@ export default function WebLoginScreen() {
             </View>
             <Feather name="home" size={56} color="#fff" style={{ marginTop: 24 }} />
           </View>
-        </View>
+        </View>}
       </View>
     </ScrollView>
   );
