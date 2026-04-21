@@ -1039,6 +1039,36 @@ export const HostDashboardScreen = () => {
           </Pressable>
         ) : null}
 
+        {isCompany ? (
+          <View style={[styles.groupMatchCard, { flexDirection: 'row', gap: 10, paddingVertical: 14 }]}>
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigation.navigate('MyListings')}
+            >
+              <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{listings.length}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Listings</Text>
+            </Pressable>
+            <View style={{ width: 1, backgroundColor: theme.border }} />
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigation.navigate('CompanyFillPipeline')}
+            >
+              <Text style={{ color: GOLD, fontSize: 22, fontWeight: '800' }}>
+                {listings.filter(l => !l.rentedDate).length}
+              </Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Vacant</Text>
+            </Pressable>
+            <View style={{ width: 1, backgroundColor: theme.border }} />
+            <Pressable
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
+              onPress={() => navigation.navigate('TeamManagement')}
+            >
+              <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{companyAgents.length}</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Agents</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {(user?.hostType === 'company' || user?.hostType === 'agent') ? (
           <Pressable
             style={styles.groupMatchCard}
