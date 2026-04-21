@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_blocked_users_blocker
 
 -- ─── Events ─────────────────────────────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_events_starts_at
-  ON events (starts_at) WHERE starts_at >= NOW();
+  ON events (starts_at);
 CREATE INDEX IF NOT EXISTS idx_event_rsvps_user
   ON event_rsvps (user_id, event_id);
 
