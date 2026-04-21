@@ -263,45 +263,39 @@ export default function WebRoommatesScreen() {
                           <Text style={s.fallbackInitials}>{c.name[0]?.toUpperCase()}</Text>
                         </View>
                       )}
-                      {c.match > 0 ? (
-                        <View style={[s.scoreBadge, { backgroundColor: scoreColor(c.match) }]}>
-                          <Text style={s.scoreBadgeText}>{c.match}%</Text>
-                        </View>
-                      ) : null}
-                      <Pressable
-                        style={s.heart}
-                        onPress={(e) => onLike(c, e)}
-                        accessibilityLabel="Like"
-                      >
-                        <Feather
-                          name="heart"
-                          size={16}
-                          color={likedIds.has(c.id) ? '#fff' : '#FF6B6B'}
-                          style={likedIds.has(c.id) ? null : { opacity: 0.95 }}
-                        />
-                      </Pressable>
+                      {Platform.OS === 'web' ? <View style={s.photoGradient} /> : null}
+
+                      <View style={s.photoBadges}>
+                        {c.match > 0 ? (
+                          <View style={[s.scoreBadge, { backgroundColor: scoreColor(c.match) }]}>
+                            <Text style={s.scoreBadgeText}>{c.match}%</Text>
+                          </View>
+                        ) : null}
+                        {c.verified ? (
+                          <View style={s.verifiedBadge}>
+                            <Feather name="shield" size={13} color="#fff" />
+                          </View>
+                        ) : null}
+                      </View>
+
+                      <View style={s.photoName}>
+                        <Text style={s.photoNameText} numberOfLines={1}>
+                          {c.name}{c.age ? `, ${c.age}` : ''}
+                        </Text>
+                        {c.occupation ? <Text style={s.photoOcc} numberOfLines={1}>{c.occupation}</Text> : null}
+                      </View>
                     </View>
 
                     <View style={s.body}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={s.name} numberOfLines={1}>
-                          {c.name}{c.age ? `, ${c.age}` : ''}
-                        </Text>
-                        {c.verified ? <Feather name="shield" size={14} color="#3ECF8E" /> : null}
-                      </View>
-                      {c.occupation ? <Text style={s.sub} numberOfLines={1}>{c.occupation}</Text> : null}
-
-                      <View style={s.metaRow}>
-                        {c.neighborhood ? (
-                          <View style={s.metaItem}>
-                            <Feather name="map-pin" size={12} color={C.ink3} />
-                            <Text style={s.metaText} numberOfLines={1}>{c.neighborhood}</Text>
-                          </View>
-                        ) : null}
-                        <View style={s.metaItem}>
-                          <Feather name="dollar-sign" size={12} color={C.ink3} />
-                          <Text style={s.metaText} numberOfLines={1}>{c.budget}</Text>
+                      {c.neighborhood ? (
+                        <View style={s.detail}>
+                          <Feather name="map-pin" size={13} color={C.ink3} />
+                          <Text style={s.detailText} numberOfLines={1}>{c.neighborhood}</Text>
                         </View>
+                      ) : null}
+                      <View style={s.detail}>
+                        <Feather name="dollar-sign" size={13} color={C.ink3} />
+                        <Text style={s.detailText} numberOfLines={1}>{c.budget}</Text>
                       </View>
 
                       {c.tags.length > 0 ? (
@@ -310,14 +304,27 @@ export default function WebRoommatesScreen() {
                             <View key={t} style={s.tag}><Text style={s.tagText} numberOfLines={1}>{t}</Text></View>
                           ))}
                           {c.tags.length > 3 ? (
-                            <View style={s.tag}><Text style={s.tagText}>+{c.tags.length - 3} more</Text></View>
+                            <View style={[s.tag, s.tagMore]}><Text style={[s.tagText, { color: C.ink3 }]}>+{c.tags.length - 3} more</Text></View>
                           ) : null}
                         </View>
                       ) : null}
 
-                      <Pressable style={s.cta} onPress={() => onView(c)}>
-                        <Text style={s.ctaText}>View profile</Text>
-                      </Pressable>
+                      <View style={s.actionsRow}>
+                        <Pressable style={s.cta} onPress={() => onView(c)}>
+                          <Text style={s.ctaText}>View Profile</Text>
+                        </Pressable>
+                        <Pressable
+                          style={[s.saveBtn, likedIds.has(c.id) ? { backgroundColor: C.primary, borderColor: C.primary } : null]}
+                          onPress={(e) => onLike(c, e)}
+                          accessibilityLabel="Save"
+                        >
+                          <Feather
+                            name="heart"
+                            size={18}
+                            color={likedIds.has(c.id) ? '#fff' : C.ink2}
+                          />
+                        </Pressable>
+                      </View>
                     </View>
                   </Pressable>
                 );
@@ -380,38 +387,63 @@ const s = StyleSheet.create({
   cardHover: Platform.OS === 'web'
     ? ({ boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)', transform: 'translateY(-2px)' } as any)
     : {},
-  photoBox: { width: '100%', aspectRatio: 1, position: 'relative' as any, backgroundColor: C.bg2 },
+  photoBox: { width: '100%', aspectRatio: 4 / 5, position: 'relative' as any, backgroundColor: C.bg2, overflow: 'hidden' },
   photoImg: { width: '100%', height: '100%' },
   photoFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  fallbackInitials: { color: '#fff', fontSize: 56, fontWeight: '800' },
-  scoreBadge: {
+  fallbackInitials: { color: '#fff', fontSize: 64, fontWeight: '800' },
+  photoGradient: Platform.OS === 'web'
+    ? ({
+      position: 'absolute' as any, left: 0, right: 0, bottom: 0, height: '50%',
+      backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0))',
+    } as any)
+    : { position: 'absolute' as any, left: 0, right: 0, bottom: 0, height: '50%' as any },
+  photoBadges: {
     position: 'absolute' as any, top: 12, right: 12,
+    flexDirection: 'row', gap: 6, alignItems: 'center',
+  },
+  scoreBadge: {
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(8px)' } as any) : {}),
   },
   scoreBadgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  heart: {
-    position: 'absolute' as any, top: 12, left: 12,
-    width: 32, height: 32, borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
-    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(4px)' } as any) : {}),
+  verifiedBadge: {
+    width: 26, height: 26, borderRadius: 13,
+    backgroundColor: 'rgba(62,207,142,0.95)',
+    alignItems: 'center', justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(8px)' } as any) : {}),
   },
-  body: { padding: 16, gap: 6 },
-  name: { fontSize: 16, fontWeight: '800', color: C.ink, letterSpacing: -0.2 },
-  sub: { fontSize: 13, color: C.ink2, fontWeight: '500' },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, color: C.ink3, fontWeight: '500' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  photoName: {
+    position: 'absolute' as any, left: 16, right: 16, bottom: 12,
+  },
+  photoNameText: {
+    color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: -0.3,
+    ...(Platform.OS === 'web' ? ({ textShadow: '0 1px 3px rgba(0,0,0,0.4)' } as any) : {}),
+  },
+  photoOcc: {
+    color: 'rgba(255,255,255,0.92)', fontSize: 12, fontWeight: '600', marginTop: 2,
+    ...(Platform.OS === 'web' ? ({ textShadow: '0 1px 2px rgba(0,0,0,0.4)' } as any) : {}),
+  },
+  body: { padding: 16 },
+  detail: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  detailText: { fontSize: 13, color: C.ink2, fontWeight: '500', flex: 1 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, marginBottom: 12 },
   tag: {
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
     backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line,
   },
+  tagMore: { borderStyle: 'dashed' },
   tagText: { fontSize: 11, fontWeight: '600', color: C.ink2 },
+  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   cta: {
-    marginTop: 12, alignItems: 'center', justifyContent: 'center',
+    flex: 1, alignItems: 'center', justifyContent: 'center',
     paddingVertical: 10, borderRadius: 8, backgroundColor: C.primary,
   },
-  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  ctaText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  saveBtn: {
+    width: 40, height: 40, borderRadius: 8,
+    borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
+    alignItems: 'center', justifyContent: 'center',
+  },
   empty: {
     alignItems: 'center', justifyContent: 'center', padding: 48,
     borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
