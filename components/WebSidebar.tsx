@@ -119,8 +119,14 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   };
 
   const activeMode = (user as any)?.activeMode;
-  const isHost = activeMode === 'host' || user?.role === 'host' || (user as any)?.role === 'agent' || (user as any)?.role === 'company';
-  const isRenter = !isHost && user?.role === 'renter';
+  const hostType = (user as any)?.hostType;
+  const isAgentOrCompany = hostType === 'agent' || hostType === 'company'
+    || (user as any)?.role === 'agent' || (user as any)?.role === 'company';
+  const currentMode: 'host' | 'renter' = isAgentOrCompany
+    ? 'host'
+    : (activeMode || (user?.role === 'host' ? 'host' : 'renter'));
+  const isHost = currentMode === 'host';
+  const isRenter = currentMode === 'renter';
   const switchToRenter = async () => {
     if (user && switchMode) {
       try { await switchMode('renter'); } catch { /* no-op */ }
