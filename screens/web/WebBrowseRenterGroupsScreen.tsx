@@ -223,7 +223,7 @@ export default function WebBrowseRenterGroupsScreen() {
           })}
         </View>
       )}
-    </HostShell>
+    </Shell>
   );
 }
 
