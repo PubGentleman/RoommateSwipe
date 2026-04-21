@@ -73,7 +73,7 @@ export default function WebLoginScreen() {
                     style={s.pwToggle}
                     accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={C.ink2} />
+                    <Feather name={showPassword ? 'eye' : 'eye-off'} size={18} color={C.ink2} />
                   </Pressable>
                 </View>
               </View>

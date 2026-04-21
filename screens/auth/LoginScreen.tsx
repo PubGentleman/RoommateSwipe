@@ -194,7 +194,7 @@ export const LoginScreen = () => {
               <Feather name="lock" size={16} color={passwordFocused ? theme.textMuted : theme.textFaint} />
             </View>
             <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.inputIconRight} hitSlop={12}>
-              <Feather name={showPassword ? 'eye-off' : 'eye'} size={20} color={theme.textMuted} />
+              <Feather name={showPassword ? 'eye' : 'eye-off'} size={20} color={theme.textMuted} />
             </Pressable>
           </View>
         </View>
