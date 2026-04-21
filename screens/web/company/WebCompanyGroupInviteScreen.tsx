@@ -7,9 +7,9 @@ import { C, R, CompanyShell, Card, Btn, Badge, H1, H2, H3, H4, Sub, Small, Avata
 const PI_PURPLE = '#A855F7';
 
 const MEMBERS = [
-  { i: 'AK', n: 'Alex K.', age: 27, job: 'Designer · $85k/yr', match: 94, c: '#FF6B6B', tags: ['Quiet', 'Pets ok', 'Verified ID'], note: 'Strong credit, has prior NYC tenant references.' },
-  { i: 'JT', n: 'Jordan T.', age: 29, job: 'Engineer · $120k/yr', match: 91, c: '#4ECDC4', tags: ['Clean', 'Cooks', 'Verified ID'], note: 'Long-term renter, works hybrid (3 days/week WFH).' },
-  { i: 'MR', n: 'Maya R.', age: 26, job: 'Marketing · $72k/yr', match: 88, c: '#FFA500', tags: ['Plants', 'Quiet', 'Verified ID'], note: 'Stable employment, vouched by current landlord.' },
+  { i: 'AK', n: 'Alex K.', age: 27, job: 'Designer · $85k/yr', match: 94, c: '#FF6B6B', tags: ['Quiet', 'Pets ok', 'Verified'], note: 'Strong credit, has prior NYC tenant references.' },
+  { i: 'JT', n: 'Jordan T.', age: 29, job: 'Engineer · $120k/yr', match: 91, c: '#4ECDC4', tags: ['Clean', 'Cooks', 'Verified'], note: 'Long-term renter, works hybrid (3 days/week WFH).' },
+  { i: 'MR', n: 'Maya R.', age: 26, job: 'Marketing · $72k/yr', match: 88, c: '#FFA500', tags: ['Plants', 'Quiet', 'Verified'], note: 'Stable employment, vouched by current landlord.' },
 ];
 
 const MATCHED_LISTING = {
@@ -26,7 +26,7 @@ const PI_REASONS = [
   'All three members exceed your rent-to-income threshold by 28%+.',
   'Lifestyle scores match Park Slope Brownstone tenant profile (quiet, weekday workers).',
   'Move-in window aligns with your vacancy date — net-zero downtime.',
-  'Two of three are Verified ID and have positive landlord references.',
+  'Two of three are Verified and have positive landlord references.',
 ];
 
 export default function WebCompanyGroupInviteScreen() {

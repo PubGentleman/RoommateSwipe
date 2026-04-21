@@ -101,7 +101,7 @@ export default function WebHostBrowseRentersScreen() {
           </View>
         </View>
         <View style={s.filterToggleRow}>
-          <ToggleChip icon="check-circle" label="Verified ID only" active={verifiedOnly} onPress={() => setVerifiedOnly((v) => !v)} />
+          <ToggleChip icon="check-circle" label="Verified only" active={verifiedOnly} onPress={() => setVerifiedOnly((v) => !v)} />
           <ToggleChip icon="heart" label="Pet-friendly" active={petsOk} onPress={() => setPetsOk((v) => !v)} />
         </View>
       </View>
@@ -235,7 +235,7 @@ export default function WebHostBrowseRentersScreen() {
                 <View style={{ padding: 22 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <H1>{selected.n}, {selected.age}</H1>
-                    {selected.verified ? <Badge label="Verified ID" tone="success" /> : null}
+                    {selected.verified ? <Badge label="Verified" tone="success" /> : null}
                   </View>
                   <Sub>{selected.job} · {selected.area} · {selected.income}</Sub>
 
