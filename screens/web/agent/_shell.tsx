@@ -36,6 +36,7 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebAgentBuildGroup', icon: 'tool', label: 'Build Group' },
   { key: 'WebAgentShortlists', icon: 'star', label: 'Shortlists' },
   { key: 'WebAgentBrowseRenters', icon: 'home', label: 'Browse Renters' },
+  { key: 'WebBrowseRenterGroups', icon: 'users', label: 'Browse Groups' },
   { key: 'WebAgentChat', icon: 'message-circle', label: 'Messages' },
 ];
 

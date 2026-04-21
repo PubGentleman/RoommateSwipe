@@ -3,8 +3,11 @@ import { View, Text, Pressable, StyleSheet, TextInput, ActivityIndicator } from 
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { HostShell, Card, Btn, H1, H4, Sub, Small, H } from './host/_shell';
+import { AgentShell } from './agent/_shell';
+import { CompanyShell } from './company/_shell';
 import { notify } from './_actions';
 import { getGroups } from '../../services/groupService';
+import { useAuth } from '../../contexts/AuthContext';
 
 type Group = {
   id: string;
@@ -104,8 +107,20 @@ export default function WebBrowseRenterGroupsScreen() {
     });
   }, [groups, sizeId, budgetId, verifiedOnly, search]);
 
+  const { user } = useAuth();
+  const ht = (user as any)?.hostType;
+  const role = (user as any)?.role;
+  const isCompany = ht === 'company' || role === 'company';
+  const isAgent = ht === 'agent' || role === 'agent';
+  const Shell: any = isCompany ? CompanyShell : isAgent ? AgentShell : HostShell;
+  const shellProps: any = isCompany
+    ? { activeKey: 'WebBrowseRenterGroups' }
+    : isAgent
+    ? { activeKey: 'WebBrowseRenterGroups' }
+    : { activeKey: 'WebBrowseRenterGroups' };
+
   return (
-    <HostShell activeKey="WebBrowseRenterGroups">
+    <Shell {...shellProps}>
       <View style={{ marginBottom: 32 }}>
         <H1>Browse Groups</H1>
         <Sub style={{ marginTop: 8 }}>Find qualified tenant groups to match with your listings</Sub>

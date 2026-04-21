@@ -41,6 +41,7 @@ const NAV_TOP: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebCompanyDashboard', icon: 'grid', label: 'Dashboard' },
   { key: 'WebCompanyBrowseRenters', icon: 'user', label: 'Browse Renters' },
   { key: 'WebCompanyGroups', icon: 'users', label: 'My Groups' },
+  { key: 'WebBrowseRenterGroups', icon: 'search', label: 'Browse Groups' },
   { key: 'WebCompanyMessages', icon: 'message-circle', label: 'Messages' },
   { key: 'WebCompanyProfile', icon: 'briefcase', label: 'Profile' },
 ];
