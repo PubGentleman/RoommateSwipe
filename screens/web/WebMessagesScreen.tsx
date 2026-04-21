@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
+import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -248,9 +249,12 @@ export default function WebMessagesScreen() {
     }
   }, [draft, user?.id, activeMatchId, sending]);
 
+  const Shell = ({ children }: { children: React.ReactNode }) =>
+    isHost ? <HostShell activeKey="WebMessages" noPadding>{children}</HostShell> : <WebPage>{children}</WebPage>;
+
   if (!user?.id) {
     return (
-      <WebPage>
+      <Shell>
         <View style={s.guest}>
           <Text style={s.guestTitle}>Sign in to see your messages</Text>
           <Text style={s.guestSub}>Match with roommates and chat in real time.</Text>
@@ -258,12 +262,12 @@ export default function WebMessagesScreen() {
             <Text style={s.guestBtnText}>Sign in</Text>
           </Pressable>
         </View>
-      </WebPage>
+      </Shell>
     );
   }
 
   return (
-    <WebPage>
+    <Shell>
     <View style={s.layout}>
       <View style={s.list}>
         <View style={s.listHeader}>
@@ -426,7 +430,7 @@ export default function WebMessagesScreen() {
         )}
       </View>
     </View>
-    </WebPage>
+    </Shell>
   );
 }
 
