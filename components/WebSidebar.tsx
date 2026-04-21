@@ -139,6 +139,22 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
       <ScrollView contentContainerStyle={ss.scrollInner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
           <Text style={ss.logoText}>Rhome<Text style={ss.logoDot}>.</Text></Text>
+          {(() => {
+            const role = (user as any)?.role;
+            const ht = (user as any)?.hostType;
+            let label = 'Renter Mode';
+            let dot = '#3ECF8E';
+            if (ht === 'company' || role === 'company') { label = 'Company Mode'; dot = '#F97316'; }
+            else if (ht === 'agent' || role === 'agent') { label = 'Agent Mode'; dot = '#3B82F6'; }
+            else if (currentMode === 'host') { label = 'Host Mode'; dot = '#3ECF8E'; }
+            else { label = 'Renter Mode'; dot = '#FF6B6B'; }
+            return (
+              <View style={ss.modeBadge}>
+                <View style={[ss.modeDot, { backgroundColor: dot }]} />
+                <Text style={[ss.modeText, { color: dot }]}>{label}</Text>
+              </View>
+            );
+          })()}
         </View>
 
         <View style={ss.navSection}>
@@ -270,8 +286,11 @@ const ss = StyleSheet.create({
   },
   logoRow: {
     paddingHorizontal: 8,
-    paddingBottom: 28,
+    paddingBottom: 20,
   },
+  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  modeDot: { width: 8, height: 8, borderRadius: 4 },
+  modeText: { fontSize: 12, fontWeight: '700' },
   logoText: {
     fontSize: 26,
     fontWeight: '800',

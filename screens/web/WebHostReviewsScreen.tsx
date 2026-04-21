@@ -4,7 +4,8 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getHostReviews, getHostReviewSummary, HostReview, ReviewSummary } from '../../services/reviewService';
-import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, Card, Avatar, Button, H2, H3, Sub } from './_shell';
+import { HostShell } from './host/_shell';
 
 const GRADIENTS: [string, string][] = [
   ['#FF6B6B', '#FFA500'],
@@ -69,7 +70,7 @@ export default function WebHostReviewsScreen() {
   const isOwn = hostId === user?.id;
 
   return (
-    <WebPage>
+    <HostShell activeKey="WebHostReviews" noPadding>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
         <H2>Host reviews</H2>
         <Sub>{isOwn ? 'What renters say about you' : 'Reviews from past renters'}</Sub>
@@ -154,7 +155,7 @@ export default function WebHostReviewsScreen() {
           </>
         )}
       </ScrollView>
-    </WebPage>
+    </HostShell>
   );
 }
 
