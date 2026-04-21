@@ -35,31 +35,33 @@ export const C = {
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 
-const NAV_TOP = [
-  { key: 'WebCompanyDashboard', icon: '📊', label: 'Dashboard' },
-  { key: 'WebCompanyBrowseRenters', icon: '👤', label: 'Browse Renters' },
-  { key: 'WebCompanyGroups', icon: '👥', label: 'My Groups' },
-  { key: 'WebCompanyMessages', icon: '💬', label: 'Messages' },
-  { key: 'WebCompanyProfile', icon: '🪪', label: 'Profile' },
+type IconName = React.ComponentProps<typeof Feather>['name'];
+
+const NAV_TOP: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebCompanyDashboard', icon: 'grid', label: 'Dashboard' },
+  { key: 'WebCompanyBrowseRenters', icon: 'user', label: 'Browse Renters' },
+  { key: 'WebCompanyGroups', icon: 'users', label: 'My Groups' },
+  { key: 'WebCompanyMessages', icon: 'message-circle', label: 'Messages' },
+  { key: 'WebCompanyProfile', icon: 'briefcase', label: 'Profile' },
 ];
 
-const NAV_MANAGE = [
-  { key: 'WebCompanyListings', icon: '🏠', label: 'My Listings' },
-  { key: 'WebCompanyPipeline', icon: '🔄', label: 'Fill Pipeline' },
-  { key: 'WebCompanyTeam', icon: '👥', label: 'Team' },
-  { key: 'WebCompanyAnalytics', icon: '📈', label: 'Analytics' },
-  { key: 'WebCompanyRevenue', icon: '💰', label: 'Revenue' },
+const NAV_MANAGE: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebCompanyListings', icon: 'home', label: 'My Listings' },
+  { key: 'WebCompanyPipeline', icon: 'activity', label: 'Fill Pipeline' },
+  { key: 'WebCompanyTeam', icon: 'user-plus', label: 'Team' },
+  { key: 'WebCompanyAnalytics', icon: 'bar-chart-2', label: 'Analytics' },
+  { key: 'WebCompanyRevenue', icon: 'trending-up', label: 'Revenue' },
 ];
 
-const NAV_ACCOUNT = [
-  { key: 'WebCompanySettings', icon: '⚙️', label: 'Settings' },
+const NAV_ACCOUNT: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebCompanySettings', icon: 'settings', label: 'Settings' },
 ];
 
 const SIDEBAR_W = 240;
 
 function SidebarRow({
   icon, label, active, onPress,
-}: { icon: string; label: string; active?: boolean; onPress?: () => void }) {
+}: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
   const [hover, setHover] = React.useState(false);
   const bg = active ? C.successLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
   const color = active ? C.successDark : C.ink2;
@@ -71,7 +73,7 @@ function SidebarRow({
         ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any)
         : {})}
     >
-      <Text style={ss.rowIcon}>{icon}</Text>
+      <Feather name={icon} size={16} color={color} style={{ width: 22 }} />
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>
         {label}
       </Text>
@@ -128,7 +130,7 @@ export function CompanySidebar({ activeKey }: { activeKey?: string }) {
           {NAV_ACCOUNT.map((it) => (
             <SidebarRow key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
-          <SidebarRow icon="🔄" label="Switch to Renter" onPress={switchToRenter} />
+          <SidebarRow icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
         </View>
         <View style={{ flex: 1 }} />
       </ScrollView>
