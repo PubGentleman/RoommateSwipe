@@ -170,19 +170,26 @@ export async function createListing(userId: string, listing: ListingData) {
   };
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
 
+  const payload = { host_id: userId, ...sanitizedListing };
+  console.log('[createListing] inserting', { host_id: userId, title: payload.title, photos: Array.isArray(payload.photos) ? payload.photos.length : 0 });
+
   const insertPromise = supabase
     .from('listings')
-    .insert({ host_id: userId, ...sanitizedListing })
+    .insert(payload)
     .select()
     .single();
 
   const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-    setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 30s. Please check your connection and try again.') }), 30000),
+    setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 15s. The server did not respond — please try again or check your connection.') }), 15000),
   );
 
   const { data, error } = (await Promise.race([insertPromise as any, timeoutPromise])) as any;
 
-  if (error) throw error;
+  if (error) {
+    console.warn('[createListing] insert error', error);
+    throw error;
+  }
+  console.log('[createListing] success', { id: data?.id });
   return data;
 }
 
