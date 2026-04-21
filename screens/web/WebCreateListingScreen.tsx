@@ -401,7 +401,28 @@ export default function WebCreateListingScreen() {
             <Sub>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Sub>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <Button label={publishing ? 'Saving…' : 'Save draft'} variant="outline" onPress={onSaveDraft} disabled={publishing} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button
+                label="Discard"
+                variant="outline"
+                onPress={() => {
+                  if (Platform.OS === 'web') {
+                    const ok = (window as any).confirm?.('Discard this draft? This will clear every field — you can\u2019t undo this.');
+                    if (!ok) return;
+                  }
+                  clearLocalDraft();
+                  setForm(INITIAL);
+                  setStep(0);
+                  setError(null);
+                  setMissingFields([]);
+                  setMapCoords(null);
+                  notify('Draft discarded');
+                  try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+                }}
+                disabled={publishing}
+              />
+              <Button label={publishing ? 'Saving\u2026' : 'Save draft'} variant="outline" onPress={onSaveDraft} disabled={publishing} />
+            </View>
             <Text style={{ fontSize: 11, color: C.ink3 }}>Progress auto-saves on this device</Text>
           </View>
         </View>
