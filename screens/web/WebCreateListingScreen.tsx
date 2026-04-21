@@ -10,6 +10,23 @@ import { createListing, ListingData, uploadListingPhoto } from '../../services/l
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
+function formatDateInput(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+
+function toIsoDate(value: string): string {
+  if (!value) return '';
+  const v = value.trim();
+  const us = v.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (us) return `${us[3]}-${us[1]}-${us[2]}`;
+  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return v;
+  return v;
+}
+
 const AMENITIES = [
   'In-unit laundry', 'Dishwasher', 'AC', 'Gym', 'Elevator', 'Parking',
   'Pet-friendly', 'Rooftop', 'Doorman', 'Hardwood floors', 'Balcony', 'Pool',
@@ -219,7 +236,7 @@ export default function WebCreateListingScreen() {
     zip_code: form.zip.trim() || undefined,
     amenities: form.amenities,
     photos: form.photos,
-    available_date: form.availableDate.trim() || undefined,
+    available_date: toIsoDate(form.availableDate) || undefined,
     is_active: active,
   });
 
@@ -511,8 +528,16 @@ export default function WebCreateListingScreen() {
               <View style={{ gap: 18 }}>
                 <H3>Availability</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Available from" containerStyle={{ flex: 1 }} hint="YYYY-MM-DD">
-                    <TextInput value={form.availableDate} onChangeText={(v) => set('availableDate', v)} placeholder="2026-02-01" placeholderTextColor={C.ink4} style={s.input} />
+                  <Field label="Available from" containerStyle={{ flex: 1 }} hint="MM-DD-YYYY">
+                    <TextInput
+                      value={form.availableDate}
+                      onChangeText={(v) => set('availableDate', formatDateInput(v))}
+                      placeholder="02-01-2026"
+                      placeholderTextColor={C.ink4}
+                      style={s.input}
+                      keyboardType="numeric"
+                      maxLength={10}
+                    />
                   </Field>
                   <Field label="Lease term" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.leaseTerm} onChangeText={(v) => set('leaseTerm', v)} placeholder="12 months" placeholderTextColor={C.ink4} style={s.input} />
