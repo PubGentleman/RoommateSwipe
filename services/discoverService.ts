@@ -70,10 +70,14 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
   let profiles: any[] = [];
 
   for (const stage of ['normal', 'recycled', 'expanded'] as const) {
-    const excludeIds =
-      stage === 'normal'
-        ? [...blocked, ...allSwiped, userId]
-        : [...blocked, ...likedIds, userId];
+    // BETA MODE: show every renter every time (ignore swipe history) so
+    // testers always have profiles to swipe through. Revert to the
+    // commented-out logic before public launch.
+    // const excludeIds =
+    //   stage === 'normal'
+    //     ? [...blocked, ...allSwiped, userId]
+    //     : [...blocked, ...likedIds, userId];
+    const excludeIds = [...blocked, userId];
 
     let query = supabase
       .from('users')
