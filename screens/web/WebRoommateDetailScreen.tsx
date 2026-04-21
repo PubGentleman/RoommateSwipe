@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, Image, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, Image, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
@@ -13,26 +13,55 @@ import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
 
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
-  good: '#4ECDC4',
-  fair: '#F39C12',
-  poor: '#FF8787',
-  dealbreaker: '#ef4444',
+  good: '#3ECF8E',
+  fair: '#f59e0b',
+  poor: '#e74c3c',
+  dealbreaker: '#e74c3c',
 };
+const PURPLE = '#a855f7';
+const AMBER = '#f59e0b';
+const GREEN = '#2ecc71';
+const RED = '#e74c3c';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
 }
 
+function matchPillColor(score: number): string {
+  if (score >= 80) return GREEN;
+  if (score >= 60) return AMBER;
+  return RED;
+}
+
+function matchLabel(score: number): string {
+  if (score >= 90) return 'Perfect';
+  if (score >= 80) return 'Great';
+  if (score >= 65) return 'Good';
+  if (score >= 50) return 'Match';
+  return 'Low';
+}
+
+const GRADIENTS: Array<[string, string]> = [
+  ['#667eea', '#764ba2'],
+  ['#FF6B6B', '#ff5252'],
+  ['#4ECDC4', '#44A08D'],
+  ['#f59e0b', '#ef4444'],
+  ['#a855f7', '#667eea'],
+];
+
 export default function WebRoommateDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user: me } = useAuth();
+  const { width } = useWindowDimensions();
+  const isTwoCol = width >= 880;
   const userId: string | undefined = route.params?.userId;
   const [target, setTarget] = useState<{ user: any; profile: any } | null>(null);
   const [loading, setLoading] = useState(true);
   const [breakdown, setBreakdown] = useState<CompatibilityBreakdown | null>(null);
   const [busy, setBusy] = useState(false);
+  const [activePhoto, setActivePhoto] = useState(0);
 
   const isPremium = useMemo(() => {
     const plan = (me as any)?.subscription?.plan || (me as any)?.profileData?.plan;
@@ -46,6 +75,7 @@ export default function WebRoommateDetailScreen() {
       const t = await getUserProfile(userId);
       if (!t.user) { setTarget(null); return; }
       setTarget(t as any);
+      setActivePhoto(0);
       if (me?.id && me.id !== userId) {
         try { await recordProfileView(me.id, userId); } catch { /* swallow */ }
       }
@@ -58,7 +88,7 @@ export default function WebRoommateDetailScreen() {
             isPremium,
           );
           setBreakdown(b);
-        } catch (e) { /* swallow */ }
+        } catch { /* swallow */ }
       }
     } finally {
       setLoading(false);
@@ -72,7 +102,7 @@ export default function WebRoommateDetailScreen() {
     setBusy(true);
     try {
       await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown));
-      notify('Liked!');
+      notify('Interest sent!');
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
   };
@@ -88,24 +118,15 @@ export default function WebRoommateDetailScreen() {
   const onSuper = async () => {
     if (!me || !userId || busy) return;
     setBusy(true);
-    try {
-      await sendSuperInterest(me.id, userId);
-      notify('Super interest sent!');
-    } catch (e: any) { notify(e?.message || 'Out of super interests'); }
+    try { await sendSuperInterest(me.id, userId); notify('Super interest sent!'); }
+    catch (e: any) { notify(e?.message || 'Out of super interests'); }
     finally { setBusy(false); }
   };
-  const onMessage = () => {
-    try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ }
-  };
+  const onMessage = () => { try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ } };
 
   if (loading) {
-    return (
-      <WebPage>
-        <View style={s.centered}><ActivityIndicator color={C.primary} /></View>
-      </WebPage>
-    );
+    return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
   }
-
   if (!target?.user) {
     return (
       <WebPage>
@@ -121,118 +142,342 @@ export default function WebRoommateDetailScreen() {
 
   const { user, profile } = target;
   const photos: string[] = (profile?.photos || []).filter(Boolean);
-  const heroPhoto = photos[0];
+  const firstName = (user.full_name || 'Roommate').split(' ')[0];
+  const initials = initialsOf(user.full_name);
+  const score = breakdown?.overallScore || 0;
+  const matchColor = breakdown ? matchPillColor(score) : AMBER;
   const tags: string[] = profile?.lifestyle_tags || profile?.interests || [];
   const neighborhoods: string[] = profile?.preferred_neighborhoods || [];
   const budgetMin = profile?.budget_min;
   const budgetMax = profile?.budget_max;
-  const budget = budgetMin && budgetMax ? `$${budgetMin}-$${budgetMax}/mo` : budgetMax ? `Up to $${budgetMax}/mo` : '';
+  const budgetText = budgetMin && budgetMax ? `$${budgetMin}-$${budgetMax}/mo` : budgetMax ? `Up to $${budgetMax}/mo` : '$0/mo';
+  const moveIn = profile?.move_in_date || profile?.available_date || 'ASAP';
+  const rooms = profile?.bedrooms_needed || profile?.room_count || profile?.listing_type || '1 bd';
+  const locationText = neighborhoods.length > 0 ? neighborhoods.slice(0, 3).join(', ') : (profile?.city || '—');
+  const piText: string | undefined = profile?.ideal_roommate_text || profile?.looking_for;
 
-  return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-        <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%)' } as any) : { backgroundColor: '#4ECDC4' })]}>
-          {heroPhoto ? <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" /> : <Avatar initials={initialsOf(user.full_name)} size={120} gradient={['#4ECDC4', '#44A08D']} />}
-        </View>
+  const insights = (breakdown?.categories || []).reduce<{ strengths: BreakdownCategory[]; concerns: BreakdownCategory[] }>(
+    (acc, c) => {
+      if (c.status === 'excellent' || c.status === 'good') acc.strengths.push(c);
+      else if (c.status === 'poor' || c.status === 'dealbreaker') acc.concerns.push(c);
+      return acc;
+    },
+    { strengths: [], concerns: [] },
+  );
 
-        {photos.length > 1 ? (
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-            {photos.slice(1, 5).map((p, i) => (
-              <Image key={`${p}-${i}`} source={{ uri: p }} style={s.thumb} resizeMode="cover" />
-            ))}
+  const lifestyleRows: { icon: any; title: string; sub: string }[] = [];
+  if (profile?.cleanliness != null) {
+    const v = Number(profile.cleanliness);
+    const title = v >= 4 ? 'Very tidy' : v >= 3 ? 'Moderate' : 'Relaxed';
+    lifestyleRows.push({ icon: 'star', title, sub: v >= 4 ? 'Keeps things clean' : v >= 3 ? 'Moderately tidy' : 'Easygoing about mess' });
+  }
+  if (profile?.noise_tolerance != null || profile?.social_level != null) {
+    const v = Number(profile.social_level ?? profile.noise_tolerance);
+    const title = v >= 4 ? 'Social' : v >= 3 ? 'Moderate' : 'Quiet';
+    lifestyleRows.push({ icon: 'users', title, sub: v >= 4 ? 'Loves having people over' : v >= 3 ? 'Balanced — social but values quiet time' : 'Prefers a calm home' });
+  }
+  if (profile?.work_schedule) {
+    lifestyleRows.push({ icon: 'briefcase', title: String(profile.work_schedule), sub: 'Schedule preference' });
+  }
+  if (profile?.smoking != null) {
+    lifestyleRows.push({ icon: profile.smoking ? 'check' : 'x', title: profile.smoking ? 'Smoker' : 'No Smoking', sub: profile.smoking ? 'Open to smoking' : 'Prefers a smoke-free home' });
+  }
+  if (profile?.pets != null) {
+    lifestyleRows.push({ icon: 'heart', title: profile.pets ? 'Pet friendly' : 'No pets', sub: profile.pets ? 'Has or welcomes pets' : 'Prefers pet-free living' });
+  }
+
+  const visibleBars = (breakdown?.categories || []).slice(0, isPremium ? undefined : 4);
+
+  /* ===== Left column: photo, thumbs, actions ===== */
+  const photoColumn = (
+    <View style={isTwoCol ? { width: 400, position: ('sticky' as any), top: 96 } : undefined}>
+      <Pressable onPress={() => navigation.goBack()} style={s.backLink}>
+        <Feather name="arrow-left" size={16} color={C.ink2} />
+        <Text style={s.backLinkText}>Back to Roommates</Text>
+      </Pressable>
+
+      <View style={s.photoCard}>
+        {photos[activePhoto] ? (
+          <Image source={{ uri: photos[activePhoto] }} style={s.photoImg} resizeMode="cover" />
+        ) : (
+          <View style={[s.photoImg, gradientStyle(GRADIENTS[activePhoto % GRADIENTS.length]), { alignItems: 'center', justifyContent: 'center' }]}>
+            <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 100, fontWeight: '700' }}>{initials[0]}</Text>
           </View>
-        ) : null}
-
-        <View style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <H2>{(user.full_name || 'Roommate').split(' ')[0]}{user.age ? `, ${user.age}` : ''}</H2>
-          {user.is_verified ? <Badge variant="success">✓ Verified</Badge> : null}
-          {breakdown ? (
-            <View style={[s.matchPill, { backgroundColor: breakdown.overallColor + '22', borderColor: breakdown.overallColor }]}>
-              <Text style={{ color: breakdown.overallColor, fontWeight: '800', fontSize: 13 }}>♥ {breakdown.overallScore}% {breakdown.overallLabel}</Text>
+        )}
+        <View style={s.photoGradient} pointerEvents="none">
+          {photos.length > 1 ? (
+            <View style={s.dots}>
+              {photos.slice(0, 5).map((_, i) => (
+                <View key={i} style={[s.dot, i === activePhoto && s.dotActive]} />
+              ))}
             </View>
           ) : null}
+          {breakdown ? (
+            <View style={[s.matchBadge, { backgroundColor: matchColor }]}>
+              <Feather name="heart" size={12} color="#fff" />
+              <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
+            </View>
+          ) : null}
+          <Text style={s.heroName}>{user.full_name || firstName}</Text>
+          {user.occupation ? <Text style={s.heroOccupation}>{user.occupation}</Text> : null}
         </View>
-        {(user.occupation || profile?.city) ? (
-          <Sub style={{ marginTop: 4 }}>{[user.occupation, profile?.city].filter(Boolean).join(' · ')}</Sub>
-        ) : null}
+      </View>
 
-        {profile?.about_me || profile?.bio ? (
-          <Card style={{ marginTop: 16 }}>
-            <H3 style={{ marginBottom: 8 }}>About</H3>
-            <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{profile.about_me || profile.bio}</Text>
-          </Card>
-        ) : null}
+      {photos.length > 1 ? (
+        <View style={s.thumbs}>
+          {photos.slice(0, 5).map((p, i) => (
+            <Pressable key={`${p}-${i}`} onPress={() => setActivePhoto(i)} style={[s.thumb, i === activePhoto && s.thumbActive]}>
+              <Image source={{ uri: p }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
-        {budget || neighborhoods.length > 0 ? (
-          <Card style={{ marginTop: 16 }}>
-            <H3 style={{ marginBottom: 12 }}>Looking for</H3>
-            {budget ? <Sub style={{ marginBottom: 6 }}>Budget: <Text style={{ color: C.ink, fontWeight: '700' }}>{budget}</Text></Sub> : null}
-            {neighborhoods.length > 0 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                {neighborhoods.map((n) => (
-                  <View key={n} style={s.chip}><Text style={s.chipText}>{n}</Text></View>
+      <View style={s.actionRow}>
+        <Pressable onPress={onPass} disabled={busy} style={s.actionCircle} accessibilityLabel="Pass">
+          <Feather name="x" size={20} color={C.ink2} />
+        </Pressable>
+        <Pressable onPress={onLike} disabled={busy} style={s.btnInterested} accessibilityLabel="I'm Interested">
+          <Feather name="heart" size={18} color="#fff" />
+          <Text style={s.btnInterestedText}>I'm Interested</Text>
+        </Pressable>
+        <Pressable onPress={onMessage} style={s.actionCircle} accessibilityLabel="Message">
+          <Feather name="message-circle" size={20} color={C.ink2} />
+        </Pressable>
+      </View>
+
+      <Pressable onPress={onSuper} disabled={busy} style={s.superBtn}>
+        <Feather name="star" size={14} color="#3B82F6" />
+        <Text style={s.superBtnText}>Send Super Interest</Text>
+      </Pressable>
+    </View>
+  );
+
+  /* ===== Right column: details ===== */
+  const detailColumn = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      {/* Stat strip */}
+      <View style={s.statStrip}>
+        <StatItem icon="dollar-sign" val={budgetText} lbl="Budget" />
+        <StatItem icon="map-pin" val={locationText} lbl="Location" border />
+        <StatItem icon="calendar" val={String(moveIn)} lbl="Move-in" border />
+        <StatItem icon="home" val={String(rooms)} lbl="Rooms" border />
+      </View>
+
+      {/* Match Insights */}
+      {breakdown ? (
+        <>
+          <Text style={s.sectionLabel}>Match Insights</Text>
+          <Card>
+            {(insights.strengths.length > 0 || insights.concerns.length > 0) ? (
+              <View style={s.chipsWrap}>
+                {insights.strengths.slice(0, 3).map((c) => (
+                  <View key={`s-${c.key}`} style={[s.insightChip, { backgroundColor: 'rgba(46,204,113,0.1)' }]}>
+                    <Feather name="check-circle" size={11} color={GREEN} />
+                    <Text style={[s.insightChipText, { color: GREEN }]}>{c.label}</Text>
+                  </View>
+                ))}
+                {insights.concerns.slice(0, 2).map((c) => (
+                  <View key={`c-${c.key}`} style={[s.insightChip, { backgroundColor: 'rgba(245,158,11,0.1)' }]}>
+                    <Feather name="alert-circle" size={11} color={AMBER} />
+                    <Text style={[s.insightChipText, { color: AMBER }]}>{c.label} mismatch</Text>
+                  </View>
                 ))}
               </View>
             ) : null}
-          </Card>
-        ) : null}
-
-        {breakdown ? (
-          <Card style={{ marginTop: 16 }}>
-            <H3 style={{ marginBottom: 12 }}>Compatibility breakdown</H3>
-            {breakdown.categories.slice(0, isPremium ? undefined : 4).map((cat) => (
-              <View key={cat.key} style={{ marginBottom: 14 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <Feather name={cat.icon as any} size={14} color={STATUS_COLOR[cat.status]} />
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink, flex: 1 }}>{cat.label}</Text>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: STATUS_COLOR[cat.status] }}>{cat.score}%</Text>
+            <View style={{ gap: 8 }}>
+              {visibleBars.map((cat) => (
+                <View key={cat.key} style={s.compatRow}>
+                  <Text style={s.compatLabel}>{cat.label}</Text>
+                  <View style={s.barTrack}>
+                    <View style={[s.barFill, { width: `${cat.score}%` as any, backgroundColor: STATUS_COLOR[cat.status] }]} />
+                  </View>
+                  <Text style={s.compatPct}>{cat.score}%</Text>
                 </View>
-                <View style={s.barTrack}>
-                  <View style={[s.barFill, { width: `${cat.score}%` as any, backgroundColor: STATUS_COLOR[cat.status] }]} />
-                </View>
-                {isPremium ? <Sub style={{ marginTop: 6, fontSize: 12 }}>{cat.detail}</Sub> : null}
-              </View>
-            ))}
-            {!isPremium && breakdown.categories.length > 4 ? (
+              ))}
+            </View>
+            {!isPremium && (breakdown.categories.length > 4) ? (
               <Pressable onPress={() => navigation.navigate('WebPlans' as any)}>
-                <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13, marginTop: 6 }}>Upgrade to see all {breakdown.categories.length} factors →</Text>
+                <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13, marginTop: 12 }}>
+                  Upgrade to see all {breakdown.categories.length} factors →
+                </Text>
               </Pressable>
             ) : null}
           </Card>
-        ) : null}
+        </>
+      ) : null}
 
-        {tags.length > 0 ? (
-          <Card style={{ marginTop: 16 }}>
-            <H3 style={{ marginBottom: 10 }}>Lifestyle &amp; Interests</H3>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {tags.map((t: string) => (
-                <View key={t} style={s.tag}><Text style={s.tagText}>{t}</Text></View>
-              ))}
-            </View>
+      {/* About */}
+      {(profile?.about_me || profile?.bio) ? (
+        <>
+          <Text style={s.sectionLabel}>About</Text>
+          <Card>
+            <Text style={s.bioText}>{profile.about_me || profile.bio}</Text>
           </Card>
-        ) : null}
+        </>
+      ) : null}
 
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 24, marginBottom: 32, flexWrap: 'wrap' }}>
-          <Button label="Pass" variant="outline" onPress={onPass} disabled={busy} style={{ flex: 1, minWidth: 120 }} />
-          <Button label="Super" onPress={onSuper} disabled={busy} style={{ flex: 1, minWidth: 120, backgroundColor: '#3B82F6' as any }} />
-          <Button label="Message" variant="outline" onPress={onMessage} style={{ flex: 1, minWidth: 120 }} />
-          <Button label="Like" onPress={onLike} disabled={busy} style={{ flex: 1, minWidth: 120 }} />
+      {/* Pi Looking For */}
+      {piText ? (
+        <View style={s.piSection}>
+          <View style={s.piHeader}>
+            <Feather name="cpu" size={12} color={PURPLE} />
+            <Text style={s.piHeaderText}>π Looking for…</Text>
+          </View>
+          <Text style={s.piText}>"{piText}"</Text>
+        </View>
+      ) : null}
+
+      {/* Lifestyle */}
+      {lifestyleRows.length > 0 ? (
+        <>
+          <Text style={s.sectionLabel}>Lifestyle</Text>
+          <View style={{ gap: 8 }}>
+            {lifestyleRows.map((row, i) => (
+              <View key={i} style={s.lifestyleRow}>
+                <View style={s.lifestyleIcon}>
+                  <Feather name={row.icon} size={15} color={C.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.lifestyleTitle}>{row.title}</Text>
+                  <Text style={s.lifestyleSub}>{row.sub}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* Interests */}
+      {tags.length > 0 ? (
+        <>
+          <Text style={s.sectionLabel}>Interests</Text>
+          <View style={s.chipsWrap}>
+            {tags.map((t: string) => (
+              <View key={t} style={s.interestTag}>
+                <Text style={s.interestTagText}>{t}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* AI buttons */}
+      <View style={s.aiBtnRow}>
+        <Pressable style={s.btnAi}>
+          <Feather name="zap" size={14} color={C.primary} />
+          <Text style={s.btnAiText}>Why this match?</Text>
+        </Pressable>
+        <Pressable style={s.btnAi}>
+          <Feather name="cpu" size={14} color={C.primary} />
+          <Text style={s.btnAiText} numberOfLines={1}>Ask AI about {firstName}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  return (
+    <WebPage>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, paddingBottom: 80, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
+        <View style={isTwoCol ? s.layoutTwo : s.layoutOne}>
+          {photoColumn}
+          {detailColumn}
         </View>
       </ScrollView>
     </WebPage>
   );
 }
 
+function StatItem({ icon, val, lbl, border }: { icon: any; val: string; lbl: string; border?: boolean }) {
+  return (
+    <View style={[s.statItem, border ? { borderLeftWidth: 1, borderLeftColor: C.lineLight } : null]}>
+      <Feather name={icon} size={16} color={C.primary} style={{ marginBottom: 6 }} />
+      <Text style={s.statVal} numberOfLines={2}>{val}</Text>
+      <Text style={s.statLbl}>{lbl}</Text>
+    </View>
+  );
+}
+
+function gradientStyle(g: [string, string]): any {
+  if (Platform.OS === 'web') return { backgroundImage: `linear-gradient(135deg, ${g[0]} 0%, ${g[1]} 100%)` } as any;
+  return { backgroundColor: g[0] };
+}
+
 const s = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 },
-  heroImg: { aspectRatio: 4 / 3, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  heroImgInner: { width: '100%', height: '100%' },
-  thumb: { width: 96, height: 96, borderRadius: 10 },
-  matchPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.lineLight },
-  chipText: { fontSize: 12, fontWeight: '600', color: C.ink2 },
-  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
-  tagText: { fontSize: 11, fontWeight: '600', color: C.primaryDark },
-  barTrack: { height: 8, backgroundColor: C.bg2, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 4 },
+  layoutTwo: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
+  layoutOne: { flexDirection: 'column', gap: 24, maxWidth: 560, width: '100%', alignSelf: 'center' },
+
+  backLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  backLinkText: { color: C.ink2, fontSize: 14, fontWeight: '500' },
+
+  photoCard: { borderRadius: 20, overflow: 'hidden', position: 'relative', aspectRatio: 3 / 4, backgroundColor: '#ddd' },
+  photoImg: { width: '100%', height: '100%' },
+  photoGradient: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    paddingTop: 80, paddingHorizontal: 20, paddingBottom: 20,
+    ...(Platform.OS === 'web'
+      ? ({ backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 50%, transparent 100%)' } as any)
+      : { backgroundColor: 'rgba(0,0,0,0.5)' }),
+  },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', marginBottom: 14 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
+  dotActive: { backgroundColor: '#fff' },
+  matchBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 100, marginBottom: 10 },
+  matchBadgeText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  heroName: { fontSize: 28, fontWeight: '700', color: '#fff', marginBottom: 4 },
+  heroOccupation: { fontSize: 14, color: 'rgba(255,255,255,0.65)' },
+
+  thumbs: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  thumb: { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.6 },
+  thumbActive: { borderColor: C.primary, opacity: 1 },
+
+  actionRow: { flexDirection: 'row', gap: 10, marginTop: 16, alignItems: 'center' },
+  actionCircle: { width: 50, height: 50, borderRadius: 25, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight, alignItems: 'center', justifyContent: 'center' },
+  btnInterested: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    paddingVertical: 14, borderRadius: 14,
+    ...(Platform.OS === 'web'
+      ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #ff5252)' } as any)
+      : { backgroundColor: '#FF6B6B' }),
+  },
+  btnInterestedText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(59,130,246,0.08)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.2)' },
+  superBtnText: { color: '#3B82F6', fontWeight: '600', fontSize: 13 },
+
+  statStrip: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.lineLight, marginBottom: 8 },
+  statItem: { flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 10 },
+  statVal: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 2, textAlign: 'center' },
+  statLbl: { fontSize: 10, fontWeight: '600', color: C.ink3, letterSpacing: 0.5, textTransform: 'uppercase' },
+
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, textTransform: 'uppercase', marginTop: 24, marginBottom: 10 },
+
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
+  insightChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
+  insightChipText: { fontSize: 12, fontWeight: '600' },
+
+  compatRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  compatLabel: { fontSize: 12, fontWeight: '600', color: C.ink3, width: 65 },
+  barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.bg2, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 3 },
+  compatPct: { fontSize: 12, fontWeight: '600', color: C.ink2, width: 36, textAlign: 'right' },
+
+  bioText: { fontSize: 15, lineHeight: 25, color: C.ink },
+
+  piSection: { marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: 'rgba(168,85,247,0.05)', borderLeftWidth: 3, borderLeftColor: PURPLE },
+  piHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  piHeaderText: { fontSize: 11, fontWeight: '700', color: PURPLE, letterSpacing: 0.5 },
+  piText: { fontSize: 14, lineHeight: 22, color: C.ink2, fontStyle: 'italic' },
+
+  lifestyleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.lineLight },
+  lifestyleIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,107,91,0.08)', alignItems: 'center', justifyContent: 'center' },
+  lifestyleTitle: { fontSize: 15, fontWeight: '600', color: C.ink, marginBottom: 2 },
+  lifestyleSub: { fontSize: 12, color: C.ink3 },
+
+  interestTag: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.lineLight },
+  interestTagText: { fontSize: 12, fontWeight: '500', color: C.ink },
+
+  aiBtnRow: { flexDirection: 'row', gap: 10, marginTop: 24, marginBottom: 32 },
+  btnAi: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 12, backgroundColor: 'rgba(255,107,91,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.18)' },
+  btnAiText: { fontSize: 13, fontWeight: '600', color: C.primary },
 });
