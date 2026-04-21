@@ -96,7 +96,7 @@ export default function WebGroupMatchesScreen() {
   });
 
   return (
-    <HostShell activeKey="WebBrowseRenterGroups" noPadding>
+    <HostShell activeKey="WebGroupMatches" noPadding>
       <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Group Matches</Text>
