@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Card, Btn, H1, H3, H4, Small, Avatar, ProgressBar } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -47,6 +47,7 @@ const PLAN_INFO: Record<string, { label: string; priceCents: number; perks: stri
 
 export default function WebAgentRevenueScreen() {
   const { user } = useAuth();
+  const navigation = useNavigation<any>();
   const [period, setPeriod] = useState<PeriodKey>('month');
   const [placements, setPlacements] = useState<AgentPlacementWithDetails[]>([]);
   const [allPlacements, setAllPlacements] = useState<AgentPlacementWithDetails[] | null>(null);
@@ -257,7 +258,13 @@ export default function WebAgentRevenueScreen() {
                   </View>
                 ))}
               </View>
-              {planInfo.nextLabel ? <Btn label={planInfo.nextLabel} full /> : null}
+              {planInfo.nextLabel ? (
+                <Btn
+                  label={planInfo.nextLabel}
+                  full
+                  onPress={() => { try { navigation.navigate('WebHostPricing'); } catch { /* no-op */ } }}
+                />
+              ) : null}
             </View>
           </Card>
         </>
