@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, TextInput, Modal, ActivityIndicator } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { confirmAction, notify } from '../_actions';
 import { CompanyShell, Card, Btn, Badge, ProgressBar, H1, H3, H4, Sub, Small, Avatar, C } from './_shell';
@@ -36,6 +36,8 @@ type AgentStat = { agentId: string; agentName: string; activeListings: number; p
 
 export default function WebCompanyTeamScreen() {
   const { user, getTeamMembers, getTeamSeatLimit, inviteTeamMember, resendTeamInvite, removeTeamMember, updateTeamMemberRole } = useAuth();
+  const navigation = useNavigation<any>();
+  const goPricing = () => { try { navigation.navigate('WebHostPricing'); } catch { /* no-op */ } };
 
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [stats, setStats] = useState<AgentStat[]>([]);
@@ -201,7 +203,7 @@ export default function WebCompanyTeamScreen() {
               </H3>
               <Small>{isFinite(seatLimit) ? `${seatLimit} seats included` : 'Unlimited seats'}</Small>
             </View>
-            <Btn label="Upgrade" variant="outline" size="sm" feather="trending-up" onPress={() => notify('Open billing to upgrade your plan')} />
+            <Btn label="Upgrade" variant="outline" size="sm" feather="trending-up" onPress={goPricing} />
           </View>
         </View>
       </Card>

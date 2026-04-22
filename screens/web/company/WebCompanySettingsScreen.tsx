@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Switch, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { confirmAction, notify } from '../_actions';
 import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, C } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -41,6 +42,9 @@ function Toggle({ label, hint, value, onValueChange, disabled }: { label: string
 
 export default function WebCompanySettingsScreen() {
   const { user, updateUser, softDeleteAccount } = useAuth();
+  const navigation = useNavigation<any>();
+  const goPricing = () => { try { navigation.navigate('WebHostPricing'); } catch { /* no-op */ } };
+  const goBilling = () => { try { navigation.navigate('WebBillingHistory'); } catch { /* no-op */ } };
 
   const [companyName, setCompanyName] = useState('');
   const [website, setWebsite] = useState('');
@@ -190,8 +194,8 @@ export default function WebCompanySettingsScreen() {
             <Small>{renewStr ? `Renews ${renewStr}` : 'Active subscription'}</Small>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Btn label="Manage Plan" variant="outline" feather="credit-card" onPress={() => notify('Open billing portal to upgrade or change plan')} />
-            <Btn label="View Invoices" variant="ghost" feather="file-text" onPress={() => notify('Showing past invoices')} />
+            <Btn label="Manage Plan" variant="outline" feather="credit-card" onPress={goPricing} />
+            <Btn label="View Invoices" variant="ghost" feather="file-text" onPress={goBilling} />
           </View>
         </View>
       </Card>
