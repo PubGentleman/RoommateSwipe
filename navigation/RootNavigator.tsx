@@ -220,22 +220,18 @@ function MainScreen() {
     let target = 'WebHostDashboard';
     if (ht === 'company' || role === 'company') target = 'WebCompanyDashboard';
     else if (ht === 'agent' || role === 'agent') target = 'WebAgentDashboard';
-    try {
-      const state = navigation.getState?.();
-      const current = state?.routes?.[state.index]?.name;
-      if (current === 'Main') {
-        navigation.reset({ index: 0, routes: [{ name: target as any }] });
-      }
-    } catch { /* no-op */ }
+    const t = setTimeout(() => {
+      try {
+        const state = navigation.getState?.();
+        const current = state?.routes?.[state.index]?.name;
+        if (current === 'Main') {
+          navigation.reset({ index: 0, routes: [{ name: target as any }] });
+        }
+      } catch { /* no-op */ }
+    }, 0);
+    return () => clearTimeout(t);
   }, [isDesktopWebHost, user?.hostType, user?.role]);
 
-  if (isDesktopWebHost) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
-        <ActivityIndicator style={{ marginTop: 80 }} color="#FF6B6B" />
-      </View>
-    );
-  }
   if (stableRoute === 'HostTabs') return <HostTabNavigator />;
   return <RenterTabNavigator />;
 }
