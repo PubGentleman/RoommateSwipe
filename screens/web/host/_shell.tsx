@@ -57,7 +57,7 @@ const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebRevenueOverview', icon: 'dollar-sign', label: 'Revenue' },
 ];
 const ACCOUNT: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebPlans', icon: 'credit-card', label: 'Pricing' },
+  { key: 'WebHostPricing', icon: 'credit-card', label: 'Pricing' },
   { key: 'WebBillingHistory', icon: 'file-text', label: 'Billing History' },
   { key: 'WebSettings', icon: 'settings', label: 'Settings' },
 ];

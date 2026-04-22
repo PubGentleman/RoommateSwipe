@@ -50,6 +50,14 @@ export default function WebListingDetailScreen() {
         const raw = await getListing(listingId);
         if (cancelled || !raw) return;
         const p = mapListingToProperty(raw);
+        // If the viewer is the listing's host, redirect to host detail view
+        try {
+          const { data: { user: viewer } } = await supabase.auth.getUser();
+          if (viewer?.id && p.hostId && viewer.id === p.hostId) {
+            nav.replace?.('WebHostListingDetail', { listingId });
+            return;
+          }
+        } catch { /* ignore — show renter view */ }
         setProperty(p);
 
         if (p.hostId) {

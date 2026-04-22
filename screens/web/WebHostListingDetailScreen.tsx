@@ -76,6 +76,14 @@ export default function WebHostListingDetailScreen() {
   const isOwner = !!(currentUserId && property?.hostId && currentUserId === property.hostId);
   const [statusBusy, setStatusBusy] = useState(false);
 
+  // Redirect non-owners to the public renter detail view
+  useEffect(() => {
+    if (!property || !listingId || !currentUserId) return;
+    if (property.hostId && currentUserId !== property.hostId) {
+      try { (navigation as any).replace?.('WebListingDetail', { listingId }); } catch { /* no-op */ }
+    }
+  }, [property, listingId, currentUserId, navigation]);
+
   const refreshProperty = useCallback(async () => {
     if (!listingId) return;
     try {

@@ -215,7 +215,7 @@ export default function WebMyListingsScreen() {
             <Text style={[s.cell, s.cellHead, { flex: 0.6 }]}>Views</Text>
             <Text style={[s.cell, s.cellHead, { flex: 0.8 }]}>Inquiries</Text>
             <Text style={[s.cell, s.cellHead, { flex: 1.2 }]}>Last Updated</Text>
-            <Text style={[s.cell, s.cellHead, { flex: 1.4, textAlign: 'center' }]}>Actions</Text>
+            <Text style={[s.cell, s.cellHead, { flex: 1.8, textAlign: 'center' }]}>Actions</Text>
           </View>
           {filtered.map((r) => {
             const variant: 'success' | 'warning' | 'info' | 'neutral' =
@@ -245,11 +245,28 @@ export default function WebMyListingsScreen() {
                 <Text style={[s.cell, { flex: 0.6, fontSize: 13, color: H.ink2 }]}>{r.views}</Text>
                 <Text style={[s.cell, { flex: 0.8, fontSize: 13, color: H.ink2 }]}>{r.inquiries}</Text>
                 <Text style={[s.cell, { flex: 1.2, fontSize: 12, color: H.ink4 }]}>{timeAgo(r.updatedAt)}</Text>
-                <View style={[s.cell, { flex: 1.4, flexDirection: 'row', justifyContent: 'center', gap: 4, position: 'relative' as any }]}>
+                <View style={[s.cell, { flex: 1.8, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 2, position: 'relative' as any }]}>
                   <Btn label="Edit" size="sm" variant="ghost" onPress={() => go('WebCreateListing', { listingId: r.id })} />
+                  {r.status !== 'Rented' ? (
+                    <Pressable
+                      onPress={() => togglePause(r)}
+                      style={s.iconAction}
+                      accessibilityLabel={r.status === 'Paused' ? 'Resume listing' : 'Pause listing'}
+                    >
+                      <Feather name={r.status === 'Paused' ? 'play' : 'pause'} size={15} color={r.status === 'Paused' ? '#3ECF8E' : H.ink2} />
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => go('WebListingBoost', { listingId: r.id })}
+                    style={s.iconAction}
+                    accessibilityLabel="Boost listing"
+                  >
+                    <Feather name="zap" size={15} color="#F59E0B" />
+                  </Pressable>
                   <Pressable
                     onPress={() => setMenuOpenId(menuOpenId === r.id ? null : r.id)}
-                    style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8 }}
+                    style={s.iconAction}
+                    accessibilityLabel="More actions"
                   >
                     <Feather name="more-vertical" size={16} color={H.ink2} />
                   </Pressable>
@@ -304,6 +321,7 @@ const s = StyleSheet.create({
   cell: { paddingHorizontal: 6 },
   cellHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: H.ink3, textTransform: 'uppercase' as any },
   thumb: { width: 48, height: 48, borderRadius: 10 },
+  iconAction: { paddingHorizontal: 7, paddingVertical: 6, borderRadius: 8 },
   menu: {
     position: 'absolute' as any, top: 32, right: 0, minWidth: 180,
     backgroundColor: H.bg, borderRadius: 10, borderWidth: 1, borderColor: H.line,
