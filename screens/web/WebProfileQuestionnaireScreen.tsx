@@ -1,26 +1,56 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Image, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getMyProfile, updateUser, updateProfile } from '../../services/profileService';
+import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 
-const SECTIONS = ['Basics', 'About me', 'Lifestyle', 'Interests'] as const;
+const SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Final words'] as const;
 type Section = typeof SECTIONS[number];
 
-const INTEREST_TAGS = ['Yoga', 'Running', 'Cooking', 'Coffee', 'Art', 'Music', 'Hiking', 'Travel', 'Reading', 'Gaming', 'Movies', 'Photography'];
+const INTEREST_TAGS = ['Yoga', 'Running', 'Cooking', 'Coffee', 'Art', 'Music', 'Hiking', 'Travel', 'Reading', 'Gaming', 'Movies', 'Photography', 'Fitness', 'Foodie', 'Concerts', 'Volunteering', 'Tech', 'Fashion'];
+const GENDERS = ['Female', 'Male', 'Non-binary', 'Prefer not to say'];
+const GUEST_OPTIONS = [
+  { k: 'rarely', label: 'Rarely' },
+  { k: 'occasionally', label: 'Occasionally' },
+  { k: 'frequently', label: 'Frequently' },
+  { k: 'none', label: 'Prefer no guests' },
+];
+const SMOKING_OPTIONS = [
+  { k: 'no', label: 'No' },
+  { k: 'only_outside', label: 'Only outside' },
+  { k: 'yes', label: 'Yes' },
+];
+const PETS_OPTIONS = [
+  { k: 'have', label: 'I have pets' },
+  { k: 'open', label: 'Open to pets' },
+  { k: 'none', label: 'No pets' },
+];
+const WORK_LOCATIONS = [
+  { k: 'wfh', label: 'WFH full-time' },
+  { k: 'hybrid', label: 'Hybrid' },
+  { k: 'office', label: 'Office full-time' },
+  { k: 'irregular', label: 'Irregular schedule' },
+];
+const SLEEP_OPTIONS = ['Early bird', 'Night owl', 'Flexible'];
+
+const MAX_PHOTOS = 6;
 
 export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const [section, setSection] = useState<Section>('Basics');
+  const [section, setSection] = useState<Section>('Photos');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [photos, setPhotos] = useState<string[]>([]);
   const [fullName, setFullName] = useState('');
-  const [age, setAge] = useState('');
+  const [birthday, setBirthday] = useState('');
+  const [gender, setGender] = useState('');
   const [occupation, setOccupation] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
@@ -28,6 +58,12 @@ export default function WebProfileQuestionnaireScreen() {
   const [noise, setNoise] = useState<number>(3);
   const [sleepSchedule, setSleepSchedule] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
+  const [guests, setGuests] = useState('');
+  const [smoking, setSmoking] = useState('');
+  const [pets, setPets] = useState('');
+  const [workLocation, setWorkLocation] = useState('');
+  const [commuteAddress, setCommuteAddress] = useState('');
+  const [idealRoommate, setIdealRoommate] = useState('');
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -37,14 +73,22 @@ export default function WebProfileQuestionnaireScreen() {
       const u = me?.user || me || {};
       const p = me?.profile || {};
       setFullName(u.full_name || '');
-      setAge(u.age != null ? String(u.age) : '');
+      setBirthday(u.birthday || '');
+      setGender(u.gender || '');
       setOccupation(u.occupation || '');
       setCity(u.city || u.location || '');
       setBio(u.bio || '');
+      setPhotos(Array.isArray(p.photos) ? p.photos : []);
       setCleanliness(p.cleanliness ?? 3);
       setNoise(p.noise_tolerance ?? 3);
       setSleepSchedule(p.sleep_schedule || '');
       setInterests(p.interests || []);
+      setGuests(p.guests || '');
+      setSmoking(p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || ''));
+      setPets(p.pets || '');
+      setWorkLocation(p.work_location || '');
+      setCommuteAddress(p.commute_address || '');
+      setIdealRoommate(p.ideal_roommate_text || '');
     } catch (e: any) {
       notify(e?.message || 'Could not load profile');
     } finally {
@@ -54,13 +98,43 @@ export default function WebProfileQuestionnaireScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  const onPickFile = () => {
+    if (Platform.OS !== 'web') { notify('Photo upload available on web only'); return; }
+    if (photos.length >= MAX_PHOTOS) { notify(`Up to ${MAX_PHOTOS} photos`); return; }
+    fileInputRef.current?.click();
+  };
+
+  const onFileChange = async (e: any) => {
+    const file: File | undefined = e?.target?.files?.[0];
+    if (!file || !user) return;
+    if (!file.type.startsWith('image/')) { notify('Please pick an image'); return; }
+    if (file.size > 8 * 1024 * 1024) { notify('Image must be under 8 MB'); return; }
+    setUploading(true);
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const url = await uploadProfilePhoto(user.id, objectUrl, `${Date.now()}_${safe}`);
+      URL.revokeObjectURL(objectUrl);
+      setPhotos((cur) => [...cur, url]);
+      notify('Photo uploaded');
+    } catch (err: any) {
+      notify(err?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removePhoto = (url: string) => setPhotos((cur) => cur.filter((p) => p !== url));
+
   const onSave = async () => {
     if (!user) { notify('Please log in'); return; }
     setSaving(true);
     try {
       const userUpdates: any = {
         full_name: fullName.trim(),
-        age: age ? Number(age) : undefined,
+        birthday: birthday.trim() || undefined,
+        gender: gender || undefined,
         occupation: occupation.trim() || undefined,
         city: city.trim() || undefined,
         bio: bio.trim() || undefined,
@@ -70,12 +144,23 @@ export default function WebProfileQuestionnaireScreen() {
         noise_tolerance: noise,
         sleep_schedule: sleepSchedule || undefined,
         interests,
+        guests: guests || undefined,
+        smoking: smoking || undefined,
+        pets: pets || undefined,
+        work_location: workLocation || undefined,
+        commute_address: commuteAddress.trim() || undefined,
+        ideal_roommate_text: idealRoommate.trim() || undefined,
       };
+      if (photos.length >= 3) profileUpdates.photos = photos;
       await Promise.all([
         updateUser(user.id, userUpdates),
         updateProfile(user.id, profileUpdates),
       ]);
-      notify('Profile saved');
+      if (photos.length > 0 && photos.length < 3) {
+        notify('Saved — add at least 3 photos for a complete profile');
+      } else {
+        notify('Profile saved');
+      }
       try { navigation.goBack(); } catch { /* no-op */ }
     } catch (e: any) {
       notify(e?.message || 'Could not save profile');
@@ -99,6 +184,9 @@ export default function WebProfileQuestionnaireScreen() {
 
   return (
     <WebPage>
+      {Platform.OS === 'web' ? (
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} style={{ display: 'none' }} />
+      ) : null}
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
         <View style={s.nav}>
           <H3>Edit profile</H3>
@@ -116,10 +204,52 @@ export default function WebProfileQuestionnaireScreen() {
           <H2>{section}</H2>
           <Sub>Update what people see on your profile</Sub>
 
+          {section === 'Photos' ? (
+            <View style={{ marginTop: 16, gap: 12 }}>
+              <Sub>Add 3–{MAX_PHOTOS} photos. The first one is your main photo.</Sub>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {photos.map((url, i) => (
+                  <View key={url} style={s.photoTile}>
+                    <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                    {i === 0 ? (
+                      <View style={s.photoBadge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>MAIN</Text></View>
+                    ) : null}
+                    <Pressable onPress={() => removePhoto(url)} style={s.photoRemove}>
+                      <Feather name="x" size={14} color="#fff" />
+                    </Pressable>
+                  </View>
+                ))}
+                {photos.length < MAX_PHOTOS ? (
+                  <Pressable onPress={onPickFile} style={[s.photoTile, s.photoAdd]} disabled={uploading}>
+                    {uploading ? <ActivityIndicator color={C.primary} /> : (
+                      <>
+                        <Feather name="plus" size={28} color={C.ink3} />
+                        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4 }}>Add</Text>
+                      </>
+                    )}
+                  </Pressable>
+                ) : null}
+              </View>
+              <Text style={{ fontSize: 12, color: photos.length >= 3 ? C.ink3 : '#B45309' }}>
+                {photos.length}/{MAX_PHOTOS} uploaded {photos.length < 3 ? '· At least 3 required to publish photos' : ''}
+              </Text>
+            </View>
+          ) : null}
+
           {section === 'Basics' ? (
             <View style={{ marginTop: 16, gap: 14 }}>
               <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
-              <Field label="Age" value={age} onChangeText={setAge} placeholder="26" keyboardType="numeric" />
+              <Field label="Birthday (YYYY-MM-DD)" value={birthday} onChangeText={setBirthday} placeholder="1998-04-22" />
+              <View>
+                <Text style={s.label}>Gender</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {GENDERS.map((g) => (
+                    <Pressable key={g} onPress={() => setGender(g)}>
+                      <Badge variant={gender === g ? 'primary' : 'neutral'}>{g}</Badge>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
               <Field label="Occupation" value={occupation} onChangeText={setOccupation} placeholder="Designer" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />
             </View>
@@ -127,7 +257,7 @@ export default function WebProfileQuestionnaireScreen() {
 
           {section === 'About me' ? (
             <View style={{ marginTop: 16 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>Bio</Text>
+              <Text style={s.label}>Bio</Text>
               <TextInput
                 value={bio}
                 onChangeText={setBio}
@@ -137,6 +267,7 @@ export default function WebProfileQuestionnaireScreen() {
                 placeholderTextColor={C.ink4}
                 style={[s.input, { height: 140, textAlignVertical: 'top', paddingTop: 12 }]}
               />
+              <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Min 20 characters recommended.</Text>
             </View>
           ) : null}
 
@@ -145,15 +276,40 @@ export default function WebProfileQuestionnaireScreen() {
               <RatingRow label="Cleanliness (1–5)" value={cleanliness} onChange={setCleanliness} />
               <RatingRow label="Noise tolerance (1–5)" value={noise} onChange={setNoise} />
               <Card>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 }}>Sleep schedule</Text>
+                <Text style={s.cardLabel}>Sleep schedule</Text>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  {['Early bird', 'Night owl', 'Flexible'].map((opt) => (
+                  {SLEEP_OPTIONS.map((opt) => (
                     <Pressable key={opt} onPress={() => setSleepSchedule(opt)}>
                       <Badge variant={sleepSchedule === opt ? 'primary' : 'neutral'}>{opt}</Badge>
                     </Pressable>
                   ))}
                 </View>
               </Card>
+            </View>
+          ) : null}
+
+          {section === 'House rules' ? (
+            <View style={{ marginTop: 16, gap: 16 }}>
+              <ChoiceCard label="Guest policy" value={guests} onChange={setGuests} options={GUEST_OPTIONS} />
+              <ChoiceCard label="Smoking" value={smoking} onChange={setSmoking} options={SMOKING_OPTIONS} />
+              <ChoiceCard label="Pets" value={pets} onChange={setPets} options={PETS_OPTIONS} />
+            </View>
+          ) : null}
+
+          {section === 'Work' ? (
+            <View style={{ marginTop: 16, gap: 16 }}>
+              <ChoiceCard label="Work location" value={workLocation} onChange={setWorkLocation} options={WORK_LOCATIONS} />
+              <View>
+                <Text style={s.label}>Commute address (work or school)</Text>
+                <TextInput
+                  value={commuteAddress}
+                  onChangeText={setCommuteAddress}
+                  placeholder="350 5th Ave, New York, NY"
+                  placeholderTextColor={C.ink4}
+                  style={s.input}
+                />
+                <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>We'll use this to show commute time on listings.</Text>
+              </View>
             </View>
           ) : null}
 
@@ -164,6 +320,22 @@ export default function WebProfileQuestionnaireScreen() {
                   <Badge variant={interests.includes(t) ? 'primary' : 'neutral'}>{t}</Badge>
                 </Pressable>
               ))}
+            </View>
+          ) : null}
+
+          {section === 'Final words' ? (
+            <View style={{ marginTop: 16, gap: 12 }}>
+              <Text style={s.label}>Describe your ideal roommate</Text>
+              <TextInput
+                value={idealRoommate}
+                onChangeText={(v) => setIdealRoommate(v.slice(0, 500))}
+                multiline
+                placeholder="Easygoing, respectful of quiet hours, into cooking and the occasional movie night..."
+                placeholderTextColor={C.ink4}
+                style={[s.input, { height: 160, textAlignVertical: 'top', paddingTop: 12 }]}
+              />
+              <Text style={{ fontSize: 12, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
+              <Text style={{ fontSize: 12, color: C.ink3 }}>Pi reads this to surface better matches for you.</Text>
             </View>
           ) : null}
 
@@ -180,7 +352,7 @@ export default function WebProfileQuestionnaireScreen() {
 function Field({ label, value, onChangeText, placeholder, keyboardType }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; keyboardType?: 'default' | 'numeric' | 'email-address' }) {
   return (
     <View>
-      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>{label}</Text>
+      <Text style={s.label}>{label}</Text>
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={C.ink4} keyboardType={keyboardType} style={s.input} />
     </View>
   );
@@ -189,11 +361,26 @@ function Field({ label, value, onChangeText, placeholder, keyboardType }: { labe
 function RatingRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <Card>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>{label}</Text>
+      <Text style={s.cardLabel}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} onPress={() => onChange(n)} style={[s.ratingPip, n <= value && { backgroundColor: C.primary, borderColor: C.primary }]}>
             <Text style={{ color: n <= value ? '#fff' : C.ink2, fontWeight: '700' }}>{n}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+function ChoiceCard({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<{ k: string; label: string }> }) {
+  return (
+    <Card>
+      <Text style={s.cardLabel}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        {options.map((o) => (
+          <Pressable key={o.k} onPress={() => onChange(o.k)}>
+            <Badge variant={value === o.k ? 'primary' : 'neutral'}>{o.label}</Badge>
           </Pressable>
         ))}
       </View>
@@ -207,6 +394,12 @@ const s = StyleSheet.create({
   navItemActive: { backgroundColor: C.primaryLight },
   navText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   navTextActive: { color: C.primaryDark },
+  label: { fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 },
+  cardLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
   input: { height: 44, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   ratingPip: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
+  photoTile: { width: 140, height: 140, borderRadius: 12, overflow: 'hidden', backgroundColor: C.bg2, position: 'relative' },
+  photoAdd: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  photoBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: C.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  photoRemove: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 });

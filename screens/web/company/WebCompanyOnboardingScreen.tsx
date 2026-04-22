@@ -27,6 +27,9 @@ export default function WebCompanyOnboardingScreen() {
   const [city, setCity] = React.useState('Brooklyn, NY');
   const [units, setUnits] = React.useState('45');
   const [bio, setBio] = React.useState('');
+  const [licenseState, setLicenseState] = React.useState('NY');
+  const [brokerageLicense, setBrokerageLicense] = React.useState('');
+  const [stateOpen, setStateOpen] = React.useState(false);
 
   const cont = () => {
     if (!companyName.trim()) { notify('Add your company name'); return; }
@@ -138,6 +141,31 @@ export default function WebCompanyOnboardingScreen() {
                   </Pressable>
                 );
               })}
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 16, marginBottom: 20 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6 }}>Licensing state</Text>
+                <Pressable onPress={() => setStateOpen((v) => !v)} style={[inputStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }]}>
+                  <Text style={{ fontSize: 14, color: C.ink }}>{licenseState}</Text>
+                  <Text style={{ color: C.ink3 }}>{stateOpen ? '▲' : '▼'}</Text>
+                </Pressable>
+                {stateOpen ? (
+                  <View style={{ marginTop: 6, maxHeight: 200, borderWidth: 1, borderColor: C.line, borderRadius: 10, backgroundColor: C.bg, overflow: 'hidden' }}>
+                    <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled>
+                      {['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'].map((st) => (
+                        <Pressable key={st} onPress={() => { setLicenseState(st); setStateOpen(false); }} style={{ paddingVertical: 10, paddingHorizontal: 14 }}>
+                          <Text style={{ fontSize: 14, color: C.ink, fontWeight: licenseState === st ? '700' : '500' }}>{st}</Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6 }}>Brokerage license #</Text>
+                <TextInput value={brokerageLicense} onChangeText={setBrokerageLicense} placeholder="e.g. 10401234567" style={inputStyle} />
+              </View>
             </View>
 
             <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6 }}>Short bio for renters</Text>

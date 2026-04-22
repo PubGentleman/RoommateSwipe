@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, Card, Badge, Button, H1, H2, H3, Sub, WebPage } from './_shell';
+import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
 
-const STEPS = ['Gender', 'Room', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise'];
+const STEPS = ['Budget', 'Room', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
 
 const GENDER_PREF: Array<{ k: string; label: string }> = [
   { k: 'any', label: 'Any gender' },
@@ -22,6 +22,7 @@ const SLEEP = [
   { k: 'normal', label: 'Normal (10pm – midnight)' },
   { k: 'night_owl', label: 'Night owl (after midnight)' },
 ];
+const ROOMMATE_COUNTS = [1, 2, 3, 4];
 
 export default function WebRoommateOnboardingScreen() {
   const nav = useNavigation<any>();
@@ -30,24 +31,33 @@ export default function WebRoommateOnboardingScreen() {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
 
+  const [budgetMin, setBudgetMin] = useState('1000');
+  const [budgetMax, setBudgetMax] = useState('2500');
   const [gender, setGender] = useState<string>('any');
   const [room, setRoom] = useState<string>('Either');
+  const [roommateCount, setRoommateCount] = useState<number>(1);
   const [dealbreakers, setDealbreakers] = useState<string[]>([]);
   const [sleep, setSleep] = useState<string>('normal');
   const [clean, setClean] = useState<number>(3);
   const [noise, setNoise] = useState<number>(3);
+  const [idealRoommate, setIdealRoommate] = useState('');
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
     try {
-      const data = await getMyProfile(user.id);
+      const data: any = await getMyProfile(user.id);
       const p = data?.profile || {};
+      const u = data?.user || {};
       if (p.household_gender_preference) setGender(p.household_gender_preference);
       if (Array.isArray(p.dealbreakers)) setDealbreakers(p.dealbreakers);
       if (p.sleep_schedule) setSleep(p.sleep_schedule);
       if (typeof p.cleanliness === 'number') setClean(p.cleanliness);
       if (typeof p.noise_tolerance === 'number') setNoise(p.noise_tolerance);
-      if (data?.user?.room_preference) setRoom(data.user.room_preference);
+      if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
+      if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
+      if (typeof p.desired_roommate_count === 'number') setRoommateCount(p.desired_roommate_count);
+      if (p.ideal_roommate_text) setIdealRoommate(p.ideal_roommate_text);
+      if (u.room_preference) setRoom(u.room_preference);
     } catch {}
     setLoading(false);
   }, [user?.id]);
@@ -60,6 +70,9 @@ export default function WebRoommateOnboardingScreen() {
 
   const save = async () => {
     if (!user?.id) return;
+    const min = Number(budgetMin) || 0;
+    const max = Number(budgetMax) || 0;
+    if (min && max && min > max) { notify('Min budget must be less than max'); return; }
     setSaving(true);
     try {
       await updateProfile(user.id, {
@@ -68,6 +81,10 @@ export default function WebRoommateOnboardingScreen() {
         sleep_schedule: sleep,
         cleanliness: clean,
         noise_tolerance: noise,
+        budget_min: min || undefined,
+        budget_max: max || undefined,
+        desired_roommate_count: roommateCount,
+        ideal_roommate_text: idealRoommate.trim() || undefined,
       } as any);
       try { await updateUser(user.id, { room_preference: room } as any); } catch {}
       notify('Roommate preferences saved.');
@@ -108,11 +125,19 @@ export default function WebRoommateOnboardingScreen() {
 
         <Card>
           {step === 0 && (
-            <View style={{ gap: 8 }}>
-              <H3>Roommate gender preference</H3>
-              {GENDER_PREF.map(o => (
-                <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={() => setGender(o.k)} />
-              ))}
+            <View style={{ gap: 12 }}>
+              <H3>Monthly budget (USD)</H3>
+              <Sub>Your share of rent each month — we'll match you with places and roommates in range.</Sub>
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>Min</Text>
+                  <TextInput value={budgetMin} onChangeText={setBudgetMin} keyboardType="numeric" placeholder="1000" style={fieldStyle} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>Max</Text>
+                  <TextInput value={budgetMax} onChangeText={setBudgetMax} keyboardType="numeric" placeholder="2500" style={fieldStyle} />
+                </View>
+              </View>
             </View>
           )}
           {step === 1 && (
@@ -124,6 +149,30 @@ export default function WebRoommateOnboardingScreen() {
             </View>
           )}
           {step === 2 && (
+            <View style={{ gap: 8 }}>
+              <H3>How many roommates do you want?</H3>
+              <Sub>Not counting yourself.</Sub>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                {ROOMMATE_COUNTS.map(n => {
+                  const on = roommateCount === n;
+                  return (
+                    <Pressable key={n} onPress={() => setRoommateCount(n)} style={{ flex: 1, paddingVertical: 16, borderRadius: 12, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg, alignItems: 'center' }}>
+                      <Text style={{ fontSize: 18, fontWeight: '800', color: on ? C.primaryDark : C.ink }}>{n === 4 ? '4+' : n}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+          {step === 3 && (
+            <View style={{ gap: 8 }}>
+              <H3>Roommate gender preference</H3>
+              {GENDER_PREF.map(o => (
+                <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={() => setGender(o.k)} />
+              ))}
+            </View>
+          )}
+          {step === 4 && (
             <View style={{ gap: 8 }}>
               <H3>Dealbreakers</H3>
               <Sub>Pick anything that's a no-go for you.</Sub>
@@ -139,7 +188,7 @@ export default function WebRoommateOnboardingScreen() {
               </View>
             </View>
           )}
-          {step === 3 && (
+          {step === 5 && (
             <View style={{ gap: 8 }}>
               <H3>Sleep schedule</H3>
               {SLEEP.map(o => (
@@ -147,18 +196,33 @@ export default function WebRoommateOnboardingScreen() {
               ))}
             </View>
           )}
-          {step === 4 && (
+          {step === 6 && (
             <View style={{ gap: 8 }}>
               <H3>Cleanliness — {clean} of 5</H3>
               <Sub>1 = relaxed · 5 = spotless</Sub>
               <Stars value={clean} onChange={setClean} />
             </View>
           )}
-          {step === 5 && (
+          {step === 7 && (
             <View style={{ gap: 8 }}>
               <H3>Noise tolerance — {noise} of 5</H3>
               <Sub>1 = need quiet · 5 = anything goes</Sub>
               <Stars value={noise} onChange={setNoise} />
+            </View>
+          )}
+          {step === 8 && (
+            <View style={{ gap: 10 }}>
+              <H3>Describe your ideal roommate</H3>
+              <Sub>Optional — Pi uses this to surface better matches. Up to 500 characters.</Sub>
+              <TextInput
+                value={idealRoommate}
+                onChangeText={(v) => setIdealRoommate(v.slice(0, 500))}
+                multiline
+                placeholder="Easygoing, respectful of quiet hours, into cooking and the occasional movie night..."
+                placeholderTextColor={C.ink4}
+                style={{ marginTop: 4, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 15, color: C.ink, minHeight: 140, textAlignVertical: 'top' }}
+              />
+              <Text style={{ fontSize: 12, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
             </View>
           )}
         </Card>
@@ -194,3 +258,5 @@ function Stars({ value, onChange }: { value: number; onChange: (n: number) => vo
     </View>
   );
 }
+
+const fieldStyle = { padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, fontWeight: '700' as const };
