@@ -38,6 +38,11 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
   { key: 'WebHostReviews', icon: 'edit-3', label: 'Renter Reviews' },
 ];
+const GROUPS: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebGroupMatches', icon: 'users', label: 'My Groups' },
+  { key: 'WebBrowseRenterGroups', icon: 'search', label: 'Browse Groups' },
+  { key: 'WebPiGroups', icon: 'cpu', label: 'Pi Matched Groups' },
+];
 const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },
   { key: 'WebRevenueOverview', icon: 'dollar-sign', label: 'Revenue' },
@@ -92,6 +97,12 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
         </View>
         <View style={{ gap: 2 }}>
           {NAV.map((it) => (
+            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
+          ))}
+        </View>
+        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>GROUPS</Text></View>
+        <View style={{ gap: 2 }}>
+          {GROUPS.map((it) => (
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
         </View>
