@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Image } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { createListing, ListingData, uploadListingPhoto } from '../../services/listingService';
+import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -71,11 +71,15 @@ const num = (s: string) => {
 
 export default function WebCreateListingScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const editingId: string | undefined = route?.params?.listingId || route?.params?.id;
+  const isEdit = !!editingId;
   const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingListing, setLoadingListing] = useState(isEdit);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const togglePick = (a: string) => set('amenities', form.amenities.includes(a) ? form.amenities.filter((x) => x !== a) : [...form.amenities, a]);
@@ -176,6 +180,7 @@ export default function WebCreateListingScreen() {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || draftRestoredRef.current) return;
+    if (isEdit) { draftRestoredRef.current = true; return; }
     try {
       const raw = (window as any).localStorage?.getItem(DRAFT_KEY);
       if (raw) {
@@ -187,14 +192,62 @@ export default function WebCreateListingScreen() {
       }
     } catch { /* ignore */ }
     draftRestoredRef.current = true;
-  }, []);
+  }, [isEdit]);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || !draftRestoredRef.current) return;
+    if (Platform.OS !== 'web' || !draftRestoredRef.current || isEdit) return;
     try {
       (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now() }));
     } catch { /* ignore */ }
-  }, [form, step]);
+  }, [form, step, isEdit]);
+
+  // Load listing for edit mode
+  useEffect(() => {
+    if (!isEdit || !editingId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const l: any = await getListing(editingId);
+        if (cancelled || !l) return;
+        const rt: Form['roomType'] = (l.room_type === 'private' || l.room_type === 'shared') ? l.room_type : 'entire';
+        const pt: Form['propType'] = (['apartment', 'condo', 'house', 'townhouse'] as const).includes(l.property_type) ? l.property_type : 'apartment';
+        setForm({
+          title: l.title || '',
+          description: l.description || '',
+          propType: pt,
+          roomType: rt,
+          rent: l.rent != null ? String(l.rent) : '',
+          sqft: l.sqft != null ? String(l.sqft) : '',
+          bedrooms: l.bedrooms != null ? String(l.bedrooms) : '',
+          bathrooms: l.bathrooms != null ? String(l.bathrooms) : '',
+          existingRoommates: l.existing_roommates != null ? String(l.existing_roommates) : '',
+          address: l.address || '',
+          neighborhood: l.neighborhood || '',
+          city: l.city || '',
+          state: l.state || '',
+          zip: l.zip_code || '',
+          amenities: Array.isArray(l.amenities) ? l.amenities : [],
+          photos: Array.isArray(l.photos) ? l.photos : [],
+          availableDate: l.available_date ? formatDateInput(String(l.available_date).slice(0, 10).split('-').reverse().join('').replace(/^(\d{2})(\d{2})(\d{4})$/, (_m, d, mo, y) => `${mo}/${d}/${y}`)) : '',
+          leaseTerm: l.lease_term || '12 months',
+          deposit: l.deposit != null ? String(l.deposit) : '',
+        });
+        if (l.coordinates && typeof l.coordinates === 'object') {
+          const lat = l.coordinates.lat ?? l.coordinates.latitude;
+          const lng = l.coordinates.lng ?? l.coordinates.longitude;
+          if (Number.isFinite(lat) && Number.isFinite(lng)) setMapCoords({ lat, lng });
+        }
+      } catch (e: any) {
+        if (!cancelled) {
+          console.warn('[CreateListing] load for edit failed', e);
+          notify('Could not load this listing for editing.');
+        }
+      } finally {
+        if (!cancelled) setLoadingListing(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isEdit, editingId]);
 
   const clearLocalDraft = () => {
     try { (window as any).localStorage?.removeItem(DRAFT_KEY); } catch { /* ignore */ }
@@ -338,15 +391,19 @@ export default function WebCreateListingScreen() {
     setMissingFields([]);
     setPublishing(true);
     try {
-      const created = await createListing(user.id, buildPayload(false));
-      notify('Draft saved to My Listings');
-      clearLocalDraft();
-      if (created?.id) {
-        try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+      if (isEdit && editingId) {
+        await updateListing(editingId, buildPayload(false), user.id);
+        notify('Changes saved');
+      } else {
+        const created = await createListing(user.id, buildPayload(false));
+        notify('Draft saved to My Listings');
+        clearLocalDraft();
+        if (!created?.id) return;
       }
+      try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
     } catch (e: any) {
       console.warn('[CreateListing] draft save failed', e);
-      setError(e?.message || 'Could not save draft. Please try again.');
+      setError(e?.message || 'Could not save changes. Please try again.');
     } finally {
       setPublishing(false);
     }
@@ -378,16 +435,19 @@ export default function WebCreateListingScreen() {
     if (!user) { notify('Please log in to publish'); return; }
     setPublishing(true);
     try {
-      const listing = await createListing(user.id, buildPayload(true));
-      notify('Listing published');
-      clearLocalDraft();
+      const listing = isEdit && editingId
+        ? await updateListing(editingId, buildPayload(true), user.id)
+        : await createListing(user.id, buildPayload(true));
+      notify(isEdit ? 'Listing updated' : 'Listing published');
+      if (!isEdit) clearLocalDraft();
       try {
-        if (listing?.id) navigation.navigate('WebHostListingDetail' as any, { id: listing.id });
+        const id = (listing as any)?.id || editingId;
+        if (id) navigation.navigate('WebHostListingDetail' as any, { id, listingId: id });
         else navigation.navigate('WebHostDashboard' as any);
       } catch { /* no-op */ }
     } catch (e: any) {
       console.warn('[CreateListing] publish failed', e);
-      setError(e?.message || 'Could not publish listing. Please try again.');
+      setError(e?.message || (isEdit ? 'Could not update listing. Please try again.' : 'Could not publish listing. Please try again.'));
     } finally {
       setPublishing(false);
     }
@@ -398,15 +458,19 @@ export default function WebCreateListingScreen() {
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
         <View style={s.headerRow}>
           <View>
-            <H2>Create new listing</H2>
-            <Sub>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Sub>
+            <H2>{isEdit ? 'Edit listing' : 'Create new listing'}</H2>
+            <Sub>{loadingListing ? 'Loading listing…' : `Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}</Sub>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button
-                label="Discard"
+                label={isEdit ? 'Cancel' : 'Discard'}
                 variant="outline"
                 onPress={() => {
+                  if (isEdit) {
+                    try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+                    return;
+                  }
                   if (Platform.OS === 'web') {
                     const ok = (window as any).confirm?.('Discard this draft? This will clear every field — you can\u2019t undo this.');
                     if (!ok) return;
@@ -422,11 +486,17 @@ export default function WebCreateListingScreen() {
                 }}
                 disabled={publishing}
               />
-              <Button label={publishing ? 'Saving\u2026' : 'Save draft'} variant="outline" onPress={onSaveDraft} disabled={publishing} />
+              <Button label={publishing ? 'Saving\u2026' : (isEdit ? 'Save changes' : 'Save draft')} variant="outline" onPress={onSaveDraft} disabled={publishing || loadingListing} />
             </View>
-            <Text style={{ fontSize: 11, color: C.ink3 }}>Progress auto-saves on this device</Text>
+            <Text style={{ fontSize: 11, color: C.ink3 }}>{isEdit ? 'Editing existing listing' : 'Progress auto-saves on this device'}</Text>
           </View>
         </View>
+        {loadingListing ? (
+          <Card style={{ alignItems: 'center', padding: 40, marginTop: 20 }}>
+            <ActivityIndicator color={C.primary} />
+            <Sub style={{ marginTop: 10 }}>Loading your listing…</Sub>
+          </Card>
+        ) : null}
 
         <View style={s.stepperRow}>
           {STEPS.map((label, i) => (
