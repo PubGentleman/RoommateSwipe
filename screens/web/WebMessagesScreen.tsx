@@ -202,9 +202,13 @@ export default function WebMessagesScreen() {
   const visibleConversations = useMemo(() => {
     const q = search.trim().toLowerCase();
     return conversations.filter((c) => {
-      if (q && !(c.participant?.full_name || '').toLowerCase().includes(q)) return false;
-      if (tab === 'all' || tab === 'roommates') return true;
-      return false;
+      const name = (c.participant as any)?.full_name || c.participant?.name || '';
+      if (q && !name.toLowerCase().includes(q)) return false;
+      if (tab === 'all') return true;
+      if (tab === 'hosts') return !!(c.hostId || c.isInquiryThread || c.isSoloInquiry || c.listingTitle);
+      if (tab === 'groups') return !!c.groupId;
+      // 'roommates' = mutual / cold matches that aren't host inquiries or group threads
+      return !c.hostId && !c.groupId && !c.isInquiryThread && !c.isSoloInquiry;
     });
   }, [conversations, search, tab]);
 
@@ -304,15 +308,24 @@ export default function WebMessagesScreen() {
                 <Text style={s.retryBtnText}>Try again</Text>
               </Pressable>
             </View>
-          ) : tab === 'hosts' || tab === 'groups' ? (
-            <View style={{ padding: 24 }}>
-              <Text style={s.emptyTitle}>{tab === 'hosts' ? 'Host chats coming soon' : 'Group chats coming soon'}</Text>
-              <Text style={s.emptySub}>For now, all your matches appear under Roommates.</Text>
-            </View>
           ) : visibleConversations.length === 0 ? (
             <View style={{ padding: 24 }}>
-              <Text style={s.emptyTitle}>No conversations yet</Text>
-              <Text style={s.emptySub}>Match with roommates to start chatting.</Text>
+              <Text style={s.emptyTitle}>
+                {tab === 'hosts'
+                  ? 'No host conversations'
+                  : tab === 'groups'
+                  ? 'No group conversations'
+                  : tab === 'roommates'
+                  ? 'No roommate conversations'
+                  : 'No conversations yet'}
+              </Text>
+              <Text style={s.emptySub}>
+                {tab === 'hosts'
+                  ? 'Reach out to a host from a listing to start a conversation.'
+                  : tab === 'groups'
+                  ? 'Join or create a group to start chatting.'
+                  : 'Match with roommates to start chatting.'}
+              </Text>
             </View>
           ) : (
             visibleConversations.map((c) => {
