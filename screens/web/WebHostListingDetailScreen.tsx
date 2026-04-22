@@ -78,7 +78,7 @@ export default function WebHostListingDetailScreen() {
 
   // Redirect non-owners to the public renter detail view
   useEffect(() => {
-    if (!property || !listingId || !currentUserId) return;
+    if (!property || !listingId) return;
     if (property.hostId && currentUserId !== property.hostId) {
       try { (navigation as any).replace?.('WebListingDetail', { listingId }); } catch { /* no-op */ }
     }

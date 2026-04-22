@@ -119,8 +119,8 @@ export default function WebCompanyListingsScreen() {
   }, [rows, filter, q]);
 
   const onAdd = () => { try { nav.navigate('WebCreateListing' as any); } catch { notify('Open the listing creator'); } };
-  const onView = (id: string) => { try { nav.navigate('WebListingDetail' as any, { id }); } catch { /* no-op */ } };
-  const onEdit = (id: string) => { try { nav.navigate('WebEditListing' as any, { id }); } catch { /* no-op */ } };
+  const onView = (id: string) => { try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch { /* no-op */ } };
+  const onEdit = (id: string) => { try { nav.navigate('WebCreateListing' as any, { listingId: id }); } catch { /* no-op */ } };
   const onDelete = useCallback(async (row: ListingRow) => {
     if (!confirmAction(`Delete ${row.address}? This cannot be undone.`)) return;
     setDeletingId(row.id);
