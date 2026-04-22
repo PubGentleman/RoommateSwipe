@@ -115,6 +115,12 @@ export default function WebRoommatesScreen() {
   const [neighborhood, setNeighborhood] = useState<string>('');
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
   const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [withPhotoOnly, setWithPhotoOnly] = useState(false);
+  const [ageMin, setAgeMin] = useState<string>('');
+  const [ageMax, setAgeMax] = useState<string>('');
+  const [budgetCap, setBudgetCap] = useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
 
@@ -151,10 +157,18 @@ export default function WebRoommatesScreen() {
     const now = Date.now();
     const windowDays = moveInWindow === 'any' ? null : parseInt(moveInWindow, 10);
     const windowMs = windowDays ? windowDays * 24 * 60 * 60 * 1000 : null;
+    const aMin = parseInt(ageMin, 10);
+    const aMax = parseInt(ageMax, 10);
+    const cap = parseInt(budgetCap, 10);
     let list = cards.filter((c) => {
       if (q && !`${c.name} ${c.occupation} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
+      if (verifiedOnly && !c.verified) return false;
+      if (withPhotoOnly && !c.photo) return false;
+      if (!isNaN(aMin) && aMin > 0 && c.age && c.age < aMin) return false;
+      if (!isNaN(aMax) && aMax > 0 && c.age && c.age > aMax) return false;
+      if (!isNaN(cap) && cap > 0 && c.budgetMin && c.budgetMin > cap) return false;
       if (windowMs) {
         if (!c.moveInDate) return false;
         const t = new Date(c.moveInDate).getTime();
@@ -168,13 +182,22 @@ export default function WebRoommatesScreen() {
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, sort]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, ageMin, ageMax, budgetCap, sort]);
+
+  const advancedActiveCount =
+    (verifiedOnly ? 1 : 0) +
+    (withPhotoOnly ? 1 : 0) +
+    (ageMin ? 1 : 0) +
+    (ageMax ? 1 : 0) +
+    (budgetCap ? 1 : 0);
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
-    setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any'); setSort('match'); setVisibleCount(PAGE_SIZE);
+    setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
+    setVerifiedOnly(false); setWithPhotoOnly(false); setAgeMin(''); setAgeMax(''); setBudgetCap('');
+    setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
   const onView = (c: RoommateCard) => {
@@ -270,7 +293,12 @@ export default function WebRoommatesScreen() {
                 active={moveInWindow !== 'any'}
                 onPress={() => setMoveInWindow(MOVE_IN_NEXT[moveInWindow])}
               />
-              <FilterChip label="More Filters" icon="sliders" onPress={() => notify('Advanced filters coming soon')} />
+              <FilterChip
+                label={advancedActiveCount > 0 ? `More Filters (${advancedActiveCount})` : 'More Filters'}
+                icon="sliders"
+                active={showAdvanced || advancedActiveCount > 0}
+                onPress={() => setShowAdvanced((v) => !v)}
+              />
             </View>
             <View style={s.search}>
               <Feather name="search" size={14} color={C.ink3} />
@@ -283,6 +311,67 @@ export default function WebRoommatesScreen() {
               />
             </View>
           </View>
+
+          {showAdvanced ? (
+            <View style={s.advancedPanel}>
+              <View style={s.advRow}>
+                <Pressable style={s.toggleRow} onPress={() => setVerifiedOnly((v) => !v)}>
+                  <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
+                    {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
+                  </View>
+                  <Text style={s.toggleLabel}>Verified profiles only</Text>
+                </Pressable>
+                <Pressable style={s.toggleRow} onPress={() => setWithPhotoOnly((v) => !v)}>
+                  <View style={[s.checkbox, withPhotoOnly && s.checkboxOn]}>
+                    {withPhotoOnly ? <Feather name="check" size={12} color="#fff" /> : null}
+                  </View>
+                  <Text style={s.toggleLabel}>With photo</Text>
+                </Pressable>
+              </View>
+              <View style={s.advRow}>
+                <View style={s.advField}>
+                  <Text style={s.advLabel}>Age min</Text>
+                  <TextInput
+                    value={ageMin}
+                    onChangeText={(t) => setAgeMin(t.replace(/[^0-9]/g, ''))}
+                    placeholder="18"
+                    placeholderTextColor={C.ink3}
+                    keyboardType="number-pad"
+                    style={s.advInput as any}
+                  />
+                </View>
+                <View style={s.advField}>
+                  <Text style={s.advLabel}>Age max</Text>
+                  <TextInput
+                    value={ageMax}
+                    onChangeText={(t) => setAgeMax(t.replace(/[^0-9]/g, ''))}
+                    placeholder="65"
+                    placeholderTextColor={C.ink3}
+                    keyboardType="number-pad"
+                    style={s.advInput as any}
+                  />
+                </View>
+                <View style={s.advField}>
+                  <Text style={s.advLabel}>Max budget ($)</Text>
+                  <TextInput
+                    value={budgetCap}
+                    onChangeText={(t) => setBudgetCap(t.replace(/[^0-9]/g, ''))}
+                    placeholder="2500"
+                    placeholderTextColor={C.ink3}
+                    keyboardType="number-pad"
+                    style={s.advInput as any}
+                  />
+                </View>
+                <View style={{ flex: 1 }} />
+                <Pressable
+                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setAgeMin(''); setAgeMax(''); setBudgetCap(''); }}
+                  style={s.advReset}
+                >
+                  <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Reset</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
         </View>
 
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: 24 }}>
@@ -481,6 +570,26 @@ const s = StyleSheet.create({
   searchInput: {
     flex: 1, fontSize: 13, color: C.ink, borderWidth: 0, outlineWidth: 0,
   } as any,
+  advancedPanel: {
+    maxWidth: 1200, alignSelf: 'center', width: '100%' as any,
+    marginTop: 12, padding: 16, borderRadius: 12,
+    backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, gap: 12,
+  },
+  advRow: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' as any },
+  checkbox: {
+    width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: C.line,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg,
+  },
+  checkboxOn: { backgroundColor: C.primary, borderColor: C.primary },
+  toggleLabel: { fontSize: 13, color: C.ink, fontWeight: '500' },
+  advField: { gap: 4, minWidth: 120 },
+  advLabel: { fontSize: 12, color: C.ink2, fontWeight: '500' },
+  advInput: {
+    fontSize: 13, color: C.ink, paddingHorizontal: 10, paddingVertical: 8,
+    borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, outlineWidth: 0,
+  } as any,
+  advReset: { paddingHorizontal: 12, paddingVertical: 8 },
 
   resultsInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 },
   resultsCount: { fontSize: 14, color: C.ink2 },
