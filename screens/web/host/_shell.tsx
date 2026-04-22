@@ -48,6 +48,7 @@ const GROUPS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebBrowseRenterGroups', icon: 'search', label: 'Browse Groups' },
   { key: 'WebPiGroups', icon: 'cpu', label: 'Pi Matched Groups' },
   { key: 'WebGroupOutreach', icon: 'send', label: 'Group Outreach' },
+  { key: 'WebListingGroups', icon: 'home', label: 'Listing Groups' },
 ];
 const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },

@@ -176,11 +176,14 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             <View style={ss.navSection}>
               <SidebarRow icon="calendar" label="Events" onPress={() => goRoute('WebEvents')} />
               <SidebarRow icon="activity" label="Activity feed" onPress={() => goRoute('WebActivityFeed')} />
+              <SidebarRow icon="users" label="Open groups" onPress={() => goRoute('WebOpenGroups')} />
+              <SidebarRow icon="home" label="Apartment groups" onPress={() => goRoute('WebApartmentGroup')} />
               <SidebarRow icon="share-2" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
             </View>
 
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>MATCHING</Text></View>
             <View style={ss.navSection}>
+              <SidebarRow icon="user-check" label="My matches" onPress={() => goRoute('WebMatchesList')} />
               <SidebarRow icon="sliders" label="Match priorities" onPress={() => goRoute('WebMatchPriorities')} />
               <SidebarRow icon="cpu" label="Pi auto-match" onPress={() => goRoute('WebPiAutoMatchSettings')} />
               <SidebarRow icon="heart" label="Who liked me" onPress={() => goRoute('WebWhoLikedMe')} />

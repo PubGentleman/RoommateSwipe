@@ -48,6 +48,8 @@ const NAV_TOP: { key: string; icon: IconName; label: string }[] = [
 
 const NAV_MANAGE: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebCompanyListings', icon: 'home', label: 'My Listings' },
+  { key: 'WebAssignListings', icon: 'share', label: 'Assign Listings' },
+  { key: 'WebCompanyAIPair', icon: 'zap', label: 'AI Pair' },
   { key: 'WebCompanyPipeline', icon: 'activity', label: 'Fill Pipeline' },
   { key: 'WebCompanyTeam', icon: 'user-plus', label: 'Team' },
   { key: 'WebCompanyAnalytics', icon: 'bar-chart-2', label: 'Analytics' },
