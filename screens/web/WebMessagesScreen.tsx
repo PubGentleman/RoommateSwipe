@@ -262,7 +262,7 @@ export default function WebMessagesScreen() {
         <View style={s.guest}>
           <Text style={s.guestTitle}>Sign in to see your messages</Text>
           <Text style={s.guestSub}>Match with roommates and chat in real time.</Text>
-          <Pressable style={s.guestBtn} onPress={() => { try { nav.navigate('WebLogin' as any); } catch { /* no-op */ } }}>
+          <Pressable style={s.guestBtn} onPress={() => { try { nav.navigate('Login' as any); } catch { /* no-op */ } }}>
             <Text style={s.guestBtnText}>Sign in</Text>
           </Pressable>
         </View>

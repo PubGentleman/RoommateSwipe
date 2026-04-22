@@ -42,7 +42,7 @@ export default function WebPaymentMethodsScreen() {
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to manage payment methods</H2>
           <View style={{ marginTop: 16 }}>
-            <Button label="Sign in" onPress={() => nav.navigate('WebLogin' as any)} />
+            <Button label="Sign in" onPress={() => nav.navigate('Login' as any)} />
           </View>
         </View>
       </WebPage>

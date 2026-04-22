@@ -153,7 +153,7 @@ export default function WebChatScreen() {
       <WebPage>
         <View style={s.empty}>
           <Text style={s.emptyTitle}>Sign in to chat</Text>
-          <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('WebLogin' as any); } catch { /* no-op */ } }}>
+          <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('Login' as any); } catch { /* no-op */ } }}>
             <Text style={{ color: '#fff', fontWeight: '700' }}>Sign in</Text>
           </Pressable>
         </View>

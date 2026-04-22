@@ -62,7 +62,7 @@ export default function WebManageSubscriptionScreen() {
           <H2>Sign in to manage billing</H2>
           <Sub style={{ marginTop: 8 }}>Log in to view and manage your subscription.</Sub>
           <View style={{ marginTop: 16 }}>
-            <Button label="Sign in" onPress={() => nav.navigate('WebLogin' as any)} />
+            <Button label="Sign in" onPress={() => nav.navigate('Login' as any)} />
           </View>
         </View>
       </WebPage>

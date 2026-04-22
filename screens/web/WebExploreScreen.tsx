@@ -185,7 +185,7 @@ export default function WebExploreScreen() {
   const onSaveSearch = useCallback(async () => {
     if (!user?.id) {
       notify('Sign in to save searches');
-      try { nav.navigate('WebLogin' as any); } catch { /* no-op */ }
+      try { nav.navigate('Login' as any); } catch { /* no-op */ }
       return;
     }
     const filters = buildSavedFilters();

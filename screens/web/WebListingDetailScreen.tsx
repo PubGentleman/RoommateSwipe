@@ -102,7 +102,7 @@ export default function WebListingDetailScreen() {
     if (!property?.hostId) return;
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { nav.navigate('WebLogin'); return; }
+      if (!user) { nav.navigate('Login'); return; }
       const { data: existing } = await supabase
         .from('matches')
         .select('id')

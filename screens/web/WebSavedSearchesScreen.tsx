@@ -127,7 +127,7 @@ export default function WebSavedSearchesScreen() {
           <View style={s.center}>
             <Feather name="bookmark" size={28} color={C.ink4} />
             <Text style={s.centerText}>Sign in to save searches and get alerts when new listings match.</Text>
-            <Pressable onPress={() => { try { navigation.navigate('WebLogin' as any); } catch { /* no-op */ } }} style={s.retryBtn}>
+            <Pressable onPress={() => { try { navigation.navigate('Login' as any); } catch { /* no-op */ } }} style={s.retryBtn}>
               <Text style={s.retryBtnText}>Sign in</Text>
             </Pressable>
           </View>

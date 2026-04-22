@@ -57,7 +57,7 @@ export default function WebJoinTeamScreen() {
   };
 
   const handleSignIn = () => {
-    try { navigation.navigate('WebLogin' as any, { redirect: `team/join/${inviteId}` }); } catch { /* no-op */ }
+    try { navigation.navigate('Login' as any, { redirect: `team/join/${inviteId}` }); } catch { /* no-op */ }
   };
 
   const handleJoin = async () => {

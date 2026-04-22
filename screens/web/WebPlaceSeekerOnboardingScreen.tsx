@@ -114,7 +114,7 @@ export default function WebPlaceSeekerOnboardingScreen() {
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to continue</H2>
           <View style={{ marginTop: 16 }}>
-            <Button label="Sign in" onPress={() => nav.navigate('WebLogin' as any)} />
+            <Button label="Sign in" onPress={() => nav.navigate('Login' as any)} />
           </View>
         </View>
       </WebPage>

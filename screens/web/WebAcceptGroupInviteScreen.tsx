@@ -34,7 +34,7 @@ export default function WebAcceptGroupInviteScreen() {
   }, [initialCode, user?.id]);
 
   const submit = async (raw?: string) => {
-    if (!user?.id) { nav.navigate('WebLogin' as any); return; }
+    if (!user?.id) { nav.navigate('Login' as any); return; }
     const c = (raw ?? code).trim().toUpperCase();
     if (!c) { notify('Enter an invite code'); return; }
     setBusy(true);
@@ -61,7 +61,7 @@ export default function WebAcceptGroupInviteScreen() {
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to join a group</H2>
           <View style={{ marginTop: 16 }}>
-            <Button label="Sign in" onPress={() => nav.navigate('WebLogin' as any)} />
+            <Button label="Sign in" onPress={() => nav.navigate('Login' as any)} />
           </View>
         </View>
       </WebPage>
