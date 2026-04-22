@@ -59,7 +59,10 @@ export default function WebHostBrowseRentersScreen() {
   const [selected, setSelected] = useState<Renter | null>(null);
   const onProfile = (r: Renter) => setSelected(r);
   const onInvite = (r: Renter) => notify(`Invitation sent to ${r.n}`);
-  const onMessage = (r: Renter) => notify(`Opening chat with ${r.n}`);
+  const onMessage = (r: Renter) => {
+    try { navigation.navigate('WebMessages' as any, { renterName: r.n } as any); }
+    catch { notify(`Couldn\u2019t open chat with ${r.n}`); }
+  };
 
   return (
     <HostShell activeKey="WebHostBrowseRenters">
