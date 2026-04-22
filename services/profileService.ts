@@ -207,6 +207,18 @@ export async function uploadProfilePhoto(userId: string, uri: string, fileName: 
   return urlData.publicUrl;
 }
 
+export async function uploadAgentLicenseDocument(userId: string, file: Blob, fileName: string) {
+  if (!userId) throw new Error('Not authenticated');
+  const safe = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filePath = `licenses/${userId}/${Date.now()}_${safe}`;
+  const { error: uploadError } = await supabase.storage
+    .from('profile-photos')
+    .upload(filePath, file, { upsert: true, contentType: file.type || undefined });
+  if (uploadError) throw uploadError;
+  const { data: urlData } = supabase.storage.from('profile-photos').getPublicUrl(filePath);
+  return urlData.publicUrl;
+}
+
 export async function deleteProfilePhoto(userId: string, photoUrl: string) {
   if (!userId) throw new Error('Not authenticated');
 

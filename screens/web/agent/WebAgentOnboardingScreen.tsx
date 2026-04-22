@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { A, R, Btn, Sub, Small } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 import { notify } from '../_actions';
+import { uploadAgentLicenseDocument } from '../../../services/profileService';
 
 const BENEFITS = [
   { icon: 'users' as const, text: 'Reach thousands of verified renters actively looking' },
@@ -28,6 +29,42 @@ export default function WebAgentOnboardingScreen() {
   const [agency, setAgency] = useState('');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const onPickFile = () => {
+    if (Platform.OS !== 'web') {
+      notify('License upload from web is coming soon — submit it from the mobile app for now.');
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const onFileChosen = async (e: any) => {
+    const file: File | undefined = e?.target?.files?.[0];
+    if (!file || !user) return;
+    if (file.size > 10 * 1024 * 1024) {
+      notify('File is too large — max 10 MB');
+      e.target.value = '';
+      return;
+    }
+    if (!/^(image\/(png|jpeg|jpg|webp|heic)|application\/pdf)$/i.test(file.type)) {
+      notify('Please upload an image or PDF');
+      e.target.value = '';
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await uploadAgentLicenseDocument(user.id, file, file.name);
+      await updateUser({ licenseDocumentUrl: url } as any);
+      notify('License document uploaded');
+    } catch (err: any) {
+      notify(err?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (e?.target) e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -152,15 +189,32 @@ export default function WebAgentOnboardingScreen() {
               <Small>Photo or PDF on file — speeds up verification</Small>
             </View>
           ) : (
-            <Pressable
-              style={s.uploadBox}
-              onPress={() => notify('License upload from web is coming soon — submit it from the mobile app for now.')}
-            >
-              <Feather name="upload-cloud" size={26} color={A.ink3} style={{ marginBottom: 10 }} />
-              <Text style={{ fontSize: 15, fontWeight: '700', color: A.ink, marginBottom: 4 }}>Upload license</Text>
-              <Small>Photo or PDF — Optional but speeds up verification</Small>
+            <Pressable style={s.uploadBox} onPress={onPickFile} disabled={uploading}>
+              {uploading ? (
+                <>
+                  <ActivityIndicator color={A.primary} style={{ marginBottom: 10 }} />
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: A.ink, marginBottom: 4 }}>Uploading…</Text>
+                  <Small>Hang tight, this only takes a moment</Small>
+                </>
+              ) : (
+                <>
+                  <Feather name="upload-cloud" size={26} color={A.ink3} style={{ marginBottom: 10 }} />
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: A.ink, marginBottom: 4 }}>Upload license</Text>
+                  <Small>Photo or PDF — Optional but speeds up verification</Small>
+                </>
+              )}
             </Pressable>
           )}
+          {Platform.OS === 'web' ? (
+            // eslint-disable-next-line react/no-unknown-property
+            <input
+              ref={fileInputRef as any}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,application/pdf"
+              onChange={onFileChosen}
+              style={{ display: 'none' }}
+            />
+          ) : null}
 
           <Btn label={saving ? 'Saving…' : 'Continue'} onPress={onContinue} full style={{ marginTop: 32, paddingVertical: 14 }} />
 
