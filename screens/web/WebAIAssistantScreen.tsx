@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { C, R, Button, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -37,6 +38,7 @@ const relTime = (iso: string) => {
 
 export default function WebAIAssistantScreen() {
   const { user } = useAuth();
+  const navigation = useNavigation<any>();
   const userName = (user as any)?.full_name?.split(' ')[0] || (user as any)?.fullName?.split(' ')[0] || 'there';
 
   const [sessionId, setSessionId] = useState<string>('');
@@ -234,7 +236,7 @@ export default function WebAIAssistantScreen() {
                 {limitNote ?? 'Upgrade to Premium'}
               </Text>
               <Sub style={{ fontSize: 12, marginBottom: 10 }}>Get 50 Pi questions a day on Plus</Sub>
-              <Button label="Upgrade" size="sm" full />
+              <Button label="Upgrade" size="sm" full onPress={() => { try { (navigation as any).navigate('WebPlans'); } catch { /* no-op */ } }} />
             </View>
           ) : limitNote ? (
             <View style={s.upgradeMini}>
