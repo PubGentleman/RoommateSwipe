@@ -198,6 +198,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function MainScreen() {
   const { user, activeMode } = useAuth();
+  const navigation = (require('@react-navigation/native').useNavigation as any)();
   const route = user ? getInitialRoute(user) : 'RenterTabs';
   const [stableRoute, setStableRoute] = useState(route);
 
@@ -207,6 +208,34 @@ function MainScreen() {
     }
   }, [activeMode, user?.role, user?.hostType]);
 
+  const isDesktopWebHost = Platform.OS === 'web'
+    && stableRoute === 'HostTabs'
+    && typeof window !== 'undefined'
+    && (window.innerWidth || 0) >= 768;
+
+  useEffect(() => {
+    if (!isDesktopWebHost) return;
+    const ht = (user as any)?.hostType;
+    const role = (user as any)?.role;
+    let target = 'WebHostDashboard';
+    if (ht === 'company' || role === 'company') target = 'WebCompanyDashboard';
+    else if (ht === 'agent' || role === 'agent') target = 'WebAgentDashboard';
+    try {
+      const state = navigation.getState?.();
+      const current = state?.routes?.[state.index]?.name;
+      if (current === 'Main') {
+        navigation.reset({ index: 0, routes: [{ name: target as any }] });
+      }
+    } catch { /* no-op */ }
+  }, [isDesktopWebHost, user?.hostType, user?.role]);
+
+  if (isDesktopWebHost) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
+        <ActivityIndicator style={{ marginTop: 80 }} color="#FF6B6B" />
+      </View>
+    );
+  }
   if (stableRoute === 'HostTabs') return <HostTabNavigator />;
   return <RenterTabNavigator />;
 }
