@@ -180,13 +180,13 @@ export async function createListing(userId: string, listing: ListingData) {
     .single();
 
   const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-    setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 15s. The server did not respond — please try again or check your connection.') }), 15000),
+    setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 30s. The server did not respond — open your browser console and check for a [createListing] error, or try again.') }), 30000),
   );
 
   const { data, error } = (await Promise.race([insertPromise as any, timeoutPromise])) as any;
 
   if (error) {
-    console.warn('[createListing] insert error', error);
+    console.warn('[createListing] insert error', { message: (error as any)?.message, code: (error as any)?.code, details: (error as any)?.details, hint: (error as any)?.hint, payloadKeys: Object.keys(payload) });
     throw error;
   }
   console.log('[createListing] success', { id: data?.id });

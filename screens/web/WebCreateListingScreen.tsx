@@ -724,9 +724,20 @@ export default function WebCreateListingScreen() {
               <View style={{ gap: 18 }}>
                 <H3>Review & publish</H3>
                 <View style={s.reviewBlock}>
-                  <View style={[s.reviewHero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : { backgroundColor: C.primary }]}>
-                    <Feather name="home" size={56} color="#fff" />
-                  </View>
+                  {form.photos.length > 0 ? (
+                    <View style={s.reviewHero}>
+                      <Image source={{ uri: form.photos[0] }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                      {form.photos.length > 1 ? (
+                        <View style={{ position: 'absolute', bottom: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 }}>
+                          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>+{form.photos.length - 1} more</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <View style={[s.reviewHero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : { backgroundColor: C.primary }]}>
+                      <Feather name="home" size={56} color="#fff" />
+                    </View>
+                  )}
                   <View style={{ padding: 18 }}>
                     <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>${num(form.rent).toLocaleString()}/mo</Text>
                     <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
