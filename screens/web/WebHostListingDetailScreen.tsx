@@ -71,6 +71,9 @@ export default function WebHostListingDetailScreen() {
   const { isSaved: isSavedFn, toggle: toggleSavedAsync } = useSavedListings();
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   const userGroups = useMemo<RenterGroup[]>(() => getRenterGroups(), []);
+  const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
+  const currentUserId: string | undefined = auth?.user?.id;
+  const isOwner = !!(currentUserId && property?.hostId && currentUserId === property.hostId);
 
   const isSaved = listingId ? isSavedFn(listingId) : false;
 
@@ -243,7 +246,16 @@ export default function WebHostListingDetailScreen() {
             <H2>{property.title || 'Untitled listing'}</H2>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
               {property.featured ? <Badge variant="success">✓ Verified</Badge> : null}
-              {property.available ? null : <Badge variant="warning">Unavailable</Badge>}
+              {(() => {
+                if (property.available) return null;
+                const futureDate = property.availableDate && new Date(property.availableDate).setHours(0,0,0,0) > new Date().setHours(0,0,0,0);
+                if (futureDate) {
+                  const d = new Date(property.availableDate as any);
+                  return <Badge variant="warning">{`Available ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}</Badge>;
+                }
+                return <Badge variant="warning">Unavailable</Badge>;
+              })()}
+              {isOwner ? <Badge variant="success">Your listing</Badge> : null}
             </View>
           </View>
         </View>
@@ -272,7 +284,14 @@ export default function WebHostListingDetailScreen() {
                 )}
               </View>
             </View>
-            <Button label="Message host" onPress={() => go('WebMessages')} />
+            {isOwner ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button label="Edit listing" variant="outline" onPress={() => { try { (navigation as any).navigate('WebCreateListing', { listingId }); } catch { go('WebMyListings'); } }} />
+                <Button label="My listings" onPress={() => go('WebMyListings')} />
+              </View>
+            ) : (
+              <Button label="Message host" onPress={() => go('WebMessages')} />
+            )}
           </View>
         </Card>
 
