@@ -174,12 +174,30 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           <>
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>DISCOVER</Text></View>
             <View style={ss.navSection}>
-              <SidebarRow
-                icon="calendar"
-                label="Events"
-                onPress={() => goRoute('WebEvents')}
-              />
+              <SidebarRow icon="calendar" label="Events" onPress={() => goRoute('WebEvents')} />
+              <SidebarRow icon="activity" label="Activity feed" onPress={() => goRoute('WebActivityFeed')} />
               <SidebarRow icon="share-2" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
+            </View>
+
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>MATCHING</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow icon="sliders" label="Match priorities" onPress={() => goRoute('WebMatchPriorities')} />
+              <SidebarRow icon="cpu" label="Pi auto-match" onPress={() => goRoute('WebPiAutoMatchSettings')} />
+              <SidebarRow icon="heart" label="Who liked me" onPress={() => goRoute('WebWhoLikedMe')} />
+              <SidebarRow icon="help-circle" label="Lifestyle quiz" onPress={() => goRoute('WebLifestyleQuestions')} />
+              <SidebarRow icon="message-square" label="Testimonials" onPress={() => goRoute('WebTestimonials')} />
+            </View>
+
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>VERIFY</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow icon="check-circle" label="Verification" onPress={() => goRoute('WebVerification')} />
+              <SidebarRow icon="shield" label="Background check" onPress={() => goRoute('WebBackgroundCheck')} />
+            </View>
+
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>EARN</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow icon="gift" label="Invite friends" onPress={() => goRoute('WebInviteFriends')} />
+              <SidebarRow icon="trending-up" label="Affiliate program" onPress={() => goRoute('WebAffiliateDashboard')} />
             </View>
           </>
         ) : null}
@@ -189,6 +207,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>HOST TOOLS</Text></View>
             <View style={ss.navSection}>
               <SidebarRow icon="file-text" label="Renter reviews" onPress={() => goRoute('WebHostReviews')} />
+              <SidebarRow icon="user" label="Public profile" onPress={() => goRoute('WebHostPublicProfile')} />
             </View>
           </>
         ) : null}
@@ -197,11 +216,21 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
         <View style={ss.navSection}>
           <SidebarRow icon="bookmark" label="Saved listings" onPress={goSaved} />
           <SidebarRow icon="heart" label="Liked roommates" onPress={goLiked} />
+          {isRenter ? (
+            <>
+              <SidebarRow icon="search" label="Saved searches" onPress={() => goRoute('WebSavedSearches')} />
+              <SidebarRow icon="eye" label="Profile views" onPress={() => goRoute('WebProfileViews')} />
+            </>
+          ) : null}
         </View>
 
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
         <View style={ss.navSection}>
           <SidebarRow icon="settings" label="Settings" onPress={goSettings} />
+          <SidebarRow icon="bell" label="Notifications" onPress={() => goRoute('WebNotificationPreferences')} />
+          <SidebarRow icon="lock" label="Privacy & security" onPress={() => goRoute('WebPrivacySecurity')} />
+          <SidebarRow icon="user-x" label="Blocked users" onPress={() => goRoute('WebBlockedUsers')} />
+          <SidebarRow icon="flag" label="My reports" onPress={() => goRoute('WebMyReports')} />
           <SidebarRow icon="file-text" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
           <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
           {isHost ? (

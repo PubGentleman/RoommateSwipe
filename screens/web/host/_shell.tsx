@@ -33,7 +33,9 @@ export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostDashboard', icon: 'grid', label: 'Dashboard' },
   { key: 'WebMyListings', icon: 'home', label: 'My Listings' },
+  { key: 'WebBoostManagement', icon: 'zap', label: 'Boosts' },
   { key: 'WebHostInquiries', icon: 'inbox', label: 'Inquiries' },
+  { key: 'WebApplications', icon: 'file-text', label: 'Applications' },
   { key: 'WebInterestedUsers', icon: 'user-check', label: 'Interested Renters' },
   { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
   { key: 'WebHostReviews', icon: 'edit-3', label: 'Renter Reviews' },
@@ -45,9 +47,13 @@ const GROUPS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebGroupMatches', icon: 'users', label: 'My Groups' },
   { key: 'WebBrowseRenterGroups', icon: 'search', label: 'Browse Groups' },
   { key: 'WebPiGroups', icon: 'cpu', label: 'Pi Matched Groups' },
+  { key: 'WebGroupOutreach', icon: 'send', label: 'Group Outreach' },
 ];
 const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },
+  { key: 'WebListingPerformance', icon: 'bar-chart-2', label: 'Listing Performance' },
+  { key: 'WebComparativeInsights', icon: 'pie-chart', label: 'Comparative Insights' },
+  { key: 'WebInquiryTrends', icon: 'activity', label: 'Inquiry Trends' },
   { key: 'WebRevenueOverview', icon: 'dollar-sign', label: 'Revenue' },
 ];
 const ACCOUNT: { key: string; icon: IconName; label: string }[] = [
