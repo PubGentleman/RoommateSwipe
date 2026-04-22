@@ -11,7 +11,7 @@ import {
   getRenterGroups,
   RenterGroup,
 } from './_actions';
-import { getListing, mapListingToProperty } from '../../services/listingService';
+import { getListing, mapListingToProperty, updateListing } from '../../services/listingService';
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 
@@ -74,6 +74,53 @@ export default function WebHostListingDetailScreen() {
   const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
   const currentUserId: string | undefined = auth?.user?.id;
   const isOwner = !!(currentUserId && property?.hostId && currentUserId === property.hostId);
+  const [statusBusy, setStatusBusy] = useState(false);
+
+  const refreshProperty = useCallback(async () => {
+    if (!listingId) return;
+    try {
+      const fresh = await getListing(listingId);
+      if (fresh) setProperty(mapListingToProperty(fresh));
+    } catch { /* ignore */ }
+  }, [listingId]);
+
+  const togglePause = useCallback(async () => {
+    if (!listingId || !currentUserId || !property) return;
+    const next = !(property as any).isPaused;
+    setStatusBusy(true);
+    try {
+      await updateListing(listingId, { is_paused: next } as any, currentUserId);
+      notify(next ? 'Listing paused' : 'Listing resumed');
+      await refreshProperty();
+    } catch (e: any) {
+      notify(e?.message || 'Could not update listing');
+    } finally { setStatusBusy(false); }
+  }, [listingId, currentUserId, property, refreshProperty]);
+
+  const markRented = useCallback(async () => {
+    if (!listingId || !currentUserId) return;
+    if (Platform.OS === 'web' && !(window as any).confirm?.('Mark this listing as rented? It will stop appearing in renter searches.')) return;
+    setStatusBusy(true);
+    try {
+      await updateListing(listingId, { is_rented: true, rented_date: new Date().toISOString() } as any, currentUserId);
+      notify('Marked as rented');
+      await refreshProperty();
+    } catch (e: any) {
+      notify(e?.message || 'Could not update listing');
+    } finally { setStatusBusy(false); }
+  }, [listingId, currentUserId, refreshProperty]);
+
+  const reactivate = useCallback(async () => {
+    if (!listingId || !currentUserId) return;
+    setStatusBusy(true);
+    try {
+      await updateListing(listingId, { is_rented: false, is_paused: false, is_active: true } as any, currentUserId);
+      notify('Listing reactivated');
+      await refreshProperty();
+    } catch (e: any) {
+      notify(e?.message || 'Could not update listing');
+    } finally { setStatusBusy(false); }
+  }, [listingId, currentUserId, refreshProperty]);
 
   const isSaved = listingId ? isSavedFn(listingId) : false;
 
@@ -285,7 +332,7 @@ export default function WebHostListingDetailScreen() {
               </View>
             </View>
             {isOwner ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <Button label="Edit listing" variant="outline" onPress={() => { try { (navigation as any).navigate('WebCreateListing', { listingId }); } catch { go('WebMyListings'); } }} />
                 <Button label="My listings" onPress={() => go('WebMyListings')} />
               </View>
@@ -293,6 +340,29 @@ export default function WebHostListingDetailScreen() {
               <Button label="Message host" onPress={() => go('WebMessages')} />
             )}
           </View>
+          {isOwner ? (
+            <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600', marginRight: 4 }}>Listing status:</Text>
+              {property.isRented ? (
+                <>
+                  <Badge variant="neutral">Rented</Badge>
+                  <Button label={statusBusy ? 'Updating\u2026' : 'Reactivate listing'} variant="outline" onPress={reactivate} disabled={statusBusy} />
+                </>
+              ) : property.isPaused ? (
+                <>
+                  <Badge variant="warning">Paused</Badge>
+                  <Button label={statusBusy ? 'Updating\u2026' : 'Resume listing'} onPress={togglePause} disabled={statusBusy} />
+                  <Button label="Mark as rented" variant="outline" onPress={markRented} disabled={statusBusy} />
+                </>
+              ) : (
+                <>
+                  <Badge variant="success">Active</Badge>
+                  <Button label={statusBusy ? 'Updating\u2026' : 'Pause listing'} variant="outline" onPress={togglePause} disabled={statusBusy} />
+                  <Button label="Mark as rented" variant="outline" onPress={markRented} disabled={statusBusy} />
+                </>
+              )}
+            </View>
+          ) : null}
         </Card>
 
         {property.description ? (

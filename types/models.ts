@@ -140,6 +140,8 @@ export interface Property {
   amenities: string[];
   description: string;
   available: boolean;
+  isPaused?: boolean;
+  isRented?: boolean;
   availableDate?: string;
   rentedDate?: string;
   hostId: string;

@@ -68,6 +68,8 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     amenities: l.amenities || [],
     photos: l.photos || [],
     available: (l.is_active ?? true) && !(l.is_paused ?? false) && !(l.is_rented ?? false),
+    isPaused: !!l.is_paused,
+    isRented: !!l.is_rented,
     hostId: l.host_id || '',
     hostName: l.host?.full_name || l.host_name || fallbackHostName || 'Host',
     hostProfileId: l.host_profile_id || l.host_id || '',
