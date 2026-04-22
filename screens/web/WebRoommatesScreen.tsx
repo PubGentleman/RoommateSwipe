@@ -24,6 +24,7 @@ type RoommateCard = {
   sharedTrait: string;
   tags: string[];
   verified: boolean;
+  moveInDate?: string;
 };
 
 const AVATAR_PALETTE: [string, string][] = [
@@ -77,6 +78,7 @@ function mapToCard(p: any): RoommateCard {
     sharedTrait,
     tags,
     verified,
+    moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
   };
 }
 
@@ -88,6 +90,14 @@ function matchTone(score: number): { bg: string; fg: string } {
 }
 
 type SortKey = 'match' | 'budget_low' | 'budget_high' | 'recent';
+type MoveInWindow = 'any' | '30' | '60' | '90';
+const MOVE_IN_LABELS: Record<MoveInWindow, string> = {
+  any: 'Move-in',
+  '30': 'Within 30 days',
+  '60': 'Within 60 days',
+  '90': 'Within 90 days',
+};
+const MOVE_IN_NEXT: Record<MoveInWindow, MoveInWindow> = { any: '30', '30': '60', '60': '90', '90': 'any' };
 
 const PAGE_SIZE = 12;
 
@@ -104,6 +114,7 @@ export default function WebRoommatesScreen() {
   const [sort, setSort] = useState<SortKey>('match');
   const [neighborhood, setNeighborhood] = useState<string>('');
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
+  const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
 
@@ -137,23 +148,33 @@ export default function WebRoommatesScreen() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const now = Date.now();
+    const windowDays = moveInWindow === 'any' ? null : parseInt(moveInWindow, 10);
+    const windowMs = windowDays ? windowDays * 24 * 60 * 60 * 1000 : null;
     let list = cards.filter((c) => {
       if (q && !`${c.name} ${c.occupation} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
+      if (windowMs) {
+        if (!c.moveInDate) return false;
+        const t = new Date(c.moveInDate).getTime();
+        if (isNaN(t)) return false;
+        const delta = t - now;
+        if (delta < -7 * 24 * 60 * 60 * 1000 || delta > windowMs) return false;
+      }
       return true;
     });
     if (sort === 'match') list = [...list].sort((a, b) => b.match - a.match);
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, sort]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, sort]);
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
-    setSearch(''); setNeighborhood(''); setMaxBudget(null); setSort('match'); setVisibleCount(PAGE_SIZE);
+    setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any'); setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
   const onView = (c: RoommateCard) => {
@@ -243,7 +264,12 @@ export default function WebRoommatesScreen() {
                   }}
                 />
               ) : null}
-              <FilterChip label="Move-in" icon="calendar" onPress={() => notify('Move-in filter coming soon')} />
+              <FilterChip
+                label={MOVE_IN_LABELS[moveInWindow]}
+                icon="calendar"
+                active={moveInWindow !== 'any'}
+                onPress={() => setMoveInWindow(MOVE_IN_NEXT[moveInWindow])}
+              />
               <FilterChip label="More Filters" icon="sliders" onPress={() => notify('Advanced filters coming soon')} />
             </View>
             <View style={s.search}>
