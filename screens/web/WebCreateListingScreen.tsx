@@ -83,6 +83,7 @@ export default function WebCreateListingScreen() {
   const fileInputRef = useRef<any>(null);
   const addressInputRef = useRef<any>(null);
   const autocompleteRef = useRef<any>(null);
+  const availableDateInputRef = useRef<any>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [missingFields, setMissingFields] = useState<string[]>([]);
@@ -668,15 +669,46 @@ export default function WebCreateListingScreen() {
                 <H3>Availability</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Available from" containerStyle={{ flex: 1 }} hint="MM-DD-YYYY">
-                    <TextInput
-                      value={form.availableDate}
-                      onChangeText={(v) => set('availableDate', formatDateInput(v))}
-                      placeholder="02-01-2026"
-                      placeholderTextColor={C.ink4}
-                      style={s.input}
-                      keyboardType="numeric"
-                      maxLength={10}
-                    />
+                    <View style={{ position: 'relative' }}>
+                      <TextInput
+                        value={form.availableDate}
+                        onChangeText={(v) => set('availableDate', formatDateInput(v))}
+                        placeholder="02-01-2026"
+                        placeholderTextColor={C.ink4}
+                        style={[s.input, { paddingRight: 44 }]}
+                        keyboardType="numeric"
+                        maxLength={10}
+                      />
+                      {Platform.OS === 'web' ? (
+                        <>
+                          {React.createElement('input', {
+                            ref: (el: any) => { (availableDateInputRef as any).current = el; },
+                            type: 'date',
+                            value: toIsoDate(form.availableDate) || '',
+                            onChange: (e: any) => {
+                              const iso = e?.target?.value || '';
+                              if (!iso) { set('availableDate', ''); return; }
+                              const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                              if (m) set('availableDate', `${m[2]}-${m[3]}-${m[1]}`);
+                            },
+                            style: { position: 'absolute', right: 36, top: 8, width: 1, height: 1, opacity: 0, pointerEvents: 'none', border: 0, padding: 0 },
+                            tabIndex: -1,
+                          })}
+                          <Pressable
+                            onPress={() => {
+                              const el: any = (availableDateInputRef as any).current;
+                              if (!el) return;
+                              if (typeof el.showPicker === 'function') { try { el.showPicker(); return; } catch { /* fallthrough */ } }
+                              el.focus?.();
+                              el.click?.();
+                            }}
+                            style={{ position: 'absolute', right: 8, top: 0, bottom: 0, width: 32, alignItems: 'center', justifyContent: 'center' }}
+                          >
+                            <Feather name="calendar" size={18} color={C.ink3} />
+                          </Pressable>
+                        </>
+                      ) : null}
+                    </View>
                   </Field>
                   <Field label="Lease term" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.leaseTerm} onChangeText={(v) => set('leaseTerm', v)} placeholder="12 months" placeholderTextColor={C.ink4} style={s.input} />
