@@ -32,6 +32,14 @@ if (fs.existsSync(distIndex)) {
     console.log("Copied admin.html to dist/admin/index.html");
   }
 
+  const fallback = path.join(distDir, "404.html");
+  try {
+    fs.copyFileSync(distIndex, fallback);
+    console.log("Wrote dist/404.html (SPA fallback for client-side routes)");
+  } catch (e) {
+    console.warn("Could not write 404.html fallback:", e?.message || e);
+  }
+
   console.log("Ready to deploy");
   process.exit(0);
 } else {
