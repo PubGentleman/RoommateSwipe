@@ -248,8 +248,16 @@ export default function WebHostDashboardScreen() {
               <H4 style={{ marginBottom: 14 }}>Quick Actions</H4>
               <View style={{ gap: 10 }}>
                 <Btn label="Add Listing" feather="plus" full onPress={() => go('WebCreateListing')} />
+                <Btn label="Inquiries" feather="message-circle" variant="outline" full onPress={() => go('WebHostInquiries')} />
                 <Btn label="View Analytics" feather="bar-chart-2" variant="outline" full onPress={() => go('WebHostAnalytics')} />
                 <Btn label="Browse Groups" feather="users" variant="outline" full onPress={() => go('WebBrowseRenterGroups')} />
+                {user?.hostType === 'company' ? (
+                  <Btn label="Team Management" feather="briefcase" variant="outline" full onPress={() => go('WebTeamManagement')} />
+                ) : null}
+                {user?.hostType === 'agent' ? (
+                  <Btn label="My Renter Groups" feather="users" variant="outline" full onPress={() => go('WebAgentGroups')} />
+                ) : null}
+                <Btn label="Subscription" feather="credit-card" variant="outline" full onPress={() => go('WebHostSubscription')} />
               </View>
             </Card>
             {listings.length === 0 ? null : totalViews === 0 ? (
