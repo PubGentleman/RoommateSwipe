@@ -120,7 +120,7 @@ export default function WebWhoLikedMeScreen() {
                     <Button
                       label="View profile"
                       variant="outline"
-                      onPress={() => { if (l.senderId) try { nav.navigate('WebRenterProfileDetail' as any, { userId: l.senderId }); } catch { /* no-op */ } }}
+                      onPress={() => { if (l.senderId) try { nav.navigate('WebRoommateDetail' as any, { userId: l.senderId }); } catch { /* no-op */ } }}
                       style={{ marginTop: 8 }}
                     />
                   )}
