@@ -1727,11 +1727,34 @@ export const StorageService = {
   },
 
   async getBoostCredits(userId: string): Promise<{ quick: number; standard: number; extended: number }> {
+    const fallback = { quick: 0, standard: 0, extended: 0 };
     try {
+      const { supabase } = await import('../lib/supabase');
+      const { data } = await supabase
+        .from('host_subscriptions')
+        .select('boost_credits')
+        .eq('user_id', userId)
+        .maybeSingle();
+      const remote = (data?.boost_credits as any) || null;
+      if (remote) {
+        const sub = await this.getHostSubscription(userId);
+        sub.boostCredits = {
+          quick: Number(remote.quick) || 0,
+          standard: Number(remote.standard) || 0,
+          extended: Number(remote.extended) || 0,
+        };
+        await this.updateHostSubscription(userId, sub);
+        return sub.boostCredits;
+      }
       const sub = await this.getHostSubscription(userId);
-      return sub.boostCredits || { quick: 0, standard: 0, extended: 0 };
+      return sub.boostCredits || fallback;
     } catch {
-      return { quick: 0, standard: 0, extended: 0 };
+      try {
+        const sub = await this.getHostSubscription(userId);
+        return sub.boostCredits || fallback;
+      } catch {
+        return fallback;
+      }
     }
   },
 
