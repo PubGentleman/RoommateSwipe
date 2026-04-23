@@ -99,8 +99,8 @@ export default function WebPropertyReviewsScreen() {
               <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>
                 {summary.reviewCount === 0 ? 'No reviews yet' : `Based on ${summary.reviewCount} review${summary.reviewCount === 1 ? '' : 's'}`}
               </Text>
-              {user ? (
-                <Button label="Write a review" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { listingId }); } catch { /* no-op */ } }} style={{ marginTop: 14 }} />
+              {user && listing?.hostId ? (
+                <Button label="Write a review" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId: listing.hostId, listingId }); } catch { /* no-op */ } }} style={{ marginTop: 14 }} />
               ) : null}
             </Card>
 
