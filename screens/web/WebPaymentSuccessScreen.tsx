@@ -24,7 +24,7 @@ function readQueryParam(name: string): string | null {
   try { return new URL(window.location.href).searchParams.get(name); } catch { return null; }
 }
 
-type Kind = 'subscription' | 'boost';
+type Kind = 'subscription' | 'boost' | 'boost_pack';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 30000;
@@ -43,6 +43,7 @@ export default function WebPaymentSuccessScreen() {
       isHost: get('isHost') === '1' || get('isHost') === 'true',
       listingId: get('listingId'),
       boostType: get('boostType'),
+      packId: get('packId'),
     };
   }, [route.params]);
 
@@ -65,6 +66,15 @@ export default function WebPaymentSuccessScreen() {
           if (data && data.status === 'active') {
             if (!params.plan || data.plan === params.plan) return true;
           }
+        } else if (params.kind === 'boost_pack') {
+          const { data } = await supabase
+            .from('host_subscriptions')
+            .select('boost_credits')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          const credits = (data?.boost_credits as any) || {};
+          const total = (credits.quick || 0) + (credits.standard || 0) + (credits.extended || 0);
+          if (total > 0) return true;
         } else if (params.kind === 'boost' && params.listingId) {
           const { data } = await supabase
             .from('boost_history')
@@ -107,7 +117,9 @@ export default function WebPaymentSuccessScreen() {
 
   const goPrimary = () => {
     try {
-      if (params.kind === 'boost' && params.listingId) {
+      if (params.kind === 'boost_pack') {
+        navigation.navigate('WebBoostManagement' as any);
+      } else if (params.kind === 'boost' && params.listingId) {
         navigation.navigate('WebHostListingDetail' as any, { listingId: params.listingId });
       } else if (params.isHost) {
         navigation.navigate('WebHostDashboard' as any);
@@ -119,7 +131,7 @@ export default function WebPaymentSuccessScreen() {
 
   const goManage = () => {
     try {
-      if (params.kind === 'boost') {
+      if (params.kind === 'boost_pack' || params.kind === 'boost') {
         navigation.navigate('WebHostDashboard' as any);
       } else if (params.isHost) {
         navigation.navigate('WebHostSubscription' as any);
@@ -137,11 +149,13 @@ export default function WebPaymentSuccessScreen() {
         </View>
 
         <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' }}>
-          {params.kind === 'boost' ? 'Boost activated!' : 'Payment received!'}
+          {params.kind === 'boost' ? 'Boost activated!' : params.kind === 'boost_pack' ? 'Boost credits added!' : 'Payment received!'}
         </Text>
         <Text style={{ fontSize: 15, color: C.ink2, lineHeight: 22, textAlign: 'center', marginBottom: 24 }}>
           {params.kind === 'boost'
             ? 'Your listing is now featured. Renters will see it at the top of search results.'
+            : params.kind === 'boost_pack'
+            ? 'Thanks for your purchase. Your boost credits are being added to your account.'
             : 'Thanks for your purchase. We\'re activating your subscription now.'}
         </Text>
 
