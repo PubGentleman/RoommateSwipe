@@ -77,6 +77,7 @@ export default function WebAgentChatScreen() {
   const route = useRoute<any>();
   const { user } = useAuth();
   const initialMatchId: string | undefined = route?.params?.matchId || route?.params?.conversationId;
+  const initialGroupId: string | undefined = route?.params?.groupId;
 
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(initialMatchId || null);
@@ -104,7 +105,14 @@ export default function WebAgentChatScreen() {
       const data = (await getConversations(user.id)) as Conversation[];
       if (reqId !== listReqRef.current) return;
       setConvs(data);
-      if (!active && data.length > 0) setActive(initialMatchId || data[0].matchId);
+      if (!active && data.length > 0) {
+        let pre: string | null = initialMatchId || null;
+        if (!pre && initialGroupId) {
+          const hit = data.find((c: any) => c.groupId === initialGroupId);
+          if (hit) pre = hit.matchId;
+        }
+        setActive(pre || data[0].matchId);
+      }
     } catch (e: any) {
       if (reqId === listReqRef.current) setListErr(e?.message || 'Failed to load conversations');
     } finally {
