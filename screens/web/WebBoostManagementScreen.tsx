@@ -105,7 +105,7 @@ export default function WebBoostManagementScreen() {
                     </View>
                   ) : null}
                 </View>
-                <Button label="Buy more" onPress={() => { try { navigation.navigate('WebHostPricing' as any); } catch { /* no-op */ } }} />
+                <Button label="Buy more" onPress={() => { try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ } }} />
               </View>
             </Card>
 
