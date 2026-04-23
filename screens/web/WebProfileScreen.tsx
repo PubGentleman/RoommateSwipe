@@ -47,6 +47,7 @@ export default function WebProfileScreen() {
   const [coverUrl, setCoverUrl] = React.useState<string | null>(null);
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [uploading, setUploading] = React.useState<'cover' | 'photo' | null>(null);
+  const [profile, setProfile] = React.useState<any>(null);
 
   React.useEffect(() => {
     if (!user?.id) return;
@@ -54,12 +55,35 @@ export default function WebProfileScreen() {
     getMyProfile(user.id).then((p: any) => {
       if (cancelled || !p) return;
       const prof = p.profile || p;
+      setProfile(prof);
       setCoverUrl(prof?.cover_photo_url || null);
       const ph = prof?.photos;
       if (Array.isArray(ph)) setPhotos(ph);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [user?.id]);
+
+  const prefs = React.useMemo(() => {
+    const bMin = profile?.budget_min;
+    const bMax = profile?.budget_max;
+    const budget = bMin && bMax ? `$${bMin.toLocaleString()}-$${bMax.toLocaleString()}/mo`
+      : bMax ? `Up to $${bMax.toLocaleString()}/mo`
+      : bMin ? `From $${bMin.toLocaleString()}/mo`
+      : 'Not set';
+    const beds = profile?.bedrooms || profile?.preferred_bedrooms;
+    const bedrooms = beds ? `${beds} ${beds === 1 ? 'Bedroom' : 'Bedrooms'}` : 'Not set';
+    const moveInRaw = profile?.move_in_date;
+    let moveIn = 'Flexible';
+    if (moveInRaw) {
+      try {
+        const d = new Date(moveInRaw);
+        moveIn = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      } catch { moveIn = String(moveInRaw); }
+    }
+    const nbhArr = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
+    const neighborhoods = nbhArr.length ? nbhArr.slice(0, 4).join(', ') : 'Not set';
+    return { budget, bedrooms, moveIn, neighborhoods };
+  }, [profile]);
 
   const onUploadCover = async () => {
     if (!user?.id || uploading) return;
@@ -263,10 +287,10 @@ export default function WebProfileScreen() {
                 <Text style={s.miniHead}>WHAT I'M LOOKING FOR</Text>
                 <View style={{ gap: 12 }}>
                   {[
-                    { l: 'Budget', v: '$1,400-$1,800/mo' },
-                    { l: 'Bedrooms', v: '2 Bedrooms' },
-                    { l: 'Move-in', v: 'Feb 1' },
-                    { l: 'Neighborhoods', v: 'Crown Heights, Bed-Stuy, Prospect Heights' },
+                    { l: 'Budget', v: prefs.budget },
+                    { l: 'Bedrooms', v: prefs.bedrooms },
+                    { l: 'Move-in', v: prefs.moveIn },
+                    { l: 'Neighborhoods', v: prefs.neighborhoods },
                   ].map((it) => (
                     <View key={it.l}>
                       <Text style={{ fontSize: 12, color: C.ink4 }}>{it.l}</Text>
