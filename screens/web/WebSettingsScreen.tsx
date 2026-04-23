@@ -60,7 +60,7 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
-  const { user, logout, updateUser, canSwitchMode, switchMode } = useAuth();
+  const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
   const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
   React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
@@ -74,14 +74,22 @@ export default function WebSettingsScreen() {
       try { logout(); } catch { /* no-op */ }
     }
   };
-  const onDelete = () => {
-    if (confirmAction('Permanently delete your account? This cannot be undone.')) {
-      notify('Account deletion requested');
+  const onDelete = async () => {
+    if (!(await confirmAction('Permanently delete your account? This cannot be undone.'))) return;
+    try {
+      await softDeleteAccount();
+      notify('Account scheduled for deletion. You can recover it by signing in within 30 days.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not delete account');
     }
   };
-  const onCancelPlan = () => {
-    if (confirmAction('Cancel your subscription?')) {
+  const onCancelPlan = async () => {
+    if (!(await confirmAction('Cancel your subscription? It will remain active until the end of the billing period.'))) return;
+    try {
+      await cancelSubscriptionAtPeriodEnd();
       notify('Subscription will end on the next billing date');
+    } catch (e: any) {
+      notify(e?.message || 'Could not cancel subscription');
     }
   };
 
