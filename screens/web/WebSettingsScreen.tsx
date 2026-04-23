@@ -124,7 +124,7 @@ export default function WebSettingsScreen() {
         {/* Account */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Account</H3>
-          <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} />} />
+          <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('WebProfileQuestionnaire')} />} />
           <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => notify('Email change requires verification')} />} />
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />} />
           <Row

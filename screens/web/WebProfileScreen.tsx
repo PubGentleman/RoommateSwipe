@@ -42,7 +42,7 @@ export default function WebProfileScreen() {
   const initials = (first[0] + (last[0] || '')).toUpperCase();
   const fullName = `${first} ${last}`;
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
-  const goEdit = () => go('Profile', { screen: 'EditProfile' });
+  const goEdit = () => go('WebProfileQuestionnaire');
 
   const [coverUrl, setCoverUrl] = React.useState<string | null>(null);
   const [photos, setPhotos] = React.useState<string[]>([]);
@@ -274,7 +274,7 @@ export default function WebProfileScreen() {
                     </View>
                   ))}
                 </View>
-                <Button label="Update preferences" full size="sm" onPress={() => go('Profile', { screen: 'EditProfile' })} style={{ marginTop: 14 }} />
+                <Button label="Update preferences" full size="sm" onPress={() => go('WebProfileQuestionnaire')} style={{ marginTop: 14 }} />
               </Card>
               <View style={s.boostCard}>
                 <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
