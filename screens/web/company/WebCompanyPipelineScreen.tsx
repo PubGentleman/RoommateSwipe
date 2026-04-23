@@ -235,7 +235,7 @@ export default function WebCompanyPipelineScreen() {
   const active = useMemo(() => pipeline.filter(p => p.status === 'active'), [pipeline]);
 
   const goAI = () => nav.navigate('WebCompanyAIPair' as any);
-  const openListing = (id: string) => { try { nav.navigate('WebCompanyListings' as any, { listingId: id }); } catch { /* no-op */ } };
+  const openListing = (id: string) => { try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch { /* no-op */ } };
 
   return (
     <CompanyShell activeKey="WebCompanyPipeline">
