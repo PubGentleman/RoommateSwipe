@@ -120,7 +120,7 @@ export default function WebPiInviteScreen() {
       const ok = await acceptGroupInvite(user.id, groupId);
       if (!ok) throw new Error('Could not join group');
       notify('You joined the group');
-      try { navigation.navigate('WebMyGroup' as any); } catch { /* no-op */ }
+      try { navigation.navigate('WebMyGroup' as any, { groupId }); } catch { /* no-op */ }
     } catch (e: any) {
       notify(e?.message || 'Could not join');
     } finally {
