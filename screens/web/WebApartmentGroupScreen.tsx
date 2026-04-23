@@ -108,7 +108,7 @@ export default function WebApartmentGroupScreen() {
 
   const onOpenListing = (listingId?: string) => {
     if (!listingId) return;
-    try { navigation.navigate('WebHostListingDetail' as any, { listingId }); } catch { /* no-op */ }
+    try { navigation.navigate('WebListingDetail' as any, { listingId }); } catch { /* no-op */ }
   };
 
   const leader = useMemo(() => {
