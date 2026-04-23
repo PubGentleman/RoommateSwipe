@@ -87,7 +87,10 @@ export default function WebActivityFeedScreen() {
       if (target === 'chat') nav.navigate('WebChat' as any, { matchId: rest });
       else if (target === 'group') nav.navigate('WebGroupInfo' as any, { groupId: rest });
       else if (target === 'listing') nav.navigate('WebListingDetail' as any, { listingId: rest });
-      else if (target === 'profile') nav.navigate('WebRenterProfileDetail' as any, { userId: rest });
+      else if (target === 'profile') {
+        const isHostView = user?.role === 'host' || user?.role === 'agent' || user?.role === 'company';
+        nav.navigate((isHostView ? 'WebRenterProfileDetail' : 'WebRoommateDetail') as any, { userId: rest });
+      }
     } catch { /* no-op */ }
   };
 
