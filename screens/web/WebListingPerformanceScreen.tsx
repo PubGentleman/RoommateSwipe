@@ -3,8 +3,9 @@ import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from '
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
-import { getListing } from '../../services/listingService';
+import { getListing, getMyListings } from '../../services/listingService';
 import { getListingPerformance, type ListingPerformanceData } from '../../services/listingAnalyticsService';
+import { useAuth } from '../../contexts/AuthContext';
 
 const PURPLE = '#6C5CE7';
 const BLUE = '#3B82F6';
@@ -50,15 +51,38 @@ function responseQuality(hours: number | null): { label: string; pct: number; co
 export default function WebListingPerformanceScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const listingId: string | undefined = route?.params?.listingId || route?.params?.id;
+  const { user } = useAuth();
+  const routeListingId: string | undefined = route?.params?.listingId || route?.params?.id;
   const [period, setPeriod] = useState<Period>('7d');
   const [listing, setListing] = useState<any | null>(null);
   const [perf, setPerf] = useState<ListingPerformanceData | null>(null);
+  const [myListings, setMyListings] = useState<any[]>([]);
+  const [selectedId, setSelectedId] = useState<string | undefined>(routeListingId);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
+  const listingId = selectedId;
+
+  // Fetch host's listings if no listingId param given (so picker can be shown)
+  useEffect(() => {
+    if (routeListingId || !user?.id) return;
+    let cancel = false;
+    (async () => {
+      try {
+        const ls = await getMyListings(user.id);
+        if (cancel) return;
+        setMyListings(ls || []);
+        if ((ls || []).length > 0) setSelectedId(ls[0].id);
+        else { setLoading(false); }
+      } catch {
+        if (!cancel) setLoading(false);
+      }
+    })();
+    return () => { cancel = true; };
+  }, [routeListingId, user?.id]);
+
   const load = useCallback(async () => {
-    if (!listingId) { setErr('No listing selected'); setLoading(false); return; }
+    if (!listingId) { setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
       const [l, p] = await Promise.all([
@@ -98,6 +122,36 @@ export default function WebListingPerformanceScreen() {
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Listing Performance</Text>
 
+        {!routeListingId && myListings.length > 1 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+            {myListings.map((l) => {
+              const active = selectedId === l.id;
+              return (
+                <Pressable
+                  key={l.id}
+                  onPress={() => setSelectedId(l.id)}
+                  style={[s.periodBtn, active && { backgroundColor: H.primary, borderColor: H.primary }]}
+                >
+                  <Text style={[s.periodText, active && { color: '#fff' }]} numberOfLines={1}>
+                    {l.title || 'Untitled listing'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {!routeListingId && !loading && myListings.length === 0 ? (
+          <Card style={{ padding: 32, alignItems: 'center' }}>
+            <Text style={{ fontWeight: '700', color: H.ink, fontSize: 15 }}>No listings yet</Text>
+            <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>
+              Create a listing to start tracking performance.
+            </Text>
+          </Card>
+        ) : null}
+
+        {listingId ? (
+        <>
         <View style={s.listingHeader}>
           <View
             style={[
@@ -215,6 +269,8 @@ export default function WebListingPerformanceScreen() {
               <Text style={[s.ctaText, { color: PURPLE }]}>Compare to Area</Text>
             </Pressable>
           </>
+        ) : null}
+        </>
         ) : null}
       </View>
     </HostShell>
