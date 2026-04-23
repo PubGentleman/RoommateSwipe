@@ -43,9 +43,8 @@ export default function WebSignUpScreen() {
         try { navigation.navigate('WebAgentOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'company') {
         try { navigation.navigate('WebCompanyOnboarding' as any); } catch { /* no-op */ }
-      } else {
-        try { navigation.navigate('WebWhatAreYouLookingFor' as any); } catch { /* no-op */ }
       }
+      // Renters: RootNavigator auto-routes to the intent picker (WhatAreYouLookingFor) once user is loaded.
     } catch (e: any) {
       notify(e?.message || 'Could not sign up');
     } finally {
