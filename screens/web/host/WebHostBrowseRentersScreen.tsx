@@ -75,7 +75,7 @@ export default function WebHostBrowseRentersScreen() {
     setLoading(true);
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids] = await Promise.all([
-        supabase.from('listings').select('*').eq('created_by', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
+        supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
         supabase.from('users').select('*, profile:profiles(*)').eq('role', 'renter').eq('is_active', true).order('last_active_at', { ascending: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
       ]);
@@ -92,7 +92,7 @@ export default function WebHostBrowseRentersScreen() {
         photos: l.photos || [],
         amenities: l.amenities || [],
         available: !!l.is_active,
-        hostId: l.created_by,
+        hostId: l.host_id,
         latitude: l.latitude,
         longitude: l.longitude,
         listing_type: l.listing_type,
