@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
@@ -139,6 +139,23 @@ export default function WebMessagesScreen() {
   }, [user?.id]);
 
   useFocusEffect(useCallback(() => { loadConversations(); }, [loadConversations]));
+
+  const route = useRoute<any>();
+  const targetMatchId: string | undefined = route.params?.matchId;
+  const targetGroupId: string | undefined = route.params?.groupId;
+  useEffect(() => {
+    if (!targetMatchId && !targetGroupId) return;
+    if (conversations.length === 0) return;
+    if (targetMatchId) {
+      const hit = conversations.find((c) => c.matchId === targetMatchId);
+      if (hit) setActiveMatchId(hit.matchId);
+      return;
+    }
+    if (targetGroupId) {
+      const hit = conversations.find((c: any) => c.groupId === targetGroupId);
+      if (hit) setActiveMatchId(hit.matchId);
+    }
+  }, [targetMatchId, targetGroupId, conversations]);
 
   const activeMatchRef = useRef<string | null>(null);
   useEffect(() => { activeMatchRef.current = activeMatchId; }, [activeMatchId]);
