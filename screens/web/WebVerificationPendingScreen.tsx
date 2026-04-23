@@ -1,9 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useRoute } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
 import { notify, openUrl } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function WebVerificationPendingScreen() {
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const email = route.params?.email || user?.email || 'your email';
   const onOpen = () => openUrl('mailto:');
   const onResend = () => notify('Verification email resent');
   return (
@@ -14,7 +19,7 @@ export default function WebVerificationPendingScreen() {
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <View style={s.bigCircle}><Text style={{ fontSize: 40 }}>📧</Text></View>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 16 }}>Check your email</Text>
-          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8, textAlign: 'center' }}>We sent a verification link to{'\n'}<Text style={{ fontWeight: '700', color: C.ink }}>jane@example.com</Text></Text>
+          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8, textAlign: 'center' }}>We sent a verification link to{'\n'}<Text style={{ fontWeight: '700', color: C.ink }}>{email}</Text></Text>
         </View>
 
         <Button label="Open email app" full onPress={onOpen} style={{ marginTop: 24 }} />
