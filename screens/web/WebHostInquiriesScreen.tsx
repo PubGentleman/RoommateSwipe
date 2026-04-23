@@ -61,7 +61,7 @@ export default function WebHostInquiriesScreen() {
     try {
       const { data, error: e } = await supabase
         .from('interest_cards')
-        .select('id, sender_id, listing_id, listing_title, action, status, message, created_at, sender:users!sender_id(id, full_name, avatar_url)')
+        .select('id, sender_id, listing_id, listing_title, action, status, personal_note, created_at, sender:users!sender_id(id, full_name, avatar_url)')
         .eq('recipient_id', user.id)
         .not('listing_id', 'is', null)
         .in('action', ['like', 'super_interest'])
@@ -76,7 +76,7 @@ export default function WebHostInquiriesScreen() {
         senderAvatar: row.sender?.avatar_url,
         listingTitle: row.listing_title || 'Your listing',
         listingId: row.listing_id,
-        message: row.message || (row.action === 'super_interest' ? 'Sent super interest on your listing.' : 'Showed interest in your listing.'),
+        message: row.personal_note || (row.action === 'super_interest' ? 'Sent super interest on your listing.' : 'Showed interest in your listing.'),
         createdAt: row.created_at,
         status: row.status || 'pending',
         action: row.action,
