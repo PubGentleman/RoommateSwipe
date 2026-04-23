@@ -106,10 +106,10 @@ export default function WebNotificationsScreen() {
       navigation.navigate('WebRenterGroupDetail' as any, { groupId: d.groupId });
       return;
     } else if (route === 'WebExplore' && d.listingId) {
-      navigation.navigate('WebHostListingDetail' as any, { listingId: d.listingId });
+      navigation.navigate('WebListingDetail' as any, { listingId: d.listingId });
       return;
     } else if (route === 'WebSavedListings' && d.listingId) {
-      navigation.navigate('WebHostListingDetail' as any, { listingId: d.listingId });
+      navigation.navigate('WebListingDetail' as any, { listingId: d.listingId });
       return;
     }
     navigation.navigate(route as any, params as any);

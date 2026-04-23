@@ -86,7 +86,7 @@ export default function WebActivityFeedScreen() {
     try {
       if (target === 'chat') nav.navigate('WebChat' as any, { matchId: rest });
       else if (target === 'group') nav.navigate('WebGroupInfo' as any, { groupId: rest });
-      else if (target === 'listing') nav.navigate('WebHostListingDetail' as any, { listingId: rest });
+      else if (target === 'listing') nav.navigate('WebListingDetail' as any, { listingId: rest });
       else if (target === 'profile') nav.navigate('WebRenterProfileDetail' as any, { userId: rest });
     } catch { /* no-op */ }
   };
