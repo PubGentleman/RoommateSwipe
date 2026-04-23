@@ -25,6 +25,21 @@ const BOOST_DURATION_HOURS: Record<BoostType, number> = {
   extended: 168,
 };
 
+const BOOST_PACK_CATALOG: Record<string, { boostType: BoostType; quantity: number; totalCents: number; label: string }> = {
+  quick_1:  { boostType: 'quick',    quantity: 1,  totalCents: 299,  label: '1 Quick Boost' },
+  quick_3:  { boostType: 'quick',    quantity: 3,  totalCents: 747,  label: '3 Quick Boosts' },
+  quick_5:  { boostType: 'quick',    quantity: 5,  totalCents: 995,  label: '5 Quick Boosts' },
+  quick_10: { boostType: 'quick',    quantity: 10, totalCents: 1490, label: '10 Quick Boosts' },
+  std_1:    { boostType: 'standard', quantity: 1,  totalCents: 499,  label: '1 Standard Boost' },
+  std_3:    { boostType: 'standard', quantity: 3,  totalCents: 1197, label: '3 Standard Boosts' },
+  std_5:    { boostType: 'standard', quantity: 5,  totalCents: 1745, label: '5 Standard Boosts' },
+  std_10:   { boostType: 'standard', quantity: 10, totalCents: 2990, label: '10 Standard Boosts' },
+  ext_1:    { boostType: 'extended', quantity: 1,  totalCents: 799,  label: '1 Extended Boost' },
+  ext_3:    { boostType: 'extended', quantity: 3,  totalCents: 1947, label: '3 Extended Boosts' },
+  ext_5:    { boostType: 'extended', quantity: 5,  totalCents: 2995, label: '5 Extended Boosts' },
+  ext_10:   { boostType: 'extended', quantity: 10, totalCents: 4990, label: '10 Extended Boosts' },
+};
+
 const BOOST_LABEL: Record<BoostType, string> = {
   quick: '24-hour Listing Boost',
   standard: '3-day Listing Boost',
@@ -133,14 +148,13 @@ Deno.serve(async (req) => {
 
     if (purchaseType === 'boost_pack') {
       const packId = String(body.packId || '');
-      const boostType = String(body.boostType || '') as BoostType;
-      const quantity = Math.max(1, Math.min(50, Number(body.quantity || 0)));
-      const totalCents = Math.max(50, Math.min(100000, Math.round(Number(body.totalCents || 0))));
-      const label = String(body.label || `${quantity} ${boostType} boost credits`);
       if (!packId) return jsonError('packId is required');
-      if (!BOOST_PRICE_CENTS[boostType]) return jsonError(`Unsupported boost type: ${boostType}`);
-      if (!quantity) return jsonError('quantity is required');
-      if (!totalCents) return jsonError('totalCents is required');
+      const pack = BOOST_PACK_CATALOG[packId];
+      if (!pack) return jsonError(`Unknown packId: ${packId}`);
+      const boostType = pack.boostType;
+      const quantity = pack.quantity;
+      const totalCents = pack.totalCents;
+      const label = pack.label;
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
