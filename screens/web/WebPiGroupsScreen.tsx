@@ -226,7 +226,10 @@ export default function WebPiGroupsScreen() {
       .sort((a, b) => b.score - a.score);
   }, [groups, minBudget, maxBudget]);
 
-  const onClaim = (g: GroupCard) => { notify(`Claiming "${g.name}"`); try { navigation.navigate('WebPayment' as any); } catch {} };
+  const onClaim = (g: GroupCard) => {
+    notify(`Claiming "${g.name}"`);
+    try { navigation.navigate('WebPayment' as any, { plan: 'pro', billingCycle: 'monthly', isHost: true }); } catch {}
+  };
   const onContact = (g: GroupCard) => { try { navigation.navigate('WebMessages' as any, { groupId: g.id }); } catch {} };
   const onWatch = (g: GroupCard) => notify(`You'll be notified when "${g.name}" is ready`);
   const onDetails = (id: string) => { try { navigation.navigate('WebPiGroupDetail' as any, { id }); } catch {} };
