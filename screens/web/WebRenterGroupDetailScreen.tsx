@@ -41,6 +41,7 @@ export default function WebRenterGroupDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const groupId: string | undefined = route?.params?.groupId || route?.params?.id;
+  const action: string | undefined = route?.params?.action;
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
@@ -70,6 +71,15 @@ export default function WebRenterGroupDetailScreen() {
   }, [groupId]);
 
   useEffect(() => { load(); }, [load]);
+
+  const autoComposeRef = React.useRef(false);
+  useEffect(() => {
+    if (autoComposeRef.current) return;
+    if (action === 'contact' && groupId && group) {
+      autoComposeRef.current = true;
+      compose();
+    }
+  }, [action, groupId, group]);
 
   const joined = members.filter(m => m.status === 'joined').length;
   const budgetLabel = group?.combined_budget_min && group?.combined_budget_max
