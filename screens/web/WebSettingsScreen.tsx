@@ -66,8 +66,11 @@ export default function WebSettingsScreen() {
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
-  const fullName = `${user?.profileData?.first_name || 'Errol'} ${user?.profileData?.last_name || 'Brown'}`.trim();
-  const email = user?.email || 'errol@example.com';
+  const email = user?.email || '';
+  const emailLocal = email.split('@')[0] || '';
+  const f = user?.profileData?.first_name || emailLocal || 'Your';
+  const l = user?.profileData?.last_name || (user?.profileData?.first_name ? '' : 'Profile');
+  const fullName = (l ? `${f} ${l}` : f).trim();
 
   const onLogoutAll = () => {
     if (confirmAction('Log out of all devices?')) {
