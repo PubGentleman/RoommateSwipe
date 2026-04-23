@@ -128,7 +128,7 @@ export default function WebTestimonialsScreen() {
             <H2>Testimonials</H2>
             <Sub style={{ marginTop: 6 }}>Roommate references that boost your trust score</Sub>
           </View>
-          <Button label="+  Write testimonial" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any); } catch { /* no-op */ } }} />
+          <Button label="+  Write testimonial" onPress={() => { try { navigation.navigate('WebRoommates' as any); notify('Open a roommate profile to write a testimonial'); } catch { /* no-op */ } }} />
         </View>
 
         <View style={s.statRow}>
