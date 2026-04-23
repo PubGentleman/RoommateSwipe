@@ -124,7 +124,7 @@ export default function WebGroupsScreen() {
             <H3 style={{ marginBottom: 12 }}>Other groups you're in</H3>
             <View style={s.suggestRow}>
               {myGroups.slice(1, 4).map((g: any) => (
-                <DiscoverCard key={g.id} group={g} onAction={() => notify('Open group detail soon')} actionLabel="Open" />
+                <DiscoverCard key={g.id} group={g} onAction={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} actionLabel="Open" />
               ))}
             </View>
           </View>
