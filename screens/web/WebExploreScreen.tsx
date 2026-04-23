@@ -292,7 +292,7 @@ export default function WebExploreScreen() {
   );
 
   const onCardPress = (id: string) => {
-    try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch {}
+    try { nav.navigate('WebListingDetail' as any, { listingId: id }); } catch {}
   };
   const openFilters = () => setFiltersOpen(true);
   const openAi = () => nav.navigate('WebAIAssistant' as any);
