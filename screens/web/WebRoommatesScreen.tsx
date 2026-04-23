@@ -3,7 +3,8 @@ import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, Scrol
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Button, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
+import { reportUser } from '../../services/moderationService';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike } from '../../services/discoverService';
 
@@ -438,7 +439,13 @@ export default function WebRoommatesScreen() {
                       {/* Flag/report top-left */}
                       <Pressable
                         style={s.flagBtn}
-                        onPress={(e: any) => { e?.stopPropagation?.(); notify('Reported. Our team will review.'); }}
+                        onPress={async (e: any) => {
+                          e?.stopPropagation?.();
+                          if (!user?.id) { notify('Please sign in to report'); return; }
+                          if (!(await confirmAction(`Report ${c.name}? Our team will review.`))) return;
+                          try { await reportUser(user.id, c.id, 'inappropriate'); notify('Reported. Our team will review.'); }
+                          catch (err: any) { notify(err?.message || 'Could not submit report'); }
+                        }}
                         accessibilityLabel="Report"
                       >
                         <Feather name="flag" size={14} color="#fff" />
