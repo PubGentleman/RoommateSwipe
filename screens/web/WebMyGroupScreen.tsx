@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -32,6 +32,8 @@ function fmtBudget(g: any): string {
 
 export default function WebMyGroupScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const targetGroupId: string | undefined = route?.params?.groupId;
   const { user } = useAuth();
   const [tab, setTab] = useState<'overview' | 'members'>('overview');
   const [group, setGroup] = useState<any>(null);
@@ -44,10 +46,11 @@ export default function WebMyGroupScreen() {
     setLoading(true);
     try {
       const groups = await getMyGroups(user.id);
-      const first = (groups || [])[0];
-      setGroup(first || null);
-      if (first?.id) {
-        const m = await getGroupMembers(first.id);
+      const list = groups || [];
+      const picked = (targetGroupId && list.find((g: any) => g.id === targetGroupId)) || list[0];
+      setGroup(picked || null);
+      if (picked?.id) {
+        const m = await getGroupMembers(picked.id);
         setMembers(m || []);
       } else {
         setMembers([]);
