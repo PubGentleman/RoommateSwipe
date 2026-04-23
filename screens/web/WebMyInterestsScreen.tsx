@@ -193,7 +193,7 @@ export default function WebMyInterestsScreen() {
                     ) : (
                       <Badge variant="warning">Awaiting reply</Badge>
                     )}
-                    <Button label="View profile" size="sm" variant="outline" onPress={() => { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }} />
+                    <Button label="View profile" size="sm" variant="outline" onPress={() => { try { p.senderId ? navigation.navigate('WebRoommateDetail' as any, { userId: p.senderId }) : navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }} />
                   </View>
                 )}
               </Card>
