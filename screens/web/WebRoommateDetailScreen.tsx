@@ -252,6 +252,13 @@ export default function WebRoommateDetailScreen() {
         <Feather name="star" size={14} color="#3B82F6" />
         <Text style={s.superBtnText}>Send Super Interest</Text>
       </Pressable>
+
+      {userId && me?.id && me.id !== userId ? (
+        <Pressable onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId }); } catch { /* no-op */ } }} style={s.superBtn}>
+          <Feather name="edit-3" size={14} color={C.ink2} />
+          <Text style={[s.superBtnText, { color: C.ink2 }]}>Write a testimonial</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
