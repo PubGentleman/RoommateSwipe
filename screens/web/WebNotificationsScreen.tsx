@@ -93,8 +93,26 @@ export default function WebNotificationsScreen() {
       setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, is_read: true, read: true } : x)));
       try { await markNotificationRead(n.id); } catch { /* swallow */ }
     }
-    const route = ROUTE_BY_TYPE[String(n.type || '')];
-    if (route) navigation.navigate(route as any);
+    const type = String(n.type || '');
+    const route = ROUTE_BY_TYPE[type];
+    if (!route) return;
+    const d = (n.data || n.metadata || {}) as Record<string, any>;
+    let params: Record<string, any> | undefined;
+    if (route === 'WebMessages') {
+      if (d.matchId) params = { matchId: d.matchId };
+      else if (d.groupId) params = { groupId: d.groupId };
+      else if (d.senderId || d.fromUserId || d.participantId) params = { participantId: d.senderId || d.fromUserId || d.participantId };
+    } else if (route === 'WebGroups' && d.groupId) {
+      navigation.navigate('WebRenterGroupDetail' as any, { groupId: d.groupId });
+      return;
+    } else if (route === 'WebExplore' && d.listingId) {
+      navigation.navigate('WebHostListingDetail' as any, { listingId: d.listingId });
+      return;
+    } else if (route === 'WebSavedListings' && d.listingId) {
+      navigation.navigate('WebHostListingDetail' as any, { listingId: d.listingId });
+      return;
+    }
+    navigation.navigate(route as any, params as any);
   };
 
   return (
