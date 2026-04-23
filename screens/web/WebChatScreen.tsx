@@ -195,7 +195,10 @@ export default function WebChatScreen() {
             <Button
               label="View profile"
               variant="outline"
-              onPress={() => { try { navigation.navigate('WebRenterProfileDetail' as any, { userId: conv.participant?.id }); } catch { /* no-op */ } }}
+              onPress={() => {
+                const target = conv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
+                try { navigation.navigate(target as any, { userId: conv.participant?.id }); } catch { /* no-op */ }
+              }}
             />
           ) : null}
         </View>
