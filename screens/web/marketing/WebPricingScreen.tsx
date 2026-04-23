@@ -62,7 +62,7 @@ export default function WebPricingScreen() {
   ];
   const boost: PlanFeat[] = [
     { txt: 'Show profile to 1,000+ users', ok: true },
-    { txt: '7 days visibility boost', ok: true },
+    { txt: '24-hour visibility boost', ok: true },
     { txt: 'Top placement in matches', ok: true },
     { txt: 'Extra 100 likes', ok: true },
     { txt: 'Recurring charge', ok: false },

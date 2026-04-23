@@ -41,9 +41,9 @@ const BOOST_PACK_CATALOG: Record<string, { boostType: BoostType; quantity: numbe
 };
 
 const BOOST_LABEL: Record<BoostType, string> = {
-  quick: '24-hour Listing Boost',
-  standard: '3-day Listing Boost',
-  extended: '7-day Listing Boost',
+  quick: '6-hour Listing Boost',
+  standard: '12-hour Listing Boost',
+  extended: '24-hour Listing Boost',
 };
 
 const MONTHLY_CENTS: Record<string, number> = {

@@ -31,7 +31,7 @@ const ONE_TIME_PURCHASES = [
   {
     id: 'boost',
     name: 'Listing Boost',
-    desc: '7 days of boosted visibility — appear at the top of results in your city',
+    desc: '12 hours of boosted visibility — appear at the top of results in your city',
     price: '$4.99',
     btnLabel: 'Boost',
     icon: 'trending-up' as const,
@@ -171,10 +171,10 @@ export const HostPricingScreen = () => {
   const handlePurchase = async (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id === 'boost') {
-      const confirmed = await confirm({ title: 'Listing Boost', message: 'Boost a listing for $4.99 (7 days)?', confirmText: 'Purchase', variant: 'info' });
+      const confirmed = await confirm({ title: 'Listing Boost', message: 'Boost a listing for $4.99 (12 hours)?', confirmText: 'Purchase', variant: 'info' });
       if (confirmed) {
         purchaseListingBoost('');
-        await showAlert({ title: 'Purchased', message: 'Listing Boost activated for 7 days!', variant: 'success' });
+        await showAlert({ title: 'Purchased', message: 'Listing Boost activated for 12 hours!', variant: 'success' });
       }
     } else if (id === 'verify') {
       const confirmed = await confirm({ title: 'Host Verification', message: 'Get verified for $9.99 (one-time)? You will need to complete ID verification to activate your badge.', confirmText: 'Purchase', variant: 'info' });

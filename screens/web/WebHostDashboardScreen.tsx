@@ -269,7 +269,7 @@ export default function WebHostDashboardScreen() {
             ) : (
               <Card>
                 <H4 style={{ marginBottom: 8 }}>Tip</H4>
-                <Sub style={{ marginBottom: 12 }}>Boosted listings get up to 3x more inquiries. Try a 7-day boost on your top listing.</Sub>
+                <Sub style={{ marginBottom: 12 }}>Boosted listings get up to 3x more inquiries. Try a 24-hour Extended boost on your top listing.</Sub>
                 <Btn label="Boost a Listing" feather="zap" size="sm" full onPress={() => go('WebBoostManagement')} />
               </Card>
             )}

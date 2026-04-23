@@ -84,7 +84,7 @@ const INDIVIDUAL_PLANS: HostPlanTier[] = [
     features: [
       { label: 'Up to 5 active listings', included: true },
       { label: 'Priority placement in search', included: true },
-      { label: '2 free 72-hr boosts per month', included: true },
+      { label: '2 free 12-hr boosts per month', included: true },
       { label: 'Up to 3 simultaneous boosts', included: true },
       { label: 'Advanced analytics dashboard', included: true },
       { label: 'Renter group messaging', included: true },
@@ -100,7 +100,7 @@ const INDIVIDUAL_PLANS: HostPlanTier[] = [
     monthlyNote: 'Up to 15 listings, bulk tools & priority support',
     features: [
       { label: 'Up to 15 active listings', included: true },
-      { label: '2 free 7-day boosts per month', included: true },
+      { label: '2 free 24-hr boosts per month', included: true },
       { label: 'Up to 10 simultaneous boosts', included: true },
       { label: 'Bulk boost across listings', included: true },
       { label: 'Full analytics suite', included: true },

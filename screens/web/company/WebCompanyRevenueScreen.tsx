@@ -36,7 +36,7 @@ const ROI = [
 const TX = [
   { date: 'Apr 17', desc: 'Placement commission · D. Martinez', kind: 'Commission', amt: '−$1,200', color: C.danger },
   { date: 'Apr 15', desc: 'Lease signing · Bay Ridge Bunch', kind: 'Revenue', amt: '+$1,700', color: C.successDark },
-  { date: 'Apr 12', desc: 'Boost · Unit 4B 245 Madison (7 days)', kind: 'Boost', amt: '−$210', color: C.danger },
+  { date: 'Apr 12', desc: 'Boost · Unit 4B 245 Madison (24 hours)', kind: 'Boost', amt: '−$7.99', color: C.danger },
   { date: 'Apr 10', desc: 'Lease signing · Crown Heights Crew', kind: 'Revenue', amt: '+$1,850', color: C.successDark },
   { date: 'Apr 5', desc: 'Pi pairing credits · 50 pack', kind: 'AI', amt: '−$150', color: C.danger },
   { date: 'Apr 2', desc: 'Lease signing · Downtown Developers', kind: 'Revenue', amt: '+$2,100', color: C.successDark },

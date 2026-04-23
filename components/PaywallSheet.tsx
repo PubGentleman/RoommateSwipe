@@ -64,12 +64,12 @@ const HOST_TIERS = {
   pro: {
     name: 'Host Pro',
     price: '$49.99/mo',
-    features: ['Up to 5 active listings', 'Priority placement', '2 free 72-hr boosts/mo', 'Advanced analytics', '3 simultaneous boosts'],
+    features: ['Up to 5 active listings', 'Priority placement', '2 free 12-hr boosts/mo', 'Advanced analytics', '3 simultaneous boosts'],
   },
   business: {
     name: 'Host Business',
     price: '$99/mo',
-    features: ['Up to 15 listings (+$5 overage)', '2 free 7-day boosts/mo', '10 simultaneous boosts', 'Full analytics suite', 'Priority support'],
+    features: ['Up to 15 listings (+$5 overage)', '2 free 24-hr boosts/mo', '10 simultaneous boosts', 'Full analytics suite', 'Priority support'],
   },
 };
 

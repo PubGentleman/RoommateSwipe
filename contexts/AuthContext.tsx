@@ -2882,7 +2882,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const purchaseListingBoost = async (propertyId: string): Promise<{ success: boolean; message: string }> => {
     if (!user) return { success: false, message: 'Not logged in' };
     const expiresAtDate = new Date();
-    expiresAtDate.setDate(expiresAtDate.getDate() + 7);
+    expiresAtDate.setHours(expiresAtDate.getHours() + 12);
     const expiresAt = expiresAtDate.toISOString();
     const currentBoosts = user.purchases?.listingBoosts || [];
     const updated = {
@@ -2895,7 +2895,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.setCurrentUser(updated);
     await StorageService.addOrUpdateUser(updated);
     setUser(updated);
-    return { success: true, message: 'Listing boosted for 7 days!' };
+    return { success: true, message: 'Listing boosted for 12 hours!' };
   };
 
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {

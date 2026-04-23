@@ -163,9 +163,7 @@ export const ListingBoostScreen = () => {
       }
       const durationLabel = option.duration === '6h' ? '6 hours'
         : option.duration === '12h' ? '12 hours'
-        : option.duration === '24h' ? '24 hours'
-        : option.duration === '72h' ? '3 days'
-        : '7 days';
+        : '24 hours';
       recordBoostActivation({
         hostId: user.id,
         listingId: listing.id,
