@@ -99,7 +99,7 @@ export default function WebHostReviewsScreen() {
                 {summary.reviewCount === 0 ? 'No reviews yet' : `Based on ${summary.reviewCount} renter review${summary.reviewCount === 1 ? '' : 's'}`}
               </Text>
               {!isOwn && user ? (
-                <Button label="Write a review" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { hostId }); } catch { /* no-op */ } }} style={{ marginTop: 14 }} />
+                <Button label="Write a review" onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId: hostId }); } catch { /* no-op */ } }} style={{ marginTop: 14 }} />
               ) : null}
             </Card>
 
