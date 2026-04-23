@@ -90,7 +90,7 @@ export default function WebPlanComparisonScreen() {
 
   const onSelect = (tier: Tier) => {
     if (tier === 'free') return;
-    try { nav.navigate('WebPayment' as never, { tier, cycle } as never); }
+    try { nav.navigate('WebPayment' as never, { plan: tier, billingCycle: cycle === 'yearly' ? 'annual' : 'monthly' } as never); }
     catch {
       try { nav.navigate('WebPlans' as never); }
       catch { try { nav.navigate('WebProfile' as never); } catch {} }
