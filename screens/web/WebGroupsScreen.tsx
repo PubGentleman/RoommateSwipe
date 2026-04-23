@@ -82,6 +82,12 @@ export default function WebGroupsScreen() {
     catch { notify('Group creation coming soon'); }
   };
 
+  const onManagePrimary = () => {
+    if (!primaryGroup?.id) { onCreate(); return; }
+    try { navigation.navigate('WebMyGroup' as any, { groupId: primaryGroup.id }); }
+    catch { notify('Open My Group to manage'); }
+  };
+
   const primaryGroup = myGroups[0];
 
   if (loading) {
@@ -105,7 +111,7 @@ export default function WebGroupsScreen() {
           <Button label="+ Create group" onPress={onCreate} />
         </View>
 
-        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onCreate} /> : (
+        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} /> : (
           <Card style={{ marginBottom: 32, padding: 32, alignItems: 'center' }}>
             <H3 style={{ marginBottom: 8 }}>You're not in a group yet</H3>
             <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below to request to join.</Sub>
