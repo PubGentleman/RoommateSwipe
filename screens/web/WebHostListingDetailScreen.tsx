@@ -345,7 +345,7 @@ export default function WebHostListingDetailScreen() {
                 <Button label="My listings" onPress={() => go('WebMyListings')} />
               </View>
             ) : (
-              <Button label="Message host" onPress={() => go('WebMessages')} />
+              <Button label="Message host" onPress={() => go('WebMessages', property.hostId ? { participantId: property.hostId } : undefined)} />
             )}
           </View>
           {isOwner ? (
