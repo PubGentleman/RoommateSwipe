@@ -111,7 +111,6 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    console.log('[checkout] authHeader present:', !!authHeader, 'len:', authHeader?.length);
     if (!authHeader) return jsonError('Missing authorization', 401);
 
     const supabase = createClient(
@@ -121,8 +120,7 @@ Deno.serve(async (req) => {
     );
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    console.log('[checkout] authError:', authError?.message, 'user:', user?.id, 'email:', user?.email);
-    if (authError || !user || !user.email) return jsonError(`Unauthorized: ${authError?.message || 'no user'}`, 401);
+    if (authError || !user || !user.email) return jsonError('Unauthorized', 401);
 
     const body = await req.json();
     const purchaseType = String(body.purchaseType || 'subscription');
