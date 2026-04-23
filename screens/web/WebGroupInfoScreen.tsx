@@ -112,7 +112,7 @@ export default function WebGroupInfoScreen() {
     try {
       await leaveGroup(user.id, groupId);
       notify('You left the group');
-      try { navigation.navigate('WebMyGroup' as any); } catch { back(); }
+      try { navigation.navigate('WebGroups' as any); } catch { back(); }
     } catch (e: any) {
       notify(e?.message || 'Could not leave');
     } finally {
