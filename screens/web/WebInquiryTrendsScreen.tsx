@@ -122,7 +122,7 @@ export default function WebInquiryTrendsScreen() {
   }, [navigation]);
 
   return (
-    <HostShell activeKey="WebHostAnalytics" noPadding>
+    <HostShell activeKey="WebInquiryTrends" noPadding>
       <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Inquiry Trends</Text>

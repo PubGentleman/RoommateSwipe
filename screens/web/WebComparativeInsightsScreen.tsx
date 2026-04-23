@@ -205,7 +205,7 @@ export default function WebComparativeInsightsScreen() {
   );
 
   return (
-    <HostShell activeKey="WebHostAnalytics" noPadding>
+    <HostShell activeKey="WebComparativeInsights" noPadding>
       {body}
     </HostShell>
   );

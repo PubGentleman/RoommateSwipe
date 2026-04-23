@@ -117,7 +117,7 @@ export default function WebListingPerformanceScreen() {
     : '';
 
   return (
-    <HostShell activeKey="WebMyListings" noPadding>
+    <HostShell activeKey="WebListingPerformance" noPadding>
       <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Listing Performance</Text>
