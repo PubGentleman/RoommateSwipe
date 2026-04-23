@@ -37,10 +37,11 @@ export default function WebProfileScreen() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
-  const first = user?.profileData?.first_name || 'Errol';
-  const last = user?.profileData?.last_name || 'Brown';
-  const initials = (first[0] + (last[0] || '')).toUpperCase();
-  const fullName = `${first} ${last}`;
+  const emailLocal = (user?.email || '').split('@')[0] || '';
+  const first = user?.profileData?.first_name || emailLocal || 'Your';
+  const last = user?.profileData?.last_name || (user?.profileData?.first_name ? '' : 'Profile');
+  const initials = ((first[0] || '?') + (last[0] || '')).toUpperCase();
+  const fullName = last ? `${first} ${last}` : first;
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
   const goEdit = () => go('WebProfileQuestionnaire');
 
