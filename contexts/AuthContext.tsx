@@ -415,18 +415,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      const [userResult, profileResult, subscriptionResult] = await Promise.all([
-        supabase.from('users').select('*').eq('id', session.user.id).single(),
+      let [userResult, profileResult, subscriptionResult] = await Promise.all([
+        supabase.from('users').select('*').eq('id', session.user.id).maybeSingle(),
         supabase.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle(),
         supabase.from('subscriptions').select('*').eq('user_id', session.user.id).maybeSingle(),
       ]);
 
-      const userData = userResult.data;
+      let userData = userResult.data;
 
       if (!userData) {
-        setUser(null);
-        setIsLoading(false);
-        return;
+        const meta = session.user.user_metadata || {};
+        const emailGuess = (session.user.email || '').split('@')[0] || 'user';
+        const nameFromMeta = meta.full_name || meta.name || [meta.first_name, meta.last_name].filter(Boolean).join(' ').trim();
+        const fullName = (nameFromMeta || emailGuess).trim();
+        const [firstName, ...rest] = fullName.split(' ');
+        const lastName = rest.join(' ');
+        const insertPayload: Record<string, any> = {
+          id: session.user.id,
+          email: session.user.email,
+          first_name: firstName || emailGuess,
+          last_name: lastName || '',
+          name: fullName,
+          role: 'renter',
+          onboarding_step: 'profile',
+          avatar_url: meta.avatar_url || meta.picture || null,
+          email_verified: !!session.user.email_confirmed_at,
+          last_active_at: new Date().toISOString(),
+        };
+        const { data: created, error: createErr } = await supabase
+          .from('users')
+          .insert(insertPayload)
+          .select('*')
+          .single();
+        if (createErr) {
+          console.error('[Auth] Failed to create public.users row for OAuth user:', createErr);
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+        userData = created;
+        console.log('[Auth] Created public.users row for new OAuth user:', userData?.id);
       }
 
       const profileData = profileResult.data;
