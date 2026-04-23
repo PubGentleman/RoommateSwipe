@@ -184,7 +184,7 @@ function GroupCard({ g }: { g: Group }) {
   };
   const onUnlock = () => {
     if (g.state === 'unlock-paid') {
-      try { navigation.navigate('WebPlans' as any); return; } catch { /* no-op */ }
+      try { navigation.navigate('WebHostPricing' as any); return; } catch { /* no-op */ }
     }
     try { navigation.navigate('WebMessages' as any); }
     catch { notify(`Unlock group ${g.id}`); }
