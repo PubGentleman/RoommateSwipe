@@ -177,6 +177,18 @@ function Badge({ bg, color, text }: { bg: string; color: string; text: string })
 }
 
 function GroupCard({ g }: { g: Group }) {
+  const navigation = useNavigation<any>();
+  const onMessage = () => {
+    try { navigation.navigate('WebMessages' as any); }
+    catch { notify('Open Messages to compose'); }
+  };
+  const onUnlock = () => {
+    if (g.state === 'unlock-paid') {
+      try { navigation.navigate('WebPlans' as any); return; } catch { /* no-op */ }
+    }
+    try { navigation.navigate('WebMessages' as any); }
+    catch { notify(`Unlock group ${g.id}`); }
+  };
   return (
     <Card style={[{ padding: 16, marginBottom: 12 }, g.faded && { opacity: 0.75 }]}>
       <View style={s.groupTop}>
@@ -220,7 +232,7 @@ function GroupCard({ g }: { g: Group }) {
       {g.state === 'unlock-free' || g.state === 'unlock-paid' ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
-            onPress={() => notify(`Unlock group ${g.id}`)}
+            onPress={onUnlock}
             style={[s.unlockBtn, { backgroundColor: H.primary }]}
           >
             <Text style={s.unlockText}>
@@ -228,7 +240,7 @@ function GroupCard({ g }: { g: Group }) {
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => notify('Message group')}
+            onPress={onMessage}
             style={[s.outreachBtn, { borderColor: H.primary }]}
           >
             <Text style={[s.outreachText, { color: H.primary }]}>✉ Message</Text>
