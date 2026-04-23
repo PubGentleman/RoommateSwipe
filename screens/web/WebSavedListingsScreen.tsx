@@ -19,7 +19,7 @@ export default function WebSavedListingsScreen() {
   );
 
   const onCardPress = (id: string) => {
-    try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch { /* no-op */ }
+    try { nav.navigate('WebListingDetail' as any, { listingId: id }); } catch { /* no-op */ }
   };
 
   const onUnsave = (id: string) => { toggle(id); };
