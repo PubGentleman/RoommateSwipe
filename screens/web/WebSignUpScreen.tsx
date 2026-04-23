@@ -40,11 +40,11 @@ export default function WebSignUpScreen() {
       if (role === 'host') {
         try { navigation.navigate('WebHostOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'agent') {
-        try { navigation.navigate('WebAgentDashboard' as any); } catch { /* no-op */ }
+        try { navigation.navigate('WebAgentOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'company') {
-        try { navigation.navigate('WebCompanyDashboard' as any); } catch { /* no-op */ }
+        try { navigation.navigate('WebCompanyOnboarding' as any); } catch { /* no-op */ }
       } else {
-        try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
+        try { navigation.navigate('WebWhatAreYouLookingFor' as any); } catch { /* no-op */ }
       }
     } catch (e: any) {
       notify(e?.message || 'Could not sign up');

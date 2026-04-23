@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const PATHS = [
@@ -14,6 +15,12 @@ const PATHS = [
 export default function WebWhatAreYouLookingForScreen() {
   const nav = useNavigation<any>();
   const [pick, setPick] = useState<string>('roommates');
+
+  const onContinue = async () => {
+    try { await AsyncStorage.setItem('@rhome/renter_intent', pick); } catch { /* no-op */ }
+    const dest = (pick === 'solo' || pick === 'entire_apartment') ? 'WebPlaceSeekerOnboarding' : 'WebRoommateOnboarding';
+    try { nav.navigate(dest as any); } catch { try { nav.goBack?.(); } catch { /* no-op */ } }
+  };
 
   return (
     <WebPage>
@@ -60,7 +67,7 @@ export default function WebWhatAreYouLookingForScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button label="Maybe later" variant="ghost" onPress={() => nav.goBack?.()} />
-            <Button label="Continue →" size="lg" onPress={() => nav.goBack?.()} />
+            <Button label="Continue →" size="lg" onPress={onContinue} />
           </View>
         </View>
       </Card>
