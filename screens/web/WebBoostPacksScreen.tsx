@@ -5,21 +5,28 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { BOOST_PACKS } from '../../utils/hostPricing';
 import { createBoostPackCheckoutSession } from '../../services/paymentService';
-import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, R, Button, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 
 type BoostType = 'quick' | 'standard' | 'extended';
 
-const TIERS: { id: BoostType; name: string; tagline: string; durationLabel: string; impressions: string }[] = [
-  { id: 'quick',    name: 'Quick',    tagline: 'Top of search for 6 hours',                          durationLabel: '6 hours',  impressions: '+150%' },
-  { id: 'standard', name: 'Standard', tagline: 'Featured badge + impression tracking for 12 hours',   durationLabel: '12 hours', impressions: '+250%' },
-  { id: 'extended', name: 'Extended', tagline: 'Top Picks placement + analytics for 24 hours',        durationLabel: '24 hours', impressions: '+400%' },
+const TIERS: { id: BoostType; name: string; durationLabel: string; features: string; popular?: boolean }[] = [
+  { id: 'quick',    name: 'Quick',    durationLabel: '6 hours',  features: 'Top of search' },
+  { id: 'standard', name: 'Standard', durationLabel: '12 hours', features: 'Featured badge + analytics', popular: true },
+  { id: 'extended', name: 'Extended', durationLabel: '24 hours', features: 'Top Picks + full analytics' },
+];
+
+const STEPS = [
+  { num: '1', text: 'Pick a tier — choose how long your boost runs' },
+  { num: '2', text: 'Buy credits — bigger packs save you more per boost' },
+  { num: '3', text: 'Apply to any listing — from the Boosts page when ready' },
 ];
 
 export default function WebBoostPacksScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const [busyPackId, setBusyPackId] = useState<string | null>(null);
+  const [activeTier, setActiveTier] = useState<BoostType>('quick');
 
   const onBuy = async (boostType: BoostType, pack: any) => {
     if (!user?.id) { notify('Please sign in to purchase'); return; }
@@ -54,65 +61,111 @@ export default function WebBoostPacksScreen() {
     }
   };
 
+  const activePacks = BOOST_PACKS[activeTier];
+
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-        <H2>Buy boost credits</H2>
-        <Sub>Stock up on credits, then apply them to any listing from the Boosts page.</Sub>
-
-        <Card style={{ marginTop: 16 }}>
-          <H3>How it works</H3>
-          <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>
-            Each credit boosts a single listing for the duration of its tier. Bigger packs unlock per-credit discounts. Credits never expire.
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 80, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
+        {/* Page header */}
+        <View style={{ marginBottom: 28 }}>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Boost Credits</Text>
+          <Text style={{ fontSize: 15, color: C.ink3, marginTop: 6, lineHeight: 22 }}>
+            Stock up on credits, then apply them to any listing. Credits never expire.
           </Text>
-        </Card>
+        </View>
 
-        {TIERS.map(tier => {
-          const packs = BOOST_PACKS[tier.id];
-          return (
-            <View key={tier.id} style={{ marginTop: 28 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, marginBottom: 4 }}>
-                <H3>{tier.name} boost</H3>
-                <Badge variant="info">{tier.durationLabel}</Badge>
-                <Badge variant="success">{tier.impressions} impressions</Badge>
-              </View>
-              <Sub>{tier.tagline}</Sub>
-
-              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 12 }}>
-                {packs.map((pack: any) => {
-                  const busy = busyPackId === pack.id;
-                  return (
-                    <View key={pack.id} style={s.packCard}>
-                      {pack.badge ? (
-                        <View style={s.packBadge}><Text style={s.packBadgeText}>{pack.badge}</Text></View>
-                      ) : null}
-                      <Text style={s.packQty}>{pack.quantity}</Text>
-                      <Text style={s.packQtyLabel}>credit{pack.quantity === 1 ? '' : 's'}</Text>
-                      <View style={s.divider} />
-                      <Text style={s.packPrice}>${pack.totalPrice.toFixed(2)}</Text>
-                      <Text style={s.packUnit}>${pack.pricePerBoost.toFixed(2)} each</Text>
-                      {pack.discount > 0 ? (
-                        <View style={{ marginTop: 6 }}>
-                          <Badge variant="success">Save {pack.discount}%</Badge>
-                        </View>
-                      ) : <View style={{ height: 26, marginTop: 6 }} />}
-                      <Button
-                        label={busy ? 'Opening Stripe…' : 'Buy'}
-                        full
-                        size="sm"
-                        onPress={() => onBuy(tier.id, pack)}
-                        disabled={busy}
-                        style={{ marginTop: 12 }}
-                      />
-                    </View>
-                  );
-                })}
-              </View>
+        {/* How it works strip */}
+        <View style={s.howStrip}>
+          {STEPS.map(step => (
+            <View key={step.num} style={s.howStep}>
+              <View style={s.stepNum}><Text style={s.stepNumText}>{step.num}</Text></View>
+              <Text style={s.stepText}>{step.text}</Text>
             </View>
-          );
-        })}
+          ))}
+        </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 32, padding: 14, backgroundColor: C.bg2, borderRadius: R.md }}>
+        {/* Tier tabs */}
+        <View style={s.tierTabs}>
+          {TIERS.map(tier => {
+            const active = activeTier === tier.id;
+            return (
+              <Pressable
+                key={tier.id}
+                onPress={() => setActiveTier(tier.id)}
+                style={[s.tierTab, active && s.tierTabActive]}
+              >
+                <Text style={[s.tierName, active && s.tierNameActive]}>{tier.name}</Text>
+                <Text style={s.tierMeta}>{tier.durationLabel} · {tier.features}</Text>
+                {tier.popular ? (
+                  <View style={s.tierBadge}><Text style={s.tierBadgeText}>Most Popular</Text></View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Pack grid */}
+        <View style={s.packGrid}>
+          {activePacks.map((pack: any) => {
+            const busy = busyPackId === pack.id;
+            const isPopular = pack.badge === 'Popular';
+            const isBest = pack.badge === 'Best Value';
+            const highlighted = isPopular || isBest;
+            return (
+              <View
+                key={pack.id}
+                style={[
+                  s.packCard,
+                  isPopular && s.packCardPopular,
+                  isBest && s.packCardBest,
+                ]}
+              >
+                {pack.badge ? (
+                  <View style={[s.packBadge, isBest ? s.packBadgeBest : s.packBadgePopular]}>
+                    <Text style={s.packBadgeText}>{pack.badge === 'Popular' ? 'Most Popular' : pack.badge}</Text>
+                  </View>
+                ) : null}
+                <Text style={s.packQty}>{pack.quantity}</Text>
+                <Text style={s.packQtyLabel}>credit{pack.quantity === 1 ? '' : 's'}</Text>
+                <View style={s.packDivider} />
+                <Text style={s.packPrice}>${pack.totalPrice.toFixed(2)}</Text>
+                <Text style={s.packUnit}>${pack.pricePerBoost.toFixed(2)} / boost</Text>
+                {pack.discount > 0 ? (
+                  <View style={s.packSave}>
+                    <Text style={s.packSaveText}>Save {pack.discount}%</Text>
+                  </View>
+                ) : <View style={[s.packSave, { backgroundColor: 'transparent' }]}><Text style={[s.packSaveText, { color: 'transparent' }]}>—</Text></View>}
+                <Button
+                  label={busy ? 'Opening Stripe…' : 'Buy'}
+                  full
+                  size="sm"
+                  variant={highlighted ? 'primary' : 'outline'}
+                  onPress={() => onBuy(activeTier, pack)}
+                  disabled={busy}
+                  style={{ marginTop: 14 }}
+                />
+              </View>
+            );
+          })}
+        </View>
+
+        {/* Comparison callout */}
+        <View style={s.compareBar}>
+          <View style={s.compareIcon}>
+            <Feather name="trending-up" size={20} color={C.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink }}>
+              Extended boosts get 2.7× more inquiries on average
+            </Text>
+            <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2, lineHeight: 18 }}>
+              24-hour Extended boosts include Top Picks placement and full analytics — the highest ROI per dollar.
+            </Text>
+          </View>
+        </View>
+
+        {/* Footer info bar */}
+        <View style={s.footerInfo}>
           <Feather name="info" size={16} color={C.ink3} />
           <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>
             After payment, credits land in your account automatically. Apply them from any listing's Boost button.
@@ -127,28 +180,147 @@ export default function WebBoostPacksScreen() {
 }
 
 const s = StyleSheet.create({
-  packCard: {
-    width: 190,
-    padding: 18,
-    borderRadius: R.md,
+  // How it works
+  howStrip: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 32,
+    flexWrap: 'wrap',
+  },
+  howStep: {
+    flex: 1,
+    minWidth: 220,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 16,
+    backgroundColor: C.bg,
+    borderRadius: 14,
     borderWidth: 1,
+    borderColor: C.lineLight,
+  },
+  stepNum: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,107,107,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepNumText: { fontSize: 13, fontWeight: '700', color: C.primary },
+  stepText: { flex: 1, fontSize: 13, color: C.ink2, lineHeight: 20 },
+
+  // Tier tabs
+  tierTabs: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 28,
+    flexWrap: 'wrap',
+  },
+  tierTab: {
+    flex: 1,
+    minWidth: 180,
+    padding: 16,
+    backgroundColor: C.bg,
+    borderWidth: 2,
+    borderColor: C.lineLight,
+    borderRadius: 14,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  tierTabActive: {
+    borderColor: C.primary,
+    backgroundColor: 'rgba(255,107,107,0.04)',
+  },
+  tierName: { fontSize: 16, fontWeight: '700', color: C.ink },
+  tierNameActive: { color: C.primary },
+  tierMeta: { fontSize: 12, color: C.ink3, marginTop: 4, textAlign: 'center' },
+  tierBadge: {
+    marginTop: 8,
+    backgroundColor: C.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 99,
+  },
+  tierBadgeText: { fontSize: 10, fontWeight: '700', color: '#fff', letterSpacing: 0.3 },
+
+  // Pack grid (4-column on web)
+  packGrid: {
+    flexDirection: 'row',
+    gap: 16,
+    flexWrap: 'wrap',
+  },
+  packCard: {
+    flex: 1,
+    minWidth: 180,
+    padding: 24,
+    paddingTop: 28,
+    borderRadius: 16,
+    borderWidth: 2,
     borderColor: C.lineLight,
     backgroundColor: C.bg,
     alignItems: 'center',
     position: 'relative',
   },
+  packCardPopular: { borderColor: C.primary },
+  packCardBest: { borderColor: '#3ECF8E' },
   packBadge: {
     position: 'absolute',
-    top: -10,
-    backgroundColor: C.primary,
-    paddingHorizontal: 10,
+    top: -12,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 99,
   },
+  packBadgePopular: { backgroundColor: C.primary },
+  packBadgeBest: { backgroundColor: '#3ECF8E' },
   packBadgeText: { fontSize: 11, fontWeight: '700', color: '#fff', letterSpacing: 0.3 },
-  packQty: { fontSize: 36, fontWeight: '900', color: C.ink, marginTop: 6 },
-  packQtyLabel: { fontSize: 12, color: C.ink3, marginTop: -2 },
-  divider: { width: '100%', height: 1, backgroundColor: C.lineLight, marginVertical: 12 },
-  packPrice: { fontSize: 22, fontWeight: '800', color: C.ink },
+  packQty: { fontSize: 42, fontWeight: '900', color: C.ink, lineHeight: 44 },
+  packQtyLabel: { fontSize: 13, color: C.ink3, fontWeight: '500', marginTop: 2 },
+  packDivider: { width: 40, height: 2, backgroundColor: C.lineLight, borderRadius: 2, marginVertical: 14 },
+  packPrice: { fontSize: 26, fontWeight: '800', color: C.ink },
   packUnit: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  packSave: {
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    backgroundColor: 'rgba(62,207,142,0.1)',
+    borderRadius: 99,
+  },
+  packSaveText: { fontSize: 12, fontWeight: '600', color: '#3ECF8E' },
+
+  // Comparison callout
+  compareBar: {
+    marginTop: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    padding: 20,
+    backgroundColor: C.bg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.lineLight,
+  },
+  compareIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,107,107,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Footer info
+  footerInfo: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    paddingHorizontal: 18,
+    backgroundColor: C.bg,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.lineLight,
+  },
 });
