@@ -122,7 +122,7 @@ export default function WebRoommateDetailScreen() {
     catch (e: any) { notify(e?.message || 'Out of super interests'); }
     finally { setBusy(false); }
   };
-  const onMessage = () => { try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ } };
+  const onMessage = () => { try { navigation.navigate('WebMessages' as any, userId ? { participantId: userId } : undefined); } catch { /* no-op */ } };
 
   if (loading) {
     return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
