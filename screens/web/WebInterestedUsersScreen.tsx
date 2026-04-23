@@ -110,6 +110,10 @@ export default function WebInterestedUsersScreen() {
                     variant="outline"
                     onPress={() => { try { navigation.navigate('WebRenterProfileDetail' as any, { userId: r.id }); } catch { /* no-op */ } }}
                   />
+                  <Button
+                    label="Message"
+                    onPress={() => { try { navigation.navigate('WebMessages' as any, { participantId: r.id }); } catch { /* no-op */ } }}
+                  />
                 </View>
               );
             })}
