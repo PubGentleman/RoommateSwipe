@@ -199,7 +199,7 @@ export default function WebHostInquiriesScreen() {
                         <Button label="Decline" variant="outline" size="sm" onPress={() => onDecline(i)} />
                       </>
                     ) : (
-                      <Button label="Message" variant="outline" size="sm" onPress={() => { try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ } }} />
+                      <Button label="Message" variant="outline" size="sm" onPress={() => { try { navigation.navigate('WebMessages' as any, { participantId: i.senderId }); } catch { /* no-op */ } }} />
                     )}
                   </View>
                 </View>

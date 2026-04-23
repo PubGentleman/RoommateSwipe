@@ -143,8 +143,9 @@ export default function WebMessagesScreen() {
   const route = useRoute<any>();
   const targetMatchId: string | undefined = route.params?.matchId;
   const targetGroupId: string | undefined = route.params?.groupId;
+  const targetParticipantId: string | undefined = route.params?.participantId || route.params?.renterId || route.params?.hostId;
   useEffect(() => {
-    if (!targetMatchId && !targetGroupId) return;
+    if (!targetMatchId && !targetGroupId && !targetParticipantId) return;
     if (conversations.length === 0) return;
     if (targetMatchId) {
       const hit = conversations.find((c) => c.matchId === targetMatchId);
@@ -153,9 +154,13 @@ export default function WebMessagesScreen() {
     }
     if (targetGroupId) {
       const hit = conversations.find((c: any) => c.groupId === targetGroupId);
+      if (hit) { setActiveMatchId(hit.matchId); return; }
+    }
+    if (targetParticipantId) {
+      const hit = conversations.find((c: any) => c.participant?.id === targetParticipantId || c.hostId === targetParticipantId);
       if (hit) setActiveMatchId(hit.matchId);
     }
-  }, [targetMatchId, targetGroupId, conversations]);
+  }, [targetMatchId, targetGroupId, targetParticipantId, conversations]);
 
   const activeMatchRef = useRef<string | null>(null);
   useEffect(() => { activeMatchRef.current = activeMatchId; }, [activeMatchId]);
