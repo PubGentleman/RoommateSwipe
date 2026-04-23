@@ -14,9 +14,9 @@ import { notify, confirmAction } from './_actions';
 type BoostType = 'quick' | 'standard' | 'extended';
 
 const PACKS: { id: BoostType; name: string; desc: string; durationHours: number; impressions: string }[] = [
-  { id: 'quick',    name: '24-hour boost', desc: 'Top of search for 1 day',           durationHours: 24,  impressions: '+150%' },
-  { id: 'standard', name: '3-day boost',   desc: 'Sustained visibility for 3 days',    durationHours: 72,  impressions: '+250%' },
-  { id: 'extended', name: '7-day boost',   desc: 'Maximum reach for the week',         durationHours: 168, impressions: '+400%' },
+  { id: 'quick',    name: '6-hour boost',  desc: 'Top of search for 6 hours',                          durationHours: 6,  impressions: '+150%' },
+  { id: 'standard', name: '12-hour boost', desc: 'Featured badge + impression tracking for 12 hours',   durationHours: 12, impressions: '+250%' },
+  { id: 'extended', name: '24-hour boost', desc: 'Top Picks placement + analytics for 24 hours',        durationHours: 24, impressions: '+400%' },
 ];
 
 export default function WebListingBoostScreen() {

@@ -11,9 +11,9 @@ import { notify, confirmAction } from './_actions';
 type BoostType = 'quick' | 'standard' | 'extended';
 
 const TIERS: { id: BoostType; name: string; tagline: string; durationLabel: string; impressions: string }[] = [
-  { id: 'quick',    name: 'Quick',    tagline: 'Top of search for 24 hours', durationLabel: '24 hours', impressions: '+150%' },
-  { id: 'standard', name: 'Standard', tagline: 'Sustained 3-day visibility',  durationLabel: '3 days',   impressions: '+250%' },
-  { id: 'extended', name: 'Extended', tagline: 'Maximum 7-day reach',         durationLabel: '7 days',   impressions: '+400%' },
+  { id: 'quick',    name: 'Quick',    tagline: 'Top of search for 6 hours',                          durationLabel: '6 hours',  impressions: '+150%' },
+  { id: 'standard', name: 'Standard', tagline: 'Featured badge + impression tracking for 12 hours',   durationLabel: '12 hours', impressions: '+250%' },
+  { id: 'extended', name: 'Extended', tagline: 'Top Picks placement + analytics for 24 hours',        durationLabel: '24 hours', impressions: '+400%' },
 ];
 
 export default function WebBoostPacksScreen() {
