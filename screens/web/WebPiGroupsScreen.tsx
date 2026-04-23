@@ -250,7 +250,7 @@ export default function WebPiGroupsScreen() {
             <Text style={{ color: H.info, fontWeight: '700' }}>Free claims</Text> reset monthly · Upgrade for unlimited contacts
           </Text>
         </View>
-        <Btn label="Upgrade Plan" size="sm" onPress={() => { try { navigation.navigate('WebPlans' as any); } catch {} }} />
+        <Btn label="Upgrade Plan" size="sm" onPress={() => { try { navigation.navigate('WebHostPricing' as any); } catch {} }} />
       </View>
 
       <View style={s.filterBar}>
