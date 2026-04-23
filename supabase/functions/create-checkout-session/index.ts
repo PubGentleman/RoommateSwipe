@@ -131,6 +131,59 @@ Deno.serve(async (req) => {
       return jsonError('successUrl and cancelUrl must point to an approved Rhome domain');
     }
 
+    if (purchaseType === 'boost_pack') {
+      const packId = String(body.packId || '');
+      const boostType = String(body.boostType || '') as BoostType;
+      const quantity = Math.max(1, Math.min(50, Number(body.quantity || 0)));
+      const totalCents = Math.max(50, Math.min(100000, Math.round(Number(body.totalCents || 0))));
+      const label = String(body.label || `${quantity} ${boostType} boost credits`);
+      if (!packId) return jsonError('packId is required');
+      if (!BOOST_PRICE_CENTS[boostType]) return jsonError(`Unsupported boost type: ${boostType}`);
+      if (!quantity) return jsonError('quantity is required');
+      if (!totalCents) return jsonError('totalCents is required');
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [{
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: totalCents,
+            product_data: {
+              name: label,
+              description: `${quantity} × ${BOOST_LABEL[boostType]} credits added to your account`,
+              metadata: { pack_id: packId, boost_type: boostType, quantity: String(quantity) },
+            },
+          },
+        } as any],
+        payment_intent_data: {
+          metadata: {
+            type: 'boost_pack_purchase',
+            pack_id: packId,
+            boost_type: boostType,
+            quantity: String(quantity),
+            supabase_user_id: user.id,
+          },
+        },
+        metadata: {
+          type: 'boost_pack_purchase',
+          pack_id: packId,
+          boost_type: boostType,
+          quantity: String(quantity),
+          supabase_user_id: user.id,
+        },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+
+      return new Response(
+        JSON.stringify({ url: session.url, sessionId: session.id }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
     if (purchaseType === 'boost') {
       const boostType = String(body.boostType || '') as BoostType;
       const listingId = String(body.listingId || '');

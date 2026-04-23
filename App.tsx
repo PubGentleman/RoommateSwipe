@@ -133,6 +133,7 @@ function ThemedNavigation() {
             WebNewGroup: 'groups/new',
             WebListingPerformance: 'host/listings/:id/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
+            WebBoostPacks: 'host/boosts/packs',
             WebDownloadData: 'account/download-data',
             WebHostOnboarding: 'host/onboarding',
             WebPaymentSuccess: 'payment/success',

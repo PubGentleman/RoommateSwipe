@@ -41,6 +41,56 @@ Deno.serve(async (req) => {
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session;
     const meta = session.metadata || {};
+    if (meta.type === 'boost_pack_purchase' && meta.boost_type && meta.quantity && meta.supabase_user_id) {
+      const claim = await supabase
+        .from('stripe_processed_events')
+        .insert({ event_id: event.id, event_type: event.type })
+        .select('event_id')
+        .maybeSingle();
+      if (claim.error) {
+        const code = (claim.error as any).code;
+        if (code === '23505') {
+          return new Response(JSON.stringify({ received: true, deduped: true }), { status: 200 });
+        }
+        console.error('stripe_processed_events insert failed', claim.error);
+        return new Response(JSON.stringify({ error: 'event ledger failed' }), { status: 500 });
+      }
+      if (session.payment_status !== 'paid') {
+        return new Response(JSON.stringify({ received: true, skipped: 'unpaid' }), { status: 200 });
+      }
+
+      const userId = String(meta.supabase_user_id);
+      const boostType = String(meta.boost_type);
+      const quantity = Math.max(1, Math.min(50, Number(meta.quantity) || 0));
+      const packId = String(meta.pack_id || '');
+
+      const { data: subRow } = await supabase
+        .from('host_subscriptions')
+        .select('boost_credits')
+        .eq('user_id', userId)
+        .maybeSingle();
+      const current = (subRow?.boost_credits as any) || { quick: 0, standard: 0, extended: 0 };
+      const next = { ...current, [boostType]: Number(current[boostType] || 0) + quantity };
+
+      const { error: upsertErr } = await supabase
+        .from('host_subscriptions')
+        .upsert({ user_id: userId, boost_credits: next }, { onConflict: 'user_id' });
+      if (upsertErr) {
+        console.error('boost_credits upsert failed', upsertErr);
+        return new Response(JSON.stringify({ error: 'credit update failed' }), { status: 500 });
+      }
+
+      await supabase.from('host_transactions').insert({
+        host_id: userId,
+        type: 'boost_purchase',
+        amount_cents: session.amount_total ?? 0,
+        description: `Boost pack: ${packId} (${quantity} × ${boostType})`,
+        metadata: { pack_id: packId, boost_type: boostType, quantity },
+      });
+
+      return new Response(JSON.stringify({ received: true }), { status: 200 });
+    }
+
     if (meta.type === 'boost_purchase' && meta.listing_id && meta.boost_type) {
       // Idempotency: short-circuit if this Stripe event was already processed.
       const claim = await supabase

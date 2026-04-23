@@ -90,6 +90,7 @@ import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
 import WebBoostManagementScreen from '../screens/web/WebBoostManagementScreen';
+import WebBoostPacksScreen from '../screens/web/WebBoostPacksScreen';
 import WebBrowseRenterGroupsScreen from '../screens/web/WebBrowseRenterGroupsScreen';
 import WebPiGroupsScreen from '../screens/web/WebPiGroupsScreen';
 import WebPiGroupDetailScreen from '../screens/web/WebPiGroupDetailScreen';
@@ -418,6 +419,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={WebBoostManagementScreen} />
+            <Stack.Screen name="WebBoostPacks" component={WebBoostPacksScreen} />
             <Stack.Screen name="WebBrowseRenterGroups" component={WebBrowseRenterGroupsScreen} />
             <Stack.Screen name="WebPiGroups" component={WebPiGroupsScreen} />
             <Stack.Screen name="WebPiGroupDetail" component={WebPiGroupDetailScreen} />
@@ -631,6 +633,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={WebBoostManagementScreen} />
+            <Stack.Screen name="WebBoostPacks" component={WebBoostPacksScreen} />
             <Stack.Screen name="WebBrowseRenterGroups" component={WebBrowseRenterGroupsScreen} />
             <Stack.Screen name="WebPiGroups" component={WebPiGroupsScreen} />
             <Stack.Screen name="WebPiGroupDetail" component={WebPiGroupDetailScreen} />

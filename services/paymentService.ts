@@ -80,6 +80,30 @@ export const createBoostCheckoutSession = async (params: {
   return data as { url: string; sessionId: string };
 };
 
+export const createBoostPackCheckoutSession = async (params: {
+  packId: string;
+  boostType: BoostCheckoutType;
+  quantity: number;
+  totalCents: number;
+  label?: string;
+  successUrl: string;
+  cancelUrl: string;
+}): Promise<{ url: string; sessionId: string }> => {
+  const { data, error } = await withTimeout(
+    supabase.functions.invoke('create-checkout-session', {
+      body: { purchaseType: 'boost_pack', ...params },
+    }),
+    30000,
+    'create-checkout-session',
+  );
+  if (error) {
+    const msg = (error as any)?.context?.error || (error as any)?.message || 'Checkout failed';
+    throw new Error(msg);
+  }
+  if (!data?.url) throw new Error('Checkout session did not return a URL');
+  return data as { url: string; sessionId: string };
+};
+
 export const createVerificationSession = async (userId: string) => {
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-verification-session', {
