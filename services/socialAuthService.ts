@@ -56,7 +56,9 @@ export async function signInWithApple(): Promise<{ success: boolean; error?: str
 
 export async function signInWithGoogle(): Promise<{ success: boolean; error?: string }> {
   try {
-    const redirectTo = makeRedirectUri({ scheme: 'rhome' });
+    const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin + '/'
+      : makeRedirectUri({ scheme: 'rhome' });
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
