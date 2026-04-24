@@ -56,7 +56,7 @@ export default function WebGroupOutreachScreen() {
   const canSend = selectedCount > 0 && message.trim().length > 0;
 
   return (
-    <HostShell activeKey="WebMyListings" noPadding>
+    <HostShell activeKey="WebGroupOutreach" noPadding>
       <View style={s.layout}>
         <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
         <Text style={s.pageTitle}>Group Outreach</Text>
