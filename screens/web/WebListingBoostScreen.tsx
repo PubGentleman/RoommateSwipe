@@ -8,7 +8,8 @@ import { useBoostCredit } from '../../services/boostPurchaseService';
 import { recordBoostActivation } from '../../services/boostManagementService';
 import { createBoostCheckoutSession } from '../../services/paymentService';
 import { StorageService } from '../../utils/storage';
-import { BOOST_PACKS, isFreePlan } from '../../utils/hostPricing';
+import { BOOST_PACKS } from '../../utils/hostPricing';
+import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import type { HostSubscriptionData } from '../../types/models';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -37,25 +38,35 @@ export default function WebListingBoostScreen() {
   const [listing, setListing] = useState<any>(null);
   const [credits, setCredits] = useState<{ quick: number; standard: number; extended: number } | null>(null);
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
+  const [activeBoostCount, setActiveBoostCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const reqIdRef = useRef(0);
+
+  const hostType = (user as any)?.hostType || 'individual';
+  const isAgent = hostType === 'agent';
+  const hostPlan = (getHostPlan ? getHostPlan() : 'free') as HostPlan;
+  const planLimits = getPlanLimits(hostPlan);
+  const isAgentFree = isAgent && (hostPlan === 'free' || hostPlan === 'none' || (hostPlan as string) === 'pay_per_use');
+  const canPayPerBoost = isAgentFree;
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const [l, c, sub] = await Promise.all([
+      const [l, c, sub, boostCount] = await Promise.all([
         listingId ? getListing(listingId).catch(() => null) : Promise.resolve(null),
         StorageService.getBoostCredits(user.id).catch(() => ({ quick: 0, standard: 0, extended: 0 })),
         StorageService.getHostSubscription(user.id).catch(() => null),
+        StorageService.getActiveBoostCountForHost(user.id).catch(() => 0),
       ]);
       if (myReq !== reqIdRef.current) return;
       setListing(l);
       setCredits(c);
       setHostSub(sub);
+      setActiveBoostCount(boostCount);
     } catch (e: any) {
       console.warn('[WebListingBoost] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load listing');
@@ -80,6 +91,9 @@ export default function WebListingBoostScreen() {
     return Number.isFinite(t) && t > Date.now() ? t : 0;
   })();
   const isBoostedNow = boostedUntilMs > 0;
+  const maxSimultaneous = canPayPerBoost ? 1 : planLimits.simultaneousBoosts;
+  const boostsExcludingThis = isBoostedNow ? Math.max(0, activeBoostCount - 1) : activeBoostCount;
+  const hasReachedBoostLimit = maxSimultaneous > 0 && boostsExcludingThis >= maxSimultaneous;
   const boostedRemainingLabel = (() => {
     if (!isBoostedNow) return '';
     const diff = boostedUntilMs - Date.now();
@@ -92,8 +106,8 @@ export default function WebListingBoostScreen() {
 
   const onUseFreeBoost = async () => {
     if (!user?.id || !listingId || !listing || busy || !hostSub) return;
-    const plan = getHostPlan ? getHostPlan() : 'free';
-    if (isFreePlan(plan)) { notify('Upgrade to a paid plan to use boosts.'); return; }
+    if (!planLimits.hasBoosts && !canPayPerBoost) { notify('Upgrade to a paid plan to use boosts.'); return; }
+    if (hasReachedBoostLimit) { notify(`You've reached your plan's limit of ${maxSimultaneous} simultaneous boost${maxSimultaneous === 1 ? '' : 's'}. Upgrade or wait for a boost to expire.`); return; }
     const dur = hostSub.freeBoostDuration;
     const mapped = dur ? FREE_DURATION_TO_PACK[dur] : undefined;
     if (!mapped || (hostSub.freeBoostsRemaining ?? 0) <= 0) return;
@@ -136,8 +150,8 @@ export default function WebListingBoostScreen() {
 
   const onConfirm = async () => {
     if (!user?.id || !listingId || !listing || busy) return;
-    const plan = getHostPlan ? getHostPlan() : 'free';
-    if (isFreePlan(plan)) { notify('Upgrade to a paid plan to use boosts.'); return; }
+    if (!planLimits.hasBoosts && !canPayPerBoost) { notify('Upgrade to a paid plan to use boosts.'); return; }
+    if (hasReachedBoostLimit) { notify(`You've reached your plan's limit of ${maxSimultaneous} simultaneous boost${maxSimultaneous === 1 ? '' : 's'}. Upgrade or wait for a boost to expire.`); return; }
     const remaining = credits?.[pick] ?? 0;
     const price = priceForPack(pick);
 
@@ -251,22 +265,34 @@ export default function WebListingBoostScreen() {
               </Card>
             ) : null}
 
-            {(() => {
-              const plan = getHostPlan ? getHostPlan() : 'free';
-              if (!isFreePlan(plan)) return null;
-              return (
-                <Card style={{ marginTop: 16, borderColor: '#FCD34D', backgroundColor: '#FFFBEB' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Feather name="lock" size={18} color="#B45309" />
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: '#78350F' }}>Boosts require a paid host plan</Text>
-                  </View>
-                  <Text style={{ marginTop: 6, fontSize: 13, color: '#78350F' }}>Upgrade to Starter, Pro, or Business to access boost packs and earn free monthly boosts.</Text>
-                  <View style={{ flexDirection: 'row', marginTop: 12 }}>
-                    <Button label="Compare plans" variant="primary" size="sm" onPress={() => { try { navigation.navigate('WebPlanComparison' as any); } catch { /* no-op */ } }} />
-                  </View>
-                </Card>
-              );
-            })()}
+            {!planLimits.hasBoosts && !canPayPerBoost ? (
+              <Card style={{ marginTop: 16, borderColor: '#FCD34D', backgroundColor: '#FFFBEB' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Feather name="lock" size={18} color="#B45309" />
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#78350F' }}>Boosts require a paid host plan</Text>
+                </View>
+                <Text style={{ marginTop: 6, fontSize: 13, color: '#78350F' }}>Upgrade to Starter, Pro, or Business to access boost packs and earn free monthly boosts.</Text>
+                <View style={{ flexDirection: 'row', marginTop: 12 }}>
+                  <Button label="Compare plans" variant="primary" size="sm" onPress={() => { try { navigation.navigate('WebPlanComparison' as any); } catch { /* no-op */ } }} />
+                </View>
+              </Card>
+            ) : null}
+
+            {hasReachedBoostLimit && !isBoostedNow ? (
+              <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Feather name="alert-circle" size={18} color="#B91C1C" />
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#7F1D1D' }}>Boost limit reached</Text>
+                </View>
+                <Text style={{ marginTop: 6, fontSize: 13, color: '#7F1D1D' }}>
+                  Your {hostPlan} plan allows {maxSimultaneous} simultaneous boost{maxSimultaneous === 1 ? '' : 's'}, and you currently have {boostsExcludingThis} active. Wait for one to expire or upgrade your plan.
+                </Text>
+                <View style={{ flexDirection: 'row', marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
+                  <Button label="Upgrade plan" variant="primary" size="sm" onPress={() => { try { navigation.navigate('WebHostSubscription' as any); } catch { /* no-op */ } }} />
+                  <Button label="Manage boosts" variant="outline" size="sm" onPress={() => { try { navigation.navigate('WebBoostManagement' as any); } catch { /* no-op */ } }} />
+                </View>
+              </Card>
+            ) : null}
 
             {hostSub && (hostSub.freeBoostsRemaining ?? 0) > 0 && hostSub.freeBoostDuration && FREE_DURATION_TO_PACK[hostSub.freeBoostDuration] && !isBoostedNow ? (
               <Card style={{ marginTop: 16, borderColor: '#86EFAC', backgroundColor: '#F0FDF4' }}>
