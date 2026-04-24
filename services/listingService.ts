@@ -36,6 +36,8 @@ export interface ListingData {
   existing_roommates?: any[];
   outreach_unlocked_at?: string;
   assigned_agent_id?: string;
+  is_archived?: boolean;
+  archived_at?: string | null;
 }
 
 export function mapListingToProperty(l: any, fallbackHostName?: string): Property {
@@ -203,6 +205,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
     'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
+    'is_archived', 'archived_at',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },
