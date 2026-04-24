@@ -54,7 +54,7 @@ export default function WebAgentAIPairingScreen() {
     setErr(null);
     try {
       const [listingRes, rentersRes, _pair] = await Promise.all([
-        supabase.from('properties').select('id, title, rent, price_monthly, bedrooms, bathrooms, neighborhood, city').eq('id', listingId).maybeSingle(),
+        supabase.from('listings').select('id, title, rent, price_monthly, bedrooms, bathrooms, neighborhood, city').eq('id', listingId).maybeSingle(),
         supabase.from('users').select('id, name, date_of_birth, occupation, budget_min, budget_max').in('id', renterIds),
         getPairing(renterIds, listingId),
       ]);
