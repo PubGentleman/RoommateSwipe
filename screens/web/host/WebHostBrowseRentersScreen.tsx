@@ -76,7 +76,7 @@ export default function WebHostBrowseRentersScreen() {
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
-        supabase.from('users').select('*, profile:profiles(*)').eq('role', 'renter').eq('is_active', true).order('last_active_at', { ascending: false }).limit(100),
+        supabase.from('users').select('*, profile:profiles(*)').eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
       ]);
 
