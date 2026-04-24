@@ -52,7 +52,7 @@ export default function AboutScreen() {
     <ScreenScrollView style={{ flex: 1, backgroundColor: '#0a0a0a' }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={styles.hero}>
         <View style={styles.heroLabelWrap}>
-          <Text style={styles.heroLabelText}>ABOUT ROOMDR</Text>
+          <Text style={styles.heroLabelText}>ABOUT RHOME</Text>
         </View>
         <Text style={styles.heroTitle}>Finding home{'\n'}shouldn't feel like{'\n'}a gamble</Text>
         <Text style={styles.heroSub}>Rhome was built to solve one of the biggest problems in city living -- finding a roommate you actually get along with.</Text>
@@ -84,7 +84,7 @@ export default function AboutScreen() {
             Our platform uses <Text style={styles.highlight}>smart algorithms</Text>, user profiles, and neighborhood-based location matching to help renters and hosts connect with the right people faster. No scams. No endless scrolling. No mismatches.
           </Text>
           <Text style={styles.introText}>
-            Rhome isn't just another housing app. It'styles a <Text style={styles.highlight}>smarter, safer, more human</Text> way to find where -- and who -- you call home.
+            Rhome isn't just another housing app. It's a <Text style={styles.highlight}>smarter, safer, more human</Text> way to find where -- and who -- you call home.
           </Text>
           <View style={styles.quote}>
             <Text style={styles.quoteText}>"Finding a roommate or a place to live shouldn't feel like gambling with your peace, safety, or money. Rhome was created to fix that."</Text>
@@ -140,7 +140,7 @@ export default function AboutScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>2025 Rhome. All rights reserved.</Text>
+        <Text style={styles.footerText}>© 2025–2026 Rhome. All rights reserved.</Text>
       </View>
     </ScreenScrollView>
   );

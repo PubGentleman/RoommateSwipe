@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription, updateSubscription, BillingCycle } from '../../services/subscriptionService';
 
 type Plan = {
-  id: 'basic' | 'plus' | 'elite';
+  id: 'free' | 'plus' | 'elite';
   name: string;
   monthly: number;
   popular?: boolean;
@@ -18,23 +18,23 @@ type Plan = {
 
 const PLANS: Plan[] = [
   {
-    id: 'basic',
+    id: 'free',
     name: 'Free',
     monthly: 0,
-    features: ['5 likes per day', '50 messages per month', 'Basic matching', '1 active group'],
+    features: ['10 swipes per day', '1 active group', '5 Pi AI messages/day', 'Basic matching', 'Apartment preferences'],
   },
   {
     id: 'plus',
     name: 'Plus',
     monthly: 14.99,
     popular: true,
-    features: ['15 likes per day', 'Unlimited messages', 'See who liked you', '5 super interests/mo', '3 rewinds per day', '1 free boost per week'],
+    features: ['Unlimited swipes', 'Advanced filters', 'See who liked you', 'Verified badge', 'Match compatibility breakdown', 'Up to 3 active groups', '50 Pi AI messages/day', 'AI group & apartment suggestions'],
   },
   {
     id: 'elite',
     name: 'Elite',
     monthly: 29.99,
-    features: ['Everything in Plus', 'Unlimited likes', 'Advanced filters', 'Cold messaging', '24h boosts, 3/wk free', 'Priority support'],
+    features: ['Everything in Plus', 'Profile boost', 'Priority in search', 'Read receipts', 'Unlimited groups', '200 Pi AI messages/day', 'Dedicated support'],
   },
 ];
 
@@ -61,7 +61,7 @@ export default function WebPlansScreen() {
     || !!(user as any)?.hostType;
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [selected, setSelected] = useState<Plan['id']>('plus');
-  const [currentPlan, setCurrentPlan] = useState<string>('basic');
+  const [currentPlan, setCurrentPlan] = useState<string>('free');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,9 +77,9 @@ export default function WebPlansScreen() {
       const sub = await withTimeout(getSubscription(user.id)).catch((e) => {
         console.warn('[WebPlans] subscription', e); return null as any;
       });
-      const plan = (sub?.plan as Plan['id']) || 'basic';
+      const plan = (sub?.plan as Plan['id']) || 'free';
       setCurrentPlan(plan);
-      if (plan !== 'basic') setSelected(plan);
+      if (plan !== 'free') setSelected(plan);
       if (sub?.billing_cycle) setCycle(sub.billing_cycle as BillingCycle);
     } finally {
       setLoading(false);
@@ -94,7 +94,7 @@ export default function WebPlansScreen() {
       notify('You\'re already on this plan.');
       return;
     }
-    if (selected === 'basic') {
+    if (selected === 'free') {
       notify('Switching to Free is handled in Settings → Subscription');
       return;
     }
@@ -123,7 +123,7 @@ export default function WebPlansScreen() {
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2>Choose your plan</H2>
           <Sub>Cancel anytime · 7-day free trial on paid plans</Sub>
-          {currentPlan && currentPlan !== 'basic' ? (
+          {currentPlan && currentPlan !== 'free' ? (
             <Text style={{ marginTop: 8, fontSize: 13, color: C.success, fontWeight: '700' }}>
               Current plan: {currentPlan.toUpperCase()}
             </Text>

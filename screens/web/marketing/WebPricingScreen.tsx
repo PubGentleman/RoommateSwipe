@@ -44,40 +44,47 @@ export default function WebPricingScreen() {
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
   const [annual, setAnnual] = useState(false);
 
-  const basic: PlanFeat[] = [
-    { txt: 'Create profile', ok: true },
-    { txt: '30 likes per day', ok: true },
+  const free: PlanFeat[] = [
+    { txt: '10 swipes per day', ok: true },
     { txt: 'Basic matching', ok: true },
+    { txt: '1 active group', ok: true },
+    { txt: '5 Pi AI messages/day', ok: true },
     { txt: 'Advanced filters', ok: false },
     { txt: 'See who liked you', ok: false },
     { txt: 'Verified badge', ok: false },
   ];
-  const premium: PlanFeat[] = [
-    { txt: 'Unlimited likes', ok: true },
+  const plus: PlanFeat[] = [
+    { txt: 'Unlimited swipes', ok: true },
     { txt: 'Advanced filters', ok: true },
     { txt: 'See who liked you', ok: true },
     { txt: 'Verified badge', ok: true },
-    { txt: 'Chat priority', ok: true },
-    { txt: 'Group tools', ok: true },
+    { txt: 'Match compatibility breakdown', ok: true },
+    { txt: 'Up to 3 active groups', ok: true },
+    { txt: '50 Pi AI messages/day', ok: true },
+    { txt: 'AI group & apartment suggestions', ok: true },
   ];
-  const boost: PlanFeat[] = [
-    { txt: 'Show profile to 1,000+ users', ok: true },
-    { txt: '24-hour visibility boost', ok: true },
-    { txt: 'Top placement in matches', ok: true },
-    { txt: 'Extra 100 likes', ok: true },
-    { txt: 'Recurring charge', ok: false },
-    { txt: 'Long-term benefits', ok: false },
+  const elite: PlanFeat[] = [
+    { txt: 'Everything in Plus', ok: true },
+    { txt: 'Profile boost', ok: true },
+    { txt: 'Priority in search', ok: true },
+    { txt: 'Read receipts', ok: true },
+    { txt: 'Unlimited groups', ok: true },
+    { txt: '200 Pi AI messages/day', ok: true },
+    { txt: 'Dedicated support', ok: true },
   ];
 
   const tableRows = [
-    ['Profile Creation', '✓', '✓', '✓'],
-    ['Likes Per Day', '30', 'Unlimited', '+100'],
-    ['See Who Liked You', '✗', '✓', '✗'],
-    ['Advanced Filters', '✗', '✓', '✗'],
-    ['Verified Badge', '✗', '✓', '✗'],
-    ['Chat Priority Support', '✗', '✓', '✗'],
-    ['Boost Visibility', '✗', '✗', '✓'],
-    ['Group Chat Tools', 'Basic', 'Advanced', 'Basic'],
+    ['Daily Swipes', '10', 'Unlimited', 'Unlimited'],
+    ['Active Groups', '1', '3', 'Unlimited'],
+    ['Pi AI Messages/day', '5', '50', '200'],
+    ['Advanced Filters', '✗', '✓', '✓'],
+    ['See Who Liked You', '✗', '✓', '✓'],
+    ['Verified Badge', '✗', '✓', '✓'],
+    ['Match Breakdown', '✗', '✓', '✓'],
+    ['Profile Boost', '✗', '✗', '✓'],
+    ['Priority in Search', '✗', '✗', '✓'],
+    ['Read Receipts', '✗', '✗', '✓'],
+    ['Dedicated Support', '✗', '✗', '✓'],
   ];
 
   return (
@@ -112,15 +119,20 @@ export default function WebPricingScreen() {
           <Lead style={{ marginTop: 12 }}>Pricing for finding your roommates</Lead>
         </View>
         <Grid cols={3}>
-          <PlanCard title="Basic" sub="Perfect to get started" price="Free" accent={M.primary}
-            features={basic} ctaLabel="Get Started" ctaVariant="outline" onCta={() => go('WebSignUp')} />
-          <PlanCard title="Premium" sub="Serious about finding your match"
-            price={annual ? '$79.90' : '$9.99'} period={annual ? '/year' : '/month'} accent={M.primary}
-            features={premium} ctaLabel="Start Free Trial" ctaVariant="primary" popular
-            footnote={annual ? 'Save $39.78 (33%)' : undefined} onCta={() => go('WebSignUp')} />
-          <PlanCard title="Boost" sub="Get extra visibility" price="$4.99" period="one-time" accent={M.secondary}
-            features={boost} ctaLabel="Add Boost" ctaVariant="secondary" onCta={() => go('WebSignUp')} />
+          <PlanCard title="Free" sub="Get started" price="Free" accent={M.primary}
+            features={free} ctaLabel="Sign Up Free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
+          <PlanCard title="Plus" sub="Most popular"
+            price={annual ? '$143.90' : '$14.99'} period={annual ? '/year' : '/month'} accent={M.primary}
+            features={plus} ctaLabel="Get Plus" ctaVariant="primary" popular
+            footnote={annual ? 'Save $35.98 (20%)' : undefined} onCta={() => go('WebSignUp')} />
+          <PlanCard title="Elite" sub="Power users"
+            price={annual ? '$287.90' : '$29.99'} period={annual ? '/year' : '/month'} accent={M.secondary}
+            features={elite} ctaLabel="Get Elite" ctaVariant="secondary"
+            footnote={annual ? 'Save $71.98 (20%)' : undefined} onCta={() => go('WebSignUp')} />
         </Grid>
+        <Text style={{ marginTop: 16, fontSize: 13, color: M.ink3, textAlign: 'center' }}>
+          All plans can purchase listing boosts starting at $2.99.
+        </Text>
       </Section>
 
       {/* Comparison Table */}
@@ -130,7 +142,7 @@ export default function WebPricingScreen() {
         </View>
         <View style={{ borderWidth: 1, borderColor: M.line, borderRadius: 12, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', backgroundColor: M.bg3 }}>
-            {['Feature', 'Basic', 'Premium', 'Boost'].map((h, i) => (
+            {['Feature', 'Free', 'Plus', 'Elite'].map((h, i) => (
               <Text key={h} style={{ flex: i === 0 ? 2 : 1, padding: 14, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', color: M.ink3, textAlign: i === 0 ? 'left' : 'center' }}>
                 {h}
               </Text>
@@ -156,10 +168,10 @@ export default function WebPricingScreen() {
         </View>
         <View style={{ maxWidth: 900, width: '100%', marginHorizontal: 'auto' as any }}>
           <Grid cols={2} gap={24}>
-            <HostPlan title="Free" sub="Post listings, zero cost" price="" features={['Up to 3 listings', 'Basic listing tools', 'Contact interested groups', 'Featured placement', 'Lead priority']} okFlags={[true, true, true, false, false]} variant="outline" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Starter" sub="For individual landlords" price="$29" period="/month" accent={M.primary} features={['Unlimited listings', 'Advanced analytics', 'Verified badge', 'Lead priority support', 'Multiple properties']} okFlags={[true, true, true, true, false]} variant="primary" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Pro" sub="For property managers" price="$79" period="/month" accent={M.secondary} features={['Up to 20 properties', 'Featured placement', 'API access', 'Dedicated support', 'Enterprise tools']} okFlags={[true, true, true, true, false]} variant="secondary" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Business" sub="For large portfolios" price="$199" period="/month" accent={M.primary} features={['Unlimited properties', 'All Pro features', 'Custom integrations', 'Account manager', 'White-label option']} okFlags={[true, true, true, true, true]} variant="primary" onPress={() => go('WebContact')} ctaLabel="Contact Sales" />
+            <HostPlan title="Free" sub="Post your first listing" price="" features={['1 active listing', 'Basic inquiry management', 'Standard search placement']} okFlags={[true, true, true]} variant="outline" onPress={() => go('WebSignUp')} />
+            <HostPlan title="Starter" sub="For individual landlords" price="$19.99" period="/month" accent={M.primary} features={['Up to 5 listings', 'Proactive outreach (3 groups/day)', 'Priority placement', 'Verified badge', '1 free 12h boost/month']} okFlags={[true, true, true, true, true]} variant="primary" onPress={() => go('WebSignUp')} />
+            <HostPlan title="Pro" sub="For active hosts" price="$49.99" period="/month" accent={M.secondary} features={['Unlimited listings', 'Outreach (5 groups/day)', 'Top placement', 'Basic analytics', '3 simultaneous boosts']} okFlags={[true, true, true, true, true]} variant="secondary" onPress={() => go('WebSignUp')} />
+            <HostPlan title="Business" sub="For property managers" price="$99.99" period="/month" accent={M.primary} features={['Unlimited listings', 'Outreach (10 groups/day)', 'Advanced analytics', 'Company branding', 'Dedicated support']} okFlags={[true, true, true, true, true]} variant="primary" onPress={() => go('WebContact')} ctaLabel="Contact Sales" />
           </Grid>
         </View>
       </Section>

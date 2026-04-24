@@ -8,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription, BillingCycle } from '../../services/subscriptionService';
 
 type HostPlan = {
-  id: 'starter' | 'pro' | 'business';
+  id: 'free' | 'starter' | 'pro' | 'business';
   name: string;
   monthly: number;
   popular?: boolean;
@@ -18,26 +18,33 @@ type HostPlan = {
 
 const PLANS: HostPlan[] = [
   {
+    id: 'free',
+    name: 'Free',
+    monthly: 0,
+    tagline: 'Post your first listing',
+    features: ['1 active listing', 'Basic inquiry management', 'Standard search placement'],
+  },
+  {
     id: 'starter',
     name: 'Starter',
-    monthly: 0,
-    tagline: 'For first-time hosts',
-    features: ['1 active listing', '5 inquiry responses / mo', 'Basic analytics', 'Standard listing placement'],
+    monthly: 19.99,
+    tagline: 'For individual landlords',
+    features: ['Up to 5 listings', 'Proactive outreach (3 groups/day)', 'Priority placement', 'Verified badge', '1 free 12h boost / month'],
   },
   {
     id: 'pro',
     name: 'Pro',
-    monthly: 49,
+    monthly: 49.99,
     popular: true,
     tagline: 'For active hosts',
-    features: ['5 active listings', 'Unlimited inquiries', 'Full analytics', '1 free 24h boost / mo', 'Priority support'],
+    features: ['Unlimited listings', 'Outreach (5 groups/day)', 'Top placement', 'Basic analytics', '3 simultaneous boosts'],
   },
   {
     id: 'business',
     name: 'Business',
-    monthly: 149,
+    monthly: 99.99,
     tagline: 'For property managers',
-    features: ['Unlimited listings', 'Unlimited inquiries', 'Team seats included', '4 free boosts / mo', 'Dedicated account manager', 'API access'],
+    features: ['Unlimited listings', 'Outreach (10 groups/day)', 'Advanced analytics', 'Company branding', 'Dedicated support', 'Team seats'],
   },
 ];
 
@@ -53,17 +60,17 @@ export default function WebHostPricingScreen() {
   const { user } = useAuth();
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [selected, setSelected] = useState<HostPlan['id']>('pro');
-  const [currentPlan, setCurrentPlan] = useState<string>('starter');
+  const [currentPlan, setCurrentPlan] = useState<string>('free');
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     try {
       const sub = await getSubscription(user.id);
-      const plan = (sub?.plan as HostPlan['id']) || 'starter';
-      if (['starter', 'pro', 'business'].includes(plan)) {
+      const plan = (sub?.plan as HostPlan['id']) || 'free';
+      if (['free', 'starter', 'pro', 'business'].includes(plan)) {
         setCurrentPlan(plan);
-        if (plan !== 'starter') setSelected(plan);
+        if (plan !== 'free') setSelected(plan as HostPlan['id']);
       }
       if (sub?.billing_cycle) setCycle(sub.billing_cycle as BillingCycle);
     } finally { setLoading(false); }
@@ -74,7 +81,7 @@ export default function WebHostPricingScreen() {
   const onContinue = () => {
     if (!user) { notify('Please log in'); return; }
     if (selected === currentPlan && cycle === 'monthly') { notify("You're already on this plan."); return; }
-    if (selected === 'starter') { notify('To downgrade, go to Subscription settings.'); return; }
+    if (selected === 'free') { notify('To downgrade, go to Subscription settings.'); return; }
     try { navigation.navigate('WebPayment' as any, { plan: selected, billingCycle: cycle, isHost: true }); }
     catch (e: any) { notify(e?.message || 'Could not open checkout'); }
   };

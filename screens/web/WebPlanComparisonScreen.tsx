@@ -6,24 +6,24 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
 
 type Cycle = 'monthly' | 'yearly';
-type Tier = 'free' | 'plus' | 'pro';
+type Tier = 'free' | 'plus' | 'elite';
 
 const PLANS: { tier: Tier; name: string; tagline: string; monthly: number; yearly: number; features: string[]; highlight?: boolean }[] = [
   {
     tier: 'free', name: 'Free', tagline: 'Get started',
     monthly: 0, yearly: 0,
-    features: ['Up to 10 swipes/day', 'Basic match filters', 'Standard messaging', 'Community events'],
+    features: ['10 swipes/day', '1 active group', '5 Pi AI messages/day', 'Basic matching', 'Community events'],
   },
   {
     tier: 'plus', name: 'Plus', tagline: 'Most popular',
-    monthly: 9.99, yearly: 79,
-    features: ['Unlimited swipes', 'Advanced filters', 'See who liked you', 'Read receipts', 'Boost 1×/month', 'Priority support'],
+    monthly: 14.99, yearly: 143.90,
+    features: ['Unlimited swipes', 'Advanced filters', 'See who liked you', 'Verified badge', 'Match compatibility breakdown', 'Up to 3 active groups', '50 Pi AI messages/day', 'AI group & apartment suggestions'],
     highlight: true,
   },
   {
-    tier: 'pro', name: 'Pro', tagline: 'Power users',
-    monthly: 19.99, yearly: 159,
-    features: ['Everything in Plus', 'Pi AI Matchmaker', 'Trust score boost', 'Boost 5×/month', 'Group matchmaking', 'Early access to new features'],
+    tier: 'elite', name: 'Elite', tagline: 'Power users',
+    monthly: 29.99, yearly: 287.90,
+    features: ['Everything in Plus', 'Profile boost', 'Priority in search', 'Read receipts', 'Unlimited groups', '200 Pi AI messages/day', 'Dedicated support'],
   },
 ];
 
@@ -83,7 +83,7 @@ export default function WebPlanComparisonScreen() {
       try {
         const sub: any = await getSubscription(user.id);
         const t = sub?.tier || sub?.plan || 'free';
-        if (['free','plus','pro'].includes(t)) setCurrentTier(t);
+        if (['free','plus','elite'].includes(t)) setCurrentTier(t);
       } catch {}
     })();
   }, [user?.id]);
