@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getMyListings } from '../../services/listingService';
+import { getOutreachLogForHost } from '../../services/hostOutreachService';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
@@ -31,6 +32,8 @@ export default function WebHostAnalyticsScreen() {
   const [avgResponseHours, setAvgResponseHours] = useState<number | null>(null);
   const [priorViews, setPriorViews] = useState(0);
   const [priorInquiries, setPriorInquiries] = useState(0);
+  const [outreachSent, setOutreachSent] = useState(0);
+  const [outreachConvRate, setOutreachConvRate] = useState(0);
   const reqIdRef = useRef(0);
 
   const days = RANGE_DAYS[range];
@@ -128,6 +131,26 @@ export default function WebHostAnalyticsScreen() {
         setAvgResponseHours(null);
       }
 
+      try {
+        const outreachRes = await getOutreachLogForHost(user.id);
+        const outreachAll = (outreachRes && (outreachRes as any).success && (outreachRes as any).data) || [];
+        const sinceMs = new Date(sinceISO).getTime();
+        const inWindow = outreachAll.filter((o: any) => new Date(o.sentAt).getTime() >= sinceMs);
+        const sentCount = inWindow.length;
+        const convCount = cards.filter((c: any) => {
+          const cardCreated = new Date(c.created_at).getTime();
+          return inWindow.some((o: any) => o.listingId === c.listing_id && new Date(o.sentAt).getTime() <= cardCreated);
+        }).length;
+        const rate = sentCount > 0 ? Math.round((convCount / sentCount) * 100) : 0;
+        if (myReq === reqIdRef.current) {
+          setOutreachSent(sentCount);
+          setOutreachConvRate(rate);
+        }
+      } catch (e: any) {
+        console.warn('[WebHostAnalytics] outreach failed', e?.message || e);
+        if (myReq === reqIdRef.current) { setOutreachSent(0); setOutreachConvRate(0); }
+      }
+
       const top: TopRow[] = listingsLite
         .map(l => {
           const v = viewsByListing[l.id] || 0;
@@ -204,6 +227,7 @@ export default function WebHostAnalyticsScreen() {
                 { l: 'CONVERSION', v: `${conversionPct.toFixed(1)}%`, d: 'inquiries / views', c: C.info, icon: 'target' as const },
                 { l: 'AVG RESPONSE', v: avgResponseHours != null ? `${avgResponseHours}h` : '—', d: avgResponseHours != null ? 'across replies' : 'no replies yet', c: C.success, icon: 'zap' as const },
                 { l: 'BOOKED', v: funnel.booked.toString(), d: monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()} monthly` : 'No active rentals', c: C.warning, icon: 'check-circle' as const },
+                { l: 'OUTREACH SENT', v: outreachSent.toString(), d: outreachSent > 0 ? `${outreachConvRate}% conv. rate` : 'No outreach in range', c: C.info, icon: 'send' as const },
               ].map(k => (
                 <Card key={k.l} style={{ flex: 1 }} elevated>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>

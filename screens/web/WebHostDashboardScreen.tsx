@@ -7,6 +7,9 @@ import { HostShell, Card, Btn, Badge, StatBox, H1, H4, Sub, Small, H } from './h
 import { getMyListings } from '../../services/listingService';
 import { supabase } from '../../lib/supabase';
 import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
+import { getHostReviewSummary } from '../../services/reviewService';
+import { getHostChecklist, type HostChecklistStatus } from '../../utils/hostOnboardingChecklist';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface ListingRow {
   id: string;
@@ -16,9 +19,13 @@ interface ListingRow {
   is_active: boolean;
   is_paused: boolean;
   is_rented: boolean;
+  is_featured: boolean;
+  is_boosted: boolean;
   views: number;
   inquiries: number;
 }
+
+const CHECKLIST_DISMISS_KEY = (uid: string) => `host_checklist_web_dismissed_${uid}`;
 
 const FALLBACK_GRADIENTS: Array<[string, string]> = [
   ['#FFE5B4', '#FFD9A0'],
@@ -69,6 +76,9 @@ export default function WebHostDashboardScreen() {
   const [listings, setListings] = useState<ListingRow[]>([]);
   const [activity, setActivity] = useState<FeedEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<{ averageRating: number | null; reviewCount: number } | null>(null);
+  const [checklist, setChecklist] = useState<HostChecklistStatus | null>(null);
+  const [checklistDismissed, setChecklistDismissed] = useState(false);
   const reqIdRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -102,6 +112,8 @@ export default function WebHostDashboardScreen() {
         is_active: r.is_active ?? true,
         is_paused: r.is_paused ?? false,
         is_rented: r.is_rented ?? false,
+        is_featured: r.is_featured ?? false,
+        is_boosted: r.is_boosted ?? false,
         views: viewsById[r.id] || 0,
         inquiries: inquiriesById[r.id] || 0,
       }));
@@ -113,6 +125,40 @@ export default function WebHostDashboardScreen() {
       } catch (e: any) {
         console.warn('[WebHostDashboard] feed load failed', e?.message || e);
         if (myReq === reqIdRef.current) setActivity([]);
+      }
+
+      try {
+        const summary = await getHostReviewSummary(user.id);
+        if (myReq === reqIdRef.current) {
+          setReviewSummary({ averageRating: summary.averageRating, reviewCount: summary.reviewCount });
+        }
+      } catch (e: any) {
+        console.warn('[WebHostDashboard] review summary failed', e?.message || e);
+        if (myReq === reqIdRef.current) setReviewSummary(null);
+      }
+
+      try {
+        const dismissed = await AsyncStorage.getItem(CHECKLIST_DISMISS_KEY(user.id));
+        if (myReq !== reqIdRef.current) return;
+        if (dismissed === 'true') {
+          setChecklistDismissed(true);
+          setChecklist(null);
+        } else {
+          const checklistInput = mapped.map((l) => ({
+            photos: l.photos,
+            price: l.rent,
+            featured: l.is_featured || l.is_boosted,
+            listingBoost: undefined,
+          })) as any;
+          const status = await getHostChecklist(user as any, checklistInput);
+          if (myReq === reqIdRef.current) {
+            setChecklist(status);
+            setChecklistDismissed(status.dismissed);
+          }
+        }
+      } catch (e: any) {
+        console.warn('[WebHostDashboard] checklist load failed', e?.message || e);
+        if (myReq === reqIdRef.current) setChecklist(null);
       }
     } catch (e: any) {
       console.warn('[WebHostDashboard] load failed', e?.message || e);
@@ -163,6 +209,65 @@ export default function WebHostDashboardScreen() {
           <Sub style={{ marginTop: 4 }}>{error}</Sub>
           <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
             <Btn label="Try again" feather="refresh-cw" size="sm" onPress={load} />
+          </View>
+        </Card>
+      ) : null}
+
+      {checklist && !checklist.allComplete && !checklistDismissed ? (
+        <Card style={{ marginBottom: 24, borderColor: '#FCD34D', backgroundColor: '#FFFBEB' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <Feather name="check-circle" size={16} color="#B45309" />
+                <Text style={{ fontWeight: '700', color: '#92400E' }}>
+                  Setup progress · {checklist.completedCount}/{checklist.totalSteps}
+                </Text>
+              </View>
+              {checklist.currentStep ? (
+                <>
+                  <Text style={{ color: H.ink, fontWeight: '600', marginBottom: 2 }}>
+                    Next: {checklist.currentStep.title}
+                  </Text>
+                  <Sub>{checklist.currentStep.description}</Sub>
+                  {checklist.currentStep.tip ? (
+                    <Small style={{ marginTop: 6, color: '#92400E' }}>Tip: {checklist.currentStep.tip}</Small>
+                  ) : null}
+                </>
+              ) : (
+                <Sub>Keep going to unlock your full host experience.</Sub>
+              )}
+              <View style={{ height: 6, backgroundColor: '#FDE68A', borderRadius: 3, marginTop: 12, overflow: 'hidden' }}>
+                <View style={{ width: `${(checklist.completedCount / Math.max(1, checklist.totalSteps)) * 100}%`, height: '100%', backgroundColor: '#F59E0B' }} />
+              </View>
+              {checklist.currentStep?.action ? (
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                  <Btn
+                    label={checklist.currentStep.action.label}
+                    feather="arrow-right"
+                    size="sm"
+                    onPress={() => {
+                      const id = checklist.currentStep?.id;
+                      const route =
+                        id === 'first_listing' ? 'WebCreateListing'
+                        : id === 'photos' || id === 'pricing' ? 'WebMyListings'
+                        : id === 'boost' ? 'WebListingBoost'
+                        : 'WebProfile';
+                      go(route);
+                    }}
+                  />
+                </View>
+              ) : null}
+            </View>
+            <Pressable
+              onPress={async () => {
+                if (!user?.id) return;
+                await AsyncStorage.setItem(CHECKLIST_DISMISS_KEY(user.id), 'true');
+                setChecklistDismissed(true);
+              }}
+              hitSlop={8}
+            >
+              <Feather name="x" size={16} color="#92400E" />
+            </Pressable>
           </View>
         </Card>
       ) : null}
@@ -259,6 +364,33 @@ export default function WebHostDashboardScreen() {
                 ) : null}
                 <Btn label="Subscription" feather="credit-card" variant="outline" full onPress={() => go('WebHostSubscription')} />
               </View>
+            </Card>
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <H4>Reviews</H4>
+                {reviewSummary && reviewSummary.reviewCount > 0 ? (
+                  <Pressable onPress={() => go('WebProfile')}>
+                    <Text style={{ color: H.primary, fontWeight: '600', fontSize: 12 }}>View all →</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {!reviewSummary ? (
+                <Sub>Loading…</Sub>
+              ) : reviewSummary.reviewCount === 0 ? (
+                <Sub>No reviews yet. Renters can review you after a confirmed booking or showing.</Sub>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                    <Feather name="star" size={18} color="#F59E0B" />
+                    <Text style={{ fontSize: 22, fontWeight: '700', color: H.ink }}>
+                      {reviewSummary.averageRating != null ? reviewSummary.averageRating.toFixed(1) : '—'}
+                    </Text>
+                  </View>
+                  <Sub>
+                    {reviewSummary.reviewCount} review{reviewSummary.reviewCount === 1 ? '' : 's'}
+                  </Sub>
+                </View>
+              )}
             </Card>
             {listings.length === 0 ? null : totalViews === 0 ? (
               <Card>

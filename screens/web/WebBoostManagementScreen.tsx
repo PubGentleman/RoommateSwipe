@@ -4,7 +4,16 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyListings } from '../../services/listingService';
-import { getBoostHistory, BoostHistoryEntry } from '../../services/boostManagementService';
+import {
+  getBoostHistory,
+  BoostHistoryEntry,
+  getBoostSummary,
+  BoostSummary,
+  getAutoBoostSchedules,
+  AutoBoostSchedule,
+  toggleAutoBoostSchedule,
+  deleteAutoBoostSchedule,
+} from '../../services/boostManagementService';
 import { StorageService } from '../../utils/storage';
 import { C, Card, Button, WebPage } from './_shell';
 
@@ -73,6 +82,9 @@ export default function WebBoostManagementScreen() {
   const [active, setActive] = useState<ActiveBoost[]>([]);
   const [history, setHistory] = useState<BoostHistoryEntry[]>([]);
   const [credits, setCredits] = useState<{ quick: number; standard: number; extended: number } | null>(null);
+  const [summary, setSummary] = useState<BoostSummary | null>(null);
+  const [schedules, setSchedules] = useState<AutoBoostSchedule[]>([]);
+  const [scheduleBusy, setScheduleBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reqIdRef = useRef(0);
@@ -82,10 +94,11 @@ export default function WebBoostManagementScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const [listings, hist, c] = await Promise.all([
+      const [listings, hist, c, sched] = await Promise.all([
         getMyListings(user.id).catch(() => []),
         getBoostHistory(user.id, 50).catch(() => []),
         StorageService.getBoostCredits(user.id).catch(() => ({ quick: 0, standard: 0, extended: 0 })),
+        getAutoBoostSchedules(user.id).catch(() => [] as AutoBoostSchedule[]),
       ]);
       if (myReq !== reqIdRef.current) return;
 
@@ -102,6 +115,15 @@ export default function WebBoostManagementScreen() {
       setActive(live);
       setHistory(hist);
       setCredits(c);
+      setSchedules(sched);
+
+      try {
+        const sum = await getBoostSummary(user.id, c);
+        if (myReq === reqIdRef.current) setSummary(sum);
+      } catch (e: any) {
+        console.warn('[WebBoostManagement] summary failed', e?.message || e);
+        if (myReq === reqIdRef.current) setSummary(null);
+      }
     } catch (e: any) {
       console.warn('[WebBoostManagement] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load boosts');
@@ -212,6 +234,26 @@ export default function WebBoostManagementScreen() {
               </View>
             ) : null}
 
+            {summary && summary.totalBoosts > 0 ? (
+              <View style={s.statsGrid}>
+                <SummaryStat label="Total boosts" value={String(summary.totalBoosts)} />
+                <SummaryStat label="Total spent" value={`$${(summary.totalSpentCents / 100).toFixed(2)}`} />
+                <SummaryStat
+                  label="Avg lift"
+                  value={`${summary.avgLiftPercentage >= 0 ? '+' : ''}${summary.avgLiftPercentage}%`}
+                  valueColor={summary.avgLiftPercentage >= 0 ? '#3ECF8E' : '#EF4444'}
+                />
+                <SummaryStat label="Avg views / boost" value={String(summary.avgViewsPerBoost)} />
+                <SummaryStat label="Avg inquiries" value={String(summary.avgInquiriesPerBoost)} />
+                {summary.bestBoostType ? (
+                  <SummaryStat
+                    label="Best performing"
+                    value={TIER_META[asTier(summary.bestBoostType)].label}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+
             {/* Active boosts */}
             <View style={s.sectionHead}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -242,6 +284,82 @@ export default function WebBoostManagementScreen() {
                 {active.map((b) => <ActiveBoostCard key={b.listingId} boost={b} />)}
               </View>
             )}
+
+            {/* Auto-Boost Schedules */}
+            {schedules.length > 0 ? (
+              <>
+                <View style={[s.sectionHead, { marginTop: 32 }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Feather name="repeat" size={18} color="#A855F7" />
+                    <Text style={s.sectionTitle}>Auto-Boost Schedules</Text>
+                    <View style={s.countBadge}><Text style={s.countText}>{schedules.length}</Text></View>
+                  </View>
+                </View>
+                <View style={{ gap: 10 }}>
+                  {schedules.map((sch) => {
+                    const tier = asTier(sch.boostType);
+                    const meta = TIER_META[tier];
+                    const next = sch.nextBoostAt ? new Date(sch.nextBoostAt) : null;
+                    const busy = scheduleBusy === sch.id;
+                    return (
+                      <View key={sch.id} style={s.scheduleCard}>
+                        <View style={[s.histIcon, { backgroundColor: meta.iconBg }]}>
+                          <Feather name="repeat" size={16} color={meta.iconColor} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 160 }}>
+                          <Text style={s.histTitle} numberOfLines={1}>{sch.listingTitle}</Text>
+                          <Text style={s.histMeta} numberOfLines={1}>
+                            {meta.label} · {sch.frequency.replace(/_/g, ' ')} at {sch.preferredTime}
+                          </Text>
+                          {next ? (
+                            <Text style={[s.histMeta, { marginTop: 2 }]}>
+                              Next: {next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} at{' '}
+                              {next.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Button
+                            label={sch.isActive ? 'Pause' : 'Resume'}
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onPress={async () => {
+                              setScheduleBusy(sch.id);
+                              try {
+                                await toggleAutoBoostSchedule(sch.id, !sch.isActive);
+                                await load();
+                              } catch (e: any) {
+                                console.warn('[WebBoostManagement] toggle failed', e?.message || e);
+                              } finally {
+                                setScheduleBusy(null);
+                              }
+                            }}
+                          />
+                          <Button
+                            label="Delete"
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onPress={async () => {
+                              setScheduleBusy(sch.id);
+                              try {
+                                await deleteAutoBoostSchedule(sch.id);
+                                await load();
+                              } catch (e: any) {
+                                console.warn('[WebBoostManagement] delete failed', e?.message || e);
+                              } finally {
+                                setScheduleBusy(null);
+                              }
+                            }}
+                          />
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
 
             {/* History */}
             <View style={[s.sectionHead, { marginTop: 32 }]}>
@@ -296,6 +414,15 @@ export default function WebBoostManagementScreen() {
         )}
       </ScrollView>
     </WebPage>
+  );
+}
+
+function SummaryStat({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
+  return (
+    <View style={s.summaryStat}>
+      <Text style={[s.summaryStatValue, valueColor ? { color: valueColor } : null]} numberOfLines={1}>{value}</Text>
+      <Text style={s.summaryStatLabel} numberOfLines={1}>{label}</Text>
+    </View>
   );
 }
 
@@ -471,4 +598,21 @@ const s = StyleSheet.create({
   liftUp: { color: '#3ECF8E' },
   liftDown: { color: '#EF4444' },
   liftCost: { fontSize: 11, color: C.ink4 },
+
+  statsGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginBottom: 22 },
+  summaryStat: {
+    flexBasis: 150, flexGrow: 1, minWidth: 130,
+    backgroundColor: C.bg, borderRadius: 12,
+    borderWidth: 1, borderColor: C.lineLight,
+    paddingVertical: 14, paddingHorizontal: 14,
+  },
+  summaryStatValue: { fontSize: 18, fontWeight: '800', color: C.ink },
+  summaryStatLabel: { fontSize: 11, color: C.ink4, marginTop: 4 },
+
+  scheduleCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap',
+    backgroundColor: C.bg, borderRadius: 12,
+    borderWidth: 1, borderColor: C.lineLight,
+    paddingVertical: 14, paddingHorizontal: 16,
+  },
 });
