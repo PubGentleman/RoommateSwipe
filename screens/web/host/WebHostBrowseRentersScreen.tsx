@@ -231,7 +231,7 @@ export default function WebHostBrowseRentersScreen() {
           <Sub style={{ marginTop: 8 }}>
             {selectedListing
               ? `Renters compatible with ${selectedListing.title || 'your listing'} (${intent === 'room' ? 'roommate-seekers' : 'entire-apartment seekers'})`
-              : 'Pick one of your listings to see renters tailored to it.'}
+              : 'Showing all active renters. Pick a listing to tailor the pool.'}
           </Sub>
         </View>
         <Btn label={piActive ? 'Pi-rank: ON' : 'Pi-rank'} icon="✨" variant={piActive ? 'primary' : 'outline'} onPress={togglePi} />
@@ -319,7 +319,7 @@ export default function WebHostBrowseRentersScreen() {
           <Sub style={{ marginTop: 4, textAlign: 'center' }}>
             {selectedListing
               ? 'Try a different listing, widen your budget, or turn off Pi-rank.'
-              : 'Pick one of your listings to refine the pool.'}
+              : 'Try widening your budget or clearing the search.'}
           </Sub>
         </Card>
       ) : view === 'grid' ? (
