@@ -114,7 +114,7 @@ export default function WebPlanComparisonScreen() {
               backgroundColor: cycle === c ? C.bg : 'transparent',
             }}>
               <Sub style={{ color: cycle === c ? C.ink : C.ink3, fontWeight: '700', textTransform: 'capitalize' }}>
-                {c}{c === 'yearly' ? ' (save 30%)' : ''}
+                {c}{c === 'yearly' ? ' (save 20%)' : ''}
               </Sub>
             </Pressable>
           ))}

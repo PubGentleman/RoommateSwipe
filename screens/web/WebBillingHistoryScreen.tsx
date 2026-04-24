@@ -9,6 +9,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
 import { getRecentTransactions, formatCents, type Transaction } from '../../services/revenueService';
 import { supabase } from '../../lib/supabase';
+import { HOST_PLANS } from '../../utils/hostPricing';
+import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
 
 async function openStripePortal() {
   try {
@@ -44,14 +46,27 @@ function fmtDate(v: any) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function monthlyPriceFor(plan: string): number | null {
+  const key = plan.toLowerCase();
+  const renter = (RENTER_PLAN_LIMITS as any)[key];
+  if (renter?.price) {
+    const m = String(renter.price).match(/\$([\d.]+)/);
+    if (m) return parseFloat(m[1]);
+  }
+  const host = (HOST_PLANS as any)[key];
+  if (host && typeof host.price === 'number') return host.price;
+  return null;
+}
+
 function planPrice(plan?: string, cycle?: string): string | null {
   if (!plan) return null;
-  const monthly: Record<string, number> = { free: 0, plus: 14.99, pro: 49, premium: 49, elite: 99 };
-  const base = monthly[plan.toLowerCase()];
+  const base = monthlyPriceFor(plan);
   if (base == null) return null;
   if (base === 0) return 'Free';
-  const isAnnual = (cycle || '').toLowerCase() === 'annual' || (cycle || '').toLowerCase() === 'yearly';
-  return isAnnual ? `$${(base * 10).toFixed(2)}/yr` : `$${base.toFixed(2)}/month`;
+  const cyc = (cycle || '').toLowerCase();
+  if (cyc === 'annual' || cyc === 'yearly') return `$${(base * 12 * 0.8).toFixed(2)}/yr`;
+  if (cyc === '3month') return `$${(base * 3 * 0.9).toFixed(2)}/3 mo`;
+  return `$${base.toFixed(2)}/month`;
 }
 
 export default function WebBillingHistoryScreen() {
@@ -119,13 +134,13 @@ export default function WebBillingHistoryScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <Pressable
-                  onPress={() => { try { navigation.navigate('WebPlans' as any); } catch { /* no-op */ } }}
+                  onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
                   style={[s.planBtn, { backgroundColor: H.primary, borderColor: H.primary }]}
                 >
                   <Text style={[s.planBtnText, { color: '#fff' }]}>{(sub?.plan || 'free').toLowerCase() === 'free' ? 'Upgrade' : 'Manage plan'}</Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => { try { navigation.navigate('WebPlans' as any); } catch { /* no-op */ } }}
+                  onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
                   style={[s.planBtn, { borderColor: 'rgba(59,130,246,0.3)' }]}
                 >
                   <Text style={[s.planBtnText, { color: BLUE }]}>Compare plans</Text>

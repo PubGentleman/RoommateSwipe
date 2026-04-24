@@ -44,7 +44,7 @@ const PLANS: HostPlan[] = [
     name: 'Business',
     monthly: 99.99,
     tagline: 'For property managers',
-    features: ['Unlimited listings', 'Outreach (10 groups/day)', 'Advanced analytics', 'Company branding', 'Dedicated support', 'Team seats'],
+    features: ['Unlimited listings', 'Outreach (10 groups/day)', 'Featured listing badge', 'Advanced analytics', '2 free 24h boosts/month', '10 simultaneous boosts', 'Company branding', 'Dedicated support'],
   },
 ];
 
@@ -98,7 +98,7 @@ export default function WebHostPricingScreen() {
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2>Host plans</H2>
           <Sub style={{ marginTop: 4 }}>Pick a plan that fits your portfolio · cancel anytime</Sub>
-          {currentPlan !== 'starter' ? (
+          {currentPlan !== 'free' ? (
             <Text style={{ marginTop: 8, fontSize: 13, color: C.success, fontWeight: '700' }}>
               Current: {currentPlan.toUpperCase()}
             </Text>
