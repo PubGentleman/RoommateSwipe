@@ -12,6 +12,9 @@ import {
   getAutoMatchStats,
   getUserAutoGroups,
 } from '../../services/piAutoMatchService';
+import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
+import { needsRoommates } from '../../utils/renterIntentUtils';
+import { supabase } from '../../lib/supabase';
 
 const PI_PURPLE = '#A78BFA';
 const BLUE = '#60A5FA';
@@ -22,14 +25,14 @@ const ROOMMATE_OPTIONS = ['No preference', '1 roommate', '2 roommates', '3 roomm
 const BEDROOM_OPTIONS = ['No preference', 'Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4+ bedrooms'];
 const GENDER_OPTIONS = ['Any', 'Same gender', 'Male only', 'Female only'];
 
-const ROOMMATE_NUMS: Record<string, number | null> = {
-  'No preference': null, '1 roommate': 1, '2 roommates': 2, '3 roommates': 3, '4+ roommates': 4,
+const ROOMMATE_NUMS: Record<string, number> = {
+  'No preference': 0, '1 roommate': 1, '2 roommates': 2, '3 roommates': 3, '4+ roommates': 4,
 };
-const BEDROOM_NUMS: Record<string, number | null> = {
-  'No preference': null, 'Studio': 0, '1 bedroom': 1, '2 bedrooms': 2, '3 bedrooms': 3, '4+ bedrooms': 4,
+const BEDROOM_NUMS: Record<string, number> = {
+  'No preference': 0, 'Studio': -1, '1 bedroom': 1, '2 bedrooms': 2, '3 bedrooms': 3, '4+ bedrooms': 4,
 };
 const GENDER_KEYS: Record<string, string> = {
-  'Any': 'any', 'Same gender': 'same', 'Male only': 'male', 'Female only': 'female',
+  'Any': 'any', 'Same gender': 'same_gender', 'Male only': 'male_only', 'Female only': 'female_only',
 };
 
 const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
@@ -81,6 +84,19 @@ function fmtDate(v: any): string {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+const ROOMMATE_LABEL_BY_NUM: Record<number, string> = {
+  0: 'No preference', 1: '1 roommate', 2: '2 roommates', 3: '3 roommates', 4: '4+ roommates',
+};
+const BEDROOM_LABEL_BY_NUM: Record<number, string> = {
+  [-1]: 'Studio', 0: 'No preference', 1: '1 bedroom', 2: '2 bedrooms', 3: '3 bedrooms', 4: '4+ bedrooms',
+};
+const GENDER_LABEL_BY_KEY: Record<string, string> = {
+  any: 'Any', same_gender: 'Same gender', male_only: 'Male only', female_only: 'Female only',
+};
+const PRIORITY_LABEL: Record<string, string> = {
+  standard: 'Standard', priority: 'Priority', highest: 'Highest',
+};
+
 export default function WebPiAutoMatchSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -93,18 +109,42 @@ export default function WebPiAutoMatchSettingsScreen() {
   const [stats, setStats] = useState<any>({ totalGroups: 0, pendingInvites: 0, lastMatchAttempt: null });
   const [groups, setGroups] = useState<any[]>([]);
 
+  const renterPlan = normalizeRenterPlan((user as any)?.subscription?.plan);
+  const planLimits = getRenterPlanLimits(renterPlan);
+  const isRoommateSeeker = needsRoommates((user as any)?.profileData?.apartment_search_type);
+
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [en, st, gs] = await Promise.all([
+      const [en, st, gs, profile] = await Promise.all([
         isAutoMatchEnabled(user.id),
         getAutoMatchStats(user.id),
         getUserAutoGroups(user.id),
+        supabase
+          .from('profiles')
+          .select('desired_roommate_count, desired_bedroom_count, household_gender_preference')
+          .eq('user_id', user.id)
+          .single(),
       ]);
       setEnabled(en);
       setStats(st);
       setGroups(gs || []);
+      const p = profile?.data;
+      if (p) {
+        const rmNum = typeof p.desired_roommate_count === 'number' ? p.desired_roommate_count : null;
+        const bdNum = typeof p.desired_bedroom_count === 'number' ? p.desired_bedroom_count : null;
+        const gKey = (p.household_gender_preference as string) || 'any';
+        if (rmNum != null) {
+          const clamped = Math.max(0, Math.min(rmNum, 4));
+          setRoommates(ROOMMATE_LABEL_BY_NUM[clamped] || 'No preference');
+        }
+        if (bdNum != null) {
+          const clamped = bdNum === -1 ? -1 : Math.max(0, Math.min(bdNum, 4));
+          setBedrooms(BEDROOM_LABEL_BY_NUM[clamped] || 'No preference');
+        }
+        setGender(GENDER_LABEL_BY_KEY[gKey] || 'Any');
+      }
     } finally {
       setLoading(false);
     }
@@ -129,8 +169,8 @@ export default function WebPiAutoMatchSettingsScreen() {
     setSaving(true);
     try {
       const ok = await updateAutoMatchPreferences(user.id, {
-        desired_roommate_count: ROOMMATE_NUMS[roommates] ?? undefined,
-        desired_bedroom_count: BEDROOM_NUMS[bedrooms] ?? undefined,
+        desired_roommate_count: ROOMMATE_NUMS[roommates] ?? 0,
+        desired_bedroom_count: BEDROOM_NUMS[bedrooms] ?? 0,
         household_gender_preference: GENDER_KEYS[gender] ?? 'any',
       });
       notify(ok ? 'Preferences saved' : 'Could not save preferences');
@@ -164,6 +204,17 @@ export default function WebPiAutoMatchSettingsScreen() {
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : !isRoommateSeeker ? (
+          <View style={[s.card, { alignItems: 'center', paddingVertical: 36 }]}>
+            <Feather name="users" size={28} color={C.ink3} />
+            <Text style={{ marginTop: 12, fontSize: 16, fontWeight: '700', color: C.ink, textAlign: 'center' }}>Not in roommate mode</Text>
+            <Text style={{ marginTop: 6, fontSize: 13, color: C.ink2, textAlign: 'center', maxWidth: 420, lineHeight: 19 }}>
+              Pi Auto-Match is only available when you&apos;re looking for roommates. Update your search intent in Settings.
+            </Text>
+            <Pressable onPress={back} style={[s.upgradeBtn, { marginTop: 16, paddingHorizontal: 24 }]}>
+              <Text style={s.upgradeBtnText}>Go back</Text>
+            </Pressable>
+          </View>
         ) : (
           <>
             <View style={[s.statusInd, { backgroundColor: enabled ? 'rgba(96,165,250,0.08)' : 'rgba(148,163,184,0.10)', borderColor: enabled ? 'rgba(96,165,250,0.3)' : C.line }]}>
@@ -197,15 +248,27 @@ export default function WebPiAutoMatchSettingsScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <Feather name="zap" size={16} color={C.primary} />
-                <Text style={s.cardHeaderText}>Your plan: Free</Text>
+                <Text style={s.cardHeaderText}>Your plan: {planLimits.label}</Text>
               </View>
-              <PlanRow label="Max pending groups" value="1" />
-              <PlanRow label="Match priority" value="Standard" accent />
-              <PlanRow label="Pi messages/day" value="5" />
-              <Pressable style={s.upgradeBtn} onPress={upgrade}>
-                <Feather name="arrow-up-circle" size={16} color="#fff" />
-                <Text style={s.upgradeBtnText}>Upgrade for priority matching</Text>
-              </Pressable>
+              <PlanRow
+                label="Max pending groups"
+                value={planLimits.maxPendingAutoGroups < 0 ? 'Unlimited' : String(planLimits.maxPendingAutoGroups)}
+              />
+              <PlanRow
+                label="Match priority"
+                value={PRIORITY_LABEL[planLimits.autoMatchPriority] || 'Standard'}
+                accent
+              />
+              <PlanRow
+                label="Pi messages/day"
+                value={planLimits.piMessagesPerDay < 0 ? 'Unlimited' : String(planLimits.piMessagesPerDay)}
+              />
+              {planLimits.autoMatchPriority !== 'highest' ? (
+                <Pressable style={s.upgradeBtn} onPress={upgrade}>
+                  <Feather name="arrow-up-circle" size={16} color="#fff" />
+                  <Text style={s.upgradeBtnText}>Upgrade for priority matching</Text>
+                </Pressable>
+              ) : null}
             </View>
 
             <View style={s.card}>

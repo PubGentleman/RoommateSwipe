@@ -4,7 +4,8 @@ import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { acceptInterestCard, rejectInterestCard } from '../../services/discoverService';
+import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from '../../services/discoverService';
+import { updateGroup } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 
@@ -22,6 +23,8 @@ type Inquiry = {
   createdAt: string;
   status: Status | string;
   action?: string;
+  groupId?: string;
+  isSuperInterest?: boolean;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -66,28 +69,24 @@ export default function WebHostInquiriesScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const { data, error: e } = await supabase
-        .from('interest_cards')
-        .select('id, sender_id, listing_id, listing_title, action, status, personal_note, created_at, sender:users!sender_id(id, full_name, avatar_url)')
-        .eq('recipient_id', user.id)
-        .not('listing_id', 'is', null)
-        .in('action', ['like', 'super_interest'])
-        .order('created_at', { ascending: false })
-        .limit(200);
-      if (e) throw e;
+      const rows = await getReceivedInterestCards(user.id);
       if (myReq !== reqIdRef.current) return;
-      const mapped: Inquiry[] = (data || []).map((row: any) => ({
-        id: row.id,
-        senderId: row.sender_id,
-        senderName: row.sender?.full_name || 'Renter',
-        senderAvatar: row.sender?.avatar_url,
-        listingTitle: row.listing_title || 'Your listing',
-        listingId: row.listing_id,
-        message: row.personal_note || (row.action === 'super_interest' ? 'Sent super interest on your listing.' : 'Showed interest in your listing.'),
-        createdAt: row.created_at,
-        status: row.status || 'pending',
-        action: row.action,
-      }));
+      const mapped: Inquiry[] = (rows || [])
+        .filter((row: any) => row?.listing_id)
+        .map((row: any) => ({
+          id: row.id,
+          senderId: row.sender?.id || row.sender_id,
+          senderName: row.sender?.full_name || 'Renter',
+          senderAvatar: row.sender?.avatar_url,
+          listingTitle: row.listing_title || 'Your listing',
+          listingId: row.listing_id,
+          message: row.personal_note || (row.action === 'super_interest' ? 'Sent super interest on your listing.' : 'Showed interest in your listing.'),
+          createdAt: row.created_at,
+          status: row.status || 'pending',
+          action: row.action,
+          groupId: row.group_id || undefined,
+          isSuperInterest: row.action === 'super_interest',
+        }));
       setItems(mapped);
     } catch (err: any) {
       console.warn('[WebHostInquiries] load failed', err?.message || err);
@@ -138,8 +137,34 @@ export default function WebHostInquiriesScreen() {
     if (!(await checkResponseGate())) return;
     setBusyId(i.id);
     try {
-      await acceptInterestCard(user.id, i.id, i.senderId);
+      const result = await acceptInterestCard(user.id, i.id, i.senderId);
       try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
+      if (i.groupId) {
+        try {
+          await updateGroup(i.groupId, { address_revealed: true, inquiry_status: 'accepted' });
+        } catch (err: any) {
+          console.warn('[WebHostInquiries] group accept sync failed', err?.message || err);
+        }
+      }
+      try {
+        const { error: notifErr } = await supabase.from('notifications').insert({
+          user_id: i.senderId,
+          type: 'match',
+          title: "It's a Match!",
+          message: `${(user as any)?.name || (user as any)?.full_name || 'The host'} accepted your interest for ${i.listingTitle}`,
+          metadata: {
+            match_id: (result as any)?.match?.id,
+            listing_id: i.listingId,
+            host_id: user.id,
+            interest_card_id: i.id,
+          },
+          is_read: false,
+          created_at: new Date().toISOString(),
+        });
+        if (notifErr) throw notifErr;
+      } catch (err: any) {
+        console.warn('[WebHostInquiries] match notification insert failed', err?.message || err);
+      }
       notify(`Accepted inquiry from ${i.senderName}`);
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'accepted' } : p));
     } catch (err: any) {
@@ -155,6 +180,13 @@ export default function WebHostInquiriesScreen() {
     try {
       await rejectInterestCard(user.id, i.id);
       try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
+      if (i.groupId) {
+        try {
+          await updateGroup(i.groupId, { inquiry_status: 'declined' });
+        } catch (err: any) {
+          console.warn('[WebHostInquiries] group decline sync failed', err?.message || err);
+        }
+      }
       notify('Inquiry declined');
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'passed' } : p));
     } catch (err: any) {
