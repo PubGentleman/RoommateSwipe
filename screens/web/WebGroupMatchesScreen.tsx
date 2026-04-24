@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
@@ -7,8 +7,15 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAvailableGroups, getClaimsUsedThisMonth } from '../../services/piAutoMatchService';
 import { getGroups } from '../../services/groupService';
-import { StorageService } from '../../utils/storage';
-import { PLAN_LIMITS } from '../../constants/planLimits';
+// StorageService and PLAN_LIMITS no longer used here — plan resolved via getHostPlan + getAutoClaimLimits
+import {
+  getOutreachQuotaStatus,
+  sendProactiveOutreach,
+  getRecentlySentGroupIds,
+  type OutreachQuotaStatus,
+} from '../../services/hostOutreachService';
+import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
+import { canUseProactiveOutreach, getAutoClaimLimits, type HostPlan, type AgentPlan } from '../../constants/planLimits';
 
 const VIOLET = '#A855F7';
 const BLUE = '#3B82F6';
@@ -126,7 +133,6 @@ function mapRenterGroup(g: any): Group {
     moveInDays: daysUntil(g.move_in_date),
     hoods: Array.isArray(g.preferred_neighborhoods) ? g.preferred_neighborhoods : [],
     state: 'unlock-paid',
-    unlockPrice: '$3.00',
     createdDaysAgo: daysSince(g.created_at),
   };
 }
@@ -137,34 +143,102 @@ const initialsOf = (name: string) =>
 const borderColorFor = (origin: Origin) =>
   origin === 'pi' ? VIOLET : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;
 
+const MIN_MSG_LENGTH = 50;
+
 export default function WebGroupMatchesScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { user } = useAuth();
+  const { user, getHostPlan } = useAuth();
   const initialTab = (route.params?.tab as Tab) || 'all';
   const [tab, setTab] = React.useState<Tab>(initialTab);
   const [sort, setSort] = React.useState<Sort>('score');
   const [groups, setGroups] = React.useState<Group[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [freeUnlocks, setFreeUnlocks] = React.useState({ used: 0, total: 5 });
+  const [outreachQuota, setOutreachQuota] = React.useState<OutreachQuotaStatus | null>(null);
+  const [sentGroupIds, setSentGroupIds] = React.useState<Set<string>>(new Set());
+  const [composeTarget, setComposeTarget] = React.useState<Group | null>(null);
+  const [outreachMessage, setOutreachMessage] = React.useState('');
+  const [sending, setSending] = React.useState(false);
+
+  const hostPlan = (getHostPlan?.() ?? 'free') as string;
+  const hostType = (user as any)?.hostType || 'individual';
+  const agentPlan = (hostType === 'agent' ? resolveEffectiveAgentPlan(user as any) : undefined) as AgentPlan | undefined;
+  const isFreePlan = hostType === 'agent'
+    ? (!agentPlan || agentPlan === 'pay_per_use' || (agentPlan as any) === 'free')
+    : (hostPlan === 'free' || hostPlan === 'none');
+  const canOutreach = canUseProactiveOutreach((agentPlan || hostPlan) as HostPlan);
+
+  const getUnlockFeeCents = React.useCallback((): number => {
+    const limits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
+    return limits.extraPriceCents;
+  }, [agentPlan, hostPlan, hostType]);
+  const unlockFeeLabel = React.useMemo(() => {
+    const cents = getUnlockFeeCents();
+    return cents > 0 ? `$${(cents / 100).toFixed(2)}` : 'Free';
+  }, [getUnlockFeeCents]);
+
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+
+  const openCompose = React.useCallback((g: Group) => {
+    if (!canOutreach) {
+      try { navigation.navigate('WebHostPricing' as any); }
+      catch { notify('Upgrade to message renter groups'); }
+      return;
+    }
+    setComposeTarget(g);
+    setOutreachMessage('');
+  }, [canOutreach, navigation]);
+
+  const sendOutreach = React.useCallback(async () => {
+    if (!user?.id || !composeTarget) return;
+    const trimmed = outreachMessage.trim();
+    if (trimmed.length < MIN_MSG_LENGTH) {
+      notify(`Message must be at least ${MIN_MSG_LENGTH} characters`);
+      return;
+    }
+    setSending(true);
+    try {
+      await sendProactiveOutreach(user.id, composeTarget.id, trimmed, (agentPlan || hostPlan) as string);
+      setSentGroupIds((prev) => { const n = new Set(prev); n.add(composeTarget.id); return n; });
+      try {
+        const fresh = await getOutreachQuotaStatus(user.id, (agentPlan || hostPlan) as string);
+        setOutreachQuota(fresh);
+      } catch { /* ignore quota refresh failure */ }
+      setComposeTarget(null);
+      setOutreachMessage('');
+      notify('Message sent');
+    } catch (e: any) {
+      const code = e?.message || 'SEND_FAILED';
+      const msgMap: Record<string, string> = {
+        MESSAGE_TOO_SHORT: `Message must be at least ${MIN_MSG_LENGTH} characters`,
+        DAILY_LIMIT_REACHED: 'Daily outreach limit reached',
+        HOURLY_LIMIT_REACHED: 'Hourly outreach limit reached — try again later',
+        GROUP_COOLDOWN: 'You already messaged this group recently',
+        SUSPENDED: 'Outreach is suspended on your account',
+      };
+      notify(msgMap[code] || 'Could not send message');
+    } finally {
+      setSending(false);
+    }
+  }, [user?.id, composeTarget, outreachMessage, agentPlan, hostPlan]);
 
   const load = React.useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [piGroupsRaw, renterGroupsRaw, claimsUsed, sub] = await Promise.all([
+      const [piGroupsRaw, renterGroupsRaw, claimsUsed, quota, sentIds] = await Promise.all([
         getAvailableGroups({ includeForming: true }).catch(() => []),
         getGroups(undefined, 'roommate').catch(() => []),
         getClaimsUsedThisMonth(user.id).catch(() => 0),
-        StorageService.getHostSubscription(user.id).catch(() => ({ plan: 'free' as const })),
+        getOutreachQuotaStatus(user.id, (agentPlan || hostPlan) as string).catch(() => null),
+        getRecentlySentGroupIds(user.id).catch(() => [] as string[]),
       ]);
-      const planLimits = (PLAN_LIMITS as any)[(sub as any)?.plan || 'free'] || PLAN_LIMITS.free;
-      const usedFree = typeof claimsUsed === 'number' ? claimsUsed : (claimsUsed?.free ?? 0);
-      setFreeUnlocks({
-        used: usedFree,
-        total: planLimits?.freeAutoClaimsPerMonth ?? 0,
-      });
+      const usedFree = typeof claimsUsed === 'number' ? claimsUsed : ((claimsUsed as any)?.free ?? 0);
+      const claimLimits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
+      setFreeUnlocks({ used: usedFree, total: claimLimits.freePerMonth });
+      setOutreachQuota(quota);
+      setSentGroupIds(new Set(sentIds));
 
       const unified: Group[] = [
         ...piGroupsRaw.map(mapPiGroup),
@@ -182,7 +256,7 @@ export default function WebGroupMatchesScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, agentPlan, hostPlan, hostType]);
 
   useFocusEffect(React.useCallback(() => { load(); }, [load]));
 
@@ -210,7 +284,7 @@ export default function WebGroupMatchesScreen() {
     else if (sort === 'movein') sorted.sort((a, b) => (a.moveInDays ?? 9999) - (b.moveInDays ?? 9999));
     else sorted.sort((a, b) => a.createdDaysAgo - b.createdDaysAgo);
     return sorted;
-  }, [tab, sort]);
+  }, [groups, tab, sort]);
 
   return (
     <HostShell activeKey="WebGroupMatches" noPadding>
@@ -290,8 +364,85 @@ export default function WebGroupMatchesScreen() {
             </Text>
           </Card>
         ) : (
-          filtered.map((g) => <GroupCard key={g.id} g={g} />)
+          filtered.map((g) => (
+            <GroupCard
+              key={g.id}
+              g={g}
+              onCompose={openCompose}
+              alreadySent={sentGroupIds.has(g.id)}
+              unlockFeeLabel={unlockFeeLabel}
+              canOutreach={canOutreach}
+            />
+          ))
         )}
+
+        {composeTarget ? (
+          <View style={s.modalBackdrop}>
+            <View style={s.modalCard}>
+              <View style={s.modalHead}>
+                <Text style={s.modalTitle}>Message renter group</Text>
+                <Pressable onPress={() => { setComposeTarget(null); setOutreachMessage(''); }} hitSlop={10}>
+                  <Feather name="x" size={20} color={H.ink3} />
+                </Pressable>
+              </View>
+              <Text style={s.modalSub}>
+                {composeTarget.title} · {composeTarget.budget}
+              </Text>
+
+              {outreachQuota ? (
+                <View style={s.quotaRow}>
+                  <Feather name="send" size={12} color={outreachQuota.canSend ? GREEN : '#EF4444'} />
+                  <Text style={s.quotaText}>
+                    {outreachQuota.canSend
+                      ? `${outreachQuota.remaining} of ${outreachQuota.dailyCap + outreachQuota.paidExtra} outreach messages left today`
+                      : outreachQuota.suspended
+                        ? 'Outreach is currently suspended on your account'
+                        : 'Daily outreach limit reached — try again tomorrow'}
+                  </Text>
+                </View>
+              ) : null}
+
+              <TextInput
+                value={outreachMessage}
+                onChangeText={setOutreachMessage}
+                multiline
+                placeholder={`Introduce yourself and your listing. Min ${MIN_MSG_LENGTH} characters.`}
+                placeholderTextColor={H.ink4}
+                style={s.modalInput}
+                editable={!sending}
+              />
+              <View style={s.modalFootRow}>
+                <Text style={[s.charCount, outreachMessage.trim().length < MIN_MSG_LENGTH && { color: '#EF4444' }]}>
+                  {outreachMessage.trim().length}/{MIN_MSG_LENGTH} chars
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable
+                    onPress={() => { setComposeTarget(null); setOutreachMessage(''); }}
+                    style={s.modalCancelBtn}
+                    disabled={sending}
+                  >
+                    <Text style={s.modalCancelText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={sendOutreach}
+                    style={[
+                      s.modalSendBtn,
+                      (sending || outreachMessage.trim().length < MIN_MSG_LENGTH || !(outreachQuota?.canSend ?? true)) && { opacity: 0.5 },
+                    ]}
+                    disabled={sending || outreachMessage.trim().length < MIN_MSG_LENGTH || !(outreachQuota?.canSend ?? true)}
+                  >
+                    {sending ? <ActivityIndicator color="#fff" size="small" /> : (
+                      <>
+                        <Feather name="send" size={14} color="#fff" />
+                        <Text style={s.modalSendText}>Send</Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          </View>
+        ) : null}
       </View>
     </HostShell>
   );
@@ -359,18 +510,26 @@ function MetaStat({ icon, label, value }: { icon: any; label: string; value: str
   );
 }
 
-function GroupCard({ g }: { g: Group }) {
+function GroupCard({
+  g, onCompose, alreadySent, unlockFeeLabel, canOutreach,
+}: {
+  g: Group;
+  onCompose: (g: Group) => void;
+  alreadySent: boolean;
+  unlockFeeLabel: string;
+  canOutreach: boolean;
+}) {
   const navigation = useNavigation<any>();
   const onMessage = () => {
-    try { navigation.navigate('WebMessages' as any); }
-    catch { notify('Open Messages to compose'); }
+    if (alreadySent) { notify('Already messaged this group within the cooldown window'); return; }
+    if (!canOutreach) { try { navigation.navigate('WebHostPricing' as any); } catch { notify('Upgrade to message renter groups'); } return; }
+    onCompose(g);
   };
   const onUnlock = () => {
     if (g.state === 'unlock-paid' || g.state === 'locked') {
       try { navigation.navigate('WebHostPricing' as any); return; } catch { /* no-op */ }
     }
-    try { navigation.navigate('WebMessages' as any); }
-    catch { notify(`Unlock group ${g.id}`); }
+    onCompose(g);
   };
 
   const filledMembers = `${g.memberNames.length}/${g.capacity}`;
@@ -430,12 +589,12 @@ function GroupCard({ g }: { g: Group }) {
           >
             <Feather name="unlock" size={16} color="#fff" />
             <Text style={s.unlockBtnText}>
-              Unlock · {g.state === 'unlock-free' ? 'Free' : g.unlockPrice}
+              Unlock · {g.state === 'unlock-free' ? 'Free' : unlockFeeLabel}
             </Text>
           </Pressable>
-          <Pressable onPress={onMessage} style={s.messageBtn}>
-            <Feather name="message-circle" size={16} color={H.ink2} />
-            <Text style={s.messageBtnText}>Message</Text>
+          <Pressable onPress={onMessage} style={[s.messageBtn, alreadySent && { opacity: 0.5 }]} disabled={alreadySent}>
+            <Feather name={alreadySent ? 'check' : 'message-circle'} size={16} color={H.ink2} />
+            <Text style={s.messageBtnText}>{alreadySent ? 'Sent' : 'Message'}</Text>
           </Pressable>
         </View>
       ) : g.state === 'locked' ? (
@@ -443,7 +602,7 @@ function GroupCard({ g }: { g: Group }) {
           <Feather name="lock" size={16} color={H.ink4} />
           <Text style={s.lockedText}>Unlock to see member details and send messages</Text>
           <Pressable onPress={onUnlock} style={[s.unlockBtn, { flex: 0, paddingHorizontal: 20, backgroundColor: H.primary }]}>
-            <Text style={s.unlockBtnText}>Unlock · {g.unlockPrice ?? '$3.00'}</Text>
+            <Text style={s.unlockBtnText}>Unlock · {unlockFeeLabel}</Text>
           </Pressable>
         </View>
       ) : (
@@ -573,4 +732,33 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: H.lineLight,
   },
   lockedText: { flex: 1, fontSize: 13, color: H.ink4 },
+
+  modalBackdrop: {
+    position: ('fixed' as any), top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(15,23,42,0.55)',
+    alignItems: 'center', justifyContent: 'center',
+    zIndex: 1000, padding: 20,
+  },
+  modalCard: {
+    width: '100%', maxWidth: 520, backgroundColor: H.bg, borderRadius: 16,
+    padding: 24, gap: 12,
+    borderWidth: 1, borderColor: H.line,
+  },
+  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: H.ink },
+  modalSub: { fontSize: 13, color: H.ink3 },
+  quotaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: H.bg2 },
+  quotaText: { fontSize: 12, color: H.ink2, flex: 1 },
+  modalInput: {
+    minHeight: 140, padding: 14, borderWidth: 1, borderColor: H.line,
+    borderRadius: 10, backgroundColor: H.bg, color: H.ink,
+    fontSize: 14, lineHeight: 20,
+    textAlignVertical: 'top',
+  },
+  modalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  charCount: { fontSize: 12, color: H.ink3 },
+  modalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
+  modalCancelText: { fontSize: 13, fontWeight: '600', color: H.ink2 },
+  modalSendBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: H.primary },
+  modalSendText: { fontSize: 13, fontWeight: '700', color: '#fff' },
 });
