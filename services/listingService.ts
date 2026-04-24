@@ -240,11 +240,11 @@ export async function getOutreachStatus(listingId: string): Promise<{
   try {
     const { data } = await supabase
       .from('listings')
-      .select('status, outreach_unlocked_at')
+      .select('is_rented, outreach_unlocked_at')
       .eq('id', listingId)
       .single();
 
-    if (!data || data.status !== 'rented' || !data.outreach_unlocked_at) {
+    if (!data || !data.is_rented || !data.outreach_unlocked_at) {
       return { unlocked: false, hoursRemaining: 48 };
     }
 

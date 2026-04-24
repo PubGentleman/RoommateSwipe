@@ -121,12 +121,12 @@ export const MyListingsScreen = () => {
       } else {
         const allProperties = await StorageService.getProperties();
         const myListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
-        setListings(myListings.length > 0 ? myListings : allProperties);
+        setListings(myListings);
       }
     } catch {
       const allProperties = await StorageService.getProperties();
       const myListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
-      setListings(myListings.length > 0 ? myListings : allProperties);
+      setListings(myListings);
     }
 
     try {

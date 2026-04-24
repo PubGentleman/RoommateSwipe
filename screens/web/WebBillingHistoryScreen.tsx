@@ -74,10 +74,12 @@ export default function WebBillingHistoryScreen() {
   const { user, activeMode } = useAuth();
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
   const isHost = activeMode === 'host'
-    || user?.role === 'host'
-    || (user as any)?.role === 'agent'
-    || (user as any)?.role === 'company'
-    || !!(user as any)?.hostType;
+    || (activeMode !== 'renter' && (
+      user?.role === 'host'
+      || (user as any)?.role === 'agent'
+      || (user as any)?.role === 'company'
+      || !!(user as any)?.hostType
+    ));
   const isRenter = !isHost;
 
   const [sub, setSub] = useState<any>(null);
