@@ -488,7 +488,22 @@ export async function getSentInterestCards(userId: string) {
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
 
-  return data || [];
+  const cards = data || [];
+  const recipientIds = Array.from(new Set(cards.map((c: any) => c.recipient?.id).filter(Boolean)));
+  if (recipientIds.length) {
+    try {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, budget_min, budget_max, preferred_neighborhoods, move_in_date, apartment_search_type')
+        .in('user_id', recipientIds);
+      const byId = new Map<string, any>((profiles || []).map((p: any) => [p.user_id, p]));
+      for (const c of cards) {
+        const rid = c.recipient?.id;
+        if (rid && byId.has(rid)) c.recipient_profile = byId.get(rid);
+      }
+    } catch { /* graceful: profile data optional */ }
+  }
+  return cards;
 }
 
 export async function updateInterestCardStatus(cardId: string, status: 'accepted' | 'passed') {
