@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import {
   getConversionFunnel,
   getInquiryTrends,
@@ -49,7 +50,10 @@ function fmtPct(n: number) {
 
 export default function WebInquiryTrendsScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, getHostPlan } = useAuth();
+  const hostPlan = (getHostPlan?.() ?? 'free') as HostPlan;
+  const planLimits = getPlanLimits(hostPlan);
+  const canSeeCharts = planLimits.analyticsLevel === 'basic' || planLimits.analyticsLevel === 'advanced';
   const [period, setPeriod] = useState<Period>('30d');
   const [funnel, setFunnel] = useState<FunnelData | null>(null);
   const [trends, setTrends] = useState<InquiryTrendData | null>(null);
@@ -205,18 +209,49 @@ export default function WebInquiryTrendsScreen() {
               </Card>
             </Section>
 
-            <Section icon="⏱" iconColor={PURPLE} title="Response Time Trend">
-              <Card style={{ padding: 16 }}>
-                <View style={s.responseAvg}>
-                  <Text style={s.responseAvgText}>
-                    {avgResponseHours == null ? 'No responses yet' : `Average: ${avgResponseHours} hour${avgResponseHours === 1 ? '' : 's'}`}
-                  </Text>
-                  <View style={[s.responseBadge, { backgroundColor: responseBadge.color }]}>
-                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{responseBadge.label}</Text>
-                  </View>
-                </View>
-              </Card>
-            </Section>
+            {canSeeCharts ? (
+              <>
+                <Section icon="📊" iconColor={GREEN} title="Daily Activity">
+                  <Card style={{ padding: 16 }}>
+                    {!trends || trends.dailyCounts.length === 0 ? (
+                      <Text style={{ color: H.ink3, fontSize: 13 }}>No daily activity yet.</Text>
+                    ) : (
+                      <DailyStackedChart data={trends.dailyCounts} period={DAYS_FOR[period]} />
+                    )}
+                  </Card>
+                </Section>
+
+                <Section icon="⏱" iconColor={PURPLE} title="Response Time Trend">
+                  <Card style={{ padding: 16 }}>
+                    <View style={s.responseAvg}>
+                      <Text style={s.responseAvgText}>
+                        {avgResponseHours == null ? 'No responses yet' : `Average: ${avgResponseHours} hour${avgResponseHours === 1 ? '' : 's'}`}
+                      </Text>
+                      <View style={[s.responseBadge, { backgroundColor: responseBadge.color }]}>
+                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{responseBadge.label}</Text>
+                      </View>
+                    </View>
+                    {trends && trends.avgResponseTimeByDay.length > 1 ? (
+                      <View style={{ marginTop: 14 }}>
+                        <MiniBarChart data={trends.avgResponseTimeByDay.map(d => ({ label: d.date.substring(5), value: d.hours }))} color={PURPLE} />
+                      </View>
+                    ) : null}
+                  </Card>
+                </Section>
+              </>
+            ) : (
+              <View style={s.lockedCard}>
+                <Text style={{ fontSize: 22, marginBottom: 4 }}>🔒</Text>
+                <Text style={s.lockedTitle}>Charts & Trends</Text>
+                <Text style={s.lockedMsg}>Upgrade to Pro for daily activity charts and response-time trends.</Text>
+                <Pressable
+                  onPress={() => { try { navigation.navigate('WebHostSubscription' as any); } catch { /* no-op */ } }}
+                  style={s.lockedBtn}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Upgrade plan</Text>
+                </Pressable>
+              </View>
+            )}
 
             {trends && trends.superInterestRate > 0 ? (
               <View style={[s.superCallout, { backgroundColor: 'rgba(255,215,0,0.08)', borderColor: 'rgba(255,215,0,0.25)' }]}>
@@ -274,6 +309,95 @@ function Callout({ value, label }: { value: string; label: string }) {
   );
 }
 
+function DailyStackedChart({ data, period }: { data: InquiryTrendData['dailyCounts']; period: number }) {
+  const aggregated = useMemo(() => {
+    if (period <= 30) return data;
+    const weeks: typeof data = [];
+    for (let i = 0; i < data.length; i += 7) {
+      const chunk = data.slice(i, i + 7);
+      if (chunk.length === 0) continue;
+      weeks.push({
+        date: chunk[0].date,
+        pending: chunk.reduce((s, d) => s + d.pending, 0),
+        accepted: chunk.reduce((s, d) => s + d.accepted, 0),
+        passed: chunk.reduce((s, d) => s + d.passed, 0),
+        expired: chunk.reduce((s, d) => s + d.expired, 0),
+      });
+    }
+    return weeks;
+  }, [data, period]);
+
+  const maxVal = Math.max(...aggregated.map(d => d.pending + d.accepted + d.passed + d.expired), 1);
+  const showEveryN = aggregated.length > 14 ? Math.ceil(aggregated.length / 7) : aggregated.length > 7 ? 2 : 1;
+
+  return (
+    <View>
+      <View style={s.chartBars}>
+        {aggregated.map((d, i) => {
+          const total = d.pending + d.accepted + d.passed + d.expired;
+          const heightPct = Math.max(2, (total / maxVal) * 100);
+          const segs = [
+            { val: d.accepted, color: '#27AE60' },
+            { val: d.pending, color: '#F39C12' },
+            { val: d.passed, color: '#E74C3C' },
+            { val: d.expired, color: '#95A5A6' },
+          ];
+          return (
+            <View key={`${d.date}-${i}`} style={s.chartBarCol}>
+              <View style={[s.chartBarOuter, { height: `${heightPct}%`, backgroundColor: total === 0 ? H.bg3 : 'transparent' }]}>
+                {total > 0 ? segs.map((seg, si) => {
+                  const segPct = (seg.val / total) * 100;
+                  return segPct > 0 ? (
+                    <View key={si} style={{ height: `${segPct}%`, backgroundColor: seg.color, width: '100%' }} />
+                  ) : null;
+                }) : null}
+              </View>
+              {i % showEveryN === 0 ? (
+                <Text style={s.chartLabel} numberOfLines={1}>{d.date.substring(5)}</Text>
+              ) : <Text style={s.chartLabel}> </Text>}
+            </View>
+          );
+        })}
+      </View>
+      <View style={s.chartLegend}>
+        {[
+          { label: 'Accepted', color: '#27AE60' },
+          { label: 'Pending', color: '#F39C12' },
+          { label: 'Passed', color: '#E74C3C' },
+          { label: 'Expired', color: '#95A5A6' },
+        ].map(l => (
+          <View key={l.label} style={s.legendItem}>
+            <View style={[s.legendDot, { backgroundColor: l.color }]} />
+            <Text style={s.legendText}>{l.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function MiniBarChart({ data, color }: { data: { label: string; value: number }[]; color: string }) {
+  const maxVal = Math.max(...data.map(d => d.value), 1);
+  return (
+    <View>
+      <View style={s.miniChartBars}>
+        {data.map((d, i) => {
+          const heightPct = Math.max(2, (d.value / maxVal) * 100);
+          return (
+            <View key={`${d.label}-${i}`} style={s.miniBarCol}>
+              <View style={{ width: '100%', height: `${heightPct}%`, backgroundColor: color, borderRadius: 2 }} />
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+        <Text style={s.chartLabel}>{data[0]?.label}</Text>
+        <Text style={s.chartLabel}>{data[data.length - 1]?.label}</Text>
+      </View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   layout: { maxWidth: 620, width: '100%', alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 32 },
   back: { color: H.ink2, fontSize: 14, marginBottom: 16 },
@@ -306,4 +430,21 @@ const s = StyleSheet.create({
   topRank: { fontSize: 14, fontWeight: '800', color: H.ink3, width: 24 },
   topTitle: { flex: 1, fontSize: 14, color: H.ink },
   topCount: { fontSize: 14, fontWeight: '800' },
+  chartBars: { flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 2 },
+  chartBarCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
+  chartBarOuter: { width: '100%', borderRadius: 2, overflow: 'hidden', justifyContent: 'flex-end', minHeight: 2 },
+  chartLabel: { fontSize: 9, color: H.ink3, marginTop: 4, height: 12 },
+  chartLegend: { flexDirection: 'row', flexWrap: 'wrap' as any, gap: 12, justifyContent: 'center', marginTop: 14 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 11, color: H.ink2, fontWeight: '600' },
+  miniChartBars: { flexDirection: 'row', alignItems: 'flex-end', height: 60, gap: 2 },
+  miniBarCol: { flex: 1, justifyContent: 'flex-end', height: '100%' },
+  lockedCard: {
+    padding: 28, marginBottom: 20, borderRadius: R.lg, backgroundColor: H.bg,
+    borderWidth: 1, borderColor: H.line, alignItems: 'center', gap: 6,
+  },
+  lockedTitle: { fontSize: 16, fontWeight: '800', color: H.ink },
+  lockedMsg: { fontSize: 13, color: H.ink3, textAlign: 'center', maxWidth: 320, marginBottom: 8 },
+  lockedBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 22, backgroundColor: H.primary },
 });
