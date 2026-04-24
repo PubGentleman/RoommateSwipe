@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { acceptInterestCard, rejectInterestCard } from '../../services/discoverService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
+
+type Status = 'pending' | 'accepted' | 'passed';
+type FilterStatus = 'all' | Status;
 
 type Inquiry = {
   id: string;
@@ -17,22 +20,21 @@ type Inquiry = {
   listingId?: string;
   message: string;
   createdAt: string;
-  status: 'pending' | 'accepted' | 'passed' | string;
+  status: Status | string;
   action?: string;
-  matchPct?: number | null;
 };
 
 const GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'],
-  ['#4ECDC4', '#5B7FFF'],
-  ['#A855F7', '#FF6B6B'],
-  ['#3ECF8E', '#4ECDC4'],
-  ['#FFA500', '#FF6B6B'],
+  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'],
 ];
 
+const FILTER_LABELS: Record<FilterStatus, string> = {
+  all: 'All', pending: 'Pending', accepted: 'Accepted', passed: 'Passed',
+};
+
 function timeAgo(iso: string) {
-  const d = new Date(iso).getTime();
-  const diff = Date.now() - d;
+  const diff = Date.now() - new Date(iso).getTime();
   if (diff < 60_000) return 'just now';
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
@@ -46,8 +48,13 @@ function initialsOf(name: string) {
 
 export default function WebHostInquiriesScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
-  const [tab, setTab] = useState<'unread' | 'all'>('unread');
+  const route = useRoute<any>();
+  const { user, canRespondToInquiry, useInquiryResponse } = useAuth();
+  const initialFilter = (route?.params?.filter as FilterStatus) || 'all';
+  const initialListingId = (route?.params?.listingId as string) || 'all';
+  const [filter, setFilter] = useState<FilterStatus>(initialFilter);
+  const [listingFilter, setListingFilter] = useState<string>(initialListingId);
+  const [showListingPicker, setShowListingPicker] = useState(false);
   const [items, setItems] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +73,7 @@ export default function WebHostInquiriesScreen() {
         .not('listing_id', 'is', null)
         .in('action', ['like', 'super_interest'])
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(200);
       if (e) throw e;
       if (myReq !== reqIdRef.current) return;
       const mapped: Inquiry[] = (data || []).map((row: any) => ({
@@ -93,6 +100,16 @@ export default function WebHostInquiriesScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   useEffect(() => {
+    const f = route?.params?.filter as FilterStatus | undefined;
+    if (f && (['all', 'pending', 'accepted', 'passed'] as const).includes(f as any)) setFilter(f);
+  }, [route?.params?.filter]);
+
+  useEffect(() => {
+    const lid = route?.params?.listingId as string | undefined;
+    if (lid) setListingFilter(lid);
+  }, [route?.params?.listingId]);
+
+  useEffect(() => {
     if (!user?.id) return;
     const channel = supabase
       .channel(`web-host-inquiries-${user.id}`)
@@ -101,11 +118,28 @@ export default function WebHostInquiriesScreen() {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id, load]);
 
+  const checkResponseGate = async (): Promise<boolean> => {
+    if (!canRespondToInquiry) return true;
+    try {
+      const r = await canRespondToInquiry();
+      if (!r.allowed) {
+        notify(r.reason || `You've used all ${r.limit} inquiry responses this month. Upgrade to Pro for unlimited responses.`);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      notify(`Could not verify response limit: ${err?.message || 'unknown error'}. Please try again.`);
+      return false;
+    }
+  };
+
   const onAccept = async (i: Inquiry) => {
     if (!user?.id || busyId) return;
+    if (!(await checkResponseGate())) return;
     setBusyId(i.id);
     try {
       await acceptInterestCard(user.id, i.id, i.senderId);
+      try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
       notify(`Accepted inquiry from ${i.senderName}`);
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'accepted' } : p));
     } catch (err: any) {
@@ -116,9 +150,11 @@ export default function WebHostInquiriesScreen() {
   const onDecline = async (i: Inquiry) => {
     if (!user?.id || busyId) return;
     if (!(await confirmAction(`Decline inquiry from ${i.senderName}?`))) return;
+    if (!(await checkResponseGate())) return;
     setBusyId(i.id);
     try {
       await rejectInterestCard(user.id, i.id);
+      try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
       notify('Inquiry declined');
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'passed' } : p));
     } catch (err: any) {
@@ -126,8 +162,35 @@ export default function WebHostInquiriesScreen() {
     } finally { setBusyId(null); }
   };
 
-  const visible = tab === 'unread' ? items.filter(i => i.status === 'pending') : items;
-  const unreadCount = items.filter(i => i.status === 'pending').length;
+  const counts: Record<FilterStatus, number> = useMemo(() => ({
+    all: items.length,
+    pending: items.filter(i => i.status === 'pending').length,
+    accepted: items.filter(i => i.status === 'accepted').length,
+    passed: items.filter(i => i.status === 'passed').length,
+  }), [items]);
+
+  const listingOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const i of items) {
+      if (i.listingId && !map.has(i.listingId)) map.set(i.listingId, i.listingTitle);
+    }
+    return Array.from(map, ([id, title]) => ({ id, title }));
+  }, [items]);
+
+  const visible = useMemo(() => {
+    return items
+      .filter(i => filter === 'all' ? true : i.status === filter)
+      .filter(i => listingFilter === 'all' ? true : i.listingId === listingFilter)
+      .sort((a, b) => {
+        if (a.action === 'super_interest' && b.action !== 'super_interest') return -1;
+        if (b.action === 'super_interest' && a.action !== 'super_interest') return 1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  }, [items, filter, listingFilter]);
+
+  const activeListingTitle = listingFilter === 'all'
+    ? 'All listings'
+    : listingOptions.find(o => o.id === listingFilter)?.title || 'Selected listing';
 
   return (
     <WebPage>
@@ -135,21 +198,67 @@ export default function WebHostInquiriesScreen() {
         <H2>Inquiries</H2>
         <Sub>Renters reaching out about your listings</Sub>
 
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center' }}>
-          {(['unread', 'all'] as const).map(t => (
-            <Pressable key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
-              <Text style={[s.tabText, tab === t && s.tabTextActive]}>
-                {t === 'unread' ? `Unread${unreadCount ? ` (${unreadCount})` : ''}` : `All (${items.length})`}
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          {(['all', 'pending', 'accepted', 'passed'] as FilterStatus[]).map(t => (
+            <Pressable
+              key={t}
+              style={[s.tab, filter === t && s.tabActive]}
+              onPress={() => setFilter(t)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: filter === t }}
+              accessibilityLabel={`${FILTER_LABELS[t]} inquiries${counts[t] > 0 ? `, ${counts[t]}` : ''}`}
+            >
+              <Text style={[s.tabText, filter === t && s.tabTextActive]}>
+                {FILTER_LABELS[t]}{counts[t] > 0 ? ` (${counts[t]})` : ''}
               </Text>
             </Pressable>
           ))}
           <View style={{ flex: 1 }} />
+          {listingOptions.length > 0 ? (
+            <View>
+              <Pressable
+                style={s.dropdown}
+                onPress={() => setShowListingPicker(v => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={`Filter by listing: ${activeListingTitle}`}
+                accessibilityState={{ expanded: showListingPicker }}
+              >
+                <Feather name="filter" size={12} color={C.ink2} />
+                <Text style={s.dropdownText} numberOfLines={1}>{activeListingTitle}</Text>
+                <Feather name={showListingPicker ? 'chevron-up' : 'chevron-down'} size={12} color={C.ink3} />
+              </Pressable>
+              {showListingPicker ? (
+                <View style={s.menu}>
+                  <Pressable
+                    style={[s.menuItem, listingFilter === 'all' && s.menuItemActive]}
+                    onPress={() => { setListingFilter('all'); setShowListingPicker(false); }}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected: listingFilter === 'all' }}
+                  >
+                    <Text style={s.menuItemText}>All listings</Text>
+                  </Pressable>
+                  {listingOptions.map(opt => (
+                    <Pressable
+                      key={opt.id}
+                      style={[s.menuItem, listingFilter === opt.id && s.menuItemActive]}
+                      onPress={() => { setListingFilter(opt.id); setShowListingPicker(false); }}
+                      accessibilityRole="menuitem"
+                      accessibilityState={{ selected: listingFilter === opt.id }}
+                      accessibilityLabel={`Filter by ${opt.title}`}
+                    >
+                      <Text style={s.menuItemText} numberOfLines={1}>{opt.title}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <Button label="Refresh" variant="outline" size="sm" onPress={() => load()} />
         </View>
 
         {error ? (
           <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
-            <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn’t load inquiries</Text>
+            <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn&apos;t load inquiries</Text>
             <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 13 }}>{error}</Text>
             <View style={{ flexDirection: 'row', marginTop: 12 }}>
               <Button label="Retry" variant="outline" size="sm" onPress={() => load()} />
@@ -164,12 +273,12 @@ export default function WebHostInquiriesScreen() {
             <View style={{ alignItems: 'center', paddingVertical: 24 }}>
               <Feather name="inbox" size={28} color={C.ink3} />
               <Text style={{ marginTop: 10, fontWeight: '700', color: C.ink }}>
-                {tab === 'unread' ? 'No unread inquiries' : 'No inquiries yet'}
+                {filter === 'all' ? 'No inquiries yet' : `No ${FILTER_LABELS[filter].toLowerCase()} inquiries`}
               </Text>
               <Sub>
-                {tab === 'unread'
-                  ? 'New listing inquiries will show up here.'
-                  : 'Once renters express interest in your listings, they’ll appear here.'}
+                {filter === 'all'
+                  ? 'Once renters express interest in your listings, they&apos;ll appear here.'
+                  : 'Try a different filter or clear the listing filter to see more.'}
               </Sub>
             </View>
           </Card>
@@ -187,10 +296,12 @@ export default function WebHostInquiriesScreen() {
                       <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{i.senderName}</Text>
                       {i.action === 'super_interest' ? <Badge variant="warning">Super interest</Badge> : null}
                       {accepted ? <Badge variant="success">Accepted</Badge> : null}
-                      {passed ? <Badge variant="neutral">Declined</Badge> : null}
+                      {passed ? <Badge variant="neutral">Passed</Badge> : null}
                     </View>
-                    <Text style={{ fontSize: 12, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
-                    <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>“{i.message}”</Text>
+                    <Pressable onPress={() => { try { navigation.navigate('WebHostListingDetail' as any, { listingId: i.listingId }); } catch { /* no-op */ } }}>
+                      <Text style={{ fontSize: 12, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
+                    </Pressable>
+                    <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
                   </View>
                   <View style={{ gap: 6, minWidth: 110 }}>
                     {!accepted && !passed ? (
@@ -218,4 +329,10 @@ const s = StyleSheet.create({
   tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight },
+  dropdown: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: C.lineLight, backgroundColor: C.bg, maxWidth: 200 },
+  dropdownText: { fontSize: 12, fontWeight: '600', color: C.ink2, maxWidth: 130 },
+  menu: { position: 'absolute' as any, top: 36, right: 0, minWidth: 220, maxHeight: 280, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.lineLight, paddingVertical: 4, zIndex: 100, boxShadow: '0 4px 16px rgba(0,0,0,0.10)' as any },
+  menuItem: { paddingHorizontal: 14, paddingVertical: 9 },
+  menuItemActive: { backgroundColor: C.primaryLight },
+  menuItemText: { fontSize: 13, fontWeight: '600', color: C.ink },
 });
