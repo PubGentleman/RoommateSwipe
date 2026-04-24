@@ -1,9 +1,14 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { H, R, HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getAvailableGroups, getClaimsUsedThisMonth } from '../../services/piAutoMatchService';
+import { getGroups } from '../../services/groupService';
+import { StorageService } from '../../utils/storage';
+import { PLAN_LIMITS } from '../../constants/planLimits';
 
 const VIOLET = '#A855F7';
 const BLUE = '#3B82F6';
@@ -35,48 +40,96 @@ type Group = {
   createdDaysAgo: number;
 };
 
-const GROUPS: Group[] = [
-  {
-    id: 'g1', score: 92, ringColors: ['#4ADE80', '#22C55E'],
-    title: '3 roommates · 3 BR', origin: 'pi',
-    memberNames: ['Jamie L', 'Marcus K', 'Sara R'], capacity: 3,
-    budget: '$1,200–$1,800/mo', budgetMin: 1200,
-    date: 'Jun 1', moveInDays: 38, gender: 'Mixed (2M/1F)',
-    hoods: ['East Village', 'Lower East Side', 'Alphabet City'],
-    rationale: 'All three share similar schedules, lifestyle preferences, and budget range. Strong compatibility on cleanliness and noise tolerance.',
-    state: 'unlock-free', createdDaysAgo: 2,
-  },
-  {
-    id: 'g2', score: 74, ringColors: ['#FBBF24', '#F59E0B'],
-    title: '2 roommates · 2 BR', origin: 'renter',
-    memberNames: ['Alex P', 'Jordan T'], capacity: 2,
-    budget: '$1,500–$2,200/mo', budgetMin: 1500,
-    date: 'Jul 1', moveInDays: 68,
-    hoods: ['Williamsburg', 'Greenpoint'],
-    state: 'unlock-paid', unlockPrice: '$3.00', createdDaysAgo: 5,
-  },
-  {
-    id: 'g3', score: 58, ringColors: ['#FF6B5B', '#EF4444'],
-    title: '4 roommates · 4 BR', origin: 'preformed',
-    memberNames: ['Riley M', 'Chris O', 'Nina A', 'Sam B'], capacity: 4,
-    budget: '$900–$1,400/mo', budgetMin: 900,
-    date: 'Aug 1', moveInDays: 99,
-    hoods: ['Bushwick', 'Bed-Stuy', 'Crown Heights'],
-    state: 'locked', createdDaysAgo: 10,
-  },
-  {
-    id: 'g4', score: null, ringColors: ['#9CA3AF', '#6B7280'],
-    title: '? roommates · 2 BR', origin: 'forming',
-    memberNames: ['Taylor K'], capacity: 2,
-    budget: '$1,600–$2,000/mo', budgetMin: 1600,
-    hoods: ['Park Slope'],
-    state: 'forming', createdDaysAgo: 1,
-  },
-];
-
 const AVATAR_GRADIENTS = ['#FF6B6B', '#4ECDC4', '#A855F7', '#3ECF8E', '#FBBF24'];
-const FREE_USED = 2;
-const FREE_TOTAL = 5;
+
+const ringColorsFor = (score: number | null): [string, string] => {
+  if (score == null) return ['#9CA3AF', '#6B7280'];
+  if (score >= 85) return ['#4ADE80', '#22C55E'];
+  if (score >= 70) return ['#FBBF24', '#F59E0B'];
+  return ['#FF6B5B', '#EF4444'];
+};
+
+const daysSince = (iso?: string | null) => {
+  if (!iso) return 0;
+  const ms = Date.now() - new Date(iso).getTime();
+  return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+};
+
+const daysUntil = (iso?: string | null) => {
+  if (!iso) return undefined;
+  const ms = new Date(iso).getTime() - Date.now();
+  return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+};
+
+const fmtBudget = (min?: number | null, max?: number | null) => {
+  if (!min && !max) return '—';
+  const lo = min ? `$${min.toLocaleString()}` : '?';
+  const hi = max ? `$${max.toLocaleString()}` : '?';
+  return `${lo}–${hi}/mo`;
+};
+
+const fmtMoveIn = (iso?: string | null) => {
+  if (!iso) return undefined;
+  try {
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch { return undefined; }
+};
+
+function mapPiGroup(g: any): Group {
+  const score = typeof g.match_score === 'number' ? Math.round(g.match_score) : null;
+  const isForming = g.status === 'forming' || g.status === 'pending_acceptance' || g.status === 'partial';
+  const memberCount = g.member_count ?? 0;
+  const capacity = g.max_members ?? memberCount ?? 0;
+  const memberNames = Array.from({ length: Math.min(memberCount, 4) }, (_, i) => `M${i + 1}`);
+  return {
+    id: g.id,
+    score,
+    ringColors: ringColorsFor(score),
+    title: `${capacity || '?'} roommates · ${g.desired_bedrooms ?? capacity ?? '?'} BR`,
+    origin: isForming ? 'forming' : 'pi',
+    memberNames,
+    capacity,
+    budget: fmtBudget(g.budget_min, g.budget_max),
+    budgetMin: g.budget_min ?? 0,
+    date: fmtMoveIn(g.move_in_window_start),
+    moveInDays: daysUntil(g.move_in_window_start),
+    gender: g.gender_composition || undefined,
+    hoods: Array.isArray(g.neighborhoods) ? g.neighborhoods : [],
+    rationale: g.pi_rationale || undefined,
+    state: isForming ? 'forming' : 'unlock-free',
+    createdDaysAgo: daysSince(g.created_at),
+  };
+}
+
+function mapRenterGroup(g: any): Group {
+  const members = Array.isArray(g.members)
+    ? g.members.filter((m: any) => m.status === 'active' || !m.status)
+    : [];
+  const memberNames = members
+    .map((m: any) => m.full_name || m.name || (m.user_id ? `Member` : ''))
+    .filter(Boolean)
+    .slice(0, 4);
+  const capacity = g.max_members || members.length || 0;
+  const isPreformed = g.type === 'preformed';
+  const score = typeof g.avg_compatibility === 'number' ? Math.round(g.avg_compatibility) : null;
+  return {
+    id: g.id,
+    score,
+    ringColors: ringColorsFor(score),
+    title: `${capacity || '?'} roommates · ${g.bedrooms ?? capacity ?? '?'} BR`,
+    origin: isPreformed ? 'preformed' : 'renter',
+    memberNames: memberNames.length ? memberNames : Array.from({ length: members.length }, (_, i) => `M${i + 1}`),
+    capacity,
+    budget: fmtBudget(g.budget_min, g.budget_max),
+    budgetMin: g.budget_min ?? 0,
+    date: fmtMoveIn(g.move_in_date),
+    moveInDays: daysUntil(g.move_in_date),
+    hoods: Array.isArray(g.preferred_neighborhoods) ? g.preferred_neighborhoods : [],
+    state: 'unlock-paid',
+    unlockPrice: '$3.00',
+    createdDaysAgo: daysSince(g.created_at),
+  };
+}
 
 const initialsOf = (name: string) =>
   name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -86,24 +139,67 @@ const borderColorFor = (origin: Origin) =>
 
 export default function WebGroupMatchesScreen() {
   const navigation = useNavigation<any>();
-  const [tab, setTab] = React.useState<Tab>('all');
+  const route = useRoute<any>();
+  const { user } = useAuth();
+  const initialTab = (route.params?.tab as Tab) || 'all';
+  const [tab, setTab] = React.useState<Tab>(initialTab);
   const [sort, setSort] = React.useState<Sort>('score');
+  const [groups, setGroups] = React.useState<Group[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [freeUnlocks, setFreeUnlocks] = React.useState({ used: 0, total: 5 });
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
+  const load = React.useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [piGroupsRaw, renterGroupsRaw, claimsUsed, sub] = await Promise.all([
+        getAvailableGroups({ includeForming: true }).catch(() => []),
+        getGroups(undefined, 'roommate').catch(() => []),
+        getClaimsUsedThisMonth(user.id).catch(() => 0),
+        StorageService.getHostSubscription(user.id).catch(() => ({ plan: 'free' as const })),
+      ]);
+      const planLimits = (PLAN_LIMITS as any)[(sub as any)?.plan || 'free'] || PLAN_LIMITS.free;
+      const usedFree = typeof claimsUsed === 'number' ? claimsUsed : (claimsUsed?.free ?? 0);
+      setFreeUnlocks({
+        used: usedFree,
+        total: planLimits?.freeAutoClaimsPerMonth ?? 0,
+      });
+
+      const unified: Group[] = [
+        ...piGroupsRaw.map(mapPiGroup),
+        ...renterGroupsRaw.map(mapRenterGroup),
+      ];
+      const seen = new Set<string>();
+      setGroups(unified.filter((g) => {
+        if (seen.has(g.id)) return false;
+        seen.add(g.id);
+        return true;
+      }));
+    } catch (e: any) {
+      console.warn('[WebGroupMatches] load failed', e?.message || e);
+      notify(e?.message || 'Could not load groups');
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useFocusEffect(React.useCallback(() => { load(); }, [load]));
+
   const summary = React.useMemo(() => {
-    const total = GROUPS.length;
-    const piCount = GROUPS.filter((g) => g.origin === 'pi').length;
-    const scores = GROUPS.map((g) => g.score).filter((v): v is number => v != null);
+    const total = groups.length;
+    const piCount = groups.filter((g) => g.origin === 'pi').length;
+    const scores = groups.map((g) => g.score).filter((v): v is number => v != null);
     const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-    const ready = GROUPS.filter(
+    const ready = groups.filter(
       (g) => g.memberNames.length >= g.capacity && (g.moveInDays ?? 999) <= 60,
     ).length;
     return { total, piCount, avg, ready };
-  }, []);
+  }, [groups]);
 
   const filtered = React.useMemo(() => {
-    const f = GROUPS.filter((g) => {
-      if (tab === 'pi') return g.origin === 'pi';
+    const f = groups.filter((g) => {
+      if (tab === 'pi') return g.origin === 'pi' || g.origin === 'forming';
       if (tab === 'renter') return g.origin === 'renter';
       if (tab === 'preformed') return g.origin === 'preformed';
       return true;
@@ -130,7 +226,7 @@ export default function WebGroupMatchesScreen() {
           <View style={s.unlocksPill}>
             <Feather name="unlock" size={16} color={VIOLET} />
             <Text style={s.unlocksPillText}>
-              Free unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{FREE_USED} / {FREE_TOTAL}</Text> this month
+              Free unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{freeUnlocks.used} / {freeUnlocks.total}</Text> this month
             </Text>
           </View>
         </View>
@@ -181,7 +277,21 @@ export default function WebGroupMatchesScreen() {
           </View>
         </View>
 
-        {filtered.map((g) => <GroupCard key={g.id} g={g} />)}
+        {loading ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <ActivityIndicator color={H.primary} />
+          </View>
+        ) : filtered.length === 0 ? (
+          <Card style={{ padding: 32, alignItems: 'center' }}>
+            <Feather name="users" size={32} color={H.ink4} />
+            <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: H.ink }}>No groups found</Text>
+            <Text style={{ marginTop: 4, fontSize: 13, color: H.ink3, textAlign: 'center' }}>
+              {tab === 'all' ? 'No renter groups are active in your area yet.' : 'Try a different filter to see more groups.'}
+            </Text>
+          </Card>
+        ) : (
+          filtered.map((g) => <GroupCard key={g.id} g={g} />)
+        )}
       </View>
     </HostShell>
   );

@@ -43,11 +43,8 @@ const ROOMMATES: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostBrowseRenters', icon: 'user', label: 'Browse Renters' },
 ];
 const GROUPS: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebGroupMatches', icon: 'users', label: 'My Groups' },
-  { key: 'WebBrowseRenterGroups', icon: 'search', label: 'Browse Groups' },
-  { key: 'WebPiGroups', icon: 'cpu', label: 'Pi Matched Groups' },
+  { key: 'WebGroupMatches', icon: 'users', label: 'Group Matches' },
   { key: 'WebGroupOutreach', icon: 'send', label: 'Group Outreach' },
-  { key: 'WebListingGroups', icon: 'home', label: 'Listing Groups' },
 ];
 const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },
