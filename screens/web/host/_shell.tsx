@@ -35,7 +35,6 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebMyListings', icon: 'home', label: 'My Listings' },
   { key: 'WebBoostManagement', icon: 'zap', label: 'Boosts' },
   { key: 'WebHostInquiries', icon: 'inbox', label: 'Inquiries' },
-  { key: 'WebApplications', icon: 'file-text', label: 'Applications' },
   { key: 'WebInterestedUsers', icon: 'user-check', label: 'Interested Renters' },
   { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
   { key: 'WebHostReviews', icon: 'edit-3', label: 'Renter Reviews' },

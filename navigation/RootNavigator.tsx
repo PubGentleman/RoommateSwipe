@@ -86,7 +86,6 @@ import WebDiagnosticScreen from '../screens/web/WebDiagnosticScreen';
 import WebRoommateOnboardingScreen from '../screens/web/WebRoommateOnboardingScreen';
 import WebPlaceSeekerOnboardingScreen from '../screens/web/WebPlaceSeekerOnboardingScreen';
 import WebAcceptGroupInviteScreen from '../screens/web/WebAcceptGroupInviteScreen';
-import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
 import WebBoostManagementScreen from '../screens/web/WebBoostManagementScreen';
@@ -415,7 +414,6 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
-            <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={WebBoostManagementScreen} />
@@ -629,7 +627,6 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
-            <Stack.Screen name="WebApplications" component={WebApplicationsScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={WebBoostManagementScreen} />
