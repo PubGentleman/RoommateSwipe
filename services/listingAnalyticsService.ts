@@ -207,7 +207,7 @@ export async function getConversionFunnel(
     listingIds = [listingId];
   } else {
     const { data: listings } = await supabase
-      .from('properties')
+      .from('listings')
       .select('id')
       .or(`host_id.eq.${hostId},assigned_agent_id.eq.${hostId}`);
     listingIds = (listings || []).map(l => l.id);
@@ -275,7 +275,7 @@ export async function getInquiryTrends(
   const sinceISO = since.toISOString();
 
   const { data: listings } = await supabase
-    .from('properties')
+    .from('listings')
     .select('id, title')
     .or(`host_id.eq.${hostId},assigned_agent_id.eq.${hostId}`);
   const listingIds = (listings || []).map(l => l.id);
@@ -364,7 +364,7 @@ export async function getPortfolioSummary(
   days: number = 30
 ): Promise<PortfolioSummary> {
   const { data: listings } = await supabase
-    .from('properties')
+    .from('listings')
     .select('id, title')
     .or(`host_id.eq.${hostId},assigned_agent_id.eq.${hostId}`);
 
