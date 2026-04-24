@@ -82,7 +82,7 @@ function Row({ icon, label, active, onPress }: { icon: IconName; label: string; 
 export function HostSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const { user, switchMode } = useAuth();
+  const { user, switchMode, logout } = useAuth();
   const active = activeKey || route.name;
   const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
   const switchToRenter = async () => {
@@ -91,6 +91,12 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
     }
     try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
   };
+  const onSignOut = async () => {
+    try { await logout(); } catch { /* no-op */ }
+    try { navigation.navigate('WebLanding' as any); } catch { /* no-op */ }
+  };
+  const hostPlan = String((user as any)?.hostPlan || (user as any)?.host_plan || 'free').toLowerCase();
+  const showUpgrade = hostPlan === 'free' || hostPlan === 'none' || hostPlan === 'starter';
   return (
     <View style={ss.sidebar}>
       <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
@@ -130,8 +136,18 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
           <Row icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
+          <Row icon="log-out" label="Sign out" onPress={onSignOut} />
         </View>
         <View style={{ flex: 1 }} />
+        {showUpgrade ? (
+          <View style={ss.upgradeCard}>
+            <Text style={ss.upgradeTitle}>Upgrade your plan</Text>
+            <Text style={ss.upgradeBody}>Unlock outreach, analytics & boosts</Text>
+            <Pressable onPress={() => go('WebHostPricing')} style={ss.upgradeBtn}>
+              <Text style={ss.upgradeBtnText}>Upgrade</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -252,4 +268,14 @@ const ss = StyleSheet.create({
   rowLabel: { fontSize: 14, flex: 1 },
   sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
   sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: H.ink4 },
+  upgradeCard: {
+    marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: H.primaryLight,
+  },
+  upgradeTitle: { fontSize: 14, fontWeight: '800', color: H.primaryDark },
+  upgradeBody: { fontSize: 12, color: H.ink2, marginTop: 4, lineHeight: 16 },
+  upgradeBtn: {
+    marginTop: 12, paddingVertical: 10, borderRadius: 10,
+    backgroundColor: H.primary, alignItems: 'center', justifyContent: 'center',
+  },
+  upgradeBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
 });
