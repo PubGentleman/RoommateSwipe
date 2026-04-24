@@ -10,9 +10,10 @@ import {
 } from '../../services/subscriptionService';
 
 const PLAN_DISPLAY: Record<string, { name: string; price: string; tagline: string }> = {
-  starter: { name: 'Starter', price: '$0', tagline: 'Free for first-time hosts' },
-  pro: { name: 'Pro', price: '$49', tagline: 'Active hosts with multiple listings' },
-  business: { name: 'Business', price: '$149', tagline: 'Property management at scale' },
+  free: { name: 'Free', price: '$0', tagline: 'Post your first listing' },
+  starter: { name: 'Starter', price: '$19.99', tagline: 'For individual landlords' },
+  pro: { name: 'Pro', price: '$49.99', tagline: 'Active hosts with multiple listings' },
+  business: { name: 'Business', price: '$99.99', tagline: 'Property management at scale' },
   basic: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
   plus: { name: 'Plus', price: '$14.99', tagline: 'Unlock matches & messaging' },
   elite: { name: 'Elite', price: '$29.99', tagline: 'Unlimited everything' },

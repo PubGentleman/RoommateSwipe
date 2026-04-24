@@ -10,7 +10,7 @@ const GENERAL: QA[] = [
   { accent: M.secondary, q: 'Is Rhome available in my city?', a: "Rhome is currently available in 30+ cities across the US, including New York, Los Angeles, San Francisco, Chicago, Boston, Austin, Seattle, and more. We're expanding to new cities every month. If your city isn't listed, sign up for our waitlist and we'll notify you when we launch there." },
   { accent: M.info, q: 'How do I create an account?', a: "Download the Rhome app and tap \"Sign Up.\" You can create an account using your email address or phone number. We'll verify your identity for safety. Then fill out your profile with your lifestyle preferences, budget, move-in date, and a bio. Upload a few photos and you're ready to start swiping!" },
   { accent: M.success, q: 'Is Rhome safe? How do you verify profiles?', a: 'Safety is our top priority. All Rhome accounts are verified with a valid ID and phone number. We use machine learning to detect fake profiles and suspicious activity. We also have a dedicated safety team that reviews reports. Never share sensitive personal or financial information with matches before meeting in person.' },
-  { accent: M.warning, q: 'Does Rhome cost anything?', a: 'Rhome is free to download and use! The Basic plan is completely free and includes creating a profile, 30 likes per day, and basic matching. Premium features like unlimited likes, advanced filters, and a verified badge require a paid subscription ($9.99/month). See our Pricing page for all options.' },
+  { accent: M.warning, q: 'Does Rhome cost anything?', a: 'Rhome is free to download and use! The Free plan includes creating a profile, 10 swipes per day, 1 active group, and basic matching. Plus features like unlimited swipes, advanced filters, and a verified badge require a paid subscription (Plus is $14.99/month, Elite is $29.99/month). See our Pricing page for all options.' },
 ];
 
 const MATCHING: QA[] = [
@@ -30,10 +30,11 @@ const GROUPS: QA[] = [
 ];
 
 const PRICING: QA[] = [
-  { accent: M.primary, q: "What's included in Premium?", a: 'Premium ($9.99/month) includes unlimited likes, advanced filters, the ability to see who liked you, a verified badge, chat priority support, and full group tools. It\'s a great value if you want to maximize your chances of finding matches.' },
-  { accent: M.secondary, q: 'Can I cancel my subscription anytime?', a: 'Yes, you can cancel your Premium subscription anytime from your account settings. No questions asked, no cancellation fee. You\'ll keep your Premium benefits until your billing cycle ends.' },
-  { accent: M.info, q: 'Do I need Premium to use Rhome?', a: 'No! The Basic plan is free and has everything you need to get started: profiles, swiping, matching, and messaging. Premium is optional and just gives you more likes and features. Many users find their roommates on the free plan.' },
-  { accent: M.success, q: 'How do I try Premium for free?', a: 'We offer a 7-day free trial of Premium when you first subscribe. Try all the features risk-free. If you don\'t want to keep it, just cancel before your trial ends.' },
+  { accent: M.primary, q: "What's included in Plus?", a: 'Plus ($14.99/month) includes unlimited swipes, advanced filters, the ability to see who liked you, a verified badge, match compatibility breakdown, up to 3 active groups, 50 Pi AI messages/day, and AI group & apartment suggestions. It\'s a great value if you want to maximize your chances of finding matches.' },
+  { accent: M.info, q: "What's included in Elite?", a: 'Elite ($29.99/month) includes everything in Plus, plus profile boost, priority placement in search, read receipts, unlimited groups, 200 Pi AI messages/day, and dedicated support.' },
+  { accent: M.secondary, q: 'Can I cancel my subscription anytime?', a: 'Yes, you can cancel your Plus or Elite subscription anytime from your account settings. No questions asked, no cancellation fee. You\'ll keep your benefits until your billing cycle ends.' },
+  { accent: M.info, q: 'Do I need a paid plan to use Rhome?', a: 'No! The Free plan has everything you need to get started: profiles, swiping, matching, and messaging. Plus and Elite are optional upgrades that unlock unlimited swipes and advanced features. Many users find their roommates on the Free plan.' },
+  { accent: M.success, q: 'How do I try Plus for free?', a: 'We offer a 7-day free trial of Plus when you first subscribe. Try all the features risk-free. If you don\'t want to keep it, just cancel before your trial ends.' },
   { accent: M.warning, q: 'What payment methods do you accept?', a: 'We accept all major credit and debit cards (Visa, Mastercard, American Express, Discover). Payments are processed securely through Stripe. You can update your payment method anytime in your account settings.' },
 ];
 
