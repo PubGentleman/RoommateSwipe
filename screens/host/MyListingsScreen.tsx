@@ -48,7 +48,8 @@ const ARCHIVED_COLOR = '#6b7280';
 
 const getListingStatus = (listing: Property): 'active' | 'paused' | 'rented' | 'archived' => {
   if (listing.isArchived) return 'archived';
-  if (listing.rentedDate && !listing.available) return 'rented';
+  if (listing.isRented || listing.rentedDate) return 'rented';
+  if (listing.isPaused) return 'paused';
   if (!listing.available) return 'paused';
   return 'active';
 };
@@ -218,7 +219,7 @@ export const MyListingsScreen = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-      await updateListing(propertyId, { is_rented: true, is_active: false, outreach_unlocked_at: unlockAt });
+      await updateListing(propertyId, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt });
     } catch {
       await StorageService.markPropertyAsRented(propertyId);
     }
