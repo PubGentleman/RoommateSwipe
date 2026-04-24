@@ -66,11 +66,15 @@ export interface ListingCardProps {
   onRestore: () => void;
   onDelete: () => void;
   onToggleFeatured: () => void;
+  isCompany?: boolean;
+  assignedAgent?: { id: string; full_name: string; avatar_url?: string } | null;
+  onAssignAgent?: () => void;
 }
 
 export function ListingCard({
   p, views, inquiries, verifiedHost, canFeature, menuOpen, onMenu, onClose, go,
   onTogglePause, onMarkRented, onMarkAvailable, onArchive, onRestore, onDelete, onToggleFeatured,
+  isCompany, assignedAgent, onAssignAgent,
 }: ListingCardProps) {
   const status = getStatus(p);
   const sColor = statusColor(status);
@@ -201,6 +205,31 @@ export function ListingCard({
           </Text>
           <Feather name="chevron-right" size={12} color={H.ink4} style={{ marginLeft: 'auto' as any }} />
         </Pressable>
+
+        {isCompany && onAssignAgent ? (
+          <Pressable style={s.agentRow} onPress={onAssignAgent}>
+            {assignedAgent ? (
+              <>
+                <View style={s.agentAv}>
+                  {assignedAgent.avatar_url ? (
+                    <Image source={{ uri: assignedAgent.avatar_url }} style={s.agentAvImg} />
+                  ) : (
+                    <Text style={s.agentAvText}>{(assignedAgent.full_name || 'A').charAt(0).toUpperCase()}</Text>
+                  )}
+                </View>
+                <Text style={s.agentText} numberOfLines={1}>{assignedAgent.full_name || 'Assigned Agent'}</Text>
+              </>
+            ) : (
+              <>
+                <View style={[s.agentAv, s.agentAvEmpty]}>
+                  <Feather name="user-plus" size={11} color={H.ink4} />
+                </View>
+                <Text style={[s.agentText, { color: H.ink3 }]}>Assign an agent</Text>
+              </>
+            )}
+            <Feather name="chevron-down" size={12} color={H.ink4} style={{ marginLeft: 'auto' as any }} />
+          </Pressable>
+        ) : null}
 
         <View style={s.divider} />
 
@@ -345,6 +374,13 @@ const s = StyleSheet.create({
   reviewsText: { fontSize: 12, color: H.ink3, fontWeight: '600' },
 
   divider: { height: 1, backgroundColor: H.lineLight, marginVertical: 4 },
+
+  agentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
+  agentAv: { width: 22, height: 22, borderRadius: 11, backgroundColor: COLORS.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  agentAvEmpty: { backgroundColor: H.bg, borderWidth: 1, borderColor: H.line },
+  agentAvImg: { width: 22, height: 22, borderRadius: 11 },
+  agentAvText: { fontSize: 10, fontWeight: '800', color: '#fff' },
+  agentText: { fontSize: 12, fontWeight: '600', color: H.ink2, flexShrink: 1 },
 
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   actGhost: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, Image, ScrollView } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, H1, Sub, H } from './host/_shell';
 import { notify } from './_actions';
-import { getMyListings, deleteListing, updateListing, mapListingToProperty } from '../../services/listingService';
+import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
 import { supabase } from '../../lib/supabase';
 import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates';
 import { ListingCard, getStatus, type Status } from './host/_listingCard';
@@ -38,6 +38,11 @@ export default function WebMyListingsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [companyAgents, setCompanyAgents] = useState<{ id: string; full_name: string; avatar_url?: string }[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(false);
+  const [agentsError, setAgentsError] = useState<string | null>(null);
+  const [agentPickerListingId, setAgentPickerListingId] = useState<string | null>(null);
+  const isCompany = (user as any)?.hostType === 'company';
 
   const go = (k: string, params?: any) => { try { navigation.navigate(k as any, params); } catch { /* no-op */ } };
 
@@ -75,6 +80,22 @@ export default function WebMyListingsScreen() {
   }, [user?.id, user?.name]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const loadAgents = useCallback(async () => {
+    if (!user?.id || !isCompany) return;
+    setAgentsLoading(true);
+    setAgentsError(null);
+    try {
+      const agents = await getCompanyAgents(user.id);
+      setCompanyAgents(agents);
+    } catch (e: any) {
+      setAgentsError(e?.message || 'Could not load agents');
+    } finally {
+      setAgentsLoading(false);
+    }
+  }, [user?.id, isCompany]);
+
+  useEffect(() => { loadAgents(); }, [loadAgents]);
 
   const listingIdsKey = listings.map(l => l.id).join(',');
   useEffect(() => {
@@ -278,10 +299,103 @@ export default function WebMyListingsScreen() {
               onRestore={() => restoreListing(p)}
               onDelete={() => remove(p)}
               onToggleFeatured={() => toggleFeatured(p)}
+              isCompany={isCompany}
+              assignedAgent={p.assigned_agent_id ? companyAgents.find(a => a.id === p.assigned_agent_id) || null : null}
+              onAssignAgent={isCompany ? () => setAgentPickerListingId(p.id) : undefined}
             />
           ))}
         </View>
       )}
+      {isCompany ? (
+        <Modal
+          visible={!!agentPickerListingId}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setAgentPickerListingId(null)}
+        >
+          <Pressable style={s.modalOverlay} onPress={() => setAgentPickerListingId(null)}>
+            <Pressable style={s.modalCard} onPress={(e) => e.stopPropagation?.()}>
+              <View style={s.modalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.modalTitle}>Assign Agent</Text>
+                  <Sub style={{ marginTop: 4 }}>
+                    Choose which agent handles this listing&apos;s inquiries and communication with renters.
+                  </Sub>
+                </View>
+                <Pressable onPress={() => setAgentPickerListingId(null)} style={s.modalClose} accessibilityLabel="Close">
+                  <Feather name="x" size={18} color={H.ink2} />
+                </Pressable>
+              </View>
+
+              <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8, paddingTop: 12 }}>
+                {agentsLoading ? (
+                  <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+                    <ActivityIndicator color={H.primary} />
+                    <Sub style={{ marginTop: 8 }}>Loading your team…</Sub>
+                  </View>
+                ) : agentsError ? (
+                  <View style={{ paddingVertical: 16, alignItems: 'center', gap: 10 }}>
+                    <Feather name="alert-circle" size={20} color="#B91C1C" />
+                    <Text style={{ color: '#B91C1C', fontWeight: '700', textAlign: 'center' }}>Couldn&apos;t load agents</Text>
+                    <Sub style={{ textAlign: 'center' }}>{agentsError}</Sub>
+                    <Btn label="Try again" feather="refresh-cw" size="sm" onPress={loadAgents} />
+                  </View>
+                ) : (() => {
+                  const current = listings.find(l => l.id === agentPickerListingId);
+                  const currentAgentId = current?.assigned_agent_id;
+                  const items: Array<{ id: string | null; name: string; avatar?: string }> = [
+                    { id: null, name: 'No Agent (Company handles)' },
+                    ...companyAgents.map(a => ({ id: a.id, name: a.full_name, avatar: a.avatar_url })),
+                  ];
+                  return items.map((it) => {
+                    const selected = (it.id || null) === (currentAgentId || null);
+                    return (
+                      <Pressable
+                        key={it.id || 'none'}
+                        style={[s.agentPick, selected && s.agentPickSelected]}
+                        onPress={async () => {
+                          if (!agentPickerListingId) return;
+                          try {
+                            const ok = await reassignListingAgent(agentPickerListingId, it.id || '', user?.id);
+                            if (!ok) {
+                              notify('Could not reassign agent. Please try again.');
+                              return;
+                            }
+                            setListings(prev => prev.map(l =>
+                              l.id === agentPickerListingId ? { ...l, assigned_agent_id: it.id || undefined } : l
+                            ));
+                            notify(it.id ? `Assigned to ${it.name}` : 'Agent unassigned');
+                            setAgentPickerListingId(null);
+                          } catch (e: any) {
+                            notify(`Could not reassign: ${e?.message || 'unknown error'}`);
+                          }
+                        }}
+                      >
+                        <View style={[s.pickAv, !it.id && { backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line }]}>
+                          {it.avatar ? (
+                            <Image source={{ uri: it.avatar }} style={s.pickAvImg} />
+                          ) : it.id ? (
+                            <Text style={s.pickAvText}>{it.name.charAt(0).toUpperCase()}</Text>
+                          ) : (
+                            <Feather name="x" size={14} color={H.ink3} />
+                          )}
+                        </View>
+                        <Text style={s.pickName}>{it.name}</Text>
+                        {selected ? <Feather name="check-circle" size={18} color="#22C55E" style={{ marginLeft: 'auto' as any }} /> : null}
+                      </Pressable>
+                    );
+                  });
+                })()}
+                {!agentsLoading && !agentsError && companyAgents.length === 0 ? (
+                  <Sub style={{ textAlign: 'center', paddingVertical: 12 }}>
+                    No agents on your team yet. Invite agents from your team page.
+                  </Sub>
+                ) : null}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
     </HostShell>
   );
 }
@@ -293,4 +407,16 @@ const s = StyleSheet.create({
   tabActive: { backgroundColor: H.primaryLight },
   tabText: { fontSize: 13, fontWeight: '600', color: H.ink3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 520, backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: H.line, padding: 20, boxShadow: '0 12px 36px rgba(0,0,0,0.18)' as any },
+  modalHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: H.ink },
+  modalClose: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
+  agentPick: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg2 },
+  agentPickSelected: { borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.06)' },
+  pickAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FF6B6B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  pickAvImg: { width: 36, height: 36, borderRadius: 18 },
+  pickAvText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  pickName: { fontSize: 14, fontWeight: '700', color: H.ink, flexShrink: 1 },
 });
