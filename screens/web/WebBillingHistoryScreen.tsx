@@ -103,10 +103,22 @@ export default function WebBillingHistoryScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const planName = (sub?.plan || 'Free').replace(/^./, (c: string) => c.toUpperCase());
-  const price = planPrice(sub?.plan, sub?.billing_cycle);
-  const next = fmtDate(sub?.current_period_end);
-  const cancelled = sub?.cancel_at_period_end;
+  const hostPlanKey = (user as any)?.hostSubscription?.plan || (user as any)?.host_plan || 'none';
+  const hostBillingCycle = (user as any)?.hostSubscription?.billingCycle || 'monthly';
+  const hostPlanLabel = (HOST_PLANS as any)[hostPlanKey]?.label;
+  const renterPlanKey = sub?.plan || 'free';
+  const renterPlanLabel = String(renterPlanKey).replace(/^./, (c: string) => c.toUpperCase());
+
+  const planKey = isHost ? hostPlanKey : renterPlanKey;
+  const planName = isHost
+    ? (hostPlanLabel || (hostPlanKey === 'none' || hostPlanKey === 'free' ? 'Host Free' : hostPlanLabel))
+    : renterPlanLabel;
+  const price = isHost ? planPrice(hostPlanKey, hostBillingCycle) : planPrice(sub?.plan, sub?.billing_cycle);
+  const next = isHost ? fmtDate((user as any)?.hostSubscription?.expiresAt) : fmtDate(sub?.current_period_end);
+  const cancelled = isHost
+    ? ((user as any)?.hostSubscription?.status === 'cancelling' || (user as any)?.hostSubscription?.status === 'cancelled')
+    : sub?.cancel_at_period_end;
+  const isFreePlan = String(planKey).toLowerCase() === 'free' || String(planKey).toLowerCase() === 'none';
 
   const body = (
     <View style={s.layout}>
@@ -134,10 +146,16 @@ export default function WebBillingHistoryScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <Pressable
-                  onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
+                  onPress={() => {
+                    if (isFreePlan) {
+                      try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ }
+                    } else {
+                      openStripePortal();
+                    }
+                  }}
                   style={[s.planBtn, { backgroundColor: H.primary, borderColor: H.primary }]}
                 >
-                  <Text style={[s.planBtnText, { color: '#fff' }]}>{(sub?.plan || 'free').toLowerCase() === 'free' ? 'Upgrade' : 'Manage plan'}</Text>
+                  <Text style={[s.planBtnText, { color: '#fff' }]}>{isFreePlan ? 'Upgrade' : 'Manage plan'}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
