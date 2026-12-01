@@ -417,7 +417,7 @@ export default function WebExploreScreen() {
             </View>
           ) : loadState === 'error' ? (
             <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
-              <Text style={{ fontSize: 14, color: C.ink2, marginBottom: 10 }}>{loadError || 'Could not load listings.'}</Text>
+              <Text style={{ fontSize: 14, color: C.ink2, marginBottom: 10 }}>{loadError && !/failed to fetch|network|typeerror/i.test(String(loadError)) ? loadError : 'Couldn\u2019t load listings. Check your connection and try again.'}</Text>
               <Pressable onPress={reload} style={s.primaryBtn}>
                 <Feather name="refresh-cw" size={14} color="#fff" />
                 <Text style={s.primaryBtnText}>Try again</Text>
