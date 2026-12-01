@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, Image, InteractionManager, Platform } from 'react-native';
+import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withSpring, withTiming, runOnJS, interpolate, Extrapolation } from 'react-native-reanimated';
@@ -1572,7 +1573,7 @@ export const GroupsScreen = () => {
                                 ) : null}
                               </View>
                               <Text style={styles.dkMemberMeta}>
-                                {profile.occupation?.split(' ')[0] || 'Member'}
+                                Member
                               </Text>
                             </View>
                           </Pressable>
@@ -2050,9 +2051,10 @@ export const GroupsScreen = () => {
                             ['#11998e', '#38ef7d'],
                           ];
                           const memberPhoto = profile.photos?.[0] || profile.profilePicture;
-                          const zodiacText = profile.zodiacSign
-                            ? profile.zodiacSign.charAt(0).toUpperCase() + profile.zodiacSign.slice(1).toLowerCase()
-                            : null;
+                          // Opt-in only: a sign the member picked and chose to show (never the legacy derived column).
+                          const pickedSign: string | undefined = (profile as any).zodiac_show_opt_in ? (profile as any).zodiac_sign_selected : undefined;
+                          const zodiacText = pickedSign ? pickedSign.charAt(0).toUpperCase() + pickedSign.slice(1).toLowerCase() : null;
+                          const memberWhatIDo = whatIDoLine(profile as any);
 
                           return (
                             <View key={profile.id} style={styles.gdMemberCard}>
@@ -2068,17 +2070,17 @@ export const GroupsScreen = () => {
                               <View style={{ flex: 1 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                   <Text style={styles.gdMemberName}>
-                                    {profile.name}{profile.age ? `, ${profile.age}` : ''}
+                                    {profile.name}
                                   </Text>
                                   {getVerificationLevel(profile.verification) >= 2 ? (
                                     <Feather name="check-circle" size={13} color="#3b82f6" />
                                   ) : null}
                                 </View>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                                  {profile.occupation ? (
+                                  {memberWhatIDo ? (
                                     <View style={styles.gdMemberTag}>
-                                      <Text style={styles.gdMemberTagText}>
-                                        {profile.occupation.split(' ').slice(0, 2).join(' ')}
+                                      <Text style={styles.gdMemberTagText} numberOfLines={1}>
+                                        {memberWhatIDo}
                                       </Text>
                                     </View>
                                   ) : null}

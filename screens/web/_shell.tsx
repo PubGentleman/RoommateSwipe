@@ -4,28 +4,29 @@ import { a11yState } from '../../utils/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { WebSidebar } from '../../components/WebSidebar';
 import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
+import { webVar } from '../../constants/webThemeVars';
 
 export const C = {
-  bg: '#FFFFFF',
-  bg2: '#F7F8FA',
-  bg3: '#EEF0F3',
-  ink: '#0F172A',
-  ink2: '#334155',
-  ink3: '#64748B',
-  ink4: palette.ink3, // was #94A3B8 (2.56:1 on white) — M1
+  bg: webVar('bg'),
+  bg2: webVar('bg2'),
+  bg3: webVar('bg3'),
+  ink: webVar('ink'),
+  ink2: webVar('ink2'),
+  ink3: webVar('ink3'),
+  ink4: webVar('ink4'), // light = palette.ink3 (M1); dark #8A8A8A
   primary: tokens.primary,
   onPrimary: tokens.onPrimary, // dark ink on coral, 6.43:1 (white was 2.78:1) — M1
   primaryText: tokens.primaryText, // coral-family text/links on white, 5.81:1
-  primaryDark: '#E8444A',
-  primaryLight: '#FFEEEE',
+  primaryDark: webVar('primaryDark'),
+  primaryLight: webVar('primaryLight'),
   secondary: '#4ECDC4',
-  secondaryLight: '#E6FAF8',
+  secondaryLight: webVar('secondaryLight'),
   info: '#5B7FFF',
   success: '#3ECF8E',
   warning: '#FFA500',
   error: tokens.errorText, // was #FF4757 (white on it 2.88:1) — M1
-  line: '#E2E8F0',
-  lineLight: '#EDF1F5',
+  line: webVar('line'),
+  lineLight: webVar('lineLight'),
   shadowSm: '0 1px 2px rgba(15, 23, 42, 0.04)',
   shadowMd: '0 4px 12px rgba(15, 23, 42, 0.06)',
   shadowLg: '0 10px 30px rgba(15, 23, 42, 0.08)',

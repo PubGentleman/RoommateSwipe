@@ -104,7 +104,9 @@ function ActionRow(p: { testID: string; title: string; body: string; cta: string
 }
 
 const makeStyles = (t: ThemeColors) => StyleSheet.create({
-  wrap: { alignItems: 'stretch', padding: 24, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  // Own themed surface: the title/sub always sit on t.background, so contrast holds even when the host page
+  // (e.g. a fixed-light web shell) differs from the app theme. text/background pairs are ≥4.5:1 in both palettes.
+  wrap: { alignItems: 'stretch', padding: 24, maxWidth: 560, width: '100%', alignSelf: 'center', backgroundColor: t.background, borderRadius: 16 },
   emoji: { fontSize: 40, textAlign: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: t.text, textAlign: 'center', marginTop: 8 },
   sub: { fontSize: 14, color: t.textSecondary, textAlign: 'center', marginTop: 6, marginBottom: 18, lineHeight: 20 },

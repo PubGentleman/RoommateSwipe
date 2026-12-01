@@ -3329,7 +3329,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           onClose={() => setShowAskAbout(false)}
           targetProfileId={otherUser.id}
           targetName={otherUser.name}
-          targetAge={otherUser.age}
           entryPoint="chat_screen"
           compatibilityScore={otherUser.compatibility}
         />

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
+import { AppearancePicker } from '../../components/AppearancePicker';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -189,6 +190,10 @@ export default function WebSettingsScreen() {
         ) : null}
 
         {/* Notifications */}
+        <Card style={{ marginBottom: 18 }}>
+          <AppearancePicker />
+        </Card>
+
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Notifications</H3>
           <Row title="Push notifications" action={<Toggle on={t.pushNotifs} onPress={() => flip('pushNotifs')} />} />

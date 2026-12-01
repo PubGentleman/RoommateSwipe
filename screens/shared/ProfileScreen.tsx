@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
+import { whatIDoLine } from '../../utils/matchingCore';
 import { Image } from 'expo-image';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -684,10 +685,10 @@ export const ProfileScreen = () => {
                   {user?.profileData?.neighborhood || user?.profileData?.city || user?.city || 'Add your location'}
                 </Text>
               </View>
-              {user?.profileData?.occupation ? (
+              {whatIDoLine(user?.profileData as any) ? (
                 <View style={styles.rpInfoRow}>
-                  <Feather name="briefcase" size={12} color={theme.textFaint} />
-                  <Text style={styles.rpInfoText}>{user.profileData.occupation}</Text>
+                  <Feather name="user" size={12} color={theme.textFaint} />
+                  <Text style={styles.rpInfoText} numberOfLines={1}>What I do: {whatIDoLine(user?.profileData as any)}</Text>
                 </View>
               ) : null}
               <View style={styles.rpBadgeRow}>
@@ -1572,14 +1573,11 @@ export const ProfileScreen = () => {
         profile={{
           slug: profileStats?.profile_slug || user?.id || '',
           name: user?.name || user?.full_name || '',
-          age: user?.profileData?.age,
           tagline: profileStats?.profile_tagline,
           photo: user?.avatar_url || '',
           bio: user?.profileData?.bio,
-          occupation: user?.profileData?.occupation,
           neighborhood: user?.profileData?.neighborhood,
           city: user?.city,
-          zodiacSign: user?.profileData?.zodiac_sign,
           interests: user?.profileData?.interests || [],
           verifications: [],
           stats: profileStats?.profile_stats || { matchCount: 0, groupCount: 0, responseRate: 0, memberSince: '' },

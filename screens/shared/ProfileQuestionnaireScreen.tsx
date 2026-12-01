@@ -21,7 +21,6 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { Image } from 'expo-image';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { formatDate, isAtLeast18, getTierLimit } from '../../utils/dateUtils';
-import { OccupationBarSelector } from '../../components/OccupationBarSelector';
 import { InterestCategoryBars } from '../../components/InterestCategoryBars';
 import { INTEREST_TAGS, MIN_TAGS } from '../../constants/interestTags';
 import { validateInterestTags } from '../../utils/profileReminderUtils';
@@ -48,7 +47,6 @@ import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { calculateZodiacFromBirthday } from '../../utils/zodiacUtils';
 import { ProgressBar } from '../../components/questionnaire/ProgressBar';
 import { LocationPicker } from '../../components/LocationPicker';
 import { getCoordinatesFromNeighborhood } from '../../utils/locationData';
@@ -394,7 +392,7 @@ export const ProfileQuestionnaireScreen = () => {
           user.birthday
         );
       case 'budgetLocation':
-        return !!((pd.budget || pd.budgetMin || pd.budgetMax) && (pd.city || user.city) && pd.occupation?.trim());
+        return !!((pd.budget || pd.budgetMin || pd.budgetMax) && (pd.city || user.city));
       case 'houseRules':
         return !!(prefs.sleepSchedule && prefs.cleanliness && prefs.smoking && prefs.pets);
       case 'dealbreakers':
@@ -743,12 +741,10 @@ export const ProfileQuestionnaireScreen = () => {
 
   const buildProfileData = () => {
     const birthdayStorageFormat = birthday.trim() || user?.birthday;
-    const zodiacSign = birthdayStorageFormat ? calculateZodiacFromBirthday(birthdayStorageFormat) : undefined;
     return {
       name: name.trim() || user?.name,
       email: (email.trim() || user?.email || '').toLowerCase(),
       birthday: birthdayStorageFormat,
-      zodiacSign,
       photos: photos.length > 0 ? photos : user?.photos,
       profilePicture: photos[0] || user?.profilePicture,
       ...(isHostProfessional ? {
@@ -1046,12 +1042,6 @@ export const ProfileQuestionnaireScreen = () => {
                       <Text style={styles.ageRevealText}>
                         You're {new Date().getFullYear() - new Date(birthday).getFullYear()}!
                       </Text>
-                      {calculateZodiacFromBirthday(birthday) ? (
-                        <View style={styles.zodiacBadge}>
-                          <Feather name="star" size={12} color="#A855F7" />
-                          <Text style={styles.zodiacText}>{calculateZodiacFromBirthday(birthday)}</Text>
-                        </View>
-                      ) : null}
                     </Animated.View>
                   ) : null}
                   <DatePickerModal
@@ -1306,8 +1296,6 @@ export const ProfileQuestionnaireScreen = () => {
                 maxLength={5}
               />
             </View>
-            <Text style={[styles.questionText, { marginTop: 24 }]}>What do you do for work?</Text>
-            <OccupationBarSelector selectedOccupation={occupation} onChange={setOccupation} />
           </View>
         );
 
@@ -1836,9 +1824,6 @@ export const ProfileQuestionnaireScreen = () => {
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
               <Feather name={STEP_ICONS[currentStepId]} size={28} color="#ff6b5b" />
-            </View>
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepBadgeText}>{currentFilteredIndex + 1} of {stepsToShow.length}</Text>
             </View>
             <Text style={styles.stepTitle}>
               {isPlaceSeekerUser ? (PLACE_SEEKER_TITLES[currentStepId] || STEP_TITLES[currentStepId]) : STEP_TITLES[currentStepId]}

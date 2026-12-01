@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView } from 'react-native';
+import { webVar } from '../constants/webThemeVars';
 import { Feather } from '@expo/vector-icons';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,16 +10,16 @@ export const SIDEBAR_WIDTH = 240;
 export const SIDEBAR_COLLAPSED_WIDTH = 240;
 
 const C = {
-  bg: '#FFFFFF',
-  bg2: '#F7F8FA',
-  ink: '#0F172A',
-  ink2: '#334155',
-  ink3: '#64748B',
-  ink4: '#94A3B8',
+  bg: webVar('bg'),
+  bg2: webVar('bg2'),
+  ink: webVar('ink'),
+  ink2: webVar('ink2'),
+  ink3: webVar('ink3'),
+  ink4: 'var(--rh-ink4, #94A3B8)',
   primary: '#FF6B6B',
-  primaryDark: '#E8444A',
-  primaryLight: '#FFEEEE',
-  line: '#E2E8F0',
+  primaryDark: webVar('primaryDark'),
+  primaryLight: webVar('primaryLight'),
+  line: webVar('line'),
 };
 
 interface NavItem { key: string; icon: string; label: string }

@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { whatIDoLine } from '../../utils/matchingCore';
 import { uploadProfilePhoto, updateProfile, getMyProfile } from '../../services/profileService';
 
 function pickImageFile(): Promise<{ uri: string; name: string } | null> {
@@ -25,12 +26,7 @@ function pickImageFile(): Promise<{ uri: string; name: string } | null> {
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
-const TAGS = ['Non-smoker', 'Vegetarian', 'Pet-friendly', 'Music lover', 'Fitness', 'Home cook'];
-const PHOTOS: Array<[string, string]> = [
-  ['#FF6B6B', '#FF8787'],
-  ['#4ECDC4', '#44A08D'],
-  ['#FFA500', '#FFB84D'],
-];
+const titleCase = (v: unknown) => String(v).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function WebProfileScreen() {
   const navigation = useNavigation<any>();
@@ -85,6 +81,22 @@ export default function WebProfileScreen() {
     const neighborhoods = nbhArr.length ? nbhArr.slice(0, 4).join(', ') : 'Not set';
     return { budget, bedrooms, moveIn, neighborhoods };
   }, [profile]);
+
+  // Real data only — no placeholder stats, bio, tags, reviews or badges (removed Nov 30 2026).
+  const pd: any = user?.profileData || {};
+  const locationLine = [profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ');
+  const whatIDo = whatIDoLine({ ...(user as any), profile });
+  const bio: string = (profile?.bio || pd.bio || '').trim();
+  const isVerified = !!((user as any)?.isVerified || profile?.verified);
+  const plan = (user as any)?.subscription?.plan;
+  const isPremium = plan === 'plus' || plan === 'elite';
+  const interests: string[] = Array.isArray(profile?.interests) ? profile.interests : Array.isArray(pd.interests) ? pd.interests : [];
+  const lifestyle = [
+    { l: 'Cleanliness', v: profile?.cleanliness ?? pd.preferences?.cleanliness },
+    { l: 'Sleep schedule', v: profile?.sleep_schedule ?? pd.preferences?.sleepSchedule },
+    { l: 'Guests', v: profile?.guest_policy ?? pd.preferences?.guestPolicy },
+    { l: 'Work style', v: profile?.work_location ?? pd.preferences?.workLocation },
+  ].filter((x) => x.v !== undefined && x.v !== null && x.v !== '');
 
   const onUploadCover = async () => {
     if (!user?.id || uploading) return;
@@ -149,62 +161,52 @@ export default function WebProfileScreen() {
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <H2>{fullName}</H2>
-                    <Badge variant="success">✓ Verified</Badge>
-                    <Badge variant="info">Premium</Badge>
+                    {isVerified ? <Badge variant="success">✓ Verified</Badge> : null}
+                    {isPremium ? <Badge variant="info">{plan === 'elite' ? 'Elite' : 'Plus'}</Badge> : null}
                   </View>
-                  <Sub style={{ marginTop: 4 }}>28 · Brooklyn, NY · Software Engineer</Sub>
+                  {locationLine ? <Sub style={{ marginTop: 4 }}>{locationLine}</Sub> : null}
+                  {whatIDo ? <Sub style={{ marginTop: 2 }}>What I do: {whatIDo}</Sub> : null}
                   <Button label="Edit profile" variant="outline" size="sm" onPress={goEdit} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
                 </View>
               </View>
             </View>
 
-            <View style={s.statsRow}>
-              {[
-                { v: '48', l: 'Matches', icon: null as IconName | null },
-                { v: '312', l: 'Views', icon: null },
-                { v: '4.9', l: 'Rating', icon: 'star' as IconName },
-                { v: '6 mo', l: 'On Rhome', icon: null },
-              ].map((k) => (
-                <View key={k.l} style={s.stat}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    {k.icon ? <Feather name={k.icon} size={22} color={C.warning} /> : null}
-                    <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{k.v}</Text>
-                  </View>
-                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, fontWeight: '600' }}>{k.l}</Text>
-                </View>
-              ))}
-            </View>
-
             <Card>
               <H3 style={{ marginBottom: 12 }}>About me</H3>
-              <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>
-                I'm a full-stack engineer with a passion for design and product. I love cooking, exploring Brooklyn's coffee scene, and hosting game nights. Looking for clean, chill roommates who are down to enjoy apartment life together.
-              </Text>
+              {bio ? (
+                <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{bio}</Text>
+              ) : (
+                <Pressable onPress={goEdit}><Text style={{ color: C.ink3, fontSize: 14 }}>No bio yet. Add a few lines about yourself →</Text></Pressable>
+              )}
             </Card>
 
             <Card>
               <H3 style={{ marginBottom: 16 }}>Lifestyle</H3>
-              <View style={{ gap: 16 }}>
-                <Bar label="Cleanliness" value="Very clean" pct={95} color={C.success} />
-                <Bar label="Social vibe" value="Balanced" pct={60} color={C.secondary} />
-                <View>
-                  <Text style={s.barLabel}>Sleep schedule</Text>
-                  <View style={s.tag}><Text style={s.tagText}>Night owl</Text></View>
+              {lifestyle.length ? (
+                <View style={{ gap: 12 }}>
+                  {lifestyle.map((x) => (
+                    <View key={x.l}>
+                      <Text style={s.barLabel}>{x.l}</Text>
+                      <View style={s.tag}><Text style={s.tagText}>{titleCase(x.v)}</Text></View>
+                    </View>
+                  ))}
                 </View>
-                <View>
-                  <Text style={s.barLabel}>Work style</Text>
-                  <View style={s.tag}><Text style={s.tagText}>WFH 3 days/week</Text></View>
-                </View>
-              </View>
+              ) : (
+                <Pressable onPress={() => go('WebLifestyleQuestions')}><Text style={{ color: C.ink3, fontSize: 14 }}>Not answered yet. Answer the lifestyle questions →</Text></Pressable>
+              )}
             </Card>
 
             <Card>
-              <H3 style={{ marginBottom: 12 }}>Tags</H3>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {TAGS.map((t) => (
-                  <View key={t} style={s.tag}><Text style={s.tagText}>{t}</Text></View>
-                ))}
-              </View>
+              <H3 style={{ marginBottom: 12 }}>Interests</H3>
+              {interests.length ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {interests.map((t) => (
+                    <View key={t} style={s.tag}><Text style={s.tagText}>{titleCase(t)}</Text></View>
+                  ))}
+                </View>
+              ) : (
+                <Pressable onPress={goEdit}><Text style={{ color: C.ink3, fontSize: 14 }}>No interests added yet →</Text></Pressable>
+              )}
             </Card>
 
             <Card>
@@ -222,17 +224,7 @@ export default function WebProfileScreen() {
                         ]}
                       />
                     ))
-                  : PHOTOS.map((g, i) => (
-                      <View
-                        key={i}
-                        style={[
-                          s.photo,
-                          Platform.OS === 'web'
-                            ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any)
-                            : { backgroundColor: g[0] },
-                        ]}
-                      />
-                    ))}
+                  : null}
                 <Pressable
                   onPress={onAddPhoto}
                   disabled={uploading === 'photo'}
@@ -246,29 +238,6 @@ export default function WebProfileScreen() {
               {photos.length > 0 && photos.length < 3 ? (
                 <Sub style={{ marginTop: 10 }}>Upload at least 3 photos to save your gallery.</Sub>
               ) : null}
-            </Card>
-
-            <Card>
-              <H3 style={{ marginBottom: 16 }}>Reviews (4)</H3>
-              <View style={{ padding: 16, backgroundColor: C.bg2, borderRadius: 12 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Avatar initials="J" size={32} gradient={['#FF6B6B', '#FF8787']} />
-                    <View>
-                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Jamie Chen</Text>
-                      <Text style={{ fontSize: 12, color: C.ink3 }}>Lived together · Jan 2024</Text>
-                    </View>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 2 }}>
-                    {[0,1,2,3,4].map((i) => (
-                      <Feather key={i} name="star" size={14} color={C.warning} />
-                    ))}
-                  </View>
-                </View>
-                <Text style={{ fontSize: 13, color: C.ink2, marginTop: 8, lineHeight: 20 }}>
-                  "Errol is the best roommate! Super clean, respectful, and fun to hang out with. Would absolutely live with him again."
-                </Text>
-              </View>
             </Card>
 
             <Card>

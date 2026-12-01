@@ -24,7 +24,7 @@ import { getCityFromNeighborhood } from '../../utils/locationData';
 import { useCityContext } from '../../contexts/CityContext';
 import { CityPickerModal, CityPillButton } from '../../components/CityPickerModal';
 import { getZodiacSymbol, getZodiacCompatibilityLevel } from '../../utils/zodiacUtils';
-import { RewardedAdButton } from '../../components/AdBanner';
+import { whatIDoLine } from '../../utils/matchingCore';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { MatchCelebrationModal } from '../../components/MatchCelebrationModal';
 import { PaywallSheet } from '../../components/PaywallSheet';
@@ -497,7 +497,9 @@ export const RoommatesScreen = () => {
             preferences: p.profile?.preferences || { location: '', moveInDate: '', bedrooms: 1 },
             lifestyle: p.profile?.lifestyle || { cleanliness: 3, socialLevel: 3, workSchedule: 'regular', pets: false, smoking: false },
             compatibility: p.profile?.compatibility,
-            zodiacSign: p.profile?.zodiac_sign,
+            // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
+            zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
+            whatIDo: whatIDoLine(p),
             moveInDate: p.profile?.move_in_date,
             verified: p.profile?.verified || false,
             instagram_verified: p.profile?.instagram_verified || false,
@@ -1929,7 +1931,7 @@ export const RoommatesScreen = () => {
               />
               <View style={styles.bestMatchInfo}>
                 <ThemedText style={styles.bestMatchName}>
-                  {bestMatch.profile.full_name}{bestMatch.profile.age ? `, ${bestMatch.profile.age}` : ''}
+                  {bestMatch.profile.full_name}
                 </ThemedText>
                 <ThemedText style={styles.bestMatchReason}>{bestMatch.reason}</ThemedText>
               </View>
@@ -2012,7 +2014,7 @@ export const RoommatesScreen = () => {
               style={[styles.cardGradient, { pointerEvents: 'none' }]}
             />
             <View style={styles.cardInfo}>
-              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}{nextProfile.age ? `, ${nextProfile.age}` : ''}</ThemedText>
+              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}</ThemedText>
             </View>
           </View>
         ) : null}
@@ -2081,7 +2083,7 @@ export const RoommatesScreen = () => {
             <View style={styles.cardInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                 <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]} numberOfLines={1}>
-                  {currentProfile.name}{currentProfile.age ? `, ${currentProfile.age}` : ''}
+                  {currentProfile.name}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
                 {getVerificationLevel(currentProfile.verification) >= 2 ? (
@@ -2108,7 +2110,7 @@ export const RoommatesScreen = () => {
                 <ThemedText style={styles.superInterestCardLabel}>Sent you a Super Interest</ThemedText>
               ) : null}
               <ThemedText style={styles.cardJob} numberOfLines={1}>
-                {getTagLabel(currentProfile.occupation) || currentProfile.occupation} {currentProfile.preferences?.location ? `\u00B7 ${currentProfile.preferences.location}` : ''}
+                {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
               </ThemedText>
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
@@ -2165,7 +2167,6 @@ export const RoommatesScreen = () => {
                     setAskAboutTarget({
                       id: currentProfile.id,
                       name: currentProfile.name,
-                      age: currentProfile.age,
                       compatibility: currentProfile.compatibility,
                       entryPoint: 'swipe_card',
                     });
@@ -2284,6 +2285,8 @@ export const RoommatesScreen = () => {
         <Pressable
           style={styles.flagBtn}
           onPress={() => setShowReportBlockModal(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Report or block"
         >
           <Feather name="flag" size={14} color="rgba(255,255,255,0.7)" />
         </Pressable>
@@ -2295,6 +2298,8 @@ export const RoommatesScreen = () => {
         <Pressable
           style={[styles.actionBtnSm, styles.actionUndo, { opacity: lastSwipedProfile ? 1 : 0.4 }]}
           onPress={handleUndo}
+          accessibilityRole="button"
+          accessibilityLabel="Undo last swipe"
         >
           <Feather name="rotate-ccw" size={18} color={theme.textSecondary} />
         </Pressable>
@@ -2446,7 +2451,6 @@ export const RoommatesScreen = () => {
             setAskAboutTarget({
               id: p.id,
               name: p.name,
-              age: p.age,
               compatibility: matchedProfileData?.compatibility,
               entryPoint: 'match_screen',
             });
@@ -2607,7 +2611,6 @@ export const RoommatesScreen = () => {
             </View>
             
             <View style={styles.vipModalActions}>
-              <RewardedAdButton creditType="rewinds" style={{ marginBottom: Spacing.md, marginHorizontal: 0 }} />
               {user?.subscription?.plan !== 'plus' ? (
                 <>
                   <Pressable
@@ -2701,7 +2704,6 @@ export const RoommatesScreen = () => {
             </View>
             
             <View style={styles.vipModalActions}>
-              <RewardedAdButton creditType="superLikes" style={{ marginBottom: Spacing.md, marginHorizontal: 0 }} />
               <Pressable
                 style={[styles.vipCancelButton, { borderColor: theme.border }]}
                 onPress={() => setShowSuperLikeUpgradeModal(false)}
@@ -2869,12 +2871,12 @@ export const RoommatesScreen = () => {
                       <Text style={styles.pdMatchText}>{matchScore}% Match</Text>
                     </View>
 
-                    <Text style={styles.pdName}>{currentProfile.name}{currentProfile.age ? `, ${currentProfile.age}` : ''}</Text>
+                    <Text style={styles.pdName}>{currentProfile.name}</Text>
 
                     <View style={styles.pdSubRow}>
-                      <Text style={styles.pdOccupation}>
-                        {getTagLabel(currentProfile.occupation) || currentProfile.occupation}
-                      </Text>
+                      {(currentProfile as any).whatIDo ? (
+                        <Text style={styles.pdOccupation} numberOfLines={1}>What I do: {(currentProfile as any).whatIDo}</Text>
+                      ) : null}
                       {verifyLevel > 0 ? (
                         <View style={styles.pdVerifiedBadge}>
                           <Feather name="check-circle" size={11} color="#2ecc71" />
@@ -3171,7 +3173,7 @@ export const RoommatesScreen = () => {
                     );
                   })()}
 
-                  {user && currentProfile.zodiacSign && user.zodiacSign && (BETA_MODE || user.subscription?.plan === 'plus' || user.subscription?.plan === 'elite') ? (
+                  {user && currentProfile.zodiacSign && (user as any).zodiacShowOptIn && (user as any).zodiacCountOptIn && user.zodiacSign && (BETA_MODE || user.subscription?.plan === 'plus' || user.subscription?.plan === 'elite') ? (
                     <View style={styles.pdSection}>
                       <Text style={styles.pdSectionLabel}>Zodiac Compatibility</Text>
                       <View style={styles.pdCard}>
@@ -3268,7 +3270,6 @@ export const RoommatesScreen = () => {
                         setAskAboutTarget({
                           id: currentProfile.id,
                           name: currentProfile.name,
-                          age: currentProfile.age,
                           compatibility: currentProfile.compatibility,
                           entryPoint: 'match_screen',
                         });
@@ -3685,12 +3686,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   flagBtn: {
     position: 'absolute',
-    top: 14,
-    left: 30,
+    top: 10,
+    left: 26,
     zIndex: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(0,0,0,0.45)',
     borderWidth: 1,
     borderColor: theme.border,

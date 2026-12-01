@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
+import { applyWebTheme } from '@/constants/webThemeVars';
 import { Colors, ThemeColors } from '@/constants/theme';
 import {
   DEFAULT_THEME_PREFERENCE, loadThemePreference, resolveTheme, saveThemePreference,
@@ -51,6 +52,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPrefere
   const colorScheme = resolveTheme(themePreference, systemScheme);
   const isDark = colorScheme === 'dark';
   const theme = isDark ? Colors.dark : Colors.light;
+
+  // Web: drive the CSS variables the web shell palette reads (dark mode on web).
+  useEffect(() => { if (Platform.OS === 'web') applyWebTheme(colorScheme); }, [colorScheme]);
 
   const value = useMemo(() => ({ themePreference, setThemePreference, theme, isDark, colorScheme, loaded }),
     [themePreference, setThemePreference, theme, isDark, colorScheme, loaded]);
