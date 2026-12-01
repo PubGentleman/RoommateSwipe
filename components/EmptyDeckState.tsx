@@ -97,7 +97,7 @@ function ActionRow(p: { testID: string; title: string; body: string; cta: string
         onPress={p.onPress}
         style={[s.btn, p.active ? s.btnActive : null, p.disabled ? s.btnDisabled : null]}
       >
-        <Text style={[s.btnText, p.active ? s.btnTextActive : null]}>{p.cta}</Text>
+        <Text style={[s.btnText, p.active ? s.btnTextActive : null, p.disabled ? s.btnTextDisabled : null]}>{p.cta}</Text>
       </Pressable>
     </View>
   );
@@ -116,6 +116,8 @@ const makeStyles = (t: ThemeColors) => StyleSheet.create({
   btn: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.primary },
   btnActive: { backgroundColor: t.card, borderWidth: 1, borderColor: t.primary },
   btnDisabled: { backgroundColor: t.backgroundTertiary },
+  // Disabled label: theme text on backgroundTertiary (was buttonText = dark ink on #3A3A3A in dark mode).
+  btnTextDisabled: { color: t.text, opacity: 0.85 },
   btnText: { color: t.buttonText, fontWeight: '700', fontSize: 14 },
   btnTextActive: { color: t.primary },
 });

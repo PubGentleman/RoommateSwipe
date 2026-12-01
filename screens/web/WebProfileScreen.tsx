@@ -151,7 +151,7 @@ export default function WebProfileScreen() {
                 ]}
               >
                 <Pressable onPress={onUploadCover} disabled={uploading === 'cover'} style={s.coverEdit}>
-                  <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>
+                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '600' }}>
                     {uploading === 'cover' ? 'Uploading…' : 'Edit cover'}
                   </Text>
                 </Pressable>
