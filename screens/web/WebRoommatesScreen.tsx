@@ -36,6 +36,8 @@ type RoommateCard = {
   zodiac?: string;
   tags: string[];
   verified: boolean;
+  /** Paid profile boost active — the deck moves these forward, so they carry a visible "Boosted" label. */
+  boosted: boolean;
   moveInDate?: string;
 };
 
@@ -97,6 +99,8 @@ function mapToCard(p: any): RoommateCard {
     zodiac,
     tags,
     verified,
+    // Same predicate discoverService uses to rotate boosted profiles to the front of the deck.
+    boosted: Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date()),
     moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
   };
 }
@@ -493,6 +497,12 @@ export default function WebRoommatesScreen() {
                             <View style={s.hoodChip}>
                               <Feather name="map-pin" size={10} color="#fff" />
                               <Text style={s.hoodChipText} numberOfLines={1}>{c.neighborhood}</Text>
+                            </View>
+                          ) : null}
+                          {c.boosted ? (
+                            <View style={[s.matchChip, { backgroundColor: 'rgba(255,107,91,0.9)' }]} accessibilityLabel="Boosted profile">
+                              <Feather name="zap" size={10} color="#fff" />
+                              <Text style={[s.matchChipText, { color: '#fff' }]}>Boosted</Text>
                             </View>
                           ) : null}
                           {c.match > 0 ? (

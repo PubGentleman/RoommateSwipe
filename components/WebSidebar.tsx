@@ -201,7 +201,6 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>EARN</Text></View>
             <View style={ss.navSection}>
               <SidebarRow icon="gift" label="Invite friends" onPress={() => goRoute('WebInviteFriends')} />
-              <SidebarRow icon="trending-up" label="Affiliate program" onPress={() => goRoute('WebAffiliateDashboard')} />
             </View>
           </>
         ) : null}

@@ -169,8 +169,8 @@ import WebCreateEventScreen from '../screens/web/WebCreateEventScreen';
 import WebTestimonialsScreen from '../screens/web/WebTestimonialsScreen';
 import WebMyInterestsScreen from '../screens/web/WebMyInterestsScreen';
 import WebLifestyleQuestionsScreen from '../screens/web/WebLifestyleQuestionsScreen';
-import WebAffiliateApplyScreen from '../screens/web/WebAffiliateApplyScreen';
-import WebAffiliateDashboardScreen from '../screens/web/WebAffiliateDashboardScreen';
+// Affiliate program paused for the preview: affiliate routes show a coming-soon page.
+import AffiliateComingSoonScreen from '../screens/shared/AffiliateComingSoonScreen';
 import WebRenterReviewsScreen from '../screens/web/WebRenterReviewsScreen';
 import WebWhoLikedMeScreen from '../screens/web/WebWhoLikedMeScreen';
 import WebWriteTestimonialScreen from '../screens/web/WebWriteTestimonialScreen';
@@ -501,8 +501,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebTestimonials" component={WebTestimonialsScreen} />
             <Stack.Screen name="WebMyInterests" component={WebMyInterestsScreen} />
             <Stack.Screen name="WebLifestyleQuestions" component={WebLifestyleQuestionsScreen} />
-            <Stack.Screen name="WebAffiliateApply" component={WebAffiliateApplyScreen} />
-            <Stack.Screen name="WebAffiliateDashboard" component={WebAffiliateDashboardScreen} />
+            <Stack.Screen name="WebAffiliateApply" component={AffiliateComingSoonScreen} />
+            <Stack.Screen name="WebAffiliateDashboard" component={AffiliateComingSoonScreen} />
             <Stack.Screen name="WebRenterReviews" component={WebRenterReviewsScreen} />
             <Stack.Screen name="WebWhoLikedMe" component={WebWhoLikedMeScreen} />
             <Stack.Screen name="WebWriteTestimonial" component={WebWriteTestimonialScreen} />
@@ -721,8 +721,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebTestimonials" component={WebTestimonialsScreen} />
             <Stack.Screen name="WebMyInterests" component={WebMyInterestsScreen} />
             <Stack.Screen name="WebLifestyleQuestions" component={WebLifestyleQuestionsScreen} />
-            <Stack.Screen name="WebAffiliateApply" component={WebAffiliateApplyScreen} />
-            <Stack.Screen name="WebAffiliateDashboard" component={WebAffiliateDashboardScreen} />
+            <Stack.Screen name="WebAffiliateApply" component={AffiliateComingSoonScreen} />
+            <Stack.Screen name="WebAffiliateDashboard" component={AffiliateComingSoonScreen} />
             <Stack.Screen name="WebRenterReviews" component={WebRenterReviewsScreen} />
             <Stack.Screen name="WebWhoLikedMe" component={WebWhoLikedMeScreen} />
             <Stack.Screen name="WebWriteTestimonial" component={WebWriteTestimonialScreen} />

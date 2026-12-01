@@ -2075,8 +2075,9 @@ export const RoommatesScreen = () => {
             ) : null}
 
             {isBoosted ? (
-              <View style={styles.boostedBadge}>
+              <View style={styles.boostedBadge} accessibilityLabel="Boosted profile">
                 <Feather name="zap" size={12} color="#fff" />
+                <Text style={styles.boostedBadgeText}>Boosted</Text>
               </View>
             ) : null}
 
@@ -2237,8 +2238,9 @@ export const RoommatesScreen = () => {
                       Perfect listing for you two
                     </Text>
                     {suggestedListingForPair.isBoosted ? (
-                      <View style={styles.pairListingPromoted}>
+                      <View style={styles.pairListingPromoted} accessibilityLabel="Boosted listing">
                         <Feather name="zap" size={8} color="#60a5fa" />
+                        <Text style={styles.pairListingPromotedText}>Boosted</Text>
                       </View>
                     ) : null}
                   </View>
@@ -3750,14 +3752,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 14,
     right: 14,
-    width: 28,
     height: 28,
+    paddingHorizontal: 10,
     borderRadius: 14,
     backgroundColor: 'rgba(255,107,91,0.85)',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
     zIndex: 10,
   },
+  boostedBadgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   cardInfo: {
     position: 'absolute',
     bottom: 0,
@@ -4795,13 +4800,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
   },
   pairListingPromoted: {
-    width: 16,
     height: 16,
+    paddingHorizontal: 6,
     borderRadius: 8,
     backgroundColor: 'rgba(96, 165, 250, 0.15)',
+    flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+    gap: 3,
   },
+  pairListingPromotedText: { color: '#60a5fa', fontSize: 9, fontWeight: '800' as const },
   pairListingContent: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

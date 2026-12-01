@@ -1702,7 +1702,8 @@ export const ExploreScreen = () => {
              new Date(item.listingBoost.expiresAt) > new Date() ? (
               <View style={styles.boostFeaturedBadge}>
                 <Feather name="star" size={9} color="#1a1200" />
-                <Text style={[styles.tagText, { color: '#1a1200', marginLeft: 3 }]}>FEATURED</Text>
+                {/* Paid boost: always say it is boosted, not just "featured". */}
+                <Text style={[styles.tagText, { color: '#1a1200', marginLeft: 3 }]}>BOOSTED · FEATURED</Text>
               </View>
             ) : null}
             {!item.featured &&
@@ -1727,7 +1728,7 @@ export const ExploreScreen = () => {
                 gap: 3,
               }}>
                 <Feather name="award" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: theme.text }]}>TOP PICK</Text>
+                <Text style={[styles.tagText, { color: theme.text }]}>BOOSTED · TOP PICK</Text>
               </View>
             ) : null}
           </View>

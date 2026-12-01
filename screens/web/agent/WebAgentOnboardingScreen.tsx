@@ -8,7 +8,7 @@ import { notify } from '../_actions';
 import { uploadAgentLicenseDocument } from '../../../services/profileService';
 
 const BENEFITS = [
-  { icon: 'users' as const, text: 'Reach renters on Rhome' },
+  { icon: 'users' as const, text: 'Reach renters, including ID-verified ones' },
   { icon: 'dollar-sign' as const, text: 'No listing fees — free to post and manage' },
   { icon: 'zap' as const, text: 'Smart AI matching connects your listings to ideal tenants' },
   { icon: 'bell' as const, text: 'Instant notifications when renters show interest' },

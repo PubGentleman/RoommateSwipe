@@ -248,7 +248,6 @@ export default function WebProfileScreen() {
                 <QuickLink icon="edit-2" tint={C.info} label="Testimonials" sub="Vouches from friends & roommates" onPress={() => go('WebTestimonials')} />
                 <QuickLink icon="heart" tint={C.primary} label="My interests" sub="People you've liked" onPress={() => go('WebMyInterests')} />
                 <QuickLink icon="moon" tint={C.secondary} label="Lifestyle questions" sub="Help us match you better" onPress={() => go('WebLifestyleQuestions')} />
-                <QuickLink icon="dollar-sign" tint={C.success} label="Affiliate dashboard" sub="Earn by referring friends" onPress={() => go('WebAffiliateDashboard')} />
               </View>
             </Card>
           </View>

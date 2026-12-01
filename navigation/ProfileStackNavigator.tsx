@@ -35,9 +35,8 @@ import { HostCompanySetupScreen } from '../screens/host/onboarding/HostCompanySe
 import { HostAgentSetupScreen } from '../screens/host/onboarding/HostAgentSetupScreen';
 import ApartmentPreferencesScreen from '../screens/shared/ApartmentPreferencesScreen';
 import { TeamManagementScreen } from '../screens/host/TeamManagementScreen';
-import { AffiliateApplyScreen } from '../screens/shared/AffiliateApplyScreen';
-import { AffiliateDashboardScreen } from '../screens/shared/AffiliateDashboardScreen';
-import { AffiliatePayoutDetailScreen } from '../screens/shared/AffiliatePayoutDetailScreen';
+// Affiliate program paused for the preview: all affiliate routes show a coming-soon page.
+import { AffiliateComingSoonScreen } from '../screens/shared/AffiliateComingSoonScreen';
 import type { AffiliatePayout } from '../services/affiliateService';
 import MoveInCheckinScreen from '../screens/renter/MoveInCheckinScreen';
 import MoveInSuccessScreen from '../screens/renter/MoveInSuccessScreen';
@@ -455,17 +454,17 @@ export const ProfileStackNavigator = () => {
       />
       <Stack.Screen
         name="AffiliateApply"
-        component={AffiliateApplyScreen}
+        component={AffiliateComingSoonScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
         name="AffiliateDashboard"
-        component={AffiliateDashboardScreen}
+        component={AffiliateComingSoonScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
         name="AffiliatePayoutDetail"
-        component={AffiliatePayoutDetailScreen}
+        component={AffiliateComingSoonScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen

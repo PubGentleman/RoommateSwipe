@@ -1245,15 +1245,7 @@ export const ProfileScreen = () => {
               subtitle="Earn credits when friends join Rhome"
               onPress={() => navigateToSub('InviteFriends')}
             />
-            <SettingsItem
-              iconName="users"
-              iconColor="#ff6b5b"
-              iconBgColor="rgba(255,107,91,0.12)"
-              iconBorderColor="rgba(255,107,91,0.18)"
-              title="Affiliate Program"
-              subtitle={hasAffiliate ? 'View dashboard & earnings' : 'Earn by referring friends'}
-              onPress={() => navigateToSub(hasAffiliate ? 'AffiliateDashboard' : 'AffiliateApply')}
-            />
+            {/* Affiliate Program entry hidden for the preview (program paused). */}
             <SettingsItem
               iconName="file-text"
               iconColor={theme.textMuted}
