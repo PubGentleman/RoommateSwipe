@@ -525,10 +525,7 @@ export async function getClaimAllowance(
     return { allowed: true, isFree: true, priceCents: 0, freeRemaining };
   }
 
-  if (limits.extraPriceCents > 0) {
-    return { allowed: true, isFree: false, priceCents: limits.extraPriceCents, freeRemaining: 0 };
-  }
-
+  // No paid extra claims: once the monthly allowance is used, more come only with a plan upgrade.
   return { allowed: false, isFree: false, priceCents: 0, freeRemaining: 0 };
 }
 

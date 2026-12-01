@@ -12,7 +12,7 @@ const SUMMARY = [
 
 const SPEND = [
   { label: 'Listing Boosts', value: 1250, color: C.warning },
-  { label: 'Featured Placements', value: 850, color: C.info },
+  { label: 'Featured Listings', value: 850, color: C.info },
   { label: 'Pi AI Pairing Credits', value: 420, color: C.purple },
   { label: 'Verification Fees', value: 180, color: C.success },
 ];
@@ -27,7 +27,6 @@ const TREND = [
 ];
 
 const ROI = [
-  { label: 'Avg. Cost per Placement', value: '$220' },
   { label: 'Pi-driven Placements', value: '38%', sub: 'of all matches' },
   { label: 'Boost ROI', value: '4.2×', sub: 'revenue per dollar', color: C.successDark },
   { label: 'Commission Rate', value: '17%', sub: 'avg across agents' },

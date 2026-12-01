@@ -8,7 +8,7 @@ import { supabase } from '../../../lib/supabase';
 import { getCompanyAgents, getListingViewStats, getAgentStats } from '../../../services/listingService';
 
 type Listing = { id: string; address: string; neighborhood: string | null; created_at: string; rented_at?: string | null; is_active?: boolean; is_rented?: boolean; is_paused?: boolean };
-type Placement = { id: string; agent_id: string; listing_id: string; placement_fee_cents: number; placed_at: string };
+type Placement = { id: string; agent_id: string; listing_id: string; placed_at: string };
 
 const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
 function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
@@ -83,7 +83,7 @@ export default function WebCompanyAnalyticsScreen() {
 
       const [placementsRes, viewsRes, inquiriesRes, viewStatsArr] = await Promise.all([
         listingIds.length === 0 ? Promise.resolve({ data: [] as Placement[] }) :
-          supabase.from('agent_placements').select('id, agent_id, listing_id, placement_fee_cents, placed_at').in('listing_id', listingIds).gte('placed_at', yearStart),
+          supabase.from('agent_placements').select('id, agent_id, listing_id, placed_at').in('listing_id', listingIds).gte('placed_at', yearStart),
         listingIds.length === 0 ? Promise.resolve({ data: [] as any[] }) :
           supabase.from('listing_views').select('listing_id, view_date').in('listing_id', listingIds).gte('view_date', sixMonthsAgo.toISOString()),
         listingIds.length === 0 ? Promise.resolve({ data: [] as any[] }) :
@@ -141,13 +141,7 @@ export default function WebCompanyAnalyticsScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const placementsYTD = placements.length;
-  const commissionThisQuarter = useMemo(() => {
-    const now = new Date();
-    const qStart = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
-    return placements
-      .filter(p => new Date(p.placed_at) >= qStart)
-      .reduce((s, p) => s + (p.placement_fee_cents || 0), 0);
-  }, [placements]);
+  // No placement/commission fee (Errol, Nov 30 2026) — the old "Commission (This Quarter)" card is gone.
   const avgTimeToFillDays = useMemo(() => {
     const filled = listings.filter(l => l.rented_at && l.created_at);
     if (filled.length === 0) return 0;
@@ -246,7 +240,6 @@ export default function WebCompanyAnalyticsScreen() {
         <>
           <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24 }}>
             <StatCard value={String(placementsYTD)} label="Placements (YTD)" sub={placementsYTD === 0 ? 'No placements recorded yet' : `${placementsYTD} group${placementsYTD === 1 ? '' : 's'} placed`} color={C.successDark} />
-            <StatCard value={`$${(commissionThisQuarter / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`} label="Commission (This Quarter)" sub="placement fees" />
             <StatCard value={avgTimeToFillDays > 0 ? `${avgTimeToFillDays}d` : '—'} label="Avg. Time to Fill" sub={avgTimeToFillDays > 0 ? 'across filled listings' : 'no filled listings yet'} color={C.info} />
             <StatCard value={String(listings.length)} label="Total Listings" sub={`${listings.filter(l => !l.is_rented && !l.is_paused && (l.is_active ?? true)).length} active`} color={C.warning} />
           </View>

@@ -6,7 +6,7 @@ import { A, R, AgentShell, Card, Btn, H1, H3, H4, Sub, Small, StatBox, ProgressB
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   getAgentGroups,
-  getMonthlyPlacementCount,
+  getMonthlyCompletedGroupCount,
   AgentGroup,
 } from '../../../services/agentMatchmakerService';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
@@ -46,7 +46,7 @@ export default function WebAgentDashboardScreen() {
     try {
       const [{ groups: gs, isStale }, monthly] = await Promise.all([
         getAgentGroups(user.id),
-        getMonthlyPlacementCount(user.id),
+        getMonthlyCompletedGroupCount(user.id),
       ]);
       if (reqId !== reqRef.current) return;
       setGroups(gs);
@@ -90,10 +90,10 @@ export default function WebAgentDashboardScreen() {
     assembling: groups.filter(g => g.groupStatus === 'assembling').length,
     invited: groups.filter(g => g.groupStatus === 'invited').length,
     active: groups.filter(g => g.groupStatus === 'active').length,
-    placed: groups.filter(g => g.groupStatus === 'placed').length,
+    placed: groups.filter(g => g.groupStatus === 'complete').length,
   };
   const total = Math.max(1, counts.assembling + counts.invited + counts.active + counts.placed);
-  const totalPlacements = counts.placed + placementsThisMonth;
+  const totalPlacements = counts.placed;
   const pendingInvites = counts.invited;
   const top = [...groups].sort((a, b) => (b.avgCompatibility || 0) - (a.avgCompatibility || 0)).slice(0, 3);
   const firstName = (user?.name || '').split(' ')[0] || 'there';
@@ -123,9 +123,9 @@ export default function WebAgentDashboardScreen() {
         <>
           <View style={s.statsRow}>
             <StatBox value={String(counts.active)} label="ACTIVE GROUPS" color={A.primary} />
-            <StatBox value={String(totalPlacements)} label="TOTAL PLACEMENTS" color={A.secondary} />
+            <StatBox value={String(totalPlacements)} label="GROUPS COMPLETED" color={A.secondary} />
             <StatBox value={String(pendingInvites)} label="PENDING INVITES" color={A.info} />
-            <StatBox value={String(placementsThisMonth)} label="PLACEMENTS THIS MONTH" color={A.success} />
+            <StatBox value={String(placementsThisMonth)} label="COMPLETED THIS MONTH" color={A.success} />
           </View>
 
           <View style={s.twoCol}>
@@ -135,7 +135,7 @@ export default function WebAgentDashboardScreen() {
                 <PipelineRow label="Assembling" count={counts.assembling} pct={(counts.assembling / total) * 100} color={A.warning} variant="warning" />
                 <PipelineRow label="Invited" count={counts.invited} pct={(counts.invited / total) * 100} color={A.info} variant="info" />
                 <PipelineRow label="Active" count={counts.active} pct={(counts.active / total) * 100} color={A.success} variant="success" />
-                <PipelineRow label="Placed" count={counts.placed} pct={(counts.placed / total) * 100} color="#A855F7" variant="neutral" />
+                <PipelineRow label="Completed" count={counts.placed} pct={(counts.placed / total) * 100} color="#A855F7" variant="neutral" />
               </View>
             </Card>
 

@@ -40,17 +40,15 @@ import WebAboutScreen from '../screens/web/marketing/WebAboutScreen';
 import WebDownloadScreen from '../screens/web/marketing/WebDownloadScreen';
 import WebFAQScreen from '../screens/web/marketing/WebFAQScreen';
 import WebContactScreen from '../screens/web/marketing/WebContactScreen';
-import WebAgentDashboardScreen from '../screens/web/agent/WebAgentDashboardScreen';
 import WebAgentGroupsScreen from '../screens/web/agent/WebAgentGroupsScreen';
 import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScreen';
 import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
 import WebAgentBrowseRentersScreen from '../screens/web/agent/WebAgentBrowseRentersScreen';
 import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
-import WebAgentSettingsScreen from '../screens/web/agent/WebAgentSettingsScreen';
 import WebAgentAIPairingScreen from '../screens/web/agent/WebAgentAIPairingScreen';
-import WebAgentGroupDetailScreen from '../screens/web/agent/WebAgentGroupDetailScreen';
 import WebAgentOnboardingScreen from '../screens/web/agent/WebAgentOnboardingScreen';
-import WebAgentRevenueScreen from '../screens/web/agent/WebAgentRevenueScreen';
+import AgentToolsComingSoonScreen from '../screens/shared/AgentToolsComingSoonScreen';
+// Preview: agent dashboard / group detail / revenue / settings are hidden behind a coming-soon page (Errol, Nov 30 2026).
 import WebAgentTopAgentScreen from '../screens/web/agent/WebAgentTopAgentScreen';
 import WebCompanyDashboardScreen from '../screens/web/company/WebCompanyDashboardScreen';
 import WebCompanyPipelineScreen from '../screens/web/company/WebCompanyPipelineScreen';
@@ -219,7 +217,7 @@ function MainScreen() {
     const role = (user as any)?.role;
     let target = 'WebHostDashboard';
     if (ht === 'company' || role === 'company') target = 'WebCompanyDashboard';
-    else if (ht === 'agent' || role === 'agent') target = 'WebAgentDashboard';
+    else if (ht === 'agent' || role === 'agent') target = 'WebAgentGroups'; // agent dashboard hidden in preview
     const t = setTimeout(() => {
       try {
         const state = navigation.getState?.();
@@ -367,17 +365,17 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
             <Stack.Screen name="WebPlans" component={WebPlansScreen} />
             <Stack.Screen name="WebSignUp" component={WebSignUpScreen} />
-            <Stack.Screen name="WebAgentDashboard" component={WebAgentDashboardScreen} />
+            <Stack.Screen name="WebAgentDashboard" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentGroups" component={WebAgentGroupsScreen} />
             <Stack.Screen name="WebAgentBuildGroup" component={WebAgentBuildGroupScreen} />
             <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
             <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
             <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
-            <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
+            <Stack.Screen name="WebAgentSettings" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentAIPairing" component={WebAgentAIPairingScreen} />
-            <Stack.Screen name="WebAgentGroupDetail" component={WebAgentGroupDetailScreen} />
+            <Stack.Screen name="WebAgentGroupDetail" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentOnboarding" component={WebAgentOnboardingScreen} />
-            <Stack.Screen name="WebAgentRevenue" component={WebAgentRevenueScreen} />
+            <Stack.Screen name="WebAgentRevenue" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentTopAgent" component={WebAgentTopAgentScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
@@ -573,17 +571,17 @@ export const RootNavigator = () => {
         <Stack.Screen name="Main" component={MainScreen} />
         {Platform.OS === 'web' ? (
           <>
-            <Stack.Screen name="WebAgentDashboard" component={WebAgentDashboardScreen} />
+            <Stack.Screen name="WebAgentDashboard" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentGroups" component={WebAgentGroupsScreen} />
             <Stack.Screen name="WebAgentBuildGroup" component={WebAgentBuildGroupScreen} />
             <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
             <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
             <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
-            <Stack.Screen name="WebAgentSettings" component={WebAgentSettingsScreen} />
+            <Stack.Screen name="WebAgentSettings" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentAIPairing" component={WebAgentAIPairingScreen} />
-            <Stack.Screen name="WebAgentGroupDetail" component={WebAgentGroupDetailScreen} />
+            <Stack.Screen name="WebAgentGroupDetail" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentOnboarding" component={WebAgentOnboardingScreen} />
-            <Stack.Screen name="WebAgentRevenue" component={WebAgentRevenueScreen} />
+            <Stack.Screen name="WebAgentRevenue" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebAgentTopAgent" component={WebAgentTopAgentScreen} />
             <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
             <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />

@@ -121,11 +121,8 @@ export const HostGroupMatchesScreen = () => {
   const [tempBudgetMin, setTempBudgetMin] = useState('');
   const [tempBudgetMax, setTempBudgetMax] = useState('');
 
-  const getUnlockFee = (): number => {
-    if (BETA_MODE) return 0;
-    const limits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
-    return limits.extraPriceCents;
-  };
+  // No per-group/per-match fee: unlocks come from the plan's monthly allowance only.
+  const getUnlockFee = (): number => 0;
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -588,17 +585,21 @@ export const HostGroupMatchesScreen = () => {
   const handleUnlock = async (group: UnifiedGroup) => {
     if (!user) return;
 
-    const isFreeUnlock = group.unlockFeeCents === 0 || freeRemaining > 0 || freeRemaining === -1;
-    const feeLabel = isFreeUnlock
-      ? 'free (included in your plan)'
-      : `$${(group.unlockFeeCents / 100).toFixed(0)}`;
-    const remainingNote = isFreeUnlock && freeRemaining > 0
-      ? ` You have ${freeRemaining - 1} free unlock${freeRemaining - 1 !== 1 ? 's' : ''} remaining after this.`
+    const withinAllowance = freeRemaining > 0 || freeRemaining === -1 || BETA_MODE;
+    if (!withinAllowance) {
+      await showAlert({
+        title: 'Monthly unlocks used',
+        message: `You've used all ${freeUnlocksTotal} group unlocks included in your plan this month. More unlocks come with a plan upgrade — there is no per-group fee.`,
+      });
+      return;
+    }
+    const remainingNote = freeRemaining > 0
+      ? ` You'll have ${freeRemaining - 1} unlock${freeRemaining - 1 !== 1 ? 's' : ''} left this month.`
       : '';
 
     const proceed = await confirm({
       title: 'Unlock Group',
-      message: `Unlock this group of ${group.memberCount} renters for ${feeLabel}? You'll see their full profiles and can message them directly.${remainingNote}`,
+      message: `Unlock this group of ${group.memberCount} renters? It's included in your plan. You'll see their full profiles and can message them directly.${remainingNote}`,
     });
     if (!proceed) return;
 
@@ -857,9 +858,9 @@ export const HostGroupMatchesScreen = () => {
                 <>
                   <Feather name="unlock" size={16} color={theme.text} />
                   <Text style={styles.unlockBtnText}>
-                    {item.unlockFeeCents === 0 || freeRemaining > 0 || freeRemaining === -1
-                      ? 'Unlock Group — Free'
-                      : `Unlock Group — $${(item.unlockFeeCents / 100).toFixed(0)}`}
+                    {freeRemaining > 0 || freeRemaining === -1 || BETA_MODE
+                      ? 'Unlock Group — included in plan'
+                      : 'Monthly unlocks used'}
                   </Text>
                 </>
               )}
@@ -880,7 +881,7 @@ export const HostGroupMatchesScreen = () => {
               ? 'Unlimited unlocks on your plan'
               : freeRemaining > 0
                 ? `${unlocksUsed} of ${freeUnlocksTotal} unlocks used this month`
-                : `All ${freeUnlocksTotal} free unlocks used. Additional unlocks are paid.`}
+                : `All ${freeUnlocksTotal} unlocks included in your plan are used this month. Upgrade your plan for more.`}
           </Text>
         </View>
       ) : null}

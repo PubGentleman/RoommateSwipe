@@ -218,7 +218,6 @@ const HOST_NAV_ITEMS = [
 ];
 
 const AGENT_NAV_ITEMS = [
-  { key: 'WebAgentDashboard', label: 'Dashboard' },
   { key: 'WebAgentGroups', label: 'Groups' },
   { key: 'WebAgentBuildGroup', label: 'Build group' },
   { key: 'WebAgentShortlists', label: 'Shortlists' },

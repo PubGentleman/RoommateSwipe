@@ -29,7 +29,8 @@ import { BrowseRentersScreen } from '../screens/host/BrowseRentersScreen';
 import { RenterProfileDetailScreen } from '../screens/host/RenterProfileDetailScreen';
 import { RenterCompatibilityScreen } from '../screens/host/RenterCompatibilityScreen';
 import { AgentGroupBuilderScreen } from '../screens/host/AgentGroupBuilderScreen';
-import { AgentGroupsScreen } from '../screens/host/AgentGroupsScreen';
+// Preview: AgentGroupsScreen (placement pipeline) is hidden behind a coming-soon page (Errol, Nov 30 2026).
+import { AgentToolsComingSoonScreen } from '../screens/shared/AgentToolsComingSoonScreen';
 import { AgentGroupDetailScreen } from '../screens/host/AgentGroupDetailScreen';
 import { HostGroupMatchesScreen } from '../screens/host/HostGroupMatchesScreen';
 import { CompanyFillPipelineScreen } from '../screens/host/CompanyFillPipelineScreen';
@@ -241,7 +242,7 @@ function AgentBrowseStackNavigator() {
 function AgentGroupsStackNavigator() {
   return (
     <AgentGroupsStack.Navigator screenOptions={{ headerShown: false }}>
-      <AgentGroupsStack.Screen name="AgentGroupsList" component={AgentGroupsScreen} />
+      <AgentGroupsStack.Screen name="AgentGroupsList" component={AgentToolsComingSoonScreen} />
       <AgentGroupsStack.Screen name="AgentGroupDetail" component={AgentGroupDetailScreen} />
       <AgentGroupsStack.Screen name="AgentGroupBuilder" component={AgentGroupBuilderScreen} />
       <AgentGroupsStack.Screen name="Chat" component={ChatScreenWithBoundary} />

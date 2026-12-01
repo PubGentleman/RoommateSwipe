@@ -31,7 +31,7 @@ export const A = {
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 
 const NAV: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebAgentDashboard', icon: 'grid', label: 'Dashboard' },
+  // Dashboard, Revenue and Settings are hidden in the preview (AgentToolsComingSoonScreen).
   { key: 'WebAgentGroups', icon: 'users', label: 'My Groups' },
   { key: 'WebAgentBuildGroup', icon: 'tool', label: 'Build Group' },
   { key: 'WebAgentShortlists', icon: 'star', label: 'Shortlists' },
@@ -43,11 +43,9 @@ const NAV: { key: string; icon: IconName; label: string }[] = [
 
 const GROWTH_NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebAgentTopAgent', icon: 'award', label: 'Top Agent' },
-  { key: 'WebAgentRevenue', icon: 'trending-up', label: 'Revenue' },
 ];
 
 const ACCOUNT_NAV: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebAgentSettings', icon: 'settings', label: 'Settings' },
 ];
 
 const SIDEBAR_W = 240;

@@ -169,14 +169,9 @@ export default function WebGroupMatchesScreen() {
     : (hostPlan === 'free' || hostPlan === 'none');
   const canOutreach = canUseProactiveOutreach((agentPlan || hostPlan) as HostPlan);
 
-  const getUnlockFeeCents = React.useCallback((): number => {
-    const limits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
-    return limits.extraPriceCents;
-  }, [agentPlan, hostPlan, hostType]);
-  const unlockFeeLabel = React.useMemo(() => {
-    const cents = getUnlockFeeCents();
-    return cents > 0 ? `$${(cents / 100).toFixed(2)}` : 'Free';
-  }, [getUnlockFeeCents]);
+  // No per-group/per-match fee: unlocks come from the plan's monthly allowance; past it, only a plan upgrade.
+  const allowanceLeft = freeUnlocks.total === -1 || freeUnlocks.used < freeUnlocks.total;
+  const unlockFeeLabel = allowanceLeft ? 'Included in plan' : 'Upgrade for more';
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -300,7 +295,7 @@ export default function WebGroupMatchesScreen() {
           <View style={s.unlocksPill}>
             <Feather name="unlock" size={16} color={VIOLET} />
             <Text style={s.unlocksPillText}>
-              Free unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{freeUnlocks.used} / {freeUnlocks.total}</Text> this month
+              Plan unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{freeUnlocks.used} / {freeUnlocks.total}</Text> this month
             </Text>
           </View>
         </View>
@@ -371,6 +366,7 @@ export default function WebGroupMatchesScreen() {
               onCompose={openCompose}
               alreadySent={sentGroupIds.has(g.id)}
               unlockFeeLabel={unlockFeeLabel}
+              allowanceLeft={allowanceLeft}
               canOutreach={canOutreach}
             />
           ))
@@ -511,12 +507,13 @@ function MetaStat({ icon, label, value }: { icon: any; label: string; value: str
 }
 
 function GroupCard({
-  g, onCompose, alreadySent, unlockFeeLabel, canOutreach,
+  g, onCompose, alreadySent, unlockFeeLabel, allowanceLeft, canOutreach,
 }: {
   g: Group;
   onCompose: (g: Group) => void;
   alreadySent: boolean;
   unlockFeeLabel: string;
+  allowanceLeft: boolean;
   canOutreach: boolean;
 }) {
   const navigation = useNavigation<any>();
@@ -526,8 +523,8 @@ function GroupCard({
     onCompose(g);
   };
   const onUnlock = () => {
-    if (g.state === 'unlock-paid' || g.state === 'locked') {
-      try { navigation.navigate('WebHostPricing' as any); return; } catch { /* no-op */ }
+    if (!allowanceLeft) {
+      try { navigation.navigate('WebHostPricing' as any); return; } catch { notify('Upgrade your plan for more unlocks'); return; }
     }
     onCompose(g);
   };
@@ -585,11 +582,11 @@ function GroupCard({
         <View style={s.cardActions}>
           <Pressable
             onPress={onUnlock}
-            style={[s.unlockBtn, g.state === 'unlock-free' ? { backgroundColor: VIOLET } : { backgroundColor: H.primary }]}
+            style={[s.unlockBtn, allowanceLeft ? { backgroundColor: VIOLET } : { backgroundColor: H.primary }]}
           >
             <Feather name="unlock" size={16} color="#fff" />
             <Text style={s.unlockBtnText}>
-              Unlock · {g.state === 'unlock-free' ? 'Free' : unlockFeeLabel}
+              Unlock · {unlockFeeLabel}
             </Text>
           </Pressable>
           <Pressable onPress={onMessage} style={[s.messageBtn, alreadySent && { opacity: 0.5 }]} disabled={alreadySent}>

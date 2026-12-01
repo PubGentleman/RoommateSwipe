@@ -86,3 +86,40 @@ describe('pricing copy', () => {
     expect(s).toContain('No per-claim, per-group, per-renter, per-lease or placement charges.');
   });
 });
+
+// Errol, Nov 30 2026 9:52 PM ET ("do all four"): remove ALL per-match and placement fees everywhere.
+describe('no per-match / per-unlock / placement fee anywhere', () => {
+  const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+  it('match-groups-to-listings has no UNLOCK_FEES table and always writes unlock_fee_cents: 0', () => {
+    const s = read('supabase/functions/match-groups-to-listings/index.ts');
+    expect(s).not.toMatch(/UNLOCK_FEES/);
+    expect(s).toMatch(/unlock_fee_cents:\s*0\b/);
+    expect(s).not.toMatch(/unlock_fee_cents:\s*[a-zA-Z]/);
+  });
+  it('unlock-group-match source never creates a Stripe PaymentIntent, and no client invokes it', () => {
+    const s = read('supabase/functions/unlock-group-match/index.ts');
+    expect(s).not.toMatch(/paymentIntents\.create|STRIPE_SECRET_KEY|new Stripe\(/);
+    for (const { p, s: src } of CODE) {
+      if (p.startsWith('supabase/functions/unlock-group-match')) continue;
+      expect(src, p).not.toMatch(/['"]unlock-group-match['"]/);
+    }
+  });
+  it('agent plans carry no placement fee', async () => {
+    const gates = read('utils/agentPlanGates.ts');
+    expect(gates).not.toMatch(/placementFee:\s*\d/);
+    const { getAgentPlacementFee } = await import('../utils/agentPlanGates');
+    for (const plan of ['pay_per_use', 'free', 'agent_starter', 'agent_pro', 'agent_business']) {
+      expect(getAgentPlacementFee(plan), plan).toBe(0);
+    }
+  });
+  it('no client path charges or records a fee for a placement, unlock or rent', () => {
+    for (const { p, s } of CODE) {
+      if (p.startsWith('supabase/migrations')) continue;
+      expect(s, p).not.toMatch(/chargeAgentPlacementFee|recordPlacement\(|placement_fee_cents|placementFeeCents/);
+      expect(s, p).not.toMatch(/listing\.price\s*\|\|\s*0\)\s*\*\s*100/);
+      expect(s, p).not.toMatch(/Additional unlocks are paid|Unlock Group — \$|placement fee of/i);
+    }
+    const svc = read('services/piAutoMatchService.ts');
+    expect(svc).not.toMatch(/isFree:\s*false,\s*priceCents:\s*limits\.extraPriceCents/);
+  });
+});

@@ -104,7 +104,7 @@ export default function WebAgentOnboardingScreen() {
         updates.licenseVerificationStatus = 'pending';
       }
       await updateUser(updates);
-      try { nav.navigate('WebAgentDashboard' as any); } catch { /* no-op */ }
+      try { nav.navigate('WebAgentGroups' as any); } catch { /* no-op */ }
     } catch (e: any) {
       notify(e?.message || 'Could not save your details');
     } finally {

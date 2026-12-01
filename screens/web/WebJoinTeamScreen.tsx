@@ -95,7 +95,7 @@ export default function WebJoinTeamScreen() {
   };
 
   const onContinue = () => {
-    if (invite?.role === 'agent') { try { navigation.navigate('WebAgentDashboard' as any); return; } catch { /* no-op */ } }
+    if (invite?.role === 'agent') { try { navigation.navigate('WebAgentGroups' as any); return; } catch { /* no-op */ } }
     try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
   };
 

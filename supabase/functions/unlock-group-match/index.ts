@@ -1,8 +1,9 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Stripe from 'https://esm.sh/stripe@12.0.0?target=deno';
-
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!);
+// No per-match fee (Errol, Nov 30 2026): flat subscription + fixed top-ups only. This function no longer
+// creates Stripe PaymentIntents; any match the caller owns is unlocked for free. The app does not call it
+// (unlocks go through the plan's monthly allowance). NOTE: the copy deployed on Supabase is still the old
+// version until it is redeployed from this source.
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -46,55 +47,12 @@ serve(async (req) => {
   if (match.unlock_status === 'unlocked') return errorResponse('Already unlocked', 400);
   if (new Date(match.expires_at) < new Date()) return errorResponse('Match expired', 410);
 
-  if (match.unlock_fee_cents === 0) {
-    await supabase
-      .from('group_listing_matches')
-      .update({ unlock_status: 'unlocked', unlock_paid_at: new Date().toISOString() })
-      .eq('id', matchId);
-    return new Response(JSON.stringify({ unlocked: true, free: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-    });
-  }
-
-  const { data: hostData } = await supabase
-    .from('users')
-    .select('stripe_customer_id, email, full_name')
-    .eq('id', user.id)
-    .single();
-
-  let customerId = hostData?.stripe_customer_id;
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: hostData?.email,
-      name: hostData?.full_name,
-      metadata: { supabase_user_id: user.id },
-    });
-    customerId = customer.id;
-    await supabase.from('users').update({ stripe_customer_id: customerId }).eq('id', user.id);
-  }
-
-  const paymentIntent = await stripe.paymentIntents.create({
-    amount: match.unlock_fee_cents,
-    currency: 'usd',
-    customer: customerId,
-    metadata: {
-      type: 'group_unlock',
-      match_id: matchId,
-      group_id: match.group_id,
-      listing_id: match.listing_id,
-      host_id: user.id,
-    },
-    automatic_payment_methods: { enabled: true },
-  });
-
   await supabase
     .from('group_listing_matches')
-    .update({ stripe_payment_intent_id: paymentIntent.id })
+    .update({ unlock_status: 'unlocked', unlock_paid_at: new Date().toISOString(), unlock_fee_cents: 0 })
     .eq('id', matchId);
-
-  return new Response(
-    JSON.stringify({ clientSecret: paymentIntent.client_secret }),
-    { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } }
-  );
+  return new Response(JSON.stringify({ unlocked: true, free: true }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+  });
 });

@@ -179,14 +179,9 @@ serve(async (req) => {
         }
       }
 
-      const UNLOCK_FEES: Record<string, number> = {
-        'free': 2900, 'none': 2900,
-        'starter': 2400, 'pro': 1900, 'business': 0,
-        'pay_per_use': 2900,
-        'agent_starter': 2400, 'agent_pro': 1900, 'agent_business': 0,
-        'company_starter': 2000, 'company_pro': 1000, 'company_enterprise': 0,
-      };
-      const unlockFeeCents = UNLOCK_FEES[effectivePlan] ?? 2900;
+      // No per-match fee (Errol, Nov 30 2026): flat subscription + fixed top-ups only. Unlocks come from the
+      // plan's monthly allowance (constants/planLimits.ts); the column is kept for schema compatibility and always 0.
+      void effectivePlan;
 
       await supabase
         .from('group_listing_matches')
@@ -195,7 +190,7 @@ serve(async (req) => {
           listing_id: listing.id,
           match_score: matchScore,
           score_breakdown: { transitScore, budgetScore },
-          unlock_fee_cents: unlockFeeCents,
+          unlock_fee_cents: 0,
           expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         }, { onConflict: 'group_id,listing_id' });
 

@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TextInput, Switch, ActivityIndicator } from 're
 import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Card, H1, H3, H4, Sub, Small, Btn, Avatar, Badge } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
-import { getAgentPlacements } from '../../../services/agentMatchmakerService';
 import { confirmAction, notify } from '../_actions';
 
 const DEFAULT_PREFS = {
@@ -24,7 +23,6 @@ export default function WebAgentSettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [togglingPref, setTogglingPref] = useState<string | null>(null);
-  const [pendingCommissionCents, setPendingCommissionCents] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -36,21 +34,6 @@ export default function WebAgentSettingsScreen() {
     setBrokerage(user.brokerageName || user.agencyName || '');
     setServiceArea(pd.serviceArea || '');
     setPrefs({ ...DEFAULT_PREFS, ...(user.notificationPreferences || {}) });
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    let cancelled = false;
-    getAgentPlacements(user.id)
-      .then((placements) => {
-        if (cancelled) return;
-        const pending = (placements || [])
-          .filter((p: any) => p.billingStatus === 'pending' || p.billingStatus === 'processing')
-          .reduce((sum: number, p: any) => sum + (p.placementFeeCents || 0), 0);
-        setPendingCommissionCents(pending);
-      })
-      .catch(() => { if (!cancelled) setPendingCommissionCents(0); });
-    return () => { cancelled = true; };
   }, [user?.id]);
 
   const dirty = useMemo(() => {
@@ -124,9 +107,6 @@ export default function WebAgentSettingsScreen() {
   const verified = user.licenseVerified || user.licenseVerificationStatus === 'verified';
   const verStatus = user.licenseVerificationStatus;
   const memberEmail = (user as any).email || '';
-  const pendingCommissionStr = pendingCommissionCents == null
-    ? '—'
-    : `$${(pendingCommissionCents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
   return (
     <AgentShell activeKey="WebAgentSettings">
@@ -200,36 +180,13 @@ export default function WebAgentSettingsScreen() {
             {!verified && verStatus !== 'pending' ? (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 4 }}>
                 <Feather name="alert-circle" size={14} color={A.warning} />
-                <Small style={{ color: A.warning }}>Submit license verification from your agent onboarding to unlock placements.</Small>
+                <Small style={{ color: A.warning }}>Submit license verification from your agent onboarding to unlock all agent tools.</Small>
               </View>
             ) : null}
           </Card>
         </View>
 
         <View style={{ flex: 1, gap: 24 }}>
-          <Card>
-            <H3 style={{ marginBottom: 16 }}>Payouts</H3>
-            <View style={s.payoutBox}>
-              <View style={{ flex: 1 }}>
-                <Small>Pending commission</Small>
-                <Text style={{ fontSize: 26, fontWeight: '800', color: A.success, marginTop: 4 }}>
-                  {pendingCommissionStr}
-                </Text>
-              </View>
-              <Btn
-                label="Request payout"
-                onPress={() => {
-                  if (!pendingCommissionCents) { notify('No pending commission to request'); return; }
-                  notify('Payout requested — we\u2019ll email you within 1\u20132 business days.');
-                }}
-              />
-            </View>
-            <Field label="Payout method" style={{ marginTop: 16 }}>
-              <TextInput value="Stripe Connect (not configured)" editable={false} placeholderTextColor={A.ink4} style={[s.input, { color: A.ink3, backgroundColor: A.bg3 }]} />
-            </Field>
-            <Btn label="Update payout method" variant="outline" full feather="credit-card" onPress={() => notify('Stripe Connect onboarding link opens here')} />
-          </Card>
-
           <Card>
             <H3 style={{ marginBottom: 16 }}>Notifications</H3>
             <ToggleRow
@@ -247,8 +204,8 @@ export default function WebAgentSettingsScreen() {
               disabled={togglingPref === 'groupUpdates'}
             />
             <ToggleRow
-              label="Commission updates"
-              sub="When a placement closes or pays out"
+              label="Account alerts"
+              sub="Plan, billing and safety notices"
               value={prefs.systemAlerts}
               onChange={(v) => togglePref('systemAlerts', v)}
               disabled={togglingPref === 'systemAlerts'}
@@ -317,8 +274,4 @@ const s = StyleSheet.create({
     backgroundColor: A.bg2, fontSize: 14, color: A.ink,
     outlineStyle: 'none',
   } as any,
-  payoutBox: {
-    flexDirection: 'row', alignItems: 'center', gap: 16,
-    padding: 16, backgroundColor: A.bg2, borderRadius: R.md, borderWidth: 1, borderColor: A.line,
-  },
 });

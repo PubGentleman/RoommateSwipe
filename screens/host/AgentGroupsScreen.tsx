@@ -12,14 +12,13 @@ import {
   AgentGroup,
   getAgentGroups,
   updateAgentGroupStatus,
-  recordPlacement,
-  chargeAgentPlacementFee,
-  getMonthlyPlacementCount,
+  recordGroupCompletion,
+  getMonthlyCompletedGroupCount,
   sendAgentInvites,
   createAgentGroup,
   type AgentGroupsResult,
 } from '../../services/agentMatchmakerService';
-import { getAgentPlanLimits, canAgentPlace, type AgentPlan } from '../../constants/planLimits';
+import { canAgentPlace, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { shouldLoadMockData } from '../../utils/dataUtils';
@@ -40,14 +39,14 @@ const BLUE = '#3b82f6';
 const RED = '#ef4444';
 const PURPLE = '#a855f7';
 
-type StatusFilter = 'all' | 'assembling' | 'invited' | 'active' | 'placed' | 'dissolved';
+type StatusFilter = 'all' | 'assembling' | 'invited' | 'active' | 'complete' | 'dissolved';
 
 const STATUS_PIPELINE: { key: StatusFilter; label: string; color: string; icon: string; description: string }[] = [
   { key: 'all', label: 'All', color: ACCENT, icon: '', description: '' },
   { key: 'assembling', label: 'Assembling', color: ACCENT, icon: 'tool', description: 'Building the group \u2014 add more renters' },
   { key: 'invited', label: 'Invited', color: BLUE, icon: 'send', description: 'Invites sent \u2014 waiting for responses' },
   { key: 'active', label: 'Active', color: GREEN, icon: 'check-circle', description: 'All accepted \u2014 ready to match with listing' },
-  { key: 'placed', label: 'Placed', color: PURPLE, icon: 'award', description: 'Matched with apartment \u2014 placement fee earned' },
+  { key: 'complete', label: 'Completed', color: PURPLE, icon: 'award', description: 'Matched with an apartment' },
   { key: 'dissolved', label: 'Dissolved', color: '#666', icon: 'x-circle', description: 'Group disbanded' },
 ];
 
@@ -86,7 +85,6 @@ export const AgentGroupsScreen = () => {
   const [pendingRequests, setPendingRequests] = useState<Record<string, GroupJoinRequest[]>>({});
 
   const agentPlan = resolveEffectiveAgentPlan(user) as AgentPlan;
-  const planLimits = getAgentPlanLimits(agentPlan);
 
   useFocusEffect(
     useCallback(() => {
@@ -145,36 +143,29 @@ export const AgentGroupsScreen = () => {
     setLoading(false);
   };
 
+  // No placement fee (Errol, Nov 30 2026): marking a group complete only records it; nothing is charged.
   const handleMarkPlaced = async (group: AgentGroup) => {
     if (!user) return;
-    const monthlyCount = await getMonthlyPlacementCount(user.id);
-    if (!canAgentPlace(agentPlan, monthlyCount)) {
-      showAlert({ title: 'Limit Reached', message: 'Monthly placement limit reached. Upgrade to place more groups.' });
-      return;
-    }
-    const feeDisplay = `$${(planLimits.placementFeeCents / 100).toFixed(2)}`;
-    const confirmed = await confirm({
-      title: 'Confirm Placement',
-      message: `A placement fee of ${feeDisplay} will be charged to your payment method on file.`,
-    });
-    if (confirmed) {
-      try {
-        const placement = await recordPlacement(user.id, group.id, group.targetListingId ?? '', planLimits.placementFeeCents);
-        const chargeResult = await chargeAgentPlacementFee(user.id, placement.id, group.id, group.targetListingId ?? '');
-        if (chargeResult.success) {
-          await updateAgentGroupStatus(group.id, 'placed');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          setActionStates(prev => ({ ...prev, [group.id]: 'placed' }));
-        } else {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          showAlert({ title: 'Payment Issue', message: chargeResult.error ?? 'Placement fee could not be charged.' });
-        }
-      } catch (e: any) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        showAlert({ title: 'Error', message: e?.message || 'Failed to record placement.' });
+    try {
+      const monthlyCount = await getMonthlyCompletedGroupCount(user.id);
+      if (!canAgentPlace(agentPlan, monthlyCount)) {
+        showAlert({ title: 'Limit Reached', message: 'Monthly group limit reached. Upgrade your plan for more.' });
+        return;
       }
-      loadGroups();
+      const confirmed = await confirm({
+        title: 'Mark group complete',
+        message: 'Mark this group as matched with an apartment? There is no fee for this.',
+      });
+      if (!confirmed) return;
+      await recordGroupCompletion(user.id, group.id, group.targetListingId ?? '');
+      await updateAgentGroupStatus(group.id, 'complete');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setActionStates(prev => ({ ...prev, [group.id]: 'complete' }));
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showAlert({ title: 'Error', message: e?.message || 'Failed to mark the group complete.' });
     }
+    loadGroups();
   };
 
   const handleDissolve = async (group: AgentGroup) => {
@@ -425,15 +416,6 @@ export const AgentGroupsScreen = () => {
           ) : null}
         </Pressable>
 
-        {item.groupStatus === 'placed' && planLimits.placementFeeCents > 0 ? (
-          <View style={st.placementBanner}>
-            <Feather name="award" size={14} color={PURPLE} />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: PURPLE }}>
-              Placement fee: ${(planLimits.placementFeeCents / 100).toFixed(2)}
-            </Text>
-          </View>
-        ) : null}
-
         {item.groupStatus === 'dissolved' && (item as any).dissolvedReason ? (
           <View style={st.dissolvedBanner}>
             <Feather name="x-circle" size={14} color={RED} />
@@ -576,13 +558,13 @@ export const AgentGroupsScreen = () => {
           {item.groupStatus === 'active' ? (
             <>
               <Pressable
-                style={[st.primaryBtn, actionState === 'placed' ? { backgroundColor: 'rgba(168,85,247,0.15)' } : { backgroundColor: GREEN }]}
+                style={[st.primaryBtn, actionState === 'complete' ? { backgroundColor: 'rgba(168,85,247,0.15)' } : { backgroundColor: GREEN }]}
                 onPress={() => handleMarkPlaced(item)}
-                disabled={actionState === 'placed'}
+                disabled={actionState === 'complete'}
               >
-                <Feather name={actionState === 'placed' ? 'award' : 'check-circle'} size={15} color={actionState === 'placed' ? PURPLE: theme.text} />
-                <Text style={[st.primaryBtnText, actionState === 'placed' ? { color: PURPLE } : { color: theme.text }]}>
-                  {actionState === 'placed' ? 'Placed!' : 'Mark as Placed'}
+                <Feather name={actionState === 'complete' ? 'award' : 'check-circle'} size={15} color={actionState === 'complete' ? PURPLE: theme.text} />
+                <Text style={[st.primaryBtnText, actionState === 'complete' ? { color: PURPLE } : { color: theme.text }]}>
+                  {actionState === 'complete' ? 'Completed' : 'Mark complete'}
                 </Text>
               </Pressable>
               <Pressable
@@ -598,7 +580,7 @@ export const AgentGroupsScreen = () => {
             </>
           ) : null}
 
-          {item.groupStatus === 'placed' ? (
+          {item.groupStatus === 'complete' ? (
             <>
               <Pressable
                 style={[st.secondaryBtn, { flex: 1 }]}
@@ -711,7 +693,7 @@ export const AgentGroupsScreen = () => {
                 <Feather name="grid" size={13} color="#aaa" />
                 <Text style={st.expandedActionText}>View Matrix</Text>
               </Pressable>
-              {item.groupStatus !== 'placed' && item.groupStatus !== 'dissolved' ? (
+              {item.groupStatus !== 'complete' && item.groupStatus !== 'dissolved' ? (
                 <Pressable
                   style={[st.expandedAction, { backgroundColor: 'rgba(239,68,68,0.06)', borderColor: 'rgba(239,68,68,0.15)' }]}
                   onPress={() => handleDissolve(item)}
@@ -732,7 +714,7 @@ export const AgentGroupsScreen = () => {
       assembling: "Start building a group from the Renters tab \u2014 tap 'Add to Group' on renter cards.",
       invited: 'Send invites to an assembling group to move them here.',
       active: 'Groups move here when all invited renters accept.',
-      placed: 'Mark an active group as placed once they\'ve signed a lease.',
+      complete: 'Mark an active group complete once they\'ve found an apartment.',
       dissolved: 'Dissolved groups appear here for your records.',
     };
     return (

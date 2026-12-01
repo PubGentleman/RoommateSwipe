@@ -13,7 +13,7 @@ import {
   calculatePairMatrix,
   removeMemberFromGroup,
   addMemberToGroup,
-  recordPlacement,
+  recordGroupCompletion,
   updateAgentGroupStatus,
   sendAgentInvites,
 } from '../../../services/agentMatchmakerService';
@@ -28,7 +28,7 @@ const STATUS_BADGE: Record<string, { label: string; bg: string; fg: string; icon
   assembling: { label: 'Assembling', bg: 'rgba(148,163,184,0.18)', fg: '#475569', icon: 'edit-3' },
   invited: { label: 'Invited', bg: 'rgba(59,130,246,0.15)', fg: '#1e40af', icon: 'send' },
   active: { label: 'Active', bg: 'rgba(34,197,94,0.15)', fg: '#15803d', icon: 'zap' },
-  placed: { label: 'Placed', bg: 'rgba(236,72,153,0.15)', fg: '#be185d', icon: 'check-circle' },
+  complete: { label: 'Completed', bg: 'rgba(236,72,153,0.15)', fg: '#be185d', icon: 'check-circle' },
   dissolved: { label: 'Dissolved', bg: 'rgba(239,68,68,0.15)', fg: '#b91c1c', icon: 'x-circle' },
 };
 
@@ -146,19 +146,19 @@ export default function WebAgentGroupDetailScreen() {
   const handleMarkPlaced = async () => {
     if (!group || !user?.id) return;
     if (!group.targetListingId || !group.targetListing) {
-      setActionErr('Add a target listing before marking as placed');
+      setActionErr('Add a target listing before marking the group complete');
       return;
     }
     setBusy('place');
     setActionErr(null);
     try {
-      const fee = Math.round((group.targetListing.price || 0) * 100);
-      await recordPlacement(user.id, group.id, group.targetListingId, fee);
-      await updateAgentGroupStatus(group.id, 'placed');
-      setActionMsg('Group marked as placed');
+      // No placement fee (Errol, Nov 30 2026): this only records the completion; nothing is charged or tied to rent.
+      await recordGroupCompletion(user.id, group.id, group.targetListingId);
+      await updateAgentGroupStatus(group.id, 'complete');
+      setActionMsg('Group marked complete');
       await load();
     } catch (e: any) {
-      setActionErr(e?.message || 'Failed to record placement');
+      setActionErr(e?.message || 'Failed to mark the group complete');
     }
     setBusy(null);
   };
@@ -247,7 +247,7 @@ export default function WebAgentGroupDetailScreen() {
             <View style={[s.targetCard, { backgroundColor: A.warningLight }]}>
               <Feather name="alert-circle" size={20} color="#9C5500" />
               <Text style={{ flex: 1, fontSize: 13, color: '#9C5500', fontWeight: '600' }}>
-                No target listing yet — add one to enable placements.
+                No target listing yet — add one to mark the group complete.
               </Text>
             </View>
           )}
@@ -437,9 +437,9 @@ export default function WebAgentGroupDetailScreen() {
               onPress={() => busy !== 'status-active' && handleStatusBump('active')}
             />
           ) : null}
-          {group.groupStatus !== 'placed' ? (
+          {group.groupStatus !== 'complete' ? (
             <Btn
-              label={busy === 'place' ? 'Saving…' : 'Mark Placed'}
+              label={busy === 'place' ? 'Saving…' : 'Mark complete'}
               feather="check"
               onPress={() => busy !== 'place' && handleMarkPlaced()}
             />
