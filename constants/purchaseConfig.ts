@@ -14,159 +14,46 @@ export interface PurchaseConfig {
   perks?: string[];
 }
 
+import { PLANS, priceLabel, RENTER_PAID_PLANS_ENABLED, type PlanDef, type PlanId } from '../supabase/functions/_shared/pricing.ts';
+
+/** Perks text is generated from the plan's allowances so the confirm sheet can't drift from pricing.ts. */
+export function planPerks(d: PlanDef): string[] {
+  const n = (v: number, unit: string) => (v === -1 ? `Unlimited ${unit}` : `${v} ${unit}`);
+  const perks = [
+    d.listings === -1 ? 'Unlimited property listings' : `List up to ${d.listings} propert${d.listings === 1 ? 'y' : 'ies'}`,
+    `${n(d.claimsPerMonth, 'group claims')} a month`,
+    d.outreachPerDay === 0 ? 'Inbound messages only' : `Proactive outreach to ${d.outreachPerDay === -1 ? 'unlimited' : d.outreachPerDay} groups per day`,
+    `${n(d.piCallsPerMonth, 'Pi calls')} a month`,
+  ];
+  if (d.activeGroups !== 0) perks.push(`${n(d.activeGroups, 'active groups')}`);
+  if (d.seats > 1 || d.seats === -1) perks.push(`${n(d.seats, 'team seats')}`);
+  if (d.freeBoostsPerMonth > 0) perks.push(`${d.freeBoostsPerMonth} free boost${d.freeBoostsPerMonth > 1 ? 's' : ''} a month`);
+  return perks.concat(d.features.filter((f) => !/listings?$/i.test(f)));
+}
+
+function planConfig(id: string, planId: PlanId, icon: string, iconColor: string, confirmLabel: string): PurchaseConfig {
+  const d = PLANS[planId];
+  const price = priceLabel(d);
+  const today = price.replace('/mo', '');
+  return {
+    id, type: 'subscription', title: 'Confirm Plan Change', targetLabel: d.label, price,
+    priceNote: `billed monthly · or ${priceLabel(d, 'annual')} (2 months free)`,
+    icon, iconColor, confirmLabel,
+    disclaimer: `You will be charged ${today} today and monthly after.\nCancel anytime in Account Settings.`,
+    perks: planPerks(d),
+  };
+}
+
+/** Generated from pricing.ts (one source of truth). Keys unchanged for callers. */
 export const HOST_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
-  starter: {
-    id: 'host_starter',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Host Starter',
-    price: '$19.99/mo',
-    priceNote: 'billed monthly',
-    icon: 'zap',
-    iconColor: '#FF6B6B',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $19.99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Proactive outreach to 3 groups per day',
-      'List up to 5 properties',
-      'Priority listing placement',
-      'Full renter group profiles',
-    ],
-  },
-  pro: {
-    id: 'host_pro',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Host Pro',
-    price: '$49.99/mo',
-    priceNote: 'billed monthly',
-    icon: 'trending-up',
-    iconColor: '#6C63FF',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $49.99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Proactive outreach to 5 groups per day',
-      'Unlimited property listings',
-      'Top listing placement',
-      'Basic analytics dashboard',
-      'Full renter group profiles',
-    ],
-  },
-  business: {
-    id: 'host_business',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Host Business',
-    price: '$99.99/mo',
-    priceNote: 'billed monthly',
-    icon: 'briefcase',
-    iconColor: '#F59E0B',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $99.99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Proactive outreach to 10 groups per day',
-      'Unlimited property listings',
-      'Featured listing badge',
-      'Advanced analytics dashboard',
-      'Company/Agent profile branding',
-      'Dedicated support',
-    ],
-  },
-  agent_starter: {
-    id: 'host_agent_starter',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Agent Starter',
-    price: '$49/mo',
-    priceNote: 'billed monthly',
-    icon: 'shield',
-    iconColor: '#34D399',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $49 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Up to 10 active listings',
-      'Client management tools',
-      'AI-powered renter matching',
-      'Background check access',
-      'Agent profile badge',
-    ],
-  },
-  agent_pro: {
-    id: 'host_agent_pro',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Agent Pro',
-    price: '$99/mo',
-    priceNote: 'billed monthly',
-    icon: 'trending-up',
-    iconColor: '#A78BFA',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Up to 30 active listings',
-      'Advanced client management',
-      'Priority listing placement',
-      'Bulk background checks',
-      'Leads & referral tracking',
-    ],
-  },
-  agent_business: {
-    id: 'host_agent_business',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Agent Business',
-    price: '$149/mo',
-    priceNote: 'billed monthly',
-    icon: 'briefcase',
-    iconColor: '#FBBF24',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $149 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Unlimited active listings',
-      'Full CRM integration',
-      'Maximum listing visibility',
-      'Unlimited background checks',
-      'Dedicated account manager',
-    ],
-  },
-  company_starter: {
-    id: 'host_company_starter',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Company Starter',
-    price: '$199/mo',
-    priceNote: 'billed monthly',
-    icon: 'home',
-    iconColor: '#60A5FA',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $199 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Up to 25 active listings',
-      'Team member access (3 users)',
-      'AI-powered renter matching',
-      'Company profile & branding',
-      'Analytics dashboard',
-    ],
-  },
-  company_pro: {
-    id: 'host_company_pro',
-    type: 'subscription',
-    title: 'Confirm Plan Change',
-    targetLabel: 'Company Pro',
-    price: '$399/mo',
-    priceNote: 'billed monthly',
-    icon: 'trending-up',
-    iconColor: '#A78BFA',
-    confirmLabel: 'Subscribe Now',
-    disclaimer: 'You will be charged $399 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Up to 100 active listings',
-      'Team member access (10 users)',
-      'Priority listing placement',
-      'Advanced analytics & reporting',
-      'Priority support',
-    ],
-  },
+  starter: planConfig('host_starter', 'host_starter', 'zap', '#FF6B6B', 'Subscribe Now'),
+  pro: planConfig('host_pro', 'host_pro', 'trending-up', '#6C63FF', 'Subscribe Now'),
+  business: planConfig('host_business', 'host_business', 'briefcase', '#F59E0B', 'Subscribe Now'),
+  agent_starter: planConfig('host_agent_starter', 'agent_solo', 'shield', '#34D399', 'Subscribe Now'),
+  agent_pro: planConfig('host_agent_pro', 'agent_pro', 'trending-up', '#A78BFA', 'Subscribe Now'),
+  agent_business: planConfig('host_agent_business', 'agent_business', 'briefcase', '#FBBF24', 'Subscribe Now'),
+  company_starter: planConfig('host_company_starter', 'company_starter', 'home', '#60A5FA', 'Subscribe Now'),
+  company_pro: planConfig('host_company_pro', 'company_pro', 'trending-up', '#A78BFA', 'Subscribe Now'),
 };
 
 export const HOST_DOWNGRADE_CONFIG: PurchaseConfig = {
@@ -183,7 +70,7 @@ export const HOST_DOWNGRADE_CONFIG: PurchaseConfig = {
   perks: [
     '1 active listing',
     'Basic inquiry management',
-    'Standard placement in search',
+    'Standard position in search',
   ],
 };
 
@@ -240,7 +127,9 @@ export const OUTREACH_PACKAGE_CONFIGS: Record<string, PurchaseConfig> = {
   },
 };
 
-export const RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
+
+/** Disabled — renters stay free. Kept for reference only; exported as {} below. */
+const LEGACY_RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
   plus: {
     id: 'renter_plus',
     type: 'subscription',
@@ -281,6 +170,8 @@ export const RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
   },
 };
 
+export const RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = RENTER_PAID_PLANS_ENABLED ? LEGACY_RENTER_PLAN_CONFIGS : {};
+
 export const OUTREACH_CREDIT_CONFIGS: Record<string, PurchaseConfig> = {
   small: {
     id: 'outreach_credits_small',
@@ -288,13 +179,13 @@ export const OUTREACH_CREDIT_CONFIGS: Record<string, PurchaseConfig> = {
     title: 'Unlock More Outreach',
     targetLabel: '+3 Extra Sends',
     price: '$4.99',
-    priceNote: 'valid today only \u00B7 expires midnight',
+    priceNote: 'one-time \u00B7 never expires',
     icon: 'unlock',
     iconColor: '#22C55E',
     confirmLabel: 'Unlock Now',
-    disclaimer: 'One-time charge of $4.99.\nCredits expire at midnight tonight and do not roll over.',
+    disclaimer: 'One-time charge of $4.99.\nCredits never expire. Daily outreach limits still apply.',
     perks: [
-      'Send 3 additional group messages today',
+      'Send 3 additional group messages, any time',
       'Credits added instantly after payment',
     ],
   },
@@ -304,15 +195,17 @@ export const OUTREACH_CREDIT_CONFIGS: Record<string, PurchaseConfig> = {
     title: 'Unlock More Outreach',
     targetLabel: '+10 Extra Sends',
     price: '$12.99',
-    priceNote: 'valid today only \u00B7 expires midnight',
+    priceNote: 'one-time \u00B7 never expires',
     icon: 'unlock',
     iconColor: '#22C55E',
     confirmLabel: 'Unlock Now',
-    disclaimer: 'One-time charge of $12.99.\nCredits expire at midnight tonight and do not roll over.',
+    disclaimer: 'One-time charge of $12.99.\nCredits never expire. Daily outreach limits still apply.',
     perks: [
-      'Send 10 additional group messages today',
+      'Send 10 additional group messages, any time',
       'Best value for high-volume outreach days',
       'Credits added instantly after payment',
     ],
   },
 };
+
+

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Modal, Pressable, Image, ScrollView } from 'react-native';
+import { a11yState } from '../utils/a11y';
 import * as ImagePicker from 'expo-image-picker';
 import { Feather } from './VectorIcons';
 import { ThemedText } from './ThemedText';
@@ -7,105 +8,7 @@ import { useTheme } from '../hooks/useTheme';
 import { Spacing, BorderRadius, Typography } from '../constants/theme';
 import { useConfirm } from '../contexts/ConfirmContext';
 
-type ReportType = 'user' | 'listing' | 'group';
-
-interface ReportReason {
-  id: string;
-  label: string;
-  icon: string;
-}
-
-const LISTING_REPORT_REASONS: ReportReason[] = [
-  { id: 'fake_listing', label: 'Fake or misleading listing', icon: 'alert-circle' },
-  { id: 'scam_fraud', label: 'Scam or fraud attempt', icon: 'alert-triangle' },
-  { id: 'fake_photos', label: "Photos don't match reality", icon: 'camera-off' },
-  { id: 'stolen_photos', label: 'Stolen photos from another listing', icon: 'copy' },
-  { id: 'wrong_info', label: 'Incorrect price, address, or details', icon: 'info' },
-  { id: 'already_rented', label: 'Already rented / not available', icon: 'x-circle' },
-  { id: 'discriminatory', label: 'Discriminatory content', icon: 'slash' },
-  { id: 'inappropriate_photos', label: 'Inappropriate photos', icon: 'eye-off' },
-  { id: 'other', label: 'Other', icon: 'more-horizontal' },
-];
-
-const USER_REPORT_REASONS: ReportReason[] = [
-  { id: 'fake_profile', label: 'Fake profile', icon: 'user-x' },
-  { id: 'harassment', label: 'Harassment or threats', icon: 'alert-triangle' },
-  { id: 'scam', label: 'Scam or fraud', icon: 'alert-circle' },
-  { id: 'inappropriate', label: 'Inappropriate content', icon: 'flag' },
-  { id: 'underage', label: 'May be underage', icon: 'alert-octagon' },
-  { id: 'impersonation', label: 'Impersonating someone', icon: 'users' },
-  { id: 'spam', label: 'Spam or commercial solicitation', icon: 'mail' },
-  { id: 'other', label: 'Other', icon: 'more-horizontal' },
-];
-
-const GROUP_REPORT_REASONS: ReportReason[] = [
-  { id: 'inappropriate_name', label: 'Inappropriate group name', icon: 'flag' },
-  { id: 'spam_group', label: 'Spam group', icon: 'mail' },
-  { id: 'suspicious', label: 'Suspicious activity', icon: 'alert-triangle' },
-  { id: 'harassment', label: 'Harassment', icon: 'alert-circle' },
-  { id: 'other', label: 'Other', icon: 'more-horizontal' },
-];
-
-function getReasonsForType(type: ReportType): ReportReason[] {
-  switch (type) {
-    case 'listing': return LISTING_REPORT_REASONS;
-    case 'group': return GROUP_REPORT_REASONS;
-    default: return USER_REPORT_REASONS;
-  }
-}
-
-function getLabelsForType(type: ReportType, name: string) {
-  switch (type) {
-    case 'listing':
-      return {
-        title: 'Options',
-        subtitle: 'What would you like to do with this listing?',
-        reportTitle: 'Report Listing',
-        reportLabel: 'Report Listing',
-        reportDesc: 'Flag this listing for review',
-        reportPrompt: 'Why are you reporting this listing?',
-        successMsg: "Thank you for reporting. We'll review this listing.",
-        blockLabel: `Block ${name}`,
-        blockDesc: 'Hide all listings from this host',
-        blockConfirmTitle: `Block ${name}?`,
-        blockConfirmMsg: `You won't see any listings from ${name}. They won't be able to contact you.`,
-        blockSuccessMsg: `${name} has been blocked. Their listings are now hidden.`,
-        showBlock: true,
-      };
-    case 'group':
-      return {
-        title: 'Options',
-        subtitle: 'What would you like to do with this group?',
-        reportTitle: 'Report Group',
-        reportLabel: 'Report Group',
-        reportDesc: 'Flag this group for review',
-        reportPrompt: 'Why are you reporting this group?',
-        successMsg: "Thank you for reporting. We'll review this group.",
-        blockLabel: '',
-        blockDesc: '',
-        blockConfirmTitle: '',
-        blockConfirmMsg: '',
-        blockSuccessMsg: '',
-        showBlock: false,
-      };
-    default:
-      return {
-        title: 'Options',
-        subtitle: `What would you like to do with ${name}'s profile?`,
-        reportTitle: 'Report User',
-        reportLabel: `Report ${name}`,
-        reportDesc: 'Flag this profile for review',
-        reportPrompt: `Why are you reporting ${name}?`,
-        successMsg: `Thank you for reporting. We'll review ${name}'s profile.`,
-        blockLabel: `Block ${name}`,
-        blockDesc: 'Prevent all future interactions',
-        blockConfirmTitle: `Block ${name}?`,
-        blockConfirmMsg: `${name} will no longer be able to see your profile or contact you. You won't see them in your feed.`,
-        blockSuccessMsg: `${name} has been blocked.`,
-        showBlock: true,
-      };
-  }
-}
+import { getReasonsForType, getLabelsForType, type ReportType } from '../constants/reportBlock';
 
 interface ReportBlockModalProps {
   visible: boolean;
@@ -192,7 +95,7 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
             <ThemedText style={[Typography.h2, { textAlign: 'center' }]}>
               {showReportSection ? labels.reportTitle : labels.title}
             </ThemedText>
-            <Pressable onPress={handleClose} style={styles.closeButton}>
+            <Pressable onPress={handleClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
               <Feather name="x" size={24} color={theme.textSecondary} />
             </Pressable>
           </View>
@@ -206,6 +109,9 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
               <Pressable
                 style={[styles.optionButton, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}
                 onPress={() => setShowReportSection(true)}
+                accessibilityRole="button"
+                accessibilityLabel={labels.reportLabel}
+                accessibilityHint={labels.reportDesc}
               >
                 <Feather name="flag" size={20} color={theme.warning} />
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
@@ -223,6 +129,9 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
                 <Pressable
                   style={[styles.optionButton, { backgroundColor: theme.backgroundDefault, borderColor: '#DC2626' }]}
                   onPress={handleBlock}
+                  accessibilityRole="button"
+                  accessibilityLabel={labels.blockLabel}
+                  accessibilityHint={labels.blockDesc}
                 >
                   <Feather name="slash" size={20} color="#DC2626" />
                   <View style={{ flex: 1, marginLeft: Spacing.md }}>
@@ -253,6 +162,9 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
                     },
                   ]}
                   onPress={() => setSelectedReason(reason.id)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={reason.label}
+                  {...a11yState({ selected: selectedReason === reason.id, checked: selectedReason === reason.id })}
                 >
                   <Feather name={reason.icon as any} size={18} color={selectedReason === reason.id ? theme.primary : theme.textSecondary} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
@@ -420,3 +332,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
+
+

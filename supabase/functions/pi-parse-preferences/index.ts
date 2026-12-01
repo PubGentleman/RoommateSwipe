@@ -2,10 +2,13 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   sanitizeValue, CORS_HEADERS, errorResponse, jsonResponse,
-  PI_PARSE_PERSONA,
+  PI_PARSE_PERSONA, logPiPayload,
 } from '../_shared/pi-utils.ts';
+import { scrubFreeText, filterHardNos, mentionsProtectedCharacteristic } from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
+import { renterPiDailyLimit } from '../_shared/pricing.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -27,7 +30,11 @@ serve(async (req) => {
     }
 
     const trimmedText = text.length > 500 ? text.substring(0, 500) : text;
-    const sanitizedText = sanitizeValue(trimmedText);
+    // R7: drop sentences that mention a protected characteristic before the model sees them.
+    const sanitizedText = sanitizeValue(scrubFreeText(trimmedText, 500) ?? '');
+    if (!sanitizedText.trim()) {
+      return errorResponse('Please describe habits and the home (schedules, cleaning, guests, noise) rather than who someone is.', 422);
+    }
 
     const { data: sub } = await supabase
       .from('subscriptions')
@@ -37,8 +44,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const plan = sub?.plan || 'free';
-    const RENTER_DAILY_LIMITS: Record<string, number> = { free: 5, basic: 5, plus: 50, elite: 200 };
-    const dailyLimit = RENTER_DAILY_LIMITS[plan] ?? 5;
+    const dailyLimit = renterPiDailyLimit(plan);
 
     const today = new Date().toISOString().split('T')[0];
     const { count } = await supabase
@@ -73,6 +79,7 @@ Respond with ONLY this JSON:
   "location_hints": ["any location preferences mentioned, e.g., 'near the L train', 'wants to be in Brooklyn'"]
 }`;
 
+    logPiPayload('parse_preferences', prompt);
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -108,17 +115,18 @@ Respond with ONLY this JSON:
     }
 
     const cleanParsed = {
-      vibe: parsed.vibe || null,
-      schedule_hints: Array.isArray(parsed.schedule_hints) ? parsed.schedule_hints : [],
-      social_style: parsed.social_style || null,
-      hard_nos: Array.isArray(parsed.hard_nos) ? parsed.hard_nos : [],
-      soft_preferences: Array.isArray(parsed.soft_preferences) ? parsed.soft_preferences : [],
-      personality_signals: Array.isArray(parsed.personality_signals) ? parsed.personality_signals : [],
-      cleanliness_hints: parsed.cleanliness_hints || null,
-      noise_hints: parsed.noise_hints || null,
-      guest_hints: parsed.guest_hints || null,
-      budget_hints: parsed.budget_hints || null,
-      location_hints: Array.isArray(parsed.location_hints) ? parsed.location_hints : [],
+      vibe: typeof parsed.vibe === 'string' && !mentionsProtectedCharacteristic(parsed.vibe) ? parsed.vibe : null,
+      schedule_hints: filterHardNos(parsed.schedule_hints),
+      social_style: typeof parsed.social_style === 'string' && !mentionsProtectedCharacteristic(parsed.social_style) ? parsed.social_style : null,
+      // R7 post-parse filter: never store protected-class content as hard_nos or soft prefs.
+      hard_nos: filterHardNos(parsed.hard_nos),
+      soft_preferences: filterHardNos(parsed.soft_preferences),
+      personality_signals: filterHardNos(parsed.personality_signals),
+      cleanliness_hints: typeof parsed.cleanliness_hints === 'string' && !mentionsProtectedCharacteristic(parsed.cleanliness_hints) ? parsed.cleanliness_hints : null,
+      noise_hints: typeof parsed.noise_hints === 'string' && !mentionsProtectedCharacteristic(parsed.noise_hints) ? parsed.noise_hints : null,
+      guest_hints: typeof parsed.guest_hints === 'string' && !mentionsProtectedCharacteristic(parsed.guest_hints) ? parsed.guest_hints : null,
+      budget_hints: typeof parsed.budget_hints === 'string' && !mentionsProtectedCharacteristic(parsed.budget_hints) ? parsed.budget_hints : null,
+      location_hints: filterHardNos(parsed.location_hints),
     };
 
     await Promise.all([
@@ -143,3 +151,5 @@ Respond with ONLY this JSON:
     return errorResponse('Preference parsing failed', 500);
   }
 });
+
+

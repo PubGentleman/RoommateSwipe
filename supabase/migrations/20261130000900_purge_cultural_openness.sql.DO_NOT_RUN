@@ -1,0 +1,21 @@
+-- R3 purge of culturalOpenness answers. DO NOT RUN without Errol's approval and a verified backup.
+-- Named *.sql.DO_NOT_RUN so `supabase db push` / migration runners skip it. To run: rename to .sql
+-- after approval. Legal: don't restore purged values from backups; let PITR age out; log the purge
+-- date; re-run if a backup is ever restored. Confirm table/column names against a schema dump.
+
+-- 0) Record counts first (also answers Legal Q10).
+SELECT count(*) FROM profiles WHERE personality_answers ? 'culturalOpenness';
+SELECT count(*) FROM user_ai_memory WHERE memory_text LIKE 'Refinement answer: culturalOpenness =%';
+
+BEGIN;
+-- 1) Remove the answer and its metadata keys.
+UPDATE profiles
+   SET personality_answers = personality_answers - 'culturalOpenness' - 'culturalOpenness_source' - 'culturalOpenness_collectedAt'
+ WHERE personality_answers ?| array['culturalOpenness','culturalOpenness_source','culturalOpenness_collectedAt'];
+-- 2) Remove the AI-memory copies.
+DELETE FROM user_ai_memory WHERE memory_text LIKE 'Refinement answer: culturalOpenness =%';
+-- 3) Invalidate Pi outputs that may have been computed with it (caches regenerate on demand).
+DELETE FROM pi_match_insights;
+DELETE FROM pi_host_recommendations;
+DELETE FROM match_explanations;
+COMMIT;

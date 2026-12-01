@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Image, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
+import { a11yState } from '../../utils/a11y';
+import { palette } from '../../constants/tokens';
 import { Feather } from '../../components/VectorIcons';
 import WebCreateListingScreen from '../web/WebCreateListingScreen';
 import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from '../../components/PricePicker';
@@ -24,6 +26,18 @@ import { NEIGHBORHOOD_TRAINS, SUBWAY_LINE_COLORS } from '../../constants/transit
 import { AppHeader } from '../../components/AppHeader';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking } from 'react-native';
+import {
+  hostGenderPreferenceAllowed,
+  gatedTenantGenderPreference,
+  backgroundCheckAllowed,
+  findDiscriminatoryListingPhrases,
+  HOST_GENDER_PREFERENCE_DISCLAIMER,
+  FAIR_HOUSING_NOTICE,
+  TENANT_HOST_235F_NOTICE,
+  NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT,
+  NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION,
+} from '../../utils/matchingCore';
 
 interface TransitStopDisplay {
   id: string;
@@ -66,7 +80,7 @@ const SubwayLineBadge = ({ line }: { line: string }) => {
   const isLight = ['N', 'Q', 'R', 'W'].includes(line);
   return (
     <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 13, fontWeight: '800', color: isLight ? theme.text : '#fff', textAlign: 'center' }}>{line}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '800', color: isLight ? '#000000' : '#FFFFFF', textAlign: 'center' }}>{line}</Text>
     </View>
   );
 };
@@ -139,10 +153,10 @@ export const CreateEditListingScreen = () => {
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [addressResults, setAddressResults] = useState<any[]>([]);
   const [addressLoading, setAddressLoading] = useState(false);
-  const addressDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const addressDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [cityResults, setCityResults] = useState<any[]>([]);
   const [cityLoading, setCityLoading] = useState(false);
-  const cityDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const cityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [transitLoading, setTransitLoading] = useState(false);
 
   const fetchTransitForLocation = useCallback(async (lat: number, lng: number) => {
@@ -333,6 +347,8 @@ export const CreateEditListingScreen = () => {
   const [existingRoommatesCount, setExistingRoommatesCount] = useState(0);
   const [requiresBackgroundCheck, setRequiresBackgroundCheck] = useState(false);
   const [preferredTenantGender, setPreferredTenantGender] = useState<'any' | 'female_only' | 'male_only'>('any');
+  // R1: stored attestation that the unit is not publicly assisted.
+  const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [assignedAgentId, setAssignedAgentId] = useState<string>('');
@@ -458,6 +474,7 @@ export const CreateEditListingScreen = () => {
     if (prop.existingRoommatesCount !== undefined) setExistingRoommatesCount(prop.existingRoommatesCount);
     if (prop.requires_background_check !== undefined) setRequiresBackgroundCheck(!!prop.requires_background_check);
     if (prop.preferred_tenant_gender) setPreferredTenantGender(prop.preferred_tenant_gender);
+    if ((prop as any).notPubliclyAssistedAttested !== undefined) setNotPubliclyAssistedAttested(!!(prop as any).notPubliclyAssistedAttested);
     if (prop.transitInfo?.stops && prop.transitInfo.stops.length > 0) {
       const stops: TransitStopDisplay[] = prop.transitInfo.stops.map((s: any, i: number) => ({
         id: `${i}-${s.name}`,
@@ -609,6 +626,17 @@ export const CreateEditListingScreen = () => {
       }
     }
 
+    // R7: block protected-class phrases ("no Section 8", "no kids", "women only"…) in listing text.
+    const flaggedPhrases = findDiscriminatoryListingPhrases(`${title}\n${description}\n${houseRules}`);
+    if (flaggedPhrases.length > 0) {
+      await showAlert({
+        title: 'Please edit your listing',
+        message: `Listings can't include phrases that limit who can apply based on a protected characteristic or source of income: ${flaggedPhrases.map(p => `"${p}"`).join(', ')}. Describe the space and house rules instead.`,
+        variant: 'warning',
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       let fullDescription = description.trim();
@@ -662,7 +690,8 @@ export const CreateEditListingScreen = () => {
         bathrooms,
         host_lives_in: hostLivesIn,
         existing_roommates_count: existingRoommatesCount,
-        requires_background_check: requiresBackgroundCheck,
+        // R12: off for NYC until the Fair Chance (§8-107(5)(o)) process exists.
+        requires_background_check: requiresBackgroundCheck && backgroundCheckAllowed({ city, state }),
         sqft: Number(sqft) || 0,
         property_type: propertyType,
         address: address.trim(),
@@ -672,7 +701,10 @@ export const CreateEditListingScreen = () => {
         zip_code: zipCode.trim() || undefined,
         room_type: roomType,
         listing_type: roomType === 'entire' ? 'entire_apartment' : roomType === 'shared_room' ? 'shared_room' : 'room',
-        preferred_tenant_gender: (roomType === 'room' || roomType === 'shared_room') && !isCompanyHost && user?.hostType !== 'agent' ? preferredTenantGender : 'any',
+        // R1 gate: room/shared room + host lives in + individual host + attestation.
+        preferred_tenant_gender: gatedTenantGenderPreference(genderGateInput, preferredTenantGender),
+        not_publicly_assisted_attested_at: notPubliclyAssistedAttested ? new Date().toISOString() : null,
+        not_publicly_assisted_attestation_version: notPubliclyAssistedAttested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
         amenities: selectedAmenities,
         photos: photos,
         available_date: resolvedAvailableDate,
@@ -966,6 +998,8 @@ export const CreateEditListingScreen = () => {
     <Pressable
       style={[wiz.selectionCard, selected && wiz.selectionCardSelected]}
       onPress={onPress}
+      accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={description}
+      {...a11yState({ checked: selected, selected })}
     >
       <View style={wiz.selectionCardIconWrap}>
         <Feather name={icon as any} size={24} color={selected ? '#ff6b5b' : theme.textFaint} />
@@ -974,7 +1008,7 @@ export const CreateEditListingScreen = () => {
         <Text style={[wiz.selectionCardLabel, selected && { color: theme.text }]}>{label}</Text>
         <Text style={wiz.selectionCardDesc}>{description}</Text>
       </View>
-      {selected ? <Feather name="check-circle" size={20} color="#ff6b5b" /> : null}
+      {selected ? <Feather name="check-circle" size={20} color={theme.primary} /> : null}
     </Pressable>
   );
 
@@ -992,15 +1026,18 @@ export const CreateEditListingScreen = () => {
         <Pressable
           style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }]}
           onPress={onDecrement}
+          accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
         >
           <Text style={[styles.chipText, { color: theme.textFaint }]}>-</Text>
         </Pressable>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: theme.text, minWidth: 30, textAlign: 'center' }}>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: theme.text, minWidth: 30, textAlign: 'center' }}
+          accessibilityLabel={`${label}: ${value}`} accessibilityLiveRegion="polite">
           {value}
         </Text>
         <Pressable
           style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }]}
           onPress={onIncrement}
+          accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
         >
           <Text style={[styles.chipText, { color: theme.textFaint }]}>+</Text>
         </Pressable>
@@ -1012,7 +1049,7 @@ export const CreateEditListingScreen = () => {
     const roomsAvailable = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     return (
       <View style={wiz.roomsAvailPill}>
-        <Feather name="key" size={16} color="#ff6b5b" />
+        <Feather name="key" size={16} color={theme.primary} />
         <Text style={wiz.roomsAvailText}>
           {roomsAvailable} room{roomsAvailable !== 1 ? 's' : ''} available to fill
         </Text>
@@ -1051,7 +1088,7 @@ export const CreateEditListingScreen = () => {
             placeholderTextColor={theme.textSecondary}
           />
           {addressLoading ? (
-            <ActivityIndicator size="small" color="#ff6b5b" style={{ position: 'absolute', right: 16, top: 15 }} />
+            <ActivityIndicator size="small" color={theme.primary} style={{ position: 'absolute', right: 16, top: 15 }} />
           ) : null}
           {addressResults.length > 0 ? (
             <View style={autocompleteStyles.dropdown}>
@@ -1082,7 +1119,7 @@ export const CreateEditListingScreen = () => {
             placeholderTextColor={theme.textSecondary}
           />
           {cityLoading ? (
-            <ActivityIndicator size="small" color="#ff6b5b" style={{ position: 'absolute', right: 16, top: 15 }} />
+            <ActivityIndicator size="small" color={theme.primary} style={{ position: 'absolute', right: 16, top: 15 }} />
           ) : null}
           {cityResults.length > 0 ? (
             <View style={autocompleteStyles.dropdown}>
@@ -1147,8 +1184,8 @@ export const CreateEditListingScreen = () => {
             Transportation {transitLoading ? '' : '(optional)'}
           </Text>
           {transitStops.length > 0 && !transitLoading ? (
-            <Pressable onPress={() => setTransitManualMode(!transitManualMode)}>
-              <Text style={{ color: '#ff6b5b', fontSize: 12, fontWeight: '600' }}>
+            <Pressable onPress={() => setTransitManualMode(!transitManualMode)} accessibilityRole="button" hitSlop={12}>
+              <Text style={{ color: theme.primary, fontSize: 14, fontWeight: '600' }}>
                 {transitManualMode ? 'Show detected' : 'Edit manually'}
               </Text>
             </Pressable>
@@ -1157,8 +1194,8 @@ export const CreateEditListingScreen = () => {
 
         {transitLoading ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-            <ActivityIndicator size="small" color="#ff6b5b" />
-            <Text style={{ color: '#888', fontSize: 13 }}>Detecting nearby transit...</Text>
+            <ActivityIndicator size="small" color={theme.primary} />
+            <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Detecting nearby transit...</Text>
           </View>
         ) : transitManualMode ? (
           <>
@@ -1220,10 +1257,10 @@ export const CreateEditListingScreen = () => {
                     />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>
                       {stop.name}
                     </Text>
-                    <Text style={{ color: theme.textFaint, fontSize: 11 }}>
+                    <Text style={{ color: theme.textFaint, fontSize: 14 }}>
                       {stop.walkMinutes} min walk · {stop.distanceMi.toFixed(2)} mi
                     </Text>
                   </View>
@@ -1233,7 +1270,7 @@ export const CreateEditListingScreen = () => {
                         <SubwayLineBadge key={line} line={line} />
                       ))}
                       {stop.lines.length > 5 ? (
-                        <Text style={{ color: theme.textFaint, fontSize: 10, alignSelf: 'center' }}>
+                        <Text style={{ color: theme.textFaint, fontSize: 14, alignSelf: 'center' }}>
                           +{stop.lines.length - 5}
                         </Text>
                       ) : null}
@@ -1299,12 +1336,12 @@ export const CreateEditListingScreen = () => {
 
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>Available Date</Text>
-        <Pressable style={styles.datePickerButton} onPress={() => setShowAvailableDatePicker(true)}>
-          <Feather name="calendar" size={18} color="#666" style={{ marginRight: 10 }} />
-          <Text style={{ color: availableDate ? '#fff' : '#666', fontSize: 15, flex: 1 }}>
+        <Pressable style={styles.datePickerButton} onPress={() => setShowAvailableDatePicker(true)} accessibilityRole="button" accessibilityLabel={availableDate ? `Available date: ${formatDate(availableDate)}. Change` : 'Select available date'}>
+          <Feather name="calendar" size={18} color={theme.textFaint} style={{ marginRight: 10 }} />
+          <Text style={{ color: availableDate ? '#fff' : theme.textFaint, fontSize: 15, flex: 1 }}>
             {availableDate ? formatDate(availableDate) : 'Select available date'}
           </Text>
-          <Feather name="chevron-right" size={16} color="#555" />
+          <Feather name="chevron-right" size={16} color={theme.textFaint} />
         </Pressable>
         <DatePickerModal
           visible={showAvailableDatePicker}
@@ -1345,8 +1382,9 @@ export const CreateEditListingScreen = () => {
                     key={opt.value}
                     style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, { width: 'auto' as any, paddingHorizontal: 14, height: 38 }]}
                     onPress={() => setLeaseTerm(opt.value)}
+                    accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: selected, selected })} hitSlop={4}
                   >
-                    <Text style={[styles.chipText, { color: selected ? '#fff' : '#aaa', fontSize: 13 }]}>
+                    <Text style={[styles.chipText, { color: selected ? '#fff' : theme.textSecondary, fontSize: 14 }]}>
                       {opt.label}
                     </Text>
                   </Pressable>
@@ -1442,6 +1480,33 @@ export const CreateEditListingScreen = () => {
     </View>
   );
 
+  const genderGateInput = {
+    roomType,
+    hostLivesIn,
+    hostType: isCompanyHost ? 'company' : (user?.hostType ?? 'individual'),
+    notPubliclyAssistedAttested,
+  };
+  const genderPreferenceAllowed = hostGenderPreferenceAllowed(genderGateInput);
+  // R1 "clear it automatically": any answer that fails the gate resets the preference.
+  useEffect(() => {
+    if (!genderPreferenceAllowed && preferredTenantGender !== 'any') setPreferredTenantGender('any');
+  }, [genderPreferenceAllowed, preferredTenantGender]);
+  const showTenantHostNotice = propertyType === 'sublet' || roomType === 'room' || roomType === 'shared_room';
+  const bgCheckAllowedHere = backgroundCheckAllowed({ city, state });
+
+  const renderFairHousingNotice = () => (
+    <View testID="fair-housing-notice" style={{ marginTop: 20, padding: 12, borderRadius: 10, backgroundColor: theme.borderSubtle }}>
+      <Text style={{ color: theme.textMuted, fontSize: 14, lineHeight: 17 }}>{FAIR_HOUSING_NOTICE.text}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+        {FAIR_HOUSING_NOTICE.links.map(l => (
+          <Pressable key={l.url} onPress={() => Linking.openURL(l.url)} accessibilityRole="link" accessibilityLabel={l.label} hitSlop={12}>
+            <Text style={{ color: theme.primary, fontSize: 14, textDecorationLine: 'underline' }}>{l.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
   const renderLivingStep = () => (
     <View>
       <Text style={wiz.stepLabel}>Do you live in this unit?</Text>
@@ -1469,10 +1534,28 @@ export const CreateEditListingScreen = () => {
       )}
       {renderRoomsAvailableIndicator()}
 
-      {(roomType === 'room' || roomType === 'shared_room') ? (
+      {showTenantHostNotice ? (
+        <View testID="tenant-host-235f-notice" style={{ marginTop: 20, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.surface2 }}>
+          <Text style={{ color: theme.textMuted, fontSize: 14, lineHeight: 17 }}>{TENANT_HOST_235F_NOTICE}</Text>
+        </View>
+      ) : null}
+
+      {(roomType === 'room' || roomType === 'shared_room') && hostLivesIn && !isCompanyHost && user?.hostType !== 'agent' ? (
+        <Pressable
+          testID="not-publicly-assisted-attestation"
+          onPress={() => setNotPubliclyAssistedAttested(v => !v)}
+          accessibilityRole="checkbox" accessibilityLabel={NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT} {...a11yState({ checked: notPubliclyAssistedAttested })}
+          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 20 }}
+        >
+          <Feather name={notPubliclyAssistedAttested ? 'check-square' : 'square'} size={18} color={notPubliclyAssistedAttested ? '#ff6b5b' : theme.textFaint} />
+          <Text style={{ flex: 1, color: theme.textMuted, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
+        </Pressable>
+      ) : null}
+
+      {genderPreferenceAllowed ? (
         <View style={{ marginTop: 24 }}>
           <Text style={styles.label}>Tenant Gender Preference</Text>
-          <Text style={wiz.hintText}>Shared living spaces can specify a preference</Text>
+          <Text style={wiz.hintText}>Optional. Only because you live in this unit and are renting a room in it.</Text>
           {([
             { key: 'any' as const, label: 'Any gender', sub: 'Open to everyone', icon: 'users' },
             { key: 'female_only' as const, label: 'Women only', sub: 'Female tenants only', icon: 'user' },
@@ -1483,6 +1566,7 @@ export const CreateEditListingScreen = () => {
               <Pressable
                 key={opt.key}
                 onPress={() => setPreferredTenantGender(opt.key)}
+                accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: sel, selected: sel })}
                 style={{
                   flexDirection: 'row', alignItems: 'center', gap: 12,
                   padding: 14, borderRadius: 10, marginBottom: 8,
@@ -1495,17 +1579,18 @@ export const CreateEditListingScreen = () => {
                   <Text style={{ color: sel ? '#fff' : theme.textMuted, fontSize: 15, fontWeight: sel ? '600' : '400' }}>
                     {opt.label}
                   </Text>
-                  <Text style={{ color: theme.textFaint, fontSize: 12, marginTop: 2 }}>{opt.sub}</Text>
+                  <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>{opt.sub}</Text>
                 </View>
-                {sel ? <Feather name="check-circle" size={18} color="#ff6b5b" /> : null}
+                {sel ? <Feather name="check-circle" size={18} color={theme.primary} /> : null}
               </Pressable>
             );
           })}
-          <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 4, lineHeight: 15 }}>
-            Gender preferences are permitted for shared living spaces under the Fair Housing Act's roommate exemption.
+          <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 4, lineHeight: 15 }}>
+            {HOST_GENDER_PREFERENCE_DISCLAIMER}
           </Text>
         </View>
       ) : null}
+      {renderFairHousingNotice()}
     </View>
   );
 
@@ -1513,7 +1598,7 @@ export const CreateEditListingScreen = () => {
     <View>
       {photos.length > 0 ? (
         <View>
-          <Pressable onPress={handleAddPhoto} disabled={uploadingPhoto || photos.length >= 8} style={{ marginBottom: 12 }}>
+          <Pressable onPress={handleAddPhoto} disabled={uploadingPhoto || photos.length >= 8} style={{ marginBottom: 12 }} accessibilityRole="button" accessibilityLabel="Cover photo. Add another photo">
             <Image source={{ uri: photos[0] }} style={wiz.coverPhoto} />
             <View style={wiz.coverBadge}>
               <Text style={wiz.coverBadgeText}>Cover Photo</Text>
@@ -1521,6 +1606,7 @@ export const CreateEditListingScreen = () => {
             <Pressable
               style={wiz.photoRemoveBtn}
               onPress={() => handleRemovePhoto(0)}
+              accessibilityRole="button" accessibilityLabel="Remove cover photo" hitSlop={15}
             >
               <Feather name="x" size={14} color={theme.text} />
             </Pressable>
@@ -1539,6 +1625,7 @@ export const CreateEditListingScreen = () => {
                   <Pressable
                     style={wiz.photoRemoveBtn}
                     onPress={() => handleRemovePhoto(actualIdx)}
+                    accessibilityRole="button" accessibilityLabel={`Remove photo ${actualIdx + 1}`} hitSlop={15}
                   >
                     <Feather name="x" size={14} color={theme.text} />
                   </Pressable>
@@ -1549,14 +1636,15 @@ export const CreateEditListingScreen = () => {
               <Pressable
                 style={[wiz.gridPhotoAdd, { opacity: uploadingPhoto ? 0.6 : 1 }]}
                 onPress={handleAddPhoto}
+                accessibilityRole="button" accessibilityLabel="Add photo"
                 disabled={uploadingPhoto}
               >
                 {uploadingPhoto ? (
-                  <ActivityIndicator size="small" color="#ff6b5b" />
+                  <ActivityIndicator size="small" color={theme.primary} />
                 ) : (
                   <>
-                    <Feather name="camera" size={24} color="#555" />
-                    <Text style={{ color: theme.textFaint, fontSize: 12, marginTop: 4 }}>Add Photo</Text>
+                    <Feather name="camera" size={24} color={theme.textFaint} />
+                    <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 4 }}>Add Photo</Text>
                   </>
                 )}
               </Pressable>
@@ -1567,24 +1655,25 @@ export const CreateEditListingScreen = () => {
         <Pressable
           style={[wiz.emptyPhotoArea, { opacity: uploadingPhoto ? 0.6 : 1 }]}
           onPress={handleAddPhoto}
+          accessibilityRole="button" accessibilityLabel="Add photos"
           disabled={uploadingPhoto}
         >
           {uploadingPhoto ? (
-            <ActivityIndicator size="large" color="#ff6b5b" />
+            <ActivityIndicator size="large" color={theme.primary} />
           ) : (
             <>
-              <Feather name="camera" size={40} color="#555" />
+              <Feather name="camera" size={40} color={theme.textFaint} />
               <Text style={{ color: theme.textFaint, fontSize: 16, fontWeight: '600', marginTop: 12 }}>
                 Add your first photo
               </Text>
-              <Text style={{ color: theme.textFaint, fontSize: 13, marginTop: 4 }}>
+              <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 4 }}>
                 Tap to browse your photo library
               </Text>
             </>
           )}
         </Pressable>
       )}
-      <Text style={{ color: theme.textFaint, fontSize: 12, marginTop: 12, textAlign: 'center' }}>
+      <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 12, textAlign: 'center' }}>
         Add up to 8 photos. Long-press a photo to set it as cover.
       </Text>
     </View>
@@ -1615,15 +1704,15 @@ export const CreateEditListingScreen = () => {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Feather name={category.icon} size={16} color="#888" />
+                <Feather name={category.icon} size={16} color={theme.textSecondary} />
                 <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>{category.label}</Text>
                 {selectedCount > 0 ? (
                   <View style={wiz.amenityBadge}>
-                    <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{selectedCount}</Text>
+                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700' }}>{selectedCount}</Text>
                   </View>
                 ) : null}
               </View>
-              <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color="#888" />
+              <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textSecondary} />
             </Pressable>
 
             {isExpanded ? (
@@ -1635,9 +1724,10 @@ export const CreateEditListingScreen = () => {
                       key={amenity.id}
                       style={[styles.amenityChip, selected ? styles.amenityChipSelected : styles.amenityChipUnselected]}
                       onPress={() => toggleAmenity(amenity.id)}
+                      accessibilityRole="checkbox" accessibilityLabel={amenity.label} {...a11yState({ checked: selected })}
                     >
-                      <Feather name={amenity.icon} size={14} color={selected ? '#fff' : '#888'} style={{ marginRight: 4 }} />
-                      <Text style={[styles.amenityChipText, { color: selected ? '#fff' : '#aaa' }]}>{amenity.label}</Text>
+                      <Feather name={amenity.icon} size={14} color={selected ? '#fff' : theme.textSecondary} style={{ marginRight: 4 }} />
+                      <Text style={[styles.amenityChipText, { color: selected ? '#fff' : theme.textSecondary }]}>{amenity.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -1672,16 +1762,19 @@ export const CreateEditListingScreen = () => {
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>Require Background Check</Text>
         <Text style={[wiz.hintText, { marginBottom: 8 }]}>
-          Only renters with a verified background check can apply
+          {bgCheckAllowedHere
+            ? 'Only renters with a verified background check can apply'
+            : 'Not available. Rhome only verifies identity ("ID verified (identity only)"); it does not run background checks.'}
         </Text>
-        <View style={styles.toggleRow}>
+        {bgCheckAllowedHere ? <View style={styles.toggleRow}>
           {[{ label: 'Yes', value: true, icon: 'shield' }, { label: 'No', value: false, icon: 'x' }].map(opt => {
             const selected = opt.value === requiresBackgroundCheck;
             return (
               <Pressable
                 key={String(opt.value)}
-                style={[styles.toggleButton, { backgroundColor: selected ? '#22c55e' : 'transparent' }]}
+                style={[styles.toggleButton, { backgroundColor: selected ? palette.greenText : 'transparent' }]}
                 onPress={() => setRequiresBackgroundCheck(opt.value)}
+                    accessibilityRole="radio" accessibilityLabel={String(opt.label)} {...a11yState({ checked: selected, selected })} hitSlop={4}
               >
                 <Feather name={opt.icon as any} size={14} color={selected ? '#fff' : theme.textFaint} />
                 <Text style={[styles.toggleText, { color: selected ? '#fff' : theme.textFaint, fontWeight: selected ? '700' : '500', marginLeft: 5 }]}>
@@ -1690,7 +1783,7 @@ export const CreateEditListingScreen = () => {
               </Pressable>
             );
           })}
-        </View>
+        </View> : null}
       </View>
 
       {isProfessionalHost ? (
@@ -1711,9 +1804,10 @@ export const CreateEditListingScreen = () => {
                     key={opt.value}
                     style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, { width: 'auto' as any, paddingHorizontal: 14, height: 38 }]}
                     onPress={() => setPetPolicy(opt.value)}
+                    accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: selected, selected })} hitSlop={4}
                   >
-                    <Feather name={opt.icon as any} size={12} color={selected ? '#fff' : '#666'} style={{ marginRight: 4 }} />
-                    <Text style={[styles.chipText, { color: selected ? '#fff' : '#aaa', fontSize: 13 }]}>{opt.label}</Text>
+                    <Feather name={opt.icon as any} size={12} color={selected ? '#fff' : theme.textFaint} style={{ marginRight: 4 }} />
+                    <Text style={[styles.chipText, { color: selected ? '#fff' : theme.textSecondary, fontSize: 14 }]}>{opt.label}</Text>
                   </Pressable>
                 );
               })}
@@ -1736,8 +1830,9 @@ export const CreateEditListingScreen = () => {
                     key={opt.value}
                     style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, { width: 'auto' as any, paddingHorizontal: 14, height: 38 }]}
                     onPress={() => setParkingType(opt.value)}
+                    accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: selected, selected })} hitSlop={4}
                   >
-                    <Text style={[styles.chipText, { color: selected ? '#fff' : '#aaa', fontSize: 13 }]}>{opt.label}</Text>
+                    <Text style={[styles.chipText, { color: selected ? '#fff' : theme.textSecondary, fontSize: 14 }]}>{opt.label}</Text>
                   </Pressable>
                 );
               })}
@@ -1751,8 +1846,8 @@ export const CreateEditListingScreen = () => {
   const renderAgentStep = () => (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-        <Feather name="users" size={18} color="#ff6b5b" />
-        <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '600' }}>Required</Text>
+        <Feather name="users" size={18} color={theme.primary} />
+        <Text style={{ color: theme.error, fontSize: 14, fontWeight: '600' }}>Required</Text>
       </View>
       {companyAgents.length === 0 ? (
         <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)' }}>
@@ -1769,6 +1864,7 @@ export const CreateEditListingScreen = () => {
                 key={agent.id}
                 style={[wiz.selectionCard, selected && wiz.selectionCardSelected, { height: 'auto' as any, minHeight: 64 }]}
                 onPress={() => setAssignedAgentId(selected ? '' : agent.id)}
+                accessibilityRole="radio" accessibilityLabel={`Assign agent ${agent.full_name || ''}`.trim()} {...a11yState({ checked: selected, selected })}
               >
                 <View style={{
                   width: 40, height: 40, borderRadius: 20,
@@ -1780,7 +1876,7 @@ export const CreateEditListingScreen = () => {
                 <Text style={{ color: selected ? '#fff' : theme.textMuted, fontSize: 15, fontWeight: selected ? '600' : '400', flex: 1 }}>
                   {agent.full_name}
                 </Text>
-                {selected ? <Feather name="check-circle" size={20} color="#3b82f6" /> : null}
+                {selected ? <Feather name="check-circle" size={20} color={theme.info} /> : null}
               </Pressable>
             );
           })}
@@ -1796,7 +1892,7 @@ export const CreateEditListingScreen = () => {
     <View style={wiz.reviewSection}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <Text style={wiz.reviewSectionTitle}>{sectionTitle}</Text>
-        <Pressable onPress={() => goToStep(stepKey)}>
+        <Pressable onPress={() => goToStep(stepKey)} accessibilityRole="button" accessibilityLabel={`Edit ${sectionTitle}`} hitSlop={12}>
           <Text style={wiz.reviewEditLink}>Edit</Text>
         </Pressable>
       </View>
@@ -1815,8 +1911,8 @@ export const CreateEditListingScreen = () => {
             <Image source={{ uri: photos[0] }} style={wiz.reviewCoverPhoto} />
           ) : (
             <View style={wiz.reviewCoverPlaceholder}>
-              <Feather name="image" size={40} color="#555" />
-              <Text style={{ color: '#555', fontSize: 13, marginTop: 8 }}>No cover photo</Text>
+              <Feather name="image" size={40} color={theme.textFaint} />
+              <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 8 }}>No cover photo</Text>
             </View>
           )}
           <View style={{ padding: 16 }}>
@@ -1892,9 +1988,9 @@ export const CreateEditListingScreen = () => {
         ]) : null}
 
         {isEditing ? (
-          <Pressable style={wiz.deleteBtn} onPress={handleDelete}>
-            <Feather name="trash-2" size={14} color="#ef4444" />
-            <Text style={{ color: '#ef4444', fontSize: 13, fontWeight: '500' }}>Delete listing</Text>
+          <Pressable style={wiz.deleteBtn} onPress={handleDelete} accessibilityRole="button" accessibilityLabel="Delete listing">
+            <Feather name="trash-2" size={14} color={theme.error} />
+            <Text style={{ color: theme.error, fontSize: 14, fontWeight: '500' }}>Delete listing</Text>
           </Pressable>
         ) : null}
       </View>
@@ -1976,7 +2072,7 @@ export const CreateEditListingScreen = () => {
 
       <View style={[wiz.bottomBar, { paddingBottom: insets.bottom + 10 }]}>
         {currentStep > 0 ? (
-          <Pressable onPress={handleBack} style={wiz.backBtn}>
+          <Pressable onPress={handleBack} style={wiz.backBtn} accessibilityRole="button" accessibilityLabel="Back">
             <Feather name="arrow-left" size={16} color={theme.text} />
             <Text style={wiz.backBtnText}>Back</Text>
           </Pressable>
@@ -1992,6 +2088,7 @@ export const CreateEditListingScreen = () => {
           ]}
           onPress={handleNext}
           disabled={saving}
+          accessibilityRole="button" {...a11yState({ disabled: saving, busy: saving })}
         >
           {saving ? (
             <ActivityIndicator size="small" color={theme.text} />
@@ -2047,7 +2144,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   label: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
     marginBottom: 7,
@@ -2068,15 +2165,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 14,
   },
   charCount: {
-    fontSize: 12,
-    color: '#555',
+    fontSize: 14,
+    color: theme.textFaint,
     textAlign: 'right',
     marginTop: 4,
   },
   priceDisplay: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FF6B6B',
+    color: theme.primary,
     textAlign: 'center',
     marginBottom: 4,
   },
@@ -2095,8 +2192,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
   },
   chipSelected: {
-    backgroundColor: '#ff6b5b',
-    borderColor: '#ff6b5b',
+    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was #ff6b5b, 2.78:1)
+    borderColor: palette.coralDeep,
     shadowColor: '#ff6b5b',
     shadowOpacity: 0.4,
     shadowRadius: 8,
@@ -2120,15 +2217,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   amenityChipSelected: {
-    backgroundColor: '#ff6b5b',
-    borderColor: '#ff6b5b',
+    backgroundColor: palette.coralDeep,
+    borderColor: palette.coralDeep,
   },
   amenityChipUnselected: {
     backgroundColor: theme.card,
     borderColor: theme.surface2,
   },
   amenityChipText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   toggleRow: {
@@ -2180,7 +2277,7 @@ const createAutocompleteStyles = (theme: any) => StyleSheet.create({
     borderBottomColor: theme.borderLight,
   },
   rowText: {
-    color: '#ccc',
+    color: theme.textSecondary,
     fontSize: 14,
   },
 });
@@ -2208,7 +2305,7 @@ const createWiz = (theme: any) => StyleSheet.create({
     letterSpacing: -0.2,
   },
   topBarStepIndicator: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 2,
   },
@@ -2268,12 +2365,12 @@ const createWiz = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   selectionCardDesc: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 2,
   },
   hintText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     marginBottom: 8,
     lineHeight: 18,
@@ -2281,12 +2378,12 @@ const createWiz = (theme: any) => StyleSheet.create({
   heroPrice: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: theme.primary,
     textAlign: 'center',
     marginBottom: 2,
   },
   heroPriceSub: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     marginBottom: 8,
@@ -2303,7 +2400,7 @@ const createWiz = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   dividerLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
@@ -2317,8 +2414,8 @@ const createWiz = (theme: any) => StyleSheet.create({
     marginTop: 4,
   },
   roomsAvailText: {
-    fontSize: 13,
-    color: '#ff6b5b',
+    fontSize: 14,
+    color: theme.primary,
     fontWeight: '600',
   },
   coverPhoto: {
@@ -2337,7 +2434,7 @@ const createWiz = (theme: any) => StyleSheet.create({
   },
   coverBadgeText: {
     color: theme.text,
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
   photoRemoveBtn: {
@@ -2424,7 +2521,7 @@ const createWiz = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coralDeep,
     height: 48,
     paddingHorizontal: 28,
     borderRadius: 12,
@@ -2479,11 +2576,11 @@ const createWiz = (theme: any) => StyleSheet.create({
   reviewPrice: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: theme.primary,
     marginBottom: 4,
   },
   reviewLocation: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     marginBottom: 8,
   },
@@ -2493,12 +2590,12 @@ const createWiz = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   reviewDetail: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
   },
   reviewDot: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
   },
   reviewAmenityChip: {
@@ -2508,7 +2605,7 @@ const createWiz = (theme: any) => StyleSheet.create({
     borderRadius: 12,
   },
   reviewAmenityText: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
   },
@@ -2526,12 +2623,12 @@ const createWiz = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   reviewEditLink: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: theme.primary,
   },
   reviewSectionText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     lineHeight: 20,
   },

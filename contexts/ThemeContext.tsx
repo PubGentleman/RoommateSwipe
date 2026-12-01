@@ -1,12 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, ThemeColors } from '@/constants/theme';
+import {
+  DEFAULT_THEME_PREFERENCE, loadThemePreference, resolveTheme, saveThemePreference,
+  type ThemePreference, type ResolvedTheme,
+} from './themePreference';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
-export type ResolvedTheme = 'light' | 'dark';
-
-const STORAGE_KEY = '@rhome_theme_preference';
+export type { ThemePreference, ResolvedTheme } from './themePreference';
 
 interface ThemeContextType {
   themePreference: ThemePreference;
@@ -14,59 +14,46 @@ interface ThemeContextType {
   theme: ThemeColors;
   isDark: boolean;
   colorScheme: ResolvedTheme;
+  /** false until the saved preference has been read (avoid a flash of the wrong theme). */
+  loaded: boolean;
 }
 
+// Default: System (Errol 6:33 PM). Was 'dark' in the context default and 'light' in provider state.
 const ThemeContext = createContext<ThemeContextType>({
-  themePreference: 'dark',
+  themePreference: DEFAULT_THEME_PREFERENCE,
   setThemePreference: () => {},
   theme: Colors.dark,
   isDark: true,
   colorScheme: 'dark',
+  loaded: false,
 });
 
 export const useThemeContext = () => useContext(ThemeContext);
 export const useThemePreference = () => useContext(ThemeContext);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPreference?: ThemePreference }> = ({ children, initialPreference }) => {
   const systemScheme = useColorScheme();
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
-  const [loaded, setLoaded] = useState(false);
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(initialPreference ?? DEFAULT_THEME_PREFERENCE);
+  const [loaded, setLoaded] = useState(!!initialPreference);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((val) => {
-      if (val === 'light' || val === 'dark' || val === 'system') {
-        setThemePreferenceState(val);
-      }
-      setLoaded(true);
-    }).catch(() => setLoaded(true));
-  }, []);
+    if (initialPreference) return;
+    let alive = true;
+    loadThemePreference().then((p) => { if (alive) { setThemePreferenceState(p); setLoaded(true); } });
+    return () => { alive = false; };
+  }, [initialPreference]);
 
   const setThemePreference = useCallback((pref: ThemePreference) => {
     setThemePreferenceState(pref);
-    AsyncStorage.setItem(STORAGE_KEY, pref).catch(() => {});
+    void saveThemePreference(pref);
   }, []);
 
-  const colorScheme: ResolvedTheme = useMemo(() => {
-    if (themePreference === 'system') {
-      return systemScheme === 'light' ? 'light' : 'dark';
-    }
-    return themePreference;
-  }, [themePreference, systemScheme]);
-
+  const colorScheme = resolveTheme(themePreference, systemScheme);
   const isDark = colorScheme === 'dark';
   const theme = isDark ? Colors.dark : Colors.light;
 
-  const value = useMemo(() => ({
-    themePreference,
-    setThemePreference,
-    theme,
-    isDark,
-    colorScheme,
-  }), [themePreference, setThemePreference, theme, isDark, colorScheme]);
+  const value = useMemo(() => ({ themePreference, setThemePreference, theme, isDark, colorScheme, loaded }),
+    [themePreference, setThemePreference, theme, isDark, colorScheme, loaded]);
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

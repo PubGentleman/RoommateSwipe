@@ -1,20 +1,13 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
 
+import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const DAILY_LIMITS: Record<string, number> = {
-  free: 5,
-  basic: 5,
-  plus: 50,
-  elite: 200,
-  agent_pay_per_use: 5,
-  agent_starter: 20,
-  agent_pro: 100,
-  agent_business: 500,
-};
+// Daily caps come from ../_shared/pricing.ts (aiChatPerDay / renterPiDailyLimit); local table removed.
 
 const NEIGHBORHOOD_KEYWORDS = [
   'neighborhood', 'area', 'safe', 'safety', 'crime', 'transit', 'commute', 'subway',
@@ -148,13 +141,11 @@ serve(async (req) => {
     if (!message?.trim()) return errorResponse('Message is required', 400);
 
     const plan = await getUserPlan(supabase, user.id);
-    const dailyLimit = DAILY_LIMITS[plan] ?? 5;
+    const dailyLimit = plan.startsWith('renter:') ? renterPiDailyLimit(plan.slice(7)) : PLANS[plan as PlanId].aiChatPerDay;
     const todayCount = await getUsageCount(supabase, user.id);
-    if (todayCount >= dailyLimit) {
+    if (dailyLimit !== -1 && todayCount >= dailyLimit) {
       return errorResponse(
-        plan === 'free' || plan === 'basic'
-          ? `Free plan limit reached (${dailyLimit}/day). Upgrade to Plus for 50 messages/day.`
-          : `Daily limit reached (${dailyLimit} messages).`,
+        `Daily limit reached (${dailyLimit} messages). It resets tomorrow.`,
         429
       );
     }
@@ -296,21 +287,17 @@ serve(async (req) => {
 async function getUserPlan(supabase: any, userId: string): Promise<string> {
   const { data: userData } = await supabase
     .from('users')
-    .select('host_type, agent_plan')
+    .select('role, host_type, agent_plan')
     .eq('id', userId)
     .single();
-
-  if (userData?.host_type === 'agent' && userData?.agent_plan) {
-    return `agent_${userData.agent_plan}`;
-  }
-
   const { data } = await supabase
     .from('subscriptions')
     .select('plan')
     .eq('user_id', userId)
     .eq('status', 'active')
-    .single();
-  return data?.plan ?? 'free';
+    .maybeSingle();
+  if ((userData?.role ?? 'renter') === 'renter') return `renter:${data?.plan ?? 'free'}`;
+  return resolveAccountPlan({ role: userData?.role, hostType: userData?.host_type, agentPlan: userData?.agent_plan, subscriptionPlan: data?.plan });
 }
 
 async function getUsageCount(supabase: any, userId: string): Promise<number> {
@@ -326,7 +313,7 @@ async function getUsageCount(supabase: any, userId: string): Promise<number> {
 async function getUserProfile(supabase: any, userId: string) {
   const { data: userData } = await supabase
     .from('users')
-    .select('full_name, age, occupation, bio, city, neighborhood, zodiac_sign')
+    .select('city, neighborhood')
     .eq('id', userId)
     .single();
 
@@ -346,13 +333,8 @@ async function getUserProfile(supabase: any, userId: string) {
     .single();
 
   return {
-    name: userData?.full_name,
-    age: userData?.age,
-    occupation: userData?.occupation,
-    bio: userData?.bio,
     city: userData?.city,
     neighborhood: userData?.neighborhood,
-    zodiac_sign: userData?.zodiac_sign,
     budget_min: profileData?.budget_min,
     budget_max: profileData?.budget_max,
     move_in_date: profileData?.move_in_date,
@@ -364,7 +346,8 @@ async function getUserProfile(supabase: any, userId: string) {
     drinking: profileData?.drinking,
     pets: profileData?.pets,
     interests: profileData?.interests,
-    profile_note: profileData?.profile_note,
+    // R4/R7: free text only after protected-phrase scrubbing.
+    profile_note: scrubFreeText(profileData?.profile_note),
     profile: profileData,
   };
 }
@@ -383,7 +366,7 @@ async function getTopMatches(supabase: any, userId: string) {
   const targetIds = scores.map((s: any) => s.target_id);
   const { data: users } = await supabase
     .from('users')
-    .select('id, full_name, occupation, zodiac_sign')
+    .select('id')
     .in('id', targetIds);
 
   const userMap = new Map((users ?? []).map((u: any) => [u.id, u]));
@@ -393,9 +376,6 @@ async function getTopMatches(supabase: any, userId: string) {
     return {
       target_id: s.target_id,
       score: s.score,
-      name: u?.full_name,
-      occupation: u?.occupation,
-      zodiac_sign: u?.zodiac_sign,
     };
   });
 }
@@ -541,9 +521,7 @@ Respond with JSON only:
 
 function buildSystemPrompt(profile: any, topMatches: any[], listings: any[], plan: string, memoryContext: string = ''): string {
   const matchSummary = topMatches.length > 0
-    ? topMatches.map((m: any) =>
-        `${m.name ?? 'Unknown'} (${m.score}% match, ${m.occupation ?? 'unknown occupation'}, ${m.zodiac_sign ?? 'unknown sign'})`
-      ).join('; ')
+    ? topMatches.map((m: any, i: number) => `Match ${i + 1} (${m.score}% match)`).join('; ')
     : 'no top matches yet';
 
   const badgeLabels: Record<string, string> = {
@@ -651,7 +629,7 @@ IMPORTANT STYLE RULES:
 - Write like a human texting a friend, not like a customer service bot
 - Never use bullet points or numbered lists — always write in natural sentences
 - Keep responses short: 2-4 sentences is ideal, 5-6 max unless they ask for detail
-- Use the user's first name occasionally but not every single message — that gets annoying
+- You don't know the user's name; don't ask for it or guess it
 - Never say things like "Certainly!", "Great question!", "I'd be happy to help!", or "Of course!"
 - Never start a response with "I" — vary your sentence openers
 - If you don't know something, say so casually ("honestly I'm not sure about that one")
@@ -659,12 +637,9 @@ IMPORTANT STYLE RULES:
 - React to what they say — if they seem excited, match that energy; if they're stressed, be calm
 
 WHAT YOU KNOW ABOUT THIS USER:
-Name: ${profile.name ?? 'the user'}
-Age: ${profile.age ?? 'unknown'}, ${profile.occupation ?? 'unknown occupation'}
 Budget: $${profile.budget_min ?? '?'}-$${profile.budget_max ?? '?'}/mo
 Looking in: ${profile.neighborhood ?? profile.city ?? 'New York'}
 Move-in: ${profile.move_in_date ?? 'flexible'}
-Zodiac: ${profile.zodiac_sign ?? 'unknown'}
 Interests: ${profile.interests?.join(', ') ?? 'not set'}
 Pets: ${profile.pets ?? 'none'}
 Cleanliness: ${profile.cleanliness ?? '?'}/5, Sleep: ${profile.sleep_schedule ?? '?'}, Noise tolerance: ${profile.noise_tolerance ?? '?'}/5${profile.profile_note ? `\nIn their own words: "${profile.profile_note}"` : ''}
@@ -675,7 +650,7 @@ LISTINGS IN THEIR BUDGET: ${listingSummary}
 
 PLAN: ${plan}
 
-Only reference listings and matches that are listed above — never make up names or prices.
+Only reference listings and matches that are listed above — never make up names or prices. Refer to matches as "Match 1", "Match 2", ….\n\n${FAIR_HOUSING_PROMPT_RULE}
 If they ask about someone not in the matches list, say you don't have info on that person yet.`;
 
   systemPrompt += missingFieldInstructions;
@@ -703,7 +678,6 @@ IMPORTANT STYLE RULES:
 - Suggest concrete next steps when appropriate
 
 WHAT YOU KNOW ABOUT THIS AGENT:
-Name: ${profile.name ?? 'the agent'}
 City: ${profile.city ?? 'unknown'}
 Plan: ${plan.replace('agent_', '')}
 
@@ -819,3 +793,5 @@ function errorResponse(message: string, status: number) {
     headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
   });
 }
+
+

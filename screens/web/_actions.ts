@@ -1,7 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+/**
+ * In-app toast instead of window.alert (Designer S6). A <WebToastHost/> (mounted by WebPage)
+ * subscribes; if none is mounted, falls back to window.alert so nothing is silently lost.
+ */
+type ToastListener = (t: { id: number; message: string }) => void;
+const toastListeners = new Set<ToastListener>();
+let toastSeq = 0;
+export function subscribeToasts(fn: ToastListener): () => void {
+  toastListeners.add(fn);
+  return () => { toastListeners.delete(fn); };
+}
 export function notify(message: string) {
+  if (toastListeners.size > 0) {
+    const t = { id: ++toastSeq, message };
+    toastListeners.forEach((fn) => fn(t));
+    return;
+  }
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(message);
   }
@@ -187,3 +203,5 @@ export function withTimeout<T>(p: Promise<T>, ms = 10000, label = 'request'): Pr
     ),
   ]);
 }
+
+

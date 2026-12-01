@@ -3,16 +3,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   serializeFullContext, serializeCompactContext,
   CORS_HEADERS, errorResponse, jsonResponse,
-  PI_RERANK_PERSONA,
+  PI_RERANK_PERSONA, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
+import { validatePiOutput } from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
+import { renterPiDailyLimit } from '../_shared/pricing.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const RENTER_DAILY_LIMITS: Record<string, number> = {
-  free: 5, basic: 5, plus: 50, elite: 200,
-};
+// Renter daily Pi caps: ../_shared/pricing.ts renterPiDailyLimit (one copy instead of four).
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
@@ -66,7 +67,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const plan = sub?.plan || 'free';
-    const dailyLimit = RENTER_DAILY_LIMITS[plan] ?? 5;
+    const dailyLimit = renterPiDailyLimit(plan);
 
     const today = new Date().toISOString().split('T')[0];
     const { count } = await supabase
@@ -94,12 +95,13 @@ serve(async (req) => {
     const candidateUsers = new Map((candidateUsersResult.data || []).map((u: any) => [u.id, u]));
     const candidateProfiles = new Map((candidateProfilesResult.data || []).map((p: any) => [p.user_id, p]));
 
-    const userContext = serializeFullContext(userData, userProfile, 'YOUR PROFILE (the person swiping)');
+    const reg = new PiRefRegistry('c');
+    const userContext = serializeFullContext(userData, userProfile, 'YOUR PROFILE (the person swiping)', new PiRefRegistry('me'));
 
     const candidateContexts = top30.map((c: any) => {
       const id = c.userId || c.user_id || c.id;
       const score = c.score || c.totalScore || 0;
-      return serializeCompactContext(id, candidateUsers.get(id), candidateProfiles.get(id), score);
+      return serializeCompactContext(id, candidateUsers.get(id), candidateProfiles.get(id), score, reg);
     }).join('\n\n');
 
     const prompt = `${userContext}
@@ -107,27 +109,26 @@ serve(async (req) => {
 CANDIDATES (sorted by deterministic score, highest first):
 ${candidateContexts}
 
-Re-rank these candidates based on factors the deterministic algorithm doesn't capture:
-1. Bio/personality compatibility and social style alignment
-2. Occupation lifestyle compatibility (e.g., nurse + WFH developer = different schedules)
-3. Personality quiz answer synergy
-4. Interest and lifestyle tag overlap depth
-5. Transit line compatibility for shared commutes
-6. Diet and amenity priority alignment
-7. Free-text "ideal roommate" description match
-8. Overall "would they actually get along?" intuition
+Re-rank these candidates using ONLY the lifestyle fields shown:
+1. Household-habit quiz alignment (social energy, conflict style, kitchen habits, roommate relationship, schedule)
+2. Work hours, work-from-home days and time at home during the day
+3. Commute window and neighborhood overlap
+4. Shared-expense style, guests, noise and quiet-hours fit
+5. The scrubbed "ideal roommate" text
 
 Respond with ONLY this JSON:
 {
-  "ranked_ids": ["id1", "id2", "id3", ...],
+  "ranked_ids": ["ref1", "ref2", "ref3", ...],
   "adjustments": [
-    {"user_id": "id", "reason": "Moved up because their bio about loving quiet mornings aligns perfectly with your early-bird personality quiz answers", "direction": "up"},
-    {"user_id": "id", "reason": "Moved down because their frequent-guests preference conflicts with your prefer-quiet noise tolerance", "direction": "down"}
+    {"user_id": "ref", "reason": "Moved up: both work from home 3+ days and prefer quiet weekday afternoons", "direction": "up"},
+    {"user_id": "ref", "reason": "Moved down: frequent overnight guests conflict with your rarely-guests preference", "direction": "down"}
   ]
 }
 
+Use the ref ids exactly as given (c1, c2, …).
 Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant moves in adjustments. Keep reasons specific and concrete — reference actual profile data.`;
 
+    logPiPayload('deck_rerank', prompt);
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -136,7 +137,7 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: PI_SONNET_MODEL,
         max_tokens: 1536,
         system: PI_RERANK_PERSONA,
         messages: [{ role: 'user', content: prompt }],
@@ -158,6 +159,17 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
       if (jsonMatch) result = JSON.parse(jsonMatch[0]);
     } catch {}
 
+    // Schema + protected-term validation; map pseudonymous refs back to real ids.
+    if (result && Array.isArray(result.ranked_ids)) {
+      result.ranked_ids = result.ranked_ids
+        .map((ref: unknown) => reg.resolve(ref))
+        .filter((id: string | undefined): id is string => !!id);
+      result.adjustments = (Array.isArray(result.adjustments) ? result.adjustments : [])
+        .map((adj: unknown) => validatePiOutput<{ user_id: string; reason: string; direction: string }>(adj, { user_id: 'string', reason: 'string', direction: 'string' }, 300))
+        .filter((adj: any) => adj && reg.has(adj.user_id) && (adj.direction === 'up' || adj.direction === 'down'))
+        .map((adj: any) => ({ ...adj, user_id: reg.resolve(adj.user_id) }));
+    }
+
     if (!result?.ranked_ids || !Array.isArray(result.ranked_ids)) {
       return jsonResponse({
         ranked_ids: resolvedCandidateIds,
@@ -178,13 +190,13 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
         ranked_user_ids: result.ranked_ids,
         adjustments: result.adjustments,
         candidate_count: resolvedCandidateIds.length,
-        model_used: 'claude-sonnet-4-5',
+        model_used: PI_SONNET_MODEL,
       }),
       supabase.from('pi_usage_log').insert({
         user_id: user.id,
         feature: 'deck_rerank',
         tokens_used: tokensUsed,
-        model_used: 'claude-sonnet-4-5',
+        model_used: PI_SONNET_MODEL,
       }),
     ]);
 
@@ -198,3 +210,5 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
     return errorResponse('Reranking failed — try again shortly', 500);
   }
 });
+
+

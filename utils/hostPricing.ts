@@ -1,6 +1,9 @@
+// Prices: approved pricing (Nov 30 2026 ~5:59 PM ET). Source of truth: supabase/functions/_shared/pricing.ts
 import { HostPlanType, HostSubscriptionData, ListingBoost, Property } from '../types/models';
 
-export const HOST_PLANS: Record<HostPlanType, {
+import { PLANS, type PlanDef, type PlanId } from '../supabase/functions/_shared/pricing.ts';
+
+type HostPlanRow = {
   label: string;
   price: number;
   listingsIncluded: number;
@@ -9,259 +12,52 @@ export const HOST_PLANS: Record<HostPlanType, {
   freeBoostDuration: '6h' | '12h' | '24h' | '72h' | '7d' | null;
   simultaneousBoosts: number;
   features: { included: string[]; locked: string[] };
-}> = {
-  free: {
-    label: 'Host Free',
-    price: 0,
-    listingsIncluded: 1,
+};
+
+const HOURS_TO_DURATION = { 24: '24h', 72: '72h', 168: '7d' } as const;
+
+/** Generated from pricing.ts — no literal prices or limits here (one source of truth). */
+function hostRow(d: PlanDef): HostPlanRow {
+  const listings = d.listings === -1 ? 'Unlimited active listings' : `${d.listings} active listing${d.listings === 1 ? '' : 's'}`;
+  const included = [listings, ...d.features.filter((f) => !/listings?$/i.test(f))];
+  if (d.claimsPerMonth > 0) included.push(`${d.claimsPerMonth} group claims a month`);
+  if (d.freeBoostsPerMonth > 0) included.push(`${d.freeBoostsPerMonth} free boost${d.freeBoostsPerMonth > 1 ? 's' : ''} a month`);
+  const locked: string[] = [];
+  if (d.groupProfileAccess === 'preview') locked.push('Full renter group profiles');
+  if (d.simultaneousBoosts === 0) locked.push('Listing boosts');
+  if (!d.verifiedBadge) locked.push('Verified host badge');
+  if (d.analyticsLevel === 'none') locked.push('Analytics');
+  return {
+    label: d.label,
+    price: (d.monthlyCents ?? 0) / 100,
+    listingsIncluded: d.listings === -1 ? Infinity : d.listings,
     overagePerListing: 0,
-    freeBoosts: 0,
-    freeBoostDuration: null,
-    simultaneousBoosts: 0,
-    features: {
-      included: [
-        '1 active listing',
-        'Basic inquiry management',
-        'Standard placement in search',
-      ],
-      locked: [
-        'Renter group browsing',
-        'AI assistant',
-        'Listing boosts',
-        'Compatibility scores',
-        'Verified host badge',
-      ],
-    },
-  },
-  none: {
-    label: 'Host Free',
-    price: 0,
-    listingsIncluded: 1,
-    overagePerListing: 0,
-    freeBoosts: 0,
-    freeBoostDuration: null,
-    simultaneousBoosts: 0,
-    features: {
-      included: [
-        '1 active listing',
-        'Basic inquiry management',
-        'Standard placement in search',
-      ],
-      locked: [
-        'Renter group browsing',
-        'AI assistant',
-        'Listing boosts',
-        'Compatibility scores',
-        'Verified host badge',
-      ],
-    },
-  },
-  starter: {
-    label: 'Host Starter',
-    price: 19.99,
-    listingsIncluded: 5,
-    overagePerListing: 0,
-    freeBoosts: 1,
-    freeBoostDuration: '12h',
-    simultaneousBoosts: 1,
-    features: {
-      included: [
-        'Up to 5 active listings',
-        'Proactive outreach to 3 groups/day',
-        'Full renter group profiles',
-        'Priority listing placement',
-        '1 free 12-hr boost per month',
-        'Verified host badge',
-        'Inquiry management',
-      ],
-      locked: [
-        'Analytics dashboard',
-        'Company/Agent branding',
-      ],
-    },
-  },
-  pro: {
-    label: 'Host Pro',
-    price: 49.99,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 1,
-    freeBoostDuration: '12h',
-    simultaneousBoosts: 3,
-    features: {
-      included: [
-        'Unlimited property listings',
-        'Proactive outreach to 5 groups/day',
-        'Top listing placement',
-        'Basic analytics dashboard',
-        '1 free 12-hr boost per month',
-        'Up to 3 simultaneous boosts',
-        'Full renter group profiles',
-      ],
-      locked: [
-        'Company/Agent branding',
-        'Dedicated support',
-      ],
-    },
-  },
-  business: {
-    label: 'Host Business',
-    price: 99.99,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 2,
-    freeBoostDuration: '24h',
-    simultaneousBoosts: 10,
-    features: {
-      included: [
-        'Unlimited property listings',
-        'Proactive outreach to 10 groups/day',
-        'Featured listing badge',
-        'Advanced analytics dashboard',
-        '2 free 24-hr boosts per month',
-        'Up to 10 simultaneous boosts',
-        'Company/Agent profile branding',
-        'Dedicated support',
-      ],
-      locked: [],
-    },
-  },
-  agent_starter: {
-    label: 'Agent Starter',
-    price: 49,
-    listingsIncluded: 10,
-    overagePerListing: 0,
-    freeBoosts: 2,
-    freeBoostDuration: '12h',
-    simultaneousBoosts: 3,
-    features: {
-      included: [
-        'Up to 10 active listings',
-        'Client management',
-        'AI renter matching',
-        'Agent badge',
-        '2 free 12-hr boosts per month',
-        'Up to 3 simultaneous boosts',
-      ],
-      locked: ['Priority placement', 'Advanced analytics'],
-    },
-  },
-  agent_pro: {
-    label: 'Agent Pro',
-    price: 99,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 3,
-    freeBoostDuration: '24h',
-    simultaneousBoosts: 5,
-    features: {
-      included: [
-        'Unlimited listings',
-        'Priority placement',
-        'Advanced analytics',
-        'Priority support',
-        '3 free 24-hr boosts per month',
-        'Up to 5 simultaneous boosts',
-      ],
-      locked: [],
-    },
-  },
-  agent_business: {
-    label: 'Agent Business',
-    price: 149,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 5,
-    freeBoostDuration: '24h',
-    simultaneousBoosts: 15,
-    features: {
-      included: [
-        'Unlimited listings',
-        'Full CRM',
-        'Max visibility',
-        'Dedicated account manager',
-        '5 free 24-hr boosts per month',
-        'Up to 15 simultaneous boosts',
-      ],
-      locked: [],
-    },
-  },
-  company_starter: {
-    label: 'Company Starter',
-    price: 199,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 3,
-    freeBoostDuration: '12h',
-    simultaneousBoosts: 5,
-    features: {
-      included: [
-        'Unlimited listings',
-        'Team management',
-        'Company branding',
-        '3 free 12-hr boosts per month',
-        'Up to 5 simultaneous boosts',
-      ],
-      locked: ['Advanced analytics', 'Dedicated support'],
-    },
-  },
-  company_pro: {
-    label: 'Company Pro',
-    price: 399,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 5,
-    freeBoostDuration: '24h',
-    simultaneousBoosts: 10,
-    features: {
-      included: [
-        'Unlimited listings',
-        'Advanced analytics',
-        'Company branding',
-        'Priority support',
-        '5 free 24-hr boosts per month',
-        'Up to 10 simultaneous boosts',
-      ],
-      locked: [],
-    },
-  },
-  company_enterprise: {
-    label: 'Company Enterprise',
-    price: 0,
-    listingsIncluded: Infinity,
-    overagePerListing: 0,
-    freeBoosts: 10,
-    freeBoostDuration: '24h',
-    simultaneousBoosts: -1,
-    features: {
-      included: [
-        'Unlimited everything',
-        'Dedicated account manager',
-        '10 free 24-hr boosts per month',
-        'Unlimited simultaneous boosts',
-        'Custom integrations',
-      ],
-      locked: [],
-    },
-  },
-} as Record<string, {
-  label: string;
-  price: number;
-  listingsIncluded: number;
-  overagePerListing: number;
-  freeBoosts: number;
-  freeBoostDuration: '6h' | '12h' | '24h' | '72h' | '7d' | null;
-  simultaneousBoosts: number;
-  features: { included: string[]; locked: string[] };
-}>;
+    freeBoosts: d.freeBoostsPerMonth,
+    freeBoostDuration: d.freeBoostHours ? HOURS_TO_DURATION[d.freeBoostHours] : null,
+    simultaneousBoosts: d.simultaneousBoosts,
+    features: { included, locked },
+  };
+}
+
+export const HOST_PLAN_KEY_TO_ID: Record<HostPlanType, PlanId> = {
+  free: 'host_free', none: 'host_free', starter: 'host_starter', pro: 'host_pro', business: 'host_business',
+  enterprise: 'company_enterprise',
+  agent_free: 'agent_free', agent_solo: 'agent_solo', agent_starter: 'agent_solo', agent_pro: 'agent_pro', agent_business: 'agent_business',
+  company_starter: 'company_starter', company_pro: 'company_pro', company_enterprise: 'company_enterprise',
+};
+
+export const HOST_PLANS = Object.fromEntries(
+  Object.entries(HOST_PLAN_KEY_TO_ID).map(([k, id]) => [k, hostRow(PLANS[id])]),
+) as Record<HostPlanType, HostPlanRow>;
 
 export const BOOST_OPTIONS = [
   {
     id: 'quick' as const,
-    duration: '6h' as const,
+    // Labels now match what Stripe activates (duration_hours 24 / 72 / 168). PRICING: flag for Errol.
+    duration: '24h' as const,
     label: 'Quick Boost',
     price: 2.99,
-    description: 'Jump to the top of search in your city for 6 hours',
+    description: 'Jump to the top of search in your city for 24 hours',
     includesFeaturedBadge: false,
     badgeLabel: null as string | null,
     highlight: false,
@@ -271,10 +67,10 @@ export const BOOST_OPTIONS = [
   },
   {
     id: 'standard' as const,
-    duration: '12h' as const,
+    duration: '72h' as const,
     label: 'Standard Boost',
     price: 4.99,
-    description: 'Top placement, Featured badge & impression tracking for 12 hours',
+    description: 'Top placement, Featured badge & impression tracking for 3 days',
     includesFeaturedBadge: true,
     badgeLabel: 'Featured' as string | null,
     highlight: true,
@@ -284,10 +80,10 @@ export const BOOST_OPTIONS = [
   },
   {
     id: 'extended' as const,
-    duration: '24h' as const,
+    duration: '7d' as const,
     label: 'Extended Boost',
     price: 7.99,
-    description: 'All Standard perks + Top Picks placement & full analytics dashboard for 24 hours',
+    description: 'All Standard perks + Top Picks position & full analytics dashboard for 7 days',
     includesFeaturedBadge: true,
     badgeLabel: 'Featured' as string | null,
     highlight: false,
@@ -343,10 +139,10 @@ export function canAddListingCheck(subscription: HostSubscriptionData): { allowe
     const isAgentPlan = subscription.plan.startsWith('agent_');
     const isCompanyPlan = subscription.plan.startsWith('company_');
     const upgradeTo = isAgentPlan
-      ? (subscription.plan === 'agent_starter' ? 'Agent Pro' : 'Agent Business')
+      ? (subscription.plan === 'agent_free' ? PLANS.agent_solo.label : (subscription.plan === 'agent_starter' || subscription.plan === 'agent_solo') ? PLANS.agent_pro.label : PLANS.agent_business.label)
       : isCompanyPlan
-      ? (subscription.plan === 'company_starter' ? 'Company Pro' : 'Company Enterprise')
-      : (isFreePlan(subscription.plan) ? 'Host Starter' : 'Host Pro');
+      ? (subscription.plan === 'company_starter' ? PLANS.company_pro.label : PLANS.company_enterprise.label)
+      : (isFreePlan(subscription.plan) ? PLANS.host_starter.label : PLANS.host_pro.label);
     return {
       allowed: false,
       message: `Your ${plan.label} plan allows up to ${plan.listingsIncluded} active listing${plan.listingsIncluded > 1 ? 's' : ''}. Upgrade to ${upgradeTo} to add more listings.`,
@@ -439,3 +235,5 @@ export function getBoostTimeRemaining(boost: ListingBoost): string {
   if (hours > 0) return `${hours}h ${minutes}m remaining`;
   return `${minutes}m remaining`;
 }
+
+

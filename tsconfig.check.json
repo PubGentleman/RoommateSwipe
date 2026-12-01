@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "supabase/functions/_shared/matching/**/*.ts",
+    "utils/matchingCore.ts",
+    "utils/matchingAlgorithm.ts",
+    "services/matchWeightService.ts",
+    "services/discoverService.ts",
+    "services/compatibilityBreakdownService.ts",
+    "services/matchLearningService.ts",
+    "utils/refinementQuestions.ts",
+    "utils/boostUtils.ts",
+    "lib/revenueCat.ts",
+    "lib/sentry.ts",
+    "constants/purchaseConfig.ts",
+    "tests/**/*.ts",
+    "scripts/evaluate-matching.ts",
+    "harness/**/*.tsx",
+    "harness/**/*.ts",
+    "components/EmptyDeckState.tsx",
+    "components/MatchingExtrasOptIn.tsx",
+    "services/listingService.ts",
+    "scripts/**/*.ts"
+  ]
+}

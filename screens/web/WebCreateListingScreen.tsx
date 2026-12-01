@@ -7,6 +7,7 @@ import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
+import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -433,6 +434,15 @@ export default function WebCreateListingScreen() {
       }
     }
     if (!user) { notify('Please log in to publish'); return; }
+    // R7: block discriminatory phrases (e.g. "no Section 8", "no kids") before publishing.
+    // The web form offers no tenant-gender preference; the server gate (listingService
+    // applyListingGates) stores 'any' unless a live-in individual host set it in the app.
+    const phraseHits = findDiscriminatoryListingPhrases(`${form.title}\n${form.description}`);
+    if (phraseHits.length) {
+      setError(`Please edit your listing: "${phraseHits[0]}" may violate fair housing law (e.g. source-of-income or familial status). Describe the home and house rules instead.`);
+      setStep(0);
+      return;
+    }
     setPublishing(true);
     try {
       const listing = isEdit && editingId

@@ -31,23 +31,21 @@ export interface BreakdownInsight {
   severity: 'positive' | 'neutral' | 'warning' | 'critical';
 }
 
-const FACTOR_META: Record<string, { label: string; icon: string }> = {
+export const FACTOR_META: Record<string, { label: string; icon: string }> = {
   location: { label: 'Location', icon: 'map-pin' },
   budget: { label: 'Budget', icon: 'dollar-sign' },
   sleepSchedule: { label: 'Sleep Schedule', icon: 'moon' },
   cleanliness: { label: 'Cleanliness', icon: 'droplet' },
   smoking: { label: 'Smoking', icon: 'slash' },
   pets: { label: 'Pets', icon: 'heart' },
-  age: { label: 'Age', icon: 'users' },
   moveInTimeline: { label: 'Move-in Timeline', icon: 'calendar' },
-  workLocation: { label: 'Work Schedule', icon: 'briefcase' },
+  workLocation: { label: 'Work hours & WFH days', icon: 'briefcase' },
   guestPolicy: { label: 'Guest Policy', icon: 'user-plus' },
   noiseTolerance: { label: 'Noise Tolerance', icon: 'volume-2' },
   roommateRelationship: { label: 'Social Style', icon: 'message-circle' },
   sharedExpenses: { label: 'Shared Expenses', icon: 'credit-card' },
   lifestyle: { label: 'Lifestyle', icon: 'activity' },
-  zodiac: { label: 'Zodiac', icon: 'star' },
-  personality: { label: 'Personality', icon: 'smile' },
+  personality: { label: 'Household habits', icon: 'smile' },
 };
 
 function getScoreStatus(percentage: number): BreakdownCategory['status'] {
@@ -242,7 +240,6 @@ function getStrengthText(key: string): string {
     noiseTolerance: 'Same noise tolerance',
     roommateRelationship: 'Similar social styles',
     lifestyle: 'Complementary lifestyles',
-    age: 'Close in age',
     moveInTimeline: 'Move-in dates align',
     workLocation: 'Compatible work schedules',
   };

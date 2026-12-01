@@ -1,11 +1,14 @@
 import { supabase } from '../lib/supabase'
 import { withTimeout } from '../utils/asyncHelpers';
+import { ENHANCED_CHECK_ENABLED } from '../constants/verification';
 
 export interface BackgroundCheckBadge {
   status: 'approved' | 'pending' | 'processing' | 'declined' | 'none'
   identityVerified: boolean
-  criminalClear: boolean
-  creditScoreRange?: string
+  /** Legal A3: always false — an ID check says nothing about criminal history. Kept for type compat. */
+  criminalClear: false
+  /** Legal A3: never populated. */
+  creditScoreRange?: undefined
   checkType: 'standard' | 'premium'
   expiresAt?: string
 }
@@ -13,6 +16,8 @@ export interface BackgroundCheckBadge {
 export const startBackgroundCheck = async (
   checkType: 'standard' | 'premium' = 'standard'
 ): Promise<{ linkToken: string | null; shareableUrl: string | null; checkId: string; idvId: string; sandbox?: boolean }> => {
+  // Legal A3: the "Enhanced"/premium tier is disabled; only the identity check can start.
+  if (checkType === 'premium' && !ENHANCED_CHECK_ENABLED) checkType = 'standard'
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-background-check', {
     body: { checkType },
@@ -31,7 +36,7 @@ export const getMyBackgroundCheck = async (userId: string): Promise<BackgroundCh
 
   const { data } = await supabase
     .from('background_checks')
-    .select('id, user_id, status, provider, identity_verified, criminal_clear, credit_score_range, check_type, expires_at, created_at, completed_at')
+    .select('id, user_id, status, provider, identity_verified, check_type, expires_at, created_at, completed_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -42,8 +47,7 @@ export const getMyBackgroundCheck = async (userId: string): Promise<BackgroundCh
   return {
     status: data.status,
     identityVerified: data.identity_verified,
-    criminalClear: data.criminal_clear,
-    creditScoreRange: data.credit_score_range,
+    criminalClear: false,
     checkType: data.check_type,
     expiresAt: data.expires_at,
   }
@@ -52,7 +56,7 @@ export const getMyBackgroundCheck = async (userId: string): Promise<BackgroundCh
 export const getUserBackgroundBadge = async (userId: string): Promise<BackgroundCheckBadge | null> => {
   const { data } = await supabase
     .from('public_background_badges')
-    .select('id, user_id, status, identity_verified, criminal_clear, credit_score_range, check_type, expires_at, created_at')
+    .select('id, user_id, status, identity_verified, check_type, expires_at, created_at')
     .eq('user_id', userId)
     .single()
 
@@ -61,8 +65,7 @@ export const getUserBackgroundBadge = async (userId: string): Promise<Background
   return {
     status: data.status,
     identityVerified: data.identity_verified,
-    criminalClear: data.criminal_clear,
-    creditScoreRange: data.credit_score_range,
+    criminalClear: false,
     checkType: data.check_type,
     expiresAt: data.expires_at,
   }
@@ -71,7 +74,7 @@ export const getUserBackgroundBadge = async (userId: string): Promise<Background
 export const pollVerificationStatus = async (idvId: string): Promise<BackgroundCheckBadge> => {
   const { data } = await supabase
     .from('background_checks')
-    .select('id, user_id, status, provider, identity_verified, criminal_clear, credit_score_range, check_type, expires_at, created_at, completed_at')
+    .select('id, user_id, status, provider, identity_verified, check_type, expires_at, created_at, completed_at')
     .eq('provider_inquiry_id', idvId)
     .single()
 
@@ -80,8 +83,7 @@ export const pollVerificationStatus = async (idvId: string): Promise<BackgroundC
   return {
     status: data.status,
     identityVerified: data.identity_verified,
-    criminalClear: data.criminal_clear,
-    creditScoreRange: data.credit_score_range,
+    criminalClear: false,
     checkType: data.check_type,
     expiresAt: data.expires_at,
   }

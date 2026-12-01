@@ -24,13 +24,12 @@ const BASE_ALLOCATIONS: Record<string, number> = {
   pets: 4,
   lifestyle: 2,
   social: 6,
-  age: 8,
-  move_in: 4,
-  work: 6,
+  move_in: 6,
+  work: 3,
   expenses: 2,
-  zodiac: 2,
-  personality: 2,
+  personality: 7,
 };
+// Age and zodiac were removed from matching entirely (Legal memo, Nov 30 2026).
 
 export async function getWeightProfile(userId: string): Promise<MatchWeightProfile> {
   const { data, error } = await supabase
@@ -104,11 +103,9 @@ export function computeEffectiveWeights(
     }
   }
 
-  blended['age'] = 1.0;
   blended['move_in'] = 1.0;
   blended['work'] = 1.0;
   blended['expenses'] = 1.0;
-  blended['zodiac'] = 1.0;
   blended['personality'] = 1.0;
 
   return blended;
@@ -178,7 +175,8 @@ export async function recalculateLearnedWeights(userId: string): Promise<void> {
 
     const maxPossible = BASE_ALLOCATIONS[factor] || 10;
     const differential = (likeAvg - passAvg) / maxPossible;
-    learnedWeights[factor] = Math.max(0.5, Math.min(1.5, 1.0 + differential));
+    // Bounded to ±20% (was 0.5–1.5) to match the smart-v1 learning bounds.
+    learnedWeights[factor] = Math.max(0.8, Math.min(1.2, 1.0 + differential));
   }
 
   await supabase
@@ -190,3 +188,5 @@ export async function recalculateLearnedWeights(userId: string): Promise<void> {
     })
     .eq('user_id', userId);
 }
+
+

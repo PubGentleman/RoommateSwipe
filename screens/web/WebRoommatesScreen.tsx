@@ -1,18 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, Image, ActivityIndicator, TextInput } from 'react-native';
+import { a11yState } from '../../utils/a11y';
+import { whatIDoLine } from '../../utils/matchingCore';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Button, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
-import { reportUser } from '../../services/moderationService';
+import { reportUser, blockUser } from '../../services/moderationService';
+import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { WebToastHost } from '../../components/WebToastHost';
+import { tokens, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
-import { getSwipeDeck, sendLike } from '../../services/discoverService';
+import { getSwipeDeck, sendLike, sendPass, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
+import { EmptyDeckState } from '../../components/EmptyDeckState';
 
 type RoommateCard = {
   id: string;
   name: string;
-  age: number;
-  occupation: string;
+  /** R5: schedule overlap shown instead of occupation (age is not shown on cards). */
+  work: string;
+  /** Optional line the renter wrote themselves (users.what_i_do). Never occupation; not searched or scored. */
+  whatIDo?: string;
   neighborhood: string;
   budget: string;
   budgetMin?: number;
@@ -22,7 +30,10 @@ type RoommateCard = {
   avatarGradient: [string, string];
   bio: string;
   lookingFor: string;
-  sharedTrait: string;
+  /** Deterministic "why you match" reasons from the scorer (no invented traits). */
+  why: string[];
+  /** Only when the person chose to show their self-selected sign. */
+  zodiac?: string;
   tags: string[];
   verified: boolean;
   moveInDate?: string;
@@ -39,17 +50,18 @@ function pick<T>(arr: T[], seed: string): T {
   return arr[h % arr.length];
 }
 
-const SHARED_TRAIT_POOL = [
-  'Both keep a tidy home', 'Both are early risers', 'Both work from home',
-  'Both enjoy cooking', 'Both are pet owners', 'Both love creative hobbies',
-  'Both are non-smokers', 'Both prefer quiet evenings', 'Both enjoy nightlife',
-];
+const WORK_HOURS_LABEL: Record<string, string> = { day: 'Works days', evening: 'Works evenings', night: 'Works overnight', variable: 'Hours vary' };
+export function workLine(profile: any): string {
+  const parts: string[] = [];
+  if (profile?.work_hours && WORK_HOURS_LABEL[profile.work_hours]) parts.push(WORK_HOURS_LABEL[profile.work_hours]);
+  const wfh = profile?.wfh_days;
+  if (wfh !== undefined && wfh !== null && wfh !== '') parts.push(Number(wfh) === 0 ? 'No WFH days' : `WFH ${wfh} day${Number(wfh) === 1 ? '' : 's'}/wk`);
+  return parts.join(' · ');
+}
 
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
   const name = (p.full_name || p.name || 'Roommate').split(' ')[0];
-  const age = p.age || profile.age || 0;
-  const occupation = p.occupation || profile.occupation || '';
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const min = profile.budget_min, max = profile.budget_max;
@@ -61,22 +73,28 @@ function mapToCard(p: any): RoommateCard {
   const verified = !!(p.phone_verified || p.identity_verified || p.verification?.phone?.verified || p.verification?.government_id?.verified);
   const bio = (p.bio || profile.bio || '').toString();
   const lookingFor = (p.looking_for || profile.looking_for || profile.ideal_roommate || '').toString();
-  const sharedTrait = pick(SHARED_TRAIT_POOL, p.id);
+  const why: string[] = [
+    ...(p._match?.why?.reasons ?? []),
+    ...(p._match?.optInReasons ?? []),
+  ].filter((r: unknown): r is string => typeof r === 'string' && !!r);
+  const zodiac = profile.zodiac_show_opt_in && profile.zodiac_sign_selected ? String(profile.zodiac_sign_selected) : undefined;
   return {
     id: p.id,
     name,
-    age,
-    occupation,
+    work: workLine(profile),
+    whatIDo: whatIDoLine(p),
     neighborhood,
     budget,
     budgetMin: min,
     budgetMax: max,
-    match: Math.round(p.compatibility_score || profile.compatibility_score || 0),
+    // Was compatibility_score, which getSwipeDeck never set (cards always showed 0).
+    match: Math.round(p._match?.score ?? p.compatibility ?? p.compatibility_score ?? 0),
     photo,
     avatarGradient: pick(AVATAR_PALETTE, p.id),
     bio,
     lookingFor,
-    sharedTrait,
+    why,
+    zodiac,
     tags,
     verified,
     moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
@@ -84,10 +102,11 @@ function mapToCard(p: any): RoommateCard {
 }
 
 function matchTone(score: number): { bg: string; fg: string } {
-  if (score >= 80) return { bg: 'rgba(34,197,94,0.95)', fg: '#fff' };
-  if (score >= 65) return { bg: 'rgba(245,158,11,0.95)', fg: '#fff' };
-  if (score >= 50) return { bg: 'rgba(249,115,22,0.95)', fg: '#fff' };
-  return { bg: 'rgba(239,68,68,0.95)', fg: '#fff' };
+  // M1: dark ink on green/amber/orange (≥7:1); white only on the deep red.
+  if (score >= 80) return { bg: palette.green, fg: palette.ink };
+  if (score >= 65) return { bg: palette.amber, fg: palette.ink };
+  if (score >= 50) return { bg: '#FB923C', fg: palette.ink };
+  return { bg: palette.red, fg: palette.white };
 }
 
 type SortKey = 'match' | 'budget_low' | 'budget_high' | 'recent';
@@ -118,25 +137,32 @@ export default function WebRoommatesScreen() {
   const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [withPhotoOnly, setWithPhotoOnly] = useState(false);
-  const [ageMin, setAgeMin] = useState<string>('');
-  const [ageMax, setAgeMax] = useState<string>('');
   const [budgetCap, setBudgetCap] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set()); // passed or blocked this session
+  const [whyOpenId, setWhyOpenId] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<RoommateCard | null>(null);
+  const [deckMode, setDeckMode] = useState<DeckMode>('normal');
+  const [deckMeta, setDeckMeta] = useState<DeckMeta | null>(null);
+  const [alertOn, setAlertOn] = useState(false);
+  const [busy, setBusy] = useState<'widen' | 'look_again' | 'alert' | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (mode: DeckMode = 'normal') => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
       const data = await Promise.race([
-        getSwipeDeck(user.id),
+        getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 15000)
         ),
       ]);
       setCards((data || []).map(mapToCard));
+      setDeckMode(mode);
+      setDeckMeta(getLastDeckMeta());
       setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
       setError(e?.message || 'Could not load roommates');
@@ -145,7 +171,18 @@ export default function WebRoommatesScreen() {
     }
   }, [user?.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load('normal'); }, [load]);
+  useEffect(() => { if (user) getNewMatchAlert(user.id).then(setAlertOn).catch(() => {}); }, [user?.id]);
+
+  const onWiden = async () => { setBusy('widen'); try { await load('widened'); } finally { setBusy(null); } };
+  const onLookAgain = async () => { setBusy('look_again'); try { await load('look_again'); } finally { setBusy(null); } };
+  const onToggleAlert = async (enabled: boolean) => {
+    if (!user) return;
+    setBusy('alert');
+    try { await setNewMatchAlert(user.id, enabled, maxBudget ? { budgetMax: maxBudget } : undefined); setAlertOn(enabled); notify(enabled ? 'We\u2019ll let you know when new people join' : 'Notifications off'); }
+    catch (e: any) { notify(e?.message || 'Could not save'); }
+    finally { setBusy(null); }
+  };
 
   const neighborhoods = useMemo(() => {
     const set = new Set<string>();
@@ -158,17 +195,13 @@ export default function WebRoommatesScreen() {
     const now = Date.now();
     const windowDays = moveInWindow === 'any' ? null : parseInt(moveInWindow, 10);
     const windowMs = windowDays ? windowDays * 24 * 60 * 60 * 1000 : null;
-    const aMin = parseInt(ageMin, 10);
-    const aMax = parseInt(ageMax, 10);
     const cap = parseInt(budgetCap, 10);
     let list = cards.filter((c) => {
-      if (q && !`${c.name} ${c.occupation} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
+      if (q && !`${c.name} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
       if (verifiedOnly && !c.verified) return false;
       if (withPhotoOnly && !c.photo) return false;
-      if (!isNaN(aMin) && aMin > 0 && c.age && c.age < aMin) return false;
-      if (!isNaN(aMax) && aMax > 0 && c.age && c.age > aMax) return false;
       if (!isNaN(cap) && cap > 0 && c.budgetMin && c.budgetMin > cap) return false;
       if (windowMs) {
         if (!c.moveInDate) return false;
@@ -183,21 +216,19 @@ export default function WebRoommatesScreen() {
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, ageMin, ageMax, budgetCap, sort]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, budgetCap, sort]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
     (withPhotoOnly ? 1 : 0) +
-    (ageMin ? 1 : 0) +
-    (ageMax ? 1 : 0) +
     (budgetCap ? 1 : 0);
 
-  const visible = filtered.slice(0, visibleCount);
+  const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
     setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
-    setVerifiedOnly(false); setWithPhotoOnly(false); setAgeMin(''); setAgeMax(''); setBudgetCap('');
+    setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap('');
     setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
@@ -208,6 +239,16 @@ export default function WebRoommatesScreen() {
     } catch (err: any) {
       console.warn('[WebRoommates] navigate failed', err);
       notify(err?.message || 'Could not open this profile');
+    }
+  };
+  const hide = (id: string) => setHiddenIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+  const onPass = async (c: RoommateCard) => {
+    if (!user) return;
+    hide(c.id);
+    try { await sendPass(user.id, c.id, c.match); }
+    catch (err: any) {
+      setHiddenIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
+      notify(err?.message || 'Could not pass');
     }
   };
   const onLike = async (c: RoommateCard, e?: any) => {
@@ -237,7 +278,7 @@ export default function WebRoommatesScreen() {
       <WebPage>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48 }}>
           <Sub style={{ marginBottom: 12 }}>{error}</Sub>
-          <Button label="Try again" onPress={load} />
+          <Button label="Try again" onPress={() => load(deckMode)} />
         </View>
       </WebPage>
     );
@@ -330,28 +371,8 @@ export default function WebRoommatesScreen() {
                 </Pressable>
               </View>
               <View style={s.advRow}>
-                <View style={s.advField}>
-                  <Text style={s.advLabel}>Age min</Text>
-                  <TextInput
-                    value={ageMin}
-                    onChangeText={(t) => setAgeMin(t.replace(/[^0-9]/g, ''))}
-                    placeholder="18"
-                    placeholderTextColor={C.ink3}
-                    keyboardType="number-pad"
-                    style={s.advInput as any}
-                  />
-                </View>
-                <View style={s.advField}>
-                  <Text style={s.advLabel}>Age max</Text>
-                  <TextInput
-                    value={ageMax}
-                    onChangeText={(t) => setAgeMax(t.replace(/[^0-9]/g, ''))}
-                    placeholder="65"
-                    placeholderTextColor={C.ink3}
-                    keyboardType="number-pad"
-                    style={s.advInput as any}
-                  />
-                </View>
+                {/* Age min/max hard filter removed: the optional age range is a soft, mutual
+                    boost set in Profile → Matching extras, and never hides anyone. */}
                 <View style={s.advField}>
                   <Text style={s.advLabel}>Max budget ($)</Text>
                   <TextInput
@@ -365,10 +386,12 @@ export default function WebRoommatesScreen() {
                 </View>
                 <View style={{ flex: 1 }} />
                 <Pressable
-                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setAgeMin(''); setAgeMax(''); setBudgetCap(''); }}
+                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); }}
                   style={s.advReset}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reset filters"
                 >
-                  <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Reset</Text>
+                  <Text style={{ color: C.primaryText, fontSize: MIN_TEXT, fontWeight: '600' }}>Reset</Text>
                 </Pressable>
               </View>
             </View>
@@ -383,14 +406,14 @@ export default function WebRoommatesScreen() {
               <Text style={{ color: C.ink, fontWeight: '700' }}>{filtered.length}</Text> roommates near you
             </Text>
             <View style={s.sortWrap}>
-              <Text style={{ fontSize: 13, color: C.ink2 }}>Sort by:</Text>
+              <Text style={{ fontSize: MIN_TEXT, color: C.ink2 }}>Sort by:</Text>
               {Platform.OS === 'web' ? (
                 <select
                   value={sort}
                   onChange={(e: any) => setSort(e.target.value as SortKey)}
                   style={{
                     border: `1px solid ${C.line}`, borderRadius: 6, padding: '6px 12px',
-                    fontSize: 13, background: C.bg, color: C.ink, cursor: 'pointer',
+                    fontSize: MIN_TEXT, background: C.bg, color: C.ink, cursor: 'pointer',
                   } as any}
                 >
                   <option value="match">Best Match</option>
@@ -402,7 +425,18 @@ export default function WebRoommatesScreen() {
             </View>
           </View>
 
-          {visible.length === 0 ? (
+          {cards.length === 0 ? (
+            <EmptyDeckState
+              mode={deckMode}
+              widenable={deckMeta?.widenable ?? []}
+              recyclableCount={deckMeta?.recyclableCount ?? 0}
+              alertEnabled={alertOn}
+              busy={busy}
+              onWiden={onWiden}
+              onLookAgain={onLookAgain}
+              onToggleAlert={onToggleAlert}
+            />
+          ) : visible.length === 0 ? (
             <View style={s.empty}>
               <Feather name="users" size={48} color={C.ink3} />
               <Text style={{ fontSize: 18, fontWeight: '700', color: C.ink, marginTop: 12, marginBottom: 4 }}>No roommates found</Text>
@@ -415,11 +449,13 @@ export default function WebRoommatesScreen() {
                 const cardWidth = cols === 1 ? '100%' : cols === 2 ? 'calc(50% - 10px)' : 'calc(33.333% - 14px)';
                 const tone = matchTone(c.match);
                 return (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => onView(c)}
-                    style={({ hovered }: any) => [s.card, { width: cardWidth as any }, hovered ? s.cardHover : null]}
-                  >
+                  <View key={c.id} style={[s.card, { width: cardWidth as any }]} testID={`roommate-card-${c.id}`}>
+                    <Pressable
+                      onPress={() => onView(c)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`View ${c.name}'s profile${c.match > 0 ? `, ${c.match}% match` : ''}`}
+                      style={({ hovered }: any) => [hovered ? s.cardHover : null]}
+                    >
                     <View style={s.photoBox}>
                       {c.photo ? (
                         <Image source={{ uri: c.photo }} style={s.photoImg} resizeMode="cover" />
@@ -436,41 +472,15 @@ export default function WebRoommatesScreen() {
                         </View>
                       )}
 
-                      {/* Flag/report top-left */}
-                      <Pressable
-                        style={s.flagBtn}
-                        onPress={async (e: any) => {
-                          e?.stopPropagation?.();
-                          if (!user?.id) { notify('Please sign in to report'); return; }
-                          if (!(await confirmAction(`Report ${c.name}? Our team will review.`))) return;
-                          try { await reportUser(user.id, c.id, 'inappropriate'); notify('Reported. Our team will review.'); }
-                          catch (err: any) { notify(err?.message || 'Could not submit report'); }
-                        }}
-                        accessibilityLabel="Report"
-                      >
-                        <Feather name="flag" size={14} color="#fff" />
-                      </Pressable>
-
-                      {/* Save heart top-right */}
-                      <Pressable
-                        style={[s.heartBtn, likedIds.has(c.id) ? { backgroundColor: C.primary } : null]}
-                        onPress={(e) => onLike(c, e)}
-                        accessibilityLabel="Save"
-                      >
-                        <Feather
-                          name="heart"
-                          size={14}
-                          color={likedIds.has(c.id) ? '#fff' : '#fff'}
-                        />
-                      </Pressable>
-
                       {/* Dark gradient overlay with all card info */}
                       {Platform.OS === 'web' ? <View pointerEvents="none" style={s.overlayGradient} /> : <View pointerEvents="none" style={s.overlayFallback} />}
                       <View pointerEvents="none" style={s.overlayContent}>
                         <Text style={s.nameText} numberOfLines={1}>
-                          {c.name}{c.age ? `, ${c.age}` : ''}
+                          {c.name}
                         </Text>
-                        {c.occupation ? <Text style={s.occText} numberOfLines={1}>{c.occupation}</Text> : null}
+                        {c.work ? <Text style={s.occText} numberOfLines={1}>{c.work}</Text> : null}
+                        {c.whatIDo ? <Text style={s.occText} numberOfLines={1}>What I do: {c.whatIDo}</Text> : null}
+                        {c.zodiac ? <Text style={s.occText} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
                         {c.bio ? <Text style={s.bioText} numberOfLines={2}>{c.bio}</Text> : null}
                         {c.lookingFor ? (
                           <Text style={s.lookingForText} numberOfLines={1}>
@@ -493,24 +503,41 @@ export default function WebRoommatesScreen() {
                           ) : null}
                         </View>
 
-                        <View style={s.actionBtns}>
-                          <View style={s.btnWhy}>
-                            <Text style={s.btnWhyText}>Why?</Text>
-                            <Feather name="help-circle" size={11} color="#FF6B6B" />
+                        {c.why[0] ? (
+                          <View style={s.sharedTrait}>
+                            <Text style={s.sharedTraitSpark}>★</Text>
+                            <Text style={s.sharedTraitText} numberOfLines={1}>{c.why[0]}</Text>
                           </View>
-                          <View style={s.btnAskAi}>
-                            <Feather name="cpu" size={11} color="#a78bfa" />
-                            <Text style={s.btnAskAiText}>Ask AI</Text>
-                          </View>
-                        </View>
-
-                        <View style={s.sharedTrait}>
-                          <Text style={s.sharedTraitSpark}>★</Text>
-                          <Text style={s.sharedTraitText} numberOfLines={1}>{c.sharedTrait}</Text>
-                        </View>
+                        ) : null}
                       </View>
                     </View>
-                  </Pressable>
+                    </Pressable>
+                    {/* M4: real actions, outside the profile button (no button-in-button). */}
+                    <View style={s.actionBar}>
+                      <Pressable onPress={() => onPass(c)} style={s.actBtn} accessibilityRole="button" accessibilityLabel={`Pass on ${c.name}`} testID={`pass-${c.id}`}>
+                        <Feather name="x" size={18} color={palette.ink} /><Text style={s.actText}>Pass</Text>
+                      </Pressable>
+                      {c.why.length ? (
+                        <Pressable onPress={() => setWhyOpenId(whyOpenId === c.id ? null : c.id)} style={s.actBtn} accessibilityRole="button"
+                          accessibilityLabel={`Why you match with ${c.name}`} {...a11yState({ expanded: whyOpenId === c.id })} testID={`why-${c.id}`}>
+                          <Feather name="help-circle" size={18} color={palette.ink} /><Text style={s.actText}>Why?</Text>
+                        </Pressable>
+                      ) : null}
+                      <Pressable onPress={(e) => onLike(c, e)} disabled={likedIds.has(c.id)} style={[s.actBtn, s.likeBtn, likedIds.has(c.id) && s.likeBtnOn]} accessibilityRole="button"
+                        accessibilityLabel={likedIds.has(c.id) ? `Liked ${c.name}` : `Like ${c.name}`} {...a11yState({ selected: likedIds.has(c.id), disabled: likedIds.has(c.id) })} testID={`like-${c.id}`}>
+                        <Feather name="heart" size={18} color={tokens.onPrimary} /><Text style={[s.actText, { color: tokens.onPrimary }]}>{likedIds.has(c.id) ? 'Liked' : 'Like'}</Text>
+                      </Pressable>
+                      <Pressable onPress={() => { if (!user?.id) { notify('Please sign in to report or block'); return; } setReportTarget(c); }} style={s.moreBtn}
+                        accessibilityRole="button" accessibilityLabel={`More options for ${c.name}: report or block`} testID={`more-${c.id}`}>
+                        <Feather name="more-horizontal" size={18} color={palette.ink2} />
+                      </Pressable>
+                    </View>
+                    {whyOpenId === c.id ? (
+                      <View style={s.whyPanel} accessibilityRole={'region' as any} accessibilityLabel={`Why you match with ${c.name}`} testID={`why-panel-${c.id}`}>
+                        {c.why.map((w) => <Text key={w} style={s.whyItem}>• {w}</Text>)}
+                      </View>
+                    ) : null}
+                  </View>
                 );
               })}
             </View>
@@ -524,13 +551,22 @@ export default function WebRoommatesScreen() {
               >
                 <Text style={s.loadMoreText}>Load More Roommates</Text>
               </Pressable>
-              <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>
+              <Text style={{ fontSize: MIN_TEXT, color: C.ink3, marginTop: 8 }}>
                 Showing {visible.length} of {filtered.length} matches
               </Text>
             </View>
           ) : null}
         </View>
       </ScrollView>
+      <ReportBlockSheet
+        visible={!!reportTarget}
+        onClose={() => setReportTarget(null)}
+        userName={reportTarget?.name || 'this person'}
+        type="user"
+        onReport={async (reason, details) => { await reportUser(user!.id, reportTarget!.id, reason, details); }}
+        onBlock={async () => { await blockUser(user!.id, reportTarget!.id); hide(reportTarget!.id); }}
+      />
+      <WebToastHost />
     </WebPage>
   );
 }
@@ -543,8 +579,8 @@ function FilterChip({
       onPress={onPress}
       style={[s.chip, active ? { backgroundColor: C.primary, borderColor: C.primary } : null]}
     >
-      {icon ? <Feather name={icon} size={12} color={active ? '#fff' : C.ink2} /> : null}
-      <Text style={[s.chipText, active ? { color: '#fff' } : null]}>{label}</Text>
+      {icon ? <Feather name={icon} size={12} color={active ? C.onPrimary : C.ink2} /> : null}
+      <Text style={[s.chipText, active ? { color: C.onPrimary } : null]}>{label}</Text>
     </Pressable>
   );
 }
@@ -568,14 +604,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999,
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.line,
   },
-  chipText: { fontSize: 13, fontWeight: '500', color: C.ink2 },
+  chipText: { fontSize: MIN_TEXT, fontWeight: '500', color: C.ink2 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999,
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, minWidth: 220,
   },
   searchInput: {
-    flex: 1, fontSize: 13, color: C.ink, borderWidth: 0, outlineWidth: 0,
+    flex: 1, fontSize: MIN_TEXT, color: C.ink, borderWidth: 0, outlineWidth: 0,
   } as any,
   advancedPanel: {
     maxWidth: 1200, alignSelf: 'center', width: '100%' as any,
@@ -589,11 +625,11 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg,
   },
   checkboxOn: { backgroundColor: C.primary, borderColor: C.primary },
-  toggleLabel: { fontSize: 13, color: C.ink, fontWeight: '500' },
+  toggleLabel: { fontSize: MIN_TEXT, color: C.ink, fontWeight: '500' },
   advField: { gap: 4, minWidth: 120 },
-  advLabel: { fontSize: 12, color: C.ink2, fontWeight: '500' },
+  advLabel: { fontSize: MIN_TEXT, color: C.ink2, fontWeight: '500' },
   advInput: {
-    fontSize: 13, color: C.ink, paddingHorizontal: 10, paddingVertical: 8,
+    fontSize: MIN_TEXT, color: C.ink, paddingHorizontal: 10, paddingVertical: 8,
     borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, outlineWidth: 0,
   } as any,
   advReset: { paddingHorizontal: 12, paddingVertical: 8 },
@@ -643,9 +679,9 @@ const s = StyleSheet.create({
     color: '#fff', fontSize: 20, fontWeight: '700', letterSpacing: -0.3, marginBottom: 2,
     ...(Platform.OS === 'web' ? ({ textShadow: '0 1px 3px rgba(0,0,0,0.5)' } as any) : {}),
   },
-  occText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginBottom: 8 },
-  bioText: { color: 'rgba(255,255,255,0.75)', fontSize: 12, lineHeight: 16, marginBottom: 8 },
-  lookingForText: { color: '#FF6B6B', fontSize: 11, fontStyle: 'italic', marginBottom: 10 },
+  occText: { color: 'rgba(255,255,255,0.8)', fontSize: MIN_TEXT, marginBottom: 8 },
+  bioText: { color: 'rgba(255,255,255,0.75)', fontSize: MIN_TEXT, lineHeight: 16, marginBottom: 8 },
+  lookingForText: { color: '#FFFFFF', fontSize: MIN_TEXT, fontStyle: 'italic', marginBottom: 10 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   hoodChip: {
@@ -653,31 +689,27 @@ const s = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  hoodChipText: { color: '#fff', fontSize: 11, fontWeight: '500', maxWidth: 120 },
+  hoodChipText: { color: '#fff', fontSize: MIN_TEXT, fontWeight: '500', maxWidth: 120 },
   matchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  matchChipText: { fontSize: 11, fontWeight: '700' },
+  matchChipText: { fontSize: MIN_TEXT, fontWeight: '700' },
 
+  actionBar: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: C.line },
+  actBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: MIN_TAP, minWidth: MIN_TAP, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  actText: { fontSize: MIN_TEXT, fontWeight: '700', color: palette.ink },
+  likeBtn: { backgroundColor: tokens.primary, borderColor: tokens.primary, flex: 1 },
+  likeBtnOn: { opacity: 0.7 },
+  moreBtn: { width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  whyPanel: { paddingHorizontal: 14, paddingBottom: 12 },
+  whyItem: { fontSize: MIN_TEXT, color: palette.ink2, marginTop: 4 },
   actionBtns: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  btnWhy: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
-    backgroundColor: 'rgba(255,107,107,0.22)', borderWidth: 1, borderColor: 'rgba(255,107,107,0.35)',
-  },
-  btnWhyText: { color: '#FF6B6B', fontSize: 11, fontWeight: '700' },
-  btnAskAi: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
-    backgroundColor: 'rgba(123,94,167,0.22)', borderWidth: 1, borderColor: 'rgba(123,94,167,0.35)',
-  },
-  btnAskAiText: { color: '#a78bfa', fontSize: 11, fontWeight: '700' },
 
   sharedTrait: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: 'rgba(91,127,255,0.18)',
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
   },
-  sharedTraitSpark: { color: '#a78bfa', fontSize: 13 },
-  sharedTraitText: { color: '#93c5fd', fontSize: 12, fontWeight: '500', flex: 1 },
+  sharedTraitSpark: { color: '#a78bfa', fontSize: MIN_TEXT },
+  sharedTraitText: { color: '#93c5fd', fontSize: MIN_TEXT, fontWeight: '500', flex: 1 },
 
   loadMoreBtn: {
     paddingHorizontal: 40, paddingVertical: 12, borderRadius: 8,

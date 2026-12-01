@@ -1,20 +1,15 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
+import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const DAILY_LIMITS: Record<string, number> = {
-  free: 5,
-  basic: 5,
-  plus: 50,
-  elite: 200,
-  agent_pay_per_use: 5,
-  agent_starter: 20,
-  agent_pro: 100,
-  agent_business: 500,
-};
+// Daily AI-chat caps: pricing.ts aiChatPerDay (hosts/agents/companies) and renterPiDailyLimit (renters).
+// The local DAILY_LIMITS table was removed — it had no host or company rows, so every host plan fell to 5.
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -40,13 +35,11 @@ serve(async (req) => {
     if (!message?.trim()) return errorResponse('Message is required', 400);
 
     const plan = await getUserPlan(supabase, user.id);
-    const dailyLimit = DAILY_LIMITS[plan] ?? 5;
+    const dailyLimit = plan.startsWith('renter:') ? renterPiDailyLimit(plan.slice(7)) : PLANS[plan as PlanId].aiChatPerDay;
     const todayCount = await getUsageCount(supabase, user.id);
-    if (todayCount >= dailyLimit) {
+    if (dailyLimit !== -1 && todayCount >= dailyLimit) {
       return errorResponse(
-        plan === 'free' || plan === 'basic'
-          ? `Free plan limit reached (${dailyLimit}/day). Upgrade to Plus for 50 messages/day.`
-          : `Daily limit reached (${dailyLimit} messages).`,
+        `Daily limit reached (${dailyLimit} messages). It resets tomorrow.`,
         429
       );
     }
@@ -68,12 +61,9 @@ serve(async (req) => {
       : buildSystemPrompt(profile, topMatches, nearbyListings, plan, memoryContext, neighborhoodContext);
 
     if (listing_context && !isAgent) {
-      const tenantGenderPref = listing_context.preferred_tenant_gender === 'female_only'
-        ? 'Women only'
-        : listing_context.preferred_tenant_gender === 'male_only'
-          ? 'Men only'
-          : 'Open to any gender';
-      systemPrompt += `\n\nThe user is currently viewing this listing:\n- Title: ${listing_context.title || 'Unknown'}\n- Price: $${listing_context.price || '?'}/mo\n- Location: ${listing_context.neighborhood || listing_context.location || '?'}\n- Bedrooms: ${listing_context.bedrooms ?? '?'}, Bathrooms: ${listing_context.bathrooms ?? '?'}\n- Sqft: ${listing_context.sqft || 'N/A'}\n- Tenant Gender Preference: ${tenantGenderPref}\n- Amenities: ${listing_context.amenities?.join(', ') || 'not listed'}\n- Available: ${listing_context.available_date || 'not specified'}\n- Host: ${listing_context.host_name || 'Unknown'}\n- About: ${listing_context.description || listing_context.about_text || 'No description provided'}\n\nAnswer questions about THIS specific listing. Compare it to the user's preferences and other listings they've viewed when relevant.\n\nWhen analyzing listings, pay attention to the "About" description for compatibility signals:\n- Gender mentions ("female roommate", "male household") — check against the user's gender preference\n- Lifestyle mentions ("420 friendly", "quiet household", "social") — compare with user's lifestyle preferences\n- Pet mentions ("no pets", "cat-friendly") — check against user's pet preference\n- Couple/group mentions ("couple welcome", "looking for 2 roommates") — check against user's search type\n- Vibe indicators ("modern", "cozy", "minimalist") — use for personality matching\n- Dealbreakers in free text that aren't in structured fields — flag these proactively\n\nWhen recommending a listing, reference specific compatibility signals from the About text. If there's a conflict between structured data and the About text, mention both and let the user clarify.`;
+      // R1/R4: the listing's tenant-gender preference is applied by listing search only for gated
+      // listings and is never sent to the model. Description is scrubbed (R7). No host name.
+      systemPrompt += `\n\nThe user is currently viewing this listing:\n- Title: ${listing_context.title || 'Unknown'}\n- Price: $${listing_context.price || '?'}/mo\n- Location: ${listing_context.neighborhood || listing_context.location || '?'}\n- Bedrooms: ${listing_context.bedrooms ?? '?'}, Bathrooms: ${listing_context.bathrooms ?? '?'}\n- Sqft: ${listing_context.sqft || 'N/A'}\n- Amenities: ${listing_context.amenities?.join(', ') || 'not listed'}\n- Available: ${listing_context.available_date || 'not specified'}\n- About: ${scrubFreeText(listing_context.description || listing_context.about_text, 600) || 'No description provided'}\n\nAnswer questions about THIS specific listing. Compare it to the user's preferences and other listings they've viewed when relevant.\n\nWhen analyzing listings, pay attention to the "About" description for compatibility signals:\n- Lifestyle mentions ("420 friendly", "quiet household", "social") — compare with user's lifestyle preferences\n- Pet mentions ("no pets", "cat-friendly") — check against user's pet preference\n- Vibe indicators ("modern", "cozy", "minimalist") — describe the space, never the people\n- Dealbreakers in free text that aren't in structured fields — flag these proactively\n\nWhen recommending a listing, reference specific compatibility signals from the About text. If there's a conflict between structured data and the About text, mention both and let the user clarify.`;
     }
 
     const remainingMessages = dailyLimit - todayCount - 1;
@@ -198,21 +188,17 @@ serve(async (req) => {
 async function getUserPlan(supabase: any, userId: string): Promise<string> {
   const { data: userData } = await supabase
     .from('users')
-    .select('host_type, agent_plan')
+    .select('role, host_type, agent_plan')
     .eq('id', userId)
     .single();
-
-  if (userData?.host_type === 'agent' && userData?.agent_plan) {
-    return `agent_${userData.agent_plan}`;
-  }
-
   const { data } = await supabase
     .from('subscriptions')
     .select('plan')
     .eq('user_id', userId)
     .eq('status', 'active')
-    .single();
-  return data?.plan ?? 'free';
+    .maybeSingle();
+  if ((userData?.role ?? 'renter') === 'renter') return `renter:${data?.plan ?? 'free'}`;
+  return resolveAccountPlan({ role: userData?.role, hostType: userData?.host_type, agentPlan: userData?.agent_plan, subscriptionPlan: data?.plan });
 }
 
 async function getUsageCount(supabase: any, userId: string): Promise<number> {
@@ -229,7 +215,7 @@ async function getUserProfile(supabase: any, userId: string) {
   const { data: userData } = await supabase
     .from('users')
     .select(`
-      full_name, age, occupation, bio, city, neighborhood, zodiac_sign, gender,
+      city, neighborhood,
       apartment_search_type,
       preferred_neighborhoods,
       nice_to_have_amenities,
@@ -254,8 +240,7 @@ async function getUserProfile(supabase: any, userId: string) {
       ideal_roommate_text,
       dealbreakers,
       max_roommates,
-      preferred_neighborhoods,
-      household_gender_preference
+      preferred_neighborhoods
     `)
     .eq('user_id', userId)
     .single();
@@ -265,16 +250,8 @@ async function getUserProfile(supabase: any, userId: string) {
     : userData?.preferred_neighborhoods || [];
 
   return {
-    name: userData?.full_name,
-    age: userData?.age,
-    occupation: userData?.occupation,
-    bio: userData?.bio,
-    gender: userData?.gender,
     city: userData?.city,
     neighborhood: userData?.neighborhood,
-    zodiac_sign: userData?.zodiac_sign,
-    apartment_search_type: userData?.apartment_search_type,
-    household_gender_preference: profileData?.household_gender_preference,
     preferred_neighborhoods: neighborhoods,
     nice_to_have_amenities: userData?.nice_to_have_amenities || [],
     amenity_preferences: userData?.amenity_preferences || [],
@@ -291,8 +268,9 @@ async function getUserProfile(supabase: any, userId: string) {
     drinking: profileData?.drinking,
     pets: profileData?.pets,
     interests: profileData?.interests,
-    profile_note: profileData?.profile_note,
-    ideal_roommate_text: profileData?.ideal_roommate_text,
+    // R4/R7: free text only after protected-phrase scrubbing.
+    profile_note: scrubFreeText(profileData?.profile_note),
+    ideal_roommate_text: scrubFreeText(profileData?.ideal_roommate_text),
     dealbreakers: profileData?.dealbreakers || [],
     max_roommates: profileData?.max_roommates,
     profile: profileData,
@@ -313,7 +291,7 @@ async function getTopMatches(supabase: any, userId: string) {
   const targetIds = scores.map((s: any) => s.target_id);
   const { data: users } = await supabase
     .from('users')
-    .select('id, full_name, occupation, zodiac_sign')
+    .select('id')
     .in('id', targetIds);
 
   const userMap = new Map((users ?? []).map((u: any) => [u.id, u]));
@@ -323,9 +301,6 @@ async function getTopMatches(supabase: any, userId: string) {
     return {
       target_id: s.target_id,
       score: s.score,
-      name: u?.full_name,
-      occupation: u?.occupation,
-      zodiac_sign: u?.zodiac_sign,
     };
   });
 }
@@ -334,7 +309,7 @@ async function getNearbyListings(supabase: any, profile: any) {
   if (!profile.city) return [];
   const { data } = await supabase
     .from('listings')
-    .select('title, price, type, neighborhood, bedrooms, bathrooms, is_featured, description, preferred_tenant_gender')
+    .select('title, price, type, neighborhood, bedrooms, bathrooms, is_featured, description')
     .eq('city', profile.city)
     .gte('price', profile.budget_min ?? 0)
     .lte('price', profile.budget_max ?? 999999)
@@ -673,14 +648,12 @@ async function getNeighborhoodContext(supabase: any, message: string, profile: a
 
 function buildSystemPrompt(profile: any, topMatches: any[], listings: any[], plan: string, memoryContext: string = '', neighborhoodContext: string = ''): string {
   const matchSummary = topMatches.length > 0
-    ? topMatches.map((m: any) =>
-        `${m.name ?? 'Unknown'} (${m.score}% match, ${m.occupation ?? 'unknown occupation'}, ${m.zodiac_sign ?? 'unknown sign'})`
-      ).join('; ')
+    ? topMatches.map((m: any, i: number) => `Match ${i + 1} (${m.score}% match)`).join('; ')
     : 'no top matches yet';
 
   const listingSummary = listings.length > 0
     ? listings.map((l: any) =>
-        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.preferred_tenant_gender && l.preferred_tenant_gender !== 'any' ? ` (${l.preferred_tenant_gender === 'female_only' ? 'Women only' : 'Men only'})` : ''}${l.is_featured ? ' (featured)' : ''}${l.description ? ` — About: "${l.description.slice(0, 200)}"` : ''}`
+        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.is_featured ? ' (featured)' : ''}${scrubFreeText(l.description, 200) ? ` — About: "${scrubFreeText(l.description, 200)}"` : ''}`
       ).join('; ')
     : 'no listings in their price range right now';
 
@@ -777,7 +750,7 @@ IMPORTANT STYLE RULES:
 - Write like a human texting a friend, not like a customer service bot
 - Never use bullet points or numbered lists — always write in natural sentences
 - Keep responses short: 2-4 sentences is ideal, 5-6 max unless they ask for detail
-- Use the user's first name occasionally but not every single message — that gets annoying
+- You don't know the user's name; don't ask for it or guess it
 - Never say things like "Certainly!", "Great question!", "I'd be happy to help!", or "Of course!"
 - Never start a response with "I" — vary your sentence openers
 - If you don't know something, say so casually ("honestly I'm not sure about that one")
@@ -785,16 +758,12 @@ IMPORTANT STYLE RULES:
 - React to what they say — if they seem excited, match that energy; if they're stressed, be calm
 
 WHAT YOU KNOW ABOUT THIS USER:
-Name: ${profile.name ?? 'the user'}
-Age: ${profile.age ?? 'unknown'}, ${profile.occupation ?? 'unknown occupation'}
 Budget: $${profile.budget_min ?? '?'}-$${profile.budget_max ?? '?'}/mo
 Looking in: ${profile.neighborhood ?? profile.city ?? 'New York'}
 Move-in: ${profile.move_in_date ?? profile.move_in_timeline ?? 'flexible'}
-Zodiac: ${profile.zodiac_sign ?? 'unknown'}
 Interests: ${profile.interests?.join(', ') ?? 'not set'}
 Pets: ${profile.pets ?? 'none'}
-Cleanliness: ${profile.cleanliness ?? '?'}/5, Sleep: ${profile.sleep_schedule ?? '?'}, Noise tolerance: ${profile.noise_tolerance ?? '?'}/5${profile.bio ? `\nBio: "${profile.bio}"` : ''}${profile.profile_note ? `\nIn their own words: "${profile.profile_note}"` : ''}
-${profile.apartment_search_type === 'with_roommates' ? 'Search type: Looking for a roommate' : profile.apartment_search_type === 'solo' ? 'Search type: Looking for an apartment (solo)' : profile.apartment_search_type === 'with_partner' ? 'Search type: Looking for an apartment (with partner)' : profile.apartment_search_type === 'have_group' ? 'Search type: Looking for an apartment (with group)' : ''}
+Cleanliness: ${profile.cleanliness ?? '?'}/5, Sleep: ${profile.sleep_schedule ?? '?'}, Noise tolerance: ${profile.noise_tolerance ?? '?'}/5${profile.profile_note ? `\nIn their own words: "${profile.profile_note}"` : ''}
 ${profile.preferred_neighborhoods?.length ? `Preferred neighborhoods: ${profile.preferred_neighborhoods.join(', ')}` : ''}
 ${profile.amenity_preferences?.length ? `Must-have amenities: ${profile.amenity_preferences.join(', ')}` : ''}
 ${profile.nice_to_have_amenities?.length ? `Nice-to-have amenities: ${profile.nice_to_have_amenities.join(', ')}` : ''}
@@ -802,8 +771,6 @@ ${profile.preferred_bedrooms !== undefined && profile.preferred_bedrooms !== nul
 ${profile.max_roommates ? `Max roommates: ${profile.max_roommates === 4 ? '4+' : profile.max_roommates}` : ''}
 ${profile.dealbreakers?.length ? `Dealbreakers: ${profile.dealbreakers.join(', ')}` : ''}
 ${profile.ideal_roommate_text ? `Ideal roommate description: "${profile.ideal_roommate_text}"` : ''}
-${profile.household_gender_preference ? `Household gender preference: ${profile.household_gender_preference === 'any' ? 'Open to all' : profile.household_gender_preference === 'female_only' ? 'Women only' : profile.household_gender_preference === 'male_only' ? 'Men only' : 'Same gender'}` : ''}
-${profile.gender ? `Gender: ${profile.gender}` : ''}
 ${profile.apartment_search_type && profile.apartment_search_type !== 'with_roommates' ? `\nThis user is looking for an APARTMENT (not a roommate).
 When helping this place seeker:
 - Reference their specific budget range ($${profile.budget_min ?? '?'}-$${profile.budget_max ?? '?'}), preferred neighborhoods${profile.preferred_neighborhoods?.length ? ` (${profile.preferred_neighborhoods.join(', ')})` : ''}, and must-have amenities
@@ -825,7 +792,7 @@ When there's a conflict between structured data and free text, mention both to t
 When free text adds information not captured in any structured field, treat it as valid preference data.
 Use the user's bio for roommate matching (shared interests, lifestyle signals) and listing recommendations (proximity to activities mentioned).
 
-Only reference listings and matches that are listed above — never make up names or prices.
+Only reference listings and matches that are listed above — never make up names or prices. Refer to matches as "Match 1", "Match 2", ….\n\n${FAIR_HOUSING_PROMPT_RULE}
 If they ask about someone not in the matches list, say you don't have info on that person yet.`;
 
   if (neighborhoodContext) {
@@ -857,7 +824,6 @@ IMPORTANT STYLE RULES:
 - Suggest concrete next steps when appropriate
 
 WHAT YOU KNOW ABOUT THIS AGENT:
-Name: ${profile.name ?? 'the agent'}
 City: ${profile.city ?? 'unknown'}
 Plan: ${plan.replace('agent_', '')}
 

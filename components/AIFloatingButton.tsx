@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet, ViewStyle } from 'react-native';
+import { palette, MIN_TEXT } from '../constants/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from './VectorIcons';
 import * as Haptics from 'expo-haptics';
@@ -22,13 +23,16 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
   return (
     <Pressable
       style={containerStyle}
+      accessibilityRole="button"
+      accessibilityLabel="Pi, your assistant"
+      hitSlop={6}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onPress();
       }}
     >
       <LinearGradient
-        colors={['#ff6b5b', '#e83a2a']}
+        colors={[palette.coralDeep, '#A3241D']} // M1: white 'Pi' label ≥5.47:1 (was ~3.5:1 on device)
         style={styles.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -58,12 +62,15 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 14,
     paddingVertical: 9,
+    minHeight: 38,
     borderRadius: 20,
   },
   label: {
-    fontSize: 12,
+    fontSize: MIN_TEXT,
     fontWeight: '800',
     color: '#fff',
     letterSpacing: 0.5,
   },
 });
+
+

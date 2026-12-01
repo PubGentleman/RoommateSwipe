@@ -1,5 +1,13 @@
 export type RenterPlan = 'free' | 'plus' | 'elite';
 
+/**
+ * Paid renter plans (Plus $14.99 / Elite $29.99) are DISABLED: renters stay free
+ * (pricing change Nov 30 2026 ~5:59 PM ET; Legal Art. 12-C / FARE Act). The tiers remain only
+ * so existing rows still load; nothing renter-facing can be bought (checkout rejects it).
+ */
+export { RENTER_PAID_PLANS_ENABLED } from '../supabase/functions/_shared/pricing.ts';
+import { RENTER_PI_PER_DAY } from '../supabase/functions/_shared/pricing.ts';
+
 export type AutoMatchPriority = 'standard' | 'priority' | 'highest';
 
 export interface RenterPlanLimits {
@@ -58,7 +66,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
     hasConflictDetection: false,
     hasCompatibilityBreakdown: false,
     canSeeContactInfo: false,
-    piMessagesPerDay: 5,
+    piMessagesPerDay: RENTER_PI_PER_DAY.free,
     piInsightLevel: 'summary',
     hasPiDeckReranking: false,
     maxPendingAutoGroups: 1,
@@ -69,7 +77,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
   plus: {
     plan: 'plus',
     label: 'Plus',
-    price: '$14.99/mo',
+    price: '$0 (not sold)',
     dailySwipes: -1,
     maxGroups: 3,
     hasAdvancedFilters: true,
@@ -89,7 +97,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
     hasConflictDetection: false,
     hasCompatibilityBreakdown: false,
     canSeeContactInfo: true,
-    piMessagesPerDay: 50,
+    piMessagesPerDay: RENTER_PI_PER_DAY.plus,
     piInsightLevel: 'highlights',
     hasPiDeckReranking: true,
     maxPendingAutoGroups: 2,
@@ -100,7 +108,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
   elite: {
     plan: 'elite',
     label: 'Elite',
-    price: '$29.99/mo',
+    price: '$0 (not sold)',
     dailySwipes: -1,
     maxGroups: -1,
     hasAdvancedFilters: true,
@@ -120,7 +128,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
     hasConflictDetection: true,
     hasCompatibilityBreakdown: true,
     canSeeContactInfo: true,
-    piMessagesPerDay: 200,
+    piMessagesPerDay: RENTER_PI_PER_DAY.elite,
     piInsightLevel: 'full',
     hasPiDeckReranking: true,
     maxPendingAutoGroups: 3,

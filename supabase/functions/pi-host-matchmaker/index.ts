@@ -1,26 +1,22 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  serializeCompactContext, stripName, trimAndSanitize, sanitizeValue,
+  serializeCompactContext, stripName, sanitizeValue,
   CORS_HEADERS, errorResponse, jsonResponse,
-  PI_HOST_PERSONA,
+  PI_HOST_PERSONA, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
+import {
+  effectiveTenantGenderPreference, genderPreferenceAllows, normalizeSelfGender,
+  scrubFreeText, validatePiOutput,
+} from '../_shared/matching/index.ts';
+import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const HOST_MONTHLY_LIMITS: Record<string, number> = {
-  free: 5, basic: 5, starter: 10, plus: 30, pro: 100, business: 200, elite: 200,
-};
-
-const AGENT_MONTHLY_LIMITS: Record<string, number> = {
-  pay_per_use: 20, starter: 100, pro: 200, business: 500,
-};
-
-const COMPANY_MONTHLY_LIMITS: Record<string, number> = {
-  starter: 200, pro: 500, enterprise: -1,
-};
+// Monthly Pi limits come from ../_shared/pricing.ts (one source of truth); the three local
+// HOST/AGENT/COMPANY_MONTHLY_LIMITS tables were removed (they disagreed with the client).
 
 async function getHostPlanAndLimit(supabase: any, userId: string): Promise<{ plan: string; limit: number }> {
   const { data: userData } = await supabase
@@ -30,8 +26,8 @@ async function getHostPlanAndLimit(supabase: any, userId: string): Promise<{ pla
     .single();
 
   if (userData?.host_type === 'agent') {
-    const plan = userData.agent_plan || 'pay_per_use';
-    return { plan, limit: AGENT_MONTHLY_LIMITS[plan] ?? 20 };
+        const id = resolveAccountPlan({ hostType: 'agent', agentPlan: userData.agent_plan });
+    return { plan: id, limit: PLANS[id].piCallsPerMonth };
   }
 
   if (userData?.host_type === 'company') {
@@ -42,8 +38,8 @@ async function getHostPlanAndLimit(supabase: any, userId: string): Promise<{ pla
       .eq('status', 'active')
       .maybeSingle();
     const rawPlan = sub?.plan || 'starter';
-    const normalized = rawPlan.replace('company_', '');
-    return { plan: normalized, limit: COMPANY_MONTHLY_LIMITS[normalized] ?? 200 };
+        const id = resolveAccountPlan({ hostType: 'company', subscriptionPlan: rawPlan });
+    return { plan: id, limit: PLANS[id].piCallsPerMonth };
   }
 
   const { data: sub } = await supabase
@@ -53,7 +49,8 @@ async function getHostPlanAndLimit(supabase: any, userId: string): Promise<{ pla
     .eq('status', 'active')
     .maybeSingle();
   const plan = sub?.plan || 'free';
-  return { plan, limit: HOST_MONTHLY_LIMITS[plan] ?? 5 };
+  const id = resolveAccountPlan({ hostType: 'individual', subscriptionPlan: plan });
+  return { plan: id, limit: PLANS[id].piCallsPerMonth };
 }
 
 serve(async (req) => {
@@ -100,8 +97,7 @@ serve(async (req) => {
 
     const { plan, limit } = await getHostPlanAndLimit(supabase, user.id);
 
-    const freePlans = ['free', 'none', 'pay_per_use'];
-    if (!freePlans.includes(plan)) {
+    if ((PLANS[plan as keyof typeof PLANS]?.monthlyCents ?? 0) > 0) {
       const { data: activeSub } = await supabase
         .from('subscriptions')
         .select('status')
@@ -147,14 +143,23 @@ serve(async (req) => {
 
     const candidateUserIds = (renterCandidates || []).map((r: any) => r.user_id).filter((id: string) => id !== user.id);
 
+    // Only what's needed to filter/display; never age, birthday, gender (except for the
+    // gated listing preference check below, server-side only), occupation or zodiac.
     const { data: candidateUsers } = await supabase
       .from('users')
-      .select('*')
+      .select('id, full_name, gender, role, onboarding_step')
       .in('id', candidateUserIds)
       .eq('role', 'renter')
       .eq('onboarding_step', 'complete');
 
-    const validUserIds = new Set((candidateUsers || []).map((u: any) => u.id));
+    // R1: honor the listing's tenant-gender preference only when the listing passes the
+    // live-in gate (room/shared room, host lives in, individual host, attested). Gender is
+    // used here deterministically and is never sent to the model.
+    const { data: hostRow } = await supabase.from('users').select('host_type').eq('id', user.id).maybeSingle();
+    const tenantPref = effectiveTenantGenderPreference(listing, hostRow?.host_type);
+    const eligibleUsers = (candidateUsers || []).filter((u: any) =>
+      tenantPref === 'any' || genderPreferenceAllows(tenantPref, undefined, normalizeSelfGender(u.gender)) === true);
+    const validUserIds = new Set(eligibleUsers.map((u: any) => u.id));
     const filteredCandidates = (renterCandidates || []).filter((r: any) => validUserIds.has(r.user_id));
 
     const { data: groupCandidates } = await supabase
@@ -164,7 +169,9 @@ serve(async (req) => {
       .gte('member_count', 2)
       .limit(10);
 
-    const userMap = new Map((candidateUsers || []).map((u: any) => [u.id, u]));
+    const userMap = new Map<string, any>(eligibleUsers.map((u: any) => [u.id, u]));
+    const reg = new PiRefRegistry('c');
+    const groupReg = new PiRefRegistry('g');
 
     const listingContext = `LISTING:
 - Title: ${sanitizeValue(listing.title || 'Untitled')}
@@ -178,15 +185,15 @@ serve(async (req) => {
 - Existing roommates: ${listing.existing_roommates_count || 0}
 - Transit nearby: ${(listing.nearby_transit || []).join(', ') || 'not specified'}
 - Pet policy: ${listing.pet_policy || 'not specified'}
-- Description: ${trimAndSanitize(listing.description, 400)}`;
+- Description: ${scrubFreeText(listing.description, 400) ?? 'not provided'}`;
 
     const renterSummaries = filteredCandidates.slice(0, 20).map((p: any) => {
-      const u = userMap.get(p.user_id) || {};
-      return serializeCompactContext(p.user_id, u, p, 0);
+      // Allowlist serializer only (R4): lifestyle fields, per-request ref c1, c2, …
+      return serializeCompactContext(p.user_id, { id: p.user_id }, { ...p, ideal_roommate_text: undefined }, 0, reg).replace(/ \| Score: 0/, '');
     }).join('\n\n');
 
     const groupSummaries = (groupCandidates || []).map((g: any) => {
-      return `[GROUP:${g.id}] "${sanitizeValue(g.name)}" — ${g.member_count} members
+      return `[${groupReg.ref(g.id)}] group of ${g.member_count}
   Budget: $${g.budget_min || '?'}-$${g.budget_max || '?'}
   Move-in: ${g.move_in_date || '?'}
   Neighborhoods: ${(g.preferred_neighborhoods || []).join(',') || '-'}`;
@@ -223,8 +230,7 @@ Respond with ONLY this JSON:
   "recommendations": [
     {
       "type": "renter",
-      "target_id": "user_id_here",
-      "name": "First name only",
+      "target_id": "c1",
       "match_strength": "strong" | "good" | "moderate",
       "reason": "2-3 sentences explaining why this person is a great fit for THIS specific listing",
       "suggested_action": "suggested next step for the host (e.g., 'Send a message about their move-in timeline', 'Invite to a showing')"
@@ -233,8 +239,9 @@ Respond with ONLY this JSON:
   "market_insight": "1-2 sentences about the listing's market position and any suggestions"
 }
 
-For groups, use "type": "group" and "id" is the group ID. Keep recommendations to 5 max. Be specific in reasons — reference actual data from both the listing and candidate profiles.`;
+For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). Use refs exactly as given. Keep recommendations to 5 max. Be specific in reasons — reference actual data from both the listing and candidate profiles.`;
 
+    logPiPayload('host_matchmaker', prompt);
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -243,7 +250,7 @@ For groups, use "type": "group" and "id" is the group ID. Keep recommendations t
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: PI_SONNET_MODEL,
         max_tokens: 1536,
         system: PI_HOST_PERSONA,
         messages: [{ role: 'user', content: prompt }],
@@ -280,24 +287,34 @@ For groups, use "type": "group" and "id" is the group ID. Keep recommendations t
 
     const validRenterIds = new Set(filteredCandidates.map((r: any) => r.user_id));
     const validGroupIds = new Set((groupCandidates || []).map((g: any) => g.id));
+    const resolveTarget = (r: any): string | undefined => {
+      const ref = r?.target_id ?? r?.id;
+      return r?.type === 'group' ? groupReg.resolve(ref) : reg.resolve(ref);
+    };
 
     const validStrengths = ['strong', 'good', 'moderate'];
     result.recommendations = (result.recommendations || [])
+      // Schema + protected-term validation; drop anything that fails (R4).
+      .map((r: any) => validPiRec(r) ? { ...r, _real: resolveTarget(r) } : null)
       .filter((r: any) => {
-        const rid = r.target_id || r.id;
-        if (r.type === 'renter') return validRenterIds.has(rid);
-        if (r.type === 'group') return validGroupIds.has(rid);
+        if (!r?._real) return false;
+        if (r.type === 'renter') return validRenterIds.has(r._real);
+        if (r.type === 'group') return validGroupIds.has(r._real);
         return false;
       })
       .slice(0, 5)
       .map((r: any) => ({
         type: r.type || 'renter',
-        target_id: r.target_id || r.id,
-        name: stripName(r.name),
+        target_id: r._real,
+        // Display name is looked up server-side; the model never saw it.
+        name: r.type === 'renter'
+          ? stripName(userMap.get(r._real)?.full_name)
+          : sanitizeValue((groupCandidates || []).find((g: any) => g.id === r._real)?.name),
         match_strength: validStrengths.includes(r.match_strength) ? r.match_strength : 'moderate',
         reason: r.reason || 'Potential fit based on budget and preferences',
         suggested_action: r.suggested_action || r.action || 'Review their profile',
       }));
+    if (result.market_insight && !validatePiOutput({ m: result.market_insight }, { m: 'string' }, 400)) result.market_insight = null;
 
     await Promise.all([
       supabase.from('pi_host_recommendations').insert({
@@ -305,13 +322,13 @@ For groups, use "type": "group" and "id" is the group ID. Keep recommendations t
         listing_id: listingId,
         recommendations: result.recommendations,
         market_insight: result.market_insight || null,
-        model_used: 'claude-sonnet-4-5',
+        model_used: PI_SONNET_MODEL,
       }),
       supabase.from('pi_usage_log').insert({
         user_id: user.id,
         feature: 'host_matchmaker',
         tokens_used: tokensUsed,
-        model_used: 'claude-sonnet-4-5',
+        model_used: PI_SONNET_MODEL,
       }),
     ]);
 
@@ -325,3 +342,9 @@ For groups, use "type": "group" and "id" is the group ID. Keep recommendations t
     return errorResponse('Matchmaker analysis failed', 500);
   }
 });
+
+function validPiRec(r: unknown): boolean {
+  return !!validatePiOutput(r, {
+    type: 'string', target_id: 'string', match_strength: 'string', reason: 'string', suggested_action: 'string',
+  }, 400);
+}

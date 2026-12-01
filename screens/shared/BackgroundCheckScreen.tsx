@@ -10,6 +10,7 @@ import { ScreenScrollView } from '../../components/ScreenScrollView'
 import { startBackgroundCheck, getMyBackgroundCheck, pollVerificationStatus, BackgroundCheckBadge as BadgeType } from '../../services/backgroundCheckService'
 import { BackgroundCheckBadge } from '../../components/BackgroundCheckBadge'
 import * as WebBrowser from 'expo-web-browser'
+import { ID_VERIFIED_BADGE_LABEL, ENHANCED_CHECK_ENABLED, sandboxMayAwardBadge } from '../../constants/verification'
 import WebBackgroundCheckScreen from '../web/WebBackgroundCheckScreen';
 
 export const BackgroundCheckScreen = ({ navigation }: any) => {
@@ -42,7 +43,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
     if (isDev) {
       const confirmed = await confirm({
         title: 'Dev Mode',
-        message: `Simulate ${selectedPlan} background check approval?`,
+        message: 'Simulate ID verification approval (dev only)?',
         confirmText: 'Approve',
         variant: 'info',
       })
@@ -50,9 +51,8 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         setBadge({
           status: 'approved',
           identityVerified: true,
-          criminalClear: true,
-          creditScoreRange: selectedPlan === 'premium' ? 'good' : undefined,
-          checkType: selectedPlan,
+          criminalClear: false, // Legal A3: an ID check never implies criminal history
+          checkType: 'standard',
           expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
         })
       }
@@ -64,12 +64,17 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
       const result = await startBackgroundCheck(selectedPlan)
 
       if (result.sandbox || !result.shareableUrl) {
+        // Legal A3: a sandbox result can never award a badge in a production build.
+        if (!sandboxMayAwardBadge(!__DEV__)) {
+          await alert({ title: 'Verification unavailable', message: 'ID verification is not available right now. Please try again later.', variant: 'info' })
+          setStarting(false)
+          return
+        }
         setBadge({
           status: 'approved',
           identityVerified: true,
-          criminalClear: true,
-          creditScoreRange: selectedPlan === 'premium' ? 'good' : undefined,
-          checkType: selectedPlan,
+          criminalClear: false, // Legal A3: an ID check never implies criminal history
+          checkType: 'standard',
           expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
         })
         await alert({
@@ -109,10 +114,10 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         <View style={[styles.successCard, { backgroundColor: theme.backgroundSecondary }]}>
           <Feather name="shield" size={60} color="#4CAF50" />
           <ThemedText style={[Typography.h2, { color: theme.text, marginTop: Spacing.md }]}>
-            You're Verified
+            ID verified
           </ThemedText>
           <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginTop: Spacing.sm }]}>
-            Your badges are showing on your profile and boosting your matches.
+            Your profile shows "{ID_VERIFIED_BADGE_LABEL}". This confirms your identity only; it is not a background, criminal or credit check.
           </ThemedText>
           <View style={{ marginTop: Spacing.lg }}>
             <BackgroundCheckBadge badge={badge} size="large" />
@@ -124,7 +129,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
           ) : null}
         </View>
 
-        {badge.checkType === 'standard' ? (
+        {ENHANCED_CHECK_ENABLED && badge.checkType === 'standard' ? (
           <Pressable
             style={[styles.upgradeCard, { backgroundColor: theme.backgroundSecondary }]}
             onPress={() => {
@@ -164,9 +169,9 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
 
   return (
     <ScreenScrollView>
-      <ThemedText style={[Typography.h2, { color: theme.text }]}>Get Verified</ThemedText>
+      <ThemedText style={[Typography.h2, { color: theme.text }]}>Verify your ID</ThemedText>
       <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, marginBottom: Spacing.lg }]}>
-        Verified profiles get matched faster. Hosts trust renters who've been verified.
+        Confirm you are who you say you are. This is an identity check only, not a background, criminal or credit check.
       </ThemedText>
 
       <Pressable
@@ -183,11 +188,13 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         </View>
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Government ID verification</ThemedText>
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Selfie match confirmation</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Identity Verified badge</ThemedText>
+        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>"{ID_VERIFIED_BADGE_LABEL}" badge</ThemedText>
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>KYC compliance check</ThemedText>
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
       </Pressable>
 
+      {/* Legal A3: "Enhanced Check" hidden — it ran the same identity template and its listed extras did not exist. */}
+      {ENHANCED_CHECK_ENABLED ? (
       <Pressable
         style={[
           styles.planCard,
@@ -209,11 +216,12 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
         <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Verified badge on profile</ThemedText>
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
       </Pressable>
+      ) : null}
 
       <View style={styles.trustNote}>
         <Feather name="lock" size={14} color={theme.textSecondary} />
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, flex: 1, lineHeight: 18 }]}>
-          Your verification details are private. Only verification badges are shown to other users. Powered by Plaid.
+          Your verification details are private. Others see only "{ID_VERIFIED_BADGE_LABEL}". Powered by Plaid.
         </ThemedText>
       </View>
 
@@ -226,7 +234,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
           <ActivityIndicator color={theme.text} />
         ) : (
           <ThemedText style={styles.startButtonText}>
-            Start {selectedPlan === 'premium' ? 'Enhanced' : 'Identity'} Check — ${selectedPlan === 'premium' ? '5' : '2'}
+            Start ID check — $2
           </ThemedText>
         )}
       </Pressable>

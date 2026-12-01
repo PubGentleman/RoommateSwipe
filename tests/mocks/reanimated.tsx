@@ -1,0 +1,11 @@
+import React from 'react';
+import { View, Text, ScrollView } from 'react-native';
+const anim = { duration: () => anim, delay: () => anim, springify: () => anim };
+export const FadeIn = anim; export const FadeInDown = anim; export const FadeOut = anim; export const FadeInUp = anim;
+export const useReducedMotion = () => false;
+export const useAnimatedStyle = (f: any) => { try { return f(); } catch { return {}; } };
+export const useSharedValue = (v: any) => ({ value: v });
+export const withSpring = (v: any) => v; export const withTiming = (v: any) => v;
+const AnimatedView = ({ entering, exiting, layout, ...p }: any) => React.createElement(View, p);
+const Animated: any = { View: AnimatedView, Text, ScrollView, createAnimatedComponent: (c: any) => c };
+export default Animated;

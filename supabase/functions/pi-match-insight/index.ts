@@ -1,17 +1,18 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  serializeFullContext, CORS_HEADERS, errorResponse, jsonResponse,
+  serializeFullContext, logPiPayload, PiRefRegistry, CORS_HEADERS, errorResponse, jsonResponse,
   PI_MATCH_INSIGHT_PERSONA,
 } from '../_shared/pi-utils.ts';
+import { validatePiOutput, stripProtectedFields } from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
+import { renterPiDailyLimit } from '../_shared/pricing.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const RENTER_DAILY_LIMITS: Record<string, number> = {
-  free: 5, basic: 5, plus: 50, elite: 200,
-};
+// Renter daily Pi caps: ../_shared/pricing.ts renterPiDailyLimit (one copy instead of four).
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
@@ -56,7 +57,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const plan = sub?.plan || 'free';
-    const dailyLimit = RENTER_DAILY_LIMITS[plan] ?? 5;
+    const dailyLimit = renterPiDailyLimit(plan);
 
     const today = new Date().toISOString().split('T')[0];
     const { count } = await supabase
@@ -69,7 +70,7 @@ serve(async (req) => {
     if ((count ?? 0) >= dailyLimit) {
       return errorResponse(
         plan === 'free' || plan === 'basic'
-          ? `Daily Pi limit reached (${dailyLimit}). Upgrade to Plus for more insights.`
+          ? `Daily Pi limit reached (${dailyLimit}). It resets tomorrow.`
           : `Daily Pi limit reached (${dailyLimit}).`,
         429
       );
@@ -84,11 +85,14 @@ serve(async (req) => {
 
     if (!userResult.data || !targetResult.data) return errorResponse('Profiles not found', 404);
 
-    const userContext = serializeFullContext(userResult.data, userProfileResult.data, 'USER A (the person requesting this insight)');
-    const targetContext = serializeFullContext(targetResult.data, targetProfileResult.data, 'USER B (potential roommate)');
+    const reg = new PiRefRegistry('c');
+    const userContext = serializeFullContext(userResult.data, userProfileResult.data, 'USER A (the person requesting this insight)', reg);
+    const targetContext = serializeFullContext(targetResult.data, targetProfileResult.data, 'USER B (potential roommate)', reg);
 
-    const breakdownText = scoreBreakdown
-      ? `\nDETERMINISTIC SCORE BREAKDOWN:\n${typeof scoreBreakdown === 'object' ? Object.entries(scoreBreakdown).map(([k, v]) => `- ${k}: ${v}`).join('\n') : `Total: ${scoreBreakdown}`}`
+    // Older clients may still send age/zodiac/gender factors; never forward them.
+    const safeBreakdown = scoreBreakdown && typeof scoreBreakdown === 'object' ? stripProtectedFields(scoreBreakdown) : scoreBreakdown;
+    const breakdownText = safeBreakdown
+      ? `\nDETERMINISTIC SCORE BREAKDOWN:\n${typeof safeBreakdown === 'object' ? Object.entries(safeBreakdown).map(([k, v]) => `- ${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join('\n') : `Total: ${safeBreakdown}`}`
       : '';
 
     const prompt = `${userContext}
@@ -96,7 +100,7 @@ serve(async (req) => {
 ${targetContext}
 ${breakdownText}
 
-Analyze the compatibility between these two people as potential roommates. Go beyond the numbers — look at personality signals, lifestyle alignment, and the subtle dynamics that make or break a living situation.
+Analyze the compatibility between these two people as potential roommates using only the lifestyle fields above (sleep, cleanliness, noise, guests, smoking, pets, budget band, neighborhoods, move-in window, work hours/WFH, household habits, shared expenses). Refer to them as "you" and "they" or by the ref ids.
 
 Respond with ONLY this JSON:
 {
@@ -106,6 +110,7 @@ Respond with ONLY this JSON:
   "confidence": 0.0-1.0
 }`;
 
+    logPiPayload('match_insight', prompt);
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -138,6 +143,9 @@ Respond with ONLY this JSON:
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (jsonMatch) result = JSON.parse(jsonMatch[0]);
     } catch {}
+
+    // JSON-schema + protected-term validation (Legal memo §4 item 4).
+    result = validatePiOutput(result, { summary: 'string', highlights: 'string[]', warnings: 'string[]', confidence: 'number' });
 
     if (!result?.summary) {
       result = {
@@ -189,3 +197,5 @@ Respond with ONLY this JSON:
     });
   }
 });
+
+

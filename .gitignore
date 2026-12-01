@@ -43,3 +43,5 @@ app-example
 /ios
 /android
 attached_assets/
+preview-harness-out/
+.wrangler/

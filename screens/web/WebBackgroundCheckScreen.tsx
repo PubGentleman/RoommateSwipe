@@ -5,29 +5,33 @@ import { C, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { startBackgroundCheck, getMyBackgroundCheck } from '../../services/backgroundCheckService';
+import { ID_VERIFIED_BADGE_LABEL } from '../../constants/verification';
 
+// Legal A3: the flow is Plaid Identity Verification ONLY. The page previously advertised
+// eviction, criminal and credit checks, "Checkr", "$29" and an FCRA consumer-report
+// authorization — none of which the backend does. Copy now matches what actually runs.
 const CHECKS: { label: string; icon: keyof typeof Feather.glyphMap }[] = [
-  { label: 'Identity verification', icon: 'user-check' },
-  { label: 'Eviction history (7 years)', icon: 'file-text' },
-  { label: 'Criminal background (national)', icon: 'shield' },
-  { label: 'Credit summary (soft pull, no impact)', icon: 'credit-card' },
+  { label: 'Government ID check', icon: 'user-check' },
+  { label: 'Selfie match', icon: 'camera' },
 ];
 
 const WHY = [
-  'No more sending the same docs to every landlord',
-  'Get the Verified badge — 3x more replies',
-  'Powered by Checkr · SOC2 secure',
-  'Results in 24–72 hours',
+  `Shows "${ID_VERIFIED_BADGE_LABEL}" on your profile`,
+  'Not a background, criminal, eviction or credit check',
+  'Powered by Plaid Identity Verification',
 ];
 
 function statusLabel(s?: string): { text: string; color: string } {
   switch (s) {
+    case 'approved':
     case 'clear':
     case 'completed':
       return { text: 'Verified', color: C.success };
     case 'pending':
+    case 'processing':
     case 'in_progress':
       return { text: 'In progress', color: '#F59E0B' };
+    case 'declined':
     case 'consider':
     case 'failed':
       return { text: 'Action needed', color: '#EF4444' };
@@ -71,7 +75,7 @@ export default function WebBackgroundCheckScreen() {
         }
         notify('Opening secure verification…');
       } else {
-        notify('Background check started. We\'ll notify you when complete.');
+        notify('ID check started. We\'ll notify you when it\'s done.');
       }
       load();
     } catch (e: any) {
@@ -82,16 +86,17 @@ export default function WebBackgroundCheckScreen() {
   };
 
   const status = statusLabel(badge?.status);
-  const isVerified = badge?.status === 'clear' || badge?.status === 'completed';
+  // Bug fix: the service returns 'approved', which never matched 'clear'/'completed'.
+  const isVerified = badge?.status === 'approved' || badge?.status === 'clear' || badge?.status === 'completed';
 
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="shield" size={22} color={C.ink} />
-          <H2>Background check</H2>
+          <H2>Verify your ID</H2>
         </View>
-        <Sub>Faster lease approvals · Stand out to top hosts</Sub>
+        <Sub>Identity only — not a background, criminal or credit check</Sub>
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
@@ -102,8 +107,8 @@ export default function WebBackgroundCheckScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13, color: C.ink3, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 }}>Your status</Text>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: status.color, marginTop: 2 }}>{status.text}</Text>
-                {badge?.expires_at ? (
-                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>Valid until {new Date(badge.expires_at).toLocaleDateString()}</Text>
+                {(badge?.expiresAt ?? badge?.expires_at) ? (
+                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>Valid until {new Date(badge.expiresAt ?? badge.expires_at).toLocaleDateString()}</Text>
                 ) : null}
               </View>
             </Card>
@@ -121,7 +126,7 @@ export default function WebBackgroundCheckScreen() {
             </Card>
 
             <Card style={{ marginTop: 16 }}>
-              <H3>What we check</H3>
+              <H3>What this checks</H3>
               <View style={{ marginTop: 10, gap: 8 }}>
                 {CHECKS.map((it) => (
                   <View key={it.label} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 8 }}>
@@ -134,10 +139,9 @@ export default function WebBackgroundCheckScreen() {
 
             {!isVerified ? (
               <Card style={{ marginTop: 16, alignItems: 'center' }}>
-                <Text style={{ fontSize: 32, fontWeight: '900', color: C.ink }}>$29</Text>
-                <Text style={{ fontSize: 12, color: C.ink3 }}>One-time · valid for 12 months</Text>
-                <Button label={busy ? 'Starting…' : 'Start background check'} full onPress={onStart} disabled={busy} style={{ marginTop: 16 }} />
-                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>By continuing you authorize a soft credit pull and consumer report under the FCRA.</Text>
+                <Text style={{ fontSize: 12, color: C.ink3 }}>Valid for 12 months</Text>
+                <Button label={busy ? 'Starting…' : 'Start ID check'} full onPress={onStart} disabled={busy} style={{ marginTop: 16 }} />
+                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>We check your ID and a selfie with Plaid. We don't run criminal, eviction or credit checks.</Text>
               </Card>
             ) : null}
           </>
@@ -146,3 +150,5 @@ export default function WebBackgroundCheckScreen() {
     </WebPage>
   );
 }
+
+

@@ -1,3 +1,4 @@
+import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Image, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -6,12 +7,32 @@ import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
+import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
+import {
+  MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
+} from '../../components/MatchingExtrasOptIn';
 
-const SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Final words'] as const;
-type Section = typeof SECTIONS[number];
+const ALL_SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
+type Section = typeof ALL_SECTIONS[number];
+const SECTIONS: Section[] = ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || MATCHING_FLAGS.ageZodiacOptIn);
 
 const INTEREST_TAGS = ['Yoga', 'Running', 'Cooking', 'Coffee', 'Art', 'Music', 'Hiking', 'Travel', 'Reading', 'Gaming', 'Movies', 'Photography', 'Fitness', 'Foodie', 'Concerts', 'Volunteering', 'Tech', 'Fashion'];
-const GENDERS = ['Female', 'Male', 'Non-binary', 'Prefer not to say'];
+// R6: canonical lowercase values (the deck filters compare these); labels are display only.
+const GENDERS: Array<{ k: string; label: string }> = [
+  { k: 'woman', label: 'Woman' },
+  { k: 'man', label: 'Man' },
+  { k: 'nonbinary', label: 'Nonbinary' },
+  { k: 'self_describe', label: 'Self-describe' },
+  { k: 'prefer_not_to_say', label: 'Prefer not to say' },
+];
+// R5: schedule overlap instead of occupation.
+const WORK_HOURS = [
+  { k: 'day', label: 'Daytime' },
+  { k: 'evening', label: 'Evenings' },
+  { k: 'night', label: 'Overnight' },
+  { k: 'variable', label: 'Varies' },
+];
+const WFH_DAYS = ['0', '1', '2', '3', '4', '5'].map((d) => ({ k: d, label: d === '0' ? 'None' : d === '5' ? '5 (all week)' : d }));
 const GUEST_OPTIONS = [
   { k: 'rarely', label: 'Rarely' },
   { k: 'occasionally', label: 'Occasionally' },
@@ -51,7 +72,8 @@ export default function WebProfileQuestionnaireScreen() {
   const [fullName, setFullName] = useState('');
   const [birthday, setBirthday] = useState('');
   const [gender, setGender] = useState('');
-  const [occupation, setOccupation] = useState('');
+  // Was `occupation`. Now an optional line the renter writes; shown only to other renters (Legal 6:59 PM ET review §2).
+  const [whatIDo, setWhatIDo] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
   const [cleanliness, setCleanliness] = useState<number>(3);
@@ -62,6 +84,11 @@ export default function WebProfileQuestionnaireScreen() {
   const [smoking, setSmoking] = useState('');
   const [pets, setPets] = useState('');
   const [workLocation, setWorkLocation] = useState('');
+  const [workHours, setWorkHours] = useState('');
+  const [wfhDays, setWfhDays] = useState('');
+  const [homeDuringDay, setHomeDuringDay] = useState('');
+  const [genderSelfDescription, setGenderSelfDescription] = useState('');
+  const [matchingExtras, setMatchingExtras] = useState<MatchingExtrasValue>(EMPTY_MATCHING_EXTRAS);
   const [commuteAddress, setCommuteAddress] = useState('');
   const [idealRoommate, setIdealRoommate] = useState('');
 
@@ -74,8 +101,10 @@ export default function WebProfileQuestionnaireScreen() {
       const p = me?.profile || {};
       setFullName(u.full_name || '');
       setBirthday(u.birthday || '');
-      setGender(u.gender || '');
-      setOccupation(u.occupation || '');
+      // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
+      setGender(normalizeSelfGender(u.gender) || '');
+      setGenderSelfDescription(u.gender_self_description || '');
+      setWhatIDo(u.what_i_do || ''); // never prefilled from occupation
       setCity(u.city || u.location || '');
       setBio(u.bio || '');
       setPhotos(Array.isArray(p.photos) ? p.photos : []);
@@ -87,6 +116,10 @@ export default function WebProfileQuestionnaireScreen() {
       setSmoking(p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || ''));
       setPets(p.pets || '');
       setWorkLocation(p.work_location || '');
+      setWorkHours(p.work_hours || '');
+      setWfhDays(p.wfh_days !== undefined && p.wfh_days !== null ? String(p.wfh_days) : '');
+      setHomeDuringDay(p.home_during_day === true ? 'yes' : p.home_during_day === false ? 'no' : '');
+      setMatchingExtras(matchingExtrasFromProfile(p));
       setCommuteAddress(p.commute_address || '');
       setIdealRoommate(p.ideal_roommate_text || '');
     } catch (e: any) {
@@ -134,8 +167,9 @@ export default function WebProfileQuestionnaireScreen() {
       const userUpdates: any = {
         full_name: fullName.trim(),
         birthday: birthday.trim() || undefined,
-        gender: gender || undefined,
-        occupation: occupation.trim() || undefined,
+        gender: normalizeSelfGender(gender) || undefined,
+        gender_self_description: gender === 'self_describe' ? (genderSelfDescription.trim() || undefined) : null,
+        what_i_do: whatIDo.trim().slice(0, WHAT_I_DO_MAX) || null,
         city: city.trim() || undefined,
         bio: bio.trim() || undefined,
       };
@@ -148,6 +182,10 @@ export default function WebProfileQuestionnaireScreen() {
         smoking: smoking || undefined,
         pets: pets || undefined,
         work_location: workLocation || undefined,
+        work_hours: workHours || undefined,
+        wfh_days: wfhDays !== '' ? Number(wfhDays) : undefined,
+        home_during_day: homeDuringDay === '' ? undefined : homeDuringDay === 'yes',
+        ...(MATCHING_FLAGS.ageZodiacOptIn ? matchingExtrasToProfileUpdates(matchingExtras) : {}),
         commute_address: commuteAddress.trim() || undefined,
         ideal_roommate_text: idealRoommate.trim() || undefined,
       };
@@ -244,13 +282,16 @@ export default function WebProfileQuestionnaireScreen() {
                 <Text style={s.label}>Gender</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {GENDERS.map((g) => (
-                    <Pressable key={g} onPress={() => setGender(g)}>
-                      <Badge variant={gender === g ? 'primary' : 'neutral'}>{g}</Badge>
+                    <Pressable key={g.k} onPress={() => setGender(g.k)}>
+                      <Badge variant={gender === g.k ? 'primary' : 'neutral'}>{g.label}</Badge>
                     </Pressable>
                   ))}
                 </View>
+                {gender === 'self_describe' ? (
+                  <TextInput value={genderSelfDescription} onChangeText={setGenderSelfDescription} placeholder="In your own words (optional, never used for matching)" placeholderTextColor={C.ink4} style={[s.input, { marginTop: 8 }]} />
+                ) : null}
               </View>
-              <Field label="Occupation" value={occupation} onChangeText={setOccupation} placeholder="Designer" />
+              <Field label="What I do (optional). Shown only to other renters, never to hosts. Not used for matching, search or Pi. Leave blank to hide." value={whatIDo} onChangeText={(v: string) => setWhatIDo(v.slice(0, WHAT_I_DO_MAX))} placeholder="e.g. I bake on weekends" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />
             </View>
           ) : null}
@@ -296,9 +337,19 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
+          {section === 'Matching extras' ? (
+            <View style={{ marginTop: 16 }} testID="prefs-matching-extras">
+              <Sub style={{ marginBottom: 12 }}>Optional. Both are off unless you turn them on, and you can change them any time.</Sub>
+              <MatchingExtrasOptIn value={matchingExtras} onChange={setMatchingExtras} />
+            </View>
+          ) : null}
+
           {section === 'Work' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Work location" value={workLocation} onChange={setWorkLocation} options={WORK_LOCATIONS} />
+              <ChoiceCard label="When do you usually work?" value={workHours} onChange={setWorkHours} options={WORK_HOURS} />
+              <ChoiceCard label="Work-from-home days per week" value={wfhDays} onChange={setWfhDays} options={WFH_DAYS} />
+              <ChoiceCard label="Usually home during the day?" value={homeDuringDay} onChange={setHomeDuringDay} options={[{ k: 'yes', label: 'Yes' }, { k: 'no', label: 'No' }]} />
               <View>
                 <Text style={s.label}>Commute address (work or school)</Text>
                 <TextInput

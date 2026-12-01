@@ -10,8 +10,15 @@ import Purchases, {
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-const RC_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || 'appl_TEBrLjKZRBzOJnqAIUQhtKDdZQs';
-const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || 'goog_bQJLyySFQHwCerKZtVyrnKtrxqf';
+import { resolveRevenueCatKeys, revenueCatKeyForPlatform } from './revenueCatKeys';
+
+// Static references so Expo inlines EXPO_PUBLIC_* at build time. No hardcoded fallbacks.
+const RC_KEYS = resolveRevenueCatKeys({
+  iosApiKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+  iosLegacy: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
+  androidApiKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+  androidLegacy: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
+});
 
 export const RC_ENTITLEMENTS = {
   PLUS: 'plus',
@@ -71,9 +78,7 @@ const RC_PRODUCT_TO_PLAN: Record<string, { plan: string; billingCycle: 'monthly'
 };
 
 function getApiKey(): string {
-  if (Platform.OS === 'ios') return RC_IOS_KEY;
-  if (Platform.OS === 'android') return RC_ANDROID_KEY;
-  return RC_IOS_KEY;
+  return revenueCatKeyForPlatform(RC_KEYS, Platform.OS);
 }
 
 let isConfigured = false;
@@ -226,3 +231,5 @@ export function mapProductToPlan(productIdentifier: string): { plan: string; bil
   const cleanId = productIdentifier.replace(/:.*$/, '');
   return RC_PRODUCT_TO_PLAN[cleanId] || null;
 }
+
+

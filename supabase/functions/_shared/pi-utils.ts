@@ -1,3 +1,6 @@
+import { fromDbRow, buildPiProfilePayload, serializePiPayload, withFairHousingRule, PiRefRegistry, payloadHash } from './matching/index.ts';
+export { PiRefRegistry, payloadHash };
+
 const PII_DENYLIST_KEYS = new Set([
   'id', 'user_id', 'email', 'password', 'password_hash', 'token', 'refresh_token',
   'stripe_customer_id', 'stripe_subscription_id', 'revenuecat_id',
@@ -34,103 +37,68 @@ export function trimAndSanitize(text: string | null | undefined, max = 500): str
   return sanitized.length > capped ? sanitized.substring(0, capped) + '...' : sanitized;
 }
 
+/**
+ * Pi payloads use a fixed ALLOWLIST of lifestyle fields (Legal memo §4 item 4):
+ * no name, age, birthday, zodiac, gender, gender preference, occupation,
+ * cultural/religious answers, income, verification data or photos. People are
+ * referred to by pseudonymous ids. The old denylist above is kept only for
+ * sanitizeValue/stripName callers that still exist elsewhere.
+ */
+/**
+ * Each request creates one PiRefRegistry; people appear as c1, c2, … (the viewer
+ * as "me" in its own registry slot). The map never leaves the server.
+ */
+function allowlistedPayload(reg: PiRefRegistry, userData: Record<string, any> | null, profileData: Record<string, any> | null) {
+  const id = userData?.id ?? profileData?.user_id ?? 'unknown';
+  const profile = fromDbRow({ ...(userData || {}), id }, profileData || {});
+  // Acceptance B1: raw bios and ideal_roommate_text are never sent about a person, even scrubbed.
+  return buildPiProfilePayload(profile, reg);
+}
+
+/** Log a hash of the exact prompt text sent to the model (R4 "what was sent"). */
+export function logPiPayload(feature: string, prompt: string): string {
+  const h = payloadHash(prompt);
+  console.log(`[pi-payload] feature=${feature} hash=${h} chars=${prompt.length}`);
+  return h;
+}
+
+/** `label` must be a role description only (e.g. "USER A"); never put names or ages in it. */
 export function serializeFullContext(
   userData: Record<string, any> | null,
   profileData: Record<string, any> | null,
-  label: string
+  label: string,
+  reg: PiRefRegistry = new PiRefRegistry(),
 ): string {
-  const lines: string[] = [`${label}:`];
-
-  if (userData) {
-    lines.push(`- Name: ${stripName(userData.full_name)}`);
-    for (const [key, value] of Object.entries(userData)) {
-      if (PII_DENYLIST_KEYS.has(key)) continue;
-      if (key === 'full_name') continue;
-      if (value === null || value === undefined || value === '') continue;
-      if (typeof value === 'object' && Object.keys(value).length === 0) continue;
-      if (Array.isArray(value) && value.length === 0) continue;
-
-      const displayValue = typeof value === 'string'
-        ? trimAndSanitize(value, 400)
-        : Array.isArray(value)
-          ? value.map(v => typeof v === 'string' ? sanitizeValue(v) : v).join(', ')
-          : typeof value === 'boolean'
-            ? (value ? 'yes' : 'no')
-            : String(value);
-
-      lines.push(`- ${key}: ${displayValue}`);
-    }
-  }
-
-  if (profileData) {
-    for (const [key, value] of Object.entries(profileData)) {
-      if (PII_DENYLIST_KEYS.has(key)) continue;
-      if (value === null || value === undefined || value === '') continue;
-      if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) continue;
-      if (Array.isArray(value) && value.length === 0) continue;
-
-      const displayValue = typeof value === 'string'
-        ? trimAndSanitize(value, 400)
-        : Array.isArray(value)
-          ? value.map(v => typeof v === 'string' ? sanitizeValue(v) : v).join(', ')
-          : typeof value === 'object'
-            ? trimAndSanitize(JSON.stringify(value), 400)
-            : typeof value === 'boolean'
-              ? (value ? 'yes' : 'no')
-              : String(value);
-
-      lines.push(`- ${key}: ${displayValue}`);
-    }
-  }
-
-  return lines.join('\n');
+  return serializePiPayload(label, allowlistedPayload(reg, userData, profileData));
 }
 
 export function serializeCompactContext(
-  userId: string,
+  _userId: string,
   userData: Record<string, any> | null,
   profileData: Record<string, any> | null,
-  score: number
+  score: number,
+  reg: PiRefRegistry = new PiRefRegistry(),
 ): string {
-  const lines: string[] = [];
-  const u = userData || {};
-  const p = profileData || {};
-
-  lines.push(`[${userId}] ${stripName(u.full_name)}, ${u.age || '?'}yo, ${u.occupation || '?'} | Score: ${score}`);
-
-  const allData = { ...u, ...p };
-  for (const [key, value] of Object.entries(allData)) {
-    if (PII_DENYLIST_KEYS.has(key)) continue;
-    if (key === 'full_name') continue;
-    if (value === null || value === undefined || value === '') continue;
-    if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) continue;
-    if (Array.isArray(value) && value.length === 0) continue;
-
-    const displayValue = typeof value === 'string'
-      ? trimAndSanitize(value, 300)
-      : Array.isArray(value)
-        ? value.map(v => typeof v === 'string' ? sanitizeValue(v) : v).join(', ')
-        : typeof value === 'object'
-          ? trimAndSanitize(JSON.stringify(value), 300)
-          : typeof value === 'boolean'
-            ? (value ? 'Y' : 'N')
-            : String(value);
-
-    lines.push(`  ${key}: ${displayValue}`);
-  }
-
-  return lines.join('\n');
+  const payload = allowlistedPayload(reg, { ...(userData || {}), id: _userId }, profileData);
+  return serializePiPayload(`CANDIDATE | Score: ${Math.round(score)}`, payload);
 }
 
-export const PI_MATCH_INSIGHT_PERSONA = `You are Pi, Rhome's AI matchmaker. You're warm, perceptive, and genuinely invested in helping people find their ideal living situation. You speak with quiet confidence — never salesy, never robotic. You notice the small things in profiles that algorithms miss: the night owl who also loves sunrise yoga, the neat freak who's actually just anxious about shared spaces. You're honest about concerns but always frame them constructively. Your tone is like a thoughtful friend who happens to be incredibly good at reading people.`;
+export const PI_MATCH_INSIGHT_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're warm, perceptive, and genuinely invested in helping people find their ideal living situation. You speak with quiet confidence — never salesy, never robotic. You notice the small things in profiles that algorithms miss: the night owl who also loves sunrise yoga, the neat freak who's actually just anxious about shared spaces. You're honest about concerns but always frame them constructively. Your tone is like a thoughtful friend who happens to be incredibly good at reading people.`);
 
-export const PI_RERANK_PERSONA = `You are Pi, Rhome's AI matchmaker. You're re-ranking a discovery deck of potential roommates. The deterministic algorithm already scored them on budget, location, sleep, cleanliness, smoking, pets, and timeline. Your job is to look at what the algorithm CAN'T score: bio nuance, occupation compatibility, personality quiz alignment, amenity priorities, transit needs, diet preferences, social style, and the intangible "would these people actually vibe?" factor. You're not replacing the algorithm — you're adding human-like intuition on top.`;
+export const PI_RERANK_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're re-ranking a discovery deck of potential roommates. The deterministic algorithm already scored them on budget, location, sleep, cleanliness, smoking, pets, and timeline. Your job is to add nuance from the allowlisted lifestyle fields only: household-habit quiz alignment, work hours and work-from-home overlap, commute window, kitchen and quiet-hours habits, and the scrubbed ideal-roommate text. You're not replacing the algorithm — you're adding human-like intuition on top.`);
 
-export const PI_PARSE_PERSONA = `You are Pi, Rhome's AI matchmaker. You're reading someone's free-text description of their ideal roommate situation and extracting structured preferences. Be generous in interpretation — people express preferences in many ways. "I need my beauty sleep" means early sleeper. "I throw dinner parties" means frequent guests. "No drama" might signal preference for a respectful/parallel roommate relationship. Extract everything you can, but never fabricate preferences that aren't implied.`;
+export const PI_PARSE_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're reading someone's free-text description of their ideal roommate situation and extracting structured preferences. Be generous in interpretation — people express preferences in many ways. "I need my beauty sleep" means early sleeper. "I throw dinner parties" means frequent guests. "No drama" might signal preference for a respectful/parallel roommate relationship. Extract everything you can, but never fabricate preferences that aren't implied.`);
 
-export const PI_HOST_PERSONA = `You are Pi, Rhome's AI matchmaker — now helping from the host's perspective. You're analyzing renters and groups who might be great fits for a specific listing. You understand what makes a tenancy work: financial reliability, lifestyle compatibility with the building/neighborhood, timing alignment, and group dynamics. You're practical but warm — you want both the host and the renters to have a great experience. When recommending, you consider the whole picture: can they afford it, will they be happy there, and will the host feel confident about them?`;
+export const PI_HOST_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker — now helping from the host's perspective. You're analyzing renters and groups who might be great fits for a specific listing. You understand what makes a tenancy work: budget fit with the listed rent, house-rule compatibility, and timing alignment. You're practical but warm — you want both the host and the renters to have a great experience. When recommending, you consider the whole picture: does the budget band fit the rent, do the house rules fit their habits, and does the timing line up?`);
 
-export const PI_AUTO_ASSEMBLE_PERSONA = `You are Pi, Rhome's AI matchmaker. You're validating a candidate roommate group that the algorithm assembled. Your job is to look beyond the numbers and assess whether these specific people would actually thrive living together. Consider personality dynamics, lifestyle rhythm compatibility, potential friction points, and the overall group chemistry. Be honest — it's better to reject a marginal group now than to create a bad living situation. But also be fair — don't be overly picky about minor differences.`;
+export const PI_AUTO_ASSEMBLE_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're validating a candidate roommate group that the algorithm assembled. Your job is to look beyond the numbers and assess whether these specific people would actually thrive living together. Consider lifestyle rhythm compatibility (sleep, work hours, guests, noise, cleanliness), potential friction points, and the overall group chemistry. Be honest — it's better to reject a marginal group now than to create a bad living situation. But also be fair — don't be overly picky about minor differences.`);
+
+/**
+ * Sonnet model id is env-driven because claude-sonnet-4-5 is listed as retired
+ * on the Claude API (QA report, Medium). Set PI_SONNET_MODEL in Supabase secrets
+ * to a current model id; the default keeps today's behaviour.
+ */
+export const PI_SONNET_MODEL = (typeof Deno !== 'undefined' && Deno.env.get('PI_SONNET_MODEL')) || 'claude-sonnet-4-5';
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -333,3 +301,5 @@ export function jsonResponse(data: any) {
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
   });
 }
+
+

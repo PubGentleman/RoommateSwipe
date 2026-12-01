@@ -4,7 +4,10 @@ import { Feather } from '../VectorIcons';
 import { ThemedText } from '../ThemedText';
 import { BorderRadius } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { palette, opaque } from '../../constants/tokens';
 const ACCENT = '#FF6B6B';
+// Designer R1 / M1: the dialog card is always opaque, and the confirm label always reaches 4.5:1.
+const CARD_FALLBACK = '#1E1E1E';
 
 export type ConfirmVariant = 'danger' | 'warning' | 'info' | 'success';
 
@@ -23,11 +26,11 @@ interface Props extends ConfirmOptions {
   onCancel: () => void;
 }
 
-const VARIANT_CONFIG: Record<ConfirmVariant, { icon: string; color: string }> = {
-  danger: { icon: 'alert-triangle', color: '#EF4444' },
-  warning: { icon: 'alert-circle', color: '#F59E0B' },
-  info: { icon: 'info', color: ACCENT },
-  success: { icon: 'check-circle', color: '#22C55E' },
+const VARIANT_CONFIG: Record<ConfirmVariant, { icon: string; color: string; fill: string; onFill: string }> = {
+  danger: { icon: 'alert-triangle', color: '#EF4444', fill: palette.red, onFill: palette.white },     // 6.47:1
+  warning: { icon: 'alert-circle', color: '#F59E0B', fill: palette.amber, onFill: palette.ink },     // 8.31:1
+  info: { icon: 'info', color: ACCENT, fill: palette.coral, onFill: palette.ink },                   // 6.43:1
+  success: { icon: 'check-circle', color: '#22C55E', fill: palette.green, onFill: palette.ink },     // 7.83:1
 };
 
 export function AppConfirmModal({ visible,
@@ -53,7 +56,7 @@ export function AppConfirmModal({ visible,
     >
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={showCancel ? onCancel : undefined} />
-        <View style={styles.card}>
+        <View style={styles.card} accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={`${title}. ${message}`} testID="app-confirm-card">
           <View style={[styles.iconWrap, { backgroundColor: config.color + '18' }]}>
             <Feather name={config.icon as any} size={24} color={config.color} />
           </View>
@@ -63,19 +66,21 @@ export function AppConfirmModal({ visible,
 
           <View style={styles.actions}>
             {showCancel ? (
-              <Pressable style={styles.cancelBtn} onPress={onCancel}>
+              <Pressable style={styles.cancelBtn} onPress={onCancel} accessibilityRole="button" accessibilityLabel={cancelText}>
                 <ThemedText style={styles.cancelText}>{cancelText}</ThemedText>
               </Pressable>
             ) : null}
             <Pressable
               style={[
                 styles.confirmBtn,
-                { backgroundColor: config.color },
+                { backgroundColor: config.fill },
                 !showCancel ? { flex: 1 } : null,
               ]}
               onPress={onConfirm}
+              accessibilityRole="button"
+              accessibilityLabel={confirmText}
             >
-              <ThemedText style={styles.confirmText}>{confirmText}</ThemedText>
+              <ThemedText style={[styles.confirmText, { color: config.onFill }]}>{confirmText}</ThemedText>
             </Pressable>
           </View>
         </View>
@@ -87,13 +92,13 @@ export function AppConfirmModal({ visible,
 const createStyles = (theme: any) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
   },
   card: {
-    backgroundColor: theme.card,
+    backgroundColor: opaque(theme.card, opaque(theme.background, CARD_FALLBACK)),
     borderRadius: 20,
     padding: 28,
     width: '100%',
@@ -155,3 +160,5 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
 });
+
+

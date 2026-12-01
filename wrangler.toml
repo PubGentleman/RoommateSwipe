@@ -1,0 +1,12 @@
+# Cloudflare Pages — Rhome web PREVIEW (Expo web export).
+# Not deployed from this box. Deploy is done by Errol's side once the Cloudflare connector is authorized:
+#   npx expo export -p web            # writes ./dist (copies ./public/_redirects + _headers into it)
+#   npx wrangler pages deploy dist --project-name rhome-web-preview --branch preview
+# Build-time env (set in the Pages project, Preview environment — PUBLIC client values only):
+#   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY, EXPO_PUBLIC_SENTRY_DSN,
+#   EXPO_PUBLIC_GOOGLE_MAPS_API_KEY (referrer-restricted), EXPO_PUBLIC_TURNSTILE_SITE_KEY,
+#   EXPO_PUBLIC_INSTAGRAM_CLIENT_ID, EXPO_PUBLIC_TOP_UPS_ENABLED (leave unset/false for preview)
+# Never put service-role / Stripe secret / webhook / LLM keys here or in any EXPO_PUBLIC_* var.
+name = "rhome-web-preview"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-30"

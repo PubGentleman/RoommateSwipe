@@ -2,14 +2,40 @@ import { supabase } from '../lib/supabase';
 import { applyBoostRotation } from '../utils/boostRotation';
 import { getRecencyMultiplier, isWithinActivityCutoff } from '../utils/activityDecay';
 import { getClosestNeighborhoodDistance } from '../utils/locationData';
+import {
+  buildExclusionSet,
+  rankDeck,
+  fromDbRow,
+  featureVector,
+  whyYouMatch,
+  applyOptInGenderPreference,
+  normalizeGenderPreference,
+  normalizeSelfGender,
+  combineMultipliers,
+  sliderMultipliers,
+  type MatchProfile,
+  type WeightMultipliers,
+  type WhyYouMatch,
+  type Category,
+  type DeckStage,
+  type SwipeRecord,
+  type GenderPreferenceOption,
+  type SelfGender,
+  type DeckFilters,
+  type RankerModel,
+  type OptInExtras,
+  widenFilters,
+  recyclablePasses,
+  optInExtrasFromRows,
+} from '../utils/matchingCore';
+import { logMatchSignal, getPreferenceModel, refreshPreferenceModel } from './matchLearningService';
 import { getCachedDeckRanking, generateDeckReranking } from './piMatchingService';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlanLimits';
 import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } from './matchWeightService';
-import { calculateWeightedCompatibility } from '../utils/matchingAlgorithm';
 import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
 
-export async function getSwipeDeck(userId: string, city?: string, filters?: {
+export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
   roomType?: string;
@@ -17,233 +43,276 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
   neighborhoods?: string[];
   zipCode?: string;
   searchType?: string;
+  /** Move-in target + window (days either side) — hard filter when set. */
+  moveInDate?: string;
+  moveInWindowDays?: number;
+  /** Explicit, user-chosen roommate gender filter from the filter sheet (opt-in). */
   genderPref?: string;
   gender?: string;
-}) {
+}
+
+/**
+ * How the deck was requested:
+ *  - 'normal': unseen people only (default).
+ *  - 'widened': the user tapped "Widen filters" (budget ±15%, whole city/any area, +30 days).
+ *  - 'look_again': the user tapped "Look again at people you passed on" — passes at least
+ *    14 days old, fewest prior passes first, never blocked/reported, never liked/matched.
+ * Nothing switches modes automatically, and nothing below the score threshold is added.
+ */
+export type DeckMode = 'normal' | 'widened' | 'look_again';
+
+export interface DeckMatchInfo {
+  score: number;
+  confidence: number;
+  rankScore: number;
+  explore: boolean;
+  source: 'model' | 'cosine' | 'rules';
+  why: WhyYouMatch;
+  features: Partial<Record<Category, number>>;
+  optInReasons: string[];
+}
+
+/** Disclosure + empty-state info for the UI. */
+export interface DeckMeta {
+  mode: DeckMode;
+  hiddenUnknownGender: number;
+  /** True when the deck came back empty: show <EmptyDeckState/>. */
+  exhausted: boolean;
+  /** How many passes are old enough for "look again" (0 ⇒ disable that action). */
+  recyclableCount: number;
+  /** Which filters "Widen filters" would relax (empty ⇒ nothing to widen). */
+  widenable: string[];
+}
+
+let lastDeckMeta: DeckMeta = { mode: 'normal', hiddenUnknownGender: 0, exhausted: false, recyclableCount: 0, widenable: [] };
+export function getLastDeckMeta(): DeckMeta {
+  return lastDeckMeta;
+}
+
+// Never show the same person twice in one app session (any mode).
+const sessionSeen = new Set<string>();
+export function markSeenThisSession(id: string) { sessionSeen.add(id); }
+export function resetDeckSession() { sessionSeen.clear(); }
+export function getSessionSeen(): ReadonlySet<string> { return sessionSeen; }
+
+function rowPassesBasics(p: any): boolean {
+  if (p.profile?.search_paused === true) return false;
+  const photos = p.profile?.photos || p.photos || [];
+  if (!Array.isArray(photos) || photos.length < 1) return false;
+  const pSearchType = p.profile?.apartment_search_type;
+  if (pSearchType === 'solo' || pSearchType === 'with_partner') return false;
+  return true;
+}
+
+function rowOptedIntoGenderFilter(profile: any): boolean {
+  if (typeof profile?.gender_filter_opt_in === 'boolean') return profile.gender_filter_opt_in;
+  return normalizeGenderPreference(profile?.household_gender_preference) !== 'any';
+}
+
+export function toDeckFilters(filters?: SwipeDeckFilters): DeckFilters {
+  return {
+    budgetMin: filters?.budgetMin,
+    budgetMax: filters?.budgetMax,
+    neighborhoods: filters?.neighborhoods,
+    moveInDate: filters?.moveInDate,
+    moveInWindowDays: filters?.moveInWindowDays,
+  };
+}
+
+/**
+ * Pure deck assembly (unit-tested): opt-in gender preference, room type,
+ * activity cutoff, then rankDeck (hard filters → learned/cosine ranker with
+ * exploration → threshold → session no-repeat).
+ */
+export function buildDeckFromRows(params: {
+  viewerId: string;
+  viewer: MatchProfile;
+  viewerGender: { pref: GenderPreferenceOption; optedIn: boolean; gender?: SelfGender };
+  rows: any[];
+  filters?: SwipeDeckFilters;
+  deckFilters?: DeckFilters;
+  signalCount: number;
+  multipliers?: WeightMultipliers;
+  model?: RankerModel | null;
+  viewerExtras?: OptInExtras;
+  sessionSeen?: ReadonlySet<string>;
+  now?: Date;
+}): { deck: any[]; hiddenUnknownGender: number } {
+  const { viewer, filters } = params;
+  const now = params.now ?? new Date();
+  let rows = params.rows.filter(rowPassesBasics);
+
+  // Roommate gender preference: opt-in only, never a default (R6). Blank or
+  // title-case values are normalized; blank never bypasses an opted-in filter.
+  const g = applyOptInGenderPreference(
+    { viewerPref: params.viewerGender.pref, viewerOptedIn: params.viewerGender.optedIn, viewerGender: params.viewerGender.gender },
+    rows.map((r) => ({
+      item: r,
+      gender: normalizeSelfGender(r.gender ?? r.profile?.gender),
+      pref: normalizeGenderPreference(r.profile?.household_gender_preference),
+      optedIn: rowOptedIntoGenderFilter(r.profile),
+    })),
+  );
+  rows = g.kept;
+
+  if (filters?.roomType) {
+    rows = rows.filter((p) => !p.profile?.room_type || p.profile.room_type === filters.roomType);
+  }
+  rows = rows.filter((p) => isWithinActivityCutoff(p.last_active_at));
+
+  const ranked = rankDeck({
+    viewer,
+    candidates: rows.map((r) => ({
+      item: r,
+      profile: fromDbRow(r),
+      recency: getRecencyMultiplier(r.last_active_at),
+      extras: optInExtrasFromRows(r, null, now),
+    })),
+    signalCount: params.signalCount,
+    scoreOptions: { multipliers: params.multipliers, geo: deckGeo },
+    seed: `${params.viewerId}:${now.toISOString().slice(0, 10)}`,
+    filters: params.deckFilters ?? toDeckFilters(filters),
+    model: params.model,
+    viewerExtras: params.viewerExtras,
+    minScore: filters?.minCompatibility,
+    sessionSeen: params.sessionSeen as Set<string> | undefined,
+  });
+
+  const deck = ranked.map((r) => ({
+    ...r.item,
+    compatibility: Math.round(r.match.score),
+    _match: {
+      score: r.match.score,
+      confidence: r.match.confidence,
+      rankScore: r.rank,
+      explore: r.explore,
+      source: r.source,
+      why: whyYouMatch(r.match),
+      features: featureVector(r.match),
+      optInReasons: r.optInBoost.reasons,
+    } as DeckMatchInfo,
+  }));
+  return { deck, hiddenUnknownGender: g.hiddenUnknownGender };
+}
+
+const deckGeo = {
+  neighborhoodDistanceMiles: (a: string[], b: string[]) => getClosestNeighborhoodDistance(a, b)?.distance ?? null,
+};
+
+/** Offline-trained ranker JSON, if one has been approved for production. None ships by default. */
+let rankerModel: RankerModel | null = null;
+export function setRankerModel(m: RankerModel | null) {
+  rankerModel = m && m.trainedOn === 'export' ? m : null; // synthetic models are never used live
+}
+
+async function loadExclusions(userId: string) {
+  const [blockedResult, blockedByResult, reportsResult, swipedResult, matchesResult] = await Promise.all([
+    supabase.from('blocked_users').select('blocked_id').eq('blocker_id', userId),
+    supabase.from('blocked_users').select('blocker_id').eq('blocked_id', userId),
+    supabase.from('reports').select('reported_id').eq('reporter_id', userId).eq('reported_type', 'user'),
+    supabase.from('interest_cards').select('recipient_id, action, created_at').eq('sender_id', userId),
+    supabase.from('matches').select('user_id_1, user_id_2').or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`),
+  ]);
+  const blocked: string[] = [
+    ...(blockedResult.data || []).map((b: any) => b.blocked_id),
+    ...(blockedByResult.data || []).map((b: any) => b.blocker_id),
+    ...(reportsResult.data || []).map((r: any) => r.reported_id),
+  ];
+  const swipes: SwipeRecord[] = (swipedResult.data || []) as SwipeRecord[];
+  const matchedIds: string[] = (matchesResult.data || []).map((m: any) => (m.user_id_1 === userId ? m.user_id_2 : m.user_id_1));
+  return { blocked, swipes, matchedIds };
+}
+
+export async function getSwipeDeck(userId: string, city?: string, filters?: SwipeDeckFilters, mode: DeckMode = 'normal') {
   if (!userId) return [];
 
-  const [blockedResult, swipedResult] = await Promise.all([
-    supabase.from('blocked_users').select('blocked_id').eq('blocker_id', userId),
-    supabase.from('interest_cards').select('recipient_id, action').eq('sender_id', userId),
+  const { blocked, swipes, matchedIds } = await loadExclusions(userId);
+
+  const [{ data: viewerUser }, { data: viewerProfile }] = await Promise.all([
+    supabase.from('users').select('*').eq('id', userId).single(),
+    supabase.from('profiles').select('*').eq('user_id', userId).single(),
   ]);
-  const blocked = (blockedResult.data || []).map((b: any) => b.blocked_id);
-  const allSwiped = (swipedResult.data || []).map((s: any) => s.recipient_id);
-  // Treat both regular likes and super-interest as "liked" — never recycle these.
-  const likedIds = (swipedResult.data || [])
-    .filter((s: any) => s.action === 'like' || s.action === 'super_like' || s.action === 'super_interest')
-    .map((s: any) => s.recipient_id);
 
-  // Resolve the current user's prefs once up front so we can apply them inside
-  // the staged loop and decide whether to fall back based on POST-filter counts.
-  let currentSearchType: string | undefined = filters?.searchType;
-  let genderPref: string | undefined = filters?.genderPref;
-  let currentGender: string | undefined = filters?.gender;
-
-  if (!currentSearchType || !genderPref || !currentGender) {
-    const [profileResult, userDataResult] = await Promise.all([
-      (!currentSearchType || !genderPref)
-        ? supabase.from('profiles').select('apartment_search_type, household_gender_preference').eq('user_id', userId).single()
-        : Promise.resolve({ data: null }),
-      !currentGender
-        ? supabase.from('users').select('gender').eq('id', userId).single()
-        : Promise.resolve({ data: null }),
-    ]);
-
-    if (!currentSearchType) currentSearchType = profileResult.data?.apartment_search_type;
-    if (!genderPref) genderPref = profileResult.data?.household_gender_preference;
-    if (!currentGender) currentGender = userDataResult.data?.gender;
-  }
-
-  if (currentSearchType === 'solo' || currentSearchType === 'with_partner') {
+  const searchType = filters?.searchType ?? viewerProfile?.apartment_search_type;
+  if (searchType === 'solo' || searchType === 'with_partner') {
     return [];
   }
 
-  const { data: currentUserProfile } = await supabase
-    .from('profiles')
-    .select('dealbreakers, smoking, pets, pet_type, guest_policy')
-    .eq('user_id', userId)
-    .single();
+  const explicitPref = filters?.genderPref ? normalizeGenderPreference(filters.genderPref) : undefined;
+  const storedPref = normalizeGenderPreference(viewerProfile?.household_gender_preference);
+  const viewerGender = {
+    pref: explicitPref ?? storedPref,
+    optedIn: explicitPref ? explicitPref !== 'any' : rowOptedIntoGenderFilter(viewerProfile),
+    gender: normalizeSelfGender(filters?.gender ?? viewerUser?.gender),
+  };
 
-  // Progressive deck expansion: try strict first, then recycle passed swipes,
-  // then drop city filter to widen the radius. Falls back based on the
-  // POST-filtered candidate count, not the raw query result.
-  let profiles: any[] = [];
+  const viewer = fromDbRow(viewerUser || { id: userId }, viewerProfile);
+  const viewerExtras = optInExtrasFromRows(viewerUser, viewerProfile);
 
-  for (const stage of ['normal', 'recycled', 'expanded'] as const) {
-    // BETA MODE: show every renter every time (ignore swipe history) so
-    // testers always have profiles to swipe through. Revert to the
-    // commented-out logic before public launch.
-    // const excludeIds =
-    //   stage === 'normal'
-    //     ? [...blocked, ...allSwiped, userId]
-    //     : [...blocked, ...likedIds, userId];
-    const excludeIds = [...blocked, userId];
+  const [model, weightProfile] = await Promise.all([
+    getPreferenceModel(userId).catch(() => null),
+    getWeightProfile(userId).catch(() => null),
+  ]);
+  const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
+  const signalCount = model?.signalCount ?? 0;
 
-    let query = supabase
-      .from('users')
-      .select(`
-        *,
-        profile:profiles(*),
-        boost:boosts(is_active, expires_at)
-      `)
-      .eq('role', 'renter')
-      .eq('onboarding_step', 'complete')
-      .not('id', 'in', `(${excludeIds.join(',')})`);
+  const baseFilters = toDeckFilters(filters);
+  const deckFilters = mode === 'widened' ? widenFilters(baseFilters).filters : baseFilters;
+  const normalExclude = buildExclusionSet({ userId, blockedIds: blocked, swipes, matchedIds, stage: 'normal' });
+  const recyclable = recyclablePasses({ swipes, excludedIds: [userId, ...blocked, ...matchedIds] });
 
-    if (city && stage !== 'expanded') {
-      query = query.eq('city', city);
+  let query = supabase
+    .from('users')
+    .select(`
+      *,
+      profile:profiles(*),
+      boost:boosts(is_active, expires_at)
+    `)
+    .eq('role', 'renter')
+    .eq('onboarding_step', 'complete');
+
+  if (mode === 'look_again') {
+    const ids = recyclable.filter((id) => UUID_REGEX.test(id)).slice(0, 100);
+    if (ids.length === 0) {
+      lastDeckMeta = { mode, hiddenUnknownGender: 0, exhausted: true, recyclableCount: 0, widenable: widenFilters(baseFilters).changes };
+      return [];
     }
-
-    const result = await query.limit(50);
-    if (result.error) throw result.error;
-    let staged = result.data || [];
-
-    staged = staged.filter(p => {
-      if (p.profile?.search_paused === true) return false;
-      const photos = p.profile?.photos || p.photos || [];
-      if (!Array.isArray(photos) || photos.length < 1) return false;
-      const pSearchType = p.profile?.apartment_search_type;
-      if (pSearchType === 'solo' || pSearchType === 'with_partner') return false;
-      return true;
-    });
-
-    if (genderPref && genderPref !== 'any') {
-      staged = staged.filter(p => {
-        const candidateGender = p.gender;
-        if (!candidateGender) return true;
-        if (genderPref === 'female_only' && candidateGender !== 'female') return false;
-        if (genderPref === 'male_only' && candidateGender !== 'male') return false;
-        if (genderPref === 'same_gender' && currentGender && candidateGender !== currentGender) return false;
-        return true;
-      });
-    }
-
-    if (currentGender) {
-      staged = staged.filter(p => {
-        const candidatePref = p.profile?.household_gender_preference;
-        if (!candidatePref || candidatePref === 'any') return true;
-        if (candidatePref === 'female_only' && currentGender !== 'female') return false;
-        if (candidatePref === 'male_only' && currentGender !== 'male') return false;
-        if (candidatePref === 'same_gender') {
-          const candidateGender = p.gender;
-          if (candidateGender && candidateGender !== currentGender) return false;
-        }
-        return true;
-      });
-    }
-
-    if (currentUserProfile?.dealbreakers?.length > 0) {
-      staged = staged.filter(p => {
-        const candidateProfile = p.profile || {};
-        for (const db of currentUserProfile.dealbreakers) {
-          switch (db) {
-            case 'no_smokers':
-              if (candidateProfile.smoking === 'yes' || candidateProfile.smoking === 'only_outside') return false;
-              break;
-            case 'no_cats':
-              if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'cat') return false;
-              break;
-            case 'no_dogs':
-              if (candidateProfile.pets === 'have_pets' && candidateProfile.pet_type === 'dog') return false;
-              break;
-            case 'no_pets':
-              if (candidateProfile.pets === 'have_pets') return false;
-              break;
-            case 'no_overnight_guests':
-              if (candidateProfile.guest_policy === 'frequently') return false;
-              break;
-          }
-        }
-        return true;
-      });
-    }
-
-    if (currentUserProfile) {
-      staged = staged.filter(p => {
-        const candidateDealbreakers: string[] = p.profile?.dealbreakers || [];
-        for (const db of candidateDealbreakers) {
-          switch (db) {
-            case 'no_smokers':
-              if (currentUserProfile.smoking === 'yes' || currentUserProfile.smoking === 'only_outside') return false;
-              break;
-            case 'no_cats':
-              if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'cat') return false;
-              break;
-            case 'no_dogs':
-              if (currentUserProfile.pets === 'have_pets' && currentUserProfile.pet_type === 'dog') return false;
-              break;
-            case 'no_pets':
-              if (currentUserProfile.pets === 'have_pets') return false;
-              break;
-            case 'no_overnight_guests':
-              if (currentUserProfile.guest_policy === 'frequently') return false;
-              break;
-          }
-        }
-        return true;
-      });
-    }
-
-    profiles = staged;
-    if (profiles.length > 0) break;
+    query = query.in('id', ids);
+  } else {
+    const excludeIds = [...normalExclude].filter((id) => UUID_REGEX.test(id));
+    if (excludeIds.length) query = query.not('id', 'in', `(${excludeIds.join(',')})`);
+    if (city && mode === 'normal') query = query.eq('city', city);
   }
 
-  if (filters?.budgetMin || filters?.budgetMax) {
-    profiles = profiles.filter(p => {
-      const budget = p.profile?.budget_max;
-      if (!budget) return true;
-      if (filters.budgetMin && budget < filters.budgetMin) return false;
-      if (filters.budgetMax && budget > filters.budgetMax) return false;
-      return true;
-    });
+  const result = await query.limit(100);
+  if (result.error) throw result.error;
+
+  const built = buildDeckFromRows({
+    viewerId: userId, viewer, viewerGender, rows: result.data || [], filters, deckFilters,
+    signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
+  });
+  let deck = built.deck;
+  if (mode === 'look_again') {
+    // Keep the "fewest prior passes first, oldest first" order from recyclablePasses.
+    const order = new Map(recyclable.map((id, i) => [id, i]));
+    deck = [...deck].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   }
 
-  if (filters?.roomType) {
-    profiles = profiles.filter(p =>
-      !p.profile?.room_type || p.profile.room_type === filters.roomType
-    );
-  }
+  lastDeckMeta = {
+    mode,
+    hiddenUnknownGender: built.hiddenUnknownGender,
+    exhausted: deck.length === 0,
+    recyclableCount: recyclable.length,
+    widenable: mode === 'widened' ? [] : widenFilters(baseFilters).changes.concat(city ? ['city'] : []),
+  };
 
-  let decayScored = profiles
-    .filter((p: any) => isWithinActivityCutoff(p.last_active_at))
-    .map((p: any) => ({
-      ...p,
-      _decayScore: getRecencyMultiplier(p.last_active_at),
-    }))
-    .sort((a: any, b: any) => b._decayScore - a._decayScore);
+  // Boosted profiles rotate to the front, keeping smart order inside each group.
+  const isBoosted = (p: any) => p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date());
+  let finalDeck = mode === 'look_again'
+    ? deck
+    : applyBoostRotation(deck.filter(isBoosted), deck.filter((p) => !isBoosted(p)), userId);
 
-  if (filters?.neighborhoods && filters.neighborhoods.length > 0) {
-    decayScored.sort((a: any, b: any) => {
-      const aN = a.profile?.preferred_neighborhoods || [];
-      const bN = b.profile?.preferred_neighborhoods || [];
-
-      const aOverlap = aN.filter((n: string) => filters.neighborhoods!.includes(n)).length;
-      const bOverlap = bN.filter((n: string) => filters.neighborhoods!.includes(n)).length;
-
-      if (aOverlap !== bOverlap) return bOverlap - aOverlap;
-
-      const aDist = getClosestNeighborhoodDistance(filters.neighborhoods!, aN);
-      const bDist = getClosestNeighborhoodDistance(filters.neighborhoods!, bN);
-      const aMin = aDist?.distance ?? 999;
-      const bMin = bDist?.distance ?? 999;
-      if (aMin !== bMin) return aMin - bMin;
-
-      return b._decayScore - a._decayScore;
-    });
-  }
-
-  const sortedProfiles = decayScored;
-
-  const boosted = sortedProfiles.filter(p =>
-    p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date())
-  );
-  const normal = sortedProfiles.filter(p =>
-    !p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date())
-  );
-
-  let finalDeck = applyBoostRotation(boosted, normal, userId);
-
-  const hasPiReranking = await checkPiDeckReranking(userId);
+  const hasPiReranking = mode === 'normal' && await checkPiDeckReranking(userId);
   if (hasPiReranking && finalDeck.length >= 5) {
     try {
       const cached = await getCachedDeckRanking(userId);
@@ -256,14 +325,44 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: {
     } catch {}
   }
 
+  for (const p of finalDeck) sessionSeen.add(p.id);
   return finalDeck;
 }
+
+/**
+ * "Tell me when new people who fit join." Stores the user's opt-in and a snapshot of
+ * their filters; the notify-new-matches Edge Function (file only, not deployed) does the rest.
+ */
+export async function setNewMatchAlert(userId: string, enabled: boolean, filters?: SwipeDeckFilters, city?: string) {
+  if (!userId) throw new Error('Not authenticated');
+  const { error } = await supabase.from('deck_new_match_alerts').upsert(
+    {
+      user_id: userId,
+      enabled,
+      city: city ?? null,
+      filters: filters ? toDeckFilters(filters) : {},
+      min_score: filters?.minCompatibility ?? null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' },
+  );
+  if (error) throw error;
+  return { enabled };
+}
+
+export async function getNewMatchAlert(userId: string): Promise<boolean> {
+  const { data } = await supabase.from('deck_new_match_alerts').select('enabled').eq('user_id', userId).maybeSingle();
+  return !!data?.enabled;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function sendLike(
   userId: string,
   recipientId: string,
   matchScore?: number,
-  matchBreakdown?: Record<string, number>
+  matchBreakdown?: Record<string, number>,
+  matchInfo?: DeckMatchInfo
 ) {
   if (!userId) throw new Error('Not authenticated');
 
@@ -301,16 +400,19 @@ export async function sendLike(
 
   if (matchBreakdown && matchScore !== undefined) {
     recordSwipeWithScores(userId, recipientId, 'like', matchScore, matchBreakdown).catch(createErrorHandler('discoverService', 'recordSwipeWithScores'));
-    triggerWeightRecalculation(userId);
   }
+  logMatchSignal(userId, recipientId, 'like', matchInfo?.features, {
+    score: matchInfo?.score ?? matchScore, confidence: matchInfo?.confidence, explore: matchInfo?.explore,
+  }).catch(createErrorHandler('discoverService', 'logMatchSignal'));
+  triggerWeightRecalculation(userId);
 
-  const matchPromise = supabase
+  const matchPromise = Promise.resolve(supabase
     .from('matches')
     .select('*')
     .or(`and(user_id_1.eq.${userId},user_id_2.eq.${recipientId}),and(user_id_1.eq.${recipientId},user_id_2.eq.${userId})`)
     .eq('status', 'matched')
     .single()
-    .then(({ data: match }) => match)
+    .then(({ data: match }) => match))
     .catch(createErrorHandler('discoverService', 'checkMatchStatus'));
 
   return { interestCard: data, matchPromise };
@@ -320,7 +422,8 @@ export async function sendPass(
   userId: string,
   recipientId: string,
   matchScore?: number,
-  matchBreakdown?: Record<string, number>
+  matchBreakdown?: Record<string, number>,
+  matchInfo?: DeckMatchInfo
 ) {
   if (!userId) throw new Error('Not authenticated');
 
@@ -332,8 +435,11 @@ export async function sendPass(
 
   if (matchBreakdown && matchScore !== undefined) {
     recordSwipeWithScores(userId, recipientId, 'pass', matchScore, matchBreakdown).catch(createErrorHandler('discoverService', 'recordSwipeWithScores'));
-    triggerWeightRecalculation(userId);
   }
+  logMatchSignal(userId, recipientId, 'pass', matchInfo?.features, {
+    score: matchInfo?.score ?? matchScore, confidence: matchInfo?.confidence, explore: matchInfo?.explore,
+  }).catch(createErrorHandler('discoverService', 'logMatchSignal'));
+  triggerWeightRecalculation(userId);
 }
 
 const swipeCounters: Record<string, number> = {};
@@ -342,6 +448,7 @@ function triggerWeightRecalculation(userId: string) {
   swipeCounters[userId] = (swipeCounters[userId] || 0) + 1;
   if (swipeCounters[userId] % 10 === 0) {
     recalculateLearnedWeights(userId).catch(createErrorHandler('discoverService', 'recalculateLearnedWeights'));
+    refreshPreferenceModel(userId).catch(createErrorHandler('discoverService', 'refreshPreferenceModel'));
   }
 }
 
@@ -373,7 +480,7 @@ export async function getReceivedInterestCards(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, sender:users!sender_id(id, full_name, avatar_url, age, occupation, city)')
+    .select('*, sender:users!sender_id(id, full_name, avatar_url, city)')
     .eq('recipient_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
@@ -483,7 +590,7 @@ export async function getSentInterestCards(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, recipient:users!recipient_id(id, full_name, avatar_url, age, occupation, city)')
+    .select('*, recipient:users!recipient_id(id, full_name, avatar_url, city)')
     .eq('sender_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
@@ -523,7 +630,7 @@ export async function getInterestCardsForHost(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, sender:users!sender_id(id, full_name, avatar_url, age, occupation, city)')
+    .select('*, sender:users!sender_id(id, full_name, avatar_url, city)')
     .eq('recipient_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
@@ -531,8 +638,12 @@ export async function getInterestCardsForHost(userId: string) {
   return data || [];
 }
 
+/** Refinement questions that may no longer be stored (Legal memo §4 item 3). */
+const RETIRED_REFINEMENT_QUESTIONS = new Set(['culturalOpenness']);
+
 export async function saveRefinementAnswer(userId: string, questionId: string, value: string): Promise<{ success: boolean }> {
   if (!userId) return { success: false };
+  if (RETIRED_REFINEMENT_QUESTIONS.has(questionId)) return { success: false };
 
   const { data: profile, error: fetchError } = await supabase
     .from('profiles')
@@ -632,3 +743,5 @@ async function checkPiDeckReranking(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+

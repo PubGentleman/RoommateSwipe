@@ -92,8 +92,8 @@ export const RenterProfileDetailScreen = () => {
           </View>
         )}
 
-        <Text style={styles.name}>{renter.name}{renter.age ? `, ${renter.age}` : ''}</Text>
-        <Text style={styles.occupation}>{renter.occupation}</Text>
+        {/* Host-facing: no age or occupation, even if the loader has them (Legal 6:59 PM ET review §2). */}
+        <Text style={styles.name}>{renter.name}</Text>
 
         {renter.bio ? <Text style={styles.bio}>{renter.bio}</Text> : null}
 
@@ -224,7 +224,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroImage: { width: '100%', height: 300, borderRadius: 16, marginBottom: 16 },
   placeholder: { backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' },
   name: { color: theme.text, fontSize: 26, fontWeight: '800' },
-  occupation: { color: theme.textSecondary, fontSize: 15, marginTop: 4 },
   bio: { color: '#ccc', fontSize: 14, lineHeight: 22, marginTop: 12 },
   section: { marginTop: 24 },
   sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },

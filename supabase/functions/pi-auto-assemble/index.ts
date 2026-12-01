@@ -2,8 +2,12 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   serializeFullContext, CORS_HEADERS, errorResponse, jsonResponse,
-  PI_AUTO_ASSEMBLE_PERSONA, stripName, verifyCronAuth,
+  PI_AUTO_ASSEMBLE_PERSONA, stripName, verifyCronAuth, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
+import {
+  fromDbRow, scoreMatch, findDealbreaker, normalizeSelfGender, normalizeGenderPreference,
+  genderPreferenceAllows, validatePiOutput, type SelfGender,
+} from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -15,8 +19,11 @@ const ELIGIBLE_ACTIVE_DAYS = 30;
 interface CandidateProfile {
   user_id: string;
   full_name: string;
-  age: number;
-  gender: string;
+  /** Self-identified gender, normalized; undefined when blank (never defaulted). Used only
+   *  for members' own opt-in household preference, never scored or sent to the model. */
+  gender: SelfGender | undefined;
+  /** True only when the member explicitly opted into a household gender preference. */
+  gender_filter_opt_in: boolean;
   city: string;
   budget: number;
   desired_roommate_count: number;
@@ -28,124 +35,37 @@ interface CandidateProfile {
 }
 
 function checkDealbreakers(profileA: Record<string, any>, profileB: Record<string, any>): boolean {
-  const dealbreakers: string[] = profileA?.dealbreakers || [];
-  for (const db of dealbreakers) {
-    switch (db) {
-      case 'no_smokers':
-        if (profileB?.smoking === 'yes' || profileB?.smoking === 'only_outside') return true;
-        break;
-      case 'no_cats':
-        if (profileB?.pets === 'have_pets' && profileB?.pet_type === 'cat') return true;
-        break;
-      case 'no_dogs':
-        if (profileB?.pets === 'have_pets' && profileB?.pet_type === 'dog') return true;
-        break;
-      case 'no_pets':
-        if (profileB?.pets === 'have_pets') return true;
-        break;
-      case 'no_overnight_guests':
-        if (profileB?.guest_policy === 'frequently') return true;
-        break;
-    }
-  }
-  return false;
+  // Shared canonical dealbreakers (aliases like smoking/no_smokers handled centrally).
+  return !!findDealbreaker(fromDbRow({ id: 'a' }, profileA), fromDbRow({ id: 'b' }, profileB));
 }
 
+/**
+ * Pairwise score = the shared smart-v1 lifestyle score (no age term — the old
+ * 15-point age-gap factor is removed per R2 / Addendum A6 item 4).
+ */
 function calculatePairwiseScore(a: CandidateProfile, b: CandidateProfile): number {
-  if (checkDealbreakers(a.profileData, b.profileData) ||
-      checkDealbreakers(b.profileData, a.profileData)) {
-    return 0;
-  }
-
-  let score = 0;
-  const maxScore = 100;
-
-  if (a.budget && b.budget) {
-    const diff = Math.abs(a.budget - b.budget) / Math.max(a.budget, b.budget);
-    if (diff <= 0.1) score += 20;
-    else if (diff <= 0.25) score += 14;
-    else if (diff <= 0.5) score += 6;
-  } else {
-    score += 10;
-  }
-
-  if (a.age && b.age) {
-    const ageDiff = Math.abs(a.age - b.age);
-    if (ageDiff <= 2) score += 15;
-    else if (ageDiff <= 5) score += 10;
-    else if (ageDiff <= 10) score += 5;
-  } else {
-    score += 7;
-  }
-
-  const aN = new Set((a.profileData?.preferred_neighborhoods || []).map((n: string) => n.toLowerCase()));
-  const bN = new Set((b.profileData?.preferred_neighborhoods || []).map((n: string) => n.toLowerCase()));
-  let overlap = 0;
-  for (const n of aN) { if (bN.has(n)) overlap++; }
-  if (overlap >= 2) score += 20;
-  else if (overlap === 1) score += 14;
-  else if (a.city === b.city) score += 8;
-
-  const aSleep = a.profileData?.preferences?.sleepSchedule;
-  const bSleep = b.profileData?.preferences?.sleepSchedule;
-  if (aSleep && bSleep) {
-    if (aSleep === bSleep) score += 15;
-    else if (aSleep === 'flexible' || bSleep === 'flexible') score += 10;
-    else score += 2;
-  } else {
-    score += 7;
-  }
-
-  const aClean = a.profileData?.preferences?.cleanliness;
-  const bClean = b.profileData?.preferences?.cleanliness;
-  if (aClean && bClean) {
-    if (aClean === bClean) score += 15;
-    else score += 5;
-  } else {
-    score += 7;
-  }
-
-  const aSmoke = a.profileData?.preferences?.smoking;
-  const bSmoke = b.profileData?.preferences?.smoking;
-  if (aSmoke === 'no' && bSmoke === 'no') score += 10;
-  else if (aSmoke === bSmoke) score += 8;
-  else if (!aSmoke || !bSmoke) score += 5;
-  else score += 0;
-
-  if (a.move_in_date && b.move_in_date) {
-    const aDate = new Date(a.move_in_date);
-    const bDate = new Date(b.move_in_date);
-    const daysDiff = Math.abs(aDate.getTime() - bDate.getTime()) / (1000 * 60 * 60 * 24);
-    if (daysDiff <= 14) score += 5;
-    else if (daysDiff <= 30) score += 3;
-    else score += 0;
-  } else {
-    score += 2;
-  }
-
-  return Math.min(Math.round((score / maxScore) * 100), 100);
+  const r = scoreMatch(fromDbRow(a.userData, a.profileData), fromDbRow(b.userData, b.profileData));
+  return r.dealbreaker ? 0 : Math.round(r.rankScore);
 }
 
+/** R6: preferences apply only for members who opted in; blank gender never passes silently. */
 function checkGenderCompatibility(members: CandidateProfile[]): boolean {
   for (const m of members) {
-    const pref = m.household_gender_preference;
-    if (!pref || pref === 'any') continue;
+    const pref = normalizeGenderPreference(m.household_gender_preference);
+    if (!m.gender_filter_opt_in || pref === 'any') continue;
     for (const o of members) {
       if (o.user_id === m.user_id) continue;
-      if (pref === 'male_only' && o.gender !== 'male') return false;
-      if (pref === 'female_only' && o.gender !== 'female') return false;
-      if (pref === 'same_gender' && o.gender !== m.gender) return false;
+      if (genderPreferenceAllows(pref, m.gender, o.gender) !== true) return false;
     }
   }
   return true;
 }
 
-function getGenderPoolKey(pref: string, gender: string): string {
-  if (!pref || pref === 'any') return 'any';
-  if (pref === 'male_only') return 'male_only';
-  if (pref === 'female_only') return 'female_only';
-  if (pref === 'same_gender') return `same_${gender}`;
-  return 'any';
+function getGenderPoolKey(pref: string, gender: SelfGender | undefined, optedIn: boolean): string {
+  const p = normalizeGenderPreference(pref);
+  if (!optedIn || p === 'any') return 'any';
+  if (p === 'same_gender') return `same_${gender ?? 'unknown'}`;
+  return p;
 }
 
 function checkBudgetAlignment(members: CandidateProfile[]): boolean {
@@ -339,7 +259,7 @@ serve(async (req) => {
       .in('id', profileUserIds)
       .eq('role', 'renter');
 
-    const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+    const userMap = new Map<string, any>((users || []).map((u: any) => [u.id, u]));
 
     const { data: photoCheck } = await supabase
       .from('users')
@@ -375,8 +295,8 @@ serve(async (req) => {
         return {
           user_id: p.user_id,
           full_name: u.full_name || u.name || 'User',
-          age: u.age || p.age,
-          gender: p.gender || u.gender || 'other',
+          gender: normalizeSelfGender(u.gender ?? p.gender),
+          gender_filter_opt_in: typeof p.gender_filter_opt_in === 'boolean' ? p.gender_filter_opt_in : normalizeGenderPreference(p.household_gender_preference) !== 'any',
           city: p.city || '',
           budget: p.budget || 0,
           desired_roommate_count: p.desired_roommate_count ?? 0,
@@ -415,7 +335,7 @@ serve(async (req) => {
 
       const genderPrefPools = new Map<string, CandidateProfile[]>();
       for (const c of pool) {
-        const key = getGenderPoolKey(c.household_gender_preference, c.gender);
+        const key = getGenderPoolKey(c.household_gender_preference, c.gender, c.gender_filter_opt_in);
         if (!genderPrefPools.has(key)) genderPrefPools.set(key, []);
         genderPrefPools.get(key)!.push(c);
       }
@@ -480,15 +400,17 @@ serve(async (req) => {
     const results: any[] = [];
 
     for (const group of allCandidateGroups.slice(0, 10)) {
+      // R4: allowlist serializer, per-request refs (c1, c2, …), no names/ages/gender.
+      const reg = new PiRefRegistry('c');
       const memberContexts = group.map(m =>
-        serializeFullContext(m.userData, m.profileData, `MEMBER: ${stripName(m.full_name)} (${m.age}yo)`)
+        serializeFullContext({ id: m.user_id }, m.profileData, 'MEMBER', reg)
       ).join('\n\n');
 
       const scores = [];
       for (let i = 0; i < group.length; i++) {
         for (let j = i + 1; j < group.length; j++) {
           scores.push({
-            pair: `${stripName(group[i].full_name)} & ${stripName(group[j].full_name)}`,
+            pair: `${reg.ref(group[i].user_id)} & ${reg.ref(group[j].user_id)}`,
             score: calculatePairwiseScore(group[i], group[j]),
           });
         }
@@ -504,7 +426,7 @@ Average: ${avgScore}% | Minimum: ${minScore}%
 
 Validate this candidate roommate group. Consider:
 1. Would these people actually enjoy living together?
-2. Are there any personality clashes the algorithm might have missed?
+2. Are there household-habit clashes (guests, noise, cleaning, schedules) the algorithm might have missed?
 3. Does the lifestyle rhythm work (sleep, work, socializing)?
 4. Any red flags or concerns?
 
@@ -514,12 +436,13 @@ Respond with ONLY this JSON:
   "confidence": 0.0-1.0,
   "summary": "2-3 sentences in Pi's voice explaining why this group works (or doesn't)",
   "member_insights": [
-    {"user_id": "id", "role_in_group": "e.g. the social connector, the stabilizer, etc.", "note": "one-sentence insight"}
+    {"user_id": "c1", "role_in_group": "e.g. the early riser, the home cook", "note": "one-sentence insight about habits only"}
   ],
   "risks": ["0-3 specific risks or concerns"]
 }`;
 
       try {
+        logPiPayload('auto_assemble', prompt);
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
@@ -528,7 +451,7 @@ Respond with ONLY this JSON:
             'content-type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'claude-sonnet-4-5',
+            model: PI_SONNET_MODEL,
             max_tokens: 1024,
             system: PI_AUTO_ASSEMBLE_PERSONA,
             messages: [{ role: 'user', content: prompt }],
@@ -548,7 +471,11 @@ Respond with ONLY this JSON:
           if (jsonMatch) result = JSON.parse(jsonMatch[0]);
         } catch {}
 
+        result = validatePiOutput(result, { approved: 'boolean', confidence: 'number', summary: 'string', risks: 'string[]' }) && result;
         if (!result) continue;
+        result.member_insights = (Array.isArray(result.member_insights) ? result.member_insights : [])
+          .filter((mi: any) => validatePiOutput(mi, { user_id: 'string', role_in_group: 'string', note: 'string' }, 200) && reg.has(mi.user_id))
+          .map((mi: any) => ({ ...mi, user_id: reg.resolve(mi.user_id) }));
 
         results.push({
           members: group.map(m => ({ user_id: m.user_id, name: stripName(m.full_name) })),
@@ -665,15 +592,15 @@ async function handleReplacementFlow(
     .select('*')
     .in('id', currentUserIds);
 
-  const currentUserMap = new Map((currentUsers || []).map((u: any) => [u.id, u]));
+  const currentUserMap = new Map<string, any>((currentUsers || []).map((u: any) => [u.id, u]));
 
   const existingProfiles: CandidateProfile[] = currentMembers.map((m: any) => {
-    const u = currentUserMap.get(m.user_id) || {};
+    const u = currentUserMap.get(m.user_id) || ({} as Record<string, any>);
     return {
       user_id: m.user_id,
       full_name: u.full_name || u.name || 'User',
-      age: u.age || 0,
-      gender: u.gender || 'other',
+      gender: normalizeSelfGender(u.gender),
+      gender_filter_opt_in: u.gender_filter_opt_in === true,
       city: group.city || '',
       budget: u.budget || 0,
       desired_roommate_count: 0,
@@ -730,3 +657,5 @@ async function handleReplacementFlow(
     })),
   });
 }
+
+

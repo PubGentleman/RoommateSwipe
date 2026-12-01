@@ -1,4 +1,12 @@
+import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
+import {
+  gatedTenantGenderPreference,
+  listingGateFromRow,
+  backgroundCheckAllowed,
+  NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION,
+  effectiveTenantGenderPreference,
+} from '../utils/matchingCore';
 import { Property } from '../types/models';
 import { StorageService } from '../utils/storage';
 import { validateAndSanitize } from '../utils/inputValidation';
@@ -92,7 +100,9 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     assigned_agent_id: l.assigned_agent_id ?? undefined,
     hostType: l.host?.host_type || l.host_type || undefined,
     host_badge: l.host_badge ?? null,
-    preferred_tenant_gender: l.preferred_tenant_gender || 'any',
+    // Only gated listings (live-in individual host, room/shared room, attested) keep a preference (R1).
+    preferred_tenant_gender: effectiveTenantGenderPreference(l),
+    notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
     isArchived: l.is_archived ?? false,
     archivedAt: l.archived_at ?? undefined,
     listingBoost: l.listingBoost || l.listing_boost || undefined,
@@ -166,6 +176,10 @@ export async function createListing(userId: string, listing: ListingData) {
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
     'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
+    // Fair-housing fields (R1/R12). Previously dropped by this allowlist.
+    'host_lives_in', 'existing_roommates_count', 'preferred_tenant_gender',
+    'requires_background_check', 'not_publicly_assisted_attested_at',
+    'not_publicly_assisted_attestation_version',
   ];
   const LISTING_RULES: Record<string, { required?: boolean; maxLength?: number }> = {
     title: { required: true, maxLength: 200 },
@@ -174,7 +188,10 @@ export async function createListing(userId: string, listing: ListingData) {
   };
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
 
-  const payload = { host_id: userId, ...sanitizedListing };
+  // License gate (agents/companies): verified, active license before placing a listing.
+  const { data: hostRow } = await supabase.from('users').select('host_type').eq('id', userId).maybeSingle();
+  await assertLicensedFor('create_listing', userId, hostRow?.host_type);
+  const payload = await applyListingGates(userId, { host_id: userId, ...sanitizedListing });
   console.log('[createListing] inserting', { host_id: userId, title: payload.title, photos: Array.isArray(payload.photos) ? payload.photos.length : 0 });
 
   const insertPromise = supabase
@@ -197,6 +214,26 @@ export async function createListing(userId: string, listing: ListingData) {
   return data;
 }
 
+/**
+ * Client-side copy of the R1/R12 gates. The authoritative check is the DB trigger
+ * in supabase/migrations/20261130000300_listing_fair_housing_gate.sql.
+ */
+export async function applyListingGates(hostId: string, row: Record<string, any>): Promise<Record<string, any>> {
+  let hostType: string | null = null;
+  try {
+    const { data } = await supabase.from('users').select('host_type').eq('id', hostId).maybeSingle();
+    hostType = data?.host_type ?? null;
+  } catch {}
+  const out: Record<string, any> = { ...row };
+  if (out.not_publicly_assisted_attested_at && !out.not_publicly_assisted_attestation_version) {
+    out.not_publicly_assisted_attestation_version = NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION;
+  }
+  if (hostType === 'agent' || hostType === 'company') out.host_lives_in = false;
+  out.preferred_tenant_gender = gatedTenantGenderPreference(listingGateFromRow(out, hostType), out.preferred_tenant_gender);
+  if (out.requires_background_check && !backgroundCheckAllowed(out)) out.requires_background_check = false;
+  return out;
+}
+
 export async function updateListing(id: string, updates: Partial<ListingData>, userId?: string) {
   const ALLOWED_UPDATE_FIELDS = [
     'title', 'description', 'rent', 'bedrooms', 'bathrooms', 'sqft', 'property_type',
@@ -206,13 +243,28 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
     'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
     'is_archived', 'archived_at',
+    // Fair-housing fields (R1/R12). Previously dropped by this allowlist.
+    'host_lives_in', 'existing_roommates_count', 'preferred_tenant_gender',
+    'requires_background_check', 'not_publicly_assisted_attested_at',
+    'not_publicly_assisted_attestation_version',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },
     description: { maxLength: 5000 },
     address: { maxLength: 500 },
   };
-  const sanitizedUpdates = validateAndSanitize(updates as unknown as Record<string, unknown>, ALLOWED_UPDATE_FIELDS, LISTING_UPDATE_RULES);
+  let sanitizedUpdates = validateAndSanitize(updates as unknown as Record<string, unknown>, ALLOWED_UPDATE_FIELDS, LISTING_UPDATE_RULES);
+  // Re-evaluate the gate against the merged row so a change to room type,
+  // live-in or the attestation clears the preference (R1 "clear it automatically").
+  const { data: existing } = await supabase.from('listings').select('*').eq('id', id).maybeSingle();
+  if (existing) {
+    const gated = await applyListingGates(existing.host_id, { ...existing, ...sanitizedUpdates });
+    sanitizedUpdates = {
+      ...sanitizedUpdates,
+      preferred_tenant_gender: gated.preferred_tenant_gender,
+      requires_background_check: gated.requires_background_check,
+    };
+  }
 
   let query = supabase
     .from('listings')

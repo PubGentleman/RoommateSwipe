@@ -1,94 +1,11 @@
 import { Platform } from "react-native";
+import { lightColors, darkColors } from "./tokens";
 
-const primaryColor = "#FF6B6B";
-const secondaryColor = "#4ECDC4";
 
-export const Colors = {
-  light: {
-    text: "#1A1A1A",
-    textSecondary: "#3A4148",
-    buttonText: "#FFFFFF",
-    tabIconDefault: "#999999",
-    tabIconSelected: "#E8444A",
-    link: "#E8444A",
-    background: "#F5F5F5",
-    backgroundRoot: "#F5F5F5",
-    backgroundDefault: "#FFFFFF",
-    backgroundSecondary: "#F0F0F0",
-    backgroundTertiary: "#E5E5E5",
-    card: "#FFFFFF",
-    cardElevated: "#FFFFFF",
-    primary: "#E8444A",
-    secondary: "#3BB5AD",
-    success: "#2DAA75",
-    warning: "#E89B00",
-    error: "#E53E4F",
-    info: "#4A6CF7",
-    renterBadge: "#4A6CF7",
-    hostBadge: "#2DAA75",
-    border: "#D8D8D8",
-    borderLight: "#E8E8E8",
-    cardShadow: "rgba(0, 0, 0, 0.12)",
-    overlay: "rgba(0, 0, 0, 0.5)",
-    inputBackground: "#EBEBEB",
-    tabBar: "#FFFFFF",
-    headerBackground: "#FFFFFF",
-    statusBar: "dark" as const,
-    surface1: "rgba(0,0,0,0.04)",
-    surface2: "rgba(0,0,0,0.08)",
-    surface3: "rgba(0,0,0,0.14)",
-    borderSubtle: "rgba(0,0,0,0.12)",
-    borderFaint: "rgba(0,0,0,0.08)",
-    textFaint: "#5C656E",
-    textMuted: "#4A5159",
-    overlayDark: "rgba(0,0,0,0.5)",
-    overlayStrong: "rgba(0,0,0,0.7)",
-    shimmer: "#E9ECEF",
-  },
-  dark: {
-    text: "#FFFFFF",
-    textSecondary: "#A0A0A0",
-    buttonText: "#FFFFFF",
-    tabIconDefault: "#A0A0A0",
-    tabIconSelected: primaryColor,
-    link: primaryColor,
-    background: "#111111",
-    backgroundRoot: "#0d0d0d",
-    backgroundDefault: "#1a1a1a",
-    backgroundSecondary: "#1A1A1A",
-    backgroundTertiary: "#3A3A3A",
-    card: "#1a1a1a",
-    cardElevated: "#222222",
-    primary: primaryColor,
-    secondary: secondaryColor,
-    success: "#3ECF8E",
-    warning: "#FFA500",
-    error: "#FF4757",
-    info: "#5B7FFF",
-    renterBadge: "#5B7FFF",
-    hostBadge: "#3ECF8E",
-    border: "#2A2A2A",
-    borderLight: "#2A2A2A",
-    cardShadow: "rgba(0, 0, 0, 0.3)",
-    overlay: "rgba(0, 0, 0, 0.7)",
-    inputBackground: "#2A2A2A",
-    tabBar: "#1A1A1A",
-    headerBackground: "#1A1A1A",
-    statusBar: "light" as const,
-    surface1: "rgba(255,255,255,0.04)",
-    surface2: "rgba(255,255,255,0.08)",
-    surface3: "rgba(255,255,255,0.15)",
-    borderSubtle: "rgba(255,255,255,0.07)",
-    borderFaint: "rgba(255,255,255,0.05)",
-    textFaint: "rgba(255,255,255,0.45)",
-    textMuted: "rgba(255,255,255,0.6)",
-    overlayDark: "rgba(0,0,0,0.5)",
-    overlayStrong: "rgba(0,0,0,0.7)",
-    shimmer: "#2A2A2A",
-  },
-};
+// Light/dark palettes now live in constants/tokens.ts (one source; both pass 4.5:1 — tests/theme.test.ts).
+export const Colors = { light: lightColors, dark: darkColors };
 
-export type ThemeColors = typeof Colors.dark;
+export type ThemeColors = typeof darkColors;
 
 export const Spacing = {
   xs: 4,
@@ -163,3 +80,5 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+

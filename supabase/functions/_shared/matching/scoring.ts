@@ -1,0 +1,304 @@
+import { BASE_WEIGHTS, CATEGORIES, type Category, DECK } from './config.ts';
+import type { MatchProfile, QuizKey } from './profile.ts';
+import { findDealbreaker, type DealbreakerHit } from './dealbreakers.ts';
+import { mentionsProtectedCharacteristic } from './fairHousing.ts';
+
+/** Optional geo helpers injected by the caller (client has utils/locationData). */
+export interface GeoHelpers {
+  neighborhoodDistanceMiles?: (a: string[], b: string[]) => number | null;
+  zipDistanceMiles?: (a: string, b: string) => number | null;
+}
+
+export interface CategoryResult {
+  category: Category;
+  /** 0..1, or null when either side has no data. */
+  similarity: number | null;
+  /** Effective weight after user sliders and learned multipliers (sums to 100 over all categories). */
+  weight: number;
+  /** Points contributed after renormalizing over known categories; sums to `score`. */
+  points: number;
+  /** Short factual detail used by "why you match". */
+  detail?: string;
+}
+
+export interface MatchResult {
+  /** 0..100 over known categories. 0 when a dealbreaker fires. */
+  score: number;
+  /** Share of total weight that had data on both sides (0..1). */
+  confidence: number;
+  /** Score shrunk toward the prior by (1 - confidence); used for ranking. */
+  rankScore: number;
+  dealbreaker: DealbreakerHit | null;
+  categories: CategoryResult[];
+}
+
+export type WeightMultipliers = Partial<Record<Category, number>>;
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+function parseDate(s?: string): Date | null {
+  if (!s) return null;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  const d = m ? new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2])) : new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+const lc = (xs: string[]) => xs.map((x) => x.toLowerCase().trim()).filter(Boolean);
+
+function distanceToSim(miles: number): number {
+  if (miles <= 1) return 0.8;
+  if (miles <= 3) return 0.65;
+  if (miles <= 5) return 0.5;
+  if (miles <= 10) return 0.25;
+  return 0.1;
+}
+
+type Sim = { s: number | null; detail?: string };
+
+export function locationSim(a: MatchProfile, b: MatchProfile, geo?: GeoHelpers): Sim {
+  const na = lc(a.neighborhoods), nb = lc(b.neighborhoods);
+  if (na.length && nb.length) {
+    const shared = a.neighborhoods.filter((n) => nb.includes(n.toLowerCase().trim()));
+    if (shared.length >= 2) return { s: 1, detail: `Both looking in ${shared.slice(0, 2).join(' & ')}` };
+    if (shared.length === 1) return { s: 0.9, detail: `Both looking in ${shared[0]}` };
+    const d = geo?.neighborhoodDistanceMiles?.(a.neighborhoods, b.neighborhoods);
+    if (d !== null && d !== undefined) {
+      return { s: distanceToSim(d), detail: `Preferred areas about ${d < 1 ? 'under a mile' : `${Math.round(d)} mi`} apart` };
+    }
+  }
+  if (a.zip && b.zip && geo?.zipDistanceMiles) {
+    const d = geo.zipDistanceMiles(a.zip, b.zip);
+    if (d !== null && d !== undefined) return { s: distanceToSim(d), detail: `Zip codes about ${Math.round(d)} mi apart` };
+  }
+  if (a.city && b.city) {
+    return a.city.toLowerCase() === b.city.toLowerCase()
+      ? { s: 0.4, detail: `Both searching in ${a.city}` }
+      : { s: 0, detail: 'Searching in different cities' };
+  }
+  return { s: null };
+}
+
+export function budgetSim(a: MatchProfile, b: MatchProfile): Sim {
+  if (!a.budget || !b.budget) return { s: null };
+  const diff = Math.abs(a.budget - b.budget) / Math.max(a.budget, b.budget);
+  const s = diff <= 0.1 ? 1 : clamp01(1 - (diff - 0.1) / 0.5);
+  const fmt = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+  return { s, detail: diff <= 0.1 ? `Budgets within 10% (${fmt(a.budget)} vs ${fmt(b.budget)})` : `Budgets ${fmt(a.budget)} vs ${fmt(b.budget)}` };
+}
+
+const SLEEP_LABEL: Record<string, string> = { early: 'early birds', late: 'night owls', flexible: 'flexible sleepers', irregular: 'on irregular schedules' };
+export function sleepSim(a: MatchProfile, b: MatchProfile): Sim {
+  if (!a.sleep || !b.sleep) return { s: null };
+  if (a.sleep === b.sleep) return { s: 1, detail: `Both ${SLEEP_LABEL[a.sleep]}` };
+  if (a.sleep === 'flexible' || b.sleep === 'flexible') return { s: 0.7, detail: 'One of you has a flexible sleep schedule' };
+  if (a.sleep === 'irregular' || b.sleep === 'irregular') return { s: 0.4, detail: 'Sleep schedules may need coordinating' };
+  return { s: 0, detail: 'Opposite sleep schedules (early bird vs night owl)' };
+}
+
+const ordinal = (x?: number, y?: number, span = 4): number | null =>
+  x === undefined || y === undefined ? null : clamp01(1 - Math.abs(x - y) / span);
+
+export function cleanlinessSim(a: MatchProfile, b: MatchProfile): Sim {
+  const s = ordinal(a.cleanliness, b.cleanliness, 4);
+  if (s === null) return { s };
+  return { s, detail: s >= 0.99 ? 'Same cleanliness standards' : s >= 0.5 ? 'Similar cleanliness standards' : 'Different cleanliness standards' };
+}
+
+export function noiseSim(a: MatchProfile, b: MatchProfile): Sim {
+  const s = ordinal(a.noise, b.noise, 4);
+  if (s === null) return { s };
+  return { s, detail: s >= 0.99 ? 'Same noise preference' : s >= 0.5 ? 'Similar noise preferences' : 'Different noise preferences' };
+}
+
+export function guestsSim(a: MatchProfile, b: MatchProfile): Sim {
+  if (a.guests === undefined || b.guests === undefined) return { s: null };
+  if ((a.guests === 0 && b.guests >= 2) || (b.guests === 0 && a.guests >= 2)) return { s: 0, detail: 'Very different expectations about guests' };
+  const s = clamp01(1 - Math.abs(a.guests - b.guests) / 3);
+  return { s, detail: s >= 0.99 ? 'Same comfort level with guests' : 'Similar comfort level with guests' };
+}
+
+const SMOKE_SIM: Record<string, number> = { 'no|no': 1, 'outside|outside': 1, 'yes|yes': 1, 'no|outside': 0.6, 'outside|yes': 0.5, 'no|yes': 0 };
+export function smokingSim(a: MatchProfile, b: MatchProfile): Sim {
+  if (!a.smoking || !b.smoking) return { s: null };
+  const key = [a.smoking, b.smoking].sort((x, y) => ['no', 'outside', 'yes'].indexOf(x) - ['no', 'outside', 'yes'].indexOf(y)).join('|');
+  const s = SMOKE_SIM[key] ?? 0;
+  const detail = a.smoking === 'no' && b.smoking === 'no' ? 'Both non-smokers' : s >= 0.99 ? 'Same smoking habits' : s > 0 ? 'Smoking habits partly compatible (outdoors)' : 'Smoking habits conflict';
+  return { s, detail };
+}
+
+export function petsSim(a: MatchProfile, b: MatchProfile): Sim {
+  const known = (p: MatchProfile) => p.petsOwn !== undefined || p.petsAccept !== undefined;
+  if (!known(a) || !known(b)) return { s: null };
+  if ((a.petsOwn && b.petsAccept === false) || (b.petsOwn && a.petsAccept === false)) return { s: 0, detail: 'One of you has a pet, the other prefers a pet-free home' };
+  if (a.petsOwn && b.petsOwn) return { s: 1, detail: 'Both have pets' };
+  if (a.petsAccept === false && b.petsAccept === false) return { s: 1, detail: 'Both prefer a pet-free home' };
+  return { s: 1, detail: 'Aligned on pets' };
+}
+
+export function moveInSim(a: MatchProfile, b: MatchProfile): Sim {
+  const da = parseDate(a.moveIn), db = parseDate(b.moveIn);
+  if (!da || !db) return { s: null };
+  const days = Math.abs(da.getTime() - db.getTime()) / 86400000;
+  const s = days <= 14 ? 1 : days <= 30 ? 0.75 : days <= 60 ? 0.5 : days <= 90 ? 0.25 : 0;
+  return { s, detail: days <= 14 ? 'Move-in dates within 2 weeks' : days <= 30 ? 'Move-in dates within a month' : `Move-in dates about ${Math.round(days / 30)} months apart` };
+}
+
+export function workSim(a: MatchProfile, b: MatchProfile): Sim {
+  const parts: number[] = [];
+  if (a.wfhDays !== undefined && b.wfhDays !== undefined) {
+    // Both home a lot, or both out a lot, are both workable; mixed gives daytime privacy.
+    const diff = Math.abs(a.wfhDays - b.wfhDays);
+    parts.push(diff <= 1 ? 1 : diff <= 3 ? 0.7 : 0.6);
+  }
+  if (a.workHours && b.workHours) {
+    parts.push(a.workHours === b.workHours ? 1 : a.workHours === 'variable' || b.workHours === 'variable' ? 0.6 : 0.4);
+  }
+  if (!parts.length) return { s: null };
+  const s = parts.reduce((x, y) => x + y, 0) / parts.length;
+  const detail = a.workHours && a.workHours === b.workHours ? `Similar work hours (${a.workHours})` : 'Work-from-home patterns compared';
+  return { s, detail };
+}
+
+const QUIZ_ORDINAL: Partial<Record<QuizKey, string[]>> = {
+  q3: ['immediate', 'sameday', 'nextday', 'flexible'],
+  q4: ['friends', 'friendly', 'respectful', 'parallel'],
+  q5: ['under_20', 'under_40', 'under_60', 'flexible'],
+};
+const QUIZ_CLUSTERS: Partial<Record<QuizKey, string[][]>> = {
+  q1: [['alone', 'music'], ['social', 'kitchen']],
+  q2: [['text', 'flow'], ['direct', 'meeting']],
+};
+const QUIZ_DETAIL: Record<QuizKey, string> = {
+  q1: 'Similar evenings at home',
+  q2: 'Similar communication style',
+  q3: 'Similar kitchen and dishes habits',
+  q4: 'Want the same kind of roommate relationship',
+  q5: 'Similar commute expectations',
+};
+
+export function quizQuestionSim(q: QuizKey, x: string, y: string): number | null {
+  if (x === y) return 1;
+  const ord = QUIZ_ORDINAL[q];
+  if (ord) {
+    const i = ord.indexOf(x), j = ord.indexOf(y);
+    if (i < 0 || j < 0) return null;
+    return clamp01(1 - Math.abs(i - j) / (ord.length - 1));
+  }
+  const cl = QUIZ_CLUSTERS[q];
+  if (cl) {
+    const ci = cl.findIndex((c) => c.includes(x)), cj = cl.findIndex((c) => c.includes(y));
+    if (ci < 0 || cj < 0) return null;
+    return ci === cj ? 0.8 : 0.2;
+  }
+  return null;
+}
+
+export function habitsSim(a: MatchProfile, b: MatchProfile): Sim {
+  const sims: Array<{ q: QuizKey; s: number }> = [];
+  for (const q of ['q1', 'q2', 'q3', 'q4', 'q5'] as QuizKey[]) {
+    const x = a.quiz[q], y = b.quiz[q];
+    if (!x || !y) continue;
+    const s = quizQuestionSim(q, x, y);
+    if (s !== null) sims.push({ q, s });
+  }
+  if (!sims.length) return { s: null };
+  const s = sims.reduce((t, v) => t + v.s, 0) / sims.length;
+  const best = [...sims].sort((m, n) => n.s - m.s)[0];
+  return { s, detail: best.s >= 0.8 ? QUIZ_DETAIL[best.q] : 'Different household habits on the quiz' };
+}
+
+export function expensesSim(a: MatchProfile, b: MatchProfile): Sim {
+  if (!a.expenses || !b.expenses) return { s: null };
+  let total = 0, same = 0;
+  for (const k of ['utilities', 'groceries', 'internet', 'cleaning'] as const) {
+    if (a.expenses[k] && b.expenses[k]) { total++; if (a.expenses[k] === b.expenses[k]) same++; }
+  }
+  if (!total) return { s: null };
+  const s = same / total;
+  return { s, detail: s >= 0.75 ? 'Same approach to splitting household costs' : 'Different approaches to splitting costs' };
+}
+
+const CONFLICT_PAIRS = [['smoker', 'non_smoker'], ['pet_friendly', 'no_pets_tag'], ['early_bird', 'night_owl'], ['host_gatherings', 'rarely_guests']];
+/** Interest tags; protected-characteristic tags (e.g. religious, cultural) are dropped before scoring. */
+export function interestsSim(a: MatchProfile, b: MatchProfile): Sim {
+  const ia = a.interests.filter((t) => !mentionsProtectedCharacteristic(t.replace(/_/g, ' ')));
+  const ib = b.interests.filter((t) => !mentionsProtectedCharacteristic(t.replace(/_/g, ' ')));
+  if (!ia.length || !ib.length) return { s: null };
+  const setA = new Set(ia);
+  const overlap = ib.filter((t) => setA.has(t));
+  let s = overlap.length / Math.min(ia.length, ib.length);
+  for (const [x, y] of CONFLICT_PAIRS) {
+    if ((setA.has(x) && ib.includes(y)) || (setA.has(y) && ib.includes(x))) s -= 0.5;
+  }
+  s = clamp01(s);
+  return { s, detail: overlap.length ? `${overlap.length} shared interest${overlap.length > 1 ? 's' : ''}` : undefined };
+}
+
+const SIM_FNS: Record<Category, (a: MatchProfile, b: MatchProfile, geo?: GeoHelpers) => Sim> = {
+  location: locationSim,
+  budget: budgetSim,
+  sleep: sleepSim,
+  cleanliness: cleanlinessSim,
+  smoking: smokingSim,
+  guests: guestsSim,
+  noise: noiseSim,
+  moveIn: moveInSim,
+  pets: petsSim,
+  habits: habitsSim,
+  work: workSim,
+  expenses: expensesSim,
+  interests: interestsSim,
+};
+
+/** Apply multipliers to base weights and renormalize to sum to 100. */
+export function effectiveWeights(multipliers?: WeightMultipliers): Record<Category, number> {
+  const raw: Record<string, number> = {};
+  let sum = 0;
+  for (const c of CATEGORIES) {
+    const m = multipliers?.[c];
+    const mult = typeof m === 'number' && Number.isFinite(m) ? Math.max(0, m) : 1;
+    raw[c] = BASE_WEIGHTS[c] * mult;
+    sum += raw[c];
+  }
+  const out = {} as Record<Category, number>;
+  for (const c of CATEGORIES) out[c] = sum > 0 ? (raw[c] / sum) * 100 : BASE_WEIGHTS[c];
+  return out;
+}
+
+export interface ScoreOptions {
+  /** Combined user-slider × learned multipliers for the viewer (a). */
+  multipliers?: WeightMultipliers;
+  geo?: GeoHelpers;
+}
+
+/**
+ * Score `b` from `a`'s point of view. With no multipliers the score is
+ * symmetric (every similarity function is symmetric).
+ */
+export function scoreMatch(a: MatchProfile, b: MatchProfile, opts: ScoreOptions = {}): MatchResult {
+  const weights = effectiveWeights(opts.multipliers);
+  const dealbreaker = findDealbreaker(a, b);
+  const sims = CATEGORIES.map((c) => ({ c, ...SIM_FNS[c](a, b, opts.geo) }));
+  const knownWeight = sims.reduce((t, x) => t + (x.s === null ? 0 : weights[x.c]), 0);
+  const confidence = Math.round((knownWeight / 100) * 1000) / 1000;
+  const categories: CategoryResult[] = sims.map((x) => ({
+    category: x.c,
+    similarity: x.s,
+    weight: Math.round(weights[x.c] * 100) / 100,
+    points: x.s === null || knownWeight === 0 ? 0 : (weights[x.c] * x.s * 100) / knownWeight,
+    detail: x.detail,
+  }));
+  let score = knownWeight > 0 ? categories.reduce((t, c) => t + c.points, 0) : DECK.PRIOR_SCORE;
+  if (dealbreaker) score = 0;
+  score = Math.round(score * 10) / 10;
+  for (const c of categories) c.points = Math.round(c.points * 100) / 100;
+  const rankScore = dealbreaker ? 0 : Math.round((confidence * score + (1 - confidence) * DECK.PRIOR_SCORE) * 10) / 10;
+  return { score, confidence, rankScore, dealbreaker, categories };
+}
+
+/** Similarity vector (only lifestyle categories) stored with learning signals. */
+export function featureVector(result: MatchResult): Partial<Record<Category, number>> {
+  const out: Partial<Record<Category, number>> = {};
+  for (const c of result.categories) if (c.similarity !== null) out[c.category] = Math.round(c.similarity * 1000) / 1000;
+  return out;
+}

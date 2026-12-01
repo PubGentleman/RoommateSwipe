@@ -192,7 +192,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                       <View style={[styles.upgradeBanner, { backgroundColor: PI_PURPLE + '10', borderColor: PI_PURPLE + '30', marginTop: Spacing.sm }]}>
                         <Feather name="lock" size={12} color={PI_PURPLE} />
                         <ThemedText style={[styles.upgradeText, { color: PI_PURPLE }]}>
-                          Upgrade to Plus for detailed Pi insights
+                          Detailed Pi insights are free for renters during beta
                         </ThemedText>
                       </View>
                     ) : null}
@@ -220,7 +220,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                       <View style={[styles.upgradeBanner, { backgroundColor: PI_PURPLE + '10', borderColor: PI_PURPLE + '30' }]}>
                         <Feather name="lock" size={12} color={PI_PURPLE} />
                         <ThemedText style={[styles.upgradeText, { color: PI_PURPLE }]}>
-                          Upgrade to Elite for full Pi analysis
+                          Full Pi analysis is free for renters during beta
                         </ThemedText>
                       </View>
                     ) : null}

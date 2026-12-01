@@ -15,7 +15,7 @@ const SLIDES: { key: SlideKey; headline: string; subtext: string }[] = [
   },
   {
     key: 'matching',
-    headline: "87% compatible?\nHere's why",
+    headline: "Example: 87% compatible?\nHere's why",
     subtext: 'Our algorithm checks sleep schedules, cleanliness, budget, lifestyle, and more — so you know before you match.',
   },
   {
@@ -26,12 +26,12 @@ const SLIDES: { key: SlideKey; headline: string; subtext: string }[] = [
   {
     key: 'verified',
     headline: 'Real people,\nreal listings',
-    subtext: 'ID verification, host badges, and reviews keep the community safe and trustworthy.',
+    subtext: 'ID verification and host badges help keep the community safe.',
   },
   {
     key: 'ready',
     headline: 'Ready to\nfind home?',
-    subtext: 'Join thousands of renters already matched on Rhome.',
+    subtext: 'Create your profile and start matching with renters near you.',
   },
 ];
 
@@ -112,7 +112,9 @@ function renderVisual(key: SlideKey) {
       );
     case 'matching':
       return (
-        <View style={[s.matchCard, { backgroundColor: C.bg, borderColor: C.line }]}>
+        <View style={[s.matchCard, { backgroundColor: C.bg, borderColor: C.line }]} accessibilityLabel="Example match breakdown, not a real person">
+          {/* Errol 7:02 PM ET: illustrative numbers must be labeled "Example". */}
+          <Text style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 }}>Example</Text>
           <Bar label="Sleep" pct={92} color="#FF6B6B" />
           <Bar label="Clean" pct={88} color="#4ECDC4" />
           <Bar label="Budget" pct={85} color="#5B7FFF" />

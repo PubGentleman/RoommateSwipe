@@ -1,16 +1,28 @@
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { PLANS, plansFor, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanId } from '../_shared/pricing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+// CORS: echo only allowed origins (was '*').
+const ALLOWED_ORIGIN_SUFFIXES = ['.rhomeapp.io', '.pages.dev', '.replit.dev', '.replit.app'];
+function corsOrigin(req: Request): string {
+  const o = req.headers.get('Origin') || '';
+  try {
+    const h = new URL(o).hostname;
+    if (ALLOWED_HOSTS.has(h) || ALLOWED_ORIGIN_SUFFIXES.some((s) => h.endsWith(s))) return o;
+  } catch { /* no origin */ }
+  return 'https://rhomeapp.io';
+}
+let corsHeaders: Record<string, string> = {
+  'Access-Control-Allow-Origin': 'https://rhomeapp.io',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
-type PlanType = 'renter' | 'host';
+type PlanType = 'renter' | 'host' | 'agent' | 'company';
 type BoostType = 'quick' | 'standard' | 'extended';
 
 const BOOST_PRICE_CENTS: Record<BoostType, number> = {
@@ -40,29 +52,25 @@ const BOOST_PACK_CATALOG: Record<string, { boostType: BoostType; quantity: numbe
   ext_10:   { boostType: 'extended', quantity: 10, totalCents: 4990, label: '10 Extended Boosts' },
 };
 
+// Must match BOOST_DURATION_HOURS (what the webhook activates). Was 6/12/24-hour (QA High).
+// PRICING DECISION FOR ERROL: $2.99 / $4.99 / $7.99 now buys 24h / 3 days / 7 days.
 const BOOST_LABEL: Record<BoostType, string> = {
-  quick: '6-hour Listing Boost',
-  standard: '12-hour Listing Boost',
-  extended: '24-hour Listing Boost',
+  quick: '24-hour Listing Boost',
+  standard: '3-day Listing Boost',
+  extended: '7-day Listing Boost',
 };
 
-const MONTHLY_CENTS: Record<string, number> = {
-  plus: 1499,
-  elite: 2999,
-  pro: 4900,
-  business: 14900,
-};
-
-const PLAN_NAMES: Record<string, string> = {
-  plus: 'Rhome Plus',
-  elite: 'Rhome Elite',
-  pro: 'Rhome Host Pro',
-  business: 'Rhome Host Business',
-};
-
+// Plans come from the single source of truth (approved pricing, Nov 30 2026 ~5:59 PM ET).
+// Renter plans are not sold (renters stay free). Enterprise is contract-only.
+const MONTHLY_CENTS: Record<string, number> = Object.fromEntries(
+  Object.values(PLANS).filter((p) => (p.monthlyCents ?? 0) > 0).map((p) => [p.id, p.monthlyCents as number]),
+);
+const PLAN_NAMES: Record<string, string> = Object.fromEntries(Object.values(PLANS).map((p) => [p.id, `Rhome ${p.label}`]));
 const PLANS_BY_TYPE: Record<string, string[]> = {
-  renter: ['plus', 'elite'],
-  host: ['pro', 'business'],
+  renter: [],
+  host: plansFor('host').map((p) => p.id),
+  agent: plansFor('agent').map((p) => p.id),
+  company: plansFor('company').map((p) => p.id),
 };
 
 const ALLOWED_HOSTS = new Set<string>([
@@ -80,6 +88,9 @@ function isAllowedReturnUrl(raw: string): boolean {
     if (u.hostname.endsWith('.replit.dev')) return true;
     if (u.hostname.endsWith('.replit.app')) return true;
     if (u.hostname.endsWith('.rhomeapp.io')) return true;
+    // Cloudflare Pages preview/production (QA: *.pages.dev missing). Tighten to the
+    // exact project subdomain once the Pages project name is known.
+    if (u.hostname.endsWith('.pages.dev')) return true;
     return false;
   } catch {
     return false;
@@ -95,7 +106,7 @@ function intervalFor(cycle: BillingCycle): { interval: 'month' | 'year'; interva
 function totalCentsFor(plan: string, cycle: BillingCycle): number {
   const monthly = MONTHLY_CENTS[plan];
   if (!monthly) return 0;
-  if (cycle === 'annual') return Math.round(monthly * 12 * 0.8);
+  if (cycle === 'annual') return PLANS[plan as PlanId]?.annualCents ?? monthly * 10; // 2 months free
   if (cycle === '3month') return Math.round(monthly * 3 * 0.9);
   return monthly;
 }
@@ -121,6 +132,9 @@ function jsonError(message: string, status = 400) {
 }
 
 Deno.serve(async (req) => {
+  // Note: module-level headers are re-set per request; responses are built synchronously
+  // after this point in each branch, so the allowed origin is the caller's (or the default).
+  corsHeaders = { ...corsHeaders, 'Access-Control-Allow-Origin': corsOrigin(req) };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonError('Method not allowed', 405);
 
@@ -262,18 +276,35 @@ Deno.serve(async (req) => {
       );
     }
 
-    const plan = String(body.plan || '');
-    const billingCycle = (body.billingCycle as BillingCycle) || 'monthly';
     const planType = (body.planType as PlanType) || 'renter';
+    if (planType === 'renter') return jsonError('Renters are free — there is nothing to buy.', 400);
+    const plan = resolvePlanId(String(body.plan || ''), planType as any);
+    const billingCycle = (body.billingCycle as BillingCycle) || 'monthly';
 
     if (!MONTHLY_CENTS[plan]) return jsonError(`Unsupported plan: ${plan}`);
     if (!['monthly', '3month', 'annual'].includes(billingCycle)) {
       return jsonError(`Unsupported billing cycle: ${billingCycle}`);
     }
-    if (!['renter', 'host'].includes(planType)) return jsonError(`Unsupported plan type: ${planType}`);
+    if (!['host', 'agent', 'company'].includes(planType)) return jsonError(`Unsupported plan type: ${planType}`);
     if (!PLANS_BY_TYPE[planType].includes(plan)) {
       return jsonError(`Plan "${plan}" is not valid for plan type "${planType}"`);
     }
+
+    // Server-side account-type check: an agent can't buy cheaper host pricing, renters can't buy,
+    // host plans need the owner/manager attestation, agent plans need a brokerage (§B6 #8), and
+    // agents/companies must have a verified, active license (license verification module).
+    const { data: acct } = await supabase
+      .from('users')
+      .select('role, host_type, brokerage_name, owner_attested_at, license_verification_status')
+      .eq('id', user.id)
+      .maybeSingle();
+    const { data: lic } = await supabase.from('license_records').select('license_number').eq('user_id', user.id).maybeSingle();
+    const allowed = planAllowedForAccount(plan, {
+      role: acct?.role, hostType: acct?.host_type, licenseNumber: lic?.license_number ?? null,
+      brokerageName: acct?.brokerage_name, ownerAttested: !!acct?.owner_attested_at,
+    });
+    if (!allowed.ok) return jsonError(`Plan not available for this account: ${allowed.reason}`, 403);
+    if (forbiddenPricingWording(PLAN_NAMES[plan] ?? '')) return jsonError('catalog wording', 500);
 
     let stripeCustomerId: string | undefined;
     const { data: profile } = await supabase
@@ -353,3 +384,5 @@ Deno.serve(async (req) => {
     return jsonError(err?.message || 'Failed to create checkout session', 500);
   }
 });
+
+

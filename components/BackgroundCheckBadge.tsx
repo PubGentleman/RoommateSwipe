@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native'
 import { Feather } from './VectorIcons'
 import { ThemedText } from './ThemedText'
 import { BackgroundCheckBadge as BadgeType } from '../services/backgroundCheckService'
+import { ID_VERIFIED_BADGE_LABEL, ID_VERIFIED_BADGE_SHORT } from '../constants/verification'
 
 interface Props {
   badge: BadgeType | null
@@ -19,25 +20,11 @@ export const BackgroundCheckBadge: React.FC<Props> = ({ badge, size = 'small' })
       {badge.identityVerified ? (
         <View style={styles.pill}>
           <Feather name="user-check" size={isLarge ? 16 : 12} color="#4CAF50" />
-          <ThemedText style={[styles.pillText, isLarge ? styles.pillTextLarge : undefined]}>ID Verified</ThemedText>
+          <ThemedText style={[styles.pillText, isLarge ? styles.pillTextLarge : undefined]}>{isLarge ? ID_VERIFIED_BADGE_LABEL : ID_VERIFIED_BADGE_SHORT}</ThemedText>
         </View>
       ) : null}
 
-      {badge.criminalClear ? (
-        <View style={styles.pill}>
-          <Feather name="shield" size={isLarge ? 16 : 12} color="#2196F3" />
-          <ThemedText style={[styles.pillText, isLarge ? styles.pillTextLarge : undefined]}>Background Clear</ThemedText>
-        </View>
-      ) : null}
-
-      {badge.creditScoreRange && badge.checkType === 'premium' ? (
-        <View style={styles.pill}>
-          <Feather name="credit-card" size={isLarge ? 16 : 12} color="#FF9800" />
-          <ThemedText style={[styles.pillText, isLarge ? styles.pillTextLarge : undefined]}>
-            Credit: {badge.creditScoreRange}
-          </ThemedText>
-        </View>
-      ) : null}
+      {/* Legal A3: no "Background Clear" or credit pills — the Plaid flow is identity only. */}
     </View>
   )
 }
@@ -69,3 +56,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 })
+
+

@@ -43,18 +43,8 @@ export const REFINEMENT_QUESTIONS: RefinementQuestion[] = [
     ],
     profileField: 'kitchenHabits',
   },
-  {
-    id: 'culturalOpenness',
-    aiMessage: "Would you be comfortable living with someone from a very different cultural or religious background?",
-    followUpMessage: "Thanks for being honest \u2014 that helps me find you the right match.",
-    options: [
-      { value: 'very_open', label: 'Totally open to it', icon: 'globe' },
-      { value: 'open', label: 'Generally fine', icon: 'thumbs-up' },
-      { value: 'somewhat', label: 'Depends on specifics', icon: 'help-circle' },
-      { value: 'prefer_similar', label: 'Prefer similar background', icon: 'home' },
-    ],
-    profileField: 'culturalOpenness',
-  },
+  // culturalOpenness ("different cultural or religious background") was deleted per the
+  // Legal Fair Housing memo (Nov 30 2026, §4 item 3). Do not reintroduce it.
   {
     id: 'priorityFactor',
     aiMessage: "Last one \u2014 what's the single most important thing to you in a roommate? This helps me weigh your matches.",
@@ -78,3 +68,5 @@ export const getNextRefinementQuestion = (
     !personalityAnswers?.[q.profileField]
   ) ?? null;
 };
+
+

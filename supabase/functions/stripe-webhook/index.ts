@@ -115,7 +115,12 @@ Deno.serve(async (req) => {
 
       const listingId = String(meta.listing_id);
       const boostType = String(meta.boost_type);
-      const hours = Number(meta.duration_hours || 24);
+      // Fail closed on missing/invalid duration instead of silently granting 24h.
+      const hours = Number(meta.duration_hours);
+      if (!Number.isFinite(hours) || ![24, 72, 168].includes(hours)) {
+        console.error('boost_purchase with invalid duration_hours', meta.duration_hours);
+        return new Response(JSON.stringify({ received: true, skipped: 'invalid_duration' }), { status: 200 });
+      }
       const userId = String(meta.supabase_user_id || '');
 
       // Use Stripe's event timestamp (deterministic across retries).
@@ -216,14 +221,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (piMetadata.type === 'placement_fee') {
-      await supabase
-        .from('agent_placements')
-        .update({
-          payment_status: 'paid',
-          paid_at: new Date().toISOString(),
-        })
-        .eq('id', piMetadata.placement_id);
+    // 'platform_access_fee' (placement/completion fee) handling removed: no such charge exists any more
+    // (Errol, Nov 30 2026 6:54 PM ET). A stray legacy event is logged for manual review, not fulfilled.
+    if (piMetadata.type === 'platform_access_fee') {
+      console.warn('[stripe-webhook] legacy platform_access_fee payment_intent; outcome fees are removed — review/refund manually', paymentIntent.id);
     }
 
     return new Response(JSON.stringify({ received: true }), { status: 200 });
@@ -362,3 +363,5 @@ Deno.serve(async (req) => {
 
   return new Response(JSON.stringify({ received: true }), { status: 200 });
 });
+
+

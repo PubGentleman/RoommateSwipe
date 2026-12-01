@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Property, RoommateProfile, AgentGroupInvite, AgentPlacement } from '../types/models';
+import { Property, RoommateProfile, AgentGroupInvite, AgentGroupCompletion } from '../types/models';
 import { calculateCompatibility } from '../utils/matchingAlgorithm';
+import { consumeDailyAction } from './topUpService';
 import { AgentPlan, getAgentPlanLimits, canAgentShortlist, canAgentCreateGroup, canAgentPlace } from '../constants/planLimits';
+import { assertLicensedFor } from './licenseService';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { shouldLoadMockData } from '../utils/dataUtils';
 import { withTimeout } from '../utils/asyncHelpers';
@@ -12,13 +14,18 @@ const useLocalData = () => shouldLoadMockData() || !isSupabaseConfigured;
 const SHORTLIST_KEY = '@rhome/agent_shortlists';
 const AGENT_GROUPS_KEY = '@rhome/agent_groups';
 const AGENT_INVITES_KEY = '@rhome/agent_invites';
-const AGENT_PLACEMENTS_KEY = '@rhome/agent_placements';
+const AGENT_GROUP_COMPLETIONS_KEY = '@rhome/agent_group_completions';
 
 export interface AgentRenter {
   id: string;
   name: string;
-  age: number;
-  occupation: string;
+  /** Host/agent flows never load age, gender or occupation (R2/R5/R8, Addendum A6). Kept optional for old callers. */
+  age?: number;
+  occupation?: string;
+  /** "18+ verified" is all a host sees about age. */
+  adultVerified?: boolean;
+  workHours?: string;
+  wfhDays?: number;
   photos: string[];
   city?: string;
   neighborhood?: string;
@@ -57,7 +64,7 @@ export interface AgentGroup {
   targetListing?: Property;
   members: AgentRenter[];
   memberIds: string[];
-  groupStatus: 'assembling' | 'invited' | 'active' | 'placed' | 'dissolved';
+  groupStatus: 'assembling' | 'invited' | 'active' | 'complete' | 'dissolved';
   avgCompatibility: number;
   combinedBudgetMin: number;
   combinedBudgetMax: number;
@@ -170,7 +177,7 @@ export async function getAgentGroups(agentId: string): Promise<AgentGroupsResult
         group_members(
           user_id,
           role,
-          user:users!user_id(id, full_name, avatar_url, age, occupation,
+          user:users!user_id(id, full_name, avatar_url, adult_verified,
             profile:profiles(budget_min, budget_max)
           )
         ),
@@ -207,8 +214,7 @@ export async function getAgentGroups(agentId: string): Promise<AgentGroupsResult
       const memberProfiles = rawMembers.map((m: any) => ({
         id: m.user?.id ?? m.user_id,
         name: m.user?.full_name ?? 'Unknown',
-        age: m.user?.age ?? 0,
-        occupation: m.user?.occupation ?? '',
+        adultVerified: m.user?.adult_verified === true,
         photos: m.user?.avatar_url ? [m.user.avatar_url] : [],
       }));
 
@@ -294,7 +300,7 @@ export async function createAgentGroup(group: AgentGroup): Promise<AgentGroup> {
 
 export async function updateAgentGroupStatus(
   groupId: string,
-  status: 'assembling' | 'invited' | 'active' | 'placed' | 'dissolved'
+  status: 'assembling' | 'invited' | 'active' | 'complete' | 'dissolved'
 ): Promise<void> {
   if (useLocalData()) {
     const data = await AsyncStorage.getItem(AGENT_GROUPS_KEY);
@@ -385,6 +391,9 @@ export async function sendAgentInvites(
     return;
   }
 
+  // License gate: agents need a verified, active license before any outreach (server trigger too).
+  await assertLicensedFor('outreach', agentId, 'agent');
+
   const { data: eligibleRenters } = await supabase
     .from('users')
     .select('id')
@@ -397,7 +406,19 @@ export async function sendAgentInvites(
     return;
   }
 
-  const rows = eligibleIds.map(renterId => ({
+  // Abuse limit: outreach is capped per day (DAILY_ACTION_LIMITS.outreach, server RPC
+  // consume_daily_action). One unit per renter contacted; top-ups never raise it. Fails closed.
+  const allowedIds: string[] = [];
+  for (const id of eligibleIds) {
+    if (!(await consumeDailyAction('outreach'))) break;
+    allowedIds.push(id);
+  }
+  if (allowedIds.length < eligibleIds.length) {
+    console.warn('[AgentService] Daily outreach limit reached; sent', allowedIds.length, 'of', eligibleIds.length);
+  }
+  if (allowedIds.length === 0) throw new Error('Daily outreach limit reached. Try again tomorrow.');
+
+  const rows = allowedIds.map(renterId => ({
     agent_id: agentId,
     renter_id: renterId,
     group_id: groupId,
@@ -538,44 +559,39 @@ export async function respondToInvite(inviteId: string, accept: boolean): Promis
   }
 }
 
-export async function recordPlacement(
+export async function recordGroupCompletion(
   agentId: string,
   groupId: string,
-  listingId: string,
-  placementFeeCents: number
-): Promise<AgentPlacement> {
+  listingId: string
+): Promise<AgentGroupCompletion> {
   if (useLocalData()) {
-    const placement: AgentPlacement = {
+    const completion: AgentGroupCompletion = {
       id: `pl_${Date.now()}`,
       agentId,
       groupId,
       listingId,
-      placementFeeCents,
-      placedAt: new Date().toISOString(),
-      billingStatus: 'pending',
+      completedAt: new Date().toISOString(),
     };
-    const data = await AsyncStorage.getItem(AGENT_PLACEMENTS_KEY);
-    const placements = data ? JSON.parse(data) : [];
-    placements.push(placement);
-    await AsyncStorage.setItem(AGENT_PLACEMENTS_KEY, JSON.stringify(placements));
-    return placement;
+    const data = await AsyncStorage.getItem(AGENT_GROUP_COMPLETIONS_KEY);
+    const completions = data ? JSON.parse(data) : [];
+    completions.push(completion);
+    await AsyncStorage.setItem(AGENT_GROUP_COMPLETIONS_KEY, JSON.stringify(completions));
+    return completion;
   }
 
   const { data, error } = await supabase
-    .from('agent_placements')
+    .from('agent_group_completions') // was agent_placements (migration 0960)
     .insert({
       agent_id: agentId,
       group_id: groupId,
       listing_id: listingId,
-      placement_fee_cents: placementFeeCents,
-      billing_status: 'pending',
     })
     .select()
     .single();
 
   if (error || !data) {
-    console.error('[AgentService] recordPlacement error:', error?.message);
-    throw new Error(error?.message || 'Failed to record placement');
+    console.error('[AgentService] recordGroupCompletion error:', error?.message);
+    throw new Error(error?.message || 'Failed to record group completion');
   }
 
   return {
@@ -583,56 +599,21 @@ export async function recordPlacement(
     agentId: data.agent_id,
     groupId: data.group_id,
     listingId: data.listing_id,
-    placementFeeCents: data.placement_fee_cents,
-    placedAt: data.placed_at,
-    billingStatus: data.billing_status,
+    completedAt: data.completed_at,
   };
 }
 
-export async function chargeAgentPlacementFee(
-  agentId: string,
-  placementId: string,
-  groupId: string,
-  listingId: string
-): Promise<{ success: boolean; error?: string }> {
+// chargePlatformAccessFee was removed (Errol, Nov 30 2026 6:54 PM ET: flat subscription + top-ups;
+// no fee may depend on a placement or rental outcome). There is no client path that charges on completion.
+
+export async function getMonthlyCompletedGroupCount(agentId: string): Promise<number> {
   if (useLocalData()) {
-    const data = await AsyncStorage.getItem(AGENT_PLACEMENTS_KEY);
-    const placements: AgentPlacement[] = data ? JSON.parse(data) : [];
-    const idx = placements.findIndex(p => p.id === placementId);
-    if (idx >= 0) {
-      placements[idx].billingStatus = 'charged';
-      await AsyncStorage.setItem(AGENT_PLACEMENTS_KEY, JSON.stringify(placements));
-    }
-    return { success: true };
-  }
-
-  try {
-    const { data, error } = await withTimeout(
-    supabase.functions.invoke('charge-placement-fee', {
-      body: { placementId, groupId, listingId, agentId },
-    }),
-    30000,
-    'charge-placement-fee'
-  );
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    return { success: data?.success ?? false, error: data?.error };
-  } catch (e: any) {
-    return { success: false, error: e.message ?? 'Payment failed' };
-  }
-}
-
-export async function getMonthlyPlacementCount(agentId: string): Promise<number> {
-  if (useLocalData()) {
-    const data = await AsyncStorage.getItem(AGENT_PLACEMENTS_KEY);
-    const placements: AgentPlacement[] = data ? JSON.parse(data) : [];
+    const data = await AsyncStorage.getItem(AGENT_GROUP_COMPLETIONS_KEY);
+    const completions: AgentGroupCompletion[] = data ? JSON.parse(data) : [];
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    return placements.filter(
-      p => p.agentId === agentId && new Date(p.placedAt) >= startOfMonth
+    return completions.filter(
+      p => p.agentId === agentId && new Date(p.completedAt) >= startOfMonth
     ).length;
   }
 
@@ -640,13 +621,13 @@ export async function getMonthlyPlacementCount(agentId: string): Promise<number>
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
   const { count, error } = await supabase
-    .from('agent_placements')
+    .from('agent_group_completions')
     .select('*', { count: 'exact', head: true })
     .eq('agent_id', agentId)
-    .gte('placed_at', startOfMonth);
+    .gte('completed_at', startOfMonth);
 
   if (error) {
-    console.warn('[AgentService] getMonthlyPlacementCount error:', error.message);
+    console.warn('[AgentService] getMonthlyCompletedGroupCount error:', error.message);
     return 0;
   }
   return count || 0;
@@ -738,7 +719,7 @@ export function generateAISuggestions(
       else if (renter.photos.length >= 1) profileScore += 15;
       if (renter.interests && renter.interests.length >= 3) profileScore += 15;
       else if (renter.interests && renter.interests.length > 0) profileScore += 8;
-      if (renter.occupation) profileScore += 10;
+      if (renter.workHours || renter.wfhDays != null) profileScore += 10; // was occupation (R5)
       if (renter.apartmentPrefsComplete) profileScore += 5;
       profileScore = Math.min(100, profileScore);
 
@@ -1177,10 +1158,9 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
   }
 
   const commuteTarget = renter.commuteAddress?.toLowerCase() || '';
-  const occupation = renter.occupation?.toLowerCase() || '';
   const bio = renter.bio?.toLowerCase() || '';
-  const workInfo = `${commuteTarget} ${occupation} ${bio}`;
-  if (commuteTarget || occupation || bio) {
+  const workInfo = `${commuteTarget} ${bio}`;
+  if (commuteTarget || bio) {
     const listingHoodLower = listingHood.toLowerCase();
     const listingCity = (listing.city ?? '').toLowerCase();
     if (commuteTarget && (commuteTarget.includes(listingHoodLower) || listingHoodLower.includes(commuteTarget.split(',')[0]?.trim() ?? ''))) {
@@ -1193,11 +1173,9 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
     } else if (renter.workLocation === 'office_fulltime' && commuteTarget) {
       score += 3;
     }
-    const workKeywords = ['student', 'intern', 'university', 'college', 'nyu', 'columbia', 'hospital', 'medical', 'law school', 'grad student'];
-    const hasStudentWork = workKeywords.some(kw => workInfo.includes(kw));
-    if (hasStudentWork && listingHood) {
-      score += 5;
-    }
+    // Removed: +5 for "student / intern / hospital / law school" keywords in bio/occupation.
+    // Occupation and student status are age/occupation proxies (R5, R9). workInfo kept for commute only.
+    void workInfo;
   }
 
   if (isRoomMatch) {
@@ -1319,29 +1297,29 @@ export async function changeGroupListing(groupId: string, newListingId: string):
   return { success: true };
 }
 
-export async function recordPlacementFeedback(
-  placementId: string,
+export async function recordGroupFeedback(
+  completionId: string,
   agentId: string,
   feedback: { stillTogether: boolean; monthsElapsed: number; satisfaction: 1 | 2 | 3 | 4 | 5; notes?: string }
 ): Promise<void> {
   if (useLocalData()) {
-    const key = '@rhome/placement_feedback';
+    const key = '@rhome/group_completion_feedback';
     const data = await AsyncStorage.getItem(key);
     const list = data ? JSON.parse(data) : [];
-    list.push({ placementId, agentId, ...feedback, createdAt: new Date().toISOString() });
+    list.push({ completionId, agentId, ...feedback, createdAt: new Date().toISOString() });
     await AsyncStorage.setItem(key, JSON.stringify(list));
     return;
   }
 
-  await supabase.from('agent_placement_feedback').upsert({
-    placement_id: placementId,
+  await supabase.from('agent_group_completion_feedback').upsert({
+    completion_id: completionId,
     agent_id: agentId,
     still_together: feedback.stillTogether,
     months_elapsed: feedback.monthsElapsed,
     satisfaction_rating: feedback.satisfaction,
     notes: feedback.notes,
     updated_at: new Date().toISOString(),
-  }, { onConflict: 'placement_id' });
+  }, { onConflict: 'completion_id' });
 }
 
 export async function findSimilarRenters(
@@ -1354,7 +1332,7 @@ export async function findSimilarRenters(
   const excludeIds = [targetRenter.id, ...existingIds];
   const { data: candidates } = await supabase
     .from('users')
-    .select('id, full_name, age, occupation, avatar_url, last_active_at, gender, city, accept_agent_offers, profile:profiles(*)')
+    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(*)')
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete')
     .not('id', 'in', `(${excludeIds.join(',')})`)
@@ -1388,32 +1366,32 @@ export async function findSimilarRenters(
     .slice(0, limit);
 }
 
-export interface AgentPlacementWithDetails extends AgentPlacement {
+export interface AgentGroupCompletionWithDetails extends AgentGroupCompletion {
   groupName?: string | null;
   listingTitle?: string | null;
   listingCity?: string | null;
 }
 
-export async function getAgentPlacements(agentId: string, sinceISO?: string): Promise<AgentPlacementWithDetails[]> {
+export async function getCompletedGroups(agentId: string, sinceISO?: string): Promise<AgentGroupCompletionWithDetails[]> {
   if (!agentId) return [];
   if (useLocalData()) {
-    const data = await AsyncStorage.getItem(AGENT_PLACEMENTS_KEY);
-    const placements: AgentPlacement[] = data ? JSON.parse(data) : [];
-    return placements
-      .filter(p => p.agentId === agentId && (!sinceISO || p.placedAt >= sinceISO))
-      .sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime());
+    const data = await AsyncStorage.getItem(AGENT_GROUP_COMPLETIONS_KEY);
+    const completions: AgentGroupCompletion[] = data ? JSON.parse(data) : [];
+    return completions
+      .filter(p => p.agentId === agentId && (!sinceISO || p.completedAt >= sinceISO))
+      .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
   }
 
   let q = supabase
-    .from('agent_placements')
-    .select('id, agent_id, group_id, listing_id, placement_fee_cents, placed_at, billing_status, stripe_payment_intent_id, group:agent_groups(name), listing:properties(title, city)')
+    .from('agent_group_completions')
+    .select('id, agent_id, group_id, listing_id, completed_at, group:agent_groups(name), listing:properties(title, city)')
     .eq('agent_id', agentId)
-    .order('placed_at', { ascending: false });
-  if (sinceISO) q = q.gte('placed_at', sinceISO);
+    .order('completed_at', { ascending: false });
+  if (sinceISO) q = q.gte('completed_at', sinceISO);
 
   const { data, error } = await q;
   if (error || !data) {
-    if (error) console.warn('[AgentService] getAgentPlacements error:', error.message);
+    if (error) console.warn('[AgentService] getCompletedGroups error:', error.message);
     return [];
   }
   return (data as any[]).map(r => {
@@ -1424,14 +1402,11 @@ export async function getAgentPlacements(agentId: string, sinceISO?: string): Pr
       agentId: r.agent_id,
       groupId: r.group_id,
       listingId: r.listing_id,
-      placementFeeCents: r.placement_fee_cents,
-      placedAt: r.placed_at,
-      billingStatus: r.billing_status,
-      stripePaymentIntentId: r.stripe_payment_intent_id,
+      completedAt: r.completed_at,
       groupName: g?.name ?? null,
       listingTitle: l?.title ?? null,
       listingCity: l?.city ?? null,
-    } as AgentPlacementWithDetails;
+    } as AgentGroupCompletionWithDetails;
   });
 }
 
@@ -1441,7 +1416,7 @@ export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
 
   const { data, error } = await supabase
     .from('users')
-    .select('id, full_name, age, occupation, avatar_url, last_active_at, gender, city, accept_agent_offers, commute_address, profile:profiles(*)')
+    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(*)')
     .in('id', ids);
 
   if (error || !data) {
@@ -1475,7 +1450,7 @@ export async function getDiscoverableRenters(
   const exclude = [agentId, ...(opts.excludeIds || [])].filter(Boolean);
   let query = supabase
     .from('users')
-    .select('id, full_name, age, occupation, avatar_url, last_active_at, gender, city, accept_agent_offers, commute_address, profile:profiles(*)')
+    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(*)')
     .eq('role', 'renter')
     .eq('accept_agent_offers', true)
     .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
@@ -1509,8 +1484,9 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
   return {
     id: user.id,
     name: user.full_name || 'Unknown',
-    age: user.age || 0,
-    occupation: user.occupation || '',
+    adultVerified: user.adult_verified === true,
+    workHours: p?.work_hours,
+    wfhDays: p?.wfh_days ?? undefined,
     photos: p?.photos || (user.avatar_url ? [user.avatar_url] : []),
     city: user.city,
     neighborhood: p?.neighborhood || user.neighborhood,
@@ -1526,7 +1502,6 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     noPetsAllergy: p?.no_pets_allergy === true,
     interests: p?.interests || p?.interest_tags || [],
     roomType: p?.room_type,
-    gender: user.gender,
     bio: p?.bio || user.bio,
     acceptAgentOffers: user.accept_agent_offers !== false,
     guestPolicy: p?.guest_policy,

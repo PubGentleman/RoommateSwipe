@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolvePlaidEnv } from '../_shared/plaid.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,11 +19,22 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''))
     if (!user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-    const { checkType = 'standard' } = await req.json()
+    // Legal A3: "Enhanced"/premium is disabled. It ran the SAME Plaid IDV template and only
+    // stored check_type='premium' (no address-history or extra checks existed). Identity only.
+    await req.json().catch(() => ({}))
+    const checkType = 'standard'
 
     const PLAID_IDV_TEMPLATE_ID = Deno.env.get('PLAID_IDV_TEMPLATE_ID')
-    const PLAID_ENV = Deno.env.get('PLAID_ENV') || 'sandbox'
-    const isSandboxSimulation = !PLAID_IDV_TEMPLATE_ID || PLAID_ENV === 'sandbox'
+    // QA High: explicit env, fail closed. No silent sandbox default.
+    const PLAID_ENV = resolvePlaidEnv(Deno.env.get('PLAID_ENV'))
+    if (!PLAID_ENV) {
+      return new Response(JSON.stringify({ error: 'Verification is not configured' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    if (PLAID_ENV === 'production' && !PLAID_IDV_TEMPLATE_ID) {
+      // Never fall into the sandbox simulation in production (A3: sandbox can't award badges).
+      return new Response(JSON.stringify({ error: 'Verification is not configured' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    const isSandboxSimulation = PLAID_ENV === 'sandbox'
 
     if (isSandboxSimulation) {
       const sandboxIdvId = `idv_sandbox_${crypto.randomUUID()}`
@@ -56,7 +68,7 @@ Deno.serve(async (req) => {
 
     const PLAID_CLIENT_ID = Deno.env.get('PLAID_CLIENT_ID')!
     const PLAID_SECRET = Deno.env.get('PLAID_SECRET')!
-    const plaidBaseUrl = PLAID_ENV === 'production'
+    const plaidBaseUrl: string = PLAID_ENV === 'production'
       ? 'https://production.plaid.com'
       : PLAID_ENV === 'development'
         ? 'https://development.plaid.com'

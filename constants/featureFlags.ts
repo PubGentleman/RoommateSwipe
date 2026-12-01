@@ -1,0 +1,4 @@
+/** Client view of feature flags. See supabase/functions/_shared/featureFlags.ts for the decision log. */
+import { FEATURE_FLAG_DEFAULTS, OUTCOME_FEES_ENABLED, PER_CLAIM_CHARGES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
+export { FEATURE_FLAG_DEFAULTS, OUTCOME_FEES_ENABLED, PER_CLAIM_CHARGES_ENABLED };
+export { MATCHING_FLAGS } from '../utils/matchingCore';

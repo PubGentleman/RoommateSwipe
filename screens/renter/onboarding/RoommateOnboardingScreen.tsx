@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
 } from 'react-native';
+import { a11yState } from '../../../utils/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { palette, MIN_TAP } from '../../../constants/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../../components/VectorIcons';
@@ -14,15 +16,22 @@ import { supabase } from '../../../lib/supabase';
 import { validateAndSanitize } from '../../../utils/inputValidation';
 import OnboardingHeader from '../../../components/OnboardingHeader';
 import { PricePickerPair } from '../../../components/PricePicker';
+import {
+  MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
+} from '../../../components/MatchingExtrasOptIn';
+import { MATCHING_FLAGS } from '../../../utils/matchingCore';
 
-const TOTAL_STEPS = 6;
+// Step 6 (optional age range / zodiac) exists only while matching.ageZodiacOptIn is on.
+const EXTRAS_STEP = MATCHING_FLAGS.ageZodiacOptIn ? 6 : -1;
+const TOTAL_STEPS = MATCHING_FLAGS.ageZodiacOptIn ? 7 : 6;
 
-type GenderPref = 'any' | 'female_only' | 'male_only' | 'same_gender';
+type GenderPref = 'any' | 'female_only' | 'male_only' | 'same_gender' | 'women_and_nonbinary';
 
 const GENDER_PREF_OPTIONS: { value: GenderPref; icon: keyof typeof Feather.glyphMap; label: string; desc: string }[] = [
   { value: 'any', icon: 'users', label: 'Anyone', desc: 'Open to all' },
   { value: 'female_only', icon: 'user', label: 'Women only', desc: 'Female household' },
   { value: 'male_only', icon: 'user', label: 'Men only', desc: 'Male household' },
+  { value: 'women_and_nonbinary', icon: 'user', label: 'Women & nonbinary', desc: 'Women and nonbinary people' },
   { value: 'same_gender', icon: 'repeat', label: 'Same gender', desc: 'Match my gender' },
 ];
 
@@ -81,6 +90,7 @@ function SelectionCard({
   onPress,
   accentColor = '#ff6b5b',
   danger = false,
+  role = 'checkbox',
 }: {
   icon: keyof typeof Feather.glyphMap;
   label: string;
@@ -89,6 +99,7 @@ function SelectionCard({
   onPress: () => void;
   accentColor?: string;
   danger?: boolean;
+  role?: 'checkbox' | 'radio';
 }) {
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -99,7 +110,9 @@ function SelectionCard({
     ? (selected ? 'rgba(231,76,60,0.08)' : theme.card)
     : (selected ? accentColor + '12' : theme.card);
   return (
-    <Pressable onPress={onPress} style={[styles.selectionCard, { borderColor, backgroundColor: bgColor }]}>
+    <Pressable onPress={onPress} style={[styles.selectionCard, { borderColor, backgroundColor: bgColor }]}
+      accessibilityRole={role} accessibilityLabel={danger ? `Dealbreaker: ${label}` : label} accessibilityHint={subtitle}
+      {...a11yState({ checked: selected, selected })}>
       <View style={[styles.selectionCardIcon, { backgroundColor: (danger && selected ? '#E74C3C' : accentColor) + '15' }]}>
         <Feather name={icon} size={20} color={danger && selected ? '#E74C3C' : (selected ? accentColor : theme.surface3)} />
       </View>
@@ -120,7 +133,8 @@ function OptionCard({
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (
-    <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
+    <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}
+      accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={subtitle} {...a11yState({ checked: selected, selected })}>
       <View style={[styles.optionCardIconWrap, { backgroundColor: accentColor + '15' }]}>
         <Feather name={icon} size={22} color={selected ? accentColor : theme.surface3} />
       </View>
@@ -143,7 +157,8 @@ function ScaleSelector({
       {levels.map((level) => {
         const active = selected === level.value;
         return (
-          <Pressable key={level.value} onPress={() => onSelect(level.value)} style={[styles.scaleItem, active ? { borderColor: accentColor, backgroundColor: accentColor + '10' } : null]}>
+          <Pressable key={level.value} onPress={() => onSelect(level.value)} style={[styles.scaleItem, active ? { borderColor: accentColor, backgroundColor: accentColor + '10' } : null]}
+            accessibilityRole="radio" accessibilityLabel={level.label} accessibilityHint={level.desc} {...a11yState({ checked: active, selected: active })}>
             <View style={[styles.scaleIcon, { backgroundColor: accentColor + '15' }]}>
               <Feather name={level.icon} size={18} color={active ? accentColor : theme.surface3} />
             </View>
@@ -171,6 +186,7 @@ function SectionLabel({ text }: { text: string }) {
 }
 
 export default function RoommateOnboardingScreen() {
+  const reduceMotion = useReducedMotion(); // M2: respect Reduce Motion
   const { user, updateUser } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { theme } = useTheme();
@@ -192,6 +208,8 @@ export default function RoommateOnboardingScreen() {
   );
   const [maxRoommates, setMaxRoommates] = useState(2);
   const [genderPreference, setGenderPreference] = useState<GenderPref | null>(null);
+  // Optional matching extras: everything off/unselected until the user turns it on. Skip = off.
+  const [matchingExtras, setMatchingExtras] = useState<MatchingExtrasValue>(EMPTY_MATCHING_EXTRAS);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -215,6 +233,7 @@ export default function RoommateOnboardingScreen() {
     'Any dealbreakers?',
     'Your lifestyle',
     'Gender preference',
+    ...(MATCHING_FLAGS.ageZodiacOptIn ? ['Optional: age range & zodiac'] : []),
     'Your ideal roommate',
   ];
 
@@ -224,11 +243,14 @@ export default function RoommateOnboardingScreen() {
     'These are hard filters \u2014 we\'ll remove incompatible matches',
     'Sleep, cleanliness, and noise \u2014 the make-or-break stuff',
     'Who are you comfortable living with?',
+    ...(MATCHING_FLAGS.ageZodiacOptIn ? ['Both are off unless you turn them on. You can skip this and change it later in Preferences.'] : []),
     'Tell Pi what you\'re looking for in your own words',
   ];
 
   const STEP_ICONS: (keyof typeof Feather.glyphMap)[] = [
-    'dollar-sign', 'users', 'shield', 'home', 'heart', 'edit-3',
+    'dollar-sign', 'users', 'shield', 'home', 'heart',
+    ...(MATCHING_FLAGS.ageZodiacOptIn ? (['sliders'] as (keyof typeof Feather.glyphMap)[]) : []),
+    'edit-3',
   ];
 
   const renderBudgetStep = () => (
@@ -265,24 +287,31 @@ export default function RoommateOnboardingScreen() {
 
   const renderRoommateCountStep = () => (
     <View>
-      <View style={styles.stepperContainer}>
+      <View style={styles.stepperContainer}
+        accessible accessibilityRole="adjustable" accessibilityLabel="Maximum roommates"
+        accessibilityValue={{ min: 1, max: 4, now: maxRoommates, text: maxRoommates === 4 ? '4 or more roommates' : `${maxRoommates} ${maxRoommates === 1 ? 'roommate' : 'roommates'}` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => setMaxRoommates(prev => e.nativeEvent.actionName === 'increment' ? Math.min(4, prev + 1) : Math.max(1, prev - 1))}
+      >
         <Pressable
+          accessibilityRole="button" accessibilityLabel="Fewer roommates" {...a11yState({ disabled: maxRoommates <= 1 })}
           style={[styles.stepperButton, maxRoommates <= 1 && styles.stepperButtonDisabled]}
           onPress={() => { setMaxRoommates(prev => Math.max(1, prev - 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates <= 1}
         >
-          <Feather name="minus" size={24} color={maxRoommates <= 1 ? theme.surface3 : '#fff'} />
+          <Feather name="minus" size={24} color={maxRoommates <= 1 ? theme.surface3 : theme.text} />
         </Pressable>
-        <View style={styles.stepperValueWrap}>
+        <View style={styles.stepperValueWrap} accessibilityLiveRegion="polite">
           <Text style={styles.stepperValue}>{maxRoommates === 4 ? '4+' : maxRoommates}</Text>
           <Text style={styles.stepperLabel}>{maxRoommates === 1 ? 'roommate' : 'roommates'}</Text>
         </View>
         <Pressable
+          accessibilityRole="button" accessibilityLabel="More roommates" {...a11yState({ disabled: maxRoommates >= 4 })}
           style={[styles.stepperButton, maxRoommates >= 4 && styles.stepperButtonDisabled]}
           onPress={() => { setMaxRoommates(prev => Math.min(4, prev + 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates >= 4}
         >
-          <Feather name="plus" size={24} color={maxRoommates >= 4 ? theme.surface3 : '#fff'} />
+          <Feather name="plus" size={24} color={maxRoommates >= 4 ? theme.surface3 : theme.text} />
         </Pressable>
       </View>
     </View>
@@ -303,8 +332,8 @@ export default function RoommateOnboardingScreen() {
         ))}
       </View>
       {dealbreakers.length > 0 ? (
-        <Animated.View entering={FadeIn} style={styles.dealbreakerCount}>
-          <Feather name="shield" size={14} color="#E74C3C" />
+        <Animated.View entering={reduceMotion ? undefined : FadeIn} style={styles.dealbreakerCount}>
+          <Feather name="shield" size={14} color={theme.error} />
           <Text style={styles.dealbreakerCountText}>{dealbreakers.length} dealbreaker{dealbreakers.length > 1 ? 's' : ''} set</Text>
         </Animated.View>
       ) : (
@@ -344,6 +373,9 @@ export default function RoommateOnboardingScreen() {
 
   const renderGenderPrefStep = () => (
     <View>
+      <Text style={{ color: theme.textSecondary, fontSize: 13, marginBottom: 10, lineHeight: 18 }}>
+        Optional. This only changes your own roommate deck, and only if you pick something other than Anyone. Skipping means Anyone.
+      </Text>
       <View style={{ gap: 8 }}>
         {GENDER_PREF_OPTIONS.map(opt => (
           <SelectionCard
@@ -354,6 +386,7 @@ export default function RoommateOnboardingScreen() {
             selected={genderPreference === opt.value}
             onPress={() => setGenderPreference(opt.value)}
             accentColor="#ec4899"
+            role="radio"
           />
         ))}
       </View>
@@ -364,7 +397,8 @@ export default function RoommateOnboardingScreen() {
     <View>
       <View style={styles.snippetRow}>
         {IDEAL_SNIPPETS.map((s, i) => (
-          <Pressable key={i} onPress={() => setIdealRoommate(s.text)} style={styles.snippetChip}>
+          <Pressable key={i} onPress={() => setIdealRoommate(s.text)} style={styles.snippetChip}
+            accessibilityRole="button" accessibilityLabel={`Use suggestion: ${s.label}`} hitSlop={6}>
             <Text style={styles.snippetChipText}>{s.label}</Text>
           </Pressable>
         ))}
@@ -384,7 +418,7 @@ export default function RoommateOnboardingScreen() {
         <Text style={styles.charCount}>{idealRoommate.length}/500</Text>
       </View>
       <View style={styles.piHint}>
-        <Feather name="cpu" size={14} color="#A855F7" />
+        <Feather name="cpu" size={14} color={theme.pi} />
         <Text style={styles.piHintText}>Pi reads this to find people who actually fit your vibe</Text>
       </View>
     </View>
@@ -426,6 +460,9 @@ export default function RoommateOnboardingScreen() {
       if (dealbreakers.includes('pets')) profileFields.pets = 'no_pets';
       profileFields.max_roommates = maxRoommates;
       if (genderPreference) profileFields.household_gender_preference = genderPreference;
+      // R6: the deck gender filter applies only when the user explicitly chose one.
+      profileFields.gender_filter_opt_in = !!genderPreference && genderPreference !== 'any';
+      if (MATCHING_FLAGS.ageZodiacOptIn) Object.assign(profileFields, matchingExtrasToProfileUpdates(matchingExtras));
       const roomTypeVal = roomTypes.join(',') || (listingPref === 'entire_apartment' ? 'apartment' : listingPref === 'room' ? 'private' : undefined);
       if (roomTypeVal) profileFields.room_type = roomTypeVal;
 
@@ -436,7 +473,9 @@ export default function RoommateOnboardingScreen() {
         const ALLOWED_PROFILE_FIELDS = [
           'budget_min', 'budget_max', 'sleep_schedule', 'cleanliness', 'noise_tolerance',
           'ideal_roommate_text', 'smoking', 'dealbreakers', 'pets', 'max_roommates',
-          'household_gender_preference', 'room_type',
+          'household_gender_preference', 'room_type', 'gender_filter_opt_in',
+          'age_range_opt_in', 'preferred_age_min', 'preferred_age_max',
+          'zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in',
         ];
         const PROFILE_RULES: Record<string, { maxLength?: number }> = {
           ideal_roommate_text: { maxLength: 1000 },
@@ -539,7 +578,10 @@ export default function RoommateOnboardingScreen() {
       case 3: return renderDealbreakerStep();
       case 4: return renderLifestyleStep();
       case 5: return renderGenderPrefStep();
-      case 6: return renderIdealStep();
+      case EXTRAS_STEP: return (
+        <MatchingExtrasOptIn value={matchingExtras} onChange={setMatchingExtras} />
+      );
+      case TOTAL_STEPS: return renderIdealStep();
       default: return null;
     }
   };
@@ -553,11 +595,15 @@ export default function RoommateOnboardingScreen() {
         totalSteps={TOTAL_STEPS}
         rightAction={
           step === 1 ? (
-            <Pressable onPress={handleSkip} disabled={loading} hitSlop={8}>
+            <Pressable onPress={handleSkip} disabled={loading} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this step">
               <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : step === 5 ? (
-            <Pressable onPress={() => { setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={8}>
+            <Pressable onPress={() => { setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this step">
+              <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
+            </Pressable>
+          ) : step === EXTRAS_STEP ? (
+            <Pressable testID="optin-skip" onPress={() => { setMatchingExtras(EMPTY_MATCHING_EXTRAS); setStep(s => s + 1); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this step">
               <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : undefined
@@ -565,10 +611,10 @@ export default function RoommateOnboardingScreen() {
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Animated.View entering={FadeInDown.duration(250)} key={step}>
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(250)} key={step}>
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
-              <Feather name={STEP_ICONS[step - 1]} size={24} color="#ff6b5b" />
+              <Feather name={STEP_ICONS[step - 1]} size={24} color={theme.primary} />
             </View>
             <Text style={styles.stepTitle}>{STEP_TITLES[step - 1]}</Text>
             <Text style={styles.stepSubtitle}>{STEP_SUBTITLES[step - 1]}</Text>
@@ -579,7 +625,7 @@ export default function RoommateOnboardingScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         {step > 1 ? (
-          <Pressable style={styles.backButton} onPress={() => setStep(s => s - 1)}>
+          <Pressable style={styles.backButton} onPress={() => setStep(s => s - 1)} accessibilityRole="button" accessibilityLabel="Back">
             <Feather name="arrow-left" size={18} color={theme.textMuted} />
             <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
@@ -588,7 +634,11 @@ export default function RoommateOnboardingScreen() {
         )}
 
         <Pressable
-          style={{ borderRadius: 14, overflow: 'hidden', opacity: loading ? 0.6 : 1 }}
+          style={{ borderRadius: 14, overflow: 'hidden', opacity: loading ? 0.6 : 1, minHeight: MIN_TAP }}
+          accessibilityRole="button"
+          accessibilityLabel={step === TOTAL_STEPS ? "Finish: let's go" : 'Continue'}
+          {...a11yState({ disabled: loading, busy: loading })}
+          testID="onboarding-continue"
           onPress={async () => {
             if (step < TOTAL_STEPS) {
               if (step === 1 && budgetMax <= 0) {
@@ -609,17 +659,17 @@ export default function RoommateOnboardingScreen() {
           disabled={loading}
         >
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coralDeep, '#A3241D']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.nextButton}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={theme.text} size="small" />
             ) : (
               <>
                 <Text style={styles.nextButtonText}>{step === TOTAL_STEPS ? "Let's Go" : 'Continue'}</Text>
-                <Feather name={step === TOTAL_STEPS ? 'check' : 'arrow-right'} size={18} color="#fff" />
+                <Feather name={step === TOTAL_STEPS ? 'check' : 'arrow-right'} size={18} color={theme.text} />
               </>
             )}
           </LinearGradient>
@@ -786,7 +836,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dealbreakerCountText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#E74C3C',
+    color: theme.error,
   },
   stepperContainer: {
     flexDirection: 'row',
@@ -817,7 +867,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   stepperValue: {
     fontSize: 64,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: theme.primary,
   },
   stepperLabel: {
     fontSize: 14,
@@ -913,3 +963,5 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
 });
+
+

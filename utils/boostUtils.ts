@@ -35,10 +35,14 @@ export function getFreeBoostDurationHours(plan: string): number {
   return 0;
 }
 
-export function getBoostDuration(plan: string): 6 | 12 | 24 {
+/**
+ * Free (plan-included) boost length. Same as getFreeBoostDurationHours: plans
+ * without a free boost get 0 (previously returned 6 for 'basic', QA Low).
+ */
+export function getBoostDuration(plan: string): 0 | 12 | 24 {
   if (plan === 'elite') return 24;
   if (plan === 'plus') return 12;
-  return 6;
+  return 0;
 }
 
 export function isBoostExpired(boostExpiresAt?: string): boolean {
@@ -102,3 +106,5 @@ export function hasFreeBoostAvailable(user: User): boolean {
   }
   return false;
 }
+
+

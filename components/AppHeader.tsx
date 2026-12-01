@@ -1,5 +1,7 @@
 import React, { ReactNode } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { a11yState } from '../utils/a11y';
+import { palette, opaque, hitSlopFor, MIN_TEXT } from '../constants/tokens';
 import { Feather } from './VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -68,20 +70,20 @@ export function AppHeader({
   if (Platform.OS === 'web') return null;
 
   return (
-    <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: theme.headerBackground }]}>
+    <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: opaque(theme.headerBackground, theme.background || palette.darkBg) }]}>{/* R9: never see-through, so content can't scroll visibly under the title */}
       <View style={[styles.row, isDesktop && { maxWidth: DESKTOP_MAX_WIDTH, width: '100%', alignSelf: 'center' }]}>
         {mode === 'tab' ? (
-          <Pressable onPress={handleLogoPress} hitSlop={8} style={styles.logoWrap}>
+          <Pressable onPress={handleLogoPress} hitSlop={8} style={styles.logoWrap} accessibilityRole="button" accessibilityLabel="Home">
             <RhomeLogo variant="icon-only" size="sm" />
           </Pressable>
         ) : mode === 'back' ? (
-          <Pressable onPress={handleBack} hitSlop={12} style={[styles.backBtn, { backgroundColor: iconBtnBg }]}>
+          <Pressable onPress={handleBack} hitSlop={hitSlopFor(36)} style={[styles.backBtn, { backgroundColor: iconBtnBg }]} accessibilityRole="button" accessibilityLabel="Back">
             <Feather name="arrow-left" size={22} color={secondaryText} />
           </Pressable>
         ) : null}
 
         <View style={styles.titleWrap}>
-          {title ? <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>{title}</Text> : null}
+          {title ? <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">{title}</Text> : null}
           {subtitle ? (
             <Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={1}>{subtitle}</Text>
           ) : null}
@@ -110,16 +112,19 @@ interface HeaderIconButtonProps {
   color?: string;
   activeColor?: string;
   active?: boolean;
+  /** Screen-reader name; defaults to a readable form of the icon name. */
+  label?: string;
 }
 
-export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active }: HeaderIconButtonProps) {
+export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active, label }: HeaderIconButtonProps) {
   const { theme } = useTheme();
   const iconColor = active ? (activeColor || '#ff6b5b') : (color || theme.textSecondary);
   const iconBtnBg = theme.surface2;
   const iconBtnBorder = theme.borderSubtle;
 
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={[styles.iconBtn, { backgroundColor: iconBtnBg, borderWidth: 1, borderColor: iconBtnBorder }]}>
+    <Pressable onPress={onPress} hitSlop={hitSlopFor(36)} style={[styles.iconBtn, { backgroundColor: iconBtnBg, borderWidth: 1, borderColor: iconBtnBorder }]}
+      accessibilityRole="button" accessibilityLabel={(label || icon.replace(/-/g, ' ')) + (badge ? ', new' : '')} {...a11yState({ selected: !!active })}>
       <Feather name={icon as any} size={18} color={iconColor} />
       {badge ? <View style={[styles.badge, { borderColor: theme.headerBackground }]} /> : null}
     </Pressable>
@@ -143,6 +148,10 @@ export function HeaderActionButton({ label, icon, onPress, variant = 'primary', 
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...a11yState({ disabled: !!disabled })}
+      hitSlop={6}
       style={[
         styles.actionBtn,
         variant === 'primary' && styles.actionBtnPrimary,
@@ -194,7 +203,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: MIN_TEXT,
     fontWeight: '500',
   },
   actions: {
@@ -235,7 +244,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actionBtnPrimary: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was #ff6b5b, 2.80:1)
   },
   actionBtnSecondary: {
     borderWidth: 1,
@@ -244,8 +253,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   actionBtnText: {
-    fontSize: 13,
+    fontSize: MIN_TEXT,
     fontWeight: '700',
     color: '#FFFFFF',
   },
 });
+
+

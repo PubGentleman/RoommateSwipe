@@ -1,5 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { serializeFullContext, PiRefRegistry, logPiPayload } from '../_shared/pi-utils.ts';
+import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,7 +71,6 @@ function generateFallbackAnswer(
 
   if (q.includes('message') || q.includes('say') || q.includes('start') || q.includes('draft')) {
     const topics: string[] = [];
-    if (targetProfile?.occupation) topics.push(`their work as ${targetProfile.occupation}`);
     if (targetProfile?.neighborhoods?.length) topics.push(`the ${targetProfile.neighborhoods[0]} area`);
     if (targetProfile?.bio) topics.push('something from their bio');
     return `Try opening with something specific about ${topics.length > 0 ? topics[0] : `${name}'s profile`}. People respond better to personalized messages than generic greetings.`;
@@ -80,7 +81,6 @@ function generateFallbackAnswer(
   }
 
   const details: string[] = [];
-  if (targetProfile?.occupation) details.push(`works as ${targetProfile.occupation}`);
   if (targetProfile?.sleep_schedule) details.push(`${targetProfile.sleep_schedule} schedule`);
   if (targetProfile?.cleanliness_level) details.push(`cleanliness ${targetProfile.cleanliness_level}/5`);
   if (targetProfile?.budget_min) details.push(`budget $${targetProfile.budget_min}-$${targetProfile.budget_max}`);
@@ -125,32 +125,10 @@ serve(async (req) => {
 
     const currentUserId = body.currentUserId || user.id;
 
+    // Full rows are loaded server-side, but only the R4 allowlist reaches the model.
     const [{ data: myProfile }, { data: targetProfile }] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select(`
-          first_name, age, occupation, bio,
-          sleep_schedule, cleanliness_level, noise_level,
-          guest_preference, work_style, smoking_preference,
-          pet_preference, dealbreakers, personality_answers,
-          budget_min, budget_max, move_in_date,
-          neighborhoods, instagram_verified
-        `)
-        .eq('user_id', currentUserId)
-        .single(),
-      supabase
-        .from('profiles')
-        .select(`
-          first_name, age, occupation, bio,
-          sleep_schedule, cleanliness_level, noise_level,
-          guest_preference, work_style, smoking_preference,
-          pet_preference, personality_answers,
-          budget_min, budget_max, move_in_date,
-          neighborhoods, instagram_verified,
-          profile_note
-        `)
-        .eq('user_id', matchedUserId)
-        .single(),
+      supabase.from('profiles').select('*').eq('user_id', currentUserId).single(),
+      supabase.from('profiles').select('*').eq('user_id', matchedUserId).single(),
     ]);
 
     const { data: matchScore } = await supabase
@@ -181,46 +159,24 @@ serve(async (req) => {
         if (messages && messages.length > 0) {
           recentMessages = messages
             .reverse()
-            .map(m => `${m.sender_id === currentUserId ? myProfile?.first_name : targetProfile?.first_name}: ${m.content}`)
+            .map(m => `${m.sender_id === currentUserId ? 'You' : 'Them'}: ${scrubFreeText(m.content, 300) ?? '[message removed]'}`)
             .join('\n');
         }
       }
     }
 
-    const compatibilityContext = matchScore
-      ? `Compatibility score: ${matchScore.overall_score}%${matchScore.category_scores ? `. Breakdown: ${JSON.stringify(matchScore.category_scores)}` : ''}`
+    const compatibilityContext = matchScore?.overall_score != null
+      ? `Compatibility score: ${matchScore.overall_score}%`
       : 'Compatibility score: not yet calculated';
 
-    const myProfileSummary = myProfile ? `
-USER'S OWN PROFILE (${myProfile.first_name}):
-- Age: ${myProfile.age}, Occupation: ${myProfile.occupation}
-- Budget: $${myProfile.budget_min}-$${myProfile.budget_max}/mo
-- Sleep: ${myProfile.sleep_schedule}, Cleanliness: ${myProfile.cleanliness_level}/5
-- Noise: ${myProfile.noise_level}/5, Guests: ${myProfile.guest_preference}
-- Work style: ${myProfile.work_style}
-- Smoking: ${myProfile.smoking_preference}, Pets: ${myProfile.pet_preference}
-- Dealbreakers: ${myProfile.dealbreakers?.join(', ') || 'none'}
-- Neighborhoods: ${myProfile.neighborhoods?.join(', ') || 'flexible'}
-- Move-in: ${myProfile.move_in_date || 'flexible'}
-- Bio: ${myProfile.bio || 'none'}`.trim() : '';
-
-    const targetProfileSummary = targetProfile ? `
-PROFILE BEING ASKED ABOUT (${targetProfile.first_name}):
-- Age: ${targetProfile.age}, Occupation: ${targetProfile.occupation}
-- Budget: $${targetProfile.budget_min}-$${targetProfile.budget_max}/mo
-- Sleep: ${targetProfile.sleep_schedule}, Cleanliness: ${targetProfile.cleanliness_level}/5
-- Noise: ${targetProfile.noise_level}/5, Guests: ${targetProfile.guest_preference}
-- Work style: ${targetProfile.work_style}
-- Smoking: ${targetProfile.smoking_preference}, Pets: ${targetProfile.pet_preference}
-- Neighborhoods: ${targetProfile.neighborhoods?.join(', ') || 'flexible'}
-- Move-in: ${targetProfile.move_in_date || 'flexible'}
-- Bio: ${targetProfile.bio || 'none'}
-- Instagram verified: ${targetProfile.instagram_verified ? 'yes' : 'no'}${targetProfile.profile_note ? `\n- In their own words: "${targetProfile.profile_note}"` : ''}`.trim() : '';
+    const reg = new PiRefRegistry('c');
+    const myProfileSummary = myProfile ? serializeFullContext({ id: currentUserId }, myProfile, "USER'S OWN PROFILE (you)", new PiRefRegistry('me')) : '';
+    const targetProfileSummary = targetProfile ? serializeFullContext({ id: matchedUserId }, targetProfile, 'PROFILE BEING ASKED ABOUT (them)', reg) : '';
 
     const entryPointContext: Record<string, string> = {
-      swipe_card: `The user is currently viewing ${targetProfile?.first_name}'s profile on the swipe screen and hasn't decided whether to like or pass yet.`,
-      match_screen: `The user has just matched with ${targetProfile?.first_name} and is deciding whether to send the first message.`,
-      chat_screen: `The user is currently in an active conversation with ${targetProfile?.first_name}.${recentMessages ? `\n\nRecent messages:\n${recentMessages}` : ''}`,
+      swipe_card: "The user is viewing this person's profile on the swipe screen and hasn't decided whether to like or pass yet.",
+      match_screen: 'The user has just matched with this person and is deciding whether to send the first message.',
+      chat_screen: `The user is in an active conversation with this person.${recentMessages ? `\n\nRecent messages (scrubbed):\n${recentMessages}` : ''}`,
     };
 
     const systemPrompt = `You are Pi, a smart roommate matching assistant. A user is asking you about a specific person they're considering as a roommate.
@@ -233,6 +189,8 @@ ${targetProfileSummary}
 
 ${compatibilityContext}
 
+${FAIR_HOUSING_PROMPT_RULE}
+
 YOUR ROLE:
 - Answer questions about compatibility honestly — including concerns, not just positives
 - Help the user think through whether this could be a good match
@@ -241,8 +199,7 @@ YOUR ROLE:
 - Be conversational and direct — not a formal report
 - Never reveal exact private data (handle, phone, specific address) that should stay private
 - Keep responses concise — 2-3 sentences unless a longer answer is genuinely needed
-- Use the person's first name naturally (${targetProfile?.first_name})
-- If the profile has an "In their own words" note, treat it as the most authentic source of information about this person
+- Refer to the other person as "they"; you are not given their name
 
 Do NOT be a yes-machine. If there's a real compatibility concern based on the data, say so clearly.`;
 
@@ -260,6 +217,7 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
 
+      logPiPayload('match_chat', systemPrompt);
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -282,6 +240,8 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
 
       const aiResponse = await response.json();
       reply = aiResponse.content?.[0]?.type === 'text' ? aiResponse.content[0].text : '';
+      // Protected-term output filter (R4): never show a reply that discusses a protected trait.
+      if (mentionsProtectedCharacteristic(reply)) reply = '';
     } catch (aiError) {
       console.error('Claude API error in match-chat, using fallback:', aiError);
       reply = generateFallbackAnswer(question, myProfile, targetProfile, matchScore);
@@ -306,3 +266,5 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
     }), { headers: corsHeaders });
   }
 });
+
+

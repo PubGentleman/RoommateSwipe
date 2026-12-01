@@ -27,7 +27,7 @@ const SLIDES = [
   },
   {
     id: 'matching',
-    headline: '87% compatible?\nHere\'s why',
+    headline: 'Example: 87% compatible?\nHere\'s why',
     subtext: 'Our algorithm checks sleep schedules, cleanliness, budget, lifestyle, and more \u2014 so you know before you match.',
   },
   {
@@ -38,12 +38,12 @@ const SLIDES = [
   {
     id: 'verified',
     headline: 'Real people,\nreal listings',
-    subtext: 'ID verification, host badges, and reviews keep the community safe and trustworthy.',
+    subtext: 'ID verification and host badges help keep the community safe.',
   },
   {
     id: 'start',
     headline: 'Ready to\nfind home?',
-    subtext: 'Join thousands of renters already matched on Rhome.',
+    subtext: 'Create your profile and start matching with renters near you.',
   },
 ];
 
@@ -212,7 +212,9 @@ const MatchingVisual = ({ active }: { active: boolean }) => {
   ];
 
   return (
-    <View style={styles.barsVisual}>
+    <View style={styles.barsVisual} accessibilityLabel="Example match breakdown, not a real person">
+      {/* Errol 7:02 PM ET: illustrative numbers must be labeled "Example". */}
+      <Text style={styles.sampleTag}>Example</Text>
       {bars.map((bar, i) => (
         <MatchBar key={i} label={bar.label} pct={bar.pct} color={bar.color} delay={i * 200} active={active} />
       ))}
@@ -269,8 +271,10 @@ const TogetherVisual = ({ active }: { active: boolean }) => {
         ))}
       </View>
       <Animated.View style={cardStyle}>
-        <View style={styles.miniCard}>
-          <View style={styles.miniCardPhoto} />
+        <View style={styles.miniCard} accessibilityLabel="Sample listing, not a real listing">
+          <View style={styles.miniCardPhoto}>
+            <Text style={[styles.sampleTag, { margin: 6 }]}>Sample</Text>
+          </View>
           <View style={styles.miniCardLines}>
             <View style={[styles.miniCardLine, { width: '70%' }]} />
             <View style={[styles.miniCardLine, { width: '50%' }]} />
@@ -423,6 +427,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 200, backgroundColor: theme.background, borderRadius: 14,
     overflow: 'hidden', borderWidth: 1, borderColor: theme.surface2,
   },
+  sampleTag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', color: theme.text, backgroundColor: theme.surface2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginBottom: 8, overflow: 'hidden' },
   miniCardPhoto: { width: '100%', height: 60, backgroundColor: theme.surface1 },
   miniCardLines: { padding: 10, gap: 6 },
   miniCardLine: { height: 8, borderRadius: 4, backgroundColor: theme.surface2 },

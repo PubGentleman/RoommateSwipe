@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { sendLike, sendPass } from '../../services/discoverService';
@@ -221,7 +222,7 @@ export default function WebRoommateDetailScreen() {
             </View>
           ) : null}
           <Text style={s.heroName}>{user.full_name || firstName}</Text>
-          {user.occupation ? <Text style={s.heroOccupation}>{user.occupation}</Text> : null}
+          {whatIDoLine(user) ? <Text style={s.heroOccupation}>What I do: {whatIDoLine(user)}</Text> : null}
         </View>
       </View>
 

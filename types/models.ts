@@ -83,9 +83,9 @@ export interface GroupApartmentVote {
   createdAt: string;
 }
 
-export type HostPlanType = 'free' | 'none' | 'starter' | 'pro' | 'business' | 'enterprise' | 'agent_starter' | 'agent_pro' | 'agent_business' | 'company_starter' | 'company_pro' | 'company_enterprise';
+export type HostPlanType = 'free' | 'none' | 'starter' | 'pro' | 'business' | 'enterprise' | 'agent_free' | 'agent_solo' | 'agent_starter' | 'agent_pro' | 'agent_business' | 'company_starter' | 'company_pro' | 'company_enterprise';
 export type AgentPlanType = 'pay_per_use' | 'starter' | 'pro' | 'business';
-export type AgentGroupStatus = 'assembling' | 'invited' | 'active' | 'placed' | 'dissolved';
+export type AgentGroupStatus = 'assembling' | 'invited' | 'active' | 'complete' | 'dissolved';
 
 export interface BoostCredits {
   quick: number;
@@ -185,6 +185,8 @@ export interface Property {
   assigned_agent_id?: string;
   host_badge?: 'rhome_select' | 'top_agent' | 'top_company' | null;
   preferred_tenant_gender?: 'any' | 'female_only' | 'male_only';
+  /** R1: host attested the unit is not publicly assisted. */
+  notPubliclyAssistedAttested?: boolean;
   isArchived?: boolean;
   archivedAt?: string;
 }
@@ -308,15 +310,13 @@ export interface AgentGroupInvite {
   groupMembers?: Array<{ id: string; name: string; photo?: string; compatibility?: number }>;
 }
 
-export interface AgentPlacement {
+export interface AgentGroupCompletion {
   id: string;
   agentId: string;
   groupId: string;
   listingId: string;
-  placementFeeCents: number;
-  stripePaymentIntentId?: string;
-  placedAt: string;
-  billingStatus: 'pending' | 'charged' | 'failed' | 'waived';
+  /** No fee, billing status or payment id: nothing is charged on completion (migration 0960). */
+  completedAt: string;
 }
 
 export interface Message {

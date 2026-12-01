@@ -1,9 +1,24 @@
+/**
+ * Client plan limits — GENERATED from the single source of truth,
+ * supabase/functions/_shared/pricing.ts (Errol, Nov 30 2026 6:05 PM ET: "one source of truth").
+ * No literal limit numbers live here any more. The old hand-written PLAN_LIMITS /
+ * AGENT_PLAN_LIMITS / COMPANY_PI_LIMITS tables disagreed with each other, with
+ * utils/hostPricing.ts and with the Edge Functions; see build-report.md "Plan-limit conflicts removed".
+ * Exported names are unchanged so callers keep working. tests/planConsistency.test.ts fails
+ * if any value here, in hostPricing, in purchaseConfig, on the pricing screen or in a server
+ * copy disagrees with pricing.ts.
+ */
+import { BETA_MODE } from './betaConfig';
+import { PLANS, priceLabel, type PlanDef, type PlanId } from '../supabase/functions/_shared/pricing.ts';
+
 export type HostPlan = 'free' | 'none' | 'starter' | 'pro' | 'business'
-  | 'agent_starter' | 'agent_pro' | 'agent_business'
-  | 'company_starter' | 'company_pro' | 'company_enterprise';
+  | 'agent_free' | 'agent_solo' | 'agent_starter' | 'agent_pro' | 'agent_business'
+  | 'company_starter' | 'company_pro' | 'company_enterprise'
+  | 'host_free' | 'host_starter' | 'host_pro' | 'host_business';
 
 export interface PlanLimits {
   plan: HostPlan;
+  planId: PlanId;
   label: string;
   price: string;
   maxListings: number;
@@ -12,7 +27,7 @@ export interface PlanLimits {
   groupCooldownDays: number;
   canPayToUnlock: boolean;
   groupProfileAccess: 'preview' | 'full';
-  listingPlacement: 'standard' | 'priority' | 'top' | 'featured';
+  listingPosition: 'standard' | 'priority' | 'top' | 'featured';
   hasAnalytics: boolean;
   analyticsLevel: 'none' | 'basic' | 'advanced';
   hasCompanyBranding: boolean;
@@ -23,274 +38,66 @@ export interface PlanLimits {
   simultaneousBoosts: number;
   piCallsPerMonth: number;
   freeAutoClaimsPerMonth: number;
+  activeGroupsLimit: number;
+  teamSeats: number;
   extraClaimPriceCents: number;
 }
 
-export const PLAN_LIMITS: Record<string, PlanLimits> = {
-  free: {
-    plan: 'free',
-    label: 'Free',
-    price: '$0',
-    maxListings: 1,
-    proactiveOutreachPerDay: 0,
-    proactiveOutreachPerHour: 0,
-    groupCooldownDays: 0,
-    canPayToUnlock: false,
-    groupProfileAccess: 'preview',
-    listingPlacement: 'standard',
-    hasAnalytics: false,
-    analyticsLevel: 'none',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: false,
-    hasBoosts: false,
-    freeBoostsPerMonth: 0,
-    simultaneousBoosts: 0,
-    piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 1,
-    extraClaimPriceCents: 2900,
-  },
-  none: {
-    plan: 'none',
-    label: 'Free',
-    price: '$0',
-    maxListings: 1,
-    proactiveOutreachPerDay: 0,
-    proactiveOutreachPerHour: 0,
-    groupCooldownDays: 0,
-    canPayToUnlock: false,
-    groupProfileAccess: 'preview',
-    listingPlacement: 'standard',
-    hasAnalytics: false,
-    analyticsLevel: 'none',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: false,
-    hasBoosts: false,
-    freeBoostsPerMonth: 0,
-    simultaneousBoosts: 0,
-    piCallsPerMonth: 5,
-    freeAutoClaimsPerMonth: 1,
-    extraClaimPriceCents: 2900,
-  },
-  starter: {
-    plan: 'starter',
-    label: 'Host Starter',
-    price: '$19.99/mo',
-    maxListings: 5,
-    proactiveOutreachPerDay: 3,
-    proactiveOutreachPerHour: 2,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'priority',
-    hasAnalytics: false,
-    analyticsLevel: 'none',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 1,
-    simultaneousBoosts: 1,
-    piCallsPerMonth: 30,
-    freeAutoClaimsPerMonth: 5,
-    extraClaimPriceCents: 1900,
-  },
-  pro: {
-    plan: 'pro',
-    label: 'Host Pro',
-    price: '$49.99/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 5,
-    proactiveOutreachPerHour: 2,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'top',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 1,
-    simultaneousBoosts: 3,
-    piCallsPerMonth: 100,
-    freeAutoClaimsPerMonth: 15,
-    extraClaimPriceCents: 1500,
-  },
-  business: {
-    plan: 'business',
-    label: 'Host Business',
-    price: '$99.99/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 10,
-    proactiveOutreachPerHour: 3,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'featured',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: true,
-    hasDedicatedSupport: true,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 2,
-    simultaneousBoosts: 10,
-    piCallsPerMonth: 200,
-    freeAutoClaimsPerMonth: -1,
-    extraClaimPriceCents: 0,
-  },
-  agent_starter: {
-    plan: 'agent_starter',
-    label: 'Agent Starter',
-    price: '$49/mo',
-    maxListings: 10,
-    proactiveOutreachPerDay: 5,
-    proactiveOutreachPerHour: 2,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'priority',
-    hasAnalytics: false,
-    analyticsLevel: 'none',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 2,
-    simultaneousBoosts: 3,
-    piCallsPerMonth: 100,
-    freeAutoClaimsPerMonth: 3,
-    extraClaimPriceCents: 2000,
-  },
-  agent_pro: {
-    plan: 'agent_pro',
-    label: 'Agent Pro',
-    price: '$99/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 10,
-    proactiveOutreachPerHour: 3,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'top',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: false,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 3,
-    simultaneousBoosts: 5,
-    piCallsPerMonth: 200,
-    freeAutoClaimsPerMonth: 10,
-    extraClaimPriceCents: 1500,
-  },
-  agent_business: {
-    plan: 'agent_business',
-    label: 'Agent Business',
-    price: '$149/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 20,
-    proactiveOutreachPerHour: 5,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'featured',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: true,
-    hasDedicatedSupport: true,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 5,
-    simultaneousBoosts: 15,
-    piCallsPerMonth: 500,
-    freeAutoClaimsPerMonth: 25,
-    extraClaimPriceCents: 1000,
-  },
-  company_starter: {
-    plan: 'company_starter',
-    label: 'Company Starter',
-    price: '$199/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 10,
-    proactiveOutreachPerHour: 3,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'priority',
-    hasAnalytics: true,
-    analyticsLevel: 'basic',
-    hasCompanyBranding: true,
-    hasDedicatedSupport: false,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 3,
-    simultaneousBoosts: 5,
-    piCallsPerMonth: 200,
-    freeAutoClaimsPerMonth: 10,
-    extraClaimPriceCents: 2000,
-  },
-  company_pro: {
-    plan: 'company_pro',
-    label: 'Company Pro',
-    price: '$399/mo',
-    maxListings: -1,
-    proactiveOutreachPerDay: 20,
-    proactiveOutreachPerHour: 5,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'top',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: true,
-    hasDedicatedSupport: true,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 5,
-    simultaneousBoosts: 10,
-    piCallsPerMonth: 500,
-    freeAutoClaimsPerMonth: 30,
-    extraClaimPriceCents: 1000,
-  },
-  company_enterprise: {
-    plan: 'company_enterprise',
-    label: 'Company Enterprise',
-    price: 'Custom',
-    maxListings: -1,
-    proactiveOutreachPerDay: -1,
-    proactiveOutreachPerHour: -1,
-    groupCooldownDays: 30,
-    canPayToUnlock: true,
-    groupProfileAccess: 'full',
-    listingPlacement: 'featured',
-    hasAnalytics: true,
-    analyticsLevel: 'advanced',
-    hasCompanyBranding: true,
-    hasDedicatedSupport: true,
-    hasVerifiedBadge: true,
-    hasBoosts: true,
-    freeBoostsPerMonth: 10,
-    simultaneousBoosts: -1,
-    piCallsPerMonth: -1,
-    freeAutoClaimsPerMonth: -1,
-    extraClaimPriceCents: 0,
-  },
+/** Legacy key → plan id, for every key that callers/DB rows use. */
+export const PLAN_KEY_TO_ID: Record<string, PlanId> = {
+  free: 'host_free', none: 'host_free', starter: 'host_starter', pro: 'host_pro', business: 'host_business',
+  host_free: 'host_free', host_starter: 'host_starter', host_pro: 'host_pro', host_business: 'host_business',
+  agent_free: 'agent_free', agent_pay_per_use: 'agent_free', agent_solo: 'agent_solo', agent_starter: 'agent_solo', agent_pro: 'agent_pro', agent_business: 'agent_business',
+  company_starter: 'company_starter', company_pro: 'company_pro', company_enterprise: 'company_enterprise',
 };
 
+// No per-claim fee (Errol, 6:54 PM ET): extraClaimPriceCents is always 0. Field kept for old callers.
+
+function toPlanLimits(key: string, d: PlanDef): PlanLimits {
+  return {
+    plan: key as HostPlan,
+    planId: d.id,
+    label: d.label,
+    price: priceLabel(d),
+    maxListings: d.listings,
+    proactiveOutreachPerDay: d.outreachPerDay,
+    proactiveOutreachPerHour: d.outreachPerHour,
+    groupCooldownDays: d.outreachPerDay === 0 ? 0 : 30,
+    canPayToUnlock: false, // chat packs are sold separately (non-expiring); no pay-per-claim unlock
+    groupProfileAccess: d.groupProfileAccess,
+    listingPosition: d.listingPosition,
+    hasAnalytics: d.analyticsLevel !== 'none',
+    analyticsLevel: d.analyticsLevel,
+    hasCompanyBranding: d.branding,
+    hasDedicatedSupport: d.dedicatedSupport,
+    hasVerifiedBadge: d.verifiedBadge,
+    hasBoosts: d.freeBoostsPerMonth > 0 || d.simultaneousBoosts !== 0,
+    freeBoostsPerMonth: d.freeBoostsPerMonth,
+    simultaneousBoosts: d.simultaneousBoosts,
+    piCallsPerMonth: d.piCallsPerMonth,
+    freeAutoClaimsPerMonth: d.claimsPerMonth,
+    activeGroupsLimit: d.activeGroups,
+    teamSeats: d.seats,
+    extraClaimPriceCents: 0,
+  };
+}
+
+export const PLAN_LIMITS: Record<string, PlanLimits> = Object.fromEntries(
+  Object.entries(PLAN_KEY_TO_ID).map(([k, id]) => [k, toPlanLimits(k, PLANS[id])]),
+);
+
+export function planIdForKey(plan: string | null | undefined, hostType?: string | null): PlanId {
+  const k = (plan ?? '').toLowerCase();
+  if (hostType === 'agent') return AGENT_KEY_TO_ID[k] ?? PLAN_KEY_TO_ID[k] ?? 'agent_free';
+  if (hostType === 'company') return COMPANY_KEY_TO_ID[k] ?? PLAN_KEY_TO_ID[k] ?? 'company_starter';
+  return PLAN_KEY_TO_ID[k] ?? 'host_free';
+}
+
 export function getPlanLimits(plan: HostPlan | string): PlanLimits {
-  const { BETA_MODE } = require('./betaConfig');
-  if (BETA_MODE) {
-    const original = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
-    return { ...PLAN_LIMITS.business, plan: original.plan, label: original.label, price: '$0 (Beta)' };
-  }
-  if (PLAN_LIMITS[plan]) return PLAN_LIMITS[plan];
-  const base = (plan || '').replace(/^(agent_|company_)/, '');
-  return PLAN_LIMITS[base] ?? PLAN_LIMITS.free;
+  const original = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
+  // Beta no longer silently grants Business: own tier's limits, shown at $0, no per-event charges.
+  if (BETA_MODE) return { ...original, price: '$0 (Beta)', extraClaimPriceCents: 0 };
+  return original;
 }
 
 export function canAddListing(plan: HostPlan, currentListingCount: number): boolean {
@@ -300,19 +107,21 @@ export function canAddListing(plan: HostPlan, currentListingCount: number): bool
 }
 
 export function canUseProactiveOutreach(plan: HostPlan): boolean {
-  return getPlanLimits(plan).proactiveOutreachPerDay > 0;
+  return getPlanLimits(plan).proactiveOutreachPerDay !== 0;
 }
 
-export type AgentPlan = 'pay_per_use' | 'starter' | 'pro' | 'business';
+/** 'pay_per_use' is removed (maps to Agent Free); 'starter' is Agent Solo. */
+export type AgentPlan = 'free' | 'pay_per_use' | 'solo' | 'starter' | 'pro' | 'business';
 
 export interface AgentPlanLimits {
   plan: AgentPlan;
+  planId: PlanId;
   label: string;
   monthlyPrice: string;
-  placementFeeCents: number;
+  accessFeeCents: number;
   shortlistLimit: number;
   activeGroupsLimit: number;
-  monthlyPlacementLimit: number;
+  monthlyCompletionLimit: number;
   listingLimit: number;
   hasAISuggestions: boolean;
   hasAIGroupSuggestions: boolean;
@@ -328,111 +137,48 @@ export interface AgentPlanLimits {
   extraClaimPriceCents: number;
 }
 
-const _agentBase = {
-  pay_per_use: {
-    plan: 'pay_per_use' as AgentPlan,
-    label: 'Pay Per Use',
-    monthlyPrice: '$0',
-    placementFeeCents: 14900,
-    shortlistLimit: 5,
-    activeGroupsLimit: 1,
-    monthlyPlacementLimit: -1,
-    listingLimit: 1,
-    hasAISuggestions: false,
-    hasAIGroupSuggestions: false,
-    hasCompatibilityMatrix: false,
-    compatibilityMatrixLimit: 0,
-    hasAIChat: false,
-    hasPriorityVisibility: false,
-    hasAdvancedAnalytics: false,
-    hasClientManagement: false,
-    teamSeats: 0,
-    piCallsPerMonth: 20,
-    freeAutoClaimsPerMonth: 0,
-    extraClaimPriceCents: 2500,
-  },
-  starter: {
-    plan: 'starter' as AgentPlan,
-    label: 'Agent Starter',
-    monthlyPrice: '$49',
-    placementFeeCents: 9900,
-    shortlistLimit: 10,
-    activeGroupsLimit: 1,
-    monthlyPlacementLimit: 2,
-    listingLimit: 10,
-    hasAISuggestions: false,
-    hasAIGroupSuggestions: false,
-    hasCompatibilityMatrix: true,
-    compatibilityMatrixLimit: 5,
-    hasAIChat: false,
-    hasPriorityVisibility: false,
-    hasAdvancedAnalytics: false,
-    hasClientManagement: true,
-    teamSeats: 0,
-    piCallsPerMonth: 100,
-    freeAutoClaimsPerMonth: 3,
-    extraClaimPriceCents: 2000,
-  },
-  pro: {
-    plan: 'pro' as AgentPlan,
-    label: 'Agent Pro',
-    monthlyPrice: '$99',
-    placementFeeCents: 4900,
-    shortlistLimit: 50,
-    activeGroupsLimit: 5,
-    monthlyPlacementLimit: 10,
-    listingLimit: 30,
-    hasAISuggestions: true,
-    hasAIGroupSuggestions: true,
-    hasCompatibilityMatrix: true,
-    compatibilityMatrixLimit: -1,
-    hasAIChat: true,
-    hasPriorityVisibility: false,
-    hasAdvancedAnalytics: false,
-    hasClientManagement: true,
-    teamSeats: 0,
-    piCallsPerMonth: 200,
-    freeAutoClaimsPerMonth: 10,
-    extraClaimPriceCents: 1500,
-  },
-  business: {
-    plan: 'business' as AgentPlan,
-    label: 'Agent Business',
-    monthlyPrice: '$149',
-    placementFeeCents: 2500,
-    shortlistLimit: -1,
-    activeGroupsLimit: -1,
-    monthlyPlacementLimit: -1,
-    listingLimit: -1,
-    hasAISuggestions: true,
-    hasAIGroupSuggestions: true,
-    hasCompatibilityMatrix: true,
-    compatibilityMatrixLimit: -1,
-    hasAIChat: true,
-    hasPriorityVisibility: true,
-    hasAdvancedAnalytics: true,
-    hasClientManagement: true,
-    teamSeats: 0,
-    piCallsPerMonth: 500,
-    freeAutoClaimsPerMonth: 25,
-    extraClaimPriceCents: 1000,
-  },
+const AGENT_KEY_TO_ID: Record<string, PlanId> = {
+  free: 'agent_free', pay_per_use: 'agent_free', solo: 'agent_solo', starter: 'agent_solo', pro: 'agent_pro', business: 'agent_business',
+  agent_free: 'agent_free', agent_pay_per_use: 'agent_free', agent_solo: 'agent_solo', agent_starter: 'agent_solo', agent_pro: 'agent_pro', agent_business: 'agent_business',
 };
 
-export const AGENT_PLAN_LIMITS: Record<string, AgentPlanLimits> = {
-  ..._agentBase,
-  agent_starter: _agentBase.starter,
-  agent_pro: _agentBase.pro,
-  agent_business: _agentBase.business,
-};
+// No fee tied to a completed group / placement / rental (Errol, 6:54 PM ET). accessFeeCents is always 0.
+
+function toAgentLimits(key: string, d: PlanDef): AgentPlanLimits {
+  return {
+    plan: key.replace(/^agent_/, '') as AgentPlan,
+    planId: d.id,
+    label: d.label,
+    monthlyPrice: priceLabel(d),
+    accessFeeCents: 0,
+    shortlistLimit: d.shortlist,
+    activeGroupsLimit: d.activeGroups,
+    monthlyCompletionLimit: -1, // no gate counted in completed rentals (§B6 #4)
+    listingLimit: d.listings,
+    hasAISuggestions: d.aiGroupSuggestions,
+    hasAIGroupSuggestions: d.aiGroupSuggestions,
+    hasCompatibilityMatrix: d.compatibilityMatrix !== 0,
+    compatibilityMatrixLimit: d.compatibilityMatrix,
+    hasAIChat: d.aiChat,
+    hasPriorityVisibility: d.priorityVisibility,
+    hasAdvancedAnalytics: d.analyticsLevel === 'advanced',
+    hasClientManagement: d.clientManagement,
+    teamSeats: d.seats,
+    piCallsPerMonth: d.piCallsPerMonth,
+    freeAutoClaimsPerMonth: d.claimsPerMonth,
+    extraClaimPriceCents: 0,
+  };
+}
+
+export const AGENT_PLAN_LIMITS: Record<string, AgentPlanLimits> = Object.fromEntries(
+  Object.entries(AGENT_KEY_TO_ID).map(([k, id]) => [k, toAgentLimits(k, PLANS[id])]),
+);
 
 export function getAgentPlanLimits(plan: string): AgentPlanLimits {
-  const { BETA_MODE } = require('./betaConfig');
-  if (BETA_MODE) {
-    const original = AGENT_PLAN_LIMITS[plan] ?? AGENT_PLAN_LIMITS.pay_per_use;
-    return { ...AGENT_PLAN_LIMITS.agent_business, plan: original.plan, label: original.label, monthlyPrice: '$0 (Beta)' };
-  }
-  return AGENT_PLAN_LIMITS[plan] ?? AGENT_PLAN_LIMITS.pay_per_use;
+  const original = AGENT_PLAN_LIMITS[plan] ?? AGENT_PLAN_LIMITS.free;
+  // Was: {...agent_business} (incl. a $25 per-group fee) for everyone. Now: own tier, $0, no fees.
+  if (BETA_MODE) return { ...original, monthlyPrice: '$0 (Beta)', accessFeeCents: 0, extraClaimPriceCents: 0 };
+  return original;
 }
 
 export function canAgentAddListing(plan: string, currentCount: number): boolean {
@@ -444,7 +190,7 @@ export function canAgentAddListing(plan: string, currentCount: number): boolean 
 export function getAgentListingLimitMessage(plan: string): string {
   const limits = getAgentPlanLimits(plan);
   if (limits.listingLimit === -1) return '';
-  const nextPlan = plan === 'pay_per_use' ? 'Agent Starter' : plan === 'starter' ? 'Agent Pro' : 'Agent Business';
+  const nextPlan = limits.planId === 'agent_free' ? PLANS.agent_solo.label : PLANS.agent_pro.label;
   return `Your ${limits.label} plan allows up to ${limits.listingLimit} active listing${limits.listingLimit > 1 ? 's' : ''}. Upgrade to ${nextPlan} to add more.`;
 }
 
@@ -460,16 +206,16 @@ export function canAgentCreateGroup(plan: string, activeGroupCount: number): boo
   return activeGroupCount < activeGroupsLimit;
 }
 
-export function canAgentPlace(plan: string, monthlyPlacementCount: number): boolean {
-  const { monthlyPlacementLimit } = getAgentPlanLimits(plan);
-  if (monthlyPlacementLimit === -1) return true;
-  return monthlyPlacementCount < monthlyPlacementLimit;
+/** No plan gate counted in completed rentals (pricing §1.1 / Legal §B6 #4). Kept for callers. */
+export function canAgentPlace(_plan: string, _monthlyCount: number): boolean {
+  return true;
 }
 
 export type CompanyPlan = 'starter' | 'pro' | 'enterprise';
 
 export interface CompanyPlanLimits {
   plan: CompanyPlan;
+  planId: PlanId;
   label: string;
   maxListings: number;
   piCallsPerMonth: number;
@@ -481,46 +227,45 @@ export interface CompanyPlanLimits {
   compatibilityMatrixLimit: number;
 }
 
+const COMPANY_KEY_TO_ID: Record<string, PlanId> = {
+  starter: 'company_starter', pro: 'company_pro', enterprise: 'company_enterprise',
+  company_starter: 'company_starter', company_pro: 'company_pro', company_enterprise: 'company_enterprise',
+};
+
+function toCompanyLimits(key: CompanyPlan, d: PlanDef): CompanyPlanLimits {
+  return {
+    plan: key, planId: d.id, label: d.label, maxListings: d.listings, piCallsPerMonth: d.piCallsPerMonth,
+    freeAutoClaimsPerMonth: d.claimsPerMonth,
+    extraClaimPriceCents: 0,
+    maxTeamMembers: d.seats, shortlistLimit: d.shortlist,
+    hasCompatibilityMatrix: d.compatibilityMatrix !== 0, compatibilityMatrixLimit: d.compatibilityMatrix,
+  };
+}
+
 export const COMPANY_PI_LIMITS: Record<CompanyPlan, CompanyPlanLimits> = {
-  starter: { plan: 'starter', label: 'Company Starter', maxListings: 25, piCallsPerMonth: 200, freeAutoClaimsPerMonth: 10, extraClaimPriceCents: 2000, maxTeamMembers: 3, shortlistLimit: 100, hasCompatibilityMatrix: true, compatibilityMatrixLimit: 5 },
-  pro: { plan: 'pro', label: 'Company Pro', maxListings: 100, piCallsPerMonth: 500, freeAutoClaimsPerMonth: 30, extraClaimPriceCents: 1000, maxTeamMembers: 10, shortlistLimit: -1, hasCompatibilityMatrix: true, compatibilityMatrixLimit: -1 },
-  enterprise: { plan: 'enterprise', label: 'Company Enterprise', maxListings: -1, piCallsPerMonth: -1, freeAutoClaimsPerMonth: -1, extraClaimPriceCents: 0, maxTeamMembers: -1, shortlistLimit: -1, hasCompatibilityMatrix: true, compatibilityMatrixLimit: -1 },
+  starter: toCompanyLimits('starter', PLANS.company_starter),
+  pro: toCompanyLimits('pro', PLANS.company_pro),
+  enterprise: toCompanyLimits('enterprise', PLANS.company_enterprise),
 };
 
 export function getCompanyPiMonthlyLimit(plan: string): number {
-  const normalized = plan.replace('company_', '') as CompanyPlan;
-  return COMPANY_PI_LIMITS[normalized]?.piCallsPerMonth ?? 200;
+  return PLANS[COMPANY_KEY_TO_ID[plan] ?? 'company_starter'].piCallsPerMonth;
 }
 
 export function getAutoClaimLimits(plan: string, hostType?: string): { freePerMonth: number; extraPriceCents: number } {
-  if (hostType === 'agent') {
-    const limits = getAgentPlanLimits(plan);
-    return { freePerMonth: limits.freeAutoClaimsPerMonth, extraPriceCents: limits.extraClaimPriceCents };
-  }
-  if (hostType === 'company') {
-    const normalized = plan.replace('company_', '') as CompanyPlan;
-    const limits = COMPANY_PI_LIMITS[normalized] ?? COMPANY_PI_LIMITS.starter;
-    return { freePerMonth: limits.freeAutoClaimsPerMonth, extraPriceCents: limits.extraClaimPriceCents };
-  }
-  const hostPlan = plan as HostPlan;
-  const limits = PLAN_LIMITS[hostPlan] ?? PLAN_LIMITS.free;
-  return { freePerMonth: limits.freeAutoClaimsPerMonth, extraPriceCents: limits.extraClaimPriceCents };
+  const d = PLANS[planIdForKey(plan, hostType)];
+  return { freePerMonth: d.claimsPerMonth, extraPriceCents: 0 };
 }
 
 export function getCompatibilityMatrixAccess(plan: string, hostType?: string): { hasAccess: boolean; limit: number } {
-  if (hostType === 'company') {
-    const normalized = plan.replace('company_', '') as CompanyPlan;
-    const limits = COMPANY_PI_LIMITS[normalized];
-    if (limits) return { hasAccess: limits.hasCompatibilityMatrix, limit: limits.compatibilityMatrixLimit };
-    return { hasAccess: false, limit: 0 };
-  }
-  const agentLimits = getAgentPlanLimits(plan);
-  return { hasAccess: agentLimits.hasCompatibilityMatrix, limit: agentLimits.compatibilityMatrixLimit };
+  const d = PLANS[planIdForKey(plan, hostType ?? 'agent')];
+  return { hasAccess: d.compatibilityMatrix !== 0, limit: d.compatibilityMatrix };
 }
 
+/** Chat packs: purchased messages never expire (Apple 3.1.1; pricing §6). Daily outreach caps still apply. */
 export const UNLOCK_PACKAGES = [
-  { id: 'small', label: '+3 messages today',  credits: 3,  priceCents: 499  },
-  { id: 'large', label: '+10 messages today', credits: 10, priceCents: 1299 },
+  { id: 'small', label: '+3 messages (never expire)',  credits: 3,  priceCents: 499,  expires: false },
+  { id: 'large', label: '+10 messages (never expire)', credits: 10, priceCents: 1299, expires: false },
 ];
 
 export const PI_CALL_PACKAGES = [

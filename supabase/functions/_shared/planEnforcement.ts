@@ -1,6 +1,13 @@
 import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { PLANS, resolveAccountPlan, type PlanId } from './pricing.ts';
 
+/**
+ * Server plan enforcement — reads the single source of truth (./pricing.ts). The old literal
+ * PLAN_LIMITS table here disagreed with the client (e.g. agent_pro listings 30 vs ∞, company
+ * listings ∞ vs 25/100, Pi 15–200 vs 100–500); it is gone. See build-report "Plan-limit conflicts removed".
+ */
 interface PlanLimits {
+  planId: PlanId;
   maxListings: number;
   outreachPerDay: number;
   piMatchesPerMonth: number;
@@ -8,36 +15,18 @@ interface PlanLimits {
   canAccessAnalytics: boolean;
   canAccessAIMatching: boolean;
   teamSeats: number;
+  claimsPerMonth: number;
+  activeGroups: number;
 }
 
-const PLAN_LIMITS: Record<string, PlanLimits> = {
-  'free':                { maxListings: 1,  outreachPerDay: 0,  piMatchesPerMonth: 0,   simultaneousBoosts: 0, canAccessAnalytics: false, canAccessAIMatching: false, teamSeats: 0 },
-  'none':                { maxListings: 1,  outreachPerDay: 0,  piMatchesPerMonth: 0,   simultaneousBoosts: 0, canAccessAnalytics: false, canAccessAIMatching: false, teamSeats: 0 },
-  'starter':             { maxListings: 5,  outreachPerDay: 3,  piMatchesPerMonth: 10,  simultaneousBoosts: 1, canAccessAnalytics: false, canAccessAIMatching: false, teamSeats: 0 },
-  'pro':                 { maxListings: -1, outreachPerDay: 5,  piMatchesPerMonth: 30,  simultaneousBoosts: 2, canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 0 },
-  'business':            { maxListings: -1, outreachPerDay: 10, piMatchesPerMonth: 50,  simultaneousBoosts: 3, canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 0 },
-  'pay_per_use':         { maxListings: 3,  outreachPerDay: 2,  piMatchesPerMonth: 5,   simultaneousBoosts: 0, canAccessAnalytics: false, canAccessAIMatching: false, teamSeats: 0 },
-  'agent_starter':       { maxListings: 10, outreachPerDay: 5,  piMatchesPerMonth: 15,  simultaneousBoosts: 1, canAccessAnalytics: false, canAccessAIMatching: true,  teamSeats: 0 },
-  'agent_pro':           { maxListings: 30, outreachPerDay: 10, piMatchesPerMonth: 100, simultaneousBoosts: 5, canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 0 },
-  'agent_business':      { maxListings: -1, outreachPerDay: -1, piMatchesPerMonth: 200, simultaneousBoosts: 10,canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 0 },
-  'company_starter':     { maxListings: -1, outreachPerDay: 10, piMatchesPerMonth: 50,  simultaneousBoosts: 3, canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 5 },
-  'company_pro':         { maxListings: -1, outreachPerDay: -1, piMatchesPerMonth: -1,  simultaneousBoosts: 10,canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: 15 },
-  'company_enterprise':  { maxListings: -1, outreachPerDay: -1, piMatchesPerMonth: -1,  simultaneousBoosts: -1,canAccessAnalytics: true,  canAccessAIMatching: true,  teamSeats: -1 },
-};
-
-export async function getEffectivePlan(supabase: SupabaseClient, userId: string): Promise<string> {
+export async function getEffectivePlan(supabase: SupabaseClient, userId: string): Promise<PlanId> {
   const { data: user } = await supabase
     .from('users')
-    .select('host_type, host_plan, agent_plan')
+    .select('role, host_type, host_plan, agent_plan')
     .eq('id', userId)
     .single();
-
-  if (!user) return 'free';
-
-  if (user.host_type === 'agent') {
-    return user.agent_plan || 'pay_per_use';
-  }
-  return user.host_plan || 'free';
+  if (!user) return 'host_free';
+  return resolveAccountPlan({ role: user.role, hostType: user.host_type, agentPlan: user.agent_plan, subscriptionPlan: user.host_plan });
 }
 
 export async function verifyActiveSub(supabase: SupabaseClient, userId: string): Promise<boolean> {
@@ -53,7 +42,19 @@ export async function verifyActiveSub(supabase: SupabaseClient, userId: string):
 }
 
 export function getPlanLimits(plan: string): PlanLimits {
-  return PLAN_LIMITS[plan] || PLAN_LIMITS['free'];
+  const d = PLANS[plan as PlanId] ?? PLANS[resolveAccountPlan({ subscriptionPlan: plan })];
+  return {
+    planId: d.id,
+    maxListings: d.listings,
+    outreachPerDay: d.outreachPerDay,
+    piMatchesPerMonth: d.piCallsPerMonth,
+    simultaneousBoosts: d.simultaneousBoosts,
+    canAccessAnalytics: d.analyticsLevel !== 'none',
+    canAccessAIMatching: d.piCallsPerMonth !== 0,
+    teamSeats: d.seats,
+    claimsPerMonth: d.claimsPerMonth,
+    activeGroups: d.activeGroups,
+  };
 }
 
 export async function enforceListingLimit(supabase: SupabaseClient, userId: string): Promise<{ allowed: boolean; message?: string }> {
@@ -69,7 +70,7 @@ export async function enforceListingLimit(supabase: SupabaseClient, userId: stri
     .eq('is_active', true);
 
   if ((count ?? 0) >= limits.maxListings) {
-    return { allowed: false, message: `Your ${plan} plan allows ${limits.maxListings} active listing(s). Upgrade to add more.` };
+    return { allowed: false, message: `Your ${PLANS[plan].label} plan allows ${limits.maxListings} active listing(s). Upgrade to add more.` };
   }
   return { allowed: true };
 }

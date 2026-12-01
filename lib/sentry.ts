@@ -43,20 +43,31 @@ function isIgnorableError(message: string, url?: string): boolean {
   return false;
 }
 
+/**
+ * Privacy-relevant Sentry options (QA High): no screenshots or view hierarchy
+ * (chat, photos and profile PII were leaving the device on errors), no default
+ * PII, and sampled tracing/profiling instead of 100% / 50%.
+ */
+export const SENTRY_PRIVACY_OPTIONS = {
+  attachScreenshot: false,
+  attachViewHierarchy: false,
+  sendDefaultPii: false,
+  tracesSampleRate: 0.1,
+  profilesSampleRate: 0.05,
+} as const;
+
 export function initSentry() {
   Sentry.init({
     dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
     enabled: !__DEV__,
-    tracesSampleRate: 1.0,
+    ...SENTRY_PRIVACY_OPTIONS,
     debug: false,
     enableAppHangTracking: true,
     appHangTimeoutInterval: 2,
     enableAutoPerformanceTracing: true,
     enableUserInteractionTracing: true,
-    attachScreenshot: true,
     enableCaptureFailedRequests: false,
     enableNdk: true,
-    profilesSampleRate: 0.5,
     ignoreErrors: [
       'AbortError',
       'The request timed out',
@@ -75,7 +86,7 @@ export function initSentry() {
       const exception = event.exception?.values?.[0];
       const messageStr =
         exception?.value ||
-        (typeof event.message === 'string' ? event.message : event.message?.formatted) ||
+        (typeof event.message === 'string' ? event.message : (event.message as any)?.formatted) ||
         '';
       const requestUrl = event.request?.url;
 
@@ -123,3 +134,5 @@ export function captureError(error: unknown, context?: Record<string, unknown>) 
   }
   Sentry.captureMessage(safeSerialize(error), { extra: context });
 }
+
+

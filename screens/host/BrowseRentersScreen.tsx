@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, FlatList, StyleSheet, Pressable, Image,
-  ActivityIndicator, Modal, TextInput, ScrollView,
+  ActivityIndicator, Modal, TextInput, ScrollView, RefreshControl,
 } from 'react-native';
+import { a11yState } from '../../utils/a11y';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -53,8 +54,14 @@ import { resolveEffectiveAgentPlan, resolveEffectiveCompanyPlan } from '../../ut
 import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
+import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 
-const ACCENT = '#f59e0b';
+const ACCENT = palette.amber; // fill only (dark text on it: tokens.onHostAccent)
+/** M1: pick a text color that reaches 4.5:1 on the current theme background. */
+const accentTextFor = (bg: string) => readableOn(bg, [palette.amber, palette.amberText]);
+const mutedFor = (bg: string) => readableOn(bg, [palette.darkMuted, palette.ink3]);
+let ACCENT_TEXT: string = palette.amber;
+let MUTED: string = palette.darkMuted;
 const GREEN = '#22c55e';
 const RED = '#ef4444';
 
@@ -96,16 +103,16 @@ function suggestGroupName(members: AgentRenter[], listing?: Property | null): st
   return `New Group (${members.length})`;
 }
 
-function getQuickTags(renter: AgentRenter) {
+function getQuickTags(renter: AgentRenter, infoColor: string) {
   const tags: { label: string; color: string }[] = [];
 
   if (isEntireSeekerFn(renter)) {
     if (renter.desiredBedrooms) {
-      tags.push({ label: `${renter.desiredBedrooms}BR+`, color: '#3b82f6' });
+      tags.push({ label: `${renter.desiredBedrooms}BR+`, color: infoColor });
     }
     if (renter.preferred_neighborhoods && renter.preferred_neighborhoods.length > 0) {
       renter.preferred_neighborhoods.slice(0, 2).forEach(n => {
-        tags.push({ label: n, color: '#888' });
+        tags.push({ label: n, color: MUTED });
       });
     }
     if (renter.locationFlexible) {
@@ -120,20 +127,20 @@ function getQuickTags(renter: AgentRenter) {
   if (renter.cleanliness != null) {
     tags.push({
       label: `Clean: ${renter.cleanliness}/10`,
-      color: renter.cleanliness >= 8 ? GREEN : renter.cleanliness <= 5 ? '#f97316' : '#888',
+      color: renter.cleanliness >= 8 ? GREEN : renter.cleanliness <= 5 ? '#f97316' : MUTED,
     });
   }
   if (renter.workLocation) {
     const workMap: Record<string, string> = { remote: 'Remote', hybrid: 'Hybrid', office: 'Office', shifts: 'Shifts', wfh: 'Remote' };
-    tags.push({ label: workMap[renter.workLocation] || renter.workLocation, color: '#888' });
+    tags.push({ label: workMap[renter.workLocation] || renter.workLocation, color: MUTED });
   }
   const smokingVal = typeof renter.smoking === 'string' ? renter.smoking : (renter.smoking ? 'yes' : 'no');
-  if (smokingVal === 'no' || smokingVal === 'never') tags.push({ label: 'Non-smoker', color: '#888' });
+  if (smokingVal === 'no' || smokingVal === 'never') tags.push({ label: 'Non-smoker', color: MUTED });
   else if (smokingVal) tags.push({ label: 'Smoker', color: '#f97316' });
 
-  if (renter.hasPets || renter.pets) tags.push({ label: 'Has pets', color: ACCENT });
+  if (renter.hasPets || renter.pets) tags.push({ label: 'Has pets', color: ACCENT_TEXT });
   else if (renter.noPetsAllergy) tags.push({ label: 'Pet allergy', color: RED });
-  else tags.push({ label: 'No pets', color: '#888' });
+  else tags.push({ label: 'No pets', color: MUTED });
   if ((renter as any).responseRate != null && (renter as any).responseRate >= 90) {
     tags.push({ label: `${(renter as any).responseRate}% response`, color: GREEN });
   }
@@ -153,6 +160,7 @@ function getLastActiveLabel(dateStr?: string): string {
 
 export const BrowseRentersScreen = () => {
   const { theme } = useTheme();
+  ACCENT_TEXT = accentTextFor(theme.background); MUTED = mutedFor(theme.background);
   const st = createSt(theme);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -165,6 +173,8 @@ export const BrowseRentersScreen = () => {
   const [filteredRenters, setFilteredRenters] = useState<AgentRenter[]>([]);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false); // M3
+  const [refreshing, setRefreshing] = useState(false);
   const [listings, setListings] = useState<Property[]>([]);
   const [selectedListing, setSelectedListing] = useState<Property | null>(null);
   const [showListingPicker, setShowListingPicker] = useState(false);
@@ -238,8 +248,9 @@ export const BrowseRentersScreen = () => {
     }, [user])
   );
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (opts?: { pull?: boolean }) => {
+    if (opts?.pull) setRefreshing(true); else setLoading(true);
+    setLoadError(false);
     try {
       let mapped: AgentRenter[] = [];
       let profiles: RoommateProfile[] = [];
@@ -249,14 +260,15 @@ export const BrowseRentersScreen = () => {
         let query = supabase
           .from('users')
           .select(`
-            id, full_name, avatar_url, age, city, occupation, last_active_at, bio, gender, accept_agent_offers,
+            id, full_name, avatar_url, city, last_active_at, bio, accept_agent_offers, adult_verified,
             profile:profiles(
               budget_max, budget_min, move_in_date, room_type, cleanliness,
               sleep_schedule, smoking, pets, interests, photos, bio,
               preferred_trains, budget_per_person_min, budget_per_person_max,
               desired_bedrooms, location_flexible, wfh, apartment_prefs_complete,
               preferred_neighborhoods, zip_code,
-              guest_policy, noise_tolerance, work_location, no_pets_allergy
+              guest_policy, noise_tolerance, work_location, no_pets_allergy,
+              work_hours, wfh_days, home_during_day
             )
           `)
           .eq('role', 'renter')
@@ -287,8 +299,10 @@ export const BrowseRentersScreen = () => {
           return {
             id: u.id,
             name: u.full_name || 'Unknown',
-            age: u.age || 0,
-            occupation: u.occupation || '',
+            // Host flows never load or show age, gender or occupation (R2/R5/R8, Addendum A6).
+            adultVerified: u.adult_verified === true,
+            workHours: p?.work_hours,
+            wfhDays: p?.wfh_days,
             photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),
             city: u.city,
             preferred_neighborhoods: p?.preferred_neighborhoods || [],
@@ -301,7 +315,6 @@ export const BrowseRentersScreen = () => {
             pets: p?.pets === 'yes' || p?.pets === true,
             interests: p?.interests || [],
             roomType: p?.room_type,
-            gender: u.gender,
             bio: p?.bio || u.bio,
             acceptAgentOffers: u.accept_agent_offers !== false,
             lastActiveAt: u.last_active_at,
@@ -321,11 +334,11 @@ export const BrowseRentersScreen = () => {
           return {
             id: u.id,
             name: u.full_name || 'Unknown',
-            age: u.age || 0,
-            occupation: u.occupation || '',
+            age: 0,
+            occupation: '',
             photos: p?.photos || [],
             bio: p?.bio || u.bio || '',
-            gender: u.gender || '',
+            gender: undefined,
             lookingFor: p?.room_type || '',
             budget: p?.budget_max ?? 0,
             preferences: { location: u.city || '' },
@@ -380,8 +393,6 @@ export const BrowseRentersScreen = () => {
         mapped = storedProfiles.map(p => ({
           id: p.id,
           name: p.name,
-          age: p.age,
-          occupation: p.occupation,
           photos: p.photos || [],
           city: p.preferences?.location,
           neighborhood: p.preferences?.location,
@@ -395,7 +406,6 @@ export const BrowseRentersScreen = () => {
           pets: p.lifestyle?.pets,
           interests: p.profileData?.interests || [],
           roomType: p.lookingFor,
-          gender: p.gender,
           bio: p.bio,
           desiredBedrooms: p.apartmentPrefs?.desiredBedrooms,
           locationFlexible: p.apartmentPrefs?.locationFlexible,
@@ -457,9 +467,11 @@ export const BrowseRentersScreen = () => {
       }
     } catch (e) {
       console.warn('[BrowseRenters] Load error:', e);
-      showAlert({ title: 'Load Error', message: 'Failed to load renters. Pull down to retry.' });
+      // M3: no dead-end alert; the list body shows a Retry button and the list supports pull-to-refresh.
+      setLoadError(true);
     }
     setLoading(false);
+    setRefreshing(false);
   };
 
   useEffect(() => {
@@ -591,7 +603,6 @@ export const BrowseRentersScreen = () => {
       const q = searchText.toLowerCase();
       filtered = filtered.filter(r =>
         r.name?.toLowerCase().includes(q) ||
-        r.occupation?.toLowerCase().includes(q) ||
         r.neighborhood?.toLowerCase().includes(q) ||
         r.city?.toLowerCase().includes(q) ||
         r.preferred_neighborhoods?.some(n => n.toLowerCase().includes(q))
@@ -768,7 +779,7 @@ export const BrowseRentersScreen = () => {
     setSendingNow(true);
     try {
       const { groups: existingGroups } = await getAgentGroups(user.id);
-      const activeCount = existingGroups.filter(g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'placed').length;
+      const activeCount = existingGroups.filter(g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'complete').length;
       if (!canAgentCreateGroup(agentPlan, activeCount)) {
         showAlert({ title: 'Group Limit', message: 'Upgrade your plan to create more groups.' });
         setSendingNow(false);
@@ -845,7 +856,7 @@ export const BrowseRentersScreen = () => {
     setSendingNow(true);
     try {
       const { groups: existingGroups } = await getAgentGroups(user.id);
-      const activeCount = existingGroups.filter(g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'placed').length;
+      const activeCount = existingGroups.filter(g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'complete').length;
       if (!canAgentCreateGroup(agentPlan, activeCount)) {
         showAlert({ title: 'Group Limit', message: 'Upgrade your plan to create more groups.' });
         setSendingNow(false);
@@ -891,22 +902,24 @@ export const BrowseRentersScreen = () => {
 
     return (
       <View key={item.id} style={st.compactRow}>
-        <Pressable onPress={() => toggleGroup(item.id)} style={[st.checkbox, inGroup ? st.checkboxActive : null]}>
-          {inGroup ? <Feather name="check" size={14} color={theme.text} /> : null}
+        <Pressable onPress={() => toggleGroup(item.id)} style={[st.checkbox, inGroup ? st.checkboxActive : null]}
+          hitSlop={hitSlopFor(22)} accessibilityRole="checkbox" {...a11yState({ checked: inGroup })}
+          accessibilityLabel={`Select ${item.name} for group`}>
+          {inGroup ? <Feather name="check" size={14} color={tokens.onHostAccent} /> : null}
         </Pressable>
         {photo ? (
           <Image source={{ uri: photo }} style={st.compactAvatar} />
         ) : (
           <View style={[st.compactAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="user" size={18} color="#666" />
+            <Feather name="user" size={18} color={theme.textFaint} />
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
-            <Text style={{ fontSize: 12, color: '#888' }}>{item.age}</Text>
+            {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
           </View>
-          <Text style={{ fontSize: 12, color: GREEN, fontWeight: '600' }}>
+          <Text style={{ fontSize: MIN_TEXT, color: GREEN, fontWeight: '600' }}>
             {item.budgetMin != null && item.budgetMax != null
               ? `$${item.budgetMin.toLocaleString()} - $${item.budgetMax.toLocaleString()}`
               : ''}
@@ -915,7 +928,7 @@ export const BrowseRentersScreen = () => {
         {wantsEntire ? (
           item.desiredBedrooms ? (
             <View style={{ backgroundColor: 'rgba(59,130,246,0.1)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: '#3b82f6' }}>{item.desiredBedrooms}BR+</Text>
+              <Text style={{ fontSize: MIN_TEXT, fontWeight: '600', color: theme.info }}>{item.desiredBedrooms}BR+</Text>
             </View>
           ) : null
         ) : (
@@ -923,8 +936,8 @@ export const BrowseRentersScreen = () => {
             onPress={() => toggleMatrix(item.id)}
             style={[st.matrixToggle, inMatrix ? st.matrixToggleActive : null]}
           >
-            <Feather name="grid" size={14} color={inMatrix ? GREEN : '#555'} />
-            <Text style={{ fontSize: 10, color: inMatrix ? GREEN : '#555', fontWeight: '600' }}>
+            <Feather name="grid" size={14} color={inMatrix ? GREEN : MUTED} />
+            <Text style={{ fontSize: MIN_TEXT, color: inMatrix ? GREEN : MUTED, fontWeight: '600' }}>
               {inMatrix ? 'In Matrix' : 'Match'}
             </Text>
           </Pressable>
@@ -940,7 +953,7 @@ export const BrowseRentersScreen = () => {
     const wantsEntire = isEntireSeeker(item);
     const inGroup = selectedForGroup.has(item.id);
     const isExpanded = expandedCard === item.id;
-    const tags = getQuickTags(item);
+    const tags = getQuickTags(item, theme.info);
     const lastActive = getLastActiveLabel(item.lastActiveAt);
 
     if (viewMode === 'compact') return renderCompactRow(item);
@@ -953,7 +966,7 @@ export const BrowseRentersScreen = () => {
               <Image source={{ uri: photo }} style={st.cardAvatar} />
             ) : (
               <View style={[st.cardAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
-                <Feather name="user" size={28} color="#666" />
+                <Feather name="user" size={28} color={theme.textFaint} />
               </View>
             )}
           </View>
@@ -961,30 +974,33 @@ export const BrowseRentersScreen = () => {
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={st.cardName}>{item.name}</Text>
-              <Text style={{ fontSize: 13, color: '#888' }}>{item.age}</Text>
+              {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
               <View style={{ marginLeft: 'auto' }}>
                 <View style={{ backgroundColor: wantsEntire ? 'rgba(59,130,246,0.1)' : 'rgba(245,158,11,0.1)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <Text style={{ fontSize: 10, fontWeight: '600', color: wantsEntire ? '#3b82f6' : ACCENT }}>
+                  <Text style={{ fontSize: MIN_TEXT, fontWeight: '600', color: wantsEntire ? '#3b82f6' : ACCENT }}>
                     {wantsEntire ? 'Entire' : 'Room'}
                   </Text>
                 </View>
               </View>
             </View>
-            {item.occupation ? (
+            {item.workHours || item.wfhDays != null ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <Feather name="briefcase" size={12} color="#666" />
-                <Text style={{ fontSize: 13, color: '#aaa' }}>{item.occupation}</Text>
+                <Feather name="clock" size={12} color={theme.textFaint} />
+                <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }}>
+                  {[item.workHours ? ({ day: 'Works days', evening: 'Works evenings', night: 'Works overnight', variable: 'Hours vary' } as Record<string, string>)[item.workHours] : null,
+                    item.wfhDays != null ? `WFH ${item.wfhDays} day${Number(item.wfhDays) === 1 ? '' : 's'}/wk` : null].filter(Boolean).join(' \u00b7 ')}
+                </Text>
               </View>
             ) : null}
             {item.preferred_neighborhoods && item.preferred_neighborhoods.length > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <Feather name="map-pin" size={12} color="#666" />
-                <Text style={{ fontSize: 13, color: '#aaa' }} numberOfLines={1}>{item.preferred_neighborhoods.slice(0, 2).join(', ')}</Text>
+                <Feather name="map-pin" size={12} color={theme.textFaint} />
+                <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }} numberOfLines={1}>{item.preferred_neighborhoods.slice(0, 2).join(', ')}</Text>
               </View>
             ) : item.city ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <Feather name="map-pin" size={12} color="#666" />
-                <Text style={{ fontSize: 13, color: '#aaa' }}>{item.city}</Text>
+                <Feather name="map-pin" size={12} color={theme.textFaint} />
+                <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }}>{item.city}</Text>
               </View>
             ) : null}
             {item.budgetMin != null && item.budgetMax != null ? (
@@ -995,13 +1011,13 @@ export const BrowseRentersScreen = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
               {item.moveInDate ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Feather name="calendar" size={11} color="#888" />
-                  <Text style={{ fontSize: 12, color: '#888' }}>
+                  <Feather name="calendar" size={11} color={theme.textSecondary} />
+                  <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>
                     Move-in: {new Date(item.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </Text>
                 </View>
               ) : null}
-              {lastActive ? <Text style={{ fontSize: 12, color: '#666' }}>{lastActive}</Text> : null}
+              {lastActive ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>{lastActive}</Text> : null}
             </View>
           </View>
 
@@ -1009,9 +1025,11 @@ export const BrowseRentersScreen = () => {
             <Pressable
               onPress={() => optedOut ? showAlert({ title: 'Not Available', message: 'This renter is not accepting offers from agents.' }) : toggleMatrix(item.id)}
               style={[st.matrixToggle, inMatrix ? st.matrixToggleActive : null, { alignSelf: 'flex-start' }]}
+              accessibilityRole="switch" {...a11yState({ checked: inMatrix, disabled: optedOut })}
+              accessibilityLabel={`Add ${item.name} to compatibility matrix`}
             >
-              <Feather name="grid" size={18} color={inMatrix ? GREEN : '#555'} />
-              <Text style={{ fontSize: 9, color: inMatrix ? GREEN : '#555', fontWeight: '600' }}>
+              <Feather name="grid" size={18} color={inMatrix ? GREEN : MUTED} />
+              <Text style={{ fontSize: MIN_TEXT, color: inMatrix ? GREEN : MUTED, fontWeight: '600' }}>
                 {inMatrix ? 'In Matrix' : 'Match'}
               </Text>
             </Pressable>
@@ -1021,11 +1039,11 @@ export const BrowseRentersScreen = () => {
         {piRecommendedIds.has(item.id) ? (
           <View style={{ marginHorizontal: 16, marginTop: 6, alignSelf: 'flex-start' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Feather name="cpu" size={10} color="#a855f7" />
-              <Text style={{ color: '#a855f7', fontSize: 10, fontWeight: '600' }}>{'\u03C0'} Pi Pick</Text>
+              <Feather name="cpu" size={10} color={theme.pi} />
+              <Text style={{ color: theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>{'\u03C0'} Pi Pick</Text>
             </View>
             {piSortActive && piRecommendedIds.get(item.id) ? (
-              <Text style={{ color: '#aaa', fontSize: 11, marginTop: 3 }} numberOfLines={2}>{piRecommendedIds.get(item.id)}</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: MIN_TEXT, marginTop: 3 }} numberOfLines={2}>{piRecommendedIds.get(item.id)}</Text>
             ) : null}
           </View>
         ) : null}
@@ -1033,7 +1051,7 @@ export const BrowseRentersScreen = () => {
         <View style={{ paddingHorizontal: 16, paddingTop: 10, flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {tags.map(tag => (
             <View key={tag.label} style={[st.quickTag, { borderColor: tag.color + '20' }]}>
-              <Text style={{ fontSize: 11, color: tag.color }}>{tag.label}</Text>
+              <Text style={{ fontSize: MIN_TEXT, color: tag.color }}>{tag.label}</Text>
             </View>
           ))}
         </View>
@@ -1048,23 +1066,27 @@ export const BrowseRentersScreen = () => {
               });
             }}
           >
-            <Feather name="message-circle" size={16} color="#ccc" />
+            <Feather name="message-circle" size={16} color={theme.textSecondary} />
             <Text style={st.actionBtnText}>Message</Text>
           </Pressable>
           <Pressable
             style={[st.actionBtn, inGroup ? st.actionBtnAccent : st.actionBtnAccentOutline]}
             onPress={() => toggleGroup(item.id)}
+            accessibilityRole="button" {...a11yState({ selected: inGroup })}
+            accessibilityLabel={inGroup ? `Remove ${item.name} from group` : `Add ${item.name} to group`}
           >
-            <Feather name={inGroup ? 'check' : 'user-plus'} size={16} color={inGroup ? theme.text : ACCENT} />
-            <Text style={[st.actionBtnText, { color: inGroup ? theme.text : ACCENT }]}>
+            <Feather name={inGroup ? 'check' : 'user-plus'} size={16} color={inGroup ? tokens.onHostAccent : ACCENT_TEXT} />
+            <Text style={[st.actionBtnText, { color: inGroup ? tokens.onHostAccent : ACCENT_TEXT }]}>
               {inGroup ? 'In Group' : 'Add to Group'}
             </Text>
           </Pressable>
           <Pressable
             style={[st.actionBtn, { paddingHorizontal: 12 }]}
             onPress={() => setExpandedCard(isExpanded ? null : item.id)}
+            accessibilityRole="button" {...a11yState({ expanded: isExpanded })}
+            accessibilityLabel={isExpanded ? `Hide details for ${item.name}` : `Show details for ${item.name}`}
           >
-            <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color="#888" />
+            <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textSecondary} />
           </Pressable>
         </View>
 
@@ -1074,13 +1096,13 @@ export const BrowseRentersScreen = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {item.desiredBedrooms ? (
                   <View style={st.detailItem}>
-                    <Feather name="home" size={13} color="#3b82f6" />
+                    <Feather name="home" size={13} color={theme.info} />
                     <Text style={st.detailText}>Bedrooms: {item.desiredBedrooms}+</Text>
                   </View>
                 ) : null}
                 {item.preferred_neighborhoods && item.preferred_neighborhoods.length > 0 ? (
                   <View style={st.detailItem}>
-                    <Feather name="map-pin" size={13} color="#3b82f6" />
+                    <Feather name="map-pin" size={13} color={theme.info} />
                     <Text style={st.detailText} numberOfLines={1}>
                       {item.preferred_neighborhoods.join(', ')}
                     </Text>
@@ -1088,7 +1110,7 @@ export const BrowseRentersScreen = () => {
                 ) : null}
                 {item.moveInDate ? (
                   <View style={st.detailItem}>
-                    <Feather name="calendar" size={13} color="#888" />
+                    <Feather name="calendar" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>
                       Move-in: {new Date(item.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </Text>
@@ -1102,13 +1124,13 @@ export const BrowseRentersScreen = () => {
                 ) : null}
                 {item.budgetMax ? (
                   <View style={st.detailItem}>
-                    <Feather name="dollar-sign" size={13} color="#888" />
+                    <Feather name="dollar-sign" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>Max budget: ${item.budgetMax.toLocaleString()}/mo</Text>
                   </View>
                 ) : null}
                 {item.workLocation ? (
                   <View style={st.detailItem}>
-                    <Feather name="briefcase" size={13} color="#888" />
+                    <Feather name="briefcase" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>
                       {({ remote: 'Remote', hybrid: 'Hybrid', office: 'In-office', shifts: 'Shift work', wfh: 'Remote' } as Record<string, string>)[item.workLocation] || item.workLocation}
                     </Text>
@@ -1119,36 +1141,36 @@ export const BrowseRentersScreen = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {item.sleepSchedule ? (
                   <View style={st.detailItem}>
-                    <Feather name="moon" size={13} color="#888" />
+                    <Feather name="moon" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>Sleep: {item.sleepSchedule}</Text>
                   </View>
                 ) : null}
                 {item.cleanliness != null ? (
                   <View style={st.detailItem}>
-                    <Feather name="star" size={13} color="#888" />
+                    <Feather name="star" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>Clean: {item.cleanliness}/10</Text>
                   </View>
                 ) : null}
                 {item.noiseTolerance != null ? (
                   <View style={st.detailItem}>
-                    <Feather name="volume-2" size={13} color="#888" />
+                    <Feather name="volume-2" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>Noise: {item.noiseTolerance}/10</Text>
                   </View>
                 ) : null}
                 {item.guestPolicy ? (
                   <View style={st.detailItem}>
-                    <Feather name="home" size={13} color="#888" />
+                    <Feather name="home" size={13} color={theme.textSecondary} />
                     <Text style={st.detailText}>Guests: {item.guestPolicy}</Text>
                   </View>
                 ) : null}
                 <View style={st.detailItem}>
-                  <Feather name="heart" size={13} color="#888" />
+                  <Feather name="heart" size={13} color={theme.textSecondary} />
                   <Text style={st.detailText}>
                     {item.hasPets || item.pets ? 'Has pets' : item.noPetsAllergy ? 'Pet allergy' : 'No pets'}
                   </Text>
                 </View>
                 <View style={st.detailItem}>
-                  <Feather name="wind" size={13} color="#888" />
+                  <Feather name="wind" size={13} color={theme.textSecondary} />
                   <Text style={st.detailText}>
                     {typeof item.smoking === 'string' ? (item.smoking === 'no' || item.smoking === 'never' ? 'Non-smoker' : item.smoking) : (item.smoking ? 'Smoker' : 'Non-smoker')}
                   </Text>
@@ -1157,10 +1179,10 @@ export const BrowseRentersScreen = () => {
             )}
             {!wantsEntire && item.interests && item.interests.length > 0 ? (
               <View style={{ marginTop: 10, flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Text style={{ fontSize: 11, color: '#666' }}>Interests:</Text>
+                <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>Interests:</Text>
                 {item.interests.slice(0, 6).map(i => (
                   <View key={i} style={{ backgroundColor: theme.card, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                    <Text style={{ fontSize: 11, color: '#aaa' }}>{i}</Text>
+                    <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }}>{i}</Text>
                   </View>
                 ))}
               </View>
@@ -1188,8 +1210,8 @@ export const BrowseRentersScreen = () => {
     return (
       <View style={st.aiPanel}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <Feather name="zap" size={18} color={ACCENT} />
-          <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '700', flex: 1 }}>
+          <Feather name="zap" size={18} color={ACCENT_TEXT} />
+          <Text style={{ color: ACCENT_TEXT, fontSize: 14, fontWeight: '700', flex: 1 }}>
             {showingPiResults
               ? `Pi -- Top picks for "${selectedListing.title}" (${piRevealedCount}/${piRecommendedOrder.length})`
               : `Pi -- Top picks for "${selectedListing.title}"`}
@@ -1197,8 +1219,8 @@ export const BrowseRentersScreen = () => {
         </View>
         {piLoading ? (
           <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-            <ActivityIndicator color="#a855f7" size="small" />
-            <Text style={{ color: '#a855f7', fontSize: 12, marginTop: 8 }}>Pi is analyzing renters...</Text>
+            <ActivityIndicator color={theme.pi} size="small" />
+            <Text style={{ color: theme.pi, fontSize: MIN_TEXT, marginTop: 8 }}>Pi is analyzing renters...</Text>
           </View>
         ) : null}
         {displaySuggestions.map((s, idx) => (
@@ -1207,15 +1229,15 @@ export const BrowseRentersScreen = () => {
               {s.renter.photos?.[0] ? <Image source={{ uri: s.renter.photos[0] }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{s.renter.name}</Text>
-                <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>{s.reason}</Text>
+                <Text style={{ color: theme.textSecondary, fontSize: MIN_TEXT, marginTop: 2 }}>{s.reason}</Text>
               </View>
               <View style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: s.listingFitScore >= 80 ? GREEN : ACCENT }}>
-                <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700' }}>{s.listingFitScore}%</Text>
+                <Text style={{ color: tokens.onHostAccent, fontSize: MIN_TEXT, fontWeight: '700' }}>{s.listingFitScore}%</Text>
               </View>
             </View>
             <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-end' }} onPress={() => handleShortlist(s.renter)}>
-              <Feather name="plus" size={14} color={shortlistedIds.has(s.renter.id) ? ACCENT : '#fff'} />
-              <Text style={{ color: shortlistedIds.has(s.renter.id) ? ACCENT : '#fff', fontSize: 12, fontWeight: '600' }}>
+              <Feather name="plus" size={14} color={shortlistedIds.has(s.renter.id) ? ACCENT_TEXT : theme.text} />
+              <Text style={{ color: shortlistedIds.has(s.renter.id) ? ACCENT_TEXT : theme.text, fontSize: MIN_TEXT, fontWeight: '600' }}>
                 {shortlistedIds.has(s.renter.id) ? 'Shortlisted' : 'Shortlist'}
               </Text>
             </Pressable>
@@ -1224,11 +1246,11 @@ export const BrowseRentersScreen = () => {
         {bestGroupSuggestion ? (
           <View style={{ backgroundColor: 'rgba(245,158,11,0.08)', borderRadius: 12, padding: 12, marginTop: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <Feather name="users" size={16} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '700' }}>Best group suggestion</Text>
+              <Feather name="users" size={16} color={ACCENT_TEXT} />
+              <Text style={{ color: ACCENT_TEXT, fontSize: 14, fontWeight: '700' }}>Best group suggestion</Text>
             </View>
             <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 4 }}>{bestGroupSuggestion.names.join(' + ')}</Text>
-            <Text style={{ color: '#aaa', fontSize: 13, marginTop: 4 }}>{bestGroupSuggestion.avgCompatibility}% avg compatibility</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: MIN_TEXT, marginTop: 4 }}>{bestGroupSuggestion.avgCompatibility}% avg compatibility</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <Pressable
                 style={{ flex: 1, backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
@@ -1237,15 +1259,15 @@ export const BrowseRentersScreen = () => {
                   listingId: selectedListing?.id,
                 })}
               >
-                <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Build & Review</Text>
+                <Text style={{ color: tokens.onHostAccent, fontWeight: '700', fontSize: 14 }}>Build & Review</Text>
               </Pressable>
               <Pressable
                 style={{ flex: 1, backgroundColor: GREEN, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
                 onPress={handleSendNow}
                 disabled={sendingNow}
               >
-                {sendingNow ? <ActivityIndicator color={theme.text} size="small" /> : (
-                  <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Send Now</Text>
+                {sendingNow ? <ActivityIndicator color={tokens.onHostAccent} size="small" /> : (
+                  <Text style={{ color: tokens.onHostAccent, fontWeight: '700', fontSize: 14 }}>Send Now</Text>
                 )}
               </Pressable>
             </View>
@@ -1259,7 +1281,7 @@ export const BrowseRentersScreen = () => {
     <View>
       <View style={st.searchRow}>
         <View style={st.searchInput}>
-          <Feather name="search" size={18} color="#666" />
+          <Feather name="search" size={18} color={theme.textFaint} />
           <TextInput
             placeholder="Search by name, job, or neighborhood..."
             placeholderTextColor={theme.textSecondary}
@@ -1269,7 +1291,7 @@ export const BrowseRentersScreen = () => {
           />
           {searchText ? (
             <Pressable onPress={() => setSearchText('')}>
-              <Feather name="x" size={16} color="#666" />
+              <Feather name="x" size={16} color={theme.textFaint} />
             </Pressable>
           ) : null}
         </View>
@@ -1277,10 +1299,10 @@ export const BrowseRentersScreen = () => {
           onPress={() => setShowFilters(!showFilters)}
           style={[st.filterBtn, (showFilters || activeFilters.size > 0) ? st.filterBtnActive : null]}
         >
-          <Feather name="sliders" size={20} color={(showFilters || activeFilters.size > 0) ? ACCENT : '#888'} />
+          <Feather name="sliders" size={20} color={(showFilters || activeFilters.size > 0) ? ACCENT_TEXT : MUTED} />
           {activeFilters.size > 0 ? (
             <View style={st.filterBadge}>
-              <Text style={{ fontSize: 10, fontWeight: '700', color: theme.text }}>{activeFilters.size}</Text>
+              <Text style={{ fontSize: MIN_TEXT, fontWeight: '700', color: tokens.onHostAccent }}>{activeFilters.size}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -1296,7 +1318,8 @@ export const BrowseRentersScreen = () => {
                   const key = `${category}:${opt}`;
                   const active = activeFilters.has(key);
                   return (
-                    <Pressable key={key} onPress={() => toggleFilter(key)} style={[st.filterChip, active ? st.filterChipActive : null]}>
+                    <Pressable key={key} onPress={() => toggleFilter(key)} style={[st.filterChip, active ? st.filterChipActive : null]}
+                      accessibilityRole="checkbox" {...a11yState({ checked: active })} accessibilityLabel={`${category}: ${opt}`}>
                       <Text style={[st.filterChipText, active ? st.filterChipTextActive : null]}>{opt}</Text>
                     </Pressable>
                   );
@@ -1305,8 +1328,8 @@ export const BrowseRentersScreen = () => {
             </View>
           ))}
           {activeFilters.size > 0 ? (
-            <Pressable onPress={() => setActiveFilters(new Set())}>
-              <Text style={{ fontSize: 12, color: ACCENT }}>Clear all filters</Text>
+            <Pressable onPress={() => setActiveFilters(new Set())} accessibilityRole="button" accessibilityLabel="Clear all filters" style={{ minHeight: MIN_TAP, justifyContent: 'center' }}>
+              <Text style={{ fontSize: MIN_TEXT, color: ACCENT_TEXT, fontWeight: '600' }}>Clear all filters</Text>
             </Pressable>
           ) : null}
         </View>
@@ -1316,11 +1339,11 @@ export const BrowseRentersScreen = () => {
         style={[st.listingSelector, selectedListing ? { borderColor: ACCENT + '50', backgroundColor: ACCENT + '08' } : null]}
         onPress={() => setShowListingPicker(true)}
       >
-        <Feather name="home" size={18} color={ACCENT} />
-        <Text style={{ flex: 1, fontSize: 14, color: selectedListing ? '#fff' : '#888' }} numberOfLines={1}>
+        <Feather name="home" size={18} color={ACCENT_TEXT} />
+        <Text style={{ flex: 1, fontSize: 14, color: selectedListing ? '#fff' : MUTED }} numberOfLines={1}>
           {selectedListing ? selectedListing.title : 'Select a listing to filter renters'}
         </Text>
-        <Feather name="chevron-down" size={16} color="#666" />
+        <Feather name="chevron-down" size={16} color={theme.textFaint} />
       </Pressable>
 
       <Pressable
@@ -1328,13 +1351,13 @@ export const BrowseRentersScreen = () => {
         onPress={() => navigation.navigate('PiMatchedGroups', { listing: selectedListing || undefined })}
       >
         <View style={st.piGroupsIcon}>
-          <Feather name="zap" size={20} color="#a855f7" />
+          <Feather name="zap" size={20} color={theme.pi} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '700', fontSize: 14, color: theme.text }}>{'\u03C0'} Pi Matched Groups</Text>
-          <Text style={{ fontSize: 12, color: '#aaa', marginTop: 1 }}>Browse pre-vetted roommate groups</Text>
+          <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary, marginTop: 1 }}>Browse pre-vetted roommate groups</Text>
         </View>
-        <Feather name="chevron-right" size={18} color="#666" />
+        <Feather name="chevron-right" size={18} color={theme.textFaint} />
       </Pressable>
 
       {selectedListing && piRecommendedIds.size > 0 && piRevealedCount >= piRecommendedOrder.length ? (
@@ -1342,8 +1365,8 @@ export const BrowseRentersScreen = () => {
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.1)', borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.3)' }}
           onPress={() => setPiSortActive(!piSortActive)}
         >
-          <Feather name="cpu" size={12} color={piSortActive ? '#fff' : '#a855f7'} />
-          <Text style={{ color: piSortActive ? '#fff' : '#a855f7', fontSize: 12, fontWeight: '600' }}>
+          <Feather name="cpu" size={12} color={piSortActive ? '#fff' : theme.pi} />
+          <Text style={{ color: piSortActive ? '#fff' : theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>
             {'\u03C0'} Pi Recommended ({piRecommendedIds.size})
           </Text>
         </Pressable>
@@ -1356,6 +1379,8 @@ export const BrowseRentersScreen = () => {
               key={type}
               onPress={() => { setRoomTypeFilter(type); setActiveFilters(new Set()); }}
               style={[st.roomToggleBtn, roomTypeFilter === type ? st.roomToggleBtnActive : null]}
+              accessibilityRole="radio" {...a11yState({ selected: roomTypeFilter === type, checked: roomTypeFilter === type })}
+              accessibilityLabel={type === 'room' ? 'Looking for a room' : 'Looking for an entire apartment'}
             >
               <Text style={[st.roomToggleBtnText, roomTypeFilter === type ? st.roomToggleBtnTextActive : null]}>
                 {type === 'room' ? 'Room' : 'Entire'}
@@ -1366,18 +1391,18 @@ export const BrowseRentersScreen = () => {
         <View style={{ flex: 1 }} />
 
         <Pressable onPress={() => setShowSortDropdown(!showSortDropdown)} style={st.sortBtn}>
-          <Feather name="bar-chart-2" size={14} color="#aaa" />
-          <Text style={{ fontSize: 12, color: '#aaa' }}>
+          <Feather name="bar-chart-2" size={14} color={theme.textSecondary} />
+          <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }}>
             {sortBy === 'recent' ? 'Recent' : sortBy === 'budget' ? 'Budget' : sortBy === 'name' ? 'Name' : 'Move-in'}
           </Text>
         </Pressable>
 
         <View style={st.viewToggle}>
           <Pressable onPress={() => setViewMode('cards')} style={[st.viewToggleBtn, viewMode === 'cards' ? st.viewToggleBtnActive : null]}>
-            <Feather name="grid" size={14} color={viewMode === 'cards' ? '#fff' : '#666'} />
+            <Feather name="grid" size={14} color={viewMode === 'cards' ? '#fff' : MUTED} />
           </Pressable>
           <Pressable onPress={() => setViewMode('compact')} style={[st.viewToggleBtn, viewMode === 'compact' ? st.viewToggleBtnActive : null]}>
-            <Feather name="list" size={14} color={viewMode === 'compact' ? '#fff' : '#666'} />
+            <Feather name="list" size={14} color={viewMode === 'compact' ? '#fff' : MUTED} />
           </Pressable>
         </View>
       </View>
@@ -1395,14 +1420,14 @@ export const BrowseRentersScreen = () => {
               onPress={() => { setSortBy(opt.key as any); setShowSortDropdown(false); }}
               style={[st.sortOption, sortBy === opt.key ? { backgroundColor: 'rgba(245,158,11,0.1)' } : null]}
             >
-              <Text style={{ fontSize: 13, color: sortBy === opt.key ? ACCENT : '#ccc' }}>{opt.label}</Text>
+              <Text style={{ fontSize: MIN_TEXT, color: sortBy === opt.key ? ACCENT_TEXT : theme.text }}>{opt.label}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <Text style={{ fontSize: 13, color: '#888' }}>{filteredRenters.length} renters</Text>
+        <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>{filteredRenters.length} renters</Text>
         {roomTypeFilter !== 'entire_apartment' ? (
           <Pressable
             onPress={async () => {
@@ -1459,10 +1484,10 @@ export const BrowseRentersScreen = () => {
             style={st.matrixNavBtn}
           >
             <Feather name="grid" size={14} color={GREEN} />
-            <Text style={{ color: GREEN, fontSize: 13, fontWeight: '600' }}>Matrix ({matrixRenters.size})</Text>
+            <Text style={{ color: GREEN, fontSize: MIN_TEXT, fontWeight: '600' }}>Matrix ({matrixRenters.size})</Text>
             {matrixAccess.hasAccess && matrixAccess.limit !== -1 && matrixViewsRemaining !== null ? (
               <View style={{ backgroundColor: matrixViewsRemaining > 0 ? '#22c55e22' : '#ef444422', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, marginLeft: 4 }}>
-                <Text style={{ color: matrixViewsRemaining > 0 ? GREEN : '#ef4444', fontSize: 10, fontWeight: '700' }}>{matrixViewsRemaining} left</Text>
+                <Text style={{ color: matrixViewsRemaining > 0 ? GREEN : theme.error, fontSize: MIN_TEXT, fontWeight: '700' }}>{matrixViewsRemaining} left</Text>
               </View>
             ) : null}
           </Pressable>
@@ -1472,10 +1497,10 @@ export const BrowseRentersScreen = () => {
       {selectedForGroup.size > 0 ? (
         <View style={st.groupBar}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <Feather name="users" size={14} color={ACCENT} />
-            <Text style={{ fontSize: 12, fontWeight: '600', color: ACCENT }}>Group: {selectedForGroup.size} selected</Text>
+            <Feather name="users" size={14} color={ACCENT_TEXT} />
+            <Text style={{ fontSize: MIN_TEXT, fontWeight: '600', color: ACCENT_TEXT }}>Group: {selectedForGroup.size} selected</Text>
             <Pressable onPress={() => { setSelectedForGroup(new Set()); setGroupInviteSent(false); }} style={{ marginLeft: 'auto' }}>
-              <Text style={{ color: '#666', fontSize: 11 }}>Clear</Text>
+              <Text style={{ color: MUTED, fontSize: MIN_TEXT }}>Clear</Text>
             </Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
@@ -1486,12 +1511,12 @@ export const BrowseRentersScreen = () => {
                     <Image source={{ uri: r.photos[0] }} style={{ width: 24, height: 24, borderRadius: 12 }} />
                   ) : (
                     <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 10, color: '#888' }}>{r.name?.charAt(0)}</Text>
+                      <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>{r.name?.charAt(0)}</Text>
                     </View>
                   )}
-                  <Text style={{ fontSize: 12, color: '#ccc' }}>{r.name?.split(' ')[0]}</Text>
+                  <Text style={{ fontSize: MIN_TEXT, color: theme.textSecondary }}>{r.name?.split(' ')[0]}</Text>
                   <Pressable onPress={() => toggleGroup(r.id)}>
-                    <Feather name="x" size={12} color="#666" />
+                    <Feather name="x" size={12} color={theme.textFaint} />
                   </Pressable>
                 </View>
               ))}
@@ -1503,8 +1528,8 @@ export const BrowseRentersScreen = () => {
               disabled={sendingNow || selectedForGroup.size < 2}
               style={[st.sendInviteBtn, { flex: 1, backgroundColor: 'transparent', borderWidth: 1.5, borderColor: ACCENT }]}
             >
-              <Feather name="folder-plus" size={15} color={ACCENT} />
-              <Text style={[st.sendInviteBtnText, { color: ACCENT }]}>
+              <Feather name="folder-plus" size={15} color={ACCENT_TEXT} />
+              <Text style={[st.sendInviteBtnText, { color: ACCENT_TEXT }]}>
                 Build Group ({selectedForGroup.size})
               </Text>
             </Pressable>
@@ -1529,16 +1554,16 @@ export const BrowseRentersScreen = () => {
       {transitFilterSummary && selectedListing ? (
         <View style={st.transitSummary}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <Feather name="cpu" size={14} color={ACCENT} />
-            <Text style={{ color: ACCENT, fontSize: 13, fontWeight: '600', flex: 1 }}>
+            <Feather name="cpu" size={14} color={ACCENT_TEXT} />
+            <Text style={{ color: ACCENT_TEXT, fontSize: MIN_TEXT, fontWeight: '600', flex: 1 }}>
               Filtered for "{selectedListing.bedrooms}BR {selectedListing.neighborhood ?? selectedListing.city} - ${selectedListing.price?.toLocaleString()}/mo"
             </Text>
           </View>
-          <Text style={{ color: theme.textMuted, fontSize: 12 }}>Started with {transitFilterSummary.total} renters</Text>
+          <Text style={{ color: theme.textMuted, fontSize: MIN_TEXT }}>Started with {transitFilterSummary.total} renters</Text>
           {transitFilterSummary.afterTransit < transitFilterSummary.total ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
               <Feather name="check" size={12} color={GREEN} />
-              <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              <Text style={{ color: theme.textMuted, fontSize: MIN_TEXT }}>
                 {transitFilterSummary.afterTransit} have {(NEIGHBORHOOD_TRAINS[selectedListing.neighborhood ?? ''] ?? []).slice(0, 4).join('/')} train access
               </Text>
             </View>
@@ -1546,12 +1571,12 @@ export const BrowseRentersScreen = () => {
           {transitFilterSummary.afterBudget < transitFilterSummary.afterTransit ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
               <Feather name="check" size={12} color={GREEN} />
-              <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              <Text style={{ color: theme.textMuted, fontSize: MIN_TEXT }}>
                 {transitFilterSummary.afterBudget} can afford ${Math.round(selectedListing.price / selectedListing.bedrooms).toLocaleString()}/person share
               </Text>
             </View>
           ) : null}
-          <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700', marginTop: 8 }}>
+          <Text style={{ color: theme.text, fontSize: MIN_TEXT, fontWeight: '700', marginTop: 8 }}>
             Showing {transitFilterSummary.afterDate} pre-qualified renters
           </Text>
         </View>
@@ -1575,22 +1600,22 @@ export const BrowseRentersScreen = () => {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {piLoading ? (
-                  <ActivityIndicator color="#a855f7" size="small" />
+                  <ActivityIndicator color={theme.pi} size="small" />
                 ) : (
-                  <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : '#666'} />
+                  <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : MUTED} />
                 )}
                 <View>
-                  <Text style={{ color: hasCallsLeft ? '#a855f7' : '#666', fontSize: 13, fontWeight: '700' }}>
+                  <Text style={{ color: hasCallsLeft ? '#a855f7' : MUTED, fontSize: MIN_TEXT, fontWeight: '700' }}>
                     {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
                   </Text>
-                  <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : '#555', fontSize: 11, marginTop: 2 }}>
+                  <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : MUTED, fontSize: MIN_TEXT, marginTop: 2 }}>
                     {subtitleText}
                   </Text>
                 </View>
               </View>
               {!piLoading ? (
                 <View style={{ backgroundColor: hasCallsLeft ? '#a855f7' : 'rgba(168,85,247,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-                  <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
+                  <Text style={{ color: theme.text, fontSize: MIN_TEXT, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
                 </View>
               ) : null}
             </Pressable>
@@ -1619,16 +1644,31 @@ export const BrowseRentersScreen = () => {
       />
 
       {loading ? (
-        <ActivityIndicator size="large" color={ACCENT} style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={ACCENT_TEXT} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={filteredRenters}
+          data={loadError ? [] : filteredRenters}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadData({ pull: true })} tintColor={ACCENT} colors={[ACCENT]} accessibilityLabel="Pull to refresh renters" />}
           keyExtractor={item => item.id}
           renderItem={renderRenterCard}
           ListHeaderComponent={renderHeader}
           contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: 16 }}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
+          ListEmptyComponent={loadError ? (
+            <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 24 }} testID="browse-renters-error">
+              <Feather name="wifi-off" size={48} color={MUTED} />
+              <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }} accessibilityRole="header">
+                Couldn't load renters
+              </Text>
+              <Text style={{ color: MUTED, fontSize: MIN_TEXT, marginTop: 8, textAlign: 'center' }}>
+                Check your connection, then try again or pull down to refresh.
+              </Text>
+              <Pressable onPress={() => loadData()} testID="browse-renters-retry" accessibilityRole="button" accessibilityLabel="Retry loading renters"
+                style={{ marginTop: 20, minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: 24, backgroundColor: ACCENT, borderRadius: 10 }}>
+                <Text style={{ color: tokens.onHostAccent, fontWeight: '700', fontSize: 16 }}>Retry</Text>
+              </Pressable>
+            </View>
+          ) :
             <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 24 }}>
               <Feather name="search" size={48} color={theme.textFaint} />
               <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }}>
@@ -1642,7 +1682,7 @@ export const BrowseRentersScreen = () => {
                   onPress={() => { setSelectedListing(null); setRoomTypeFilter('entire_apartment'); setNeighborhoodFilter(''); setSearchText(''); setActiveFilters(new Set()); }}
                   style={{ marginTop: 20, paddingVertical: 10, paddingHorizontal: 20, backgroundColor: ACCENT, borderRadius: 10 }}
                 >
-                  <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>Clear all filters</Text>
+                  <Text style={{ color: tokens.onHostAccent, fontWeight: '600', fontSize: 14 }}>Clear all filters</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -1656,7 +1696,7 @@ export const BrowseRentersScreen = () => {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700' }}>Your Listings</Text>
               <Pressable onPress={() => setShowListingPicker(false)} style={{ padding: 4 }}>
-                <Feather name="x" size={22} color="#aaa" />
+                <Feather name="x" size={22} color={theme.textSecondary} />
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={{ paddingHorizontal: 16 }}>
@@ -1665,11 +1705,11 @@ export const BrowseRentersScreen = () => {
                 onPress={() => { setSelectedListing(null); setShowListingPicker(false); }}
               >
                 <View style={[st.listingPickerThumb, { backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Feather name="globe" size={14} color="#888" />
+                  <Feather name="globe" size={14} color={theme.textSecondary} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>All Renters</Text>
-                  <Text style={{ color: '#888', fontSize: 12 }}>No listing filter applied</Text>
+                  <Text style={{ color: tokens.onHostAccent, fontSize: 15, fontWeight: '600' }}>All Renters</Text>
+                  <Text style={{ color: MUTED, fontSize: MIN_TEXT }}>No listing filter applied</Text>
                 </View>
                 {!selectedListing ? <Feather name="check-circle" size={18} color={GREEN} /> : null}
               </Pressable>
@@ -1691,15 +1731,15 @@ export const BrowseRentersScreen = () => {
                       <Image source={{ uri: l.photos[0] }} style={st.listingPickerPhoto} />
                     ) : (
                       <View style={[st.listingPickerPhoto, { backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' }]}>
-                        <Feather name="home" size={20} color="#666" />
+                        <Feather name="home" size={20} color={theme.textFaint} />
                       </View>
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{l.title}</Text>
-                      <Text style={{ color: ACCENT, fontSize: 14, fontWeight: '600', marginTop: 2 }}>${l.price?.toLocaleString()}/mo</Text>
+                      <Text style={{ color: ACCENT_TEXT, fontSize: 14, fontWeight: '600', marginTop: 2 }}>${l.price?.toLocaleString()}/mo</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                        <Text style={{ color: '#888', fontSize: 12 }}>{l.bedrooms}BR{l.bathrooms ? ` ${l.bathrooms}BA` : ''}</Text>
-                        {l.neighborhood ? <Text style={{ color: '#888', fontSize: 12 }}>{l.neighborhood}</Text> : null}
+                        <Text style={{ color: MUTED, fontSize: MIN_TEXT }}>{l.bedrooms}BR{l.bathrooms ? ` ${l.bathrooms}BA` : ''}</Text>
+                        {l.neighborhood ? <Text style={{ color: MUTED, fontSize: MIN_TEXT }}>{l.neighborhood}</Text> : null}
                       </View>
                     </View>
                     {isActive ? <Feather name="check-circle" size={18} color={GREEN} /> : null}
@@ -1708,8 +1748,8 @@ export const BrowseRentersScreen = () => {
               })}
               {listings.length === 0 ? (
                 <View style={{ alignItems: 'center', paddingVertical: 30 }}>
-                  <Feather name="home" size={32} color="#444" />
-                  <Text style={{ color: '#888', fontSize: 14, marginTop: 8 }}>No active listings</Text>
+                  <Feather name="home" size={32} color={theme.textFaint} />
+                  <Text style={{ color: MUTED, fontSize: 14, marginTop: 8 }}>No active listings</Text>
                 </View>
               ) : null}
             </ScrollView>
@@ -1733,7 +1773,7 @@ export const BrowseRentersScreen = () => {
             <Text style={{ color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 4 }}>
               {groupNameAction === 'build' ? 'Name Your Group' : 'Name & Send Invites'}
             </Text>
-            <Text style={{ color: '#888', fontSize: 13, marginBottom: 16 }}>
+            <Text style={{ color: MUTED, fontSize: MIN_TEXT, marginBottom: 16 }}>
               {groupNameAction === 'build'
                 ? 'Save this group to Assembling. You can add more members and send invites later.'
                 : `Create group and send invites to ${selectedForGroup.size} renters immediately.`}
@@ -1752,7 +1792,7 @@ export const BrowseRentersScreen = () => {
                 onPress={() => setShowGroupNameModal(false)}
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.border, alignItems: 'center' }}
               >
-                <Text style={{ color: '#888', fontSize: 14, fontWeight: '600' }}>Cancel</Text>
+                <Text style={{ color: MUTED, fontSize: 14, fontWeight: '600' }}>Cancel</Text>
               </Pressable>
               <Pressable
                 onPress={handleGroupNameConfirm}
@@ -1760,9 +1800,9 @@ export const BrowseRentersScreen = () => {
                 style={{ flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: groupNameAction === 'build' ? ACCENT : ACCENT, alignItems: 'center', opacity: !groupNameInput.trim() ? 0.5 : 1 }}
               >
                 {sendingNow ? (
-                  <ActivityIndicator color={theme.text} size="small" />
+                  <ActivityIndicator color={tokens.onHostAccent} size="small" />
                 ) : (
-                  <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700' }}>
+                  <Text style={{ color: tokens.onHostAccent, fontSize: 14, fontWeight: '700' }}>
                     {groupNameAction === 'build' ? 'Save Group' : 'Send Invites'}
                   </Text>
                 )}
@@ -1777,10 +1817,10 @@ export const BrowseRentersScreen = () => {
           <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }} onStartShouldSetResponder={() => true}>
             <View style={{ alignItems: 'center', marginBottom: 16 }}>
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(168,85,247,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                <Feather name="cpu" size={24} color="#a855f7" />
+                <Feather name="cpu" size={24} color={theme.pi} />
               </View>
               <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>Buy More Pi Calls</Text>
-              <Text style={{ color: '#888', fontSize: 13, textAlign: 'center', marginTop: 6 }}>
+              <Text style={{ color: MUTED, fontSize: MIN_TEXT, textAlign: 'center', marginTop: 6 }}>
                 You've used all {piQuotaLimit} plan calls this month.{'\n'}Purchase extra calls to keep finding matches.
               </Text>
             </View>
@@ -1808,10 +1848,10 @@ export const BrowseRentersScreen = () => {
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700' }}>{pkg.label}</Text>
-                    <Text style={{ color: '#888', fontSize: 12, marginTop: 2 }}>${perCall}/call</Text>
+                    <Text style={{ color: MUTED, fontSize: MIN_TEXT, marginTop: 2 }}>${perCall}/call</Text>
                   </View>
                   {piPurchasing === pkg.id ? (
-                    <ActivityIndicator size="small" color="#a855f7" />
+                    <ActivityIndicator size="small" color={theme.pi} />
                   ) : (
                     <View style={{ backgroundColor: '#a855f7', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
                       <Text style={{ color: theme.text, fontSize: 14, fontWeight: '800' }}>${(pkg.priceCents / 100).toFixed(2)}</Text>
@@ -1821,7 +1861,7 @@ export const BrowseRentersScreen = () => {
               );
             })}
             <Pressable onPress={() => setShowPiPurchase(false)} style={{ alignItems: 'center', paddingVertical: 14, marginTop: 4 }}>
-              <Text style={{ color: '#888', fontSize: 14, fontWeight: '600' }}>Not Now</Text>
+              <Text style={{ color: MUTED, fontSize: 14, fontWeight: '600' }}>Not Now</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -1845,11 +1885,11 @@ const createSt = (theme: any) => StyleSheet.create({
   filterBadge: { position: 'absolute', top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
 
   filterPanel: { backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, borderColor: theme.cardElevated, padding: 16, marginBottom: 14 },
-  filterCatLabel: { fontSize: 11, fontWeight: '600', color: '#888', letterSpacing: 1, marginBottom: 8 },
+  filterCatLabel: { fontSize: MIN_TEXT, fontWeight: '600', color: MUTED, letterSpacing: 1, marginBottom: 8 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card },
   filterChipActive: { borderColor: ACCENT, backgroundColor: 'rgba(245,158,11,0.15)' },
-  filterChipText: { fontSize: 12, color: '#aaa' },
-  filterChipTextActive: { color: ACCENT },
+  filterChipText: { fontSize: MIN_TEXT, color: theme.textSecondary },
+  filterChipTextActive: { color: ACCENT_TEXT },
 
   listingSelector: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.cardElevated, padding: 12, marginBottom: 14 },
 
@@ -1860,8 +1900,8 @@ const createSt = (theme: any) => StyleSheet.create({
   roomToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 10, padding: 3 },
   roomToggleBtn: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 8 },
   roomToggleBtnActive: { backgroundColor: ACCENT },
-  roomToggleBtnText: { fontSize: 13, fontWeight: '600', color: '#888' },
-  roomToggleBtnTextActive: { color: '#FFFFFF' },
+  roomToggleBtnText: { fontSize: MIN_TEXT, fontWeight: '600', color: MUTED },
+  roomToggleBtnTextActive: { color: tokens.onHostAccent },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   viewToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 8, padding: 2 },
   viewToggleBtn: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
@@ -1874,11 +1914,11 @@ const createSt = (theme: any) => StyleSheet.create({
   groupChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   sendInviteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 11 },
   sendInviteBtnSent: { backgroundColor: '#1a3a1a' },
-  sendInviteBtnText: { fontWeight: '700', fontSize: 13, color: theme.text },
+  sendInviteBtnText: { fontWeight: '700', fontSize: MIN_TEXT, color: tokens.onHostAccent },
 
   card: { backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardElevated, marginBottom: 14, overflow: 'hidden' },
   cardAvatar: { width: 64, height: 64, borderRadius: 16 },
-  cardName: { fontWeight: '700', fontSize: 16, color: theme.text },
+  cardName: { fontWeight: '700', fontSize: 16, color: tokens.onHostAccent },
 
   quickTag: { backgroundColor: theme.card, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
 
@@ -1886,16 +1926,16 @@ const createSt = (theme: any) => StyleSheet.create({
   matrixToggleActive: { backgroundColor: 'rgba(34,197,94,0.1)', borderColor: 'rgba(34,197,94,0.3)' },
 
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border },
-  actionBtnText: { fontSize: 13, fontWeight: '600', color: '#ccc' },
+  actionBtnText: { fontSize: MIN_TEXT, fontWeight: '600', color: theme.textSecondary },
   actionBtnAccent: { backgroundColor: ACCENT, borderColor: ACCENT },
   actionBtnAccentOutline: { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: ACCENT + '40' },
 
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '48%' },
-  detailText: { fontSize: 12, color: '#aaa' },
+  detailText: { fontSize: MIN_TEXT, color: theme.textSecondary },
 
   compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.card },
   compactAvatar: { width: 40, height: 40, borderRadius: 20 },
-  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: '#444', alignItems: 'center', justifyContent: 'center' },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: MUTED, alignItems: 'center', justifyContent: 'center' },
   checkboxActive: { backgroundColor: ACCENT, borderColor: ACCENT },
 
   transitSummary: { backgroundColor: 'rgba(245,158,11,0.06)', borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)' },

@@ -16,20 +16,20 @@ import {
   calculatePairMatrix,
   scoreGroupForListing,
   removeMemberFromGroup,
-  recordPlacement,
   updateAgentGroupStatus,
-  chargeAgentPlacementFee,
 } from '../../services/agentMatchmakerService';
-import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
-import { getAgentPlanLimits } from '../../constants/planLimits';
 import { supabase } from '../../lib/supabase';
 import { shouldLoadMockData } from '../../utils/dataUtils';
 import { useTheme } from '@/hooks/useTheme';
+import { palette, readableOn, hitSlopFor } from '../../constants/tokens';
 
-const ACCENT = '#E53935';
+// Designer M1/M2: fills carry text that passes 4.5:1; status colors used as text are picked per theme.
+const ACCENT = palette.coralDeep;
 const GREEN = '#4CAF50';
 const YELLOW = '#FFB300';
 const RED = '#E53935';
+const MESSAGE_FILL = '#1D4ED8';
+const onFill = (bg: string) => readableOn(bg, [palette.ink, '#FFFFFF']);
 
 export const AgentGroupDetailScreen = () => {
   const { theme } = useTheme();
@@ -100,7 +100,7 @@ export const AgentGroupDetailScreen = () => {
       case 'assembling': return YELLOW;
       case 'invited': return '#42A5F5';
       case 'active': return GREEN;
-      case 'placed': return '#AB47BC';
+      case 'complete': return '#AB47BC';
       case 'dissolved': return '#757575';
       default: return '#757575';
     }
@@ -131,25 +131,18 @@ export const AgentGroupDetailScreen = () => {
     }
   };
 
-  const handleMarkPlaced = async () => {
+  const handleMarkComplete = async () => {
     if (!user || !group) return;
-    const plan = resolveEffectiveAgentPlan(user);
-    const planLimits = getAgentPlanLimits(plan);
-    const feeDisplay = `$${(planLimits.placementFeeCents / 100).toFixed(2)}`;
-    const ok = await confirm({ title: 'Confirm Placement', message: `A placement fee of ${feeDisplay} will be charged.` });
+    // Pricing (Errol, Nov 30 2026 6:54 PM ET, final): flat subscription + top-ups. Completing a
+    // group never charges anything; the old fee path was removed, not just switched off.
+    const ok = await confirm({ title: 'Mark group complete', message: 'Mark this group as complete? No charge applies.' });
     if (!ok) return;
     try {
-      const placement = await recordPlacement(user.id, groupId, group.targetListingId ?? '', planLimits.placementFeeCents);
-      const charge = await chargeAgentPlacementFee(user.id, placement.id, groupId, group.targetListingId ?? '');
-      if (charge.success) {
-        await updateAgentGroupStatus(groupId, 'placed');
-        setGroup(prev => ({ ...prev, groupStatus: 'placed' }));
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } else {
-        showAlert({ title: 'Payment Issue', message: charge.error ?? 'Could not charge placement fee.' });
-      }
+      await updateAgentGroupStatus(groupId, 'complete'); // was 'placed' (migration 0960)
+      setGroup(prev => ({ ...prev, groupStatus: 'complete' }));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e: any) {
-      showAlert({ title: 'Error', message: e?.message || 'Failed to record placement.' });
+      showAlert({ title: 'Error', message: e?.message || 'Could not update the group.' });
     }
   };
 
@@ -195,7 +188,7 @@ export const AgentGroupDetailScreen = () => {
           <Text style={styles.subText}>Created {group.createdAt ? new Date(group.createdAt).toLocaleDateString() : 'N/A'}</Text>
 
           {group.targetListing ? (
-            <Pressable style={styles.listingCard} onPress={() => navigation.navigate('HostListingDetail', { listingId: group.targetListingId })}>
+            <Pressable style={styles.listingCard} accessibilityRole="button" accessibilityLabel="Open target listing" onPress={() => navigation.navigate('HostListingDetail', { listingId: group.targetListingId })}>
               <Feather name="home" size={16} color={ACCENT} />
               <View style={{ marginLeft: 10, flex: 1 }}>
                 <Text style={styles.listingTitle} numberOfLines={1}>{(group.targetListing as any).title}</Text>
@@ -247,12 +240,12 @@ export const AgentGroupDetailScreen = () => {
                     </View>
                   ) : null}
                   <View style={{ flexDirection: 'row', marginTop: 8 }}>
-                    <Pressable onPress={() => navigation.navigate('Chat', { conversationId: `agent-renter-${member.id}`, otherUser: { id: member.id, name: member.name } })} hitSlop={8}>
+                    <Pressable onPress={() => navigation.navigate('Chat', { conversationId: `agent-renter-${member.id}`, otherUser: { id: member.id, name: member.name } })} hitSlop={hitSlopFor(18)} accessibilityRole="button" accessibilityLabel={`Message ${member.name}`}>
                       <Feather name="message-circle" size={18} color={theme.textFaint} />
                     </Pressable>
                     {canModify ? (
-                      <Pressable onPress={() => handleRemoveMember(member.id, member.name)} hitSlop={8} style={{ marginLeft: 16 }}>
-                        <Feather name="x" size={18} color={RED} />
+                      <Pressable onPress={() => handleRemoveMember(member.id, member.name)} hitSlop={hitSlopFor(18)} style={{ marginLeft: 16 }} accessibilityRole="button" accessibilityLabel={`Remove ${member.name} from group`}>
+                        <Feather name="x" size={18} color={theme.error} />
                       </Pressable>
                     ) : null}
                   </View>
@@ -351,10 +344,10 @@ export const AgentGroupDetailScreen = () => {
               <Text style={styles.timelineText}>{acceptedCount}/{totalInvites} accepted</Text>
             </View>
           ) : null}
-          {group.groupStatus === 'placed' ? (
+          {group.groupStatus === 'complete' ? (
             <View style={styles.timelineItem}>
               <Feather name="award" size={14} color="#AB47BC" />
-              <Text style={styles.timelineText}>Placed successfully</Text>
+              <Text style={styles.timelineText}>Group complete</Text>
             </View>
           ) : null}
           {group.groupStatus === 'dissolved' ? (
@@ -369,39 +362,39 @@ export const AgentGroupDetailScreen = () => {
       <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {group.groupStatus === 'assembling' ? (
           <>
-            <Pressable style={[styles.actionBtn, { backgroundColor: ACCENT }]}
+            <Pressable style={[styles.actionBtn, { backgroundColor: ACCENT }]} accessibilityRole="button" accessibilityLabel="Edit group"
               onPress={() => navigation.navigate('AgentGroupBuilder', { preselectedIds: group.memberIds, listingId: group.targetListingId })}>
-              <Text style={styles.actionBtnText}>Edit Group</Text>
+              <Text style={[styles.actionBtnText, { color: onFill(ACCENT) }]}>Edit Group</Text>
             </Pressable>
           </>
         ) : group.groupStatus === 'invited' ? (
           <>
-            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault }]} onPress={handleDissolve}>
-              <Text style={[styles.actionBtnText, { color: RED }]}>Dissolve</Text>
+            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault }]} onPress={handleDissolve} accessibilityRole="button" accessibilityLabel="Dissolve group">
+              <Text style={[styles.actionBtnText, { color: theme.error }]}>Dissolve</Text>
             </Pressable>
           </>
         ) : group.groupStatus === 'active' ? (
           <>
-            <Pressable style={[styles.actionBtn, { backgroundColor: GREEN }]} onPress={handleMarkPlaced}>
-              <Feather name="check" size={16} color={theme.text} />
-              <Text style={styles.actionBtnText}>Mark Placed</Text>
+            <Pressable style={[styles.actionBtn, { backgroundColor: GREEN }]} onPress={handleMarkComplete} accessibilityRole="button" accessibilityLabel="Mark group complete">
+              <Feather name="check" size={16} color={onFill(GREEN)} />
+              <Text style={[styles.actionBtnText, { color: onFill(GREEN) }]}>Mark complete</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, { backgroundColor: '#42A5F5', marginLeft: 10 }]} onPress={handleMessageAll}>
-              <Feather name="message-circle" size={16} color={theme.text} />
-              <Text style={styles.actionBtnText}>Message All</Text>
+            <Pressable style={[styles.actionBtn, { backgroundColor: MESSAGE_FILL, marginLeft: 10 }]} onPress={handleMessageAll} accessibilityRole="button" accessibilityLabel="Message all members">
+              <Feather name="message-circle" size={16} color={onFill(MESSAGE_FILL)} />
+              <Text style={[styles.actionBtnText, { color: onFill(MESSAGE_FILL) }]}>Message All</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault, marginLeft: 10 }]} onPress={handleDissolve}>
-              <Feather name="x" size={16} color={RED} />
+            <Pressable style={[styles.actionBtn, { backgroundColor: theme.backgroundDefault, marginLeft: 10 }]} onPress={handleDissolve} accessibilityRole="button" accessibilityLabel="Dissolve group">
+              <Feather name="x" size={16} color={theme.error} />
             </Pressable>
           </>
-        ) : group.groupStatus === 'placed' ? (
+        ) : group.groupStatus === 'complete' ? (
           <View style={[styles.actionBtn, { backgroundColor: '#AB47BC22' }]}>
-            <Feather name="award" size={16} color="#AB47BC" />
-            <Text style={[styles.actionBtnText, { color: '#AB47BC' }]}>Placed</Text>
+            <Feather name="award" size={16} color={theme.pi} />
+            <Text style={[styles.actionBtnText, { color: theme.pi }]}>Complete</Text>
           </View>
         ) : (
           <View style={[styles.actionBtn, { backgroundColor: '#75757522' }]}>
-            <Text style={[styles.actionBtnText, { color: '#757575' }]}>Dissolved</Text>
+            <Text style={[styles.actionBtnText, { color: theme.textSecondary }]}>Dissolved</Text>
           </View>
         )}
       </View>
@@ -417,16 +410,16 @@ const createStyles = (theme: any) => StyleSheet.create({
   groupName: { fontSize: 18, fontWeight: '700', color: theme.text, flex: 1, marginRight: 10 },
   statusBadge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 12, fontWeight: '600' },
-  subText: { color: theme.textFaint, fontSize: 13, marginTop: 6 },
+  subText: { color: theme.textFaint, fontSize: 14, marginTop: 6 },
   listingCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.backgroundDefault, borderRadius: 10, padding: 12, marginTop: 12 },
   listingTitle: { color: theme.text, fontSize: 14, fontWeight: '600' },
-  listingPrice: { color: ACCENT, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  listingPrice: { color: theme.primary, fontSize: 14, fontWeight: '600', marginTop: 2 },
   sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 20, marginBottom: 4 },
   memberRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: theme.card, borderRadius: 12, padding: 14, marginTop: 8 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.borderLight },
   memberName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   memberAge: { color: theme.textFaint, fontSize: 14 },
-  memberDetail: { color: theme.textFaint, fontSize: 12, marginTop: 2 },
+  memberDetail: { color: theme.textFaint, fontSize: 14, marginTop: 2 },
   pairBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginRight: 6, marginTop: 2 },
   pairText: { fontSize: 10, fontWeight: '600' },
   inviteBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
@@ -435,20 +428,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   progressBarBg: { height: 6, backgroundColor: theme.borderLight, borderRadius: 3, marginTop: 10, overflow: 'hidden' },
   progressBarFill: { height: 6, backgroundColor: GREEN, borderRadius: 3 },
   metricValue: { fontSize: 22, fontWeight: '700' },
-  metricLabel: { color: theme.textFaint, fontSize: 11, marginTop: 2 },
+  metricLabel: { color: theme.textFaint, fontSize: 14, marginTop: 2 },
   conflictRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  conflictText: { color: YELLOW, fontSize: 12, marginLeft: 8, flex: 1 },
+  conflictText: { color: theme.warning, fontSize: 14, marginLeft: 8, flex: 1 },
   strengthRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  strengthText: { color: GREEN, fontSize: 12, marginLeft: 8, flex: 1 },
+  strengthText: { color: theme.success, fontSize: 14, marginLeft: 8, flex: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  scoreLabel: { color: theme.textMuted, fontSize: 12, width: 90 },
+  scoreLabel: { color: theme.textMuted, fontSize: 14, width: 90 },
   scoreBg: { flex: 1, height: 6, backgroundColor: theme.borderLight, borderRadius: 3, overflow: 'hidden', marginHorizontal: 8 },
   scoreFill: { height: 6, borderRadius: 3 },
-  scoreValue: { color: theme.text, fontSize: 12, fontWeight: '600', width: 35, textAlign: 'right' },
+  scoreValue: { color: theme.text, fontSize: 14, fontWeight: '600', width: 35, textAlign: 'right' },
   timelineItem: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  timelineText: { color: theme.textMuted, fontSize: 13, marginLeft: 10 },
+  timelineText: { color: theme.textMuted, fontSize: 14, marginLeft: 10 },
   actionBar: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, backgroundColor: theme.background, borderTopWidth: 1},
-  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, paddingVertical: 14, borderRadius: 12, gap: 6 },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 48, paddingVertical: 14, borderRadius: 12, gap: 6 },
   actionBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
   emptyText: { color: theme.textFaint, textAlign: 'center', marginTop: 60, fontSize: 16 },
 });

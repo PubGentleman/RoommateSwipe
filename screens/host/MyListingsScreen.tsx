@@ -26,6 +26,9 @@ import SmartUpgradePrompt from '../../components/SmartUpgradePrompt';
 import { getUpgradePromptData, type UpgradePromptData } from '../../services/upgradePromptService';
 import { PropertyReviewsScreen } from '../shared/PropertyReviewsScreen';
 import { useTheme } from '@/hooks/useTheme';
+import { palette, MIN_TAP } from '../../constants/tokens';
+import { listingCardActions, type ListingActionId } from '../../utils/listingActions';
+import { ActionMenuSheet } from '../../components/ActionMenuSheet';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -100,6 +103,7 @@ export const MyListingsScreen = () => {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [showHostPaywall, setShowHostPaywall] = useState(false);
   const [showAISheet, setShowAISheet] = useState(false);
+  const [menuFor, setMenuFor] = useState<Property | null>(null);
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showOverageModal, setShowOverageModal] = useState(false);
@@ -274,6 +278,22 @@ export const MyListingsScreen = () => {
     await loadData();
   };
 
+  const runListingAction = (id: ListingActionId, listing: Property) => {
+    switch (id) {
+      case 'edit': return navigation.navigate('CreateEditListing', { propertyId: listing.id });
+      case 'pis_picks': return navigation.navigate('BrowseRenters', { listingId: listing.id });
+      case 'boost': return navigation.navigate('ListingBoost', { listingId: listing.id });
+      case 'pause': return pauseListing(listing.id);
+      case 'mark_rented': return markAsRented(listing.id);
+      case 'mark_available': return markAsAvailable(listing.id);
+      case 'roommates': return navigation.navigate('InviteExistingRoommates' as any, { listingId: listing.id, count: listing.existingRoommatesCount || 0, listingAddress: listing.address });
+      case 'group_outreach': return navigation.navigate('HostGroupOutreach', { listingId: listing.id, listingTitle: listing.title });
+      case 'archive': return archiveListing(listing.id);
+      case 'restore': return restoreListing(listing.id);
+      case 'delete': return permanentlyDeleteListing(listing.id);
+    }
+  };
+
   const permanentlyDeleteListing = async (propertyId: string) => {
     const property = listings.find(p => p.id === propertyId);
     if (!property) return;
@@ -377,7 +397,7 @@ export const MyListingsScreen = () => {
               <Feather
                 name={listing.listingBoost?.includesFeaturedBadge ? 'star' : 'zap'}
                 size={10}
-                color={listing.listingBoost?.includesFeaturedBadge ? '#ffd700' : '#a855f7'}
+                color={listing.listingBoost?.includesFeaturedBadge ? '#ffd700' : theme.pi}
               />
               <Text style={[
                 styles.boostedPillText,
@@ -585,92 +605,35 @@ export const MyListingsScreen = () => {
 
           <View style={styles.cardDivider} />
 
-          <View style={styles.actionRow}>
-            <Pressable
-              style={styles.actEdit}
-              onPress={() => navigation.navigate('CreateEditListing', { propertyId: listing.id })}
-            >
-              <Feather name="edit-2" size={12} color={theme.textMuted} />
-              <Text style={styles.actEditText}>Edit</Text>
-            </Pressable>
-            {(listing.existingRoommatesCount ?? 0) > 0 ? (
-              <Pressable
-                style={styles.actOutreach}
-                onPress={() => navigation.navigate('InviteExistingRoommates' as any, {
-                  listingId: listing.id,
-                  count: listing.existingRoommatesCount || 0,
-                  listingAddress: listing.address,
-                })}
-              >
-                <Feather name="users" size={12} color={BLUE} />
-                <Text style={styles.actOutreachText}>Roommates</Text>
-              </Pressable>
-            ) : null}
-            {status === 'archived' ? (
-              <>
-                <Pressable style={styles.actRented} onPress={() => restoreListing(listing.id)}>
-                  <Feather name="rotate-ccw" size={12} color={GREEN} />
-                  <Text style={styles.actRentedText}>Restore</Text>
+          {(() => {
+            // Designer R3: one primary action, Edit, and a "More" menu (was six ~27pt buttons in five colors).
+            const acts = listingCardActions(status, {
+              canBoost: canUseBoosts(getHostPlan() as HostPlan),
+              hasExistingRoommates: (listing.existingRoommatesCount ?? 0) > 0,
+            });
+            return (
+              <View style={styles.actionRow}>
+                <Pressable style={styles.actPrimary} onPress={() => runListingAction(acts.primary.id, listing)}
+                  accessibilityRole="button" accessibilityLabel={`${acts.primary.label}, ${listing.title}`} testID={`listing-primary-${listing.id}`}>
+                  <Feather name={acts.primary.icon as any} size={16} color={palette.white} />
+                  <Text style={styles.actPrimaryText}>{acts.primary.label}</Text>
                 </Pressable>
-                <Pressable style={styles.actDelete} onPress={() => permanentlyDeleteListing(listing.id)}>
-                  <Feather name="trash-2" size={12} color="#ff4d4d" />
-                </Pressable>
-              </>
-            ) : status === 'active' ? (
-              <>
-                <Pressable
-                  style={styles.actBoost}
-                  onPress={() => navigation.navigate('BrowseRenters', { listingId: listing.id })}
-                >
-                  <Feather name="cpu" size={12} color="#a855f7" />
-                  <Text style={styles.actBoostText}>{'\u03C0'} Pi's Picks</Text>
-                </Pressable>
-                {canUseBoosts(getHostPlan() as HostPlan) ? (
-                  <Pressable
-                    style={styles.actBoost}
-                    onPress={() => navigation.navigate('ListingBoost', { listingId: listing.id })}
-                  >
-                    <Feather name="zap" size={12} color="#a855f7" />
-                    <Text style={styles.actBoostText}>Boost</Text>
+                {acts.edit ? (
+                  <Pressable style={styles.actSecondary} onPress={() => runListingAction('edit', listing)}
+                    accessibilityRole="button" accessibilityLabel={`Edit ${listing.title}`}>
+                    <Feather name="edit-2" size={16} color={theme.text} />
+                    <Text style={styles.actSecondaryText}>Edit</Text>
                   </Pressable>
                 ) : null}
-                <Pressable style={styles.actPause} onPress={() => pauseListing(listing.id)}>
-                  <Feather name="pause" size={12} color={ORANGE} />
-                  <Text style={styles.actPauseText}>Pause</Text>
-                </Pressable>
-                <Pressable style={styles.actRented} onPress={() => markAsRented(listing.id)}>
-                  <Feather name="check" size={12} color={GREEN} />
-                  <Text style={styles.actRentedText}>Rented</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Pressable style={styles.actRented} onPress={() => markAsAvailable(listing.id)}>
-                  <Feather name="refresh-cw" size={12} color={GREEN} />
-                  <Text style={styles.actRentedText}>Available</Text>
-                </Pressable>
-                {status === 'rented' ? (
-                  <Pressable
-                    style={styles.actOutreach}
-                    onPress={() => {
-                      navigation.navigate('HostGroupOutreach', {
-                        listingId: listing.id,
-                        listingTitle: listing.title,
-                      });
-                    }}
-                  >
-                    <Feather name="mail" size={12} color={BLUE} />
-                    <Text style={styles.actOutreachText}>Groups</Text>
+                {acts.menu.length ? (
+                  <Pressable style={styles.actMore} onPress={() => setMenuFor(listing)}
+                    accessibilityRole="button" accessibilityLabel={`More actions for ${listing.title}`} testID={`listing-more-${listing.id}`}>
+                    <Feather name="more-horizontal" size={20} color={theme.text} />
                   </Pressable>
                 ) : null}
-              </>
-            )}
-            {status !== 'archived' ? (
-              <Pressable style={styles.actArchive} onPress={() => archiveListing(listing.id)}>
-                <Feather name="archive" size={12} color={ARCHIVED_COLOR} />
-              </Pressable>
-            ) : null}
-          </View>
+              </View>
+            );
+          })()}
         </View>
       </View>
     );
@@ -744,6 +707,13 @@ export const MyListingsScreen = () => {
         )}
       </ScrollView>
 
+      <ActionMenuSheet
+        visible={!!menuFor}
+        title={menuFor?.title || 'Listing'}
+        actions={menuFor ? listingCardActions(getListingStatus(menuFor), { canBoost: canUseBoosts(getHostPlan() as HostPlan), hasExistingRoommates: (menuFor.existingRoommatesCount ?? 0) > 0 }).menu : []}
+        onSelect={(a) => { if (menuFor) runListingAction(a.id, menuFor); }}
+        onClose={() => setMenuFor(null)}
+      />
       {canUseAI ? <RhomeAISheet
         visible={showAISheet}
         onDismiss={() => setShowAISheet(false)}
@@ -868,7 +838,7 @@ export const MyListingsScreen = () => {
                 <Text style={styles.agentPickerName}>No Agent (Company handles)</Text>
               </View>
               {!listings.find(l => l.id === agentPickerListingId)?.assigned_agent_id ? (
-                <Feather name="check-circle" size={18} color="#22C55E" />
+                <Feather name="check-circle" size={18} color={theme.success} />
               ) : null}
             </Pressable>
 
@@ -908,7 +878,7 @@ export const MyListingsScreen = () => {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.agentPickerName}>{agent.full_name}</Text>
                   </View>
-                  {isSelected ? <Feather name="check-circle" size={18} color="#22C55E" /> : null}
+                  {isSelected ? <Feather name="check-circle" size={18} color={theme.success} /> : null}
                 </Pressable>
               );
             })}
@@ -979,7 +949,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface2,
   },
-  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: '#FFFFFF' },
+  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: theme.text },
   ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: theme.textFaint },
   ftabCountActive: {
     backgroundColor: theme.surface3,
@@ -1061,7 +1031,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   priceText: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#fff',
+    color: theme.text,
     letterSpacing: -0.3,
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 1 },
@@ -1108,7 +1078,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostedPillText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#a855f7',
+    color: theme.pi,
   },
 
   cardBody: { padding: 14, paddingHorizontal: 15 },
@@ -1326,9 +1296,20 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   actionRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
+    alignItems: 'center',
   },
+  actPrimary: {
+    flex: 1, minHeight: MIN_TAP, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    backgroundColor: palette.coralDeep, // white text 5.47:1
+  },
+  actPrimaryText: { fontSize: 15, fontWeight: '700', color: palette.white },
+  actSecondary: {
+    minHeight: MIN_TAP, paddingHorizontal: 16, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderWidth: 1, borderColor: theme.surface3,
+  },
+  actSecondaryText: { fontSize: 15, fontWeight: '600', color: theme.text },
+  actMore: { width: MIN_TAP, height: MIN_TAP, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.surface3 },
   actEdit: {
     paddingHorizontal: 10,
     height: 32,
@@ -1354,7 +1335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(168,85,247,0.2)',
   },
-  actBoostText: { fontSize: 11, fontWeight: '700', color: '#a855f7' },
+  actBoostText: { fontSize: 11, fontWeight: '700', color: theme.pi },
   actPause: {
     paddingHorizontal: 10,
     height: 32,
@@ -1393,7 +1374,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(91,140,255,0.2)',
   },
-  actOutreachText: { fontSize: 11, fontWeight: '700', color: '#5b8cff' },
+  actOutreachText: { fontSize: 11, fontWeight: '700', color: theme.info },
   actDelete: {
     width: 32,
     height: 32,
@@ -1475,7 +1456,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   agentMiniAvText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#34C759',
+    color: theme.success,
   },
   agentMiniAvEmpty: {
     backgroundColor: theme.borderSubtle,
@@ -1551,7 +1532,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   agentPickerAvText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#34C759',
+    color: theme.success,
   },
   agentPickerName: {
     fontSize: 15,

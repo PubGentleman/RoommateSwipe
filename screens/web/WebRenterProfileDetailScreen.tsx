@@ -12,13 +12,6 @@ function initialsOf(name?: string | null) {
   return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
 }
 
-function ageOf(birthdate?: string | null) {
-  if (!birthdate) return '';
-  const d = new Date(birthdate);
-  if (isNaN(d.getTime())) return '';
-  const diff = Date.now() - d.getTime();
-  return `, ${Math.floor(diff / (365.25 * 24 * 3600 * 1000))}`;
-}
 
 export default function WebRenterProfileDetailScreen() {
   const navigation = useNavigation<any>();
@@ -81,11 +74,11 @@ export default function WebRenterProfileDetailScreen() {
           <Avatar initials={initialsOf(user.full_name)} size={88} gradient={['#FF6B6B', '#FFA500']} />
           <View style={{ flex: 1, minWidth: 200 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{user.full_name || 'Renter'}{ageOf(profile?.birthdate)}</Text>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{user.full_name || 'Renter'}</Text>
               {verified ? <Badge variant="success">Verified</Badge> : null}
             </View>
             <Sub>
-              {[profile?.occupation, profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}
+              {/* Host-facing: no age or occupation (Legal 6:59 PM ET review §2). */}{[profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}
             </Sub>
             {tags.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>

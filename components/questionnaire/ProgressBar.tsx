@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import { DARK_MUTED_TEXT, MIN_TEXT } from '../../constants/tokens';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThemedText } from '../ThemedText';
@@ -18,8 +19,12 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ currentStep, totalStep
     width: withSpring(`${progress * 100}%`, { damping: 20, stiffness: 120 }),
   }));
 
+  // Designer R5: a single-step flow doesn't need a progress indicator at all.
+  if (totalSteps <= 1) return null;
+
   return (
-    <View style={styles.container}>
+    <View style={styles.container} accessibilityRole="progressbar" accessibilityLabel={`Step ${currentStep + 1} of ${totalSteps}`}
+      accessibilityValue={{ min: 1, max: totalSteps, now: currentStep + 1 }}>
       {showLabel ? (
         <View style={styles.header}>
           <ThemedText style={styles.label}>
@@ -52,8 +57,8 @@ const styles = StyleSheet.create({
   },
   label: {
     ...Typography.caption,
-    color: 'rgba(255,255,255,0.45)',
-    fontSize: 11,
+    color: DARK_MUTED_TEXT, // was rgba(255,255,255,0.45) ≈ 4.0:1 at 11px
+    fontSize: MIN_TEXT,
   },
   track: {
     height: 4,
@@ -71,3 +76,5 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 });
+
+

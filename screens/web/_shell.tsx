@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { a11yState } from '../../utils/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { WebSidebar } from '../../components/WebSidebar';
+import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 
 export const C = {
   bg: '#FFFFFF',
@@ -10,8 +12,10 @@ export const C = {
   ink: '#0F172A',
   ink2: '#334155',
   ink3: '#64748B',
-  ink4: '#94A3B8',
-  primary: '#FF6B6B',
+  ink4: palette.ink3, // was #94A3B8 (2.56:1 on white) — M1
+  primary: tokens.primary,
+  onPrimary: tokens.onPrimary, // dark ink on coral, 6.43:1 (white was 2.78:1) — M1
+  primaryText: tokens.primaryText, // coral-family text/links on white, 5.81:1
   primaryDark: '#E8444A',
   primaryLight: '#FFEEEE',
   secondary: '#4ECDC4',
@@ -19,7 +23,7 @@ export const C = {
   info: '#5B7FFF',
   success: '#3ECF8E',
   warning: '#FFA500',
-  error: '#FF4757',
+  error: tokens.errorText, // was #FF4757 (white on it 2.88:1) — M1
   line: '#E2E8F0',
   lineLight: '#EDF1F5',
   shadowSm: '0 1px 2px rgba(15, 23, 42, 0.04)',
@@ -67,13 +71,14 @@ export function Badge({ children, variant = 'default' }: BadgeProps) {
   );
 }
 
+// Solid fills with a passing text color instead of 12% tints (M1). Values: constants/tokens.ts.
 const badgeVariants = {
-  default: { bg: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: 'rgba(255,107,91,0.3)' }, text: { color: '#ff6b5b' } },
-  primary: { bg: { backgroundColor: C.primary, borderColor: 'transparent' }, text: { color: '#fff' } },
-  success: { bg: { backgroundColor: 'rgba(62,207,142,0.12)', borderColor: 'rgba(62,207,142,0.25)' }, text: { color: '#3ECF8E' } },
-  info: { bg: { backgroundColor: 'rgba(91,127,255,0.12)', borderColor: 'rgba(91,127,255,0.25)' }, text: { color: '#5B7FFF' } },
-  warning: { bg: { backgroundColor: 'rgba(255,165,0,0.14)', borderColor: 'rgba(255,165,0,0.28)' }, text: { color: '#9C5500' } },
-  error: { bg: { backgroundColor: 'rgba(255,71,87,0.12)', borderColor: 'rgba(255,71,87,0.28)' }, text: { color: '#FF4757' } },
+  default: { bg: { backgroundColor: badgeColors.default.bg, borderColor: 'transparent' }, text: { color: badgeColors.default.fg } },
+  primary: { bg: { backgroundColor: badgeColors.primary.bg, borderColor: 'transparent' }, text: { color: badgeColors.primary.fg } },
+  success: { bg: { backgroundColor: badgeColors.success.bg, borderColor: 'transparent' }, text: { color: badgeColors.success.fg } },
+  info: { bg: { backgroundColor: badgeColors.info.bg, borderColor: 'transparent' }, text: { color: badgeColors.info.fg } },
+  warning: { bg: { backgroundColor: badgeColors.warning.bg, borderColor: 'transparent' }, text: { color: badgeColors.warning.fg } },
+  error: { bg: { backgroundColor: badgeColors.error.bg, borderColor: 'transparent' }, text: { color: badgeColors.error.fg } },
   neutral: { bg: { backgroundColor: C.bg2, borderColor: C.line }, text: { color: C.ink2 } },
 };
 
@@ -86,7 +91,7 @@ const bs = StyleSheet.create({
     alignSelf: 'flex-start' as any,
     flexDirection: 'row',
   },
-  text: { fontSize: 12, fontWeight: '600' },
+  text: { fontSize: MIN_TEXT, fontWeight: '600' },
 });
 
 interface ButtonProps {
@@ -107,7 +112,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', full,
     variant === 'danger' ? { backgroundColor: C.error, borderColor: C.error } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const variantTxt =
-    variant === 'primary' ? '#FFFFFF' :
+    variant === 'primary' ? C.onPrimary :
     variant === 'outline' ? C.ink :
     variant === 'danger' ? '#FFFFFF' :
     C.ink2;
@@ -115,10 +120,14 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', full,
     <Pressable
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...a11yState({ disabled: !!disabled })}
+      testID={`btn-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
       style={[btn.base, sizeStyle, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
       {icon ? <Text style={{ fontSize: 14 }}>{icon}</Text> : null}
-      <Text style={[btn.text, { color: variantTxt, fontSize: size === 'sm' ? 13 : 14 }]}>{label}</Text>
+      <Text style={[btn.text, { color: variantTxt, fontSize: MIN_TEXT }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -131,6 +140,7 @@ const btn = StyleSheet.create({
     gap: 6,
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: MIN_TAP, // 44pt target (S3)
   },
   sm: { paddingHorizontal: 12, paddingVertical: 6 },
   md: { paddingHorizontal: 16, paddingVertical: 10 },
@@ -279,3 +289,5 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
     </View>
   );
 }
+
+
