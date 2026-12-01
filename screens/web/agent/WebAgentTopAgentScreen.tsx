@@ -53,7 +53,7 @@ export default function WebAgentTopAgentScreen() {
       const [agentRes, inquiryRes, placementsRes, listingsRes] = await Promise.all([
         supabase.from('users').select('created_at, host_type, response_rate, license_verification_status, agent_plan').eq('id', user.id).maybeSingle(),
         supabase.from('interest_cards').select('id', { count: 'exact', head: true }).eq('recipient_id', user.id),
-        supabase.from('agent_placements').select('id, billing_status').eq('agent_id', user.id),
+        supabase.from('agent_group_completions').select('id').eq('agent_id', user.id),
         supabase.from('listings').select('id, average_rating, review_count').eq('host_id', user.id),
       ]);
       if (reqId !== reqRef.current) return;
@@ -61,7 +61,7 @@ export default function WebAgentTopAgentScreen() {
       const agent = agentRes.data || {} as any;
       const inquiryCount = inquiryRes.count || 0;
       const placements = placementsRes.data || [];
-      const chargedCount = placements.filter((p: any) => p.billing_status === 'charged').length;
+      const chargedCount = placements.length; // completed groups (fees removed, migration 0960)
       const listings = listingsRes.data || [];
       const totalReviews = listings.reduce((s: number, l: any) => s + (l.review_count || 0), 0);
       const weightedSum = listings.reduce((s: number, l: any) => s + (l.average_rating || 0) * (l.review_count || 0), 0);

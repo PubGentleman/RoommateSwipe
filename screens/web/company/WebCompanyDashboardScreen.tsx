@@ -87,9 +87,9 @@ export default function WebCompanyDashboardScreen() {
           .eq('host_id', user.id)
           .gte('created_at', startOfMonth),
         supabase
-          .from('agent_placements')
+          .from('agent_group_completions') // was agent_placements (migration 0960)
           .select('id', { count: 'exact', head: true })
-          .gte('placed_at', startOfMonth),
+          .gte('completed_at', startOfMonth),
       ]);
 
       if (reqId !== reqRef.current) return;

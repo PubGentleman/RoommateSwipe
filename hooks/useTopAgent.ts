@@ -67,10 +67,9 @@ export async function checkTopAgent(agentId: string): Promise<boolean> {
     if ((agent.response_rate || 0) < MIN_RESPONSE_RATE) return false;
 
     const { count: placementCount } = await supabase
-      .from('agent_placements')
+      .from('agent_group_completions') // was agent_placements (migration 0960); no billing filter, fees are gone
       .select('id', { count: 'exact', head: true })
-      .eq('agent_id', agentId)
-      .eq('billing_status', 'charged');
+      .eq('agent_id', agentId);
 
     if ((placementCount || 0) < MIN_PLACEMENTS) return false;
 

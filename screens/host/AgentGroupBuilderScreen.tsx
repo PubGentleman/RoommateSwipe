@@ -351,7 +351,7 @@ export const AgentGroupBuilderScreen = () => {
 
     const { groups: existingGroups } = await getAgentGroups(user.id);
     const activeGroupCount = existingGroups.filter(
-      g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'placed'
+      g => g.groupStatus !== 'dissolved' && g.groupStatus !== 'complete'
     ).length;
     if (!canAgentCreateGroup(agentPlan, activeGroupCount)) {
       showAlert({ title: 'Group Limit', message: 'Upgrade your plan to create more groups.' });

@@ -180,19 +180,19 @@ export default function WebCompanyPipelineScreen() {
       const [fp, recentFilled, ytdCountRes] = await Promise.all([
         getFillPipeline(user.id),
         supabase
-          .from('agent_placements')
+          .from('agent_group_completions') // was agent_placements (migration 0960); FK hint names below are unchanged constraint names
           .select(`
-            id, placed_at, listing_id,
+            id, completed_at, listing_id,
             listing:listings!agent_placements_listing_id_fkey(id, address, neighborhood, price, bedrooms, host_id),
             group:agent_groups!agent_placements_group_id_fkey(id, name)
           `)
-          .gte('placed_at', startOfMonth)
-          .order('placed_at', { ascending: false })
+          .gte('completed_at', startOfMonth)
+          .order('completed_at', { ascending: false })
           .limit(20),
         supabase
-          .from('agent_placements')
+          .from('agent_group_completions') // was agent_placements (migration 0960); FK hint names below are unchanged constraint names
           .select(`id, listing:listings!agent_placements_listing_id_fkey(host_id)`, { count: 'exact' })
-          .gte('placed_at', startOfYear),
+          .gte('completed_at', startOfYear),
       ]);
 
       if (reqId !== reqRef.current) return;
@@ -212,7 +212,7 @@ export default function WebCompanyPipelineScreen() {
           price: listing?.price || 0,
           bedrooms: listing?.bedrooms || 0,
           tenantGroup: group?.name || null,
-          leaseStart: r.placed_at,
+          leaseStart: r.completed_at,
         } as FilledRow));
       setFilled(recentRows);
 

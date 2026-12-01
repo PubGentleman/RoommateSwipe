@@ -126,10 +126,9 @@ async function checkTopAgentServer(supabase: any, host: any): Promise<string | n
   if ((host.response_rate || 0) < 85) return null;
 
   const { count: placementCount } = await supabase
-    .from('agent_placements')
+    .from('agent_group_completions') // was agent_placements (migration 0960); no billing filter, fees are gone
     .select('id', { count: 'exact', head: true })
-    .eq('agent_id', host.id)
-    .eq('billing_status', 'charged');
+    .eq('agent_id', host.id);
 
   if ((placementCount || 0) < 3) return null;
 

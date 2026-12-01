@@ -328,17 +328,12 @@ export const HostDashboardScreen = () => {
     if (isSupabaseConfigured && user.id) {
       try {
         const { count: placementCount } = await supabase
-          .from('agent_placements')
+          .from('agent_group_completions') // was agent_placements (migration 0960)
           .select('id', { count: 'exact', head: true })
-          .eq('agent_id', user.id)
-          .eq('status', 'completed');
+          .eq('agent_id', user.id);
         setAgentPlacementCount(placementCount || 0);
 
-        const { count: cancelledCount } = await supabase
-          .from('agent_placements')
-          .select('id', { count: 'exact', head: true })
-          .eq('agent_id', user.id)
-          .eq('status', 'cancelled');
+        const cancelledCount = 0; // completions table has no cancelled state
         const totalPlacements = (placementCount || 0) + (cancelledCount || 0);
         setAgentCancellationRate(totalPlacements > 0 ? (cancelledCount || 0) / totalPlacements : 0);
       } catch (e) { console.warn('[HostDashboard] Failed to load placement data:', e); setAgentPlacementCount(0); setAgentCancellationRate(0); }

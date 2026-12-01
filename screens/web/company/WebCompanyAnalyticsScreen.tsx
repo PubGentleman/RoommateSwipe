@@ -8,7 +8,7 @@ import { supabase } from '../../../lib/supabase';
 import { getCompanyAgents, getListingViewStats, getAgentStats } from '../../../services/listingService';
 
 type Listing = { id: string; address: string; neighborhood: string | null; created_at: string; rented_at?: string | null; is_active?: boolean; is_rented?: boolean; is_paused?: boolean };
-type Placement = { id: string; agent_id: string; listing_id: string; placed_at: string };
+type Placement = { id: string; agent_id: string; listing_id: string; completed_at: string };
 
 const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
 function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
@@ -83,7 +83,7 @@ export default function WebCompanyAnalyticsScreen() {
 
       const [placementsRes, viewsRes, inquiriesRes, viewStatsArr] = await Promise.all([
         listingIds.length === 0 ? Promise.resolve({ data: [] as Placement[] }) :
-          supabase.from('agent_placements').select('id, agent_id, listing_id, placed_at').in('listing_id', listingIds).gte('placed_at', yearStart),
+          supabase.from('agent_group_completions').select('id, agent_id, listing_id, completed_at').in('listing_id', listingIds).gte('completed_at', yearStart),
         listingIds.length === 0 ? Promise.resolve({ data: [] as any[] }) :
           supabase.from('listing_views').select('listing_id, view_date').in('listing_id', listingIds).gte('view_date', sixMonthsAgo.toISOString()),
         listingIds.length === 0 ? Promise.resolve({ data: [] as any[] }) :
@@ -172,7 +172,7 @@ export default function WebCompanyAnalyticsScreen() {
       cur.placements += 1;
       const li = listingsById.get(p.listing_id);
       if (li?.created_at) {
-        cur.days.push(Math.max(0, Math.floor((new Date(p.placed_at).getTime() - new Date(li.created_at).getTime()) / 86400000)));
+        cur.days.push(Math.max(0, Math.floor((new Date(p.completed_at).getTime() - new Date(li.created_at).getTime()) / 86400000)));
       }
       byAgent.set(p.agent_id, cur);
     }
