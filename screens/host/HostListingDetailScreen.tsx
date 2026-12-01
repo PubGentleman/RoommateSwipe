@@ -355,9 +355,6 @@ export function HostListingDetailScreen() {
             {(property.existingRoommatesCount ?? 0) > 0 ? (
               <DetailRow icon="users" label="Existing Roommates" value={String(property.existingRoommatesCount)} theme={theme} />
             ) : null}
-            {property.requiresBackgroundCheck ? (
-              <DetailRow icon="shield" label="Background Check" value="Required" theme={theme} />
-            ) : null}
           </View>
         </View>
 

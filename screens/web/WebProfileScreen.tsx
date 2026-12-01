@@ -1,3 +1,4 @@
+import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -87,7 +88,8 @@ export default function WebProfileScreen() {
   const locationLine = [profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ');
   const whatIDo = whatIDoLine({ ...(user as any), profile });
   const bio: string = (profile?.bio || pd.bio || '').trim();
-  const isVerified = !!((user as any)?.isVerified || profile?.verified);
+  // Badge only for a real ID check (Legal, Nov 30 2026).
+  const isVerified = hasPassedIdCheck(user) || hasPassedIdCheck(profile);
   const plan = (user as any)?.subscription?.plan;
   const isPremium = plan === 'plus' || plan === 'elite';
   const interests: string[] = Array.isArray(profile?.interests) ? profile.interests : Array.isArray(pd.interests) ? pd.interests : [];
@@ -161,7 +163,7 @@ export default function WebProfileScreen() {
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <H2>{fullName}</H2>
-                    {isVerified ? <Badge variant="success">✓ Verified</Badge> : null}
+                    {isVerified ? <Badge variant="success">{`✓ ${ID_VERIFIED_BADGE_SHORT}`}</Badge> : null}
                     {isPremium ? <Badge variant="info">{plan === 'elite' ? 'Elite' : 'Plus'}</Badge> : null}
                   </View>
                   {locationLine ? <Sub style={{ marginTop: 4 }}>{locationLine}</Sub> : null}
@@ -273,7 +275,7 @@ export default function WebProfileScreen() {
               <View style={s.boostCard}>
                 <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
                 <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost Your Profile</Text>
-                <Sub style={{ marginBottom: 12 }}>Stand out and get 3x more matches</Sub>
+                <Sub style={{ marginBottom: 12 }}>Complete your profile so people can get to know you</Sub>
                 <Button label="Get Boost" size="sm" full onPress={() => go('WebPlans')} />
               </View>
             </View>

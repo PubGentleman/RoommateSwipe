@@ -1,3 +1,4 @@
+import { monthlyPriceLabel, RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
 import React from 'react';
 import { View, StyleSheet, Pressable, Modal, Dimensions, ScrollView } from 'react-native';
 import { Feather } from './VectorIcons';
@@ -58,17 +59,17 @@ const HOST_TIERS = {
   },
   starter: {
     name: 'Host Starter',
-    price: '$19.99/mo',
-    features: ['1 active listing', 'Renter group browsing', 'AI assistant', '1 free 24-hr boost/mo', 'Verified host badge'],
+    price: monthlyPriceLabel('starter', 'host'),
+    features: ['1 active listing', 'Renter group browsing', 'AI assistant', '1 free 24-hr boost/mo'],
   },
   pro: {
     name: 'Host Pro',
-    price: '$49.99/mo',
+    price: monthlyPriceLabel('pro', 'host'),
     features: ['Up to 5 active listings', 'Priority placement', '2 free 12-hr boosts/mo', 'Advanced analytics', '3 simultaneous boosts'],
   },
   business: {
     name: 'Host Business',
-    price: '$99/mo',
+    price: monthlyPriceLabel('business', 'host'),
     features: ['Up to 15 listings (+$5 overage)', '2 free 24-hr boosts/mo', '10 simultaneous boosts', 'Full analytics suite', 'Priority support'],
   },
 };
@@ -111,6 +112,8 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
     return tierKey === requiredPlan.toLowerCase();
   };
 
+  // Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false): no renter paywall, no $14.99/$29.99 offer.
+  if (role === 'renter' && !RENTER_PAID_PLANS_ENABLED) return null;
   return (
     <Modal
       visible={visible}

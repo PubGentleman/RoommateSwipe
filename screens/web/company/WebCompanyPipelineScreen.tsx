@@ -294,7 +294,7 @@ export default function WebCompanyPipelineScreen() {
 
           <Section title="Filled · this month" accent={C.success} count={filled.length} hint="Recently leased">
             {filled.length === 0 ? (
-              <Card style={{ padding: 16 }}><Small style={{ textAlign: 'center' }}>No new placements this month yet.</Small></Card>
+              <Card style={{ padding: 16 }}><Small style={{ textAlign: 'center' }}>No move-ins recorded this month yet.</Small></Card>
             ) : filled.map((row) => (
               <FilledCard key={row.id} row={row} onView={() => openListing(row.id)} />
             ))}

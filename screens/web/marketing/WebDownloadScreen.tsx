@@ -9,14 +9,8 @@ const FEATURES = [
   { emoji: '💬', title: 'Instant Messaging', body: 'Message matches in real-time. Get to know potential roommates before committing to anything.' },
   { emoji: '👥', title: 'Group Formation', body: 'Easily form groups with your matches. Build your roommate squad and stay organized together.' },
   { emoji: '🏠', title: 'Apartment Search', body: 'Browse curated listings, schedule tours together, and coordinate your move-in with your group.' },
-  { emoji: '🔒', title: 'Verified Profiles', body: 'All profiles are verified for safety. Meet with confidence knowing everyone is who they say they are.' },
+  { emoji: '🔒', title: 'Optional ID check', body: 'Members can confirm their identity with an ID check (identity only). Badges show what was checked, not that a person is safe.' },
   { emoji: '📊', title: 'Budget Tools', body: 'Built-in budget tracker, rent splitter, and lease template tools to keep your group aligned.' },
-];
-
-const REVIEWS = [
-  { quote: '"This app saved me! I found amazing roommates and we moved into our dream apartment in just 4 weeks. Highly recommend!"', name: 'Jessica T.', loc: 'Los Angeles, CA' },
-  { quote: '"Way better than Craigslist or Facebook. The matching algorithm actually works. Found people I genuinely enjoy living with."', name: 'David K.', loc: 'Boston, MA' },
-  { quote: '"Super easy to use, and the safety features give me peace of mind. Definitely worth downloading."', name: 'Amanda R.', loc: 'Austin, TX' },
 ];
 
 type DownloadLinkResponse = {
@@ -171,24 +165,6 @@ export default function WebDownloadScreen() {
               <Text style={{ fontSize: 40, marginBottom: 16 }}>{f.emoji}</Text>
               <H4 style={{ marginBottom: 8 }}>{f.title}</H4>
               <Text style={{ color: M.ink2, lineHeight: 27 }}>{f.body}</Text>
-            </Card>
-          ))}
-        </Grid>
-      </Section>
-
-      {/* Reviews */}
-      <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <H2>Loved by Users</H2>
-          <Text style={{ fontSize: 20, marginTop: 12, color: M.primary }}>★★★★★ <Text style={{ color: M.ink2, fontSize: 16 }}>4.8 rating on app stores</Text></Text>
-        </View>
-        <Grid cols={3}>
-          {REVIEWS.map((r) => (
-            <Card key={r.name}>
-              <Text style={{ fontSize: 18, marginBottom: 12 }}>⭐⭐⭐⭐⭐</Text>
-              <Text style={{ marginBottom: 16, fontStyle: 'italic', color: M.ink2, lineHeight: 27 }}>{r.quote}</Text>
-              <Text style={{ fontWeight: '600', fontSize: 14, color: M.ink }}>{r.name}</Text>
-              <Text style={{ fontSize: 13, color: M.ink3 }}>{r.loc}</Text>
             </Card>
           ))}
         </Grid>

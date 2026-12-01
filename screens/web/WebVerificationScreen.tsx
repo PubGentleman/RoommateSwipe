@@ -1,3 +1,4 @@
+import { BADGE_DISCLAIMER } from '../../constants/verification';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -32,7 +33,7 @@ function computeScore(v: VerificationState) {
   if (v.emailVerified) score += 15;
   if (v.phoneVerified) score += 20;
   if (v.selfieVerified) score += 20;
-  if (v.bgCheckStatus === 'clear') score += 20;
+  // Background checks are not offered; bgCheckStatus no longer adds to the score.
   if (v.instagramVerified) score += 5;
   return Math.min(100, score);
 }
@@ -199,7 +200,7 @@ export default function WebVerificationScreen() {
             <Feather name="shield" size={22} color={C.primary} />
             <H2 style={{ marginVertical: 0 }}>Verify Your Identity</H2>
           </View>
-          <Sub style={{ marginTop: 6 }}>Build trust with verified members on Rhome</Sub>
+          <Sub style={{ marginTop: 6 }}>Optional checks. Each badge shows only what was checked.</Sub>
         </View>
 
         <Card style={{ marginBottom: 18 }}>
@@ -215,14 +216,13 @@ export default function WebVerificationScreen() {
               <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>{standing}</Text>
               <Sub style={{ marginBottom: 14, lineHeight: 20 }}>
                 {score >= 80
-                  ? 'Your profile is highly trusted. You appear in more searches and matches.'
-                  : 'Complete more verifications to increase your score and reach more matches.'}
+                  ? 'You have completed most of the available checks.'
+                  : 'Complete more checks if you want others to see them on your profile.'}
               </Sub>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {state.emailVerified ? <Badge variant="success">Email verified</Badge> : null}
                 {state.phoneVerified ? <Badge variant="success">Phone verified</Badge> : null}
                 {state.selfieVerified ? <Badge variant="success">Selfie verified</Badge> : null}
-                {state.bgCheckStatus === 'clear' ? <Badge variant="success">Background clear</Badge> : null}
               </View>
             </View>
           </View>
@@ -316,42 +316,15 @@ export default function WebVerificationScreen() {
           <SocialRow brand="Facebook" handle="Not connected" icon="facebook" solid="#1877F2" last />
         </Card>
 
-        <Card style={{ marginBottom: 18, backgroundColor: C.primaryLight, borderColor: C.primary }}>
-          <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-            <View style={s.bgIcon}>
-              <Feather name="shield" size={24} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 17, fontWeight: '700', color: C.primary, marginBottom: 4 }}>Background Check</Text>
-              <Sub style={{ marginBottom: 12 }}>
-                {state.bgCheckStatus === 'clear' ? 'You\'re cleared. Hosts and roommates can see your verified status.'
-                  : state.bgCheckStatus === 'pending' ? 'Your check is in progress — usually 1-2 business days.'
-                  : 'Additional layer of security — get verified for $29'}
-              </Sub>
-              {state.bgCheckStatus === 'clear' ? (
-                <Badge variant="success">Cleared</Badge>
-              ) : state.bgCheckStatus === 'pending' ? (
-                <Badge variant="warning">Pending review</Badge>
-              ) : (
-                <Button
-                  label={startingBg ? 'Starting…' : 'Get Verified · $29'}
-                  variant="primary"
-                  onPress={onStartBackgroundCheck}
-                  disabled={startingBg}
-                />
-              )}
-            </View>
-          </View>
-        </Card>
-
+        {/* Legal (Nov 30 2026): the paid "Background Check · $29" card was removed — Rhome does not run background checks. */}
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
             <Feather name="award" size={16} color={C.primary} />
-            <H3>Verified Profile Benefits</H3>
+            <H3>What badges mean</H3>
           </View>
-          <BenefitRow n={1} title="3x More Matches" desc="Verified profiles appear higher in search results" />
-          <BenefitRow n={2} title="Trust Badge" desc="Show your verification status to stand out" />
-          <BenefitRow n={3} title="Safer Community" desc="Join a network of trusted roommates" />
+          <BenefitRow n={1} title="ID check = identity only" desc="An ID check confirms who you are. It is not a background check, and Rhome does not run background checks." />
+          <BenefitRow n={2} title="Badges show what was checked" desc={BADGE_DISCLAIMER} />
+          <BenefitRow n={3} title="No ranking boost" desc="Checks do not change where you appear in matches or search." />
         </Card>
       </ScrollView>
     </WebPage>

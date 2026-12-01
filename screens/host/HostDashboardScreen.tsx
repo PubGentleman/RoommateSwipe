@@ -1,3 +1,4 @@
+import { monthlyPriceLabel } from '../../utils/planPrice';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Linking, ActivityIndicator, Platform } from 'react-native';
 import WebHostDashboardScreen from '../web/WebHostDashboardScreen';
@@ -622,10 +623,10 @@ export const HostDashboardScreen = () => {
         ? { text: `${value} rented`, color: GREEN }
         : { text: 'No rentals yet', color: theme.surface3 };
     }
-    if (label === 'Placements') {
+    if (label === 'Move-ins') {
       return value > 0
-        ? { text: `${value} placed`, color: GREEN }
-        : { text: 'No placements yet', color: theme.surface3 };
+        ? { text: `${value} recorded`, color: GREEN }
+        : { text: 'No move-ins yet', color: theme.surface3 };
     }
     if (label === 'Messages') {
       return value > 0
@@ -639,7 +640,7 @@ export const HostDashboardScreen = () => {
     { icon: 'home' as const, value: activeCount, label: 'Active', color: '#3b82f6', iconBg: 'rgba(59,130,246,0.12)', iconBorder: 'rgba(59,130,246,0.2)', onPress: () => navigateToTab('Listings') },
     { icon: 'heart' as const, value: pendingInquiries, label: 'Inquiries', color: ACCENT, iconBg: 'rgba(255,107,91,0.15)', iconBorder: 'rgba(255,107,91,0.2)', onPress: () => navigation.navigate('Inquiries', { filter: 'pending' }) },
     isAgent
-      ? { icon: 'award' as const, value: agentPlacementCount, label: 'Placements', color: GREEN, iconBg: 'rgba(46,204,113,0.12)', iconBorder: 'rgba(46,204,113,0.18)', onPress: () => navigateToTab('Listings') }
+      ? { icon: 'award' as const, value: agentPlacementCount, label: 'Move-ins', color: GREEN, iconBg: 'rgba(46,204,113,0.12)', iconBorder: 'rgba(46,204,113,0.18)', onPress: () => navigateToTab('Listings') }
       : { icon: 'check' as const, value: rentedCount, label: 'Rented', color: GREEN, iconBg: 'rgba(46,204,113,0.12)', iconBorder: 'rgba(46,204,113,0.18)', onPress: () => navigateToTab('Listings') },
     { icon: 'message-square' as const, value: messageCount, label: 'Messages', color: theme.textFaint, iconBg: theme.borderSubtle, iconBorder: theme.surface2, onPress: () => navigateToTab('Messages') },
   ];
@@ -673,21 +674,21 @@ export const HostDashboardScreen = () => {
           {hostSub ? (
             <Text style={styles.planSummaryText}>
               {isAgent
-                ? (agentPlanBase === 'pay_per_use' || !agentPlanBase || agentPlanBase === 'free' ? 'Pay Per Use \u00B7 Upgrade for more features' :
-                   agentPlanBase === 'starter' ? 'Agent Starter \u00B7 $49/mo' :
-                   agentPlanBase === 'pro' ? 'Agent Pro \u00B7 $99/mo' :
-                   `Agent Business \u00B7 $149/mo \u00B7 ${activeCount} listings active`)
+                ? (agentPlanBase === 'pay_per_use' || !agentPlanBase || agentPlanBase === 'free' ? 'Agent Free \u00B7 Upgrade for more features' :
+                   agentPlanBase === 'starter' ? `Agent Solo \u00B7 ${monthlyPriceLabel('agent_starter', 'agent')}` :
+                   agentPlanBase === 'pro' ? `Agent Pro \u00B7 ${monthlyPriceLabel('agent_pro', 'agent')}` :
+                   `Agent Business \u00B7 ${monthlyPriceLabel('agent_business', 'agent')} \u00B7 ${activeCount} listings active`)
                 : isCompany
                   ? (() => { const cp = (hostSub.plan || '').replace(/^company_/, ''); return (
-                     cp === 'starter' ? 'Company Starter \u00B7 $199/mo' :
-                     cp === 'pro' ? 'Company Pro \u00B7 $399/mo' :
+                     cp === 'starter' ? `Company Starter \u00B7 ${monthlyPriceLabel('company_starter', 'company')}` :
+                     cp === 'pro' ? `Company Pro \u00B7 ${monthlyPriceLabel('company_pro', 'company')}` :
                      cp === 'enterprise' ? `Company Enterprise \u00B7 Custom \u00B7 ${activeCount} listings active` :
                      'Company Free \u00B7 Upgrade to unlock all features'); })()
                   : (() => { const bp = (hostSub.plan || '').replace(/^(agent_|company_)/, ''); return (
                      isFreePlan(hostSub.plan) ? 'Free Plan \u00B7 Upgrade to unlock all features' :
-                     bp === 'starter' ? 'Host Starter \u00B7 $19.99/mo' :
-                     bp === 'pro' ? 'Host Pro \u00B7 $49.99/mo' :
-                     `Host Business \u00B7 $99/mo \u00B7 ${activeCount} listings active`); })()}
+                     bp === 'starter' ? `Host Starter \u00B7 ${monthlyPriceLabel('starter', 'host')}` :
+                     bp === 'pro' ? `Host Pro \u00B7 ${monthlyPriceLabel('pro', 'host')}` :
+                     `Host Business \u00B7 ${monthlyPriceLabel('business', 'host')} \u00B7 ${activeCount} listings active`); })()}
             </Text>
           ) : null}
         </View>
@@ -706,7 +707,7 @@ export const HostDashboardScreen = () => {
               <Feather name="zap" size={16} color={PURPLE} />
               <Text style={styles.upgradeBannerText}>
                 {isAgent
-                  ? "You're on Pay Per Use. Upgrade for AI tools, more placements, and priority support."
+                  ? "You're on Agent Free. Upgrade for AI tools, more listings, and priority support."
                   : isCompany
                     ? "You're on the Free plan. Upgrade to manage your portfolio and team more effectively."
                     : "You're on the Free plan. Upgrade to browse renter groups and fill your room faster."}
@@ -788,7 +789,7 @@ export const HostDashboardScreen = () => {
               Welcome to Rhome!
             </Text>
             <Text style={{ color: theme.textFaint, fontSize: 14, marginBottom: 20, lineHeight: 20 }}>
-              Create your first listing to start receiving inquiries from verified renters.
+              Create your first listing to start receiving inquiries from renters.
             </Text>
             <Pressable
               onPress={() => navigation.navigate('CreateEditListing')}
@@ -975,7 +976,7 @@ export const HostDashboardScreen = () => {
               { label: 'Paid plan', met: !!agentPlanBase && agentPlanBase !== 'pay_per_use' && agentPlanBase !== 'free' },
               { label: '2+ months on Rhome', met: !!user?.createdAt && (Date.now() - new Date(user.createdAt).getTime()) > 60 * 24 * 60 * 60 * 1000 },
               { label: '85%+ response rate', met: inquiries.length < 3 || (typeof user?.responseRate === 'number' && user.responseRate >= 85) },
-              { label: '3+ successful placements', met: agentPlacementCount >= 3 },
+              { label: '3+ move-ins recorded', met: agentPlacementCount >= 3 },
               { label: '5+ reviews', met: reviewCount >= 5 },
               { label: '4.7+ average rating', met: avgRating >= 4.7 },
               { label: '<15% cancellation rate', met: agentPlacementCount >= 3 && agentCancellationRate <= 0.15 },
@@ -1110,7 +1111,7 @@ export const HostDashboardScreen = () => {
               onPress={() => navigateToTab('Listings')}
             >
               <Text style={{ color: GREEN, fontSize: 22, fontWeight: '800' }}>{agentPlacementCount}</Text>
-              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Placements</Text>
+              <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Move-ins</Text>
             </Pressable>
           </View>
         ) : null}
@@ -1462,7 +1463,7 @@ export const HostDashboardScreen = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
-              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>Verified hosts get 2x more inquiries</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>Optional ID check (identity only). Renters see an ID-checked badge.</Text>
             </View>
             <Feather name="chevron-right" size={16} color={theme.textFaint} />
           </Pressable>

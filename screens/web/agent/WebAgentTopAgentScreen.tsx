@@ -26,8 +26,8 @@ const BENEFITS = [
 
 const TIPS = [
   { icon: 'clock' as const, text: 'Respond to all inquiries within 24 hours to boost your rating and response rate' },
-  { icon: 'users' as const, text: 'Follow up with renters after tours to increase placement chances and satisfaction' },
-  { icon: 'star' as const, text: 'Ask placed renters to leave reviews — this directly improves your rating' },
+  { icon: 'users' as const, text: 'Follow up with renters after tours' },
+  { icon: 'star' as const, text: 'Ask renters you worked with to leave reviews' },
   { icon: 'search' as const, text: 'Keep your listings accurate and up-to-date to maintain renter trust' },
   { icon: 'message-circle' as const, text: 'Communicate clearly about expectations to reduce cancellations' },
   { icon: 'target' as const, text: 'Focus on quality matches over quantity to improve satisfaction scores' },
@@ -85,7 +85,7 @@ export default function WebAgentTopAgentScreen() {
         { name: 'Account age', met: ageMonths >= MIN_ACCOUNT_AGE_MONTHS, details: `${ageMonths} month${ageMonths === 1 ? '' : 's'} (≥${MIN_ACCOUNT_AGE_MONTHS} required)` },
         { name: 'License verified', met: licStatus === 'verified', details: licStatus === 'verified' ? 'Verified' : licStatus === 'pending' || licStatus === 'manual_review' ? 'Submitted — under review' : 'Not verified yet' },
         { name: 'Paid plan', met: !!plan && plan !== 'pay_per_use', details: plan === 'pay_per_use' || !plan ? 'Pay-per-use — upgrade to Starter, Pro, or Business' : `${plan.replace('agent_', '').replace(/^./, (c) => c.toUpperCase())} plan` },
-        { name: 'Placements', met: chargedCount >= MIN_PLACEMENTS, details: `${chargedCount} charged placement${chargedCount === 1 ? '' : 's'} (≥${MIN_PLACEMENTS} required)` },
+        { name: 'Move-ins recorded', met: chargedCount >= MIN_PLACEMENTS, details: `${chargedCount} move-in${chargedCount === 1 ? '' : 's'} recorded (≥${MIN_PLACEMENTS} required)` },
         { name: 'Reviews', met: totalReviews >= MIN_REVIEWS, details: `${totalReviews} review${totalReviews === 1 ? '' : 's'} (≥${MIN_REVIEWS} required)` },
         { name: 'Average rating', met: totalReviews > 0 && weightedRating >= MIN_RATING, details: totalReviews === 0 ? 'No reviews yet' : `${weightedRating.toFixed(1)} (≥${MIN_RATING.toFixed(1)} required)${weightedRating < MIN_RATING ? ` — improve by ${(MIN_RATING - weightedRating).toFixed(1)} stars` : ''}` },
         {
@@ -101,7 +101,7 @@ export default function WebAgentTopAgentScreen() {
           met: chargedCount >= MIN_PLACEMENTS_FOR_CANCELLATION_RATE && (cancellationPct == null || cancellationPct < MAX_CANCELLATION_RATE * 100),
           pending: chargedCount < MIN_PLACEMENTS_FOR_CANCELLATION_RATE,
           details: chargedCount < MIN_PLACEMENTS_FOR_CANCELLATION_RATE
-            ? `${chargedCount}/${MIN_PLACEMENTS_FOR_CANCELLATION_RATE} placements — need more to qualify`
+            ? `${chargedCount}/${MIN_PLACEMENTS_FOR_CANCELLATION_RATE} move-ins recorded — need more to qualify`
             : cancellationPct == null
               ? 'No bookings yet'
               : `${cancellationPct.toFixed(0)}% (<${Math.round(MAX_CANCELLATION_RATE * 100)}% required)`,

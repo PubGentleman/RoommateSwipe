@@ -125,7 +125,7 @@ export default function WebRenterGroupDetailScreen() {
                     {group.name || `${group.group_size} Roommates${neigh ? ` · ${neigh}` : ''}`}
                   </Text>
                   <Text style={s.groupSubtitle}>
-                    {group.status === 'forming' ? 'Forming' : group.status === 'ready' ? 'Ready' : group.status === 'searching' ? 'Searching' : group.status === 'applied' ? 'Applied' : 'Placed'}
+                    {group.status === 'forming' ? 'Forming' : group.status === 'ready' ? 'Ready' : group.status === 'searching' ? 'Searching' : group.status === 'applied' ? 'Applied' : 'Moved in'}
                     {bedrooms ? ` · ${bedrooms} bedroom${bedrooms === 1 ? '' : 's'}` : ''}
                   </Text>
                 </View>

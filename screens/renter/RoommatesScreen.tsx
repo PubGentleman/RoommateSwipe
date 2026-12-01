@@ -2097,7 +2097,7 @@ export const RoommatesScreen = () => {
                     <ThemedText style={styles.refBadgeText}>{(currentProfile as any).references.length}</ThemedText>
                   </View>
                 ) : null}
-                {(currentProfile as any).background_check_status === 'clear' ? (
+                {false && (currentProfile as any).background_check_status === 'clear' ? (
                   <View style={styles.bgBadgeCard}>
                     <Feather name="shield" size={12} color="#22c55e" />
                   </View>
@@ -2789,7 +2789,7 @@ export const RoommatesScreen = () => {
                 }}
               >
                 <ThemedText style={[Typography.h3, { color: '#ff6b5b' }]}>
-                  Get 5 free every month with Plus — $14.99/mo
+                  Get more with Plus
                 </ThemedText>
               </Pressable>
             </View>

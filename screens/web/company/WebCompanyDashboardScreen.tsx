@@ -168,11 +168,11 @@ export default function WebCompanyDashboardScreen() {
               <View>
                 <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>This Month's Performance</Text>
                 <Text style={{ fontSize: 36, color: '#fff', fontWeight: '800', marginTop: 6, letterSpacing: -1 }}>{fmtMoney(revenueCents)}</Text>
-                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>Net revenue · {placementCount} placement{placementCount === 1 ? '' : 's'}</Text>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>Rhome extras purchased (boosts, top-ups) · {placementCount} move-in{placementCount === 1 ? '' : 's'} recorded</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 32 }}>
                 {[
-                  { v: String(placementCount), l: 'Placements' },
+                  { v: String(placementCount), l: 'Move-ins recorded' },
                   { v: `${pipelineStats.occupancyPct}%`, l: 'Occupancy' },
                   { v: String(pipelineStats.piMatches), l: 'Pi Matches' },
                 ].map((x) => (

@@ -51,7 +51,7 @@ const AGENT_SECTION: { title: string; items: PreferenceItem[] } = {
   title: 'Agent',
   items: [
     { key: 'agentInviteResponses', label: 'Group Invite Responses', description: 'When renters accept or decline your group invites' },
-    { key: 'agentPlacementConfirmations', label: 'Placement Confirmations', description: 'When a placement is successfully recorded' },
+    { key: 'agentPlacementConfirmations', label: 'Move-in confirmations', description: 'When a move-in is recorded' },
     { key: 'agentNewRenterAlerts', label: 'New Renter Alerts', description: 'When new renters match your listing criteria' },
     { key: 'agentResponseWarnings', label: 'Response Time Warnings', description: "When you haven't responded to a renter in 24+ hours" },
   ],

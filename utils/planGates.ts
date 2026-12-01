@@ -43,10 +43,12 @@ export function canUseBoosts(plan: string): boolean {
   return getPlanLimits(resolveHostPlan(plan)).hasBoosts;
 }
 
-export function hasVerifiedBadge(plan: string): boolean {
-  if (isAgentPlan(plan)) return getAgentLimits(plan).hasVerifiedBadge;
-  if (plan.startsWith('company_') && plan !== 'free') return true;
-  return getPlanLimits(resolveHostPlan(plan)).hasVerifiedBadge;
+/**
+ * Legal (Nov 30 2026): a "verified" badge is never a plan perk — badges only reflect a check that actually
+ * ran (ID check → hasPassedIdCheck, license check → licenseVerificationStatus). Always false; kept for callers.
+ */
+export function hasVerifiedBadge(_plan: string): boolean {
+  return false;
 }
 
 export function isHostFreePlan(plan: string): boolean {

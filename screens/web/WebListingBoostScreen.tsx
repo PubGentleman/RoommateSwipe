@@ -310,7 +310,7 @@ export default function WebListingBoostScreen() {
             <Card style={{ marginTop: 16 }}>
               <H3>How boosts work</H3>
               <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>
-                Boosted listings appear at the top of search results, in the For You feed, and to renters with matching criteria first. Average boost increases impressions 2–4x.
+                Boosted listings appear at the top of search results, in the For You feed, and to renters with matching criteria first.
               </Text>
               {credits ? (
                 <View style={{ marginTop: 12, flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
@@ -335,7 +335,7 @@ export default function WebListingBoostScreen() {
                     <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>{p.desc}</Text>
                     <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 14 }}>${price.toFixed(2)}</Text>
                     <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                      <Badge variant="success">{p.impressions} impressions</Badge>
+                      {/* Legal (Nov 30 2026): unsubstantiated "+150%/+250%/+400% impressions" badge removed. */}
                       {remaining > 0 ? <Badge variant="info">{remaining} credit{remaining === 1 ? '' : 's'}</Badge> : null}
                     </View>
                   </Pressable>

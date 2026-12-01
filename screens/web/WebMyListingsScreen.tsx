@@ -1,3 +1,4 @@
+import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, Image, ScrollView } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -214,7 +215,8 @@ export default function WebMyListingsScreen() {
     go('WebCreateListing');
   };
 
-  const verifiedHost = (user as any)?.purchases?.hostVerificationBadge === true || planHasVerifiedBadge(hostPlan);
+  // Badge only when an ID check actually passed (never from a plan or a purchase).
+  const verifiedHost = hasPassedIdCheck(user);
 
   return (
     <HostShell activeKey="WebMyListings">

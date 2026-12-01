@@ -92,6 +92,8 @@ function ThemedNavigation() {
             WebAbout: 'about',
             WebDownload: 'download',
             WebFAQ: 'faq',
+            WebPrivacyPolicy: 'privacy',
+            WebTermsOfService: 'terms',
             WebContact: 'contact',
             WebExplore: 'explore',
             WebRoommates: 'roommates',

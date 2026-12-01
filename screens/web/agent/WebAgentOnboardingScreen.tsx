@@ -8,7 +8,7 @@ import { notify } from '../_actions';
 import { uploadAgentLicenseDocument } from '../../../services/profileService';
 
 const BENEFITS = [
-  { icon: 'users' as const, text: 'Reach thousands of verified renters actively looking' },
+  { icon: 'users' as const, text: 'Reach renters on Rhome' },
   { icon: 'dollar-sign' as const, text: 'No listing fees — free to post and manage' },
   { icon: 'zap' as const, text: 'Smart AI matching connects your listings to ideal tenants' },
   { icon: 'bell' as const, text: 'Instant notifications when renters show interest' },
@@ -129,7 +129,7 @@ export default function WebAgentOnboardingScreen() {
           <View style={{ alignItems: 'center', marginBottom: 32 }}>
             <View style={s.iconBadge}><Feather name="award" size={28} color="#F59E0B" /></View>
             <Text style={{ fontSize: 24, fontWeight: '800', color: A.ink, marginBottom: 8 }}>Agent Details</Text>
-            <Sub style={{ textAlign: 'center' }}>Verify your credentials to build trust with renters.</Sub>
+            <Sub style={{ textAlign: 'center' }}>Verify your license so renters can see it was checked.</Sub>
           </View>
 
           {verified ? (

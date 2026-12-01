@@ -58,19 +58,19 @@ const HOST_TYPES: Array<{
 
 const BENEFITS_BY_TYPE: Record<string, Array<{ icon: string; text: string }>> = {
   individual: [
-    { icon: 'users', text: 'Reach thousands of verified renters actively looking' },
+    { icon: 'users', text: 'Reach renters on Rhome' },
     { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },
   ],
   agent: [
-    { icon: 'users', text: 'Reach thousands of verified renters actively looking' },
+    { icon: 'users', text: 'Reach renters on Rhome' },
     { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },
   ],
   company: [
-    { icon: 'users', text: 'Reach thousands of verified renters actively looking' },
+    { icon: 'users', text: 'Reach renters on Rhome' },
     { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },

@@ -70,7 +70,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
   if (vData.email) verifications.push('email');
   if (vData.phone) verifications.push('phone');
   if (profile?.instagram_verified) verifications.push('instagram');
-  if (vData.backgroundCheck) verifications.push('background_check');
+  // Background checks are not offered; never list one as a verification.
 
   return {
     slug,

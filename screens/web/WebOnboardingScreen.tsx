@@ -26,7 +26,7 @@ const SLIDES: { key: SlideKey; headline: string; subtext: string }[] = [
   {
     key: 'verified',
     headline: 'Real people,\nreal listings',
-    subtext: 'ID verification and host badges help keep the community safe.',
+    subtext: 'Optional ID checks confirm identity only. Badges show what was checked, not that a person is safe.',
   },
   {
     key: 'ready',

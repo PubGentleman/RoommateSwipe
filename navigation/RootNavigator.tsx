@@ -60,8 +60,8 @@ import WebCompanyMessagesScreen from '../screens/web/company/WebCompanyMessagesS
 import WebCompanySettingsScreen from '../screens/web/company/WebCompanySettingsScreen';
 import WebCompanyBrowseRentersScreen from '../screens/web/company/WebCompanyBrowseRentersScreen';
 import WebCompanyGroupsScreen from '../screens/web/company/WebCompanyGroupsScreen';
-import WebCompanyRevenueScreen from '../screens/web/company/WebCompanyRevenueScreen';
-import WebCompanyAIPairScreen from '../screens/web/company/WebCompanyAIPairScreen';
+// WebCompanyRevenueScreen (hardcoded mock revenue) is not routed in the preview; WebCompanyRevenue → coming soon.
+// WebCompanyAIPairScreen (hardcoded sample groups) is not routed in the preview; WebCompanyAIPair → coming soon.
 import WebCompanyOnboardingScreen from '../screens/web/company/WebCompanyOnboardingScreen';
 import WebCompanyProfileScreen from '../screens/web/company/WebCompanyProfileScreen';
 import WebActivityFeedScreen from '../screens/web/WebActivityFeedScreen';
@@ -176,6 +176,8 @@ import WebWhoLikedMeScreen from '../screens/web/WebWhoLikedMeScreen';
 import WebWriteTestimonialScreen from '../screens/web/WebWriteTestimonialScreen';
 
 export type RootStackParamList = {
+  WebPrivacyPolicy: undefined;
+  WebTermsOfService: undefined;
   Login: undefined;
   Main: undefined;
   OnboardingProfile: undefined;
@@ -388,8 +390,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
             <Stack.Screen name="WebCompanyBrowseRenters" component={WebCompanyBrowseRentersScreen} />
             <Stack.Screen name="WebCompanyGroups" component={WebCompanyGroupsScreen} />
-            <Stack.Screen name="WebCompanyRevenue" component={WebCompanyRevenueScreen} />
-            <Stack.Screen name="WebCompanyAIPair" component={WebCompanyAIPairScreen} />
+            <Stack.Screen name="WebCompanyRevenue" component={AgentToolsComingSoonScreen} />
+            <Stack.Screen name="WebCompanyAIPair" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
             <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
@@ -405,7 +407,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
-            <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
+            <Stack.Screen name="WebPlanComparison" component={WebPlansScreen} />
             <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
             <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
             <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />
@@ -507,6 +509,13 @@ export const RootNavigator = () => {
           </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
+        {Platform.OS === 'web' && showWebLogin ? (
+          <>
+            {/* Draft legal pages must be reachable from the sign-up form too (Legal, Nov 30 2026). */}
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+          </>
+        ) : null}
       </Stack.Navigator>
     );
   }
@@ -594,8 +603,8 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
             <Stack.Screen name="WebCompanyBrowseRenters" component={WebCompanyBrowseRentersScreen} />
             <Stack.Screen name="WebCompanyGroups" component={WebCompanyGroupsScreen} />
-            <Stack.Screen name="WebCompanyRevenue" component={WebCompanyRevenueScreen} />
-            <Stack.Screen name="WebCompanyAIPair" component={WebCompanyAIPairScreen} />
+            <Stack.Screen name="WebCompanyRevenue" component={AgentToolsComingSoonScreen} />
+            <Stack.Screen name="WebCompanyAIPair" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
             <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
             <Stack.Screen name="WebExplore" component={WebExploreScreen} />
@@ -618,7 +627,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
-            <Stack.Screen name="WebPlanComparison" component={WebPlanComparisonScreen} />
+            <Stack.Screen name="WebPlanComparison" component={WebPlansScreen} />
             <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
             <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
             <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />

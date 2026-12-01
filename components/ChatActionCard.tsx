@@ -78,7 +78,7 @@ export const ChatActionCard: React.FC<ChatActionCardProps> = ({
         {agentInfo?.isVerifiedAgent ? (
           <View style={s.verifiedBadge}>
             <Feather name="check-circle" size={10} color="#3b82f6" />
-            <Text style={s.verifiedBadgeText}>Verified Agent</Text>
+            <Text style={s.verifiedBadgeText}>License verified</Text>
           </View>
         ) : null}
         <Text style={s.cardAddress} numberOfLines={2}>{metadata.address || 'Address pending'}</Text>
@@ -145,7 +145,7 @@ export const ChatActionCard: React.FC<ChatActionCardProps> = ({
         {agentInfo?.isVerifiedAgent ? (
           <View style={s.verifiedBadge}>
             <Feather name="check-circle" size={10} color="#3b82f6" />
-            <Text style={s.verifiedBadgeText}>Verified Agent</Text>
+            <Text style={s.verifiedBadgeText}>License verified</Text>
           </View>
         ) : null}
         {agentInfo?.companyName ? (

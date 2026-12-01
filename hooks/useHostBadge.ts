@@ -15,7 +15,7 @@ export const BADGE_CONFIG = {
   rhome_select: {
     label: 'Rhome Select',
     detailLabel: 'Rhome Select Host',
-    subtitle: 'Top-rated, trusted host on Rhome',
+    subtitle: 'Highly rated host on Rhome',
     color: '#D4AF37',
     bgOpacity: 0.12,
     borderOpacity: 0.3,
@@ -24,7 +24,7 @@ export const BADGE_CONFIG = {
   top_agent: {
     label: 'Top Agent',
     detailLabel: 'Top Agent on Rhome',
-    subtitle: 'Verified, high-performing licensed agent',
+    subtitle: 'License checked, highly rated agent',
     color: '#F59E0B',
     bgOpacity: 0.12,
     borderOpacity: 0.3,
@@ -33,7 +33,7 @@ export const BADGE_CONFIG = {
   top_company: {
     label: 'Top Company',
     detailLabel: 'Top Company on Rhome',
-    subtitle: 'Trusted property management company',
+    subtitle: 'Highly rated property management company',
     color: '#22C55E',
     bgOpacity: 0.12,
     borderOpacity: 0.3,

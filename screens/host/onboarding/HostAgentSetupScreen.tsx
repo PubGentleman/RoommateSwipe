@@ -44,7 +44,7 @@ const US_STATES = [
 ];
 
 const AGENT_BENEFITS = [
-  { icon: 'users' as const, text: 'Reach thousands of verified renters actively looking' },
+  { icon: 'users' as const, text: 'Reach renters on Rhome' },
   { icon: 'dollar-sign' as const, text: 'No listing fees — free to post and manage' },
   { icon: 'zap' as const, text: 'Smart AI matching connects your listings to ideal tenants' },
   { icon: 'bell' as const, text: 'Instant notifications when renters show interest' },
@@ -229,7 +229,7 @@ export function HostAgentSetupScreen() {
           Agent Details
         </Text>
         <Text style={[Typography.body, { color: theme.textSecondary, marginBottom: Spacing.xl, textAlign: 'center' }]}>
-          Verify your credentials to build trust with renters.
+          Verify your license so renters can see it was checked.
         </Text>
 
         <View style={styles.fieldWrap}>

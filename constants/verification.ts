@@ -19,3 +19,11 @@ export const SHOW_CRIMINAL_OR_CREDIT_BADGES = false;
 export function sandboxMayAwardBadge(isProductionBuild: boolean): boolean {
   return !isProductionBuild;
 }
+
+/** Legal (Nov 30 2026): shown wherever badges or checks are explained. */
+export const BADGE_DISCLAIMER = 'Badges show what was checked, not that a person is safe.';
+
+/** True only when an identity check actually passed (Plaid/Stripe Identity → users.identity_verified). */
+export function hasPassedIdCheck(user: any): boolean {
+  return !!(user?.verification?.government_id?.verified || user?.identity_verified);
+}

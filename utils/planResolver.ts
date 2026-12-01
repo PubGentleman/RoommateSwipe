@@ -1,3 +1,4 @@
+import { monthlyPriceLabel } from './planPrice';
 import { User } from '../types/models';
 
 export function resolveBasePlan(plan: string | undefined | null): string {
@@ -56,28 +57,28 @@ export function getHostPlanDisplayInfo(user: User | null): { label: string; pric
   if (hostType === 'agent') {
     switch (basePlan) {
       case 'agent_starter':
-      case 'starter': return { label: 'Agent Starter', price: '$49/mo', description: 'You have full access', isFree: false };
+      case 'starter': return { label: 'Agent Solo', price: monthlyPriceLabel('agent_starter', 'agent'), description: 'You have full access', isFree: false };
       case 'agent_pro':
-      case 'pro': return { label: 'Agent Pro', price: '$99/mo', description: 'You have full access', isFree: false };
+      case 'pro': return { label: 'Agent Pro', price: monthlyPriceLabel('agent_pro', 'agent'), description: 'You have full access', isFree: false };
       case 'agent_business':
-      case 'business': return { label: 'Agent Business', price: '$149/mo', description: 'You have full access', isFree: false };
-      default: return { label: 'Pay Per Use', price: '$0', description: 'Upgrade to reach more renters', isFree: true };
+      case 'business': return { label: 'Agent Business', price: monthlyPriceLabel('agent_business', 'agent'), description: 'You have full access', isFree: false };
+      default: return { label: 'Agent Free', price: '$0', description: 'Upgrade to reach more renters', isFree: true };
     }
   }
 
   if (hostType === 'company') {
     switch (basePlan) {
-      case 'starter': return { label: 'Company Starter', price: '$199/mo', description: 'You have full access', isFree: false };
-      case 'pro': return { label: 'Company Pro', price: '$399/mo', description: 'You have full access', isFree: false };
+      case 'starter': return { label: 'Company Starter', price: monthlyPriceLabel('company_starter', 'company'), description: 'You have full access', isFree: false };
+      case 'pro': return { label: 'Company Pro', price: monthlyPriceLabel('company_pro', 'company'), description: 'You have full access', isFree: false };
       case 'enterprise': return { label: 'Company Enterprise', price: 'Custom', description: 'You have full access', isFree: false };
       default: return { label: 'Company Free', price: '$0', description: 'Upgrade to reach more renters', isFree: true };
     }
   }
 
   switch (basePlan) {
-    case 'starter': return { label: 'Starter', price: '$19.99/mo', description: 'You have full access', isFree: false };
-    case 'pro': return { label: 'Pro', price: '$49.99/mo', description: 'You have full access', isFree: false };
-    case 'business': return { label: 'Business', price: '$99/mo', description: 'You have full access', isFree: false };
+    case 'starter': return { label: 'Starter', price: monthlyPriceLabel('starter', 'host'), description: 'You have full access', isFree: false };
+    case 'pro': return { label: 'Pro', price: monthlyPriceLabel('pro', 'host'), description: 'You have full access', isFree: false };
+    case 'business': return { label: 'Business', price: monthlyPriceLabel('business', 'host'), description: 'You have full access', isFree: false };
     default: return { label: 'Free', price: '$0', description: 'Upgrade to reach more renters', isFree: true };
   }
 }

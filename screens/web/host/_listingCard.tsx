@@ -130,7 +130,7 @@ export function ListingCard({
             {verifiedHost ? (
               <View style={s.verifiedBadge}>
                 <Feather name="shield" size={10} color={COLORS.green} />
-                <Text style={s.verifiedBadgeText}>Verified</Text>
+                <Text style={s.verifiedBadgeText}>ID verified</Text>
               </View>
             ) : null}
           </View>

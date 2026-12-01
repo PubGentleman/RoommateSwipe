@@ -1,3 +1,4 @@
+import { monthlyDollars, annualDollars } from '../../utils/planPrice';
 import React, { useState, useRef } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Dimensions } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
@@ -46,9 +47,11 @@ const RENTER_PLANS: PlanColumn[] = [
 
 const HOST_PLANS: PlanColumn[] = [
   { key: 'free', label: 'Free', prices: { monthly: 0, '3month': 0, annual: 0 } },
-  { key: 'starter', label: 'Starter', prices: { monthly: 19.99, '3month': 53.97, annual: 191.88 } },
-  { key: 'pro', label: 'Pro', prices: { monthly: 49.99, '3month': 134.97, annual: 479.88 } },
-  { key: 'business', label: 'Business', prices: { monthly: 99.99, '3month': 269.97, annual: 959.88 } },
+  // Prices from pricing.ts (single source of truth); 3-month = 3× monthly, annual = 10× monthly.
+  ...(['starter', 'pro', 'business'] as const).map((k) => ({
+    key: k, label: k[0].toUpperCase() + k.slice(1),
+    prices: { monthly: monthlyDollars(k, 'host'), '3month': Math.round(monthlyDollars(k, 'host') * 300) / 100, annual: annualDollars(k, 'host') },
+  })),
 ];
 
 const RENTER_SECTIONS: FeatureSection[] = [
@@ -83,7 +86,6 @@ const RENTER_SECTIONS: FeatureSection[] = [
     features: [
       { key: 'hasProfileBoost', label: 'Profile Boost', type: 'boolean' },
       { key: 'hasPriorityInSearch', label: 'Priority Search', type: 'boolean' },
-      { key: 'hasVerifiedBadge', label: 'Verified Badge', type: 'boolean' },
       { key: 'hasReadReceipts', label: 'Read Receipts', type: 'boolean' },
       { key: 'hasDedicatedSupport', label: 'Dedicated Support', type: 'boolean' },
     ],
@@ -125,7 +127,6 @@ const HOST_SECTIONS: FeatureSection[] = [
   {
     title: 'Features',
     features: [
-      { key: 'hasVerifiedBadge', label: 'Verified Badge', type: 'boolean' },
       { key: 'hasCompanyBranding', label: 'Branding', type: 'boolean' },
       { key: 'hasDedicatedSupport', label: 'Ded. Support', type: 'boolean' },
     ],

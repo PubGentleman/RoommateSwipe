@@ -197,7 +197,7 @@ export default function TermsOfServiceScreen() {
           <BulletItem>The background, intentions, or reliability of any user</BulletItem>
           <HighlightBox>Rhome is a platform only. All housing decisions and interactions are made at your own risk.</HighlightBox>
           <SubLabel>We strongly recommend:</SubLabel>
-          <BulletItem>Background checks</BulletItem>
+          <BulletItem>Doing your own reference or background checks (Rhome does not run background checks)</BulletItem>
           <BulletItem>Meeting in public places</BulletItem>
           <BulletItem>Conducting due diligence before signing any agreement</BulletItem>
           <P>Rhome is not responsible for disputes between users.</P>

@@ -15,12 +15,6 @@ export default function WebHomeScreen() {
     { emoji: '🏠', title: 'Find Your Home', body: 'Search apartments together' },
   ];
 
-  const testimonials = [
-    { quote: '"I found my perfect roommates and apartment in just 2 weeks. Rhome made the whole process stress-free!"', name: 'Sarah Chen', loc: 'San Francisco, CA' },
-    { quote: '"The matching algorithm actually works. I felt like it really understood what I was looking for."', name: 'Marcus Lee', loc: 'New York, NY' },
-    { quote: '"So much better than random roommate apps. Everyone on here is serious about finding a good fit."', name: 'Jessica Rodriguez', loc: 'Austin, TX' },
-  ];
-
   return (
     <MarketingShell>
       {/* Hero */}
@@ -65,36 +59,9 @@ export default function WebHomeScreen() {
         </Grid>
       </Section>
 
-      {/* Stats */}
-      <Section bg={M.bg2}>
-        <Grid cols={3}>
-          <StatBox value="50K+" label="Active Users" />
-          <StatBox value="10K+" valueColor={M.secondary} label="Matches Made" />
-          <StatBox value="4.8★" valueColor={M.success} label="App Rating" />
-        </Grid>
-      </Section>
-
-      {/* Testimonials */}
-      <Section bg={M.bg}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <Eyebrow>Hear From Users</Eyebrow>
-          <H2 style={{ marginTop: 12 }}>Love from Our Community</H2>
-        </View>
-        <Grid cols={3}>
-          {testimonials.map((t) => (
-            <Card key={t.name}>
-              <Text style={{ fontSize: 20, marginBottom: 16 }}>⭐⭐⭐⭐⭐</Text>
-              <Text style={{ marginBottom: 16, fontStyle: 'italic', color: M.ink2, lineHeight: 24 }}>{t.quote}</Text>
-              <Text style={{ fontWeight: '600', fontSize: 14, color: M.ink }}>{t.name}</Text>
-              <Text style={{ fontSize: 13, color: M.ink3 }}>{t.loc}</Text>
-            </Card>
-          ))}
-        </Grid>
-      </Section>
-
       <CTABanner
         title="Ready to Find Your People?"
-        sub="Join thousands who have already found their perfect roommates."
+        sub="Create a free profile and start matching."
         ctaLabel="Download Rhome Now"
         onPress={() => go('WebDownload')}
       />

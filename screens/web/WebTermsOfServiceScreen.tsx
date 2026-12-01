@@ -1,32 +1,49 @@
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
-import { C, H2, H3, Sub, WebPage } from './_shell';
+import { LegalDraftPage } from './_legalDraft';
 
+/** /terms — short DRAFT terms (Legal, Nov 30 2026). Not final; pending attorney review. */
 const SECTIONS = [
-  { title: '1. Acceptance', body: 'By using Rhome you agree to these terms. If you don\'t agree, please don\'t use the app.' },
-  { title: '2. Eligibility', body: 'You must be 18+ and able to enter into legally binding contracts in your jurisdiction.' },
-  { title: '3. Your account', body: 'You\'re responsible for keeping your credentials secure and for all activity on your account. Use your real identity — fake accounts will be removed.' },
-  { title: '4. Conduct', body: 'No harassment, discrimination, scams, or off-platform contact attempts in messages. Hosts must comply with all fair-housing laws.' },
-  { title: '5. Listings', body: 'Hosts represent that listings are accurate, available, and lawful. Misrepresentation may result in removal and refund obligations.' },
-  { title: '6. Payments', body: 'Subscriptions billed via Stripe or app stores. Refunds at our discretion subject to applicable consumer law.' },
-  { title: '7. Termination', body: 'You can delete your account anytime in Settings. We may suspend accounts that violate these terms.' },
-  { title: '8. Disclaimers', body: 'Rhome facilitates introductions. We don\'t guarantee any match, lease, or outcome. Verify identities and inspect properties before signing leases.' },
-  { title: '9. Contact', body: 'Questions? legal@rhomeapp.io' },
+  {
+    title: 'What Rhome is',
+    body: [
+      'Rhome is a technology platform that helps renters find roommates and places to live, and helps hosts, agents and companies list places.',
+      'Rhome is not a licensed real estate broker and does not act as one. Rhome does not negotiate, sign or manage leases, and is not a party to any agreement between users.',
+    ],
+  },
+  {
+    title: 'Checks and badges',
+    body: 'ID checks are optional and confirm identity only. Rhome does not run background checks. Badges show what was checked, not that a person is safe. Do your own due diligence before meeting anyone or signing anything.',
+  },
+  {
+    title: 'Your account',
+    body: 'You must give accurate information and keep your sign-in details secure. Minimum age and eligibility: TBD.',
+  },
+  {
+    title: 'Conduct and listings',
+    body: 'No harassment, discrimination, scams or illegal content. Hosts, agents and companies must post accurate, lawful listings and follow fair housing laws.',
+  },
+  {
+    title: 'Plans and payments',
+    body: 'Renters use Rhome free. Host, agent and company plans are flat subscriptions with optional fixed-price extras; nothing is priced per match, per lease or per placement. Billing is handled by Stripe (web) or the app stores. Cancellation and refund terms: TBD.',
+  },
+  {
+    title: 'No guarantees',
+    body: 'Rhome does not guarantee any match, listing, lease or outcome. Limitation of liability, dispute resolution and governing law: TBD.',
+  },
+  {
+    title: 'Contact',
+    body: 'Support email to be added.',
+  },
 ];
 
 export default function WebTermsOfServiceScreen() {
   return (
-    <WebPage>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 32, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-      <H2>Terms of Service</H2>
-      <Sub>Last updated April 2026</Sub>
-      {SECTIONS.map((sec) => (
-        <View key={sec.title} style={{ marginTop: 24 }}>
-          <H3>{sec.title}</H3>
-          <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>{sec.body}</Text>
-        </View>
-      ))}
-    </ScrollView>
-    </WebPage>
+    <LegalDraftPage
+      title="Terms of Service"
+      intro="Last updated: TBD"
+      sections={SECTIONS}
+      otherLabel="Read the Privacy Policy"
+      otherRoute="WebPrivacyPolicy"
+    />
   );
 }

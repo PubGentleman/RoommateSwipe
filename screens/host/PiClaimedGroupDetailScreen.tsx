@@ -26,8 +26,8 @@ const GREEN = '#2ecc71';
 const PURPLE = '#a855f7';
 const GOLD = '#ffd700';
 
-type ClaimProgress = 'Claimed' | 'Contacted' | 'Applied' | 'Placed';
-const CLAIM_STEPS: ClaimProgress[] = ['Claimed', 'Contacted', 'Applied', 'Placed'];
+type ClaimProgress = 'Claimed' | 'Contacted' | 'Applied' | 'Moved in';
+const CLAIM_STEPS: ClaimProgress[] = ['Claimed', 'Contacted', 'Applied', 'Moved in'];
 
 interface MemberProfile {
   id: string;

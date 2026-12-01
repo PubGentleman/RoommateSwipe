@@ -48,10 +48,10 @@ function calculateAccountAgePoints(createdAt: string | undefined): number {
 
 export function getTrustLevelLabel(level: TrustScore['level']): string {
   switch (level) {
-    case 'fully_trusted': return 'Fully Trusted';
-    case 'trusted': return 'Trusted';
-    case 'verified': return 'Verified';
+    case 'fully_trusted': return 'Phone, ID & social checked';
+    case 'trusted': return 'Multiple checks done';
+    case 'verified': return 'Some checks done';
     case 'basic': return 'Basic';
-    default: return 'Not Verified';
+    default: return 'No checks yet';
   }
 }

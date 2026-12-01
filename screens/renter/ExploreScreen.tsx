@@ -1137,9 +1137,8 @@ export const ExploreScreen = () => {
       });
     }
 
-    if (filters.verifiedHostOnly) {
-      filtered = filtered.filter(p => p.host_badge !== null && p.host_badge !== undefined);
-    }
+    // Legal (Nov 30 2026): no filter on badges. The old "Verified hosts only" filter keyed on host_badge
+    // (a rating badge, not a check), so it was removed; filters.verifiedHostOnly is ignored.
 
     if (filters.minHostRating) {
       filtered = filtered.filter(p => (p.average_rating || 0) >= filters.minHostRating!);

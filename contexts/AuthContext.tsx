@@ -1,3 +1,4 @@
+import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -2723,17 +2724,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const upgradeHostPlan = async (plan: string, billingCycle: 'monthly' | '3month' | 'annual' = 'monthly') => {
     if (!user) return;
     const expiresAt = getExpiryForCycle(billingCycle);
-    const hostPrices: Record<string, Record<string, number>> = {
-      starter: { monthly: 19.99, '3month': 53.97, annual: 191.88 },
-      pro: { monthly: 49.99, '3month': 134.97, annual: 479.88 },
-      business: { monthly: 99, '3month': 267.30, annual: 948.00 },
-      agent_starter: { monthly: 79, '3month': 213.30, annual: 758.40 },
-      agent_pro: { monthly: 149, '3month': 402.30, annual: 1430.40 },
-      agent_business: { monthly: 249, '3month': 672.30, annual: 2390.40 },
-      company_starter: { monthly: 199, '3month': 537.30, annual: 1910.40 },
-      company_pro: { monthly: 399, '3month': 1077.30, annual: 3830.40 },
-    };
-    const amount = hostPrices[plan]?.[billingCycle] ?? 0;
+    // Canonical prices (pricing.ts); the old literal table (19.99/49.99/99, agent 79/149/249, company 199/399) was stale.
+    const amount = billingCycle === 'annual' ? annualDollars(plan) : billingCycle === '3month' ? Math.round(monthlyDollars(plan) * 300) / 100 : monthlyDollars(plan);
     const prevHistory = user.hostSubscription?.billingHistory || [];
     const basePlan = plan.replace(/^(agent_|company_)/, '');
     const isAgentPlan = plan.startsWith('agent_');

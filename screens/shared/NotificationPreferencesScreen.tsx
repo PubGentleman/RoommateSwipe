@@ -143,7 +143,7 @@ export const NotificationPreferencesScreen = () => {
     title: 'Agent',
     items: [
       { key: 'agentInviteResponses', label: 'Group Invite Responses', description: 'When renters accept or decline your group invites', icon: 'user-check' },
-      { key: 'agentPlacementConfirmations', label: 'Placement Confirmations', description: 'When a placement is successfully recorded', icon: 'check-circle' },
+      { key: 'agentPlacementConfirmations', label: 'Move-in confirmations', description: 'When a move-in is recorded', icon: 'check-circle' },
       { key: 'agentNewRenterAlerts', label: 'New Renter Alerts', description: 'When new renters match your listing criteria', icon: 'alert-circle' },
       { key: 'agentResponseWarnings', label: 'Response Time Warnings', description: "When you haven't responded to a renter in 24+ hours", icon: 'clock' },
     ],

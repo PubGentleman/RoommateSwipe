@@ -84,7 +84,7 @@ export default function AboutScreen() {
             Our platform uses <Text style={styles.highlight}>smart algorithms</Text>, user profiles, and neighborhood-based location matching to help renters and hosts connect with the right people faster. No scams. No endless scrolling. No mismatches.
           </Text>
           <Text style={styles.introText}>
-            Rhome isn't just another housing app. It's a <Text style={styles.highlight}>smarter, safer, more human</Text> way to find where -- and who -- you call home.
+            Rhome isn't just another housing app. It's a <Text style={styles.highlight}>smarter, more transparent, more human</Text> way to find where -- and who -- you call home.
           </Text>
           <View style={styles.quote}>
             <Text style={styles.quoteText}>"Finding a roommate or a place to live shouldn't feel like gambling with your peace, safety, or money. Rhome was created to fix that."</Text>
@@ -94,7 +94,7 @@ export default function AboutScreen() {
         <View style={styles.section}>
           <SectionHeader icon="target" title="Our Mission" />
           <View style={styles.missionCard}>
-            <Text style={styles.missionMain}>Build a safer, smarter, more human housing experience -- one compatible match at a time.</Text>
+            <Text style={styles.missionMain}>Build a smarter, more transparent, more human housing experience -- one compatible match at a time.</Text>
             <Text style={styles.missionSub}>Whether you're moving across the city or across the country, Rhome helps you find the right room, the right people, and the right fit.</Text>
           </View>
         </View>

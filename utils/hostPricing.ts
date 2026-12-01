@@ -25,7 +25,7 @@ function hostRow(d: PlanDef): HostPlanRow {
   const locked: string[] = [];
   if (d.groupProfileAccess === 'preview') locked.push('Full renter group profiles');
   if (d.simultaneousBoosts === 0) locked.push('Listing boosts');
-  if (!d.verifiedBadge) locked.push('Verified host badge');
+  // No plan includes a "verified" badge (Legal, Nov 30 2026) — badges only reflect real checks.
   if (d.analyticsLevel === 'none') locked.push('Analytics');
   return {
     label: d.label,

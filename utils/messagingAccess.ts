@@ -1,3 +1,4 @@
+import { monthlyPriceLabel } from './planPrice';
 import { User } from '../types/models';
 import { supabase } from '../lib/supabase';
 
@@ -82,14 +83,14 @@ export async function useFreeMessageUnlock(
 }
 
 export function getMessagingUpgradePlan(user: User | null): { plan: string; price: string } {
-  if (!user) return { plan: 'Starter', price: '$19.99/mo' };
+  if (!user) return { plan: 'Starter', price: monthlyPriceLabel('starter', 'host') };
   const hostType = user.hostType || (user as any).host_type;
 
   if (hostType === 'agent') {
-    return { plan: 'Agent Starter', price: '$49/mo' };
+    return { plan: 'Agent Solo', price: monthlyPriceLabel('agent_starter', 'agent') };
   }
   if (hostType === 'company') {
-    return { plan: 'Company Starter', price: '$199/mo' };
+    return { plan: 'Company Starter', price: monthlyPriceLabel('company_starter', 'company') };
   }
-  return { plan: 'Starter', price: '$19.99/mo' };
+  return { plan: 'Starter', price: monthlyPriceLabel('starter', 'host') };
 }

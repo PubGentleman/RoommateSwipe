@@ -118,6 +118,13 @@ export default function WebSignUpScreen() {
             </View>
 
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
+            <Text style={[s.sub, { marginTop: 14, textAlign: 'center', lineHeight: 19 }]}>
+              By continuing you agree to the{' '}
+              <Text accessibilityRole="link" style={{ color: C.primary, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>
+              {' '}and{' '}
+              <Text accessibilityRole="link" style={{ color: C.primary, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
+              {' '}(drafts, pending attorney review).
+            </Text>
           </View>
         </View>
 

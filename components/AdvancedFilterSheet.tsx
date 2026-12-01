@@ -293,15 +293,6 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     )
                   )}
                 </View>
-                <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>Verified hosts only</Text>
-                  <Switch
-                    value={temp.verifiedHostOnly || false}
-                    onValueChange={(v) => set('verifiedHostOnly', v)}
-                    trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#6C5CE7' }}
-                    thumbColor="#fff"
-                  />
-                </View>
                 <Text style={styles.subLabel}>Min host rating</Text>
                 <View style={styles.chipRow}>
                   {[3, 3.5, 4, 4.5].map(rating =>

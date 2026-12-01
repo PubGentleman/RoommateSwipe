@@ -527,7 +527,7 @@ export const HostSubscriptionScreen = () => {
           <View style={styles.upgradeNudge}>
             <Feather name="info" size={14} color={ROOMDR_PURPLE} />
             <Text style={styles.upgradeNudgeText}>
-              Hosts on Starter fill rooms 2.4x faster with renter group access
+              Starter adds renter group access
             </Text>
           </View>
         ) : null}
@@ -691,7 +691,7 @@ export const HostSubscriptionScreen = () => {
         <PurchaseConfirmModal
           visible={!!selectedPlan}
           config={HOST_PLAN_CONFIGS[selectedPlan]}
-          currentPlan={currentPlanIsFree ? (hostType === 'agent' ? 'Pay Per Use' : hostType === 'company' ? 'Company Free' : 'Free') : (HOST_PLANS[hostSub.plan as HostPlanType] || HOST_PLANS[(hostSub.plan || '').replace(/^(agent_|company_)/, '') as HostPlanType])?.label ?? 'Free'}
+          currentPlan={currentPlanIsFree ? (hostType === 'agent' ? 'Agent Free' : hostType === 'company' ? 'Company Free' : 'Free') : (HOST_PLANS[hostSub.plan as HostPlanType] || HOST_PLANS[(hostSub.plan || '').replace(/^(agent_|company_)/, '') as HostPlanType])?.label ?? 'Free'}
           loading={subscribing}
           onConfirm={handleConfirmSubscription}
           onCancel={() => setSelectedPlan(null)}

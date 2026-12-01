@@ -1,3 +1,4 @@
+import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useState, useCallback } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
 import { View, StyleSheet, Pressable, Text, ScrollView, Image, Modal, Platform } from 'react-native';
@@ -413,10 +414,10 @@ export const MyListingsScreen = () => {
           <Pressable onPress={() => navigation.navigate('HostListingDetail', { listingId: listing.id })}>
             <View style={styles.cardTitleRow}>
               <Text style={styles.cardTitle} numberOfLines={1}>{listing.title}</Text>
-              {(user?.purchases?.hostVerificationBadge === true || planHasVerifiedBadge(getHostPlan() as HostPlan)) ? (
+              {hasPassedIdCheck(user) ? (
                 <View style={styles.verifiedBadge}>
                   <Feather name="shield" size={11} color="#3ECF8E" />
-                  <Text style={styles.verifiedBadgeText}>Verified</Text>
+                  <Text style={styles.verifiedBadgeText}>ID verified</Text>
                 </View>
               ) : null}
             </View>

@@ -1,3 +1,4 @@
+import { RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView } from 'react-native';
 import { webVar } from '../constants/webThemeVars';
@@ -195,7 +196,6 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>VERIFY</Text></View>
             <View style={ss.navSection}>
               <SidebarRow icon="check-circle" label="Verification" onPress={() => goRoute('WebVerification')} />
-              <SidebarRow icon="shield" label="Background check" onPress={() => goRoute('WebBackgroundCheck')} />
             </View>
 
             <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>EARN</Text></View>
@@ -258,13 +258,16 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
 
         <View style={{ flex: 1 }} />
 
-        <View style={ss.upgradeCard}>
-          <Text style={ss.upgradeTitle}>Upgrade to Premium</Text>
-          <Text style={ss.upgradeSub}>Unlimited swipes + see who liked you</Text>
-          <Pressable style={ss.upgradeBtn} onPress={goPricing}>
-            <Text style={ss.upgradeBtnText}>Upgrade</Text>
-          </Pressable>
-        </View>
+        {/* Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false): no "Upgrade to Premium" upsell. */}
+        {RENTER_PAID_PLANS_ENABLED ? (
+          <View style={ss.upgradeCard}>
+            <Text style={ss.upgradeTitle}>Upgrade to Premium</Text>
+            <Text style={ss.upgradeSub}>Unlimited swipes + see who liked you</Text>
+            <Pressable style={ss.upgradeBtn} onPress={goPricing}>
+              <Text style={ss.upgradeBtnText}>Upgrade</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );

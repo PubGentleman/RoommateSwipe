@@ -25,7 +25,7 @@ const STATUS_LABELS: Record<PreformedGroup['status'], string> = {
   ready: 'Ready',
   searching: 'Searching',
   applied: 'Applied',
-  placed: 'Placed',
+  placed: 'Moved in',
 };
 
 function fmtDate(v?: string) {

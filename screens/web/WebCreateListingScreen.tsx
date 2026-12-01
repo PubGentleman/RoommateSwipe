@@ -856,7 +856,7 @@ export default function WebCreateListingScreen() {
                 {step === 0 ? 'A clear, specific title gets 2.4× more clicks. Mention the neighborhood and a standout feature.' :
                  step === 1 ? 'Listings priced within 5% of comparable units get inquiries 3 days faster on average.' :
                  step === 2 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
-                 step === 3 ? 'Listings with 8+ amenities get 40% more inquiries. Be honest — renters report mismatches.' :
+                 step === 3 ? 'List the amenities you actually have. Be honest — renters report mismatches.' :
                  step === 4 ? 'A bright, well-staged cover photo can double your inquiry rate. Use a wide-angle shot.' :
                  step === 5 ? 'Listings available within 30 days get prioritized in search results.' :
                  'Once you publish, your listing goes live in under a minute. You can edit anytime.'}

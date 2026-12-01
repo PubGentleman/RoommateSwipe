@@ -1,3 +1,4 @@
+import { RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, Pressable, Modal, StyleSheet, ScrollView, Switch,
@@ -236,8 +237,10 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   };
 
   const getUpsellText = () => {
-    if (userPlan === 'basic') return 'Search up to 90 days ahead with Plus \u2014 $14.99/mo';
-    if (userPlan === 'plus') return 'Search up to 6 months ahead with Elite \u2014 $29.99/mo';
+    // Renters are free (no paid renter plans) — no renter upsell.
+    if (!RENTER_PAID_PLANS_ENABLED) return '';
+    if (userPlan === 'basic') return 'Search up to 90 days ahead with Plus';
+    if (userPlan === 'plus') return 'Search up to 6 months ahead with Elite';
     if (userPlan === 'elite') return 'Full 6-month search range unlocked';
     return '';
   };

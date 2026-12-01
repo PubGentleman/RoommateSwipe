@@ -66,7 +66,7 @@ export default function WebMoveInCheckInScreen() {
         </Pressable>
 
         <H2>Move-in check-in</H2>
-        <Sub style={{ marginTop: 4 }}>How did your placement go? Your feedback helps Pi match better.</Sub>
+        <Sub style={{ marginTop: 4 }}>How did your move-in go? Your feedback helps Pi match better.</Sub>
 
         {/* progress */}
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 20, marginBottom: 20 }}>

@@ -218,8 +218,8 @@ export default function WebSettingsScreen() {
           <View style={s.planBox}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter Plus</Text>
-                <Sub style={{ fontSize: 13, marginTop: 2 }}>$14.99/month</Sub>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter (free)</Text>
+                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free for renters</Sub>
               </View>
               <Badge variant="success">Active</Badge>
             </View>

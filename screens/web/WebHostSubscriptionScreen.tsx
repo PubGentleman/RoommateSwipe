@@ -1,3 +1,4 @@
+import { monthlyPriceLabel } from '../../utils/planPrice';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -14,12 +15,13 @@ import type { HostPlanType, HostSubscriptionData } from '../../types/models';
 
 const PLAN_DISPLAY: Record<string, { name: string; price: string; tagline: string }> = {
   free: { name: 'Free', price: '$0', tagline: 'Post your first listing' },
-  starter: { name: 'Starter', price: '$19.99', tagline: 'For individual landlords' },
-  pro: { name: 'Pro', price: '$49.99', tagline: 'Active hosts with multiple listings' },
-  business: { name: 'Business', price: '$99.99', tagline: 'Property management at scale' },
+  starter: { name: 'Starter', price: monthlyPriceLabel('starter', 'host'), tagline: 'For individual landlords' },
+  pro: { name: 'Pro', price: monthlyPriceLabel('pro', 'host'), tagline: 'Active hosts with multiple listings' },
+  business: { name: 'Business', price: monthlyPriceLabel('business', 'host'), tagline: 'Property management at scale' },
   basic: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
-  plus: { name: 'Plus', price: '$14.99', tagline: 'Unlock matches & messaging' },
-  elite: { name: 'Elite', price: '$29.99', tagline: 'Unlimited everything' },
+  // Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false); legacy renter ids show Free.
+  plus: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
+  elite: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
 };
 
 function formatDate(s?: string | null): string {

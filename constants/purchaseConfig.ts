@@ -146,7 +146,6 @@ const LEGACY_RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
       'Join up to 3 groups',
       'Advanced search filters',
       'See who liked your profile',
-      'Verified profile badge',
     ],
   },
   elite: {

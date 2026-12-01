@@ -1,3 +1,4 @@
+import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import React, { useState, useMemo, useEffect } from 'react';
 import WebPlansScreen from '../web/WebPlansScreen';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, ActivityIndicator, Linking, Platform } from 'react-native';
@@ -83,6 +84,9 @@ const RENTER_PLANS: PlanOption[] = [
   },
 ];
 
+// Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false): only the free renter option is shown.
+const VISIBLE_RENTER_PLANS: PlanOption[] = RENTER_PAID_PLANS_ENABLED ? RENTER_PLANS : RENTER_PLANS.filter((p) => p.isFree);
+
 function buildHostPlans(hostType: HostType): PlanOption[] {
   const tiers = getHostPlans(hostType);
   return tiers.map((tier, idx) => {
@@ -161,7 +165,7 @@ export const PlanSelectionScreen = () => {
 
   const isHost = user?.role === 'host' || !!user?.hostType || !!user?.hostTypeLockedAt;
   const hostType = (user?.hostType as HostType) ?? 'individual';
-  const plans = useMemo(() => isHost ? buildHostPlans(hostType) : RENTER_PLANS, [isHost, hostType]);
+  const plans = useMemo(() => isHost ? buildHostPlans(hostType) : VISIBLE_RENTER_PLANS, [isHost, hostType]);
 
   useEffect(() => {
     if (user?.role === 'host' && user?.hostType === 'individual') {

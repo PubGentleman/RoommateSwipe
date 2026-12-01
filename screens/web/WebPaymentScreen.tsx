@@ -5,27 +5,23 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { PLANS, resolvePlanId, type PlanDef } from '../../supabase/functions/_shared/pricing.ts';
 import { createCheckoutSession, CheckoutBillingCycle, CheckoutPlanType } from '../../services/paymentService';
 
-const MONTHLY: Record<string, number> = {
-  plus: 14.99,
-  elite: 29.99,
-  pro: 49,
-  business: 149,
-};
-
-const PLAN_LABELS: Record<string, string> = {
-  plus: 'Rhome Plus',
-  elite: 'Rhome Elite',
-  pro: 'Host Pro',
-  business: 'Host Business',
-};
+// Prices come from the single source of truth (pricing.ts). Renters are free: no renter checkout.
+function canonicalPlan(plan: string): PlanDef | null {
+  const raw = (plan || '').trim().toLowerCase();
+  if (!raw) return null;
+  return PLANS[resolvePlanId(raw)] ?? null;
+}
+const PLAN_LABEL = (plan: string) => canonicalPlan(plan)?.label ?? plan;
 
 function totalFor(plan: string, cycle: CheckoutBillingCycle): number {
-  const m = MONTHLY[plan] || 0;
-  if (cycle === 'annual') return Math.round(m * 12 * 0.8 * 100) / 100;
-  if (cycle === '3month') return Math.round(m * 3 * 0.9 * 100) / 100;
-  return m;
+  const d = canonicalPlan(plan);
+  if (!d || d.monthlyCents == null) return 0;
+  if (cycle === 'annual') return (d.annualCents ?? d.monthlyCents * 10) / 100;
+  if (cycle === '3month') return (d.monthlyCents * 3) / 100;
+  return d.monthlyCents / 100;
 }
 
 function cycleLabel(cycle: CheckoutBillingCycle): string {
@@ -69,7 +65,7 @@ export default function WebPaymentScreen() {
   const planType: CheckoutPlanType = isHost ? 'host' : 'renter';
 
   const total = useMemo(() => totalFor(plan, billingCycle), [plan, billingCycle]);
-  const planName = PLAN_LABELS[plan] || plan;
+  const planName = PLAN_LABEL(plan);
 
   const [submitting, setSubmitting] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{ kind: 'ok' | 'cancelled' | 'error'; msg: string } | null>(null);
@@ -89,7 +85,10 @@ export default function WebPaymentScreen() {
 
   const onPay = async () => {
     if (!user) { notify('Please log in to continue'); return; }
-    if (!MONTHLY[plan]) { notify(`Unknown plan: ${plan}`); return; }
+    const def = canonicalPlan(plan);
+    if (!def || def.accountType === 'renter') { notify('Rhome is free for renters. There is nothing to pay.'); return; }
+    if (def.monthlyCents == null) { notify('This plan is a custom contract. Please contact us.'); return; }
+    if (!def.monthlyCents) { notify('This plan is free. There is nothing to pay.'); return; }
     if (Platform.OS !== 'web') { notify('Web checkout is web-only.'); return; }
 
     setSubmitting(true);

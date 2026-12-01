@@ -1,3 +1,4 @@
+import { monthlyPriceLabel, RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
 import React from 'react';
 import {
   View, Pressable, ScrollView, Modal, StyleSheet, Dimensions,
@@ -34,7 +35,6 @@ const HOST_FEATURES: { key: string; label: string; format: (v: any) => string }[
   { key: 'hasAnalytics', label: 'Analytics', format: (v: boolean) => v ? 'Yes' : '--' },
   { key: 'hasBoosts', label: 'Boosts', format: (v: boolean) => v ? 'Yes' : '--' },
   { key: 'freeBoostsPerMonth', label: 'Free Boosts/Mo', format: (v: number) => `${v}` },
-  { key: 'hasVerifiedBadge', label: 'Verified Badge', format: (v: boolean) => v ? 'Yes' : '--' },
   { key: 'hasCompanyBranding', label: 'Company Branding', format: (v: boolean) => v ? 'Yes' : '--' },
   { key: 'piCallsPerMonth', label: 'AI Calls/Mo', format: (v: number) => `${v}` },
 ];
@@ -52,14 +52,13 @@ export default function InlinePlanCompare({ role, currentPlan, highlightPlan, on
   const plans = isRenter
     ? [
         { key: 'free', label: 'Free', price: '$0', limits: RENTER_PLAN_LIMITS['free'] },
-        { key: 'plus', label: 'Plus', price: '$14.99/mo', limits: RENTER_PLAN_LIMITS['plus'] },
-        { key: 'elite', label: 'Elite', price: '$29.99/mo', limits: RENTER_PLAN_LIMITS['elite'] },
+        // Renters are always free: paid renter tiers are not offered (pricing.ts RENTER_PAID_PLANS_ENABLED=false).
       ]
     : [
         { key: 'free', label: 'Free', price: '$0', limits: PLAN_LIMITS['free'] },
-        { key: 'starter', label: 'Starter', price: '$19.99/mo', limits: PLAN_LIMITS['starter'] },
-        { key: 'pro', label: 'Pro', price: '$49.99/mo', limits: PLAN_LIMITS['pro'] },
-        { key: 'business', label: 'Business', price: '$99.99/mo', limits: PLAN_LIMITS['business'] },
+        { key: 'starter', label: 'Starter', price: monthlyPriceLabel('starter', 'host'), limits: PLAN_LIMITS['starter'] },
+        { key: 'pro', label: 'Pro', price: monthlyPriceLabel('pro', 'host'), limits: PLAN_LIMITS['pro'] },
+        { key: 'business', label: 'Business', price: monthlyPriceLabel('business', 'host'), limits: PLAN_LIMITS['business'] },
       ];
 
   const features = isRenter ? RENTER_FEATURES : HOST_FEATURES;

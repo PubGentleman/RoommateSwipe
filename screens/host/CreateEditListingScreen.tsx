@@ -388,7 +388,7 @@ export const CreateEditListingScreen = () => {
     }
 
     base.push(
-      { key: 'photos', title: 'Add photos', subtitle: 'Great photos get 3x more interest. First photo is your cover.' },
+      { key: 'photos', title: 'Add photos', subtitle: 'Clear photos help renters see the place. First photo is your cover.' },
       {
         key: 'amenities',
         title: 'Amenities & house rules',
@@ -919,7 +919,7 @@ export const CreateEditListingScreen = () => {
     if (stepData.key === 'photos' && photos.length === 0) {
       const wantToAdd = await confirm({
         title: 'No Photos Added',
-        message: 'Listings with photos get 5x more views. Add at least one?',
+        message: 'Photos help renters see the place. Add at least one?',
         confirmText: 'Add Photos',
       });
       if (wantToAdd) return;
@@ -1759,6 +1759,8 @@ export const CreateEditListingScreen = () => {
         />
       </View>
 
+      {/* Legal (Nov 30 2026): "Require Background Check" removed — Rhome does not run background checks. */}
+      {false ? (
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>Require Background Check</Text>
         <Text style={[wiz.hintText, { marginBottom: 8 }]}>
@@ -1785,6 +1787,7 @@ export const CreateEditListingScreen = () => {
           })}
         </View> : null}
       </View>
+      ) : null}
 
       {isProfessionalHost ? (
         <>

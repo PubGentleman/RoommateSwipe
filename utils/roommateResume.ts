@@ -44,9 +44,10 @@ export function generateResumeText(profile: PublicProfile): string {
       if (v === 'email') return 'Email verified';
       if (v === 'phone') return 'Phone verified';
       if (v === 'instagram') return 'Instagram verified';
-      if (v === 'background_check') return 'Background checked';
+      // 'background_check' is never shown: Rhome does not run background checks.
+      if (v === 'background_check') return '';
       return v;
-    }).join(' | ');
+    }).filter(Boolean).join(' | ');
     lines.push(vStr);
   }
 

@@ -461,7 +461,7 @@ export const PlansScreen = () => {
           <View style={styles.upgradeNudge}>
             <Feather name="info" size={14} color={ROOMDR_CORAL} />
             <Text style={styles.upgradeNudgeText}>
-              Plus members match 2.4x faster with unlimited swipes and advanced filters
+              Plus adds unlimited swipes and advanced filters
             </Text>
           </View>
         ) : null}

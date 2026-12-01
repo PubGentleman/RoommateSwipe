@@ -635,7 +635,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
         const total = contextData?.host?.totalInquiries || 0;
         const rate = contextData?.host?.responseRate || 0;
         if (pending > 0) {
-          return `${pending} renter${pending !== 1 ? 's are' : ' is'} waiting for your response. Hosts who respond within 24 hours get 3x more matches.`;
+          return `${pending} renter${pending !== 1 ? 's are' : ' is'} waiting for your response.`;
         }
         if (total === 0) {
           return `No inquiries yet. Make sure your listing has clear photos, an accurate price, and is marked as active.`;
@@ -878,7 +878,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           </View>
         ) : null}
         <Text style={[styles.contextBody, { marginTop: 8 }]}>
-          Respond within 24 hours to keep conversations active. Profiles with fast reply rates get 40% more matches.
+          Respond within 24 hours to keep conversations active.
         </Text>
         <FeedbackThumbs id="messages-tips" onFeedback={handleFeedback} />
       </View>

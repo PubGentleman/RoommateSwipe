@@ -33,7 +33,7 @@ export const getProfileGaps = (user: User): ProfileGap[] => {
     gaps.push({
       field: 'photo',
       label: 'Profile Photo',
-      impact: isHostProfessional ? 'A professional photo builds trust with renters' : 'Profiles with photos get 8x more matches',
+      impact: isHostProfessional ? 'A professional photo builds trust with renters' : 'Photos help others recognize you',
       icon: 'image',
       screen: 'ProfileQuestionnaire',
       screenParams: { missingSteps: ['photos'] },

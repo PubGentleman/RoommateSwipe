@@ -361,7 +361,7 @@ export default function WebRoommatesScreen() {
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
                     {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
                   </View>
-                  <Text style={s.toggleLabel}>Verified profiles only</Text>
+                  <Text style={s.toggleLabel}>Phone or ID checked only</Text>
                 </Pressable>
                 <Pressable style={s.toggleRow} onPress={() => setWithPhotoOnly((v) => !v)}>
                   <View style={[s.checkbox, withPhotoOnly && s.checkboxOn]}>

@@ -1,4 +1,5 @@
 import { Linking } from 'react-native';
+import { canonicalPlan } from '../utils/planPrice';
 
 export type HostType = 'individual' | 'agent' | 'company';
 
@@ -53,7 +54,6 @@ const INDIVIDUAL_PLANS: HostPlanTier[] = [
       { label: 'AI assistant', included: false },
       { label: 'Listing boosts', included: false },
       { label: 'Compatibility scores', included: false },
-      { label: 'Verified host badge', included: false },
     ],
   },
   {
@@ -62,13 +62,12 @@ const INDIVIDUAL_PLANS: HostPlanTier[] = [
     monthlyPrice: 19.99,
     threeMonthPrice: 53.97,
     annualPrice: 191.88,
-    monthlyNote: 'Renter groups, AI assistant & verified badge',
+    monthlyNote: 'Renter groups and AI assistant',
     features: [
       { label: '1 active listing', included: true },
       { label: 'Renter group browsing', included: true },
       { label: 'AI assistant (host modes)', included: true },
       { label: '1 free 24-hr boost per month', included: true },
-      { label: 'Verified host badge', included: true },
       { label: 'Inquiry management', included: true },
       { label: '1 simultaneous boost', included: true },
     ],
@@ -114,7 +113,7 @@ const INDIVIDUAL_PLANS: HostPlanTier[] = [
 const AGENT_PLANS: HostPlanTier[] = [
   {
     id: 'free',
-    name: 'Pay Per Use',
+    name: 'Agent Free',
     monthlyPrice: 0,
     threeMonthPrice: 0,
     annualPrice: 0,
@@ -141,7 +140,6 @@ const AGENT_PLANS: HostPlanTier[] = [
       { label: 'Client management tools', included: true },
       { label: 'AI-powered renter matching', included: true },
       { label: 'Compatibility Matrix (5 views/mo)', included: true },
-      { label: 'Background check access', included: true },
       { label: 'Agent profile badge', included: true },
       { label: 'Inquiry management', included: true },
     ],
@@ -159,7 +157,6 @@ const AGENT_PLANS: HostPlanTier[] = [
       { label: 'Advanced client management', included: true },
       { label: 'Priority listing placement', included: true },
       { label: 'Compatibility Matrix', included: true },
-      { label: 'Bulk background checks', included: true },
       { label: 'Leads & referral tracking', included: true },
       { label: 'Priority support', included: true },
     ],
@@ -176,7 +173,6 @@ const AGENT_PLANS: HostPlanTier[] = [
       { label: 'Full CRM integration', included: true },
       { label: 'Maximum listing visibility', included: true },
       { label: 'Compatibility Matrix', included: true },
-      { label: 'Unlimited background checks', included: true },
       { label: 'Advanced analytics', included: true },
       { label: 'Dedicated account manager', included: true },
     ],
@@ -207,13 +203,12 @@ const COMPANY_PLANS: HostPlanTier[] = [
     monthlyPrice: 199,
     threeMonthPrice: 537.30,
     annualPrice: 1910.40,
-    monthlyNote: 'For small brokerages and property management companies',
+    monthlyNote: 'For small teams and property management companies',
     features: [
       { label: 'Up to 25 active listings', included: true },
       { label: 'Up to 3 agents under your account', included: true },
       { label: 'AI-powered renter matching', included: true },
       { label: 'Compatibility Matrix (5 views/mo)', included: true },
-      { label: 'Background check access', included: true },
       { label: 'Company profile & branding', included: true },
       { label: 'Assign agents to listings', included: true },
     ],
@@ -225,13 +220,12 @@ const COMPANY_PLANS: HostPlanTier[] = [
     threeMonthPrice: 1077.30,
     annualPrice: 3830.40,
     recommended: true,
-    monthlyNote: 'For growing brokerages with active agent teams',
+    monthlyNote: 'For growing teams with several agents',
     features: [
       { label: 'Up to 100 active listings', included: true },
       { label: 'Up to 10 agents under your account', included: true },
       { label: 'Priority listing placement', included: true },
       { label: 'Compatibility Matrix', included: true },
-      { label: 'Bulk background checks', included: true },
       { label: 'Advanced analytics & agent performance', included: true },
       { label: 'Priority support', included: true },
     ],
@@ -243,7 +237,7 @@ const COMPANY_PLANS: HostPlanTier[] = [
     threeMonthPrice: 0,
     annualPrice: 0,
     isContactSales: true,
-    monthlyNote: 'Custom pricing for large brokerages',
+    monthlyNote: 'Custom contract for large teams',
     features: [
       { label: 'Unlimited active listings', included: true },
       { label: 'Unlimited agents', included: true },
@@ -256,10 +250,25 @@ const COMPANY_PLANS: HostPlanTier[] = [
   },
 ];
 
+/**
+ * Prices are overwritten from the single source of truth (pricing.ts) so this file can never show stale
+ * numbers (Legal, Nov 30 2026: the old $19.99/$49.99/$99.99 host and $49/$99/$149 agent prices were wrong).
+ * 'free' tiers stay $0; contract tiers stay contact-sales.
+ */
+function withCanonicalPrices(tiers: HostPlanTier[], type: 'host' | 'agent' | 'company'): HostPlanTier[] {
+  return tiers.map((t) => {
+    if (t.isContactSales || t.id === 'free') return t;
+    const d = canonicalPlan(t.id, type);
+    if (d.accountType !== type || d.monthlyCents == null) return t;
+    const m = d.monthlyCents / 100;
+    return { ...t, name: d.label, monthlyPrice: m, threeMonthPrice: Math.round(m * 3 * 100) / 100, annualPrice: (d.annualCents ?? d.monthlyCents * 10) / 100 };
+  });
+}
+
 export const HOST_PLANS_BY_TYPE: Record<HostType, HostPlanTier[]> = {
-  individual: INDIVIDUAL_PLANS,
-  agent: AGENT_PLANS,
-  company: COMPANY_PLANS,
+  individual: withCanonicalPrices(INDIVIDUAL_PLANS, 'host'),
+  agent: withCanonicalPrices(AGENT_PLANS, 'agent'),
+  company: withCanonicalPrices(COMPANY_PLANS, 'company'),
 };
 
 const INDIVIDUAL_DISPLAY: HostPlanDisplayInfo[] = [

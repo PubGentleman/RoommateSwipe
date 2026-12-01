@@ -1,3 +1,4 @@
+import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
 import { whatIDoLine } from '../../utils/matchingCore';
@@ -503,17 +504,17 @@ export const ProfileScreen = () => {
             {user?.licenseVerificationStatus === 'verified' ? (
               <View style={styles.verifiedBadge}>
                 <Feather name="shield" size={14} color="#3ECF8E" />
-                <Text style={styles.verifiedBadgeText}>{user?.hostType === 'agent' ? 'Verified Agent' : user?.hostType === 'company' ? 'Verified Company' : 'Verified Host'}</Text>
+                <Text style={styles.verifiedBadgeText}>{user?.hostType === 'company' ? 'Company license verified' : 'License verified'}</Text>
               </View>
             ) : user?.licenseVerificationStatus === 'manual_review' || user?.licenseVerificationStatus === 'pending' ? (
               <View style={styles.pendingBadge}>
                 <Feather name="clock" size={14} color="#F59E0B" />
                 <Text style={styles.pendingBadgeText}>Verification Pending</Text>
               </View>
-            ) : (user?.purchases?.hostVerificationBadge === true || (user?.role === 'host' && !isFreeTier(user?.hostSubscription?.plan))) ? (
+            ) : hasPassedIdCheck(user) ? (
               <View style={styles.verifiedBadge}>
                 <Feather name="shield" size={14} color="#3ECF8E" />
-                <Text style={styles.verifiedBadgeText}>{isHost ? 'Verified Host' : 'Verified'}</Text>
+                <Text style={styles.verifiedBadgeText}>{ID_VERIFIED_BADGE_SHORT}</Text>
               </View>
             ) : null}
           </View>
@@ -547,7 +548,7 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>
                   <Text style={[styles.statValue, styles.statPurple]}>{agentPlacementCount}</Text>
-                  <Text style={styles.statLabel}>Placements</Text>
+                  <Text style={styles.statLabel}>Move-ins</Text>
                 </Pressable>
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>

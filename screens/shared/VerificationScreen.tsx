@@ -151,7 +151,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           .eq('id', user.id)
           .single();
 
-        const verified = data?.identity_verified || data?.background_check_status === 'clear';
+        const verified = !!data?.identity_verified;
         if (verified) {
           const newVerification = {
             ...verification,
@@ -163,7 +163,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           };
           await updateUser({
             verification: newVerification,
-            background_check_status: 'clear',
+            // An ID check is not a background check — never mark background_check_status 'clear' here.
             identity_verified: true,
             identity_verified_at: data?.identity_verified_at || new Date().toISOString(),
           });
@@ -343,7 +343,7 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={[styles.progressBarFill, { width: `${progressPercent}%`, backgroundColor: progressColor }]} />
           </View>
           <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm }]}>
-            Verified profiles get up to 3x more matches and appear more trustworthy to other users.
+            Checks are optional. Badges show what was checked, not that a person is safe.
           </ThemedText>
         </View>
 
@@ -359,7 +359,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                   government_id: { verified: true, verifiedAt: new Date().toISOString() },
                   social_media: { verified: true, verifiedAt: new Date().toISOString(), platform: 'instagram', username: 'rhome_user', profileUrl: 'https://instagram.com/rhome_user' },
                 };
-                await updateUser({ verification: newVerification, background_check_status: 'clear' });
+                await updateUser({ verification: newVerification });
                 await showAlert({ title: 'Dev Mode', message: 'All verifications marked as complete', variant: 'info' });
               }}
             >
@@ -437,7 +437,7 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Identity Verification</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                ID, selfie match, background check, and income via Plaid
+                ID and selfie match (identity only)
               </ThemedText>
             </View>
             {verification?.government_id?.verified ? (
@@ -464,7 +464,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
-                Verifies your ID, matches your selfie, runs a background check, and confirms income — all in one step.
+                Confirms your ID and matches your selfie. This is an identity check only, not a background check.
               </ThemedText>
             </View>
           ) : null}

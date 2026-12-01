@@ -239,7 +239,7 @@ export default function WebCompanyAnalyticsScreen() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24 }}>
-            <StatCard value={String(placementsYTD)} label="Placements (YTD)" sub={placementsYTD === 0 ? 'No placements recorded yet' : `${placementsYTD} group${placementsYTD === 1 ? '' : 's'} placed`} color={C.successDark} />
+            <StatCard value={String(placementsYTD)} label="Move-ins recorded (YTD)" sub={placementsYTD === 0 ? 'No move-ins recorded yet' : `${placementsYTD} group${placementsYTD === 1 ? '' : 's'} placed`} color={C.successDark} />
             <StatCard value={avgTimeToFillDays > 0 ? `${avgTimeToFillDays}d` : '—'} label="Avg. Time to Fill" sub={avgTimeToFillDays > 0 ? 'across filled listings' : 'no filled listings yet'} color={C.info} />
             <StatCard value={String(listings.length)} label="Total Listings" sub={`${listings.filter(l => !l.is_rented && !l.is_paused && (l.is_active ?? true)).length} active`} color={C.warning} />
           </View>
@@ -336,7 +336,7 @@ export default function WebCompanyAnalyticsScreen() {
             {neighborhoodDemand.length === 0 ? (
               <View style={{ padding: 24, alignItems: 'center', gap: 8 }}>
                 <Feather name="map" size={22} color={C.ink4} />
-                <Sub>No placement data yet — close your first deal to see neighborhood trends.</Sub>
+                <Sub>No move-ins recorded yet. Neighborhood trends appear once your team records some.</Sub>
               </View>
             ) : (
               <View style={{ gap: 16 }}>
@@ -344,7 +344,7 @@ export default function WebCompanyAnalyticsScreen() {
                   <View key={n.name}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                       <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>{n.name}</Text>
-                      <Small>{n.placements} placement{n.placements === 1 ? '' : 's'}</Small>
+                      <Small>{n.placements} move-in{n.placements === 1 ? '' : 's'}</Small>
                     </View>
                     <ProgressBar pct={n.pct} color={C.success} h={8} />
                   </View>

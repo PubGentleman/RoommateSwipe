@@ -70,7 +70,7 @@ function toPlanLimits(key: string, d: PlanDef): PlanLimits {
     analyticsLevel: d.analyticsLevel,
     hasCompanyBranding: d.branding,
     hasDedicatedSupport: d.dedicatedSupport,
-    hasVerifiedBadge: d.verifiedBadge,
+    hasVerifiedBadge: false, // never a plan perk (Legal, Nov 30 2026); pricing.ts verifiedBadge is ignored
     hasBoosts: d.freeBoostsPerMonth > 0 || d.simultaneousBoosts !== 0,
     freeBoostsPerMonth: d.freeBoostsPerMonth,
     simultaneousBoosts: d.simultaneousBoosts,

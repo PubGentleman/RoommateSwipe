@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -11,6 +11,14 @@ import { useTheme } from '../../hooks/useTheme';
  */
 export function AgentToolsComingSoonScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  // Company revenue (WebCompanyRevenue) also lands here: it showed hardcoded mock revenue numbers.
+  const isCompany = String(route?.name || '').startsWith('WebCompany');
+  // WebCompanyAIPair showed hardcoded sample groups; also hidden here.
+  const companyTool = route?.name === 'WebCompanyAIPair' ? 'AI Pair' : 'Company revenue';
+  const companyBody = route?.name === 'WebCompanyAIPair'
+    ? "AI Pair is still being finished and isn't part of this preview. Your listings and team are available in the meantime."
+    : "Revenue reporting is still being finished and isn't part of this preview. Your listings and team are available in the meantime.";
   const { theme } = useTheme();
   const isWeb = Platform.OS === 'web';
 
@@ -24,7 +32,12 @@ export function AgentToolsComingSoonScreen() {
     go(isWeb ? 'WebAgentBrowseRenters' : 'BrowseRenters');
   };
 
-  const actions: { label: string; icon: string; route: string; primary?: boolean }[] = isWeb
+  const actions: { label: string; icon: string; route: string; primary?: boolean }[] = isCompany
+    ? [
+        { label: 'My listings', icon: 'home', route: 'WebCompanyListings', primary: true },
+        { label: 'Team', icon: 'user-plus', route: 'WebCompanyTeam' },
+      ]
+    : isWeb
     ? [
         { label: 'Browse renters', icon: 'users', route: 'WebAgentBrowseRenters', primary: true },
         { label: 'Messages', icon: 'message-circle', route: 'WebAgentChat' },
@@ -35,18 +48,19 @@ export function AgentToolsComingSoonScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.backgroundRoot }}
       contentContainerStyle={styles.wrap}
-      accessibilityLabel="Agent tools are coming soon"
+      accessibilityLabel={isCompany ? `${companyTool} is coming soon` : 'Agent tools are coming soon'}
     >
       <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <View style={[styles.iconWrap, { backgroundColor: theme.surface2 }]}>
           <Feather name="briefcase" size={28} color={theme.primary} />
         </View>
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          Agent tools are coming soon
+          {isCompany ? `${companyTool} is coming soon` : 'Agent tools are coming soon'}
         </Text>
         <Text style={[styles.body, { color: theme.textSecondary }]}>
-          The agent dashboard, group pipeline, revenue and agent settings are still being finished and aren't part of
-          this preview. You can still browse renters and message them in the meantime.
+          {isCompany
+            ? companyBody
+            : "The agent dashboard, group pipeline, revenue and agent settings are still being finished and aren't part of this preview. You can still browse renters and message them in the meantime."}
         </Text>
         <View style={styles.actions}>
           {actions.map((a) => (

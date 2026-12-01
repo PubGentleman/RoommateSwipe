@@ -7,26 +7,21 @@ import { openUrl } from './_actions';
 
 const FEATURES: { icon: string; title: string; desc: string; tint: string }[] = [
   { icon: 'users', title: 'Roommate matching', desc: 'Swipe through compatible roommates with Pi-powered scores.', tint: C.primary },
-  { icon: 'home', title: 'Verified listings', desc: 'Browse apartments shared by trusted hosts and agents.', tint: C.secondary },
+  { icon: 'home', title: 'Listings', desc: 'Browse apartments shared by hosts and agents on Rhome.', tint: C.secondary },
   { icon: 'message-circle', title: 'Built-in chat', desc: 'Message matches, plan tours, and share listings instantly.', tint: C.info },
-  { icon: 'shield', title: 'Safety first', desc: 'ID verification, background checks, and trust scores.', tint: C.success },
+  { icon: 'shield', title: 'Optional ID checks', desc: 'Identity only. Rhome does not run background checks. Badges show what was checked, not that a person is safe.', tint: C.success },
   { icon: 'zap', title: 'Pi AI matchmaker', desc: 'Our AI assembles compatible groups so you don\'t have to.', tint: '#A855F7' },
   { icon: 'heart', title: 'Built for community', desc: 'Find roommates who share your lifestyle and values.', tint: C.warning },
 ];
 
 const AUDIENCE: { icon: string; label: string; sub: string }[] = [
   { icon: 'user', label: 'Renters', sub: 'Find a place and the right people to share it with' },
-  { icon: 'home', label: 'Hosts', sub: 'List your apartment to qualified, pre-vetted groups' },
-  { icon: 'briefcase', label: 'Agents', sub: 'Build groups, fill units, and grow your placements' },
+  { icon: 'home', label: 'Hosts', sub: 'List your apartment and connect with renter groups' },
+  { icon: 'briefcase', label: 'Agents', sub: 'Connect with renter groups and manage your listings' },
   { icon: 'globe', label: 'Companies', sub: 'Manage portfolios and renter pipelines at scale' },
 ];
 
-const STATS: { value: string; label: string }[] = [
-  { value: '50K+', label: 'Active members' },
-  { value: '12K', label: 'Successful matches' },
-  { value: '94%', label: 'Compatibility avg' },
-  { value: '4.8★', label: 'App rating' },
-];
+// Legal (Nov 30 2026): removed invented stats (50K+ members, 12K matches, 94%, 4.8★).
 
 export default function WebAboutInAppScreen() {
   const navigation = useNavigation<any>();
@@ -52,22 +47,12 @@ export default function WebAboutInAppScreen() {
           </Text>
         </View>
 
-        {/* Stats */}
-        <View style={s.statsRow}>
-          {STATS.map((st) => (
-            <View key={st.label} style={s.statBox}>
-              <Text style={s.statValue}>{st.value}</Text>
-              <Text style={s.statLabel}>{st.label}</Text>
-            </View>
-          ))}
-        </View>
-
         {/* Mission */}
         <Card style={{ marginTop: 16 }}>
           <H3>Our mission</H3>
           <Text style={s.body}>
             Finding a roommate or a home shouldn't feel like a roll of the dice. Rhome combines
-            compatibility scoring, verified profiles, and an AI matchmaker (we call her Pi) so the
+            compatibility scoring, optional ID checks, and an AI matchmaker (we call her Pi) so the
             people you live with — and the place you live in — actually fit your life.
           </Text>
         </Card>

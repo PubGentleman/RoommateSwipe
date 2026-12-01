@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Btn, Card, Grid } from './_shell';
+import { BADGE_DISCLAIMER } from '../../../constants/verification';
+import { PLANS, plansFor, priceLabel, type AccountType, type PlanDef } from '../../../supabase/functions/_shared/pricing.ts';
 
 type PlanFeat = { txt: string; ok: boolean };
 
@@ -38,66 +40,66 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   );
 }
 
+// Prices and allowances come from the single source of truth (supabase/functions/_shared/pricing.ts).
+// Legal (Nov 30 2026): renters are free; flat plans only; no per-match/per-lease/placement fees; no "verified badge" perk.
+const n = (v: number, one: string, many: string) => (v === -1 ? `Unlimited ${many}` : `${v} ${v === 1 ? one : many}`);
+function planFeatures(d: PlanDef): PlanFeat[] {
+  const out: PlanFeat[] = [];
+  if (d.accountType !== 'renter') {
+    out.push({ txt: n(d.listings, 'active listing', 'active listings'), ok: true });
+    if (d.claimsPerMonth !== 0) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
+    if (d.seats > 1 || d.seats === -1) out.push({ txt: n(d.seats, 'seat', 'seats'), ok: true });
+  }
+  for (const f of d.features) out.push({ txt: f, ok: true });
+  return out;
+}
+
+function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: string; type: AccountType; annual: boolean; onCta: () => void }) {
+  const defs = plansFor(type);
+  return (
+    <Section bg={M.bg2}>
+      <View style={{ alignItems: 'center', marginBottom: 40 }}>
+        <H2>{title}</H2>
+        <Lead style={{ marginTop: 12, textAlign: 'center' }}>{lead}</Lead>
+      </View>
+      <Grid cols={Math.min(defs.length, 4) as any}>
+        {defs.map((d) => (
+          <PlanCard
+            key={d.id}
+            title={d.label}
+            sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Get started' : annual ? 'Billed annually' : 'Billed monthly'}
+            price={d.contractOnly ? 'Contact us' : priceLabel(d, annual && d.monthlyCents ? 'annual' : 'monthly')}
+            accent={M.primary}
+            features={planFeatures(d)}
+            ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Get started'}
+            ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
+            onCta={onCta}
+          />
+        ))}
+      </Grid>
+    </Section>
+  );
+}
+
 export default function WebPricingScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
   const [annual, setAnnual] = useState(false);
-
-  const free: PlanFeat[] = [
-    { txt: '10 swipes per day', ok: true },
-    { txt: 'Basic matching', ok: true },
-    { txt: '1 active group', ok: true },
-    { txt: '5 Pi AI messages/day', ok: true },
-    { txt: 'Advanced filters', ok: false },
-    { txt: 'See who liked you', ok: false },
-    { txt: 'Verified badge', ok: false },
-  ];
-  const plus: PlanFeat[] = [
-    { txt: 'Unlimited swipes', ok: true },
-    { txt: 'Advanced filters', ok: true },
-    { txt: 'See who liked you', ok: true },
-    { txt: 'Verified badge', ok: true },
-    { txt: 'Match compatibility breakdown', ok: true },
-    { txt: 'Up to 3 active groups', ok: true },
-    { txt: '50 Pi AI messages/day', ok: true },
-    { txt: 'AI group & apartment suggestions', ok: true },
-  ];
-  const elite: PlanFeat[] = [
-    { txt: 'Everything in Plus', ok: true },
-    { txt: 'Profile boost', ok: true },
-    { txt: 'Priority in search', ok: true },
-    { txt: 'Read receipts', ok: true },
-    { txt: 'Unlimited groups', ok: true },
-    { txt: '200 Pi AI messages/day', ok: true },
-    { txt: 'Dedicated support', ok: true },
-  ];
-
-  const tableRows = [
-    ['Daily Swipes', '10', 'Unlimited', 'Unlimited'],
-    ['Active Groups', '1', '3', 'Unlimited'],
-    ['Pi AI Messages/day', '5', '50', '200'],
-    ['Advanced Filters', '✗', '✓', '✓'],
-    ['See Who Liked You', '✗', '✓', '✓'],
-    ['Verified Badge', '✗', '✓', '✓'],
-    ['Match Breakdown', '✗', '✓', '✓'],
-    ['Profile Boost', '✗', '✗', '✓'],
-    ['Priority in Search', '✗', '✗', '✓'],
-    ['Read Receipts', '✗', '✗', '✓'],
-    ['Dedicated Support', '✗', '✗', '✓'],
-  ];
+  const renter = PLANS.renter_free;
 
   return (
     <MarketingShell active="WebPricing">
       <Section bg={M.bg2} pad={60}>
         <View style={{ alignItems: 'center' }}>
-          <Eyebrow>Plans for Everyone</Eyebrow>
-          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Simple, Transparent Pricing</H1>
-          <Lead style={{ maxWidth: 600, textAlign: 'center' }}>Find your perfect roommate and home without breaking the bank.</Lead>
+          <Eyebrow>Pricing</Eyebrow>
+          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free for renters. Flat plans for hosts.</H1>
+          <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
+            Renters never pay. Hosts, agents and companies pay a flat monthly subscription with a monthly allowance. Nothing is priced per match, per renter, per lease or per placement.
+          </Lead>
         </View>
       </Section>
 
-      {/* Toggle */}
       <Section bg={M.bg} pad={40}>
         <View style={{ alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', backgroundColor: M.bg2, borderRadius: 999, padding: 4 }}>
@@ -108,72 +110,28 @@ export default function WebPricingScreen() {
               <Text style={{ fontWeight: '600', color: annual ? M.ink : M.ink2 }}>Annual</Text>
             </Pressable>
           </View>
-          <Text style={{ color: M.ink3, fontSize: 14, marginTop: 12 }}>Save 20% with annual plans</Text>
+          <Text style={{ color: M.ink3, fontSize: 14, marginTop: 12 }}>Annual plans: 2 months free (10 × monthly)</Text>
         </View>
       </Section>
 
-      {/* User Plans */}
       <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <H2>User Plans</H2>
-          <Lead style={{ marginTop: 12 }}>Pricing for finding your roommates</Lead>
+        <View style={{ alignItems: 'center', marginBottom: 40 }}>
+          <H2>Renters</H2>
         </View>
-        <Grid cols={3}>
-          <PlanCard title="Free" sub="Get started" price="Free" accent={M.primary}
-            features={free} ctaLabel="Sign Up Free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
-          <PlanCard title="Plus" sub="Most popular"
-            price={annual ? '$143.90' : '$14.99'} period={annual ? '/year' : '/month'} accent={M.primary}
-            features={plus} ctaLabel="Get Plus" ctaVariant="primary" popular
-            footnote={annual ? 'Save $35.98 (20%)' : undefined} onCta={() => go('WebSignUp')} />
-          <PlanCard title="Elite" sub="Power users"
-            price={annual ? '$287.90' : '$29.99'} period={annual ? '/year' : '/month'} accent={M.secondary}
-            features={elite} ctaLabel="Get Elite" ctaVariant="secondary"
-            footnote={annual ? 'Save $71.98 (20%)' : undefined} onCta={() => go('WebSignUp')} />
-        </Grid>
-        <Text style={{ marginTop: 16, fontSize: 13, color: M.ink3, textAlign: 'center' }}>
-          All plans can purchase listing boosts starting at $2.99.
+        <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
+          <PlanCard title="Renter" sub="Always free" price="Free" accent={M.primary}
+            features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
+        </View>
+      </Section>
+
+      <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />
+      <PlanGroup title="Agents" lead="For licensed real estate agents. A verified, active license is required." type="agent" annual={annual} onCta={() => go('WebSignUp')} />
+      <PlanGroup title="Companies" lead="For brokerages and property management companies." type="company" annual={annual} onCta={() => go('WebContact')} />
+
+      <Section bg={M.bg} pad={40}>
+        <Text style={{ fontSize: 13, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }}>
+          Optional extras (listing boosts, fixed-price top-ups) are priced separately and are never tied to a match, lease or rental. Prices shown are for the preview and may change. No plan includes a "verified" badge: ID checks are optional and identity only. {BADGE_DISCLAIMER}
         </Text>
-      </Section>
-
-      {/* Comparison Table */}
-      <Section bg={M.bg}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <H2>Feature Comparison</H2>
-        </View>
-        <View style={{ borderWidth: 1, borderColor: M.line, borderRadius: 12, overflow: 'hidden' }}>
-          <View style={{ flexDirection: 'row', backgroundColor: M.bg3 }}>
-            {['Feature', 'Free', 'Plus', 'Elite'].map((h, i) => (
-              <Text key={h} style={{ flex: i === 0 ? 2 : 1, padding: 14, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', color: M.ink3, textAlign: i === 0 ? 'left' : 'center' }}>
-                {h}
-              </Text>
-            ))}
-          </View>
-          {tableRows.map((row, ri) => (
-            <View key={ri} style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: M.line }}>
-              {row.map((cell, ci) => (
-                <Text key={ci} style={{ flex: ci === 0 ? 2 : 1, padding: 14, fontSize: 14, color: M.ink, fontWeight: ci === 0 ? '700' : '400', textAlign: ci === 0 ? 'left' : 'center' }}>
-                  {cell}
-                </Text>
-              ))}
-            </View>
-          ))}
-        </View>
-      </Section>
-
-      {/* Host Pricing */}
-      <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <H2>Landlord & Host Pricing</H2>
-          <Lead style={{ marginTop: 12 }}>List your apartments and connect with vetted tenant groups</Lead>
-        </View>
-        <View style={{ maxWidth: 900, width: '100%', marginHorizontal: 'auto' as any }}>
-          <Grid cols={2} gap={24}>
-            <HostPlan title="Free" sub="Post your first listing" price="" features={['1 active listing', 'Basic inquiry management', 'Standard search placement']} okFlags={[true, true, true]} variant="outline" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Starter" sub="For individual landlords" price="$19.99" period="/month" accent={M.primary} features={['Up to 5 listings', 'Proactive outreach (3 groups/day)', 'Priority placement', 'Verified badge', '1 free 12h boost/month']} okFlags={[true, true, true, true, true]} variant="primary" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Pro" sub="For active hosts" price="$49.99" period="/month" accent={M.secondary} features={['Unlimited listings', 'Outreach (5 groups/day)', 'Top placement', 'Basic analytics', '3 simultaneous boosts']} okFlags={[true, true, true, true, true]} variant="secondary" onPress={() => go('WebSignUp')} />
-            <HostPlan title="Business" sub="For property managers" price="$99.99" period="/month" accent={M.primary} features={['Unlimited listings', 'Outreach (10 groups/day)', 'Advanced analytics', 'Company branding', 'Dedicated support']} okFlags={[true, true, true, true, true]} variant="primary" onPress={() => go('WebContact')} ctaLabel="Contact Sales" />
-          </Grid>
-        </View>
       </Section>
 
       <Section bg={M.bg} pad={60}>

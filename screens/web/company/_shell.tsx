@@ -49,11 +49,11 @@ const NAV_TOP: { key: string; icon: IconName; label: string }[] = [
 const NAV_MANAGE: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebCompanyListings', icon: 'home', label: 'My Listings' },
   { key: 'WebAssignListings', icon: 'share', label: 'Assign Listings' },
-  { key: 'WebCompanyAIPair', icon: 'zap', label: 'AI Pair' },
+  // AI Pair hidden in the preview (hardcoded sample groups) — the route shows the coming-soon page.
   { key: 'WebCompanyPipeline', icon: 'activity', label: 'Fill Pipeline' },
   { key: 'WebCompanyTeam', icon: 'user-plus', label: 'Team' },
   { key: 'WebCompanyAnalytics', icon: 'bar-chart-2', label: 'Analytics' },
-  { key: 'WebCompanyRevenue', icon: 'trending-up', label: 'Revenue' },
+  // Revenue hidden in the preview (mock numbers) — the route shows the coming-soon page.
 ];
 
 const NAV_ACCOUNT: { key: string; icon: IconName; label: string }[] = [

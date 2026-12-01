@@ -45,7 +45,8 @@ export async function getHostChecklist(
   const hasPhotos = listings.some(l => l.photos && l.photos.length >= 5);
   const hasGoodPrice = listings.some(l => l.price && l.price > 0);
   const isBoosted = listings.some(l => l.listingBoost || l.featured);
-  const isVerified = (user as any).isVerified || user.purchases?.hostVerificationBadge;
+  // Only a real ID check counts (a purchased "badge" is not a check).
+  const isVerified = !!((user as any).verification?.government_id?.verified || (user as any).identity_verified);
 
   const firstListing = listings[0];
   const incompletePhotoListing = listings.find(l => !l.photos || l.photos.length < 5);
@@ -62,8 +63,8 @@ export async function getHostChecklist(
     {
       id: 'verify',
       title: 'Verify your identity',
-      description: 'Build trust with renters by verifying your ID',
-      tip: 'Verified hosts get 2x more inquiries',
+      description: 'Optional ID check (identity only, not a background check)',
+      tip: 'Badges show what was checked, not that a person is safe.',
       completed: !!isVerified,
       action: !isVerified ? {
         label: 'Get Verified',
@@ -86,7 +87,7 @@ export async function getHostChecklist(
       id: 'photos',
       title: 'Upload 5+ listing photos',
       description: 'Show off your space with high-quality photos',
-      tip: 'Listings with 5+ photos get 3x more inquiries',
+      tip: 'More photos help renters see the place',
       completed: hasPhotos,
       action: !hasPhotos && hasListing ? {
         label: 'Add Photos',
@@ -101,7 +102,7 @@ export async function getHostChecklist(
       id: 'pricing',
       title: 'Set competitive pricing',
       description: 'Price your listing based on your neighborhood market',
-      tip: 'Well-priced listings rent 40% faster',
+      tip: 'Compare similar listings nearby when you set a price',
       completed: hasGoodPrice,
       action: !hasGoodPrice && hasListing ? {
         label: 'Set Price',
@@ -113,7 +114,7 @@ export async function getHostChecklist(
       id: 'boost',
       title: 'Boost your listing',
       description: 'Get to the top of search results for more visibility',
-      tip: 'Boosted listings get 5x more views in the first 24 hours',
+      tip: 'A boost places your listing higher for a fixed time',
       completed: isBoosted,
       action: !isBoosted && hasListing ? {
         label: 'Boost Now',

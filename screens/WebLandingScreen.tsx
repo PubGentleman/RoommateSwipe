@@ -28,7 +28,7 @@ const C = {
 const FEATURES = [
   { icon: 'cpu', title: 'Pi AI Matchmaker', desc: 'Our AI scores compatibility on 16 lifestyle criteria — sleep, cleanliness, work habits, and more — then suggests roommates and apartments tailored to you.', color: C.coral },
   { icon: 'home', title: 'Smart Listings', desc: 'Browse verified apartments with map views, commute-aware filters, neighborhood insights, and walk-score data baked in.', color: C.teal },
-  { icon: 'shield', title: 'Verified Profiles', desc: 'Identity verification, background checks, and trust scores give you peace of mind before you commit.', color: C.coral },
+  { icon: 'shield', title: 'Verified Profiles', desc: 'Optional ID checks (identity only) and profile details help you decide who to meet. Badges show what was checked, not that a person is safe.', color: C.coral },
   { icon: 'message-circle', title: 'Real-Time Chat', desc: 'Match, message, share photos, schedule meetups, and lock in your move-in date — all in one secure thread.', color: C.teal },
   { icon: 'users', title: 'Group Matching', desc: 'Find your future household together. Vote on apartments, compare options, and apply as a group.', color: C.coral },
   { icon: 'bar-chart-2', title: 'Tools for Hosts', desc: 'Property managers and landlords get analytics, AI vacancy filling, boost tools, and qualified leads.', color: C.teal },
@@ -40,18 +40,7 @@ const STEPS = [
   { num: '3', title: 'Chat & Move In', desc: 'Message, meet up, tour the place, and start your next chapter together.' },
 ];
 
-const TESTIMONIALS = [
-  { quote: 'I was dreading the roommate search. Pi matched me with someone who had the exact same sleep schedule and we just signed a lease together.', name: 'Maya R.', role: 'Brooklyn, NY', initials: 'MR', tint: C.coral },
-  { quote: 'As a landlord, the quality of leads is night and day. Verified profiles, real intent — I filled two units in under a week.', name: 'Daniel K.', role: 'Property Manager', initials: 'DK', tint: C.teal },
-  { quote: 'Found a group of three on Rhome and we got an apartment we never would have qualified for solo. Honestly life-changing.', name: 'Priya S.', role: 'Jersey City, NJ', initials: 'PS', tint: C.coral },
-];
-
-const STATS = [
-  { value: '50K+', label: 'Active renters' },
-  { value: '12K+', label: 'Verified listings' },
-  { value: '94%', label: 'Match satisfaction' },
-  { value: '4.8', label: 'App Store rating' },
-];
+// Legal (Nov 30 2026): removed invented testimonials and stats (50K+ renters, 12K+, 94%, 4.8).
 
 export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
   const { width } = useWindowDimensions();
@@ -162,18 +151,6 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
         </View>
       </View>
 
-      {/* STATS */}
-      <View style={[styles.statsWrap, isMobile && { paddingHorizontal: 20 }]}>
-        <View style={[styles.stats, isMobile && { flexWrap: 'wrap' }]}>
-          {STATS.map((s, i) => (
-            <View key={i} style={[styles.statItem, isMobile && { width: '50%' as any, marginBottom: 24 }]}>
-              <Text style={styles.statValue}>{s.value}</Text>
-              <Text style={styles.statLabel}>{s.label}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
       {/* FEATURES */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -223,33 +200,6 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
         </View>
       </View>
 
-      {/* TESTIMONIALS */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.kicker}>Loved by renters & hosts</Text>
-          <Text style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Real moves. Real homes.{'\n'}Real people.</Text>
-        </View>
-        <View style={[styles.testimonialsGrid, isMobile && { gridTemplateColumns: '1fr' as any }]}>
-          {TESTIMONIALS.map((t, i) => (
-            <View key={i} style={styles.testimonialCard}>
-              <View style={{ flexDirection: 'row', gap: 2, marginBottom: 14 }}>
-                {[0, 1, 2, 3, 4].map((j) => <Feather key={j} name="star" size={14} color={C.yellow} />)}
-              </View>
-              <Text style={styles.testimonialQuote}>"{t.quote}"</Text>
-              <View style={styles.testimonialAuthor}>
-                <View style={[styles.testimonialAvatar, { backgroundColor: t.tint }]}>
-                  <Text style={styles.testimonialAvatarText}>{t.initials}</Text>
-                </View>
-                <View>
-                  <Text style={styles.testimonialName}>{t.name}</Text>
-                  <Text style={styles.testimonialRole}>{t.role}</Text>
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
       {/* CTA BANNER */}
       <View style={[styles.ctaWrap, isMobile && { paddingHorizontal: 20 }]}>
         <LinearGradient colors={[C.coral, C.coralDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ctaBanner, isMobile && styles.ctaBannerMobile]}>
@@ -257,7 +207,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
           <View style={styles.ctaBlob2} />
           <View style={{ alignItems: 'center', zIndex: 1 }}>
             <Text style={[styles.ctaTitle, isMobile && { fontSize: 28, lineHeight: 34 }]}>Ready to find your{'\n'}perfect roommate?</Text>
-            <Text style={styles.ctaSub}>Join 50,000+ renters who've found compatible roommates and homes they love.</Text>
+            <Text style={styles.ctaSub}>Create a free profile and start matching.</Text>
             <View style={[styles.ctaButtons, isMobile && { flexDirection: 'column', width: '100%' as any }]}>
               <Pressable onPress={onLogin} style={[styles.ctaBtnPrimary, isMobile && { width: '100%' as any }]}>
                 <Feather name="smartphone" size={18} color={C.coral} />
