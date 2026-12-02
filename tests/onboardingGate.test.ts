@@ -139,9 +139,20 @@ describe('birthday gate copy and look', () => {
   const copy = read('constants/birthdayGateCopy.ts');
   it("uses the Editor's final strings", () => {
     for (const t of ['Confirm your birthday', 'Your birthday', 'Confirm', "We've paused your account", 'Please enter a real date, like 04/15/1990.',
-      "Rhome is for adults 18 and older, so we're asking for your birthday once to confirm your age. Nothing in your account is deleted or changed. If you turn on age-range matching, we'll also use your birthday to improve your matches.",
-      "Rhome is for adults 18 and older, so we've paused your account for now. Nothing has been deleted. If you think this is a mistake, please contact us."])
+      "Rhome is for adults 18 and older, so we're asking for your birthday once to confirm you meet our age requirement. Nothing in your account is deleted or changed. If you turn on age-range matching, we'll also use your birthday to improve your matches.",
+      "Rhome is for adults 18 and older, so we've paused your account for now."])
       expect(copy).toContain(t);
+  });
+  it("Legal: the paused copy has no 'Nothing has been deleted' and no 'contact us'", () => {
+    const paused = copy.slice(copy.indexOf('underAge:'), copy.indexOf('errors:')).split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    expect(paused).not.toMatch(/Nothing has been deleted/i);
+    expect(paused).not.toMatch(/contact us/i);
+  });
+  it('PAUSED_NOT_VISIBLE_LINE exists but is not rendered until draft 17 (server-side restriction) is applied', () => {
+    expect(copy).toMatch(/export const PAUSED_NOT_VISIBLE_LINE = 'Your profile is not visible to other users\.';/);
+    expect(screen).not.toMatch(/PAUSED_NOT_VISIBLE_LINE/);
+    expect(screen).not.toMatch(/not visible to other users/i);
+    expect(copy).toMatch(/draft 17/);
   });
   it('the old "only to confirm your age" claim is gone; the age-range-matching use is stated', () => {
     expect(copy).not.toMatch(/use it only to confirm your age/);
@@ -172,5 +183,17 @@ describe('birthday gate copy and look', () => {
   it('no retry after under-18: the paused screen has no date field, and an already-restricted account opens on it', () => {
     expect(screen).toMatch(/useState\(isUnderAgeRestricted\(user\)\)/);
     expect(screen).toMatch(/paused \? \(/);
+  });
+});
+
+describe('Privacy page (draft) carries the birthday sentence and stays a draft', () => {
+  const page = read('screens/web/WebPrivacyPolicyScreen.tsx');
+  it('has the approved sentence', () => {
+    expect(page).toContain('We collect your birthday to confirm that you are 18 or older and, if you opt in to age-range matching, to improve your matches; it also counts toward your profile-completion progress.');
+  });
+  it('is still the draft page with the pending-review banner and makes no review claim', () => {
+    expect(page).toMatch(/LegalDraftPage/);
+    expect(read('screens/web/_legalDraft.tsx')).toContain("'Draft — pending attorney review'");
+    expect(page).not.toMatch(/reviewed by|attorney[- ]approved|approved by counsel/i);
   });
 });

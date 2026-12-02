@@ -10,6 +10,7 @@ const SECTIONS = [
     title: 'What we collect',
     body: [
       'Account details you give us: name, email, phone number (if you verify it), date of birth or age, account type (renter, host, agent, company).',
+      'We collect your birthday to confirm that you are 18 or older and, if you opt in to age-range matching, to improve your matches; it also counts toward your profile-completion progress.',
       'Profile details: photos, bio, budget, move-in dates, preferred areas, lifestyle answers and roommate preferences.',
       'What you post and send: listings, messages, group activity, likes and passes, reviews and reports.',
       'Optional ID check: if you choose to verify your identity, the identity check provider processes your ID and selfie and tells us the result. Which details we keep from that check: TBD.',
