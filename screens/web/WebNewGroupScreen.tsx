@@ -43,8 +43,8 @@ export default function WebNewGroupScreen() {
         type: 'roommate' as any,
       };
       const created: any = await createGroup(user.id, payload);
-      notify(`Created “${name.trim()}”${invites.length ? ` · ${invites.length} invite(s) noted` : ''}`);
-      if (created?.id) navigation.navigate('WebRenterGroupDetail' as any, { groupId: created.id });
+      notify(`Created “${name.trim()}”`);
+      if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
       setError(e?.message || 'Could not create group');
@@ -127,71 +127,10 @@ export default function WebNewGroupScreen() {
         <View style={s.divider} />
 
         <View style={s.sectionHeader}>
-          <Feather name="mail" size={15} color={C.ink2} />
+          <Feather name="link" size={15} color={C.ink2} />
           <Text style={s.sectionTitle}>Invite your crew</Text>
-          <Text style={s.optional}>Optional</Text>
         </View>
-        <Text style={s.sectionHint}>Add friends by email or phone number — we’ll notify them once your group is live.</Text>
-
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-          {(['email', 'phone'] as const).map((t) => {
-            const active = inviteType === t;
-            return (
-              <Pressable
-                key={t}
-                onPress={() => setInviteType(t)}
-                style={[
-                  s.inviteTypeBtn,
-                  { backgroundColor: C.bg2, borderColor: 'transparent' },
-                  active && { backgroundColor: 'rgba(255,107,107,0.10)', borderColor: C.primary },
-                ]}
-              >
-                <Feather name={t === 'email' ? 'mail' : 'phone'} size={12} color={active ? C.primary : C.ink2} />
-                <Text style={[s.inviteTypeText, active && { color: C.primary }]}>{t === 'email' ? 'Email' : 'Phone'}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={s.inviteInputRow}>
-          <TextInput
-            value={inviteInput}
-            onChangeText={setInviteInput}
-            placeholder={inviteType === 'email' ? 'friend@email.com' : '+1 (555) 123-4567'}
-            placeholderTextColor={C.ink4}
-            keyboardType={inviteType === 'email' ? 'email-address' : 'phone-pad'}
-            style={s.inviteInput}
-            onSubmitEditing={onAddInvite}
-          />
-          <Pressable style={[s.addInviteBtn, { backgroundColor: 'rgba(255,107,107,0.10)' }]} onPress={onAddInvite}>
-            <Feather name="plus" size={18} color={C.primary} />
-          </Pressable>
-        </View>
-
-        <Pressable
-          onPress={() => setCouple((v) => !v)}
-          style={[s.coupleRow, couple && { borderColor: PINK, backgroundColor: 'rgba(236,72,153,0.05)' }]}
-        >
-          <Feather name="heart" size={13} color={couple ? PINK : C.ink2} />
-          <Text style={[s.coupleText, couple && { color: PINK, fontWeight: '700' }]}>Joining as a couple?</Text>
-        </Pressable>
-
-        <View style={{ gap: 6, marginBottom: 14, marginTop: 4 }}>
-          {invites.map((i) => (
-            <View key={i.id} style={s.inviteItem}>
-              <Feather name={i.type === 'email' ? 'mail' : 'phone'} size={13} color={C.ink3} />
-              <Text style={s.inviteItemText}>{i.value}</Text>
-              {i.couple ? (
-                <View style={[s.coupleBadge, { backgroundColor: 'rgba(236,72,153,0.10)' }]}>
-                  <Text style={[s.coupleBadgeText, { color: PINK }]}>Couple</Text>
-                </View>
-              ) : null}
-              <Pressable onPress={() => onRemoveInvite(i.id)}>
-                <Feather name="x" size={16} color={C.ink3} />
-              </Pressable>
-            </View>
-          ))}
-        </View>
+        <Text style={s.sectionHint}>After you create the group you'll get an invite link and code to share with roommates.</Text>
 
         <View style={s.divider} />
 

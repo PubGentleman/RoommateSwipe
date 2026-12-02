@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getGroupDetails, leaveGroup, updateGroup } from '../../services/groupService';
+import { getGroupDetails, leaveGroup, updateGroup, getInviteCode } from '../../services/groupService';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
@@ -55,6 +55,7 @@ export default function WebGroupInfoScreen() {
   const [loading, setLoading] = useState(true);
   const [discoverable, setDiscoverable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -64,7 +65,10 @@ export default function WebGroupInfoScreen() {
     try {
       const d = await getGroupDetails(user.id, groupId);
       setDetails(d);
-      setDiscoverable(!!d.discoverable);
+      setDiscoverable(!!d.visibleToHosts);
+      if (d.adminId === user.id) {
+        try { setInviteCode(await getInviteCode(groupId)); } catch (e: any) { console.warn('[WebGroupInfo] invite code failed', e?.message || e); }
+      }
     } catch (e: any) {
       notify(e?.message || 'Could not load group');
     } finally {
@@ -80,16 +84,21 @@ export default function WebGroupInfoScreen() {
   }, [details, user]);
 
   const inviteUrl = useMemo(() => {
-    if (!groupId) return '';
-    const base = (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.origin : 'https://rhomeapp.io';
-    return `${base}/group/${groupId}/info`;
-  }, [groupId]);
+    if (!inviteCode) return '';
+    const base = (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.origin : 'https://rhome-web-preview.pages.dev';
+    return `${base}/groups/accept?code=${inviteCode}`;
+  }, [inviteCode]);
 
-  const onCopy = () => {
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
-      try { navigator.clipboard.writeText(inviteUrl); } catch { /* no-op */ }
-    }
-    notify('Invite link copied');
+  const onCopy = async () => {
+    if (!inviteUrl) return;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).clipboard) {
+        await (navigator as any).clipboard.writeText(inviteUrl);
+        notify('Invite link copied');
+        return;
+      }
+    } catch { /* fall through */ }
+    notify('Could not copy. Select the link and copy it manually.');
   };
 
   const onToggleDiscoverable = async (v: boolean) => {
@@ -114,7 +123,7 @@ export default function WebGroupInfoScreen() {
       notify('You left the group');
       try { navigation.navigate('WebGroups' as any); } catch { back(); }
     } catch (e: any) {
-      notify(e?.message || 'Could not leave');
+      notify(e?.message === 'PROMOTE_REQUIRED' ? "You're the group admin. Make another member admin before you leave." : (e?.message || 'Could not leave'));
     } finally {
       setBusy(false);
     }
@@ -242,12 +251,16 @@ export default function WebGroupInfoScreen() {
         {/* Invite Link */}
         <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>
           <Text style={s.inviteLabel}>Invite Link</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput value={inviteUrl} editable={false} style={s.inviteCode} />
-            <Pressable style={[s.copyBtn, { backgroundColor: C.primary }]} onPress={onCopy}>
-              <Text style={s.copyBtnText}>Copy</Text>
-            </Pressable>
-          </View>
+          {inviteUrl ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput value={inviteUrl} editable={false} style={s.inviteCode} />
+              <Pressable style={[s.copyBtn, { backgroundColor: C.primary }]} onPress={onCopy}>
+                <Text style={s.copyBtnText}>Copy</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 13, color: C.ink3 }}>Only the group admin can see and share the invite link.</Text>
+          )}
         </View>
 
         {/* Settings */}

@@ -48,13 +48,13 @@ export default function WebGroupInviteScreen() {
       if (code && !invite) {
         const result = await joinGroupByCode(user.id, code);
         notify(`Joined ${result.groupName}`);
-        navigation.navigate('WebRenterGroupDetail' as any, { groupId: result.groupId });
+        navigation.navigate('WebMyGroup' as any, { groupId: result.groupId });
         return;
       }
       if (invite) {
         await respondToInvite(user.id, invite.id, 'accepted');
         notify(`Joined ${invite.groupName}`);
-        navigation.navigate('WebRenterGroupDetail' as any, { groupId: invite.groupId });
+        navigation.navigate('WebMyGroup' as any, { groupId: invite.groupId });
       }
     } catch (e: any) {
       notify(e?.message || 'Could not accept invite');

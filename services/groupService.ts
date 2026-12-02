@@ -98,7 +98,7 @@ export async function getGroup(id: string) {
       .from('groups')
       .select(`
         *,
-        members:group_members(*, user:users(id, full_name, avatar_url, age, occupation)),
+        members:group_members(*, user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, occupation)),
         creator:users!created_by(id, full_name, avatar_url)
       `)
       .eq('id', id)
@@ -116,9 +116,9 @@ export async function getGroupDetails(userId: string, groupId: string) {
       *,
       members:group_members(
         user_id, role, status,
-        user:users(id, full_name, avatar_url, age, role)
+        user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, role)
       ),
-      listing:listings(id, title, address, city, state, rent, bedrooms, photos, status)
+      listing:listings!groups_listing_id_fkey(id, title, address, city, state, rent, bedrooms, photos, is_active)
     `)
     .eq('id', groupId)
     .single();
@@ -133,7 +133,7 @@ export async function getGroupDetails(userId: string, groupId: string) {
       photo: m.user?.avatar_url || null,
       age: m.user?.age || null,
       role: m.user?.role || m.role || 'renter',
-      isAdmin: m.is_admin || false,
+      isAdmin: m.role === 'admin',
       isHost: m.is_host || false,
       isCouple: m.is_couple || false,
       partnerUserId: m.partner_user_id || null,
@@ -159,9 +159,10 @@ export async function getGroupDetails(userId: string, groupId: string) {
       rent: listing.rent,
       bedrooms: listing.bedrooms,
       photos: listing.photos || [],
-      status: listing.status,
+      status: listing.is_active === false ? 'inactive' : 'active',
     } : null,
-    discoverable: data.discoverable || false,
+    discoverable: data.is_discoverable || false,
+    visibleToHosts: data.is_visible_to_hosts !== false,
     minBudget: data.budget_min || null,
     targetNeighborhood: data.city || null,
     createdAt: data.created_at,
@@ -192,7 +193,7 @@ export async function getMyGroups(userId: string, type?: GroupType) {
     .select(`
       *,
       members:group_members(user_id, role, status),
-      listing:listings(id, title, photos, rent)
+      listing:listings!groups_listing_id_fkey(id, title, photos, rent)
     `)
     .in('id', groupIds);
 
@@ -236,26 +237,23 @@ export async function createGroup(userId: string, group: GroupData) {
     description: { maxLength: 500 },
     max_members: { allowedValues: [2, 3, 4, 5, 6] },
   };
-  const sanitizedGroup = validateAndSanitize(group as unknown as Record<string, unknown>, ALLOWED_GROUP_FIELDS, GROUP_RULES);
+  const g: any = validateAndSanitize(group as unknown as Record<string, unknown>, ALLOWED_GROUP_FIELDS, GROUP_RULES);
 
-  const { data, error } = await supabase
-    .from('groups')
-    .insert({
-      created_by: userId,
-      type: group.type || 'roommate',
-      is_visible_to_hosts: group.type === 'listing_inquiry' ? false : true,
-      ...sanitizedGroup,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  await supabase
-    .from('group_members')
-    .insert({ group_id: data.id, user_id: userId, role: 'admin' });
-
-  return data;
+  // Server-side RPC creates the group and the creator's admin membership in one transaction.
+  const { data, error } = await supabase.rpc('create_group', {
+    p_name: g.name,
+    p_description: g.description ?? null,
+    p_city: g.city ?? null,
+    p_state: g.state ?? null,
+    p_max_members: g.max_members ?? 4,
+    p_budget_min: g.budget_min ?? null,
+    p_budget_max: g.budget_max ?? null,
+    p_move_in_date: g.move_in_date || null,
+    p_photo_url: g.photo_url ?? null,
+    p_is_visible_to_hosts: g.is_visible_to_hosts ?? true,
+  });
+  if (error) throw new Error(error.message);
+  return data as any;
 }
 
 export async function createListingInquiryGroup(
@@ -385,34 +383,18 @@ export async function createListingInquiryGroup(
   }
 }
 
+/**
+ * Direct member inserts are blocked by RLS (group_members has no client INSERT grant). People join
+ * through an invite code (joinGroupByCode), an accepted invite (respondToInvite) or an open group
+ * (joinGroup). Kept so legacy callers get a clear message instead of an RLS error.
+ */
 export async function addMemberToGroup(
-  groupId: string,
-  userId: string,
-  userRole: 'renter' | 'host' = 'renter',
-  options?: { isCouple?: boolean; partnerUserId?: string }
-) {
-  const { data: group } = await supabase
-    .from('groups')
-    .select('type')
-    .eq('id', groupId)
-    .single();
-
-  if (group?.type === 'roommate' && userRole === 'host') {
-    throw new Error('Hosts cannot be added to roommate groups');
-  }
-
-  const { data, error } = await supabase
-    .from('group_members')
-    .insert({
-      group_id: groupId,
-      user_id: userId,
-      role: userRole === 'host' ? 'host' : 'member',
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+  _groupId: string,
+  _userId: string,
+  _userRole: 'renter' | 'host' = 'renter',
+  _options?: { isCouple?: boolean; partnerUserId?: string }
+): Promise<never> {
+  throw new Error('Members join a group with an invite link or code. Share the invite from the group page.');
 }
 
 export async function updateMemberCouple(
@@ -469,101 +451,19 @@ export async function joinGroup(userId: string, groupId: string) {
 
   await checkEmailVerifiedForGroups();
 
-  const { data, error } = await supabase
-    .from('group_members')
-    .insert({ group_id: groupId, user_id: userId, role: 'member', status: 'active' })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  try {
-    const { data: inquiryGroups } = await supabase
-      .from('groups')
-      .select('id, inquiry_status, name')
-      .eq('source_group_id', groupId)
-      .eq('type', 'listing_inquiry')
-      .eq('is_archived', false);
-
-    if (inquiryGroups && inquiryGroups.length > 0) {
-      const { data: profile } = await supabase
-        .from('users')
-        .select('full_name')
-        .eq('id', userId)
-        .single();
-
-      const memberName = profile?.full_name || 'A new member';
-
-      for (const inquiryGroup of inquiryGroups) {
-        await supabase
-          .from('group_members')
-          .upsert({
-            group_id: inquiryGroup.id,
-            user_id: userId,
-            role: 'member',
-            status: 'active',
-            joined_at: new Date().toISOString(),
-          }, { onConflict: 'group_id,user_id' })
-          .select()
-          .single();
-
-        const systemMessage =
-          inquiryGroup.inquiry_status === 'accepted'
-            ? `${memberName} joined after this inquiry was accepted.`
-            : inquiryGroup.inquiry_status === 'declined'
-            ? `${memberName} joined after this inquiry was declined.`
-            : `${memberName} joined the group.`;
-
-        await supabase
-          .from('messages')
-          .insert({
-            group_id: inquiryGroup.id,
-            sender_id: null,
-            content: systemMessage,
-            is_system_message: true,
-            created_at: new Date().toISOString(),
-          });
-      }
-    }
-  } catch (syncError) {
-    console.warn('[joinGroup] Failed to sync new member to inquiry groups:', syncError);
-  }
-
-  return data;
+  // Open (discoverable) groups only; private groups need an invite code.
+  const { data, error } = await supabase.rpc('join_open_group', { p_group_id: groupId });
+  if (error) throw new Error(error.message);
+  return data as any;
 }
 
 export async function leaveGroup(userId: string, groupId: string): Promise<'deleted' | 'left'> {
   if (!userId) throw new Error('Not authenticated');
 
-  const { data: myMembership } = await supabase
-    .from('group_members')
-    .select('role')
-    .eq('group_id', groupId)
-    .eq('user_id', userId)
-    .single();
-
-  if (myMembership?.role === 'admin') {
-    const { count } = await supabase
-      .from('group_members')
-      .select('id', { count: 'exact', head: true })
-      .eq('group_id', groupId)
-      .neq('user_id', userId);
-
-    if ((count || 0) > 0) {
-      throw new Error('PROMOTE_REQUIRED');
-    }
-
-    await supabase.from('groups').delete().eq('id', groupId);
-    return 'deleted';
-  }
-
-  await supabase
-    .from('group_members')
-    .delete()
-    .eq('group_id', groupId)
-    .eq('user_id', userId);
-
-  return 'left';
+  // 'PROMOTE_REQUIRED' = the admin must hand over admin before leaving a group that still has members.
+  const { data, error } = await supabase.rpc('leave_group', { p_group_id: groupId });
+  if (error) throw new Error(error.message);
+  return data === 'deleted' ? 'deleted' : 'left';
 }
 
 export async function archiveGroup(groupId: string) {
@@ -597,7 +497,7 @@ export function mapGroupMember(row: any): GroupMember {
     isCouple: row.is_couple || false,
     partnerUserId: row.partner_user_id || undefined,
     status: row.status || 'active',
-    joinedAt: row.created_at,
+    joinedAt: row.joined_at || row.created_at,
     user: row.user,
   };
 }
@@ -664,11 +564,11 @@ export async function getGroupMembers(groupId: string): Promise<GroupMember[]> {
     .from('group_members')
     .select(`
       *,
-      user:users(id, full_name, avatar_url, age, occupation, role)
+      user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, occupation, role)
     `)
     .eq('group_id', groupId)
     .eq('status', 'active')
-    .order('created_at', { ascending: true });
+    .order('joined_at', { ascending: true });
 
   if (error) throw error;
   return (data || []).map(mapGroupMember);
@@ -823,12 +723,12 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 
   const { data: pendingInvites } = await supabase
     .from('group_invites')
-    .select('invited_user_id')
+    .select('invitee_id')
     .eq('group_id', groupId)
     .eq('status', 'pending');
 
   const memberIds = new Set((members || []).map((m: any) => m.user_id));
-  const invitedIds = new Set((pendingInvites || []).map((i: any) => i.invited_user_id));
+  const invitedIds = new Set((pendingInvites || []).map((i: any) => i.invitee_id));
 
   return (profiles || []).map((p: any) => ({
     id: p.id,
@@ -844,33 +744,27 @@ export async function sendGroupInvite(userId: string, groupId: string, invitedUs
 
   const { data: group } = await supabase
     .from('groups')
-    .select('created_by, listing_id, listings ( bedrooms )')
+    .select('max_members')
     .eq('id', groupId)
     .single();
 
-  const { data: memberData } = await supabase
+  const { count } = await supabase
     .from('group_members')
-    .select('user_id')
-    .eq('group_id', groupId);
+    .select('id', { count: 'exact', head: true })
+    .eq('group_id', groupId)
+    .eq('status', 'active');
 
-  const creatorPlan = await getUserPlan(group?.created_by);
-  const linkedBedrooms = (group as GroupWithListing)?.listings?.bedrooms ?? null;
-  const limit = getMemberLimit(creatorPlan, linkedBedrooms);
+  const limit = (group as any)?.max_members ?? 4;
+  if ((count || 0) >= limit) throw new Error(`This group has reached its member limit of ${limit}.`);
 
-  if ((memberData?.length || 0) >= limit) {
-    const reason = linkedBedrooms
-      ? `This group is limited to ${limit} members based on the linked listing (${linkedBedrooms} bedrooms + 1).`
-      : `This group has reached its member limit of ${limit}.`;
-    throw new Error(reason);
-  }
-
+  // RLS: only active members can invite (inviter_id must be you).
   const { error } = await supabase.from('group_invites').insert({
     group_id: groupId,
-    invited_by: userId,
-    invited_user_id: invitedUserId,
+    inviter_id: userId,
+    invitee_id: invitedUserId,
     status: 'pending',
   });
-  if (error && error.code !== '23505') throw error;
+  if (error && error.code !== '23505') throw new Error(error.message);
 }
 
 export async function respondToInvite(
@@ -879,48 +773,8 @@ export async function respondToInvite(
   response: 'accepted' | 'declined'
 ): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
-
-  const { data: invite } = await supabase
-    .from('group_invites')
-    .update({ status: response })
-    .eq('id', inviteId)
-    .eq('invited_user_id', userId)
-    .select()
-    .single();
-
-  if (response === 'accepted' && invite) {
-    const { data: group } = await supabase
-      .from('groups')
-      .select('created_by, listing_id, listings ( bedrooms )')
-      .eq('id', invite.group_id)
-      .single();
-
-    const { data: memberData } = await supabase
-      .from('group_members')
-      .select('user_id')
-      .eq('group_id', invite.group_id);
-
-    const creatorPlan = await getUserPlan(group?.created_by);
-    const linkedBedrooms = (group as GroupWithListing)?.listings?.bedrooms ?? null;
-    const limit = getMemberLimit(creatorPlan, linkedBedrooms);
-
-    if ((memberData?.length || 0) >= limit) {
-      await supabase
-        .from('group_invites')
-        .update({ status: 'pending' })
-        .eq('id', inviteId);
-      const reason = linkedBedrooms
-        ? `This group is full — limited to ${limit} members based on the linked listing (${linkedBedrooms} bedrooms + 1).`
-        : `This group is full (${limit} member limit).`;
-      throw new Error(reason);
-    }
-
-    await supabase.from('group_members').insert({
-      group_id: invite.group_id,
-      user_id: userId,
-      role: 'member',
-    });
-  }
+  const { error } = await supabase.rpc('respond_to_group_invite', { p_invite_id: inviteId, p_accept: response === 'accepted' });
+  if (error) throw new Error(error.message);
 }
 
 export async function getMyPendingInvites(userId: string): Promise<{
@@ -935,22 +789,25 @@ export async function getMyPendingInvites(userId: string): Promise<{
 
   const { data, error } = await supabase
     .from('group_invites')
-    .select(`
-      id, created_at, group_id,
-      groups ( name, listings ( title ) ),
-      inviter:users!invited_by ( full_name )
-    `)
-    .eq('invited_user_id', userId)
+    .select('id, created_at, group_id, inviter_id, groups ( name, listing:listings!groups_listing_id_fkey ( title ) )')
+    .eq('invitee_id', userId)
     .eq('status', 'pending');
 
   if (error) throw error;
+
+  const inviterIds = [...new Set((data || []).map((r: any) => r.inviter_id).filter(Boolean))];
+  const names = new Map<string, string>();
+  if (inviterIds.length) {
+    const { data: users } = await supabase.from('users').select('id, full_name, first_name').in('id', inviterIds);
+    (users || []).forEach((u: any) => names.set(u.id, u.full_name || u.first_name || ''));
+  }
 
   return (data || []).map((row: any) => ({
     id: row.id,
     groupId: row.group_id,
     groupName: row.groups?.name || 'Unknown Group',
-    invitedByName: row.inviter?.full_name || 'Someone',
-    listingTitle: row.groups?.listings?.title,
+    invitedByName: names.get(row.inviter_id) || 'Someone',
+    listingTitle: row.groups?.listing?.title,
     createdAt: row.created_at,
   }));
 }
@@ -1012,87 +869,35 @@ function generateInviteCode(): string {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+async function manageInviteCode(groupId: string, action: 'get' | 'regenerate' | 'disable'): Promise<{ code: string | null; enabled: boolean }> {
+  const { data, error } = await supabase.rpc('manage_group_invite_code', { p_group_id: groupId, p_action: action });
+  if (error) throw new Error(error.message);
+  return data as any;
+}
+
 export async function getInviteCode(groupId: string): Promise<string> {
-  const { data: group } = await supabase
-    .from('groups')
-    .select('invite_code, invite_code_enabled')
-    .eq('id', groupId)
-    .single();
-
-  if (group?.invite_code && group.invite_code_enabled) {
-    return group.invite_code;
-  }
-
-  const code = generateInviteCode();
-  await supabase
-    .from('groups')
-    .update({ invite_code: code, invite_code_enabled: true })
-    .eq('id', groupId);
-
-  return code;
+  const r = await manageInviteCode(groupId, 'get');
+  if (!r.code) throw new Error(r.enabled === false ? 'The invite link is turned off. Create a new one to turn it back on.' : 'Could not get an invite code.');
+  return r.code;
 }
 
 export async function regenerateInviteCode(groupId: string): Promise<string> {
-  const code = generateInviteCode();
-  await supabase
-    .from('groups')
-    .update({ invite_code: code, invite_code_enabled: true })
-    .eq('id', groupId);
-  return code;
+  const r = await manageInviteCode(groupId, 'regenerate');
+  if (!r.code) throw new Error('Could not create a new invite code.');
+  return r.code;
 }
 
 export async function disableInviteCode(groupId: string): Promise<void> {
-  await supabase
-    .from('groups')
-    .update({ invite_code_enabled: false })
-    .eq('id', groupId);
+  await manageInviteCode(groupId, 'disable');
 }
 
 export async function joinGroupByCode(userId: string, code: string): Promise<{ groupId: string; groupName: string }> {
   if (!userId) throw new Error('Not authenticated');
+  await checkEmailVerifiedForGroups();
 
-  const { data: group } = await supabase
-    .from('groups')
-    .select('id, name, invite_code_enabled, created_by, listing_id, listings ( bedrooms )')
-    .eq('invite_code', code.toUpperCase())
-    .single();
-
-  if (!group) throw new Error('Invalid invite code. Please check and try again.');
-  if (!group.invite_code_enabled) throw new Error('This invite link has been disabled.');
-
-  const { data: existing } = await supabase
-    .from('group_members')
-    .select('id')
-    .eq('group_id', group.id)
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (existing) throw new Error('You are already in this group.');
-
-  const { data: memberData } = await supabase
-    .from('group_members')
-    .select('user_id')
-    .eq('group_id', group.id);
-
-  const creatorPlan = await getUserPlan(group.created_by);
-  const linkedBedrooms = (group as GroupWithListing)?.listings?.bedrooms ?? null;
-  const limit = getMemberLimit(creatorPlan, linkedBedrooms);
-
-  if ((memberData?.length || 0) >= limit) {
-    const reason = linkedBedrooms
-      ? `This group is full — limited to ${limit} members based on the linked listing (${linkedBedrooms} bedrooms + 1).`
-      : `This group is full (${limit} member limit).`;
-    throw new Error(reason);
-  }
-
-  const { error } = await supabase.from('group_members').insert({
-    group_id: group.id,
-    user_id: userId,
-    role: 'member',
-  });
-  if (error) throw error;
-
-  return { groupId: group.id, groupName: group.name };
+  const { data, error } = await supabase.rpc('join_group_by_code', { p_code: code });
+  if (error) throw new Error(error.message);
+  return { groupId: (data as any).group_id, groupName: (data as any).group_name };
 }
 
 // ─── METHOD D: Host Invites from Listing Interest ────────────────────────────
@@ -1141,7 +946,7 @@ export async function getGroupWithListing(groupId: string) {
     .select(`
       *,
       members:group_members(user_id),
-      listing:listings(id, title, address, city, state, rent, photos)
+      listing:listings!groups_listing_id_fkey(id, title, address, city, state, rent, photos)
     `)
     .eq('id', groupId)
     .single();
@@ -1163,84 +968,21 @@ export async function linkListingToGroup(
 
 export async function promoteMember(callerUserId: string, groupId: string, userId: string): Promise<void> {
   if (!callerUserId) throw new Error('Not authenticated');
-
-  const { data: callerMember } = await supabase
-    .from('group_members')
-    .select('role')
-    .eq('group_id', groupId)
-    .eq('user_id', callerUserId)
-    .single();
-
-  if (callerMember?.role !== 'admin') throw new Error('Only admins can promote members.');
-
-  const { error } = await supabase
-    .from('group_members')
-    .update({ role: 'admin' })
-    .eq('group_id', groupId)
-    .eq('user_id', userId);
-
-  if (error) throw error;
-
-  await supabase
-    .from('group_members')
-    .update({ role: 'member' })
-    .eq('group_id', groupId)
-    .eq('user_id', callerUserId);
-
-  await supabase.from('notifications').insert({
-    user_id: userId,
-    type: 'group_promoted',
-    title: 'You are now a group admin',
-    body: `You have been made the admin of a group.`,
-    data: { group_id: groupId },
-    read: false,
-    created_at: new Date().toISOString(),
-  }).then(() => {}).catch((e: any) => console.warn('[Group] promote notification failed:', e));
+  const { error } = await supabase.rpc('promote_group_member', { p_group_id: groupId, p_user_id: userId });
+  if (error) throw new Error(error.message);
 }
 
 export async function removeMember(userId: string, groupId: string, targetUserId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
-
   if (targetUserId === userId) throw new Error('Use Leave Group to remove yourself.');
-
-  const { data: callerMember } = await supabase
-    .from('group_members')
-    .select('role')
-    .eq('group_id', groupId)
-    .eq('user_id', userId)
-    .single();
-
-  if (callerMember?.role !== 'admin') throw new Error('Only admins can remove members.');
-
-  const { error } = await supabase
-    .from('group_members')
-    .delete()
-    .eq('group_id', groupId)
-    .eq('user_id', targetUserId);
-
-  if (error) throw error;
-
-  const { data: group } = await supabase
-    .from('groups')
-    .select('name')
-    .eq('id', groupId)
-    .single();
-
-  await supabase.from('notifications').insert({
-    user_id: targetUserId,
-    type: 'group_removed',
-    title: 'Removed from group',
-    body: `You were removed from "${group?.name || 'a group'}".`,
-    data: { group_id: groupId },
-    read: false,
-    created_at: new Date().toISOString(),
-  }).then(() => {}).catch((e: any) => console.warn('[Group] remove notification failed:', e));
+  const { error } = await supabase.rpc('remove_group_member', { p_group_id: groupId, p_user_id: targetUserId });
+  if (error) throw new Error(error.message);
 }
 
 export async function setGroupDiscoverable(groupId: string, discoverable: boolean): Promise<void> {
   const { error } = await supabase
     .from('groups')
-    .update({ discoverable })
+    .update({ is_discoverable: discoverable })
     .eq('id', groupId);
   if (error) throw error;
 }
@@ -1254,7 +996,7 @@ export async function getDiscoverableGroupsForListing(listingId: string): Promis
     .from('groups')
     .select('id, name, group_members ( count )')
     .eq('listing_id', listingId)
-    .eq('discoverable', true);
+    .eq('is_discoverable', true);
 
   if (error) return [];
 
@@ -1267,237 +1009,36 @@ export async function getDiscoverableGroupsForListing(listingId: string): Promis
 
 export async function requestToJoinGroup(userId: string, groupId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
-
-  const { data: group } = await supabase
-    .from('groups')
-    .select('discoverable')
-    .eq('id', groupId)
-    .single();
-
-  if (!group?.discoverable) throw new Error('This group is not accepting join requests.');
-
-  const { data: existing } = await supabase
-    .from('group_members')
-    .select('id')
-    .eq('group_id', groupId)
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (existing) throw new Error('You are already in this group.');
-
-  const { error } = await supabase.from('group_join_requests').insert({
-    group_id: groupId,
-    user_id: userId,
-    status: 'pending',
-  });
-  if (error && error.code !== '23505') throw error;
+  // Join requests are not part of the private beta (the live group_join_requests table belongs to the
+  // pre-formed / Pi group flow). Open groups can be joined directly, private groups by invite code.
+  throw new Error('Requesting to join is not available in the beta yet. Ask a member for an invite link.');
 }
 
-export async function getJoinRequests(groupId: string): Promise<{
+export async function getJoinRequests(_groupId: string): Promise<{
   id: string;
   userId: string;
   name: string;
   photo?: string;
   requestedAt: string;
 }[]> {
-  const { data, error } = await supabase
-    .from('group_join_requests')
-    .select('id, user_id, created_at, users ( name, photos )')
-    .eq('group_id', groupId)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true });
-
-  if (error) return [];
-
-  return (data || []).map((r: any) => ({
-    id: r.id,
-    userId: r.user_id,
-    name: r.users?.name || 'Unknown',
-    photo: r.users?.photos?.[0],
-    requestedAt: r.created_at,
-  }));
+  return [];
 }
 
 export async function respondToJoinRequest(
-  userId: string,
-  requestId: string,
-  groupId: string,
-  response: 'approved' | 'declined'
+  _userId: string,
+  _requestId: string,
+  _groupId: string,
+  _response: 'approved' | 'declined'
 ): Promise<void> {
-  if (!userId) throw new Error('Not authenticated');
-
-  const { data: callerMember } = await supabase
-    .from('group_members')
-    .select('role')
-    .eq('group_id', groupId)
-    .eq('user_id', userId)
-    .single();
-
-  if (callerMember?.role !== 'admin') throw new Error('Only admins can respond to join requests.');
-
-  const { data: request } = await supabase
-    .from('group_join_requests')
-    .update({ status: response })
-    .eq('id', requestId)
-    .eq('group_id', groupId)
-    .select()
-    .single();
-
-  if (!request) throw new Error('Request not found.');
-
-  if (response === 'approved') {
-    const { data: group } = await supabase
-      .from('groups')
-      .select('created_by, listing_id, listings ( bedrooms ), name')
-      .eq('id', groupId)
-      .single();
-
-    const { count } = await supabase
-      .from('group_members')
-      .select('id', { count: 'exact', head: true })
-      .eq('group_id', groupId);
-
-    const creatorPlan = await getUserPlan(group?.created_by);
-    const linkedBedrooms = (group as GroupWithListing)?.listings?.bedrooms ?? null;
-    const limit = getMemberLimit(creatorPlan, linkedBedrooms);
-
-    if ((count || 0) >= limit) {
-      await supabase
-        .from('group_join_requests')
-        .update({ status: 'declined' })
-        .eq('id', requestId);
-
-      await supabase.from('notifications').insert({
-        user_id: request.user_id,
-        type: 'join_request_declined',
-        title: 'Group is full',
-        body: `The group you requested to join is at its member limit.`,
-        data: { group_id: groupId },
-        read: false,
-        created_at: new Date().toISOString(),
-      }).then(() => {}).catch((e: any) => console.warn('[Group] join request full notification failed:', e));
-      return;
-    }
-
-    await supabase.from('group_members').insert({
-      group_id: groupId,
-      user_id: request.user_id,
-      role: 'member',
-    });
-
-    await supabase.from('notifications').insert({
-      user_id: request.user_id,
-      type: 'join_request_approved',
-      title: 'Join request approved',
-      body: `You have been added to "${group?.name}".`,
-      data: { group_id: groupId },
-      read: false,
-      created_at: new Date().toISOString(),
-    }).then(() => {}).catch((e: any) => console.warn('[Group] join approved notification failed:', e));
-  } else {
-    const { data: group2 } = await supabase
-      .from('groups').select('name').eq('id', groupId).single();
-
-    await supabase.from('notifications').insert({
-      user_id: request.user_id,
-      type: 'join_request_declined',
-      title: 'Join request declined',
-      body: `Your request to join "${group2?.name}" was declined.`,
-      data: { group_id: groupId },
-      read: false,
-      created_at: new Date().toISOString(),
-    }).then(() => {}).catch((e: any) => console.warn('[Group] join declined notification failed:', e));
-  }
-}
-
-export interface OutreachPackage {
-  id: string;
-  label: string;
-  groupCount: number | null;
-  priceCents: number;
-  description: string;
-}
-
-export const OUTREACH_PACKAGES: OutreachPackage[] = [
-  { id: 'single', label: 'Contact 1 Group', groupCount: 1, priceCents: 299, description: 'Send to one group' },
-  { id: 'triple', label: 'Contact 3 Groups', groupCount: 3, priceCents: 699, description: 'Best value — save ~30%' },
-  { id: 'all', label: 'Contact All Groups', groupCount: null, priceCents: 999, description: 'Reach every group on your listing' },
-];
-
-export async function getGroupsForListing(listingId: string): Promise<{
-  id: string;
-  name: string;
-  memberCount: number;
-  members: { name: string; userId: string }[];
-}[]> {
-  const { data, error } = await supabase
-    .from('groups')
-    .select('id, name, group_members(user_id, users(full_name))')
-    .eq('listing_id', listingId);
-
-  if (error) return [];
-
-  return (data || []).map((g: any) => {
-    const members = (g.group_members || []).map((m: any) => ({
-      name: m.users?.full_name || 'Unknown',
-      userId: m.user_id,
-    }));
-    return {
-      id: g.id,
-      name: g.name,
-      memberCount: members.length,
-      members,
-    };
-  });
-}
-
-export async function createOutreachPayment(
-  userId: string,
-  listingId: string,
-  packageId: string,
-  groupIds: string[],
-  message: string
-): Promise<{ clientSecret: string; paymentIntentId: string; amountCents: number }> {
-  const { data, error } = await withTimeout(
-    supabase.functions.invoke('create-outreach-payment', {
-    body: { listingId, packageId, groupIds },
-  }),
-    30000,
-    'create-outreach-payment'
-  );
-
-  if (error) throw error;
-
-  const { clientSecret, paymentIntentId, amountCents } = data;
-
-  await supabase
-    .from('host_outreach_pending')
-    .insert({
-      payment_intent_id: paymentIntentId,
-      host_id: userId,
-      listing_id: listingId,
-      message,
-      group_ids: groupIds,
-    });
-
-  return { clientSecret, paymentIntentId, amountCents };
-}
-
-export async function getContactedGroupIds(listingId: string): Promise<string[]> {
-  const { data } = await supabase
-    .from('host_outreach')
-    .select('group_id')
-    .eq('listing_id', listingId);
-
-  return (data || []).map((r: any) => r.group_id);
+  throw new Error('Join requests are not available in the beta yet.');
 }
 
 export async function likeGroup(userId: string, groupId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
   const { error } = await supabase
     .from('group_likes')
-    .upsert({ group_id: groupId, user_id: userId }, { onConflict: 'group_id,user_id' });
-  if (error) throw error;
+    .upsert({ group_id: groupId, user_id: userId }, { onConflict: 'group_id,user_id', ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
 }
 
 export async function unlikeGroupLike(userId: string, groupId: string): Promise<void> {
@@ -1534,7 +1075,7 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
     .from('group_likes')
     .select(`
       id, user_id, admin_liked_back, created_at,
-      profile:profiles(full_name, age, bio, avatar_url, zodiac_sign, gender, verified, occupation)
+      user:users!group_likes_user_id_fkey(full_name, age, bio, avatar_url, zodiac_sign, gender, occupation, identity_verified)
     `)
     .eq('group_id', groupId)
     .eq('dismissed', false)
@@ -1543,14 +1084,14 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
   return (data || []).map((r: any) => ({
     likeId: r.id,
     userId: r.user_id,
-    name: r.profile?.full_name ?? 'Unknown',
-    age: r.profile?.age ?? 0,
-    bio: r.profile?.bio ?? '',
-    avatarUrl: r.profile?.avatar_url ?? null,
-    zodiacSign: r.profile?.zodiac_sign ?? '',
-    gender: r.profile?.gender ?? '',
-    verified: r.profile?.verified ?? false,
-    occupation: r.profile?.occupation ?? '',
+    name: r.user?.full_name || 'Unknown',
+    age: r.user?.age ?? 0,
+    bio: r.user?.bio ?? '',
+    avatarUrl: r.user?.avatar_url ?? null,
+    zodiacSign: r.user?.zodiac_sign ?? '',
+    gender: r.user?.gender ?? '',
+    verified: r.user?.identity_verified ?? false,
+    occupation: r.user?.occupation ?? '',
     likedAt: r.created_at,
     adminLikedBack: r.admin_liked_back,
   }));

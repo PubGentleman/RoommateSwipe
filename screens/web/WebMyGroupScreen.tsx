@@ -74,7 +74,7 @@ export default function WebMyGroupScreen() {
       setGroup(null);
       setMembers([]);
     } catch (e: any) {
-      notify(e?.message || 'Could not leave group');
+      notify(e?.message === 'PROMOTE_REQUIRED' ? "You're the group admin. Make another member admin before you leave." : (e?.message || 'Could not leave group'));
     } finally {
       setLeaving(false);
     }
@@ -166,7 +166,7 @@ export default function WebMyGroupScreen() {
             <H3>Group settings</H3>
             <Sub style={{ marginTop: 6 }}>Manage members, invites, and visibility.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebRenterGroupDetail' as any, { groupId: group.id })} />
+              <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, { groupId: group.id })} />
               <Button label={leaving ? 'Leaving…' : 'Leave group'} variant="outline" onPress={onLeave} disabled={leaving} />
             </View>
           </Card>

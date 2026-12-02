@@ -25,30 +25,17 @@ export default function WebAcceptGroupInviteScreen() {
     } catch {}
   }, []);
 
-  useEffect(() => {
-    if (initialCode && user?.id && !joinedGroupId) {
-      // Auto-attempt join if a code was deep-linked.
-      submit(initialCode);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCode, user?.id]);
-
   const submit = async (raw?: string) => {
     if (!user?.id) { nav.navigate('Login' as any); return; }
     const c = (raw ?? code).trim().toUpperCase();
     if (!c) { notify('Enter an invite code'); return; }
     setBusy(true);
     try {
-      const result: any = await joinGroupByCode(user.id, c);
-      const gid = result?.group_id || result?.id || result;
-      if (typeof gid === 'string' && gid) {
-        setJoinedGroupId(gid);
-        if (result?.name) setGroupName(result.name);
-        await loadMembers(gid);
-        notify('Welcome to the group!');
-      } else {
-        notify('Invite accepted');
-      }
+      const result = await joinGroupByCode(user.id, c);
+      setJoinedGroupId(result.groupId);
+      if (result.groupName) setGroupName(result.groupName);
+      await loadMembers(result.groupId);
+      notify('Welcome to the group!');
     } catch (e: any) {
       notify(e?.message || 'Invalid or expired code');
     }

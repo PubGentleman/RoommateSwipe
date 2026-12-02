@@ -50,7 +50,7 @@ export default function WebGroupSetupScreen() {
       };
       const created: any = await createGroup(user.id, payload);
       notify('Group created');
-      if (created?.id) navigation.navigate('WebRenterGroupDetail' as any, { groupId: created.id });
+      if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
       setError(e?.message || 'Could not create group. Please try again.');

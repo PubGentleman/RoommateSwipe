@@ -172,3 +172,50 @@ describe('P0-5/6 contact + download pages are honest and really submit', () => {
     }
   });
 });
+
+describe('P0-6 groups use server-side RPCs and tightened RLS', () => {
+  const core = read('supabase/migrations/20261201230000_groups_beta_core.sql');
+  it('migration revokes direct member inserts and keeps invite codes in a service-only table', () => {
+    expect(core).toMatch(/revoke insert on public\.group_members from anon, authenticated/);
+    expect(core).toMatch(/revoke update on public\.group_members from anon, authenticated/);
+    expect(core).toMatch(/grant update \(muted, nickname, last_read_message_id, is_couple, partner_user_id\)/);
+    expect(core).toMatch(/group_invite_codes/);
+    expect(core).not.toMatch(/grant select[^;]*on public\.group_invite_codes to (anon|authenticated)/i);
+    for (const fn of ['create_group', 'join_group_by_code', 'join_open_group', 'manage_group_invite_code', 'respond_to_group_invite', 'leave_group', 'promote_group_member', 'remove_group_member']) {
+      expect(core).toContain(`function public.${fn}(`);
+    }
+    expect(core.match(/security definer set search_path = ''/g)!.length).toBeGreaterThanOrEqual(8);
+  });
+  it('disabled invite codes stay disabled on get', () => {
+    const sql = read('supabase/migrations/20261201232000_group_invite_code_get_respects_disable.sql');
+    expect(sql).toMatch(/case when r\.enabled then r\.code else null end/);
+  });
+  it('group service calls the RPCs and disambiguates ambiguous embeds', () => {
+    const svc = read('services/groupService.ts');
+    for (const rpc of ['create_group', 'join_group_by_code', 'join_open_group', 'leave_group', 'respond_to_group_invite', 'manage_group_invite_code', 'promote_group_member', 'remove_group_member']) {
+      expect(svc).toContain(`rpc('${rpc}'`);
+    }
+    // only the legacy createListingInquiryGroup (host-initiated, not part of this fix) still inserts members directly
+    expect(svc.match(/from\('group_members'\)\.insert\(/g)!.length).toBe(1);
+    expect(svc).toMatch(/Members join a group with an invite link or code/);
+    expect((svc.match(/listings!groups_listing_id_fkey/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(svc).not.toMatch(/(?<!company_)group_members\([^)]*user:users\(/);
+    expect(svc).not.toContain('invited_user_id');
+    expect(svc).not.toMatch(/order\('created_at', \{ ascending: true \}\);\s*\n\s*\n\s*if \(error\) throw error;\s*\n\s*return \(data \|\| \[\]\)\.map\(mapGroupMember\)/);
+  });
+  it('web group screens no longer claim fake invites or navigate to the preformed-group page', () => {
+    const nu = read('screens/web/WebNewGroupScreen.tsx');
+    expect(nu).not.toMatch(/invite\(s\) noted/);
+    expect(nu).not.toMatch(/we.ll notify them/);
+    for (const f of ['WebNewGroupScreen', 'WebGroupSetupScreen']) {
+      expect(read(`screens/web/${f}.tsx`)).not.toContain("'WebRenterGroupDetail'");
+    }
+    expect(read('screens/web/WebInviteRoommatesScreen.tsx')).toContain('/groups/accept?code=');
+    expect(read('screens/web/WebAcceptGroupInviteScreen.tsx')).not.toMatch(/Auto-attempt join/);
+  });
+  it('host group outreach no longer takes per-outreach payments', () => {
+    const s = read('screens/host/HostGroupOutreachScreen.tsx');
+    expect(s).not.toMatch(/useOutreachPayment|stripe|\$\d/i);
+    expect(s).toMatch(/subscription/i);
+  });
+});

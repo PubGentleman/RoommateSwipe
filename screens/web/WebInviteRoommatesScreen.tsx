@@ -42,7 +42,7 @@ export default function WebInviteRoommatesScreen() {
         setGroupName((grp as any)?.name || null);
         if (code) {
           const origin = (typeof window !== 'undefined' && window.location?.origin) || 'https://rhomeapp.io';
-          setLink(`${origin}/join/${code}`);
+          setLink(`${origin}/groups/accept?code=${code}`);
         }
       }
       if (!link) {
