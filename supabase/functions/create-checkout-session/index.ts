@@ -1,7 +1,7 @@
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PLANS } from '../_shared/pricing.ts';
-import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId } from '../_shared/billing.ts';
+import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase } from '../_shared/billing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 
@@ -120,6 +120,11 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const purchaseType = String(body.purchaseType || 'subscription');
+    const renterOneOff = refuseRenterOneOffPurchase(purchaseType);
+    if (renterOneOff) return jsonError(renterOneOff.message, renterOneOff.status);
+    if (!['subscription', 'boost', 'boost_pack'].includes(purchaseType)) {
+      return jsonError('Unsupported purchase type', 400);
+    }
     const successUrl = String(body.successUrl || '');
     const cancelUrl = String(body.cancelUrl || '');
 

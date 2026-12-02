@@ -190,11 +190,8 @@ export const HostPricingScreen = () => {
         }
       }
     } else if (id === 'super') {
-      const confirmed = await confirm({ title: 'Super Interest', message: 'Purchase Super Interest for $0.99?', confirmText: 'Purchase', variant: 'info' });
-      if (confirmed) {
-        purchaseSuperInterest();
-        await showAlert({ title: 'Purchased', message: 'Super Interest ready to use!', variant: 'success' });
-      }
+      // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+      return;
     }
   };
 
@@ -371,11 +368,24 @@ export const HostPricingScreen = () => {
               </View>
               <View style={styles.oneshotPriceCol}>
                 <Text style={styles.oneshotAmount}>{item.price}</Text>
-                <Pressable onPress={() => handlePurchase(item.id)}>
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.oneshotBuy}>
-                    <Text style={styles.oneshotBuyText}>{item.btnLabel}</Text>
-                  </LinearGradient>
-                </Pressable>
+                {item.id === 'super' ? (
+                  <Pressable
+                    disabled
+                    accessibilityState={{ disabled: true }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Coming soon"
+                  >
+                    <View style={[styles.oneshotBuy, { opacity: 0.5 }]}>
+                      <Text style={styles.oneshotBuyText}>Coming soon</Text>
+                    </View>
+                  </Pressable>
+                ) : (
+                  <Pressable onPress={() => handlePurchase(item.id)}>
+                    <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.oneshotBuy}>
+                      <Text style={styles.oneshotBuyText}>{item.btnLabel}</Text>
+                    </LinearGradient>
+                  </Pressable>
+                )}
               </View>
             </View>
           ))}

@@ -205,6 +205,9 @@ export const RENTER_UPGRADES_COMING_SHORT = 'Upgrades coming';
 export const HOST_START_FREE_COPY =
   'Start free with 1 listing. Upgrade any time for more.';
 
+/** Renter payments stay off until Errol says go. */
+export const RENTER_PAYMENTS_ENABLED = false;
+
 /** Wording guard for plan names, Stripe products and UI copy (§B6 #6). */
 export function forbiddenPricingWording(text: string): string | null {
   const m = /\b(placements?|placed|commissions?|finder'?s?\s+fees?|success\s+fees?)\b/i.exec(text);

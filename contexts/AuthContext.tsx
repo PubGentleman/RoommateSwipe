@@ -23,6 +23,8 @@ import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
+import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabase/functions/_shared/pricing.ts';
+
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -1859,6 +1861,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const purchaseUndoPass = async (): Promise<{ success: boolean; message: string }> => {
+    if (!RENTER_PAYMENTS_ENABLED) {
+      return { success: false, message: RENTER_UPGRADES_COMING_COPY };
+    }
     if (!user) {
       return { success: false, message: 'Not logged in' };
     }
@@ -2896,6 +2901,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const purchaseSuperInterest = async (): Promise<{ success: boolean; message: string }> => {
+    if (!RENTER_PAYMENTS_ENABLED) {
+      return { success: false, message: RENTER_UPGRADES_COMING_COPY };
+    }
     if (!user) return { success: false, message: 'Not logged in' };
     const current = user.purchases?.superInterestsRemaining || 0;
     const updated = {

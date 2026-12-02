@@ -5,7 +5,7 @@
  * customers are found via subscriptions.stripe_customer_id; every event is claimed once in
  * stripe_processed_events and the claim is released if processing fails so Stripe's retry works.
  */
-import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer } from './billing.ts';
+import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer, isRenterOneOffPurchaseType } from './billing.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
@@ -97,6 +97,7 @@ async function onSubscriptionEvent(event: any, admin: any): Promise<EventResult>
 async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult> {
   const session = event.data.object;
   const meta = session.metadata || {};
+  if (isRenterOneOffPurchaseType(meta.type)) return ok({ skipped: 'renter_one_off_not_sold' });
 
   if (session.mode === 'subscription') {
     // Plan state arrives with customer.subscription.created/updated; here we only make sure the
@@ -176,6 +177,7 @@ async function onIdentityVerified(event: any, admin: any): Promise<EventResult> 
 async function onPaymentIntentSucceeded(event: any, admin: any): Promise<EventResult> {
   const pi = event.data.object;
   const m = pi.metadata || {};
+  if (isRenterOneOffPurchaseType(m.type)) return ok({ skipped: 'renter_one_off_not_sold' });
   if (m.type === 'group_unlock') {
     await admin.from('group_listing_matches').update({ unlock_status: 'unlocked', unlock_paid_at: new Date().toISOString() }).eq('id', m.match_id);
     const { data: match } = await admin.from('group_listing_matches').select('group_id, listing:listings(title, neighborhood)').eq('id', m.match_id).single();

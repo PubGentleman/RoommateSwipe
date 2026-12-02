@@ -1684,19 +1684,8 @@ export const RoommatesScreen = () => {
   
 
   const handlePurchaseUndoPass = async () => {
-    setProcessingUndoPass(true);
-    const result = await purchaseUndoPass();
-    setProcessingUndoPass(false);
-    
-    if (result.success) {
-      setShowUndoUpgradeModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      if (result.message.includes('payment method')) {
-        (navigation as any).navigate('Plans');
-        setShowUndoUpgradeModal(false);
-      }
-    }
+    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    return;
   };
 
   const handleMessageClick = async () => {
@@ -2617,12 +2606,14 @@ export const RoommatesScreen = () => {
               {user?.subscription?.plan !== 'plus' ? (
                 <>
                   <Pressable
-                    style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: processingUndoPass ? 0.7 : 1 }]}
-                    onPress={handlePurchaseUndoPass}
-                    disabled={processingUndoPass}
+                    style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: 0.5 }]}
+                    disabled
+                    accessibilityState={{ disabled: true }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Coming soon"
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      {processingUndoPass ? 'Processing...' : 'Get 24hr Pass - $1.99'}
+                      Coming soon
                     </ThemedText>
                   </Pressable>
                   <Pressable
@@ -2678,7 +2669,7 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                'Upgrades coming'
+                Upgrades coming
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {canSuperLike().message}
@@ -2770,19 +2761,18 @@ export const RoommatesScreen = () => {
             </View>
             <View style={styles.vipModalActions}>
               <Pressable
-                style={[styles.vipUpgradeButton, { backgroundColor: '#4A90E2', marginBottom: Spacing.sm }]}
-                onPress={async () => {
-                  await purchaseSuperInterest();
-                  setShowSuperInterestUpsell(false);
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                }}
+                style={[styles.vipUpgradeButton, { backgroundColor: '#4A90E2', marginBottom: Spacing.sm, opacity: 0.5 }]}
+                disabled
+                accessibilityState={{ disabled: true }}
+                accessibilityRole="button"
+                accessibilityLabel="Coming soon"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  3 Super Interests for $1.99
+                  Coming soon
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
-                Or $0.99 each
+                Coming soon
               </ThemedText>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#ff6b5b', marginBottom: Spacing.sm }]}
