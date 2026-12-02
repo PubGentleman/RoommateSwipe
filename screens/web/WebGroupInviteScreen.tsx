@@ -6,6 +6,7 @@ import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyPendingInvites, respondToInvite, joinGroupByCode } from '../../services/groupService';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const GREEN = '#22C55E';
 
@@ -112,10 +113,7 @@ export default function WebGroupInviteScreen() {
         style={{ flex: 1, backgroundColor: C.bg2 }}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 480, alignItems: 'center' }}
       >
-        <View style={s.logo}>
-          <View style={[s.logoDot, { backgroundColor: C.primary }]} />
-          <Text style={s.logoText}>Rhome</Text>
-        </View>
+        <View style={s.logo}><WebBrandLogo height={34} /></View>
 
         <View style={s.card}>
           <View style={s.iconCircle}>

@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { C, R, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { openUrl } from './_actions';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const FEATURES: { icon: string; title: string; desc: string; tint: string }[] = [
   { icon: 'users', title: 'Roommate matching', desc: 'Swipe through compatible roommates with Pi-powered scores.', tint: C.primary },
@@ -38,7 +39,7 @@ export default function WebAboutInAppScreen() {
 
         {/* Hero */}
         <View style={s.hero}>
-          <Text style={s.heroLogo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+          <WebBrandLogo height={38} plate />
           <H1 style={{ marginTop: 12, fontSize: 32, textAlign: 'center', color: '#fff' }}>
             Live with people you actually like.
           </H1>

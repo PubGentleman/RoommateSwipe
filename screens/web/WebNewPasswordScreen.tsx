@@ -5,6 +5,7 @@ import { Feather } from '../../components/VectorIcons';
 import { C, Button, WebPage } from './_shell';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 type Rule = { key: string; label: string; ok: boolean };
 
@@ -40,7 +41,7 @@ export default function WebNewPasswordScreen() {
     <WebPage>
       <View style={s.page}>
         <View style={s.card}>
-          <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+          <WebBrandLogo height={40} />
           <View style={{ alignItems: 'center', marginTop: 16 }}>
             <View style={s.lockCircle}>
               <Feather name="lock" size={28} color={C.primary} />

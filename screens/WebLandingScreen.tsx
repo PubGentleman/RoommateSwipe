@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions, Linking, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../components/VectorIcons';
+import { WebBrandLogo } from '../components/WebBrandLogo';
 
 interface WebLandingScreenProps {
   onLogin: () => void;
@@ -55,10 +56,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
       {/* NAV */}
       <View style={[styles.navWrap, Platform.OS === 'web' ? ({ position: 'sticky' } as any) : null, { top: 0 }]}>
         <View style={[styles.nav, isMobile && styles.navMobile]}>
-          <Pressable onPress={onLogin} style={styles.navLogo}>
-            <Text style={styles.logoText}>Rhome</Text>
-            <Text style={styles.logoDot}>.</Text>
-          </Pressable>
+          <WebBrandLogo height={38} onPress={onLogin} />
           {!isMobile && (
             <View style={styles.navLinks}>
               <Pressable onPress={onLogin}><Text style={styles.navLink}>How it works</Text></Pressable>
@@ -119,7 +117,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
               <View style={styles.phoneFrame}>
                 <View style={styles.phoneScreen}>
                   <View style={styles.phoneHeader}>
-                    <Text style={styles.phoneLogo}>Rhome<Text style={{ color: C.coral }}>.</Text></Text>
+                    <WebBrandLogo height={24} />
                     <Feather name="bell" size={18} color={C.yellow} />
                   </View>
                   <View style={styles.notifCard}>
@@ -225,10 +223,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
       <View style={styles.footer}>
         <View style={[styles.footerInner, isMobile && { flexDirection: 'column', gap: 32 }]}>
           <View style={[styles.footerCol, isMobile && { width: '100%' as any }]}>
-            <View style={styles.navLogo}>
-              <View style={styles.logoMark}><Text style={styles.logoMarkText}>R</Text></View>
-              <Text style={styles.logoText}>Rhome</Text>
-            </View>
+            <WebBrandLogo height={38} />
             <Text style={styles.footerTagline}>Better roommates. Better homes.{'\n'}Powered by Pi AI.</Text>
           </View>
           <View style={styles.footerCol}>

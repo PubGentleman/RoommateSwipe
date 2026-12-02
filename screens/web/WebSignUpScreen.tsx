@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -58,7 +59,7 @@ export default function WebSignUpScreen() {
       <View style={s.split}>
         <View style={s.left}>
           <View style={s.form}>
-            <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+            <View style={{ marginBottom: 24 }}><WebBrandLogo height={40} /></View>
 
             <View style={s.steps}>
               <View style={[s.step, s.stepDone]} />

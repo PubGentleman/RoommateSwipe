@@ -4,6 +4,7 @@ import { useRoute } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
 import { notify, openUrl } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 export default function WebVerificationPendingScreen() {
   const route = useRoute<any>();
@@ -15,7 +16,7 @@ export default function WebVerificationPendingScreen() {
     <WebPage>
     <View style={s.page}>
       <View style={s.card}>
-        <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+        <WebBrandLogo height={40} />
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <View style={s.bigCircle}><Text style={{ fontSize: 40 }}>📧</Text></View>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 16 }}>Check your email</Text>

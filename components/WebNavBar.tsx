@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { useTheme } from '../hooks/useTheme';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
+import { WebBrandLogo } from './WebBrandLogo';
 
 interface NavItem {
   key: string;
@@ -15,11 +16,10 @@ interface WebNavBarProps {
   items: NavItem[];
   activeKey: string;
   onSelect: (key: string) => void;
-  logoText?: string;
 }
 
-export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: WebNavBarProps) {
-  const { theme } = useTheme();
+export function WebNavBar({ items, activeKey, onSelect }: WebNavBarProps) {
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { unreadCount } = useNotificationContext();
   const { logout } = useAuth();
@@ -39,7 +39,7 @@ export function WebNavBar({ items, activeKey, onSelect, logoText = 'Rhome' }: We
   return (
     <View style={styles.bar} accessibilityRole="navigation">
       <View style={styles.inner}>
-        <Text style={styles.logo} accessibilityRole="header">{logoText}</Text>
+        <WebBrandLogo height={34} tone={isDark ? 'onDark' : 'onLight'} />
         <View style={styles.navItems}>
           {items.map((item) => {
             const isActive = activeKey === item.key;

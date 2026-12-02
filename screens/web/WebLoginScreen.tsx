@@ -7,6 +7,7 @@ import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { SocialAuthButtons } from './SocialAuthButtons';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -48,7 +49,7 @@ export default function WebLoginScreen() {
       <View style={[s.split, isNarrow && { flexDirection: 'column' }]}>
         <View style={s.left}>
           <View style={s.form}>
-            <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+            <View style={{ marginBottom: 28 }}><WebBrandLogo height={40} /></View>
             <Text style={s.h1}>Welcome back</Text>
             <Text style={s.lead}>Log in to your roommate finder account</Text>
 

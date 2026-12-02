@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Btn } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -212,7 +213,7 @@ export default function WebHostOnboardingScreen() {
       <View style={st.split}>
         <View style={st.left}>
           <View style={st.form}>
-            <Text style={st.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+            <View style={{ marginBottom: 24 }}><WebBrandLogo height={40} /></View>
 
             <View style={st.steps}>
               {[1,2,3,4].map((n) => (

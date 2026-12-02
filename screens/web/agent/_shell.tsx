@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
+import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -89,7 +90,7 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
     <View style={ss.sidebar}>
       <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
-          <Text style={ss.logoText}>Rhome<Text style={{ color: A.primary }}>.</Text></Text>
+          <WebBrandLogo height={34} />
         </View>
         <View style={ss.modeBadge}>
           <View style={ss.modeDot} />

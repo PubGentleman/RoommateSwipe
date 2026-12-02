@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 export default function WebForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -19,7 +20,7 @@ export default function WebForgotPasswordScreen() {
     <WebPage>
     <View style={s.page}>
       <View style={s.card}>
-        <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+        <WebBrandLogo height={40} />
         <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 24 }}>Forgot password?</Text>
         <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Enter your email and we'll send a reset link</Text>
 

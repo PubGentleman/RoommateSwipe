@@ -3,6 +3,7 @@ import { View, Text, Pressable, TextInput, ScrollView, Platform } from 'react-na
 import { useNavigation } from '@react-navigation/native';
 import { notify } from '../_actions';
 import { C, Btn, H1, H3, H4, Sub, Small } from './_shell';
+import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
 const STEPS = [
   { n: 1, label: 'Account' },
@@ -48,7 +49,7 @@ export default function WebCompanyOnboardingScreen() {
           : {}),
       }}>
         <View style={{ maxWidth: 920, width: '100%' as any, alignSelf: 'center' }}>
-          <Text style={{ fontSize: 26, fontWeight: '800', color: '#fff' }}>Rhome<Text style={{ color: '#FFE5E5' }}>.</Text></Text>
+          <WebBrandLogo height={38} plate />
           <Text style={{ fontSize: 32, fontWeight: '800', color: '#fff', marginTop: 24, letterSpacing: -0.6 }}>Set up your company</Text>
           <Sub style={{ color: 'rgba(255,255,255,0.85)', marginTop: 6 }}>Step {step} of 4 · Tell renters who you are and what you offer</Sub>
         </View>

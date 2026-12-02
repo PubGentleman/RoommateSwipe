@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
 export const M = {
   bg: '#FFFFFF',
@@ -50,11 +51,7 @@ export function MarketingShell({
       <View style={s.navbar}>
         <View style={s.wrap}>
           <View style={s.navRow}>
-            <Pressable onPress={() => go('WebHome')}>
-              <Text style={s.logo}>
-                Rhome<Text style={{ color: M.primary }}>.</Text>
-              </Text>
-            </Pressable>
+            <WebBrandLogo height={38} onPress={() => go('WebHome')} />
             <View style={s.navLinks}>
               {NAV_ITEMS.map((it) => (
                 <Pressable key={it.key} onPress={() => go(it.key)}>
@@ -83,9 +80,7 @@ export function MarketingShell({
         <View style={s.wrap}>
           <View style={s.footerGrid}>
             <View style={s.footerCol}>
-              <Text style={s.logo}>
-                Rhome<Text style={{ color: M.primary }}>.</Text>
-              </Text>
+              <WebBrandLogo height={38} />
               <Text style={[s.footerSmall, { marginTop: 12 }]}>
                 The easiest way to find roommates and apartments together.
               </Text>

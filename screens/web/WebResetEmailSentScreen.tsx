@@ -5,6 +5,7 @@ import { Feather } from '../../components/VectorIcons';
 import { C, Button, WebPage } from './_shell';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 export default function WebResetEmailSentScreen() {
   const navigation = useNavigation<any>();
@@ -37,7 +38,7 @@ export default function WebResetEmailSentScreen() {
     <WebPage>
       <View style={s.page}>
         <View style={s.card}>
-          <Text style={s.logo}>Rhome<Text style={{ color: C.primary }}>.</Text></Text>
+          <WebBrandLogo height={40} />
           <View style={{ alignItems: 'center', marginTop: 24 }}>
             <View style={s.envCircle}>
               <Feather name="mail" size={36} color={C.primary} />

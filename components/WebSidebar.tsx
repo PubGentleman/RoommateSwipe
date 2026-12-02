@@ -7,6 +7,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { useAdminRole } from '../hooks/useAdminRole';
+import { WebBrandLogo } from './WebBrandLogo';
 
 export const SIDEBAR_WIDTH = 240;
 export const SIDEBAR_COLLAPSED_WIDTH = 240;
@@ -142,7 +143,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
       <ScrollView contentContainerStyle={ss.scrollInner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
-          <Text style={ss.logoText}>Rhome<Text style={ss.logoDot}>.</Text></Text>
+          <WebBrandLogo height={34} />
           {(() => {
             const role = (user as any)?.role;
             const ht = (user as any)?.hostType;
