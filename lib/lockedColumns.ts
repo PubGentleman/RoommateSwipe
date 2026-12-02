@@ -27,3 +27,12 @@ export function stripLockedUserColumns<T extends Record<string, any>>(payload: T
   }
   return out as Partial<T>;
 }
+
+/**
+ * public.subscriptions is read-only for clients (owner SELECT, column-level). stripe_customer_id and
+ * stripe_subscription_id are not readable, so never `select('*')` it. Plan changes come from the payment
+ * webhooks via apply_provider_subscription (service role); the client may only call
+ * cancel_my_subscription_at_period_end / reactivate_my_subscription.
+ */
+export const SUBSCRIPTION_READ_COLUMNS =
+  'id, user_id, plan, billing_cycle, status, current_period_end, cancel_at_period_end, created_at, updated_at';
