@@ -10,7 +10,7 @@ export const PRIVACY_BY_VARIANT: Record<'full_disclosure' | 'removed', string | 
  * a plain text search of the repo (and of the build) finds none of them, including here.
  */
 export const FORBIDDEN_PRIVACY_SENTENCES: string[] = [
-  ['is not used to', 'match you or filter your results'].join(' '),
+  ['is not used to', 'match you or', 'filter your results'].join(' '),
   ['It is not shown', 'on your profile'].join(' '),
   ['not shown to other', 'people in the app'].join(' '),
   ['not shown to other', 'users'].join(' '),
