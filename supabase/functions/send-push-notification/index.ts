@@ -1,211 +1,132 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+// DRAFT (not deployed). Replaces send-push-notification. Fixes (security):
+//  (1) any signed-in user could push ANY title/body to ANY user id;
+//  (2) the DB-webhook branch ({type:'INSERT', table, record}) had NO authentication at all, so anyone on the internet could
+//      forge a "new message" push from any sender to any match.
+// New rules:
+//  - Webhook branch: caller must present the service-role key as Bearer token OR the shared secret header
+//    `x-webhook-secret` equal to env PUSH_WEBHOOK_SECRET. Otherwise 401.
+//  - Client branch (user JWT): only these templates, text is fixed server-side (client title/body ignored), and the caller must have a
+//    real relationship with the recipient:
+//       interest_received -> caller has an interest_cards row sender=caller, recipient=userId
+//       interest_accepted / match -> caller and userId are the two sides of a match
+//  - Shared helper fixed too: push_tokens has no is_active column live (the old filter made every push 'no_tokens').
+// Deploy with verify_jwt = false because the webhook branch authenticates itself (service key / secret); the client branch checks the JWT.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { notifyUser } from '../_shared/pushNotifications.ts';
+import { notifyUser, sendPushToUser } from '../_shared/pushNotifications.ts';
 
-const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-secret',
+  'Content-Type': 'application/json',
+};
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: cors });
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-      },
-    });
-  }
+const CLIENT_TEMPLATES: Record<string, { title: string; body: string }> = {
+  interest_received: { title: 'Someone likes you!', body: 'Open Rhome to see who sent you interest' },
+  interest_accepted: { title: "It's a match!", body: 'You have a new match. Start chatting!' },
+  match: { title: "It's a match!", body: 'You have a new match. Start chatting!' },
+};
 
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Content-Type': 'application/json',
-  };
+function timingSafeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
 
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   try {
-    const payload = await req.json();
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const admin = createClient(url, serviceKey);
+    const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const secret = Deno.env.get('PUSH_WEBHOOK_SECRET') ?? '';
+    const sentSecret = req.headers.get('x-webhook-secret') ?? '';
+    const isServer = (!!bearer && timingSafeEqual(bearer, serviceKey)) || (!!secret && !!sentSecret && timingSafeEqual(sentSecret, secret));
 
-    if (payload.userId && payload.type && payload.title && payload.body) {
-      const authHeader = req.headers.get('Authorization');
-      if (!authHeader) {
-        return new Response(JSON.stringify({ error: 'Missing authorization' }), {
-          status: 401, headers: corsHeaders,
-        });
+    const payload = await req.json().catch(() => ({}));
+
+    // ---------- client branch ----------
+    if (payload && payload.userId && payload.type && !payload.record) {
+      if (!bearer) return json({ error: 'Missing authorization' }, 401);
+      const { data: { user }, error: authError } = isServer ? { data: { user: null }, error: null } : await admin.auth.getUser(bearer);
+      if (!isServer && (authError || !user)) return json({ error: 'Unauthorized' }, 401);
+      const recipient = String(payload.userId);
+
+      if (isServer) {
+        // trusted server caller may send any notification
+        if (!payload.title || !payload.body) return json({ error: 'title and body required' }, 400);
+        await notifyUser(admin, recipient, { type: payload.type, title: payload.title, body: payload.body, data: payload.data || {} });
+        return json({ success: true });
       }
 
-      const { data: { user }, error: authError } = await supabase.auth.getUser(
-        authHeader.replace('Bearer ', '')
-      );
-      if (authError || !user) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401, headers: corsHeaders,
-        });
+      const tpl = CLIENT_TEMPLATES[String(payload.type)];
+      if (!tpl) return json({ error: 'Notification type not allowed' }, 403);
+      if (recipient === user!.id) return json({ error: 'Not allowed' }, 403);
+
+      let related = false;
+      if (payload.type === 'interest_received') {
+        const { data } = await admin.from('interest_cards').select('id').eq('sender_id', user!.id).eq('recipient_id', recipient).limit(1);
+        related = !!data?.length;
+      } else {
+        const { data } = await admin.from('matches').select('id')
+          .or(`and(user_id_1.eq.${user!.id},user_id_2.eq.${recipient}),and(user_id_1.eq.${recipient},user_id_2.eq.${user!.id})`).limit(1);
+        related = !!data?.length;
       }
-      await notifyUser(supabase, payload.userId, {
-        type: payload.type,
-        title: payload.title,
-        body: payload.body,
-        data: payload.data || {},
-      });
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-      });
+      if (!related) return json({ error: 'Not allowed' }, 403);
+
+      const data: Record<string, unknown> = {};
+      if (typeof payload.data?.matchId === 'string' && /^[0-9a-f-]{36}$/i.test(payload.data.matchId)) data.matchId = payload.data.matchId;
+      await notifyUser(admin, recipient, { type: String(payload.type), title: tpl.title, body: tpl.body, data });
+      return json({ success: true });
     }
 
+    // ---------- webhook branch (DB webhook on messages / group_messages) ----------
+    if (!isServer) return json({ error: 'Unauthorized' }, 401);
     const { type, record, table } = payload;
+    if (type !== 'INSERT' || !record) return json({ ok: true, skipped: 'not an insert' });
 
-    if (type !== 'INSERT') {
-      return new Response('Not an insert', { status: 200 });
-    }
+    const preview = (content: string, mt?: string) => {
+      let body = content || '';
+      if (mt === 'image') body = 'Sent a photo';
+      if (mt === 'file') body = 'Sent a file';
+      if (mt === 'visit_request') body = 'Sent a visit request';
+      if (mt === 'booking_offer') body = 'Sent a booking offer';
+      return body.length > 100 ? body.slice(0, 97) + '...' : body;
+    };
 
     if (table === 'messages') {
       const { match_id, sender_id, content, message_type } = record;
-
-      const { data: match } = await supabase
-        .from('matches')
-        .select('user_id_1, user_id_2')
-        .eq('id', match_id)
-        .single();
-
-      if (!match) return new Response('Match not found', { status: 200 });
-
-      const recipientId = match.user_id_1 === sender_id
-        ? match.user_id_2
-        : match.user_id_1;
-
-      const { data: sender } = await supabase
-        .from('users')
-        .select('full_name')
-        .eq('id', sender_id)
-        .single();
-
-      const { data: tokenRow } = await supabase
-        .from('push_tokens')
-        .select('token')
-        .eq('user_id', recipientId)
-        .single();
-
-      if (!tokenRow?.token) return new Response('No push token', { status: 200 });
-
-      const senderName = sender?.full_name || 'Someone';
-      let body = content || '';
-      if (message_type === 'image') body = 'Sent a photo';
-      if (message_type === 'file') body = 'Sent a file';
-      if (message_type === 'visit_request') body = 'Sent a visit request';
-      if (message_type === 'booking_offer') body = 'Sent a booking offer';
-      if (body.length > 100) body = body.substring(0, 97) + '...';
-
-      await sendExpoPush(tokenRow.token, {
-        title: senderName,
-        body,
-        data: {
-          type: 'new_message',
-          matchId: match_id,
-          senderId: sender_id,
-        },
+      const { data: match } = await admin.from('matches').select('user_id_1, user_id_2').eq('id', match_id).maybeSingle();
+      if (!match || ![match.user_id_1, match.user_id_2].includes(sender_id)) return json({ ok: true, skipped: 'sender not in match' });
+      const recipientId = match.user_id_1 === sender_id ? match.user_id_2 : match.user_id_1;
+      const { data: sender } = await admin.from('users').select('full_name').eq('id', sender_id).maybeSingle();
+      await sendPushToUser(admin, recipientId, 'message', {
+        title: sender?.full_name || 'Someone',
+        body: preview(content, message_type),
+        data: { type: 'new_message', matchId: match_id, senderId: sender_id },
         channelId: 'messages',
       });
-
     } else if (table === 'group_messages') {
       const { group_id, sender_id, content } = record;
-
-      const { data: members } = await supabase
-        .from('group_members')
-        .select('user_id')
-        .eq('group_id', group_id)
-        .eq('status', 'active')
-        .neq('user_id', sender_id);
-
-      if (!members || members.length === 0) {
-        return new Response('No recipients', { status: 200 });
-      }
-
-      const { data: group } = await supabase
-        .from('groups')
-        .select('name, listing_address')
-        .eq('id', group_id)
-        .single();
-
-      const { data: sender } = await supabase
-        .from('users')
-        .select('full_name')
-        .eq('id', sender_id)
-        .single();
-
+      const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', group_id).eq('status', 'active').neq('user_id', sender_id);
+      if (!members?.length) return json({ ok: true, skipped: 'no recipients' });
+      const { data: group } = await admin.from('groups').select('name, listing_address').eq('id', group_id).maybeSingle();
+      const { data: sender } = await admin.from('users').select('full_name').eq('id', sender_id).maybeSingle();
       const groupName = group?.name || group?.listing_address || 'Group';
-      const senderName = sender?.full_name || 'Someone';
-      let body = content || '';
-      if (body.length > 100) body = body.substring(0, 97) + '...';
-
-      const recipientIds = members.map((m: any) => m.user_id);
-      const { data: tokens } = await supabase
-        .from('push_tokens')
-        .select('token')
-        .in('user_id', recipientIds);
-
-      if (!tokens || tokens.length === 0) {
-        return new Response('No push tokens', { status: 200 });
+      for (const m of members) {
+        await sendPushToUser(admin, m.user_id, 'message', {
+          title: groupName,
+          body: `${sender?.full_name || 'Someone'}: ${preview(content)}`,
+          data: { type: 'new_group_message', groupId: group_id, senderId: sender_id },
+          channelId: 'messages',
+        });
       }
-
-      const pushMessages = tokens.map((t: any) => ({
-        to: t.token,
-        title: groupName,
-        body: `${senderName}: ${body}`,
-        data: {
-          type: 'new_group_message',
-          groupId: group_id,
-          senderId: sender_id,
-        },
-        channelId: 'messages',
-        sound: 'default',
-      }));
-
-      await fetch(EXPO_PUSH_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(pushMessages),
-      });
     }
-
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { 'Content-Type': 'application/json' },
-      status: 200,
-    });
-  } catch (error) {
-    console.error('Push notification error:', error);
-    return new Response(JSON.stringify({ error: String(error) }), {
-      headers: { 'Content-Type': 'application/json' },
-      status: 500,
-    });
+    return json({ success: true });
+  } catch (e) {
+    console.error('push error', e);
+    return json({ error: 'Internal error' }, 500);
   }
 });
-
-async function sendExpoPush(token: string, message: {
-  title: string;
-  body: string;
-  data?: Record<string, any>;
-  channelId?: string;
-}) {
-  const response = await fetch(EXPO_PUSH_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-    body: JSON.stringify({
-      to: token,
-      title: message.title,
-      body: message.body,
-      data: message.data || {},
-      sound: 'default',
-      channelId: message.channelId || 'messages',
-    }),
-  });
-
-  if (!response.ok) {
-    console.error('Expo push failed:', await response.text());
-  }
-}

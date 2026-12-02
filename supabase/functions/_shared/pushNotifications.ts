@@ -54,8 +54,7 @@ export async function sendPushToUser(
   const { data: tokens, error } = await supabase
     .from('push_tokens')
     .select('token')
-    .eq('user_id', userId)
-    .eq('is_active', true);
+    .eq('user_id', userId); // push_tokens has no is_active column (live schema)
 
   if (error || !tokens || tokens.length === 0) {
     return { sent: 0, skipped: 'no_tokens' };
@@ -87,9 +86,10 @@ export async function sendPushToUser(
       for (let i = 0; i < result.data.length; i++) {
         const ticket = result.data[i];
         if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
+          // No is_active column live: a dead token is simply removed.
           await supabase
             .from('push_tokens')
-            .update({ is_active: false })
+            .delete()
             .eq('token', tokens[i].token);
         }
       }
