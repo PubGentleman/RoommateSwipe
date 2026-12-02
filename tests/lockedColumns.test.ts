@@ -78,7 +78,7 @@ describe('locked trust/billing columns', () => {
     expect(read('services/referralService.ts')).toContain("rpc('claim_referral'");
     expect(read('services/referralService.ts')).toContain("rpc('advance_my_referral'");
     expect(read('services/referralService.ts')).toContain("rpc('spend_my_referral_credits'");
-    expect(read('services/subscriptionService.ts')).toContain("rpc('set_my_agent_plan'");
+    expect(read('services/accountSetupService.ts')).toContain("rpc('set_my_agent_plan'");
     expect(read('services/accountSetupService.ts')).toContain("rpc('set_my_host_setup'");
     const auth = read('contexts/AuthContext.tsx');
     expect(auth).toContain('stripLockedUserColumns(supabaseFields)');

@@ -1,5 +1,6 @@
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { supabase } from '../lib/supabase';
+import { SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 // NOTE: No automatic retry for payment operations — user should explicitly retry
 
 export type RenterPlan = 'basic' | 'plus' | 'elite';
@@ -11,7 +12,7 @@ export async function getSubscription(userId: string) {
 
   const { data, error } = await supabase
     .from('subscriptions')
-    .select('*')
+    .select(SUBSCRIPTION_READ_COLUMNS)
     .eq('user_id', userId)
     .single();
 
@@ -19,84 +20,34 @@ export async function getSubscription(userId: string) {
   return data;
 }
 
-export async function updateSubscription(userId: string, plan: string, billingCycle: BillingCycle) {
-  if (!userId) throw new Error('Not authenticated');
-
-  const periodEnd = calculatePeriodEnd(billingCycle);
-
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .update({
-      plan,
-      billing_cycle: billingCycle,
-      status: 'active',
-      current_period_end: periodEnd,
-      cancel_at_period_end: false,
-    })
-    .eq('user_id', userId)
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  // Canonical prices (pricing.ts) — the old 1999/4999/9999, 4900/9900/14900, 19900/39900 table was stale.
-  const monthlyPrice = Math.round(monthlyDollars(plan) * 100);
-  // Annual = 10× monthly (pricing.ts), not 12×.
-  const priceCents = billingCycle === 'annual' ? Math.round(annualDollars(plan) * 100)
-    : billingCycle === '3month' ? monthlyPrice * 3 : monthlyPrice;
-  if (priceCents > 0) {
-    const { error: txErr } = await supabase.from('host_transactions').insert({
-      host_id: userId,
-      type: 'subscription_payment',
-      amount_cents: priceCents,
-      description: `${plan} plan - ${billingCycle}`,
-      metadata: { plan, billingCycle, monthlyPrice },
-    });
-    if (txErr) console.error('[RevenueService] Failed to record subscription tx:', txErr.message);
-  }
-
-  const agentPlans = ['pay_per_use', 'starter', 'pro', 'business'];
-  if (agentPlans.includes(plan)) {
-    // agent_plan is a locked column; the RPC checks for a matching active subscription.
-    const { error: planError } = await supabase.rpc('set_my_agent_plan', { p_plan: plan });
-    if (planError) console.warn('[RevenueService] agent plan not applied:', planError.message);
-  }
-
-  return data;
+/**
+ * Plans are applied by the server only (payment webhooks -> apply_provider_subscription). The browser can no
+ * longer write public.subscriptions, so there is nothing to "update" from the client. Kept as a clear error for
+ * any stray caller instead of silently doing nothing.
+ */
+export async function updateSubscription(_userId: string, _plan: string, _billingCycle: BillingCycle): Promise<never> {
+  throw new Error('Plan changes are applied after payment is confirmed; they cannot be set from the app.');
 }
 
 export async function cancelSubscription(userId: string) {
   if (!userId) throw new Error('Not authenticated');
-
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .update({
-      status: 'cancelling',
-      cancel_at_period_end: true,
-    })
-    .eq('user_id', userId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+  const { error } = await supabase.rpc('cancel_my_subscription_at_period_end');
+  if (error) throw new Error(friendlySubscriptionError(error.message));
+  return getSubscription(userId);
 }
 
 export async function reactivateSubscription(userId: string) {
   if (!userId) throw new Error('Not authenticated');
+  const { error } = await supabase.rpc('reactivate_my_subscription');
+  if (error) throw new Error(friendlySubscriptionError(error.message));
+  return getSubscription(userId);
+}
 
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .update({
-      status: 'active',
-      cancel_at_period_end: false,
-    })
-    .eq('user_id', userId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+function friendlySubscriptionError(message: string): string {
+  if (message.startsWith('PROVIDER_MANAGED')) {
+    return 'This subscription is billed through your payment provider. Use Manage billing to change or cancel it.';
+  }
+  return message;
 }
 
 function calculatePeriodEnd(cycle: BillingCycle): string {

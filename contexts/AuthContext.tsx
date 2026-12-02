@@ -6,7 +6,7 @@ import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
 import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { stripLockedUserColumns } from '../lib/lockedColumns';
+import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import type { Session } from '@supabase/supabase-js';
 import { activateBoost as boostServiceActivateBoost, deactivateExpiredBoosts } from '../services/boostService';
 import { getAgentPlanLimits, getAgentListingLimitMessage, type AgentPlan } from '../constants/planLimits';
@@ -423,7 +423,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let [userResult, profileResult, subscriptionResult] = await Promise.all([
         fetchMyUserRow(),
         fetchMyProfileRow(),
-        supabase.from('subscriptions').select('*').eq('user_id', session.user.id).maybeSingle(),
+        supabase.from('subscriptions').select(SUBSCRIPTION_READ_COLUMNS).eq('user_id', session.user.id).maybeSingle(),
       ]);
 
       let userData = userResult.data;
@@ -1139,15 +1139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
     setUser(updatedUser);
-    try {
-      await supabase.from('subscriptions').update({
-        host_status: 'cancelling',
-        host_scheduled_plan: 'free',
-        host_scheduled_change_date: expiresAt.toISOString(),
-      }).eq('user_id', user.id);
-    } catch (e) {
-      console.log('[Auth] Supabase host cancel sync failed:', e);
-    }
+    // public.subscriptions is server-written only; the cancellation itself is handled by the payment provider.
     console.log(`[Auth] Host subscription set to cancel at period end: ${expiresAt}`);
   };
 
@@ -1165,15 +1157,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
     setUser(updatedUser);
-    try {
-      await supabase.from('subscriptions').update({
-        host_status: 'active',
-        host_scheduled_plan: null,
-        host_scheduled_change_date: null,
-      }).eq('user_id', user.id);
-    } catch (e) {
-      console.log('[Auth] Supabase host reactivate sync failed:', e);
-    }
   };
 
   const cleanupAgentData = async (userId: string) => {
@@ -1309,9 +1292,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
-    const updatePayload: Record<string, string | boolean> = { plan: 'plus', billing_cycle: billingCycle, status: 'active', current_period_end: expiresAt.toISOString(), cancel_at_period_end: false };
-    if (stripeSubscriptionId) updatePayload.stripe_subscription_id = stripeSubscriptionId;
-    await supabase.from('subscriptions').update(updatePayload).eq('user_id', user.id);
+    // The plan row in public.subscriptions is written by the payment webhook (service role), never from the browser.
+    void stripeSubscriptionId;
     setUser(updatedUser);
     console.log('[Auth] Upgraded to Plus:', updatedUser.subscription);
     processReferralCommission(user.id, 'plus').catch(createErrorHandler('AuthContext', 'processReferralCommission'));
@@ -1336,9 +1318,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
-    const updatePayload: Record<string, string | boolean> = { plan: 'elite', billing_cycle: billingCycle, status: 'active', current_period_end: expiresAt.toISOString(), cancel_at_period_end: false };
-    if (stripeSubscriptionId) updatePayload.stripe_subscription_id = stripeSubscriptionId;
-    await supabase.from('subscriptions').update(updatePayload).eq('user_id', user.id);
+    // The plan row in public.subscriptions is written by the payment webhook (service role), never from the browser.
+    void stripeSubscriptionId;
     setUser(updatedUser);
     console.log('[Auth] Upgraded to Elite:', updatedUser.subscription);
     processReferralCommission(user.id, 'elite').catch(createErrorHandler('AuthContext', 'processReferralCommission'));
@@ -2771,24 +2752,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.addOrUpdateUser(updated);
     setUser(updated);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('subscriptions').upsert({
-          user_id: user.id,
-          plan,
-          status: 'active',
-          billing_cycle: billingCycle,
-          current_period_end: expiresAt.toISOString(),
-        }, { onConflict: 'user_id' });
-        // agent_plan is a locked column: the RPC only accepts a paid plan that has an active subscriptions row.
-        if ((isAgentPlan || user.hostType === 'agent') && ['pay_per_use', 'starter', 'pro', 'business'].includes(basePlan)) {
-          const { setMyAgentPlan } = await import('../services/accountSetupService');
-          await setMyAgentPlan(basePlan as any);
-        }
-      } catch (e) {
-        console.warn('[Auth] Failed to sync host plan to Supabase:', e);
-      }
-    }
+    // public.subscriptions / users.agent_plan are written by the payment webhook (apply_provider_subscription), not the browser.
   };
 
   const downgradeHostPlan = async (plan: string) => {

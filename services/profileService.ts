@@ -1,4 +1,4 @@
-import { stripLockedUserColumns } from '../lib/lockedColumns';
+import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import { supabase } from '../lib/supabase';
 import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
@@ -68,7 +68,7 @@ export async function getMyProfile(userId: string) {
 
   const { data: subscription } = await supabase
     .from('subscriptions')
-    .select('*')
+    .select(SUBSCRIPTION_READ_COLUMNS)
     .eq('user_id', userId)
     .single();
 
