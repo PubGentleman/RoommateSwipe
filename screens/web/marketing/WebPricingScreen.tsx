@@ -96,7 +96,7 @@ export default function WebPricingScreen() {
           <Eyebrow>Pricing</Eyebrow>
           <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free for renters. Flat plans for hosts.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Renters never pay. Hosts, agents and companies pay a flat monthly subscription with a monthly allowance. Nothing is priced per match, per renter, per lease or per placement.
+            Rhome is free for renters. Hosts, agents and companies pay a flat monthly subscription with a monthly allowance. Nothing is priced per match, per renter, per lease or per placement.
           </Lead>
         </View>
       </Section>
@@ -120,7 +120,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Always free" price="Free" accent={M.primaryText}
+          <PlanCard title="Renter" sub="Free for renters" price="Free" accent={M.primaryText}
             features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
         </View>
       </Section>

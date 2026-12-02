@@ -43,7 +43,7 @@ export function TopUpScreen({ userRole, hostType, purchases, billingPeriodEnd, n
     return (
       <View style={s.page} testID="topup-not-eligible">
         <Text style={s.h1}>Top-ups</Text>
-        <Text style={s.sub}>Top-ups are only for agent and company accounts. Renters never pay for top-ups.</Text>
+        <Text style={s.sub}>Top-ups are for agent and company accounts.</Text>
       </View>
     );
   }

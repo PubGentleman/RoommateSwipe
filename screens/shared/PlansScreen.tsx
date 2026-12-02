@@ -119,7 +119,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
     badgeColor: '#888',
     subtitle: 'Get started with the basics',
     isPopular: false,
-    ctaLabel: 'Free Forever',
+    ctaLabel: 'Free',
     ctaStyle: 'outline',
     icon: 'user',
     featuresLabel: "What's included",
@@ -399,7 +399,7 @@ export const PlansScreen = () => {
           <View style={{ flex: 1 }}>
             <Text style={[styles.planLabel, { color: accent }]}>{limits.label}</Text>
             <Text style={styles.planSubtitle}>
-              {isPaid ? `${limits.price} \u00B7 ${priceSubtext}` : 'Always free'}
+              {isPaid ? `${limits.price} \u00B7 ${priceSubtext}` : 'Free'}
             </Text>
           </View>
           {isPaid ? (

@@ -37,7 +37,7 @@ INSERT INTO public.plan_catalog (plan_id, account_type, label, monthly_cents, an
   ('host_starter', 'host', 'Host Starter', 2499, 24990, 5, 3, 5, 1, 3, 30, 20, 0, 1, 1, false),
   ('host_pro', 'host', 'Host Pro', 5499, 54990, 15, 5, -1, 1, 5, 100, 100, 0, 1, 3, false),
   ('host_business', 'host', 'Host Business', 10999, 109990, 40, 10, -1, 1, 10, 200, 200, 0, 2, 10, false),
-  ('renter_free', 'renter', 'Renter (always free)', 0, 0, 0, 0, 0, 1, 0, 0, 5, 0, 0, 0, false)
+  ('renter_free', 'renter', 'Renter (free)', 0, 0, 0, 0, 0, 1, 0, 0, 5, 0, 0, 0, false)
 ON CONFLICT (plan_id) DO UPDATE SET
   account_type = EXCLUDED.account_type,
   label = EXCLUDED.label,
