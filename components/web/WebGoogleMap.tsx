@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Platform, View, StyleProp, ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 
 declare global {
   interface Window {
@@ -52,14 +52,19 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  // 'unavailable' = no Maps key in this build, the script failed to load, or Google rejected the key. Show a message, not a blank box.
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY as string | undefined;
     if (!apiKey) {
       console.warn('[WebGoogleMap] missing EXPO_PUBLIC_GOOGLE_MAPS_API_KEY');
+      setUnavailable(true);
       return;
     }
+    // Google calls this global when the key is invalid, restricted for this domain, or billing is off.
+    (window as any).gm_authFailure = () => setUnavailable(true);
     let cancelled = false;
     loadMaps(apiKey)
       .then((g) => {
@@ -76,7 +81,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
           ],
         });
       })
-      .catch((e) => console.warn('[WebGoogleMap]', e));
+      .catch((e) => { console.warn('[WebGoogleMap]', e); if (!cancelled) setUnavailable(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -117,6 +122,22 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
 
   if (Platform.OS !== 'web') {
     return <View style={[{ flex: 1, backgroundColor: '#eef2f5' }, style]} />;
+  }
+
+  if (unavailable) {
+    return (
+      <View style={[{ flex: 1, backgroundColor: '#eef2f5', minHeight: 300, padding: 20, alignItems: 'center', justifyContent: 'center' }, style]} accessibilityRole="alert">
+        <Text style={{ fontSize: 16, fontWeight: '700', color: '#1A1A1A', textAlign: 'center' }}>The map is not available right now</Text>
+        <Text style={{ fontSize: 14, color: '#4B5563', textAlign: 'center', marginTop: 6, maxWidth: 320 }}>
+          Listings are still shown in the list.
+        </Text>
+        {pins.filter((p) => p.onPress && p.label).slice(0, 6).map((p) => (
+          <Pressable key={p.id} accessibilityRole="button" onPress={p.onPress} style={{ marginTop: 8 }}>
+            <Text style={{ color: '#C2281F', fontWeight: '600' }}>{p.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
   }
 
   return (

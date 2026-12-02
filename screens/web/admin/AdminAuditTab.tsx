@@ -5,7 +5,7 @@ import { describeError } from './AdminGate';
 import { AuditRow, listAudit } from '../../../services/adminConsoleService';
 
 const PAGE = 50;
-const FILTERS: [string, string][] = [['', 'All'], ['inbox.view', 'Inbox views'], ['inbox.export_csv', 'Exports'], ['user.search', 'User lookups'], ['user.restrict', 'Restrict'], ['user.restore', 'Restore']];
+const FILTERS: [string, string][] = [['', 'All'], ['inbox.view', 'Inbox views'], ['inbox.export_csv', 'Exports'], ['user.search', 'User lookups'], ['user.restrict', 'Restrict'], ['user.restore', 'Restore'], ['report.resolved', 'Reports resolved']];
 
 export default function AdminAuditTab() {
   const [action, setAction] = useState('');

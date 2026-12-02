@@ -562,68 +562,27 @@ export async function getAgentGroupJoinRequests(
   return byGroup;
 }
 
+/**
+ * Approve / decline run in the database (draft migration 09: approve_group_join_request / decline_group_join_request).
+ * The old client code inserted into group_members (no INSERT policy) and updated a request row the agent does not own, so it silently did nothing.
+ * The extra arguments are kept so existing callers compile; the server decides who may act.
+ */
 export async function approveAgentGroupRequest(
-  agentId: string,
+  _agentId: string,
   requestId: string,
-  groupId: string,
-  userId: string
+  _groupId?: string,
+  _userId?: string
 ): Promise<void> {
-  await supabase
-    .from('group_join_requests')
-    .update({
-      status: 'approved',
-      decided_by: agentId,
-      decided_at: new Date().toISOString(),
-    })
-    .eq('id', requestId);
-
-  await supabase
-    .from('group_members')
-    .insert({
-      group_id: groupId,
-      user_id: userId,
-      role: 'member',
-      joined_at: new Date().toISOString(),
-    });
-
-  const { count } = await supabase
-    .from('group_members')
-    .select('id', { count: 'exact', head: true })
-    .eq('group_id', groupId);
-
-  const { data: groupData } = await supabase
-    .from('groups')
-    .select('max_members')
-    .eq('id', groupId)
-    .single();
-
-  if ((count ?? 0) >= (groupData?.max_members || 4)) {
-    await supabase
-      .from('groups')
-      .update({ is_discoverable: false })
-      .eq('id', groupId);
-
-    await supabase
-      .from('group_join_requests')
-      .update({ status: 'declined', decided_at: new Date().toISOString() })
-      .eq('agent_group_id', groupId)
-      .eq('status', 'pending')
-      .neq('id', requestId);
-  }
+  const { error } = await supabase.rpc('approve_group_join_request', { p_request_id: requestId });
+  if (error) throw new Error(error.message);
 }
 
 export async function declineAgentGroupRequest(
-  agentId: string,
+  _agentId: string,
   requestId: string
 ): Promise<void> {
-  await supabase
-    .from('group_join_requests')
-    .update({
-      status: 'declined',
-      decided_by: agentId,
-      decided_at: new Date().toISOString(),
-    })
-    .eq('id', requestId);
+  const { error } = await supabase.rpc('decline_group_join_request', { p_request_id: requestId });
+  if (error) throw new Error(error.message);
 }
 
 export async function getMyAgentGroupRequests(

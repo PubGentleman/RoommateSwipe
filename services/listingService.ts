@@ -639,86 +639,23 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
   }
 }
 
+/**
+ * Host reassignment runs in the database (draft migration 09: reassign_group_host). It checks that the caller is the current host or an
+ * active company admin of the same company. The old client code deleted and re-inserted group_members, which is not allowed from the browser.
+ */
 export async function reassignConversation(
   groupId: string,
   listingId: string,
   newAgentId: string,
-  callerId?: string
+  _callerId?: string
 ): Promise<boolean> {
   try {
-    const { data: group } = await supabase
-      .from('groups')
-      .select('host_id')
-      .eq('id', groupId)
-      .single();
-
-    if (!group) return false;
-
-    if (callerId && group.host_id !== callerId) {
-      const { data: callerTeam } = await supabase
-        .from('team_members')
-        .select('company_id, role')
-        .eq('member_id', callerId)
-        .eq('status', 'active')
-        .in('role', ['admin'])
-        .limit(1)
-        .single();
-
-      if (!callerTeam) {
-        console.error('[listingService] Unauthorized conversation reassignment');
-        return false;
-      }
-
-      const { data: hostTeam } = await supabase
-        .from('team_members')
-        .select('company_id')
-        .eq('member_id', group.host_id)
-        .eq('company_id', callerTeam.company_id)
-        .limit(1)
-        .single();
-
-      if (!hostTeam) {
-        console.error('[listingService] Cross-company conversation reassignment blocked');
-        return false;
-      }
-    }
-
-    const { error: groupErr } = await supabase
-      .from('groups')
-      .update({ host_id: newAgentId })
-      .eq('id', groupId);
-    if (groupErr) throw groupErr;
-
-    const { data: oldMembers, error: fetchErr } = await supabase
-      .from('group_members')
-      .select('id, user_id, is_host')
-      .eq('group_id', groupId)
-      .eq('is_host', true);
-    if (fetchErr) throw fetchErr;
-
-    if (oldMembers && oldMembers.length > 0) {
-      const oldHostMemberIds = oldMembers.map(m => m.id);
-      const { error: delErr } = await supabase.from('group_members').delete().in('id', oldHostMemberIds);
-      if (delErr) throw delErr;
-    }
-
-    const { error: insertErr } = await supabase.from('group_members').insert({
-      group_id: groupId,
-      user_id: newAgentId,
-      role: 'member',
-      is_host: true,
-      status: 'active',
+    const { error } = await supabase.rpc('reassign_group_host', {
+      p_group_id: groupId,
+      p_new_host_id: newAgentId,
+      p_listing_id: listingId || null,
     });
-    if (insertErr) throw insertErr;
-
-    if (listingId) {
-      const { error: listingErr } = await supabase
-        .from('listings')
-        .update({ assigned_agent_id: newAgentId })
-        .eq('id', listingId);
-      if (listingErr) throw listingErr;
-    }
-
+    if (error) throw error;
     return true;
   } catch (err) {
     console.warn('[listingService] reassignConversation failed:', err);

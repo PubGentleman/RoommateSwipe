@@ -189,7 +189,7 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: a
 );
 
 export function Btn({
-  label, onPress, variant = 'primary', size = 'md', icon, feather, style, full,
+  label, onPress, variant = 'primary', size = 'md', icon, feather, style, full, disabled,
 }: {
   label: string;
   onPress?: () => void;
@@ -199,6 +199,7 @@ export function Btn({
   feather?: any;
   style?: any;
   full?: boolean;
+  disabled?: boolean;
 }) {
   const padH = size === 'sm' ? 12 : 16;
   const padV = size === 'sm' ? 6 : 10;
@@ -211,11 +212,14 @@ export function Btn({
     variant === 'outline' ? H.ink : H.ink2;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={[{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
         paddingHorizontal: padH, paddingVertical: padV, borderRadius: 10, borderWidth: 1,
-      }, variantBg, full ? { width: '100%' } : null, style]}
+      }, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
       {feather ? <Feather name={feather} size={fontSize + 2} color={txt} /> : icon ? <Text style={{ fontSize: fontSize + 2, color: txt }}>{icon}</Text> : null}
       <Text style={{ color: txt, fontWeight: '700', fontSize }}>{label}</Text>

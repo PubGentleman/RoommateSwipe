@@ -80,3 +80,18 @@ export const restoreUser = async (u: Pick<AdminUserRow, 'id' | 'account_restrict
 
 export const listAudit = (opts: { limit?: number; offset?: number; action?: string } = {}) =>
   call<Paged<AuditRow>>('admin_audit_list', { p_limit: opts.limit ?? 50, p_offset: opts.offset ?? 0, p_action: opts.action?.trim() || null });
+
+export type ReportStatus = 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+export interface ReportRow {
+  id: string; created_at: string; reported_type: 'user' | 'listing' | 'group'; reported_id: string | null;
+  reason: string | null; details: string | null; status: ReportStatus; severity: 'low' | 'medium' | 'high' | 'critical';
+  evidence_count: number; resolution_note: string | null; resolved_at: string | null;
+  reporter_id: string | null; reporter_name: string | null; reported_name: string | null;
+}
+
+/** Report moderation queue (draft migration 08). Highest severity first. */
+export const listReports = (opts: { status?: ReportStatus | 'all'; limit?: number; offset?: number } = {}) =>
+  call<Paged<ReportRow>>('admin_list_reports', { p_status: opts.status ?? 'pending', p_limit: opts.limit ?? 25, p_offset: opts.offset ?? 0 });
+
+export const resolveReport = (id: string, status: Exclude<ReportStatus, 'pending'>, note?: string) =>
+  call<{ id: string; status: ReportStatus; resolved_at: string | null }>('admin_resolve_report', { p_report_id: id, p_status: status, p_note: note?.trim() || null });
