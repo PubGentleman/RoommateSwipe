@@ -57,6 +57,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { reorderWithPiFirst } from '../../utils/piReorder';
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
+import { displayNameOf } from '../../utils/displayName';
 
 const ACCENT = palette.amber; // fill only (dark text on it: tokens.onHostAccent)
 /** M1: pick a text color that reaches 4.5:1 on the current theme background. */
@@ -262,7 +263,7 @@ export const BrowseRentersScreen = () => {
         let query = supabase
           .from('users')
           .select(`
-            id, full_name, avatar_url, city, last_active_at, bio, accept_agent_offers, adult_verified,
+            id, display_name, avatar_url, city, last_active_at, bio, accept_agent_offers, adult_verified,
             profile:profiles(
               budget_max, budget_min, move_in_date, room_type, cleanliness,
               sleep_schedule, smoking, pets, interests, photos, bio,
@@ -300,7 +301,7 @@ export const BrowseRentersScreen = () => {
           const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
           return {
             id: u.id,
-            name: u.full_name || 'Unknown',
+            name: displayNameOf(u, 'Unknown'),
             // Host flows never load or show age, gender or occupation (R2/R5/R8, Addendum A6).
             adultVerified: u.adult_verified === true,
             workHours: p?.work_hours,
@@ -335,7 +336,7 @@ export const BrowseRentersScreen = () => {
           const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
           return {
             id: u.id,
-            name: u.full_name || 'Unknown',
+            name: displayNameOf(u, 'Unknown'),
             age: 0,
             occupation: '',
             photos: p?.photos || [],

@@ -45,6 +45,7 @@ import { reportGroup, reportUser, blockUser as blockUserRemote } from '../../ser
 import { EventCard } from '../../components/EventCard';
 import { getGroupEvents, type RhomeEvent } from '../../services/eventService';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { displayNameOf } from '../../utils/displayName';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -1445,10 +1446,10 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     const photo = p?.photos?.[0] || profile.avatar_url;
                     return (
                       <View key={profile.id} style={[styles.suggestionCard, { borderColor: theme.border }]}>
-                        <Image source={{ uri: photo }} style={styles.suggestionAvatar} accessibilityLabel={`${profile.full_name} photo`} accessibilityRole="image" />
+                        <Image source={{ uri: photo }} style={styles.suggestionAvatar} accessibilityLabel={`${displayNameOf(profile, '')} photo`} accessibilityRole="image" />
                         <View style={{ flex: 1 }}>
                           <ThemedText style={styles.suggestionName}>
-                            {profile.full_name}{profile.age ? `, ${profile.age}` : ''}
+                            {displayNameOf(profile, '')}{profile.age ? `, ${profile.age}` : ''}
                           </ThemedText>
                           <ThemedText style={styles.suggestionReason}>{reason}</ThemedText>
                           <ThemedText style={styles.suggestionScore}>{groupScore}% group match</ThemedText>
@@ -1459,7 +1460,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                             navigation.navigate('GroupInvite' as never, { groupId, suggestedUserId: profile.id } as never);
                           }}
-                          accessibilityLabel={`Invite ${profile.full_name}`}
+                          accessibilityLabel={`Invite ${displayNameOf(profile, '')}`}
                           accessibilityRole="button"
                         >
                           <ThemedText style={styles.suggestionInviteBtnText}>Invite</ThemedText>

@@ -6,6 +6,7 @@ import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
+import { displayNameOf } from '../../utils/displayName';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -71,10 +72,10 @@ export default function WebRenterProfileDetailScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-          <Avatar initials={initialsOf(user.full_name)} size={88} gradient={['#FF6B6B', '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(user, ''))} size={88} gradient={['#FF6B6B', '#FFA500']} />
           <View style={{ flex: 1, minWidth: 200 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{user.full_name || 'Renter'}</Text>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{displayNameOf(user, 'Renter')}</Text>
               {verified ? <Badge variant="success">Verified</Badge> : null}
             </View>
             <Sub>

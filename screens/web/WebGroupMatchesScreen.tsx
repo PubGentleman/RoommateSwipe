@@ -16,6 +16,7 @@ import {
 } from '../../services/hostOutreachService';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { canUseProactiveOutreach, getAutoClaimLimits, type HostPlan, type AgentPlan } from '../../constants/planLimits';
+import { displayNameOf } from '../../utils/displayName';
 
 const VIOLET = '#A855F7';
 const BLUE = '#3B82F6';
@@ -113,7 +114,7 @@ function mapRenterGroup(g: any): Group {
     ? g.members.filter((m: any) => m.status === 'active' || !m.status)
     : [];
   const memberNames = members
-    .map((m: any) => m.full_name || m.name || (m.user_id ? `Member` : ''))
+    .map((m: any) => displayNameOf(m, '') || m.name || (m.user_id ? `Member` : ''))
     .filter(Boolean)
     .slice(0, 4);
   const capacity = g.max_members || members.length || 0;

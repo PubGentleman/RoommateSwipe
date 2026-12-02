@@ -28,3 +28,15 @@ export async function setMyAgentPlan(plan: 'pay_per_use' | 'starter' | 'pro' | '
   const { error } = await supabase.rpc('set_my_agent_plan', { p_plan: plan });
   if (error) throw new Error(error.message);
 }
+
+export type BirthdayResult = 'ok' | 'under_18' | 'already_set' | 'invalid';
+
+/**
+ * Social sign-ups give their birthday here (draft 15_birthday_required_and_age_check.sql). The server checks 18+, sets it only
+ * once, and flags an under-18 account instead of saving the date.
+ */
+export async function submitMyBirthday(birthdayIso: string): Promise<BirthdayResult> {
+  const { data, error } = await supabase.rpc('submit_my_birthday', { p_birthday: birthdayIso });
+  if (error) throw new Error(error.message);
+  return (data as BirthdayResult) ?? 'invalid';
+}

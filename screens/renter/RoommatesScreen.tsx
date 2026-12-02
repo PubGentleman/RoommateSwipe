@@ -78,6 +78,7 @@ import { DailyQuestionCard } from '../../components/DailyQuestionCard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
+import { displayNameOf } from '../../utils/displayName';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
@@ -487,7 +488,7 @@ export const RoommatesScreen = () => {
         if (deckProfiles && deckProfiles.length > 0) {
           allProfiles = deckProfiles.map((p: any) => ({
             id: p.id,
-            name: p.full_name || p.name || 'Unknown',
+            name: displayNameOf(p, '') || p.name || 'Unknown',
             age: p.age || p.profile?.age || 0,
             gender: p.gender || p.profile?.gender,
             occupation: p.occupation || p.profile?.occupation || '',
@@ -1931,7 +1932,7 @@ export const RoommatesScreen = () => {
               />
               <View style={styles.bestMatchInfo}>
                 <ThemedText style={styles.bestMatchName}>
-                  {bestMatch.profile.full_name}
+                  {displayNameOf(bestMatch.profile, '')}
                 </ThemedText>
                 <ThemedText style={styles.bestMatchReason}>{bestMatch.reason}</ThemedText>
               </View>

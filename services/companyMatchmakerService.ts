@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
 import { withTimeout } from '../utils/asyncHelpers';
+import { displayNameOf } from '../utils/displayName';
 
 export interface CompanyShortlistedRenter {
   id: string;
@@ -108,7 +109,7 @@ export async function getShortlistedRenters(
       .select(`
         id, renter_id, listing_id, shortlisted_at,
         user:users!company_shortlisted_renters_renter_id_fkey (
-          id, full_name, avatar_url, age,
+          id, display_name, avatar_url, age,
           profile:profiles (
             occupation, bio, budget_max, budget_per_person_max, move_in_date,
             sleep_schedule, cleanliness, smoking, pets,
@@ -133,7 +134,7 @@ export async function getShortlistedRenters(
         id: item.id,
         renterId: item.renter_id,
         listingId: item.listing_id,
-        fullName: u?.full_name || 'Renter',
+        fullName: displayNameOf(u, 'Renter'),
         age: u?.age,
         occupation: p?.occupation,
         bio: p?.bio,

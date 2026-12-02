@@ -77,6 +77,7 @@ import MessageActionsSheet from '../../components/MessageActionsSheet';
 import { extractUrls } from '../../utils/linkPreview';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { withTimeout } from '../../utils/asyncHelpers';
+import { displayNameOf } from '../../utils/displayName';
 
 const QUICK_REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
 const EXTENDED_EMOJIS = [
@@ -1400,7 +1401,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         if (hostUser) {
           const hostType = hostUser.hostType || 'individual';
           setChatHostInfo({
-            name: hostUser.full_name || hostUser.name,
+            name: displayNameOf(hostUser, '') || hostUser.name,
             hostType,
             isVerifiedAgent: hostType === 'agent' && !!hostUser.licenseVerified,
             companyName: hostUser.companyName || undefined,

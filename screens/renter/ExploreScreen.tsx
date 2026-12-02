@@ -78,6 +78,7 @@ import {
 import { HostBadge } from '../../components/HostBadge';
 import { useHostBadge, BADGE_CONFIG, HostBadgeType } from '../../hooks/useHostBadge';
 import CoachMarkOverlay from '../../components/CoachMark';
+import { displayNameOf } from '../../utils/displayName';
 import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/profileGate';
 import FeatureGateModal from '../../components/FeatureGateModal';
 import { useTourSetup } from '../../hooks/useTourSetup';
@@ -511,7 +512,7 @@ export const ExploreScreen = () => {
       const result = await Promise.race([
         supabase
           .from('users')
-          .select('id, full_name, avatar_url, host_type, company_name, agency_name, license_verified, units_managed, license_number, bio, host_avg_rating, host_review_count')
+          .select('id, display_name, avatar_url, host_type, company_name, agency_name, license_verified, units_managed, license_number, bio, host_avg_rating, host_review_count')
           .eq('role', 'host'),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
       ]);
@@ -522,7 +523,7 @@ export const ExploreScreen = () => {
         supaUsers.forEach((u: any) => {
           const mapped: Partial<User> = {
             id: u.id,
-            name: u.full_name || 'Host',
+            name: displayNameOf(u, 'Host'),
             profilePicture: u.avatar_url,
             hostType: u.host_type,
             companyName: u.company_name,

@@ -21,6 +21,7 @@ import {
   type RhomeEvent,
 } from '../../services/eventService';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 
 export function EventDetailScreen() {
   const { theme } = useTheme();
@@ -244,12 +245,12 @@ export function EventDetailScreen() {
                       <Image source={{ uri: a.user.avatar_url }} style={styles.attendeeAvatarImg} />
                     ) : (
                       <Text style={styles.attendeeAvatarLetter}>
-                        {(a.user?.full_name || '?').charAt(0).toUpperCase()}
+                        {(displayNameOf(a.user, '?')).charAt(0).toUpperCase()}
                       </Text>
                     )}
                   </View>
                   <Text style={styles.attendeeName} numberOfLines={1}>
-                    {a.user?.full_name || 'Unknown'}
+                    {displayNameOf(a.user, 'Unknown')}
                   </Text>
                 </View>
               ))}
@@ -265,11 +266,11 @@ export function EventDetailScreen() {
                 <View key={c.id} style={styles.commentRow}>
                   <View style={styles.commentAvatar}>
                     <Text style={styles.commentAvatarLetter}>
-                      {(c.user?.full_name || '?').charAt(0).toUpperCase()}
+                      {(displayNameOf(c.user, '?')).charAt(0).toUpperCase()}
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.commentAuthor}>{c.user?.full_name || 'Unknown'}</Text>
+                    <Text style={styles.commentAuthor}>{displayNameOf(c.user, 'Unknown')}</Text>
                     <Text style={styles.commentContent}>{c.content}</Text>
                   </View>
                 </View>

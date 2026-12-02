@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Card, Avatar, Badge, Button, H3, Sub, WebPage } from './_shell';
 import { getUserProfile } from '../../services/profileService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
+import { displayNameOf } from '../../utils/displayName';
 
 const GRADIENTS: Array<[string, string]> = [
   ['#FF6B6B', '#FFA500'],
@@ -65,7 +66,7 @@ export default function WebHostPublicProfileScreen() {
 
   useEffect(() => { load(); }, [load]);
 
-  const name = user?.full_name || user?.name || 'Host';
+  const name = displayNameOf(user, '') || user?.name || 'Host';
   const verified = !!(user?.is_verified || user?.verified || profile?.verified);
   const isSelect = !!(user?.is_select || user?.host_badge === 'select' || profile?.host_badge === 'select');
   const city = profile?.city || user?.city || '';

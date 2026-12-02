@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 export const CompanyGroupInviteScreen = () => {
@@ -42,7 +43,7 @@ export const CompanyGroupInviteScreen = () => {
         const [listingRes, inviteRes, membersRes] = await Promise.all([
           supabase.from('listings').select('*').eq('id', listingId).single(),
           supabase.from('company_group_invites').select('*').eq('listing_id', listingId).eq('group_id', groupId).single(),
-          supabase.from('group_members').select('user_id, users!group_members_user_id_fkey(full_name, avatar_url)').eq('group_id', groupId),
+          supabase.from('group_members').select('user_id, users!group_members_user_id_fkey(display_name, avatar_url)').eq('group_id', groupId),
         ]);
 
         setListing(listingRes.data);
@@ -52,7 +53,7 @@ export const CompanyGroupInviteScreen = () => {
         if (listingRes.data?.host_id) {
           const { data: hostData } = await supabase
             .from('users')
-            .select('full_name, company_name, avatar_url')
+            .select('display_name, company_name, avatar_url')
             .eq('id', listingRes.data.host_id)
             .single();
           setHostInfo(hostData);
@@ -117,7 +118,7 @@ export const CompanyGroupInviteScreen = () => {
   const pricePerPerson = listing
     ? Math.round(listing.price / Math.max(1, roomsAvailable))
     : 0;
-  const hostName = hostInfo?.company_name || hostInfo?.full_name || 'A property manager';
+  const hostName = hostInfo?.company_name || displayNameOf(hostInfo, 'A property manager');
 
   return (
     <ScrollView style={[styles.container, { paddingTop: insets.top }]}>
@@ -187,10 +188,10 @@ export const CompanyGroupInviteScreen = () => {
               <Image source={{ uri: m.avatar_url }} style={styles.memberAvatar} />
             ) : (
               <LinearGradient colors={['#667eea', '#764ba2']} style={styles.memberAvatar}>
-                <Text style={styles.memberInitial}>{m?.full_name?.[0] || '?'}</Text>
+                <Text style={styles.memberInitial}>{displayNameOf(m, '')?.[0] || '?'}</Text>
               </LinearGradient>
             )}
-            <Text style={styles.memberName}>{m?.full_name || 'Member'}</Text>
+            <Text style={styles.memberName}>{displayNameOf(m, 'Member')}</Text>
           </View>
         ))}
       </View>

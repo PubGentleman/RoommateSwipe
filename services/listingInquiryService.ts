@@ -1,10 +1,11 @@
 import { supabase } from '../lib/supabase';
+import { displayNameOf } from '../utils/displayName';
 
 /**
  * Listing detail data access, written against the live schema:
  *  - matches(user_id_1, user_id_2, match_type, status, listing_id)   (RLS: you must be user_id_1 on insert)
  *  - property_reviews(review_text, reviewer_id -> users)
- *  - users public columns only: full_name, first_name, avatar_url, host_avg_rating
+ *  - users public columns only: display_name (First L.), avatar_url, host_avg_rating
  */
 
 export type ListingReview = { id: string; rating: number; comment: string; author: string; created_at?: string };
@@ -13,20 +14,20 @@ export type HostSummary = { id: string; name: string; photo?: string; rating?: n
 export async function fetchHostSummary(hostId: string): Promise<HostSummary | null> {
   const { data, error } = await supabase
     .from('users')
-    .select('id, full_name, first_name, last_name, avatar_url, host_avg_rating')
+    .select('id, display_name, avatar_url, host_avg_rating')
     .eq('id', hostId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const d: any = data;
-  const name = (d.full_name || [d.first_name, d.last_name].filter(Boolean).join(' ') || '').trim() || 'Host';
+  const name = displayNameOf(d, 'Host');
   return { id: d.id, name, photo: d.avatar_url || undefined, rating: d.host_avg_rating != null ? Number(d.host_avg_rating) : undefined };
 }
 
 export async function fetchListingReviews(listingId: string, limit = 6): Promise<ListingReview[]> {
   const { data, error } = await supabase
     .from('property_reviews')
-    .select('id, rating, review_text, created_at, reviewer:users!reviewer_id(full_name, first_name)')
+    .select('id, rating, review_text, created_at, reviewer:users!reviewer_id(display_name)')
     .eq('listing_id', listingId)
     .eq('status', 'published')
     .order('created_at', { ascending: false })
@@ -37,7 +38,7 @@ export async function fetchListingReviews(listingId: string, limit = 6): Promise
     rating: x.rating,
     comment: x.review_text || '',
     created_at: x.created_at,
-    author: (x.reviewer?.full_name || x.reviewer?.first_name || 'Renter') as string,
+    author: displayNameOf(x.reviewer, 'Renter'),
   }));
 }
 

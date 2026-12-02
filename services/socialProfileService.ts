@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { displayNameOf } from '../utils/displayName';
 
 export interface PublicProfile {
   slug: string;
@@ -37,7 +38,7 @@ export interface Testimonial {
 export async function getPublicProfile(slug: string): Promise<PublicProfile | null> {
   const { data: user } = await supabase
     .from('users')
-    .select('id, full_name, age, profile_tagline, avatar_url, bio, occupation, neighborhood, city, zodiac_sign, profile_stats, public_profile_enabled, created_at, verification')
+    .select('id, display_name, age, profile_tagline, avatar_url, bio, occupation, neighborhood, city, zodiac_sign, profile_stats, public_profile_enabled, created_at, verification')
     .eq('profile_slug', slug)
     .eq('public_profile_enabled', true)
     .single();
@@ -52,7 +53,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
 
   const { data: testimonials } = await supabase
     .from('testimonials')
-    .select('id, content, rating, traits, relationship, created_at, author:users!author_id(full_name, avatar_url)')
+    .select('id, content, rating, traits, relationship, created_at, author:users!author_id(display_name, avatar_url)')
     .eq('recipient_id', user.id)
     .eq('status', 'approved')
     .order('created_at', { ascending: false })
@@ -74,7 +75,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
 
   return {
     slug,
-    name: user.full_name,
+    name: displayNameOf(user, ''),
     age: user.age,
     tagline: user.profile_tagline,
     photo: user.avatar_url,
@@ -88,7 +89,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
     stats: user.profile_stats || { matchCount: 0, groupCount: 0, responseRate: 0, memberSince: user.created_at },
     testimonials: (testimonials || []).map((t: any) => ({
       id: t.id,
-      authorName: t.author?.full_name || 'Anonymous',
+      authorName: displayNameOf(t.author, 'Anonymous'),
       authorPhoto: t.author?.avatar_url,
       relationship: t.relationship,
       content: t.content,
@@ -217,7 +218,7 @@ export async function updateTestimonialStatus(testimonialId: string, userId: str
 export async function getPendingTestimonials(userId: string) {
   const { data } = await supabase
     .from('testimonials')
-    .select('*, author:users!author_id(full_name, avatar_url)')
+    .select('*, author:users!author_id(display_name, avatar_url)')
     .eq('recipient_id', userId)
     .eq('status', 'pending')
     .order('created_at', { ascending: false });
@@ -227,7 +228,7 @@ export async function getPendingTestimonials(userId: string) {
 export async function getReceivedTestimonials(userId: string) {
   const { data, error } = await supabase
     .from('testimonials')
-    .select('*, author:users!author_id(full_name, avatar_url)')
+    .select('*, author:users!author_id(display_name, avatar_url)')
     .eq('recipient_id', userId)
     .in('status', ['approved', 'pending'])
     .order('created_at', { ascending: false });
@@ -238,7 +239,7 @@ export async function getReceivedTestimonials(userId: string) {
 export async function getTestimonialsWrittenByMe(userId: string) {
   const { data, error } = await supabase
     .from('testimonials')
-    .select('*, recipient:users!recipient_id(full_name, avatar_url)')
+    .select('*, recipient:users!recipient_id(display_name, avatar_url)')
     .eq('author_id', userId)
     .order('created_at', { ascending: false });
   if (error) console.warn('getTestimonialsWrittenByMe error:', error.message);

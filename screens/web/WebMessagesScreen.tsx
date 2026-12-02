@@ -13,6 +13,7 @@ import {
   subscribeToMessages,
   markMessagesAsRead,
 } from '../../services/messageService';
+import { displayNameOf } from '../../utils/displayName';
 
 type Conversation = {
   matchId: string;
@@ -118,7 +119,7 @@ export default function WebMessagesScreen() {
             matchId: g.id,
             matchType: 'inquiry',
             participant: g.participant
-              ? { id: g.participant.id, full_name: g.participant.full_name, avatar_url: g.participant.avatar_url, city: null }
+              ? { id: g.participant.id, full_name: displayNameOf(g.participant, ''), avatar_url: g.participant.avatar_url, city: null }
               : { id: undefined, full_name: g.name || 'Renter', avatar_url: g.avatar || null, city: g.listingAddress || null },
             lastMessage: g.lastMessage || '',
             lastMessageAt: g.timestamp || null,
@@ -224,7 +225,7 @@ export default function WebMessagesScreen() {
   const visibleConversations = useMemo(() => {
     const q = search.trim().toLowerCase();
     return conversations.filter((c) => {
-      const name = (c.participant as any)?.full_name || c.participant?.name || '';
+      const name = displayNameOf(c.participant, '') || c.participant?.name || '';
       if (q && !name.toLowerCase().includes(q)) return false;
       if (tab === 'all') return true;
       if (tab === 'hosts') return !!(c.hostId || c.isInquiryThread || c.isSoloInquiry || c.listingTitle);
@@ -352,7 +353,7 @@ export default function WebMessagesScreen() {
           ) : (
             visibleConversations.map((c) => {
               const isActive = c.matchId === activeMatchId;
-              const name = c.participant?.full_name || 'Unknown';
+              const name = displayNameOf(c.participant, 'Unknown');
               const grad = pickGradient(c.participant?.id || c.matchId);
               return (
                 <Pressable key={c.matchId} style={[s.row, isActive && s.rowActive]} onPress={() => setActiveMatchId(c.matchId)}>
@@ -384,13 +385,13 @@ export default function WebMessagesScreen() {
             <View style={s.chatHeader}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Avatar
-                  initials={initialsFor(activeConv.participant?.full_name)}
+                  initials={initialsFor(displayNameOf(activeConv.participant, ''))}
                   size={44}
                   gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
                 />
                 <View>
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>
-                    {activeConv.participant?.full_name || 'Unknown'}
+                    {displayNameOf(activeConv.participant, 'Unknown')}
                   </Text>
                   <Text style={{ fontSize: 13, color: C.ink3 }}>
                     {activeConv.participant?.city || activeConv.matchType || ''}
@@ -420,7 +421,7 @@ export default function WebMessagesScreen() {
                       side={isMe ? 'me' : 'them'}
                       avatar={!isMe ? (
                         <Avatar
-                          initials={initialsFor(activeConv.participant?.full_name)}
+                          initials={initialsFor(displayNameOf(activeConv.participant, ''))}
                           size={32}
                           gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
                         />

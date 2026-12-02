@@ -6,6 +6,7 @@ import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getConversations } from '../../services/messageService';
 import { withTimeout } from './_actions';
+import { displayNameOf } from '../../utils/displayName';
 
 type Convo = {
   id: string;
@@ -58,7 +59,7 @@ export default function WebMatchesListScreen() {
       const data = await withTimeout(getConversations(user.id), 10000, 'matches');
       const mapped: Convo[] = (data || []).map((m: any) => {
         const other = m.otherUser || (m.user1?.id === user.id ? m.user2 : m.user1) || {};
-        const name = other.full_name || other.name || 'Match';
+        const name = displayNameOf(other, '') || other.name || 'Match';
         return {
           id: m.id,
           otherId: other.id || '',

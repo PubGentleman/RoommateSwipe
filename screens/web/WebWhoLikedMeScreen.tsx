@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
+import { displayNameOf } from '../../utils/displayName';
 
 type Like = {
   id: string;
@@ -47,7 +48,7 @@ export default function WebWhoLikedMeScreen() {
     try {
       const data = await withTimeout(getReceivedInterestCards(user.id), 10000, 'likes');
       const mapped: Like[] = (data || []).map((c: any) => {
-        const name = c.sender?.full_name || 'Someone';
+        const name = displayNameOf(c.sender, 'Someone');
         const age = c.sender?.age;
         const occ = c.sender?.occupation;
         const city = c.sender?.city;

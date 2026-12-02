@@ -10,6 +10,7 @@ import {
 import { Property } from '../types/models';
 import { StorageService } from '../utils/storage';
 import { validateAndSanitize } from '../utils/inputValidation';
+import { displayNameOf } from '../utils/displayName';
 
 export interface ListingData {
   title: string;
@@ -81,7 +82,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     isPaused: !!l.is_paused,
     isRented: !!l.is_rented,
     hostId: l.host_id || '',
-    hostName: l.host?.full_name || l.host_name || fallbackHostName || 'Host',
+    hostName: displayNameOf(l.host, '') || l.host_name || fallbackHostName || 'Host',
     hostProfileId: l.host_profile_id || l.host_id || '',
     featured: l.is_featured || l.featured || false,
     existingRoommates: l.existing_roommates || [],
@@ -368,7 +369,7 @@ export async function getCompanyAgents(companyUserId: string): Promise<{ id: str
       const allUsers = await StorageService.getUsers();
       return allUsers
         .filter(u => u.hostType === 'agent' && ((u as any).company_id === companyUserId))
-        .map(u => ({ id: u.id, full_name: u.full_name || u.name || 'Agent', avatar_url: u.profilePicture }));
+        .map(u => ({ id: u.id, full_name: displayNameOf(u, '') || u.name || 'Agent', avatar_url: u.profilePicture }));
     }
 
     const agentIds = data.filter(d => d.member_id).map(d => d.member_id);
@@ -376,19 +377,19 @@ export async function getCompanyAgents(companyUserId: string): Promise<{ id: str
 
     const { data: users } = await supabase
       .from('users')
-      .select('id, full_name, avatar_url')
+      .select('id, display_name, avatar_url')
       .in('id', agentIds);
 
     return (users || []).map(u => ({
       id: u.id,
-      full_name: u.full_name || 'Agent',
+      full_name: displayNameOf(u, 'Agent'),
       avatar_url: u.avatar_url,
     }));
   } catch {
     const allUsers = await StorageService.getUsers();
     return allUsers
       .filter(u => u.hostType === 'agent' && ((u as any).company_id === companyUserId))
-      .map(u => ({ id: u.id, full_name: u.full_name || u.name || 'Agent', avatar_url: u.profilePicture }));
+      .map(u => ({ id: u.id, full_name: displayNameOf(u, '') || u.name || 'Agent', avatar_url: u.profilePicture }));
   }
 }
 
@@ -492,7 +493,7 @@ export async function getAgentStats(companyUserId: string): Promise<{
 
     return agents.map(agent => ({
       agentId: agent.id,
-      agentName: agent.full_name,
+      agentName: displayNameOf(agent, ''),
       activeListings: (listings || []).filter(l =>
         l.assigned_agent_id === agent.id && l.is_active && !l.is_rented && !l.is_paused
       ).length,
@@ -580,10 +581,10 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
       if (uniqueRenterIds.length > 0) {
         const { data: renters } = await supabase
           .from('users')
-          .select('id, full_name')
+          .select('id, display_name')
           .in('id', uniqueRenterIds);
         if (renters) {
-          renters.forEach((r: any) => renterNames.set(r.id, r.full_name || 'Renter'));
+          renters.forEach((r: any) => renterNames.set(r.id, displayNameOf(r, 'Renter')));
         }
       }
 
@@ -605,7 +606,7 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
       .select(`
         id, status, move_in_date, monthly_rent, created_at, listing_id, renter_id,
         listing:listings(id, title),
-        renter:users!renter_id(id, full_name)
+        renter:users!renter_id(id, display_name)
       `)
       .eq('host_id', agentId)
       .order('created_at', { ascending: false })
@@ -613,7 +614,7 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
 
     const bookings: AgentBookingSummary[] = (bookingData || []).map((b: any) => ({
       id: b.id,
-      renterName: b.renter?.full_name || 'Renter',
+      renterName: displayNameOf(b.renter, 'Renter'),
       listingTitle: b.listing?.title || 'Listing',
       listingId: b.listing?.id || b.listing_id || '',
       status: b.status,

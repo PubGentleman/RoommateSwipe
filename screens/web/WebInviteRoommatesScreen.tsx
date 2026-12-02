@@ -7,6 +7,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyReferralCode, getReferralLink, trackLinkShare, getMyReferrals } from '../../services/referralService';
 import { getGroup, getInviteCode } from '../../services/groupService';
+import { displayNameOf } from '../../utils/displayName';
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
@@ -141,7 +142,7 @@ export default function WebInviteRoommatesScreen() {
                         <Feather name={r.status === 'subscribed' ? 'check' : r.status === 'onboarded' ? 'check' : 'user'} size={14} color={r.status === 'pending' ? C.ink3 : '#22C55E'} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={s.refName}>{r.referred?.full_name || r.referred_email || 'Pending invite'}</Text>
+                        <Text style={s.refName}>{displayNameOf(r.referred, '') || r.referred_email || 'Pending invite'}</Text>
                         <Text style={s.refStatus}>{r.status === 'subscribed' ? 'Subscribed' : r.status === 'onboarded' ? 'Onboarded' : 'Pending'}</Text>
                       </View>
                     </View>

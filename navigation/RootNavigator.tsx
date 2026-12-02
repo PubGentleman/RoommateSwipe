@@ -141,6 +141,8 @@ import WebMyGroupScreen from '../screens/web/WebMyGroupScreen';
 import WebMyListingsScreen from '../screens/web/WebMyListingsScreen';
 import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import { roleScreen } from '../components/RoleGate';
+import BirthdayGateScreen from '../screens/auth/BirthdayGateScreen';
+import { needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
 import { ROLE_HOME_WEB, resolveAppRole } from '../utils/roleAccess';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
 import WebNotificationPreferencesScreen from '../screens/web/WebNotificationPreferencesScreen';
@@ -554,6 +556,8 @@ export const RootNavigator = () => {
     );
   }
 
+  if (needsBirthday(user)) return <BirthdayGateScreen />;
+
   const needsRenterIntent = user.role === 'renter'
     && intentCheckDone
     && intentCompletedForUserId !== user.id
@@ -580,7 +584,7 @@ export const RootNavigator = () => {
     );
   }
 
-  if (step === 'profile' && user.role === 'host') {
+  if ((step === 'profile' && user.role === 'host') || needsProfileQuestionnaire(user)) {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="OnboardingProfile" component={ProfileQuestionnaireScreen} />

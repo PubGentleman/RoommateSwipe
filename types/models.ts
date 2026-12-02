@@ -460,6 +460,8 @@ export interface User {
   lastName?: string;
   age?: number;
   birthday?: string;
+  /** Sign-in provider of the current session ('email', 'google', 'apple', 'facebook'). Not stored; set on load. */
+  authProvider?: string;
   zodiacSign?: ZodiacSign;
   role: 'renter' | 'host' | 'admin' | 'support';
   emailVerified?: boolean;

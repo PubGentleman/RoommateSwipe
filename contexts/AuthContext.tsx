@@ -527,10 +527,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       mappedUser.lastActiveAt = new Date();
       mappedUser.emailVerified = !!session.user.email_confirmed_at;
 
-      if (mappedUser.role === 'renter' && mappedUser.onboardingStep === 'profile') {
-        mappedUser.onboardingStep = 'complete';
-        supabase.from('users').update({ onboarding_step: 'complete' }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateOnboardingStep'));
-      }
+      // Renters at onboarding_step 'profile' are NOT marked complete here any more: the navigator sends them to the profile
+      // questionnaire (utils/onboardingGate.needsProfileQuestionnaire) and completeOnboardingStep('complete') runs when they finish.
+      // Users already at 'complete' are untouched. Social users with no birthday get the birthday step (needsBirthday).
+      mappedUser.authProvider = (session.user.app_metadata as any)?.provider || 'email';
 
       if (userData.is_deleted) {
         const deletedAt = userData.deleted_at ? new Date(userData.deleted_at) : null;
@@ -1072,7 +1072,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await loadUserFromSupabase(data.session);
       } else {
         const isVerified = !!data.user.email_confirmed_at;
-        const nextStep = role === 'host' ? (hostType ? 'profile' : 'hostType') : 'complete';
+        const nextStep = role === 'host' ? (hostType ? 'profile' : 'hostType') : 'profile';
         const agentOccupation = hostType === 'agent' ? 'Real Estate Agent' : undefined;
         const newUser: User = {
           id: data.user.id,

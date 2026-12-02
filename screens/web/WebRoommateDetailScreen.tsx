@@ -11,6 +11,7 @@ import { sendLike, sendPass } from '../../services/discoverService';
 import { sendSuperInterest } from '../../services/superInterestService';
 import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from '../../services/compatibilityBreakdownService';
 import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
+import { displayNameOf } from '../../utils/displayName';
 
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
@@ -143,8 +144,8 @@ export default function WebRoommateDetailScreen() {
 
   const { user, profile } = target;
   const photos: string[] = (profile?.photos || []).filter(Boolean);
-  const firstName = (user.full_name || 'Roommate').split(' ')[0];
-  const initials = initialsOf(user.full_name);
+  const firstName = (displayNameOf(user, 'Roommate')).split(' ')[0];
+  const initials = initialsOf(displayNameOf(user, ''));
   const score = breakdown?.overallScore || 0;
   const matchColor = breakdown ? matchPillColor(score) : AMBER;
   const interests: string[] = (profile?.interests || profile?.lifestyle_tags || []) as string[];
@@ -221,7 +222,7 @@ export default function WebRoommateDetailScreen() {
               <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
             </View>
           ) : null}
-          <Text style={s.heroName}>{user.full_name || firstName}</Text>
+          <Text style={s.heroName}>{displayNameOf(user, '') || firstName}</Text>
           {whatIDoLine(user) ? <Text style={s.heroOccupation}>What I do: {whatIDoLine(user)}</Text> : null}
         </View>
       </View>

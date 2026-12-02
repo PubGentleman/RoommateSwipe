@@ -21,6 +21,7 @@ import { canAccessAnalytics } from '../../utils/planGates';
 import FeatureGate from '../../components/FeatureGate';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getOutreachLogForHost } from '../../services/hostOutreachService';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 const ACCENT2 = '#5B7FFF';
@@ -73,7 +74,7 @@ export const HostAnalyticsScreen = () => {
       const mapped: InterestCard[] = (supaCards || []).map((c: any) => ({
         id: c.id,
         renterId: c.sender?.id || c.sender_id,
-        renterName: c.sender?.full_name || 'Unknown',
+        renterName: displayNameOf(c.sender, 'Unknown'),
         renterPhoto: c.sender?.avatar_url,
         hostId: c.recipient_id || user.id,
         propertyId: c.listing_id || '',

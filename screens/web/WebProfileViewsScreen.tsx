@@ -6,6 +6,7 @@ import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getProfileViews } from '../../services/profileService';
 import { getSubscription } from '../../services/subscriptionService';
+import { displayNameOf } from '../../utils/displayName';
 
 const AV_GRADIENTS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
@@ -92,8 +93,8 @@ export default function WebProfileViewsScreen() {
           <View style={{ marginTop: 16, gap: 10 }}>
             {visible.map((v, i) => {
               const viewer = v.viewer || {};
-              const name = v.blurred ? '???' : (viewer.full_name || 'Someone');
-              const initials = v.blurred ? '??' : initialsOf(viewer.full_name);
+              const name = v.blurred ? '???' : (displayNameOf(viewer, 'Someone'));
+              const initials = v.blurred ? '??' : initialsOf(displayNameOf(viewer, ''));
               return (
                 <Card key={v.id || i}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

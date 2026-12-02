@@ -6,6 +6,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { writeTestimonial, canWriteTestimonial } from '../../services/socialProfileService';
+import { displayNameOf } from '../../utils/displayName';
 
 const TAGS = ['Clean', 'Quiet', 'Communicative', 'Friendly', 'Respectful', 'On time'];
 
@@ -44,7 +45,7 @@ export default function WebWriteTestimonialScreen() {
     try {
       const { data } = await supabase
         .from('users')
-        .select('id, full_name, avatar_url')
+        .select('id, display_name, avatar_url')
         .eq('id', recipientId)
         .maybeSingle();
       setRecipient((data as any) || null);
@@ -112,9 +113,9 @@ export default function WebWriteTestimonialScreen() {
         <Sub>Help others know what it's like to live with this person</Sub>
 
         <Card style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar initials={initialsOf(recipient?.full_name)} size={48} gradient={['#FF6B6B', '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(recipient, ''))} size={48} gradient={['#FF6B6B', '#FFA500']} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{recipient?.full_name || 'This person'}</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{displayNameOf(recipient, 'This person')}</Text>
             {allowed === false ? (
               <Badge variant="warning">You can't write a testimonial for this user</Badge>
             ) : (

@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { GroupJoinRequest, OpenGroupListing } from '../types/models';
+import { displayNameOf } from '../utils/displayName';
 
 const EXPIRY_HOURS = 48;
 
@@ -140,7 +141,7 @@ export async function getOpenGroups(
       group_members(
         user_id,
         role,
-        user:users!user_id(id, full_name, avatar_url, age, occupation)
+        user:users!user_id(id, display_name, avatar_url, age, occupation)
       )
     `)
     .eq('agent_assembled', true)
@@ -166,7 +167,7 @@ export async function getOpenGroups(
         groupName: g.name,
         members: members.map((m: any) => ({
           user_id: m.user_id,
-          name: m.user?.full_name || 'Member',
+          name: displayNameOf(m.user, 'Member'),
           age: m.user?.age,
           photo: m.user?.avatar_url,
           occupation: m.user?.occupation,
@@ -544,7 +545,7 @@ export async function getAgentGroupJoinRequests(
   const requesterIds = [...new Set(data.map(r => r.requester_id))];
   const { data: users } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url, age, gender')
+    .select('id, display_name, avatar_url, age, gender')
     .in('id', requesterIds);
 
   const userMap = new Map((users || []).map(u => [u.id, u]));

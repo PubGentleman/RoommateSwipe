@@ -29,6 +29,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { findOpenSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 
 function safeDate(value: any): Date {
   if (value instanceof Date && !isNaN(value.getTime())) return value;
@@ -155,7 +156,7 @@ export const MessagesScreen = () => {
       id: `conv_${sc.matchId}`,
       participant: {
         id: sc.participant?.id || '',
-        name: sc.participant?.full_name || 'Unknown',
+        name: displayNameOf(sc.participant, 'Unknown'),
         photo: sc.participant?.avatar_url || undefined,
         online: false,
       },
@@ -207,7 +208,7 @@ export const MessagesScreen = () => {
               id: hc.id,
               participant: {
                 id: hc.participant?.id || '',
-                name: hc.name || hc.participant?.full_name || 'Renter',
+                name: hc.name || displayNameOf(hc.participant, 'Renter'),
                 photo: hc.avatar || hc.participant?.avatar_url || undefined,
                 online: false,
               },
@@ -350,7 +351,7 @@ export const MessagesScreen = () => {
             listingId: g.listing_id || g.listingId,
             hostId: g.host_id || g.hostId,
             isArchived: g.is_archived || g.isArchived || false,
-            hostName: g.host?.full_name || g.hostName || 'Host',
+            hostName: displayNameOf(g.host, '') || g.hostName || 'Host',
             memberCount: g.members?.[0]?.count || g.memberCount || 0,
             listingPhoto: g.listing?.photos?.[0] || g.listingPhoto,
             inquiryStatus: g.inquiry_status || g.inquiryStatus || 'pending',

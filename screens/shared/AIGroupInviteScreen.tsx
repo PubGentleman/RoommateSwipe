@@ -11,6 +11,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { StorageService } from '../../utils/storage';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 export function AIGroupInviteScreen() {
@@ -35,7 +36,7 @@ export function AIGroupInviteScreen() {
       if (isSupabaseConfigured) {
         const { data } = await supabase
           .from('groups')
-          .select(`*, group_members(user_id, users(id, full_name, avatar_url, profile:profiles(photos, cleanliness, sleep_schedule)))`)
+          .select(`*, group_members(user_id, users(id, display_name, avatar_url, profile:profiles(photos, cleanliness, sleep_schedule)))`)
           .eq('id', groupId)
           .single();
 
@@ -201,12 +202,12 @@ export function AIGroupInviteScreen() {
             ) : (
               <LinearGradient colors={['#667eea', '#764ba2']} style={styles.memberPhoto}>
                 <Text style={styles.memberInitial}>
-                  {(m.users?.full_name || 'R').charAt(0).toUpperCase()}
+                  {(displayNameOf(m.users, 'R')).charAt(0).toUpperCase()}
                 </Text>
               </LinearGradient>
             )}
             <View style={{ flex: 1 }}>
-              <Text style={styles.memberName}>{m.users?.full_name || 'Renter'}</Text>
+              <Text style={styles.memberName}>{displayNameOf(m.users, 'Renter')}</Text>
               <Text style={styles.memberDetail}>
                 {m.users?.profile?.sleep_schedule
                   ? m.users.profile.sleep_schedule.replace(/_/g, ' ')

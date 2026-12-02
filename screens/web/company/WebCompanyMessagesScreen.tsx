@@ -11,6 +11,7 @@ import {
   markMessagesAsRead,
   subscribeToMessages,
 } from '../../../services/messageService';
+import { displayNameOf } from '../../../utils/displayName';
 
 type Conversation = {
   matchId: string;
@@ -138,7 +139,7 @@ export default function WebCompanyMessagesScreen() {
     return convs.filter(c => {
       if (filter !== 'all' && kindOf(c) !== filter) return false;
       if (!q) return true;
-      const name = (c.participant?.full_name || '').toLowerCase();
+      const name = (displayNameOf(c.participant, '')).toLowerCase();
       const last = (c.lastMessage || '').toLowerCase();
       return name.includes(q) || last.includes(q);
     });
@@ -226,7 +227,7 @@ export default function WebCompanyMessagesScreen() {
             ) : filtered.map((c) => {
               const isA = c.matchId === active;
               const k = kindOf(c);
-              const name = c.participant?.full_name || (k === 'group' ? 'Group chat' : 'Conversation');
+              const name = displayNameOf(c.participant, '') || (k === 'group' ? 'Group chat' : 'Conversation');
               const unread = c.unreadCount || 0;
               return (
                 <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => setActive(c.matchId)}>
@@ -263,9 +264,9 @@ export default function WebCompanyMessagesScreen() {
             <>
               <View style={s.chatHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar initials={initialsOf(activeConv.participant?.full_name || 'Chat')} size={44} color={colorFor(activeConv.matchId)} />
+                  <Avatar initials={initialsOf(displayNameOf(activeConv.participant, 'Chat'))} size={44} color={colorFor(activeConv.matchId)} />
                   <View>
-                    <H4>{activeConv.participant?.full_name || (activeKind === 'group' ? 'Group chat' : 'Conversation')}</H4>
+                    <H4>{displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}</H4>
                     <Small>
                       {activeKind === 'group' ? 'Group chat'
                         : activeKind === 'team' ? `Team${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`

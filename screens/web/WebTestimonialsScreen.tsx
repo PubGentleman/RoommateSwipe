@@ -9,6 +9,7 @@ import {
   getTestimonialsWrittenByMe,
   updateTestimonialStatus,
 } from '../../services/socialProfileService';
+import { displayNameOf } from '../../utils/displayName';
 
 type Tab = 'received' | 'written';
 
@@ -74,7 +75,7 @@ export default function WebTestimonialsScreen() {
       ]);
       setReceived(
         (r || []).map((t: any): ReceivedItem => {
-          const name = t.author?.full_name || 'Someone';
+          const name = displayNameOf(t.author, 'Someone');
           return {
             id: t.id,
             name,
@@ -87,7 +88,7 @@ export default function WebTestimonialsScreen() {
       );
       setWritten(
         (w || []).map((t: any): WrittenItem => {
-          const name = t.recipient?.full_name || 'Someone';
+          const name = displayNameOf(t.recipient, 'Someone');
           return {
             id: t.id,
             name,

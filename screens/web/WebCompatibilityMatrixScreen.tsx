@@ -9,6 +9,7 @@ import { getUserProfile } from '../../services/profileService';
 import { calculateWeightedCompatibility } from '../../utils/matchingAlgorithm';
 import { getWeightProfile } from '../../services/matchWeightService';
 import { buildRoommateProfile, buildUserForMatch } from './_matchMappers';
+import { displayNameOf } from '../../utils/displayName';
 
 type Person = { id: string; name: string; avatar?: string | null; user: any; profile: any };
 
@@ -52,7 +53,7 @@ export default function WebCompatibilityMatrixScreen() {
       );
       const ppl: Person[] = [];
       profiles.forEach((p, i) => {
-        if (p?.user) ppl.push({ id: memberIds[i], name: p.user.full_name || 'Member', avatar: p.user.avatar_url, user: p.user, profile: p.profile });
+        if (p?.user) ppl.push({ id: memberIds[i], name: displayNameOf(p.user, 'Member'), avatar: p.user.avatar_url, user: p.user, profile: p.profile });
       });
       setPeople(ppl);
 

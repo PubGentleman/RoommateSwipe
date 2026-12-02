@@ -47,6 +47,7 @@ import { getMonthlyUsageCount, getHostPiMonthlyLimit } from '../../services/piMa
 import { getAvailableGroups } from '../../services/piAutoMatchService';
 import { useTheme } from '@/hooks/useTheme';
 import { notifyMatchAccepted } from '../../services/notificationService';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -246,7 +247,7 @@ export const HostDashboardScreen = () => {
       const mapped: InterestCard[] = (supaCards || []).map((c: any) => ({
         id: c.id,
         renterId: c.sender?.id || c.sender_id,
-        renterName: c.sender?.full_name || 'Unknown',
+        renterName: displayNameOf(c.sender, 'Unknown'),
         renterPhoto: c.sender?.avatar_url,
         hostId: c.recipient_id || user.id,
         propertyId: c.listing_id || '',
@@ -1562,7 +1563,7 @@ export const HostDashboardScreen = () => {
                   if (reassignConvId) {
                     const ok = await reassignConversation(reassignConvId, reassignConvListingId || '', agent.id, user?.id);
                     if (ok) {
-                      showAlert({ title: 'Reassigned', message: `Conversation reassigned to ${agent.full_name}. They will handle all future interactions.`, variant: 'success' });
+                      showAlert({ title: 'Reassigned', message: `Conversation reassigned to ${displayNameOf(agent, '')}. They will handle all future interactions.`, variant: 'success' });
                       setAgentDetailMap(new Map());
                       loadData();
                     } else {
@@ -1571,7 +1572,7 @@ export const HostDashboardScreen = () => {
                   } else if (reassignListingId) {
                     const ok = await reassignListingAgent(reassignListingId, agent.id, user?.id);
                     if (ok) {
-                      showAlert({ title: 'Reassigned', message: `Listing reassigned to ${agent.full_name}. Future messages will go to them.`, variant: 'success' });
+                      showAlert({ title: 'Reassigned', message: `Listing reassigned to ${displayNameOf(agent, '')}. Future messages will go to them.`, variant: 'success' });
                       loadData();
                     }
                   }
@@ -1584,7 +1585,7 @@ export const HostDashboardScreen = () => {
                 <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(59,130,246,0.15)', alignItems: 'center', justifyContent: 'center' }}>
                   <Feather name="user" size={14} color="#3b82f6" />
                 </View>
-                <Text style={{ color: theme.text, fontSize: 14, flex: 1 }}>{agent.full_name}</Text>
+                <Text style={{ color: theme.text, fontSize: 14, flex: 1 }}>{displayNameOf(agent, '')}</Text>
                 <Feather name="chevron-right" size={14} color={theme.textFaint} />
               </Pressable>
             ))}

@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import * as Linking from 'expo-linking';
 
 import { fetchMyUserRow, fetchOwnUserRowIfSelf, findReferrerId } from '../lib/publicColumns';
+import { displayNameOf } from '../utils/displayName';
 export interface Referral {
   id: string;
   referrerId: string;
@@ -165,7 +166,7 @@ export async function getReferralStats(userId: string): Promise<ReferralStats> {
 export async function getMyReferrals(userId: string): Promise<Referral[]> {
   const { data } = await supabase
     .from('referrals')
-    .select('*, referred:users!referred_id(id, full_name, avatar_url)')
+    .select('*, referred:users!referred_id(id, display_name, avatar_url)')
     .eq('referrer_id', userId)
     .order('created_at', { ascending: false });
 
@@ -175,7 +176,7 @@ export async function getMyReferrals(userId: string): Promise<Referral[]> {
     referredId: r.referred_id,
     referredEmail: r.referred_email,
     referredPhone: r.referred_phone,
-    referredName: r.referred?.full_name,
+    referredName: displayNameOf(r.referred, ''),
     referredPhoto: r.referred?.avatar_url,
     inviteMethod: r.invite_method,
     status: r.status,

@@ -9,6 +9,7 @@ import { updateGroup } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
+import { displayNameOf } from '../../utils/displayName';
 
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
@@ -77,7 +78,7 @@ export default function WebHostInquiriesScreen() {
         .map((row: any) => ({
           id: row.id,
           senderId: row.sender?.id || row.sender_id,
-          senderName: row.sender?.full_name || 'Renter',
+          senderName: displayNameOf(row.sender, 'Renter'),
           senderAvatar: row.sender?.avatar_url,
           listingTitle: row.listing_title || 'Your listing',
           listingId: row.listing_id,

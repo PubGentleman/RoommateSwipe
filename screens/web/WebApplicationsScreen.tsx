@@ -6,6 +6,7 @@ import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getInterestCardsForHost } from '../../services/discoverService';
+import { displayNameOf } from '../../utils/displayName';
 
 type Tab = 'all' | 'new' | 'reviewing' | 'accepted' | 'declined';
 const TABS: Tab[] = ['all', 'new', 'reviewing', 'accepted', 'declined'];
@@ -65,7 +66,7 @@ export default function WebApplicationsScreen() {
     try {
       const data = await getInterestCardsForHost(user.id);
       const mapped: Row[] = (data || []).map((c: any) => {
-        const name = c.sender?.full_name || 'Renter';
+        const name = displayNameOf(c.sender, 'Renter');
         return {
           id: c.id,
           name,

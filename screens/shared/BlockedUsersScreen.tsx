@@ -12,6 +12,7 @@ import { StorageService } from '../../utils/storage';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBlockedUsers as supabaseGetBlockedUsers, unblockUser as supabaseUnblockUser } from '../../services/moderationService';
+import { displayNameOf } from '../../utils/displayName';
 
 interface BlockedUserInfo {
   id: string;
@@ -42,7 +43,7 @@ export const BlockedUsersScreen = () => {
       const supabaseData = await supabaseGetBlockedUsers(user!.id);
       const users: BlockedUserInfo[] = (supabaseData || []).map((entry: any) => ({
         id: entry.blocked?.id || entry.blocked_id,
-        name: entry.blocked?.full_name || 'Unknown User',
+        name: displayNameOf(entry.blocked, 'Unknown User'),
         photo: entry.blocked?.avatar_url,
       }));
       setBlockedUsers(users);

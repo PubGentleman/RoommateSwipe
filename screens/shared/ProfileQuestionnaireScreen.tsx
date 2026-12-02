@@ -20,6 +20,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Image } from 'expo-image';
 import { DatePickerModal } from '../../components/DatePickerModal';
+import { nextStepAfterProfile } from '../../utils/onboardingGate';
 import { formatDate, isAtLeast18, getTierLimit } from '../../utils/dateUtils';
 import { InterestCategoryBars } from '../../components/InterestCategoryBars';
 import { INTEREST_TAGS, MIN_TAGS } from '../../constants/interestTags';
@@ -910,10 +911,7 @@ export const ProfileQuestionnaireScreen = () => {
     try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
     setIsSaving(false);
     if (user?.onboardingStep === 'profile') {
-      const nextStep = user?.role === 'host'
-        ? (user?.hostType ? 'plan' : 'hostType')
-        : 'plan';
-      await completeOnboardingStep(nextStep);
+      await completeOnboardingStep(nextStepAfterProfile(user));
     } else {
       navigation.goBack();
     }

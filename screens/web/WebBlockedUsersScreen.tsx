@@ -5,6 +5,7 @@ import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getBlockedUsers, unblockUser } from '../../services/moderationService';
+import { displayNameOf } from '../../utils/displayName';
 
 const GRADS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#A855F7', '#FF6B6B'],
@@ -46,7 +47,7 @@ export default function WebBlockedUsersScreen() {
   const onUnblock = async (row: any) => {
     if (!user) return;
     const blockedId = row.blocked_id || row.blocked?.id;
-    const name = row.blocked?.full_name || 'this user';
+    const name = displayNameOf(row.blocked, 'this user');
     if (!blockedId) return;
     if (!confirmAction(`Unblock ${name}?`)) return;
     setBusyId(blockedId);
@@ -78,12 +79,12 @@ export default function WebBlockedUsersScreen() {
         ) : (
           <View style={{ marginTop: 20, gap: 10 }}>
             {items.map((b, i) => {
-              const name = b.blocked?.full_name || 'Anonymous user';
+              const name = displayNameOf(b.blocked, 'Anonymous user');
               const id = b.blocked_id || b.blocked?.id || String(i);
               return (
                 <Card key={id}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Avatar initials={initialsOf(b.blocked?.full_name)} size={44} gradient={GRADS[i % GRADS.length]} />
+                    <Avatar initials={initialsOf(displayNameOf(b.blocked, ''))} size={44} gradient={GRADS[i % GRADS.length]} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{name}</Text>
                       <Text style={{ fontSize: 12, color: C.ink3 }}>{fmtDate(b.created_at)}</Text>

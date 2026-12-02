@@ -12,6 +12,10 @@ const root = path.resolve(__dirname, '..');
 const migration = fs.readFileSync(
   path.join(root, 'supabase/migrations/20261202005009_restrict_pii_columns_users_profiles.sql'), 'utf8');
 
+// Draft 16 (not applied) adds users.display_name with its own grant; the app lists include it (apply 16 BEFORE deploying this build).
+const draft16 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/16_display_name.sql'), 'utf8');
+const draft16Users = (draft16.match(/grant select \(([^)]*)\) on public\.users to authenticated/)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
 const grantList = (table: string): string[] => {
   const m = migration.match(new RegExp(`grant select \\(([^)]*)\\) on public\\.${table} to authenticated`));
   expect(m, `grant block for ${table}`).toBeTruthy();
@@ -22,7 +26,7 @@ describe('PII column privacy for users/profiles', () => {
   beforeEach(() => { calls.length = 0; });
 
   it('the app column lists match the migration grants exactly', () => {
-    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual(grantList('users').sort());
+    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].sort());
     expect([...PROFILE_PUBLIC_COLUMNS].sort()).toEqual(grantList('profiles').sort());
   });
 

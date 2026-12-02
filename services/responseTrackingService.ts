@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
+import { displayNameOf } from '../utils/displayName';
 
 export type ResponseStatus = 'active' | 'delayed' | 'unresponsive' | 'critical';
 
@@ -99,7 +100,7 @@ export async function runResponseStatusCheck(): Promise<ResponseAlert[]> {
 
     alerts.push({
       agentId: hostId,
-      agentName: hostUser.full_name || hostUser.name || 'Agent',
+      agentName: displayNameOf(hostUser, '') || hostUser.name || 'Agent',
       conversationId: conv.id,
       renterName: conv.participant?.name || 'Renter',
       renterId: conv.participant?.id,
@@ -180,16 +181,16 @@ export async function getAgentResponseAlerts(companyId: string): Promise<Respons
 
     const { data: agentUsers } = await supabase
       .from('users')
-      .select('id, full_name')
+      .select('id, display_name')
       .in('id', agentIds);
 
     const { data: renterUsers } = await supabase
       .from('users')
-      .select('id, full_name')
+      .select('id, display_name')
       .in('id', renterIds);
 
-    const agentMap = new Map((agentUsers || []).map(u => [u.id, u.full_name || 'Agent']));
-    const renterMap = new Map((renterUsers || []).map(u => [u.id, u.full_name || 'Renter']));
+    const agentMap = new Map((agentUsers || []).map(u => [u.id, displayNameOf(u, 'Agent')]));
+    const renterMap = new Map((renterUsers || []).map(u => [u.id, displayNameOf(u, 'Renter')]));
 
     for (const match of matches) {
       if (!match.last_renter_message_at) continue;

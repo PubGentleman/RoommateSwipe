@@ -29,6 +29,7 @@ import { applyBoostRotation } from '../../utils/boostRotation';
 import { trackImpression } from '../../services/boostImpressionService';
 
 import { USER_PUBLIC_SELECT } from '../../lib/publicColumns';
+import { displayNameOf } from '../../utils/displayName';
 const CORAL = '#ff6b5b';
 export default function GroupApartmentSuggestionsScreen() {
   const navigation = useNavigation();
@@ -101,7 +102,7 @@ export default function GroupApartmentSuggestionsScreen() {
 
     const memberProfiles: RoommateProfile[] = (memberData || []).map((u: any) => ({
       id: u.id,
-      name: u.full_name || 'Member',
+      name: displayNameOf(u, 'Member'),
       age: u.age || 25,
       gender: u.profile_data?.gender || 'other',
       occupation: u.profile_data?.occupation || u.occupation || '',

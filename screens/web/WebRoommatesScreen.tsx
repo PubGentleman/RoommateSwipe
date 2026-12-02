@@ -13,6 +13,7 @@ import { tokens, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
+import { displayNameOf } from '../../utils/displayName';
 
 type RoommateCard = {
   id: string;
@@ -63,7 +64,7 @@ export function workLine(profile: any): string {
 
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
-  const name = (p.full_name || p.name || 'Roommate').split(' ')[0];
+  const name = (displayNameOf(p, '') || p.name || 'Roommate').split(' ')[0];
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const min = profile.budget_min, max = profile.budget_max;

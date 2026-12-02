@@ -7,11 +7,15 @@
  *   - other people's rows  -> USER_PUBLIC_SELECT / PROFILE_PUBLIC_SELECT (explicit lists, never '*')
  *   - your own full row    -> fetchMyUserRow() / fetchMyProfileRow() (SECURITY DEFINER RPCs)
  * New columns are not readable until they are added to the migration grant AND to these lists.
+ *
+ * Names: other people's names are shown as `display_name` ("First L.", draft 16_display_name.sql; utils/displayName.ts).
+ * `full_name` and `last_name` stay in this list ONLY until the separate, later revoke migration: remove them here then.
+ * Order: apply draft 16 BEFORE deploying a build that selects display_name.
  */
 import { supabase } from './supabase';
 
 export const USER_PUBLIC_COLUMNS = [
-  'id', 'role', 'full_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'gender', 'occupation',
+  'id', 'role', 'display_name', 'full_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'gender', 'occupation',
   'location', 'neighborhood', 'city', 'state', 'onboarding_step', 'created_at', 'updated_at',
   'verification', 'license_number', 'agency_name', 'company_name', 'license_state',
   'license_verified', 'license_verification_status', 'first_name', 'last_name', 'response_rate',

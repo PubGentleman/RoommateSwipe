@@ -480,7 +480,7 @@ export async function getReceivedInterestCards(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, sender:users!sender_id(id, full_name, avatar_url, city)')
+    .select('*, sender:users!sender_id(id, display_name, avatar_url, city)')
     .eq('recipient_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
@@ -597,7 +597,7 @@ export async function getSentInterestCards(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, recipient:users!recipient_id(id, full_name, avatar_url, city)')
+    .select('*, recipient:users!recipient_id(id, display_name, avatar_url, city)')
     .eq('sender_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });
@@ -637,7 +637,7 @@ export async function getInterestCardsForHost(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, sender:users!sender_id(id, full_name, avatar_url, city)')
+    .select('*, sender:users!sender_id(id, display_name, avatar_url, city)')
     .eq('recipient_id', userId)
     .in('action', ['like', 'super_interest'])
     .order('created_at', { ascending: false });

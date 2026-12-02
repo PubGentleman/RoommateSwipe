@@ -9,6 +9,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { normalizeRenterPlan } from '../../constants/renterPlanLimits';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 
 type Tab = 'received' | 'written';
 
@@ -34,8 +35,8 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
   const cardStyles = createCardStyles(theme);
   const isPending = item.status === 'pending';
   const personName = tab === 'received'
-    ? (item.author?.full_name || 'Unknown')
-    : (item.recipient?.full_name || 'Unknown');
+    ? (displayNameOf(item.author, 'Unknown'))
+    : (displayNameOf(item.recipient, 'Unknown'));
   const personPhoto = tab === 'received'
     ? item.author?.avatar_url
     : item.recipient?.avatar_url;

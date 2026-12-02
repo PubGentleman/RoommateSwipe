@@ -6,6 +6,7 @@ import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getGroupMembers, leaveGroup } from '../../services/groupService';
+import { displayNameOf } from '../../utils/displayName';
 
 const GRADS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
@@ -135,7 +136,7 @@ export default function WebMyGroupScreen() {
           <H3>Members</H3>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
             {members.map((m, i) => {
-              const name = m.user?.full_name || (m.user_id === user?.id ? 'You' : 'Member');
+              const name = displayNameOf(m.user, '') || (m.user_id === user?.id ? 'You' : 'Member');
               const isMe = m.user_id === user?.id;
               return (
                 <View key={m.user_id || i} style={{ alignItems: 'center', width: 96 }}>

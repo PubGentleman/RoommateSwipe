@@ -3,6 +3,7 @@ import { calculateGroupCompatibilityScore } from './transitMatching';
 import { RoommateProfile } from '../types/models';
 
 import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { displayNameOf } from './displayName';
 export async function getSuggestedGroupMembers(
   groupId: string,
   currentUserId: string,
@@ -77,7 +78,7 @@ function mapToRoommateProfile(user: any): RoommateProfile {
   const p = Array.isArray(user.profile) ? user.profile[0] : (user.profile ?? {});
   return {
     id: user.id,
-    name: user.full_name,
+    name: displayNameOf(user, ''),
     age: user.age,
     gender: user.gender,
     occupation: user.occupation,

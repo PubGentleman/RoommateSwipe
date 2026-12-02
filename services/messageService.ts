@@ -3,6 +3,7 @@ import { canAccessMessages, canAccessConversation } from '../utils/messagingAcce
 import { withRetry } from '../utils/retry';
 
 import { fetchMyUserRow } from '../lib/publicColumns';
+import { displayNameOf } from '../utils/displayName';
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
@@ -45,8 +46,8 @@ export async function getConversations(userId: string) {
       status,
       compatibility_score,
       created_at,
-      user1:users!user_id_1(id, full_name, avatar_url, city),
-      user2:users!user_id_2(id, full_name, avatar_url, city)
+      user1:users!user_id_1(id, display_name, avatar_url, city),
+      user2:users!user_id_2(id, display_name, avatar_url, city)
     `)
     .eq('status', 'matched')
     .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
@@ -372,7 +373,7 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
         updated_at,
         members:group_members(
           user_id,
-          users:user_id(id, full_name, avatar_url)
+          users:user_id(id, display_name, avatar_url)
         )
       `)
       .eq('host_id', hostId)
@@ -423,7 +424,7 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
         listingAddress: group.listing_address,
         isInquiryThread: true,
         inquiryStatus: group.inquiry_status,
-        name: memberUser?.full_name || 'Renter',
+        name: displayNameOf(memberUser, 'Renter'),
         avatar: memberUser?.avatar_url || null,
         participant: memberUser || null,
         lastMessage: lastMsg?.content || '',
@@ -462,7 +463,7 @@ export async function searchMessages(userId: string, query: string, limit = 20) 
       content,
       message_type,
       created_at,
-      sender:users!sender_id(id, full_name, avatar_url)
+      sender:users!sender_id(id, display_name, avatar_url)
     `)
     .in('match_id', matchIds)
     .ilike('content', `%${query}%`)
@@ -482,7 +483,7 @@ export async function searchMessages(userId: string, query: string, limit = 20) 
       matchId: msg.match_id,
       content: msg.content,
       messageType: msg.message_type,
-      senderName: msg.sender?.full_name || 'Unknown',
+      senderName: displayNameOf(msg.sender, 'Unknown'),
       senderPhoto: msg.sender?.avatar_url,
       senderId: msg.sender_id,
       createdAt: msg.created_at,

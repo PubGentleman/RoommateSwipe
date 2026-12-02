@@ -55,7 +55,7 @@ export async function getReceivedSuperInterests(userId: string) {
 
   const { data } = await supabase
     .from('interest_cards')
-    .select('*, sender:users!sender_id(id, full_name, avatar_url, age, occupation, city)')
+    .select('*, sender:users!sender_id(id, display_name, avatar_url, age, occupation, city)')
     .eq('recipient_id', userId)
     .eq('action', 'super_interest')
     .order('created_at', { ascending: false });

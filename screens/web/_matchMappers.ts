@@ -1,4 +1,5 @@
 import { RoommateProfile, User } from '../../types/models';
+import { displayNameOf } from '../../utils/displayName';
 
 function toBool(v: any, truthyValues: string[] = ['yes', 'have_pets', 'ok_with_pets']): boolean {
   if (v == null) return false;
@@ -59,7 +60,7 @@ export function buildRoommateProfile(user: any, profile: any): RoommateProfile {
 
   return {
     id: user?.id,
-    name: user?.full_name || user?.name || 'Member',
+    name: displayNameOf(user, '') || user?.name || 'Member',
     age: user?.age,
     zodiacSign: user?.zodiac_sign || user?.zodiacSign,
     gender: user?.gender,

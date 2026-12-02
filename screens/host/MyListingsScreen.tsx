@@ -30,6 +30,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { palette, MIN_TAP } from '../../constants/tokens';
 import { listingCardActions, type ListingActionId } from '../../utils/listingActions';
 import { ActionMenuSheet } from '../../components/ActionMenuSheet';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -139,7 +140,7 @@ export const MyListingsScreen = () => {
       const mapped: InterestCard[] = (supaCards || []).map((c: any) => ({
         id: c.id,
         renterId: c.sender?.id || c.sender_id,
-        renterName: c.sender?.full_name || 'Unknown',
+        renterName: displayNameOf(c.sender, 'Unknown'),
         renterPhoto: c.sender?.avatar_url,
         hostId: c.recipient_id || user.id,
         propertyId: c.listing_id || '',
@@ -468,12 +469,12 @@ export const MyListingsScreen = () => {
                           <Image source={{ uri: agent.avatar_url }} style={styles.agentMiniAvImg} />
                         ) : (
                           <Text style={styles.agentMiniAvText}>
-                            {(agent?.full_name || 'A').charAt(0).toUpperCase()}
+                            {(displayNameOf(agent, 'A')).charAt(0).toUpperCase()}
                           </Text>
                         )}
                       </View>
                       <Text style={styles.agentBadgeText} numberOfLines={1}>
-                        {agent?.full_name || 'Assigned Agent'}
+                        {displayNameOf(agent, 'Assigned Agent')}
                       </Text>
                       <Feather name="chevron-down" size={12} color={theme.textFaint} />
                     </>
@@ -872,12 +873,12 @@ export const MyListingsScreen = () => {
                       <Image source={{ uri: agent.avatar_url }} style={styles.agentPickerAvImg} />
                     ) : (
                       <Text style={styles.agentPickerAvText}>
-                        {agent.full_name.charAt(0).toUpperCase()}
+                        {displayNameOf(agent, '').charAt(0).toUpperCase()}
                       </Text>
                     )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.agentPickerName}>{agent.full_name}</Text>
+                    <Text style={styles.agentPickerName}>{displayNameOf(agent, '')}</Text>
                   </View>
                   {isSelected ? <Feather name="check-circle" size={18} color={theme.success} /> : null}
                 </Pressable>

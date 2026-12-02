@@ -20,6 +20,7 @@ import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
+import { displayNameOf } from '../../utils/displayName';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
@@ -55,7 +56,7 @@ export const HostInquiriesScreen = () => {
       const mapped: InterestCard[] = (supaCards || []).map((c: any) => ({
         id: c.id,
         renterId: c.sender?.id || c.sender_id,
-        renterName: c.sender?.full_name || 'Unknown',
+        renterName: displayNameOf(c.sender, 'Unknown'),
         renterPhoto: c.sender?.avatar_url,
         hostId: c.recipient_id || user.id,
         propertyId: c.listing_id || '',

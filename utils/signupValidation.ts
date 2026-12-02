@@ -42,6 +42,14 @@ export function latestAdultBirthday(today: Date = new Date()): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Birthday check shared by the web sign-up form and the social sign-in birthday step. Returns a user-facing message or null. */
+export function birthdayProblem(birthdayIso: string, today: Date = new Date()): string | null {
+  if (!(birthdayIso || '').trim()) return 'Enter your date of birth';
+  if (!parseIsoDate(birthdayIso)) return 'Enter your date of birth as a real date';
+  if (!isAdult(birthdayIso, today)) return `You must be at least ${MIN_SIGNUP_AGE} years old to use Rhome`;
+  return null;
+}
+
 export interface SignupInput { fullName: string; email: string; password: string; birthday: string }
 
 /** Returns the first problem as a short user-facing message, or null when the form is valid. */
@@ -49,8 +57,5 @@ export function validateSignup(i: SignupInput, today: Date = new Date()): string
   if (!i.fullName.trim()) return 'Enter your name';
   if (!i.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email.trim())) return 'Enter a valid email address';
   if (i.password.length < 8) return 'Password must be at least 8 characters';
-  if (!i.birthday.trim()) return 'Enter your date of birth';
-  if (!parseIsoDate(i.birthday)) return 'Enter your date of birth as a real date';
-  if (!isAdult(i.birthday, today)) return `You must be at least ${MIN_SIGNUP_AGE} years old to create an account`;
-  return null;
+  return birthdayProblem(i.birthday, today);
 }

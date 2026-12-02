@@ -8,6 +8,7 @@ import {
   getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory
 } from '../services/compatibilityBreakdownService';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../utils/displayName';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -114,7 +115,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                     {breakdown.overallLabel}
                   </Text>
                   <Text style={styles.targetName}>
-                    with {targetProfile.full_name || targetProfile.name || 'this roommate'}
+                    with {displayNameOf(targetProfile, '') || targetProfile.name || 'this roommate'}
                   </Text>
                 </View>
 

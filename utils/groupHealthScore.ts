@@ -4,6 +4,7 @@ import { detectGroupConflicts, calculateGroupCompatibilityScore } from './transi
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 import { PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { displayNameOf } from './displayName';
 export type GroupHealthStatus = 'strong' | 'good' | 'at_risk' | 'conflict';
 
 export interface GroupHealthResult {
@@ -47,7 +48,7 @@ export async function getGroupHealth(
         if (memberIds.length >= 2) {
           const [profilesResult, usersResult] = await Promise.all([
             supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).in('user_id', memberIds),
-            supabase.from('users').select('id, full_name, age, gender, zodiac_sign, city').in('id', memberIds),
+            supabase.from('users').select('id, display_name, age, gender, zodiac_sign, city').in('id', memberIds),
           ]);
 
           const profiles = profilesResult.data || [];
@@ -58,7 +59,7 @@ export async function getGroupHealth(
             const user = users.find((u: any) => u.id === id);
             return {
               id,
-              name: user?.full_name || 'Unknown',
+              name: displayNameOf(user, 'Unknown'),
               age: user?.age,
               budget: profile?.budget_max,
               lifestyle: {

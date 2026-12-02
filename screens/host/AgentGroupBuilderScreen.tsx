@@ -29,6 +29,7 @@ import { canAgentCreateGroup, getAgentPlanLimits, type AgentPlan } from '../../c
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { useAgentPairing } from '../../hooks/useAgentPairing';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -76,7 +77,7 @@ export const AgentGroupBuilderScreen = () => {
           const { data } = await supabase
             .from('users')
             .select(`
-              id, full_name, avatar_url, age, occupation, gender, bio,
+              id, display_name, avatar_url, age, occupation, gender, bio,
               profile:profiles(
                 budget_max, budget_min, budget_per_person_min, budget_per_person_max,
                 move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -88,7 +89,7 @@ export const AgentGroupBuilderScreen = () => {
             const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
             if (!p) return null;
             return {
-              id: u.id, name: u.full_name || 'Unknown', age: u.age || 0,
+              id: u.id, name: displayNameOf(u, 'Unknown'), age: u.age || 0,
               occupation: u.occupation || '',
               photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),
               budgetMin: p?.budget_per_person_min ?? (p?.budget_max ? p.budget_max * 0.8 : undefined),
@@ -171,7 +172,7 @@ export const AgentGroupBuilderScreen = () => {
         const { data: supaRenters } = await supabase
           .from('users')
           .select(`
-            id, full_name, avatar_url, age, occupation, gender, bio,
+            id, display_name, avatar_url, age, occupation, gender, bio,
             profile:profiles(
               budget_max, budget_min, budget_per_person_min, budget_per_person_max,
               move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -186,7 +187,7 @@ export const AgentGroupBuilderScreen = () => {
           const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
           return {
             id: u.id,
-            name: u.full_name || 'Unknown',
+            name: displayNameOf(u, 'Unknown'),
             age: u.age || 0,
             occupation: u.occupation || '',
             photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),

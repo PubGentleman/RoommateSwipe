@@ -6,6 +6,7 @@ import { isWithinActivityCutoff, getRecencyMultiplier } from '../utils/activityD
 import { shouldLoadMockData } from '../utils/dataUtils';
 import { withTimeout } from '../utils/asyncHelpers';
 import { validateAndSanitize } from '../utils/inputValidation';
+import { displayNameOf } from '../utils/displayName';
 
 interface SupabaseGroupMessageRow {
   id: string;
@@ -122,8 +123,8 @@ export async function getGroup(id: string) {
       .from('groups')
       .select(`
         *,
-        members:group_members(*, user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, occupation)),
-        creator:users!created_by(id, full_name, avatar_url)
+        members:group_members(*, user:users!group_members_user_id_fkey(id, display_name, avatar_url, age, occupation)),
+        creator:users!created_by(id, display_name, avatar_url)
       `)
       .eq('id', id)
       .single()
@@ -140,7 +141,7 @@ export async function getGroupDetails(userId: string, groupId: string) {
       *,
       members:group_members(
         user_id, role, status,
-        user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, role)
+        user:users!group_members_user_id_fkey(id, display_name, avatar_url, age, role)
       ),
       listing:listings!groups_listing_id_fkey(id, title, address, city, state, rent, bedrooms, photos, is_active)
     `)
@@ -153,7 +154,7 @@ export async function getGroupDetails(userId: string, groupId: string) {
     .filter((m: any) => m.status === 'active')
     .map((m: any) => ({
       id: m.user_id || m.user?.id,
-      name: m.user?.full_name || 'Unknown',
+      name: displayNameOf(m.user, 'Unknown'),
       photo: m.user?.avatar_url || null,
       age: m.user?.age || null,
       role: m.user?.role || m.role || 'renter',
@@ -486,7 +487,7 @@ export async function getGroupMembers(groupId: string): Promise<GroupMember[]> {
     .from('group_members')
     .select(`
       *,
-      user:users!group_members_user_id_fkey(id, full_name, avatar_url, age, occupation, role)
+      user:users!group_members_user_id_fkey(id, display_name, avatar_url, age, occupation, role)
     `)
     .eq('group_id', groupId)
     .eq('status', 'active')
@@ -512,7 +513,7 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
     .from('group_messages')
     .select(`
       id, group_id, sender_id, content, created_at,
-      users ( full_name, avatar_url )
+      users ( display_name, avatar_url )
     `)
     .eq('group_id', groupId)
     .order('created_at', { ascending: true })
@@ -529,7 +530,7 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
     id: msg.id,
     groupId: msg.group_id,
     senderId: msg.sender_id,
-    senderName: msg.users?.full_name || 'Unknown',
+    senderName: displayNameOf(msg.users, 'Unknown'),
     senderPhoto: msg.users?.avatar_url,
     content: msg.content,
     createdAt: msg.created_at,
@@ -564,7 +565,7 @@ export function subscribeToGroupMessages(
         const msg = payload.new as SupabaseGroupMessageRow;
         const { data: senderData } = await supabase
           .from('users')
-          .select('full_name, avatar_url')
+          .select('display_name, avatar_url')
           .eq('id', msg.sender_id)
           .single();
 
@@ -572,7 +573,7 @@ export function subscribeToGroupMessages(
           id: msg.id,
           groupId: msg.group_id,
           senderId: msg.sender_id,
-          senderName: senderData?.full_name || 'Unknown',
+          senderName: displayNameOf(senderData, 'Unknown'),
           senderPhoto: senderData?.avatar_url,
           content: msg.content,
           createdAt: msg.created_at,
@@ -635,7 +636,7 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 
   const { data: profiles } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url')
+    .select('id, display_name, avatar_url')
     .in('id', userIds);
 
   const { data: members } = await supabase
@@ -654,7 +655,7 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 
   return (profiles || []).map((p: any) => ({
     id: p.id,
-    name: p.full_name || 'Unknown',
+    name: displayNameOf(p, 'Unknown'),
     photo: p.avatar_url,
     alreadyInGroup: memberIds.has(p.id),
     alreadyInvited: invitedIds.has(p.id),
@@ -720,8 +721,8 @@ export async function getMyPendingInvites(userId: string): Promise<{
   const inviterIds = [...new Set((data || []).map((r: any) => r.inviter_id).filter(Boolean))];
   const names = new Map<string, string>();
   if (inviterIds.length) {
-    const { data: users } = await supabase.from('users').select('id, full_name, first_name').in('id', inviterIds);
-    (users || []).forEach((u: any) => names.set(u.id, u.full_name || u.first_name || ''));
+    const { data: users } = await supabase.from('users').select('id, display_name, first_name').in('id', inviterIds);
+    (users || []).forEach((u: any) => names.set(u.id, displayNameOf(u, '') || u.first_name || ''));
   }
 
   return (data || []).map((row: any) => ({
@@ -763,7 +764,7 @@ export async function getMyPendingCompanyInvites(userId: string): Promise<{
       id, listing_id, group_id, match_score, ai_reason, status,
       listing:listings(address, neighborhood, rent, bedrooms),
       group:groups(name),
-      host:users!company_group_invites_company_host_id_fkey(full_name, company_name)
+      host:users!company_group_invites_company_host_id_fkey(display_name, company_name)
     `)
     .in('group_id', groupIds)
     .eq('status', 'pending');
@@ -781,7 +782,7 @@ export async function getMyPendingCompanyInvites(userId: string): Promise<{
     neighborhood: row.listing?.neighborhood,
     price: row.listing?.rent || 0,
     bedrooms: row.listing?.bedrooms,
-    companyName: row.host?.company_name || row.host?.full_name || 'A property manager',
+    companyName: row.host?.company_name || displayNameOf(row.host, 'A property manager'),
   }));
 }
 
@@ -836,7 +837,7 @@ export async function getRentersInterestedInListing(userId: string, listingId: s
     .from('interest_cards')
     .select(`
       created_at,
-      renter:users!renter_id ( id, full_name, avatar_url )
+      renter:users!renter_id ( id, display_name, avatar_url )
     `)
     .eq('listing_id', listingId)
     .order('created_at', { ascending: false });
@@ -845,7 +846,7 @@ export async function getRentersInterestedInListing(userId: string, listingId: s
 
   return (data || []).map((row: any) => ({
     id: row.renter?.id,
-    name: row.renter?.full_name || 'Unknown',
+    name: displayNameOf(row.renter, 'Unknown'),
     photo: row.renter?.avatar_url,
     interestedAt: row.created_at,
   })).filter((r: any) => r.id);
@@ -997,7 +998,7 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
     .from('group_likes')
     .select(`
       id, user_id, admin_liked_back, created_at,
-      user:users!group_likes_user_id_fkey(full_name, age, bio, avatar_url, zodiac_sign, gender, occupation, identity_verified)
+      user:users!group_likes_user_id_fkey(display_name, age, bio, avatar_url, zodiac_sign, gender, occupation, identity_verified)
     `)
     .eq('group_id', groupId)
     .eq('dismissed', false)
@@ -1006,7 +1007,7 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
   return (data || []).map((r: any) => ({
     likeId: r.id,
     userId: r.user_id,
-    name: r.user?.full_name || 'Unknown',
+    name: displayNameOf(r.user, 'Unknown'),
     age: r.user?.age ?? 0,
     bio: r.user?.bio ?? '',
     avatarUrl: r.user?.avatar_url ?? null,
@@ -1180,7 +1181,7 @@ export async function getGroupShortlist(groupId: string): Promise<GroupShortlist
   try {
     const { data: likes, error } = await supabase
       .from('group_listing_likes')
-      .select('listing_id, user_id, user:users(id, full_name, avatar_url)')
+      .select('listing_id, user_id, user:users(id, display_name, avatar_url)')
       .eq('group_id', groupId);
     if (error) throw error;
 
@@ -1192,7 +1193,7 @@ export async function getGroupShortlist(groupId: string): Promise<GroupShortlist
       const userRef = like.user as SupabaseUserRef | null;
       byListing[like.listing_id].users.push({
         user_id: like.user_id,
-        name: userRef?.full_name || 'Unknown',
+        name: displayNameOf(userRef, 'Unknown'),
         avatar_url: userRef?.avatar_url || null,
       });
     }
@@ -1323,7 +1324,7 @@ export async function getGroupTours(groupId: string) {
       .select(`
         *,
         rsvps:group_tour_rsvps(user_id, status, responded_at),
-        creator:users!created_by(full_name, avatar_url),
+        creator:users!created_by(display_name, avatar_url),
         listing:listings(id, title, address, city, photos)
       `)
       .eq('group_id', groupId)
@@ -1537,7 +1538,7 @@ export async function getGroupMessagesEnhanced(groupId: string, limit = 50, offs
     .from('group_messages')
     .select(`
       *,
-      sender:users!sender_id(id, full_name, avatar_url)
+      sender:users!sender_id(id, display_name, avatar_url)
     `)
     .eq('group_id', groupId)
     .order('created_at', { ascending: true })

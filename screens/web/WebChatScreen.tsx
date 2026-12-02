@@ -11,6 +11,7 @@ import {
   subscribeToMessages,
   markMessagesAsRead,
 } from '../../services/messageService';
+import { displayNameOf } from '../../utils/displayName';
 
 type DBMessage = {
   id: string;
@@ -176,7 +177,7 @@ export default function WebChatScreen() {
     );
   }
 
-  const name = conv?.participant?.full_name || 'Chat';
+  const name = displayNameOf(conv?.participant, 'Chat');
   const grad = pickGradient(matchId);
 
   return (

@@ -11,6 +11,7 @@ import {
   markMessagesAsRead,
   subscribeToMessages,
 } from '../../../services/messageService';
+import { displayNameOf } from '../../../utils/displayName';
 
 type Conversation = {
   matchId: string;
@@ -174,7 +175,7 @@ export default function WebAgentChatScreen() {
     return convs.filter(c => {
       if (filter !== 'all' && kindOf(c) !== filter) return false;
       if (!q) return true;
-      const name = (c.participant?.full_name || '').toLowerCase();
+      const name = (displayNameOf(c.participant, '')).toLowerCase();
       const last = (c.lastMessage || '').toLowerCase();
       return name.includes(q) || last.includes(q);
     });
@@ -266,7 +267,7 @@ export default function WebAgentChatScreen() {
             ) : filtered.map((c) => {
               const isA = c.matchId === active;
               const k = kindOf(c);
-              const name = c.participant?.full_name || (k === 'group' ? 'Group chat' : 'Conversation');
+              const name = displayNameOf(c.participant, '') || (k === 'group' ? 'Group chat' : 'Conversation');
               const unread = c.unreadCount || 0;
               return (
                 <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => setActive(c.matchId)}>
@@ -303,10 +304,10 @@ export default function WebAgentChatScreen() {
             <>
               <View style={s.chatHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar initials={initialsOf(activeConv.participant?.full_name || 'Chat')} size={44} color={colorFor(activeConv.matchId)} />
+                  <Avatar initials={initialsOf(displayNameOf(activeConv.participant, 'Chat'))} size={44} color={colorFor(activeConv.matchId)} />
                   <View>
                     <Text style={{ fontWeight: '700', color: A.ink, fontSize: 15 }}>
-                      {activeConv.participant?.full_name || (activeKind === 'group' ? 'Group chat' : 'Conversation')}
+                      {displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}
                     </Text>
                     <Text style={{ fontSize: 12, color: A.ink3 }}>
                       {activeKind === 'group' ? 'Group chat'

@@ -237,7 +237,7 @@ export async function getProfileViews(userId: string) {
 
   const { data } = await supabase
     .from('profile_views')
-    .select('*, viewer:users!viewer_id(id, full_name, avatar_url)')
+    .select('*, viewer:users!viewer_id(id, display_name, avatar_url)')
     .eq('viewed_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);

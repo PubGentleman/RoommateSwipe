@@ -7,6 +7,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupRequests, decideOnRequest } from '../../services/groupJoinService';
+import { displayNameOf } from '../../utils/displayName';
 
 const GREEN = '#22C55E';
 const AMBER = '#F59E0B';
@@ -85,7 +86,7 @@ export default function WebJoinRequestsScreen() {
     try {
       await decideOnRequest(user.id, r.id, d);
       setRequests((cur) => cur.filter((x) => x.id !== r.id));
-      notify(d === 'approve' ? `Approved ${r.user?.full_name || 'request'}` : `Declined ${r.user?.full_name || 'request'}`);
+      notify(d === 'approve' ? `Approved ${displayNameOf(r.user, 'request')}` : `Declined ${displayNameOf(r.user, 'request')}`);
     } catch (e: any) {
       notify(e?.message || 'Could not record decision');
     } finally {
@@ -122,9 +123,9 @@ export default function WebJoinRequestsScreen() {
             return (
               <View key={r.id} style={s.card}>
                 <View style={s.header}>
-                  <Avatar initial={initialsOf(userInfo.full_name) || '?'} gradient={GRADS[i % GRADS.length]} />
+                  <Avatar initial={initialsOf(displayNameOf(userInfo, '')) || '?'} gradient={GRADS[i % GRADS.length]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={s.name}>{userInfo.full_name || 'Renter'}</Text>
+                    <Text style={s.name}>{displayNameOf(userInfo, 'Renter')}</Text>
                     <Text style={s.detail}>For {r._groupName || 'your group'}</Text>
                   </View>
                   <Text style={s.timeRemaining}>{timeRemaining(r.created_at)}</Text>

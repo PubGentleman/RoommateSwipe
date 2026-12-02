@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { displayNameOf } from '../utils/displayName';
 
 export interface EventData {
   title: string;
@@ -86,8 +87,8 @@ export function formatEventTime(dateStr: string): string {
   return h12 + ':' + minStr + ' ' + ampm;
 }
 
-const EVENT_SELECT = '*, creator:users!creator_id(id, full_name, avatar_url), group:groups(id, name), rsvps:event_rsvps(id, user_id, status)';
-const EVENT_SELECT_NO_GROUP = '*, creator:users!creator_id(id, full_name, avatar_url), rsvps:event_rsvps(id, user_id, status)';
+const EVENT_SELECT = '*, creator:users!creator_id(id, display_name, avatar_url), group:groups(id, name), rsvps:event_rsvps(id, user_id, status)';
+const EVENT_SELECT_NO_GROUP = '*, creator:users!creator_id(id, display_name, avatar_url), rsvps:event_rsvps(id, user_id, status)';
 
 export async function createEvent(userId: string, data: EventData): Promise<RhomeEvent> {
   const { data: event, error } = await supabase
@@ -288,7 +289,7 @@ export async function rsvpToEvent(eventId: string, userId: string, status: 'goin
 export async function getEventAttendees(eventId: string) {
   const { data } = await supabase
     .from('event_rsvps')
-    .select('status, user:users!user_id(id, full_name, avatar_url)')
+    .select('status, user:users!user_id(id, display_name, avatar_url)')
     .eq('event_id', eventId)
     .order('created_at', { ascending: true });
   return data || [];
@@ -306,7 +307,7 @@ export async function cancelEvent(eventId: string, userId: string) {
 export async function getEventComments(eventId: string) {
   const { data } = await supabase
     .from('event_comments')
-    .select('*, user:users!user_id(id, full_name, avatar_url)')
+    .select('*, user:users!user_id(id, display_name, avatar_url)')
     .eq('event_id', eventId)
     .order('created_at', { ascending: true });
   return data || [];
@@ -330,7 +331,7 @@ function mapEvent(row: any, currentUserId: string): RhomeEvent {
   return {
     id: row.id,
     creatorId: row.creator_id,
-    creatorName: row.creator?.full_name || 'Unknown',
+    creatorName: displayNameOf(row.creator, 'Unknown'),
     creatorPhoto: row.creator?.avatar_url,
     groupId: row.group_id,
     groupName: row.group?.name,

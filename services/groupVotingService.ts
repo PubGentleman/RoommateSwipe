@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { displayNameOf } from '../utils/displayName';
 
 export interface ShortlistItemWithVotes {
   id: string;
@@ -45,7 +46,7 @@ export async function getShortlistWithVotes(
           .in('id', listingIds)
       : Promise.resolve({ data: [] as any[] }),
     userIds.length
-      ? supabase.from('users').select('id, full_name, avatar_url').in('id', userIds)
+      ? supabase.from('users').select('id, display_name, avatar_url').in('id', userIds)
       : Promise.resolve({ data: [] as any[] }),
   ]);
   const listingById = new Map<string, any>((listingRows || []).map((l: any) => [l.id, l]));
@@ -66,14 +67,14 @@ export async function getShortlistWithVotes(
       listingId: item.listing_id,
       listing,
       addedBy: item.added_by,
-      addedByName: userById.get(item.added_by)?.full_name,
+      addedByName: (item.added_by ? displayNameOf(userById.get(item.added_by), '') : '') || undefined,
       voteCount: upvotes - downvotes,
       upvotes,
       downvotes,
       myVote: myVoteRecord?.vote || null,
       voters: votes.map((v: any) => ({
         userId: v.user_id,
-        userName: userById.get(v.user_id)?.full_name || 'Unknown',
+        userName: displayNameOf(userById.get(v.user_id), 'Unknown'),
         avatarUrl: userById.get(v.user_id)?.avatar_url,
         vote: v.vote,
       })),

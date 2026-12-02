@@ -6,6 +6,7 @@ import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shel
 import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
+import { displayNameOf } from '../../utils/displayName';
 
 type GroupRow = any;
 
@@ -198,8 +199,8 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
           <Sub>No members yet — invite roommates to get started.</Sub>
         ) : members.slice(0, 4).map((m: any, i: number) => (
           <View key={m.user_id || i} style={s.memberTile}>
-            <Avatar initials={initialsOf(m.full_name || m.user_id)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
-            <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }}>{m.full_name || `Member ${i + 1}`}</Text>
+            <Avatar initials={initialsOf(displayNameOf(m, '') || m.user_id)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
+            <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }}>{displayNameOf(m, '') || `Member ${i + 1}`}</Text>
             <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' ? 'Admin' : 'Member'}</Text>
           </View>
         ))}

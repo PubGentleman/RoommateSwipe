@@ -19,6 +19,7 @@ import { HOST_PI_RANKING_ENABLED } from '../../../constants/noLicenseFlags';
 import type { Property } from '../../../types/models';
 
 import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../../../lib/publicColumns';
+import { displayNameOf } from '../../../utils/displayName';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
   { label: 'Under $1.5K', min: 0, max: 1500 },
@@ -109,7 +110,7 @@ export default function WebHostBrowseRentersScreen() {
         const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
         return {
           id: u.id,
-          name: u.full_name || 'Unknown',
+          name: displayNameOf(u, 'Unknown'),
           age: u.age || 0,
           occupation: u.occupation || '',
           photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),

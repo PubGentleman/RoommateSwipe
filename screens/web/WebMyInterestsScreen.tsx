@@ -10,6 +10,7 @@ import {
   acceptInterestCard,
   rejectInterestCard,
 } from '../../services/discoverService';
+import { displayNameOf } from '../../utils/displayName';
 
 type Tab = 'received' | 'sent';
 
@@ -64,7 +65,7 @@ export default function WebMyInterestsScreen() {
       ]);
       setReceived(
         (r || []).map((c: any): Card => {
-          const name = c.sender?.full_name || 'Someone';
+          const name = displayNameOf(c.sender, 'Someone');
           return {
             id: c.id,
             name,
@@ -80,7 +81,7 @@ export default function WebMyInterestsScreen() {
       );
       setSent(
         (s || []).map((c: any): Card => {
-          const name = c.recipient?.full_name || 'Someone';
+          const name = displayNameOf(c.recipient, 'Someone');
           return {
             id: c.id,
             name,

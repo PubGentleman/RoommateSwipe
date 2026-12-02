@@ -11,6 +11,7 @@ import { PaywallSheet } from '../../components/PaywallSheet';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getSentInterestCards, getReceivedInterestCards, sendLike } from '../../services/discoverService';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 
 type TabType = 'sent' | 'received';
 
@@ -46,7 +47,7 @@ export const MyInterestsScreen = () => {
           propertyId: card.listing_id || '',
           propertyTitle: card.listing_title || 'Roommate Match',
           hostId: card.recipient_id,
-          hostName: card.recipient?.full_name || '',
+          hostName: displayNameOf(card.recipient, ''),
           renterId: card.sender_id,
           renterName: user.name,
           renterPhoto: user.profilePicture,
@@ -68,7 +69,7 @@ export const MyInterestsScreen = () => {
           hostId: card.recipient_id,
           hostName: user.name,
           renterId: card.sender_id,
-          renterName: card.sender?.full_name || '',
+          renterName: displayNameOf(card.sender, ''),
           renterPhoto: card.sender?.avatar_url || '',
           status: card.status || 'pending',
           isSuperInterest: card.action === 'super_interest',

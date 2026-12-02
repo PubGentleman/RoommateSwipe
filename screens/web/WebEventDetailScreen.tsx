@@ -14,6 +14,7 @@ import {
   formatEventDate,
   RhomeEvent,
 } from '../../services/eventService';
+import { displayNameOf } from '../../utils/displayName';
 
 const TYPE_EMOJI: Record<string, string> = {
   apartment_viewing: '🏘️',
@@ -179,7 +180,7 @@ export default function WebEventDetailScreen() {
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
               {previewAttendees.map((a: any) => {
-                const name = a.user?.full_name || 'Member';
+                const name = displayNameOf(a.user, 'Member');
                 return (
                   <View key={a.user?.id || name} style={{ alignItems: 'center', width: 72 }}>
                     <Avatar initials={initialsOf(name)} size={48} />
@@ -208,7 +209,7 @@ export default function WebEventDetailScreen() {
           ) : (
             <View style={{ gap: 14, marginBottom: 14 }}>
               {comments.map((c: any) => {
-                const name = c.user?.full_name || 'Someone';
+                const name = displayNameOf(c.user, 'Someone');
                 return (
                   <View key={c.id} style={{ flexDirection: 'row', gap: 10 }}>
                     <Avatar initials={initialsOf(name)} size={36} />

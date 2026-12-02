@@ -12,6 +12,7 @@ import { Application } from '../../types/models';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { getInterestCardsForHost, updateInterestCardStatus } from '../../services/discoverService';
+import { displayNameOf } from '../../utils/displayName';
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected';
 
@@ -34,7 +35,7 @@ export const ApplicationsScreen = () => {
           propertyId: card.listing_id || '',
           propertyTitle: card.listing_title || 'Roommate Match',
           applicantId: card.sender_id,
-          applicantName: card.sender?.full_name || 'Unknown',
+          applicantName: displayNameOf(card.sender, 'Unknown'),
           applicantPhoto: card.sender?.avatar_url || '',
           status: card.status === 'accepted' ? 'approved' : card.status === 'passed' ? 'rejected' : 'pending',
           message: card.personal_note || '',

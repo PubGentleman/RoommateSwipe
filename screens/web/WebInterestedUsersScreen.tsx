@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSentInterestCards } from '../../services/discoverService';
+import { displayNameOf } from '../../utils/displayName';
 
 const GRADIENTS: Array<[string, string]> = [
   ['#FF6B6B', '#FFA500'],
@@ -102,7 +103,7 @@ export default function WebInterestedUsersScreen() {
       if (am && !bm) return -1;
       if (bm && !am) return 1;
       if (sort === 'score') return (Number(b.match_score) || 0) - (Number(a.match_score) || 0);
-      if (sort === 'name') return String(a.recipient?.full_name || '').localeCompare(String(b.recipient?.full_name || ''));
+      if (sort === 'name') return String(displayNameOf(a.recipient, '')).localeCompare(String(displayNameOf(b.recipient, '')));
       return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
     });
   }, [cards, tab, sort]);
@@ -241,7 +242,7 @@ function Tag({ text, variant }: { text: string; variant: 'budget' | 'hood' | 'mo
 function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: any }) {
   const r = c.recipient || {};
   const p = c.recipient_profile || {};
-  const name = r.full_name || 'Member';
+  const name = displayNameOf(r, 'Member');
   const grad = GRADIENTS[idx % GRADIENTS.length];
   const matched = c.status === 'accepted';
   const passed = c.status === 'passed';

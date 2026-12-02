@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { displayNameOf } from '../utils/displayName';
 
 export async function reportUser(userId: string, reportedId: string, reason: string, details?: string) {
   if (!userId) throw new Error('Not authenticated');
@@ -402,7 +403,7 @@ export async function getBlockedUsers(userId: string) {
 
   const { data } = await supabase
     .from('blocked_users')
-    .select('*, blocked:users!blocked_id(id, full_name, avatar_url)')
+    .select('*, blocked:users!blocked_id(id, display_name, avatar_url)')
     .eq('blocker_id', userId);
 
   return data || [];

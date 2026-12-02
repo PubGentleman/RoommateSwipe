@@ -32,6 +32,7 @@ import {
 } from '../../services/groupJoinService';
 import { GroupJoinRequest } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
+import { displayNameOf } from '../../utils/displayName';
 
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
@@ -468,7 +469,7 @@ export const AgentGroupsScreen = () => {
                   )}
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
-                      {(request.requester as any)?.full_name || 'Renter'}
+                      {displayNameOf(request.requester, 'Renter')}
                     </Text>
                     <Text style={{ color: '#888', fontSize: 12 }}>
                       {(request.requester as any)?.age ? `${(request.requester as any).age}` : ''}

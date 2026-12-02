@@ -6,6 +6,8 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardingGate';
+import { birthdayProblem } from '../../utils/signupValidation';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
 import {
@@ -61,7 +63,8 @@ const MAX_PHOTOS = 6;
 
 export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, completeOnboardingStep } = useAuth();
+  const isOnboarding = user?.onboardingStep === 'profile';
   const [section, setSection] = useState<Section>('Photos');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -162,6 +165,10 @@ export default function WebProfileQuestionnaireScreen() {
 
   const onSave = async () => {
     if (!user) { notify('Please log in'); return; }
+    // First-time profile: the basics are required before the app opens (renters were never asked before). 18+ is always checked.
+    const problem = (isOnboarding ? webOnboardingProblem({ fullName, birthday, gender, bio }) : null)
+      || (birthday.trim() ? birthdayProblem(birthday) : null);
+    if (problem) { notify(problem); return; }
     setSaving(true);
     try {
       const userUpdates: any = {
@@ -199,7 +206,8 @@ export default function WebProfileQuestionnaireScreen() {
       } else {
         notify('Profile saved');
       }
-      try { navigation.goBack(); } catch { /* no-op */ }
+      if (isOnboarding) await completeOnboardingStep(nextStepAfterProfile(user));
+      else { try { navigation.goBack(); } catch { /* no-op */ } }
     } catch (e: any) {
       notify(e?.message || 'Could not save profile');
     } finally {
@@ -391,8 +399,8 @@ export default function WebProfileQuestionnaireScreen() {
           ) : null}
 
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
-            <Button label={saving ? 'Saving…' : 'Save changes'} onPress={onSave} disabled={saving} />
-            <Button label="Cancel" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />
+            <Button label={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save changes'} onPress={onSave} disabled={saving} />
+            {isOnboarding ? null : <Button label="Cancel" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />}
           </View>
         </ScrollView>
       </View>

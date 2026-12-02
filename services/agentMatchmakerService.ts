@@ -10,6 +10,7 @@ import { withTimeout } from '../utils/asyncHelpers';
 import { isNearbyNeighborhood, isSameCity } from '../utils/locationData';
 
 import { PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { displayNameOf } from '../utils/displayName';
 const useLocalData = () => shouldLoadMockData() || !isSupabaseConfigured;
 
 const SHORTLIST_KEY = '@rhome/agent_shortlists';
@@ -178,7 +179,7 @@ export async function getAgentGroups(agentId: string): Promise<AgentGroupsResult
         group_members(
           user_id,
           role,
-          user:users!user_id(id, full_name, avatar_url, adult_verified,
+          user:users!user_id(id, display_name, avatar_url, adult_verified,
             profile:profiles(budget_min, budget_max)
           )
         ),
@@ -214,7 +215,7 @@ export async function getAgentGroups(agentId: string): Promise<AgentGroupsResult
       const rawMembers = g.group_members || [];
       const memberProfiles = rawMembers.map((m: any) => ({
         id: m.user?.id ?? m.user_id,
-        name: m.user?.full_name ?? 'Unknown',
+        name: displayNameOf(m.user, 'Unknown'),
         adultVerified: m.user?.adult_verified === true,
         photos: m.user?.avatar_url ? [m.user.avatar_url] : [],
       }));
@@ -1198,7 +1199,7 @@ export async function getGroupInviteStatuses(groupId: string): Promise<{
 
   const { data, error } = await supabase
     .from('agent_group_invites')
-    .select('renter_id, status, responded_at, user:users!renter_id(full_name, avatar_url)')
+    .select('renter_id, status, responded_at, user:users!renter_id(display_name, avatar_url)')
     .eq('group_id', groupId)
     .order('created_at', { ascending: true });
 
@@ -1206,7 +1207,7 @@ export async function getGroupInviteStatuses(groupId: string): Promise<{
 
   return data.map((inv: any) => ({
     renterId: inv.renter_id,
-    renterName: inv.user?.full_name || 'Unknown',
+    renterName: displayNameOf(inv.user, 'Unknown'),
     avatarUrl: inv.user?.avatar_url,
     status: inv.status,
     respondedAt: inv.responded_at,
@@ -1311,7 +1312,7 @@ export async function findSimilarRenters(
   const excludeIds = [targetRenter.id, ...existingIds];
   const { data: candidates } = await supabase
     .from('users')
-    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
+    .select(`id, display_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete')
     .not('id', 'in', `(${excludeIds.join(',')})`)
@@ -1395,7 +1396,7 @@ export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
 
   const { data, error } = await supabase
     .from('users')
-    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
+    .select(`id, display_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .in('id', ids);
 
   if (error || !data) {
@@ -1429,7 +1430,7 @@ export async function getDiscoverableRenters(
   const exclude = [agentId, ...(opts.excludeIds || [])].filter(Boolean);
   let query = supabase
     .from('users')
-    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
+    .select(`id, display_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .eq('role', 'renter')
     .eq('accept_agent_offers', true)
     .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
@@ -1439,7 +1440,7 @@ export async function getDiscoverableRenters(
     query = query.not('id', 'in', `(${exclude.join(',')})`);
   }
   if (opts.city) query = query.ilike('city', `%${opts.city}%`);
-  if (opts.search) query = query.ilike('full_name', `%${opts.search}%`);
+  if (opts.search) query = query.ilike('display_name', `%${opts.search}%`);
 
   const { data, error } = await query;
   if (error || !data) {
@@ -1462,7 +1463,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
   const p = Array.isArray(profile) ? (profile[0] ?? null) : (profile ?? null);
   return {
     id: user.id,
-    name: user.full_name || 'Unknown',
+    name: displayNameOf(user, 'Unknown'),
     adultVerified: user.adult_verified === true,
     workHours: p?.work_hours,
     wfhDays: p?.wfh_days ?? undefined,

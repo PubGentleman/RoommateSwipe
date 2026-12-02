@@ -53,3 +53,13 @@ Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts
 
 ## Not code (Errol)
 Leaked-password protection and "Confirm email" toggle (Dashboard); real social URLs and mailbox for `config/site.json`; Stripe webhook registration; Maps key and leaked-key rotation; rhomeapp.io DNS/cert and DMARC; deleting the scratch/unknown functions (see `functions-inventory.md`); retention decision before the purge; Vault `service_role_key` secret.
+
+## DRAFTS FOR REVIEW from branch `role-separation` (Dec 2, 2026 ET; local only, NOT applied, need review + approval before apply)
+
+Naming note: `15_group_messages_sender_fk.sql` was already applied under number 15. The birthday draft below also starts with 15 (name kept as requested); apply order is given here, not by number.
+
+| Order | File | What | Risk | Notes |
+|---|---|---|---|---|
+| A | `16_display_name.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | additive nullable `users.display_name` ("First L."), sync trigger from first_name/last_name/full_name, backfill, column grant | LOW (additive; revokes nothing) | **Apply BEFORE deploying the client build from this branch**: it selects `display_name`, and a column that is not granted fails the whole select. Tested only for the `compute_display_name` logic on a TEMP function (16 vectors, always-aborts). The real trigger, backfill and grant were not run. |
+| B | `15_birthday_required_and_age_check.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | client may set `users.birthday` only while NULL and only to an 18+ date; `submit_my_birthday(date)` flags under-18 (`account_restricted`, `under_18`) | LOW-MEDIUM | Any time after the build with the birthday step ships (the new client calls `submit_my_birthday`; apply it before or with the build, otherwise the birthday step shows an error). Tested on TEMP copies only (19/19, always aborts, nothing persisted). Real trigger and grants not run. Deleting minors and an RLS "no birthday, no app" gate are NOT in this draft. |
+| C (later, separate, NOT drafted) | revoke SELECT on `users.last_name` and `users.full_name` from `authenticated` | the actual last-name privacy | **HIGH: breaks every reader still selecting them** | **Only after** (1) A is applied, (2) the web build from this branch is deployed to production and the old web build is gone (a deployed old bundle selects `full_name` and would break), (3) every file in `role-separation-map.md` section 9 is converted or moved to an RPC, (4) `profile_slug` / own-name reads use an own-row RPC (`get_my_user`). Remove them from `USER_PUBLIC_COLUMNS` in the same change. |
