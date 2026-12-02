@@ -57,7 +57,12 @@ Deno.serve(async (req: Request) => {
       if (isServer) {
         // trusted server caller may send any notification
         if (!payload.title || !payload.body) return json({ error: 'title and body required' }, 400);
-        await notifyUser(admin, recipient, { type: payload.type, title: payload.title, body: payload.body, data: payload.data || {} });
+        if (payload.pushOnly === true) {
+          // the in-app notification row already exists (e.g. inserted by a database trigger): only deliver the push
+          await sendPushToUser(admin, recipient, String(payload.type), { title: payload.title, body: payload.body, data: payload.data || {} });
+        } else {
+          await notifyUser(admin, recipient, { type: payload.type, title: payload.title, body: payload.body, data: payload.data || {} });
+        }
         return json({ success: true });
       }
 

@@ -56,3 +56,35 @@ describe('Sentry privacy', () => {
     expect(s).toContain('...SENTRY_PRIVACY_OPTIONS');
   });
 });
+
+describe('drafts 10-12 and their functions', () => {
+  const d = (p: string) => read(`supabase/drafts/fixes/${p}`);
+  it('every numbered draft has a rollback', () => {
+    for (const n of ['10_purge_deleted_accounts', '11_cron_jobs', '12_linter_fixes']) {
+      expect(d(`${n}.sql`).length).toBeGreaterThan(200);
+      expect(d(`${n}.rollback.sql`).length).toBeGreaterThan(40);
+    }
+  });
+  it('purge is dry-run by default and needs two switches', () => {
+    const f = d('functions/purge-deleted-accounts/index.ts');
+    expect(f).toContain('PURGE_ENABLED');
+    expect(f).toMatch(/dryRun/);
+  });
+  it('push trigger only forwards match notifications and never blocks the insert', () => {
+    const s = d('11_cron_jobs.sql');
+    expect(s).toContain("new.type = 'match'");
+    expect(s).toContain('exception when others');
+    expect(s).toContain("'pushOnly', true");
+    expect(read('supabase/functions/send-push-notification/index.ts')).toContain('payload.pushOnly === true');
+  });
+  it('conversations view stops bypassing RLS and anon loses access', () => {
+    const s = d('12_linter_fixes.sql');
+    expect(s).toContain('security_invoker = true');
+    expect(s).toContain('revoke all on public.conversations from anon');
+  });
+  it('no draft prints or hardcodes a secret', () => {
+    for (const p of ['11_cron_jobs.sql', 'functions/staff-alert/index.ts', 'functions/saved-search-alerts/index.ts', 'functions/purge-deleted-accounts/index.ts']) {
+      expect(d(p)).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}|sk_live_|re_[A-Za-z0-9]{20,}/);
+    }
+  });
+});
