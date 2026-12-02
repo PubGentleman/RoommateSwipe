@@ -1,10 +1,14 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { useSignedMediaUrls } from '../hooks/useSignedMediaUrls';
 
 interface ImageItem {
   url: string;
   thumbnailUrl?: string;
+  /** Storage paths in the (private) chat-attachments bucket; set by messages from this build on. `url` / `thumbnailUrl` are the legacy public links. */
+  path?: string;
+  thumbnailPath?: string;
   width?: number;
   height?: number;
 }
@@ -14,7 +18,8 @@ interface ChatImageMessageProps {
   images?: ImageItem[];
   isMine: boolean;
   timestamp: string;
-  onOpenGallery?: (index: number) => void;
+  /** `shown` = the same images with signed (viewable) URLs. */
+  onOpenGallery?: (index: number, shown?: { url: string }[]) => void;
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -22,14 +27,18 @@ const IMAGE_MAX_WIDTH = SCREEN_WIDTH * 0.65;
 const GAP = 2;
 
 const ChatImageMessage: React.FC<ChatImageMessageProps> = ({ url, images, isMine, timestamp, onOpenGallery }) => {
-  const imageList: ImageItem[] = images || (url ? [{ url }] : []);
+  const rawList: ImageItem[] = images || (url ? [{ url }] : []);
+  const fullUrls = useSignedMediaUrls('chat-attachments', rawList.map((i) => ({ path: i.path, url: i.url })));
+  const thumbUrls = useSignedMediaUrls('chat-attachments', rawList.map((i) => ({ path: i.thumbnailPath, url: i.thumbnailUrl })));
+  // Same shape as before, but every url is now one that can be shown (signed when the file is in the private bucket).
+  const imageList: ImageItem[] = rawList.map((i, n) => ({ ...i, url: fullUrls[n] || i.url, thumbnailUrl: thumbUrls[n] || undefined }));
   const count = imageList.length;
 
   if (count === 0) return null;
 
   const handlePress = (index: number) => {
     if (onOpenGallery) {
-      onOpenGallery(index);
+      onOpenGallery(index, imageList.map((i) => ({ url: i.url })));
     }
   };
 

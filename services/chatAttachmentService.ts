@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { resolveMediaUrls } from './signedMediaService';
 
 const BUCKET = 'chat-attachments';
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -11,6 +12,10 @@ const MAX_IMAGE_DIMENSION = 1024;
 const THUMBNAIL_SIZE = 300;
 
 export interface ChatAttachment {
+  /** Storage path inside the chat-attachments bucket (always `<uploader id>/...`). This is what new messages are rendered from. */
+  path: string;
+  thumbnailPath?: string;
+  /** Public-style URL, kept only so builds without signed-URL support still show new messages until the bucket goes private (draft 27). */
   url: string;
   filename: string;
   mimeType: string;
@@ -102,6 +107,7 @@ export async function uploadChatAttachment(
   let width: number | undefined;
   let height: number | undefined;
   let thumbnailUrl: string | undefined;
+  let thumbnailPath: string | undefined;
 
   if (isImage) {
     const compressed = await compressImage(localUri);
@@ -151,7 +157,7 @@ export async function uploadChatAttachment(
   if (isImage) {
     try {
       const thumbUri = await generateThumbnail(localUri);
-      const thumbPath = `thumbnails/${userId}/${timestamp}-thumb_${safeName}`;
+      const thumbPath = `${userId}/thumbnails/${timestamp}-thumb_${safeName}`;   // first folder = uploader id (storage policy, draft 27)
       const thumbBase64 = await FileSystem.readAsStringAsync(thumbUri, {
         encoding: FileSystem.EncodingType.Base64,
       });
@@ -160,15 +166,19 @@ export async function uploadChatAttachment(
       for (let i = 0; i < thumbBinary.length; i++) {
         thumbBytes[i] = thumbBinary.charCodeAt(i);
       }
-      await supabase.storage
+      const { error: thumbErr } = await supabase.storage
         .from(BUCKET)
         .upload(thumbPath, thumbBytes.buffer, { contentType: 'image/jpeg', upsert: false });
+      if (thumbErr) throw thumbErr;
       const { data: thumbUrlData } = supabase.storage.from(BUCKET).getPublicUrl(thumbPath);
       thumbnailUrl = thumbUrlData.publicUrl;
+      thumbnailPath = thumbPath;
     } catch (err) { console.error('[chatAttachment] Error:', err); }
   }
 
   return {
+    path: storagePath,
+    thumbnailPath,
     url: urlData.publicUrl,
     filename: safeName,
     mimeType: isImage ? 'image/jpeg' : mimeType,
@@ -176,6 +186,16 @@ export async function uploadChatAttachment(
     width,
     height,
     thumbnailUrl,
+  };
+}
+
+/** The message metadata for one uploaded attachment: path (what new clients render from) plus the legacy URL fields. */
+export function attachmentMeta(a: ChatAttachment) {
+  return {
+    path: a.path, thumbnailPath: a.thumbnailPath,
+    url: a.url, thumbnailUrl: a.thumbnailUrl,
+    filename: a.filename, mimeType: a.mimeType, sizeBytes: a.sizeBytes,
+    ...(a.width ? { width: a.width } : {}), ...(a.height ? { height: a.height } : {}),
   };
 }
 
@@ -195,16 +215,19 @@ export async function getConversationMedia(matchId: string) {
 
   if (error) throw error;
 
-  const allImages: { url: string; thumbnailUrl?: string; messageId: string; createdAt: string }[] = [];
+  const raw: { img: any; messageId: string; createdAt: string }[] = [];
   (data || []).forEach((msg: any) => {
     if (msg.metadata?.images) {
-      msg.metadata.images.forEach((img: any) => {
-        allImages.push({ url: img.url, thumbnailUrl: img.thumbnailUrl, messageId: msg.id, createdAt: msg.created_at });
-      });
-    } else if (msg.metadata?.url) {
-      allImages.push({ url: msg.metadata.url, thumbnailUrl: msg.metadata.thumbnailUrl, messageId: msg.id, createdAt: msg.created_at });
+      msg.metadata.images.forEach((img: any) => raw.push({ img, messageId: msg.id, createdAt: msg.created_at }));
+    } else if (msg.metadata?.path || msg.metadata?.url) {
+      raw.push({ img: msg.metadata, messageId: msg.id, createdAt: msg.created_at });
     }
   });
 
-  return allImages;
+  // Private bucket (draft 27): show signed URLs; messages from older builds carry a public URL, which resolves to the same path.
+  const full = await resolveMediaUrls(BUCKET, raw.map((r) => ({ path: r.img.path, url: r.img.url })));
+  const thumbs = await resolveMediaUrls(BUCKET, raw.map((r) => ({ path: r.img.thumbnailPath, url: r.img.thumbnailUrl })));
+  return raw.map((r, i): { url: string; thumbnailUrl?: string; messageId: string; createdAt: string } => ({
+    url: full[i], thumbnailUrl: thumbs[i] || undefined, messageId: r.messageId, createdAt: r.createdAt,
+  }));
 }

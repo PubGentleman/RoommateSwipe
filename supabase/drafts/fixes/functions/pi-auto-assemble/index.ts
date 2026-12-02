@@ -265,14 +265,14 @@ serve(async (req) => {
     const userMap = new Map<string, any>((users || []).map((u: any) => [u.id, u]));
 
     const { data: photoCheck } = await supabase
-      .from('users')
-      .select('id, photos')
-      .in('id', profileUserIds);
+      .from('profiles')   // photos live on profiles (users has no photos column; the old query always errored)
+      .select('user_id, photos')
+      .in('user_id', profileUserIds);
 
     const hasPhotoSet = new Set(
       (photoCheck || [])
         .filter((u: any) => u.photos && Array.isArray(u.photos) && u.photos.length > 0)
-        .map((u: any) => u.id)
+        .map((u: any) => u.user_id)
     );
 
     const { data: pendingJoinRequests } = await supabase

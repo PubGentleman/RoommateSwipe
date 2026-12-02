@@ -2,9 +2,12 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking } from 'react-native';
 import { Feather } from './VectorIcons';
 import { createErrorHandler } from '../utils/errorLogger';
+import { pathOfRef, resolveMediaUrls } from '../services/signedMediaService';
 
 interface ChatFileMessageProps {
-  url: string;
+  url?: string;
+  /** Storage path in the private chat-attachments bucket; the link is signed when the file is opened (so it never expires on screen). */
+  path?: string;
   filename: string;
   mimeType: string;
   sizeBytes: number;
@@ -26,10 +29,12 @@ function getFileIcon(mimeType: string): string {
 }
 
 const ChatFileMessage: React.FC<ChatFileMessageProps> = ({
-  url, filename, mimeType, sizeBytes, isMine, timestamp,
+  url, path, filename, mimeType, sizeBytes, isMine, timestamp,
 }) => {
-  const handleOpen = () => {
-    Linking.openURL(url).catch(createErrorHandler('ChatFileMessage', 'openURL'));
+  const handleOpen = async () => {
+    const [target] = pathOfRef('chat-attachments', { path, url }) ? await resolveMediaUrls('chat-attachments', [{ path, url }]) : [url || ''];
+    if (!target) return;
+    Linking.openURL(target).catch(createErrorHandler('ChatFileMessage', 'openURL'));
   };
 
   return (

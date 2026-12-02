@@ -2,9 +2,12 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Feather } from './VectorIcons';
+import { useSignedMediaUrls } from '../hooks/useSignedMediaUrls';
 
 type Props = {
   audioUrl: string;
+  /** Path in the private chat-media bucket; the audio link is signed from it (the stored audioUrl expires after 7 days). */
+  filePath?: string;
   durationMs: number;
   isOwnMessage: boolean;
 };
@@ -36,7 +39,7 @@ function formatTime(ms: number): string {
 
 const BAR_COUNT = 24;
 
-export default function VoiceMessageBubble({ audioUrl, durationMs, isOwnMessage }: Props) {
+function VoiceMessageBubbleInner({ audioUrl, durationMs, isOwnMessage }: Props) {
   const player = useAudioPlayer(audioUrl);
   const status = useAudioPlayerStatus(player);
   const barHeights = useRef(generateBarHeights(audioUrl, BAR_COUNT)).current;
@@ -130,3 +133,10 @@ const localStyles = StyleSheet.create({
     textAlign: 'right',
   },
 });
+
+export default function VoiceMessageBubble({ audioUrl, filePath, durationMs, isOwnMessage }: Props) {
+  const [signed] = useSignedMediaUrls('chat-media', [{ path: filePath, url: audioUrl }]);
+  // The player is created once the link is known, so it never starts on an expired URL.
+  if (!signed) return <View style={{ height: 44, minWidth: 180 }} />;
+  return <VoiceMessageBubbleInner key={signed} audioUrl={signed} durationMs={durationMs} isOwnMessage={isOwnMessage} />;
+}

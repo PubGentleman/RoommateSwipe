@@ -50,7 +50,7 @@ import { sendStructuredMessage, updateMessageMetadata } from '../../services/mes
 import ChatAttachmentPicker from '../../components/ChatAttachmentPicker';
 import ChatImageMessage from '../../components/ChatImageMessage';
 import ChatFileMessage from '../../components/ChatFileMessage';
-import { pickImage, takePhoto, pickDocument, uploadChatAttachment, formatFileSize } from '../../services/chatAttachmentService';
+import { pickImage, takePhoto, pickDocument, uploadChatAttachment, attachmentMeta, formatFileSize } from '../../services/chatAttachmentService';
 import { ImageGalleryViewer } from '../../components/ImageGalleryViewer';
 import { MediaUploadProgress } from '../../components/MediaUploadProgress';
 import * as Notifications from 'expo-notifications';
@@ -1054,11 +1054,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         );
         setUploadProgress(p => ({ ...p, sent: 1 }));
         if (uploadCancelledRef.current) return;
-        const imgMeta = {
-          url: attachment.url, filename: attachment.filename, mimeType: attachment.mimeType,
-          sizeBytes: attachment.sizeBytes, thumbnailUrl: attachment.thumbnailUrl,
-          width: attachment.width, height: attachment.height,
-        };
+        const imgMeta = attachmentMeta(attachment);
         if (isInquiryChat) {
           const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
           await sendGroupMessage(user!.id, groupId, 'Sent a photo', 'image', imgMeta);
@@ -1073,11 +1069,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           const attachment = await uploadChatAttachment(
             user!.id, asset.uri, asset.fileName || `photo-${Date.now()}-${i}.jpg`, asset.mimeType || 'image/jpeg'
           );
-          uploaded.push({
-            url: attachment.url, filename: attachment.filename, mimeType: attachment.mimeType,
-            sizeBytes: attachment.sizeBytes, thumbnailUrl: attachment.thumbnailUrl,
-            width: attachment.width, height: attachment.height,
-          });
+          uploaded.push(attachmentMeta(attachment));
           setUploadProgress(p => ({ ...p, sent: i + 1 }));
         }
         if (uploadCancelledRef.current) return;
@@ -1110,11 +1102,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       );
       setUploadProgress(p => ({ ...p, sent: 1 }));
       const matchIdOrGroupId = matchIdFromConversation || conversationId;
-      const photoMeta = {
-        url: attachment.url, filename: attachment.filename, mimeType: attachment.mimeType,
-        sizeBytes: attachment.sizeBytes, thumbnailUrl: attachment.thumbnailUrl,
-        width: attachment.width, height: attachment.height,
-      };
+      const photoMeta = attachmentMeta(attachment);
       if (isInquiryChat) {
         const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
         await sendGroupMessage(user!.id, groupId, 'Sent a photo', 'image', photoMeta);
@@ -1142,7 +1130,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         doc.mimeType || 'application/octet-stream'
       );
       const matchIdOrGroupId = matchIdFromConversation || conversationId;
-      const fileMeta = { url: attachment.url, filename: attachment.filename, mimeType: attachment.mimeType, sizeBytes: attachment.sizeBytes };
+      const fileMeta = attachmentMeta(attachment);
       if (isInquiryChat) {
         const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
         await sendGroupMessage(user!.id, groupId, `Sent a file: ${attachment.filename}`, 'file', fileMeta);
@@ -1942,17 +1930,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     const msgType = (msg as any).message_type;
     const isOwnMsg = msg.senderId === user?.id;
 
-    if (msgType === 'image' && (msg as any).metadata?.url) {
+    if (msgType === 'image' && ((msg as any).metadata?.path || (msg as any).metadata?.url)) {
       const imgMeta = (msg as any).metadata;
-      const imagesList = [{ url: imgMeta.url, thumbnailUrl: imgMeta.thumbnailUrl }];
+      const imagesList = [{ url: imgMeta.url, thumbnailUrl: imgMeta.thumbnailUrl, path: imgMeta.path, thumbnailPath: imgMeta.thumbnailPath }];
       return (
         <Pressable onLongPress={() => handleLongPressMessage(msg)} style={{ paddingHorizontal: 12, marginBottom: 8 }} accessibilityLabel={`Image message from ${isOwnMsg ? 'you' : (msg.senderName || 'other user')}`} accessibilityRole="button">
           <ChatImageMessage
             images={imagesList}
             isMine={isOwnMsg}
             timestamp={msg.timestamp?.toString() || new Date().toISOString()}
-            onOpenGallery={(idx) => {
-              setGalleryImages(imagesList.map(i => ({ url: i.url, createdAt: msg.timestamp?.toString() })));
+            onOpenGallery={(idx, shown) => {
+              setGalleryImages((shown || imagesList).map(i => ({ url: i.url, createdAt: msg.timestamp?.toString() })));
               setGalleryInitialIndex(idx);
               setGalleryVisible(true);
             }}
@@ -1962,15 +1950,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     }
 
     if (msgType === 'images' && (msg as any).metadata?.images) {
-      const imagesList = (msg as any).metadata.images as { url: string; thumbnailUrl?: string }[];
+      const imagesList = (msg as any).metadata.images as { url: string; thumbnailUrl?: string; path?: string; thumbnailPath?: string }[];
       return (
         <Pressable onLongPress={() => handleLongPressMessage(msg)} style={{ paddingHorizontal: 12, marginBottom: 8 }} accessibilityLabel={`Images message from ${isOwnMsg ? 'you' : (msg.senderName || 'other user')}`} accessibilityRole="button">
           <ChatImageMessage
             images={imagesList}
             isMine={isOwnMsg}
             timestamp={msg.timestamp?.toString() || new Date().toISOString()}
-            onOpenGallery={(idx) => {
-              setGalleryImages(imagesList.map(i => ({ url: i.url, createdAt: msg.timestamp?.toString() })));
+            onOpenGallery={(idx, shown) => {
+              setGalleryImages((shown || imagesList).map(i => ({ url: i.url, createdAt: msg.timestamp?.toString() })));
               setGalleryInitialIndex(idx);
               setGalleryVisible(true);
             }}
@@ -1979,11 +1967,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       );
     }
 
-    if (msgType === 'file' && (msg as any).metadata?.url) {
+    if (msgType === 'file' && ((msg as any).metadata?.path || (msg as any).metadata?.url)) {
       return (
         <View style={{ paddingHorizontal: 12, marginBottom: 8 }}>
           <ChatFileMessage
             url={(msg as any).metadata.url}
+            path={(msg as any).metadata.path}
             filename={(msg as any).metadata.filename || 'File'}
             mimeType={(msg as any).metadata.mimeType || ''}
             sizeBytes={(msg as any).metadata.sizeBytes || 0}
@@ -2170,6 +2159,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         ) : isVoice ? (
           <VoiceMessageBubble
             audioUrl={(msg as any).metadata.audioUrl}
+            filePath={(msg as any).metadata.filePath}
             durationMs={(msg as any).metadata.durationMs || 0}
             isOwnMessage={isOwnMessage}
           />

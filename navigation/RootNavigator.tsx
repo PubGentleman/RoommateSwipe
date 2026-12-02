@@ -142,6 +142,8 @@ import WebMyListingsScreen from '../screens/web/WebMyListingsScreen';
 import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import { roleScreen } from '../components/RoleGate';
 import BirthdayGateScreen from '../screens/auth/BirthdayGateScreen';
+import UpdateRequiredScreen from '../screens/auth/UpdateRequiredScreen';
+import { useUpdateRequired } from '../hooks/useUpdateRequired';
 import { isAccountPaused, needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
 import { ROLE_HOME_WEB, resolveAppRole } from '../utils/roleAccess';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
@@ -255,7 +257,7 @@ function MainScreen() {
   return <RenterTabNavigator />;
 }
 
-export const RootNavigator = () => {
+const RootNavigatorInner = () => {
   const { user, isLoading, passwordRecoveryMode, clearPasswordRecovery, logout, completeOnboardingStep, refreshSession } = useAuth();
   const { theme } = useTheme();
   const [onboardingChecked, setOnboardingChecked] = useState(false);
@@ -844,3 +846,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
+
+/** Native builds older than the server minimum (draft 26) see only the update screen; web and up-to-date builds are unaffected. */
+export const RootNavigator = () => {
+  const updateRequired = useUpdateRequired();
+  if (updateRequired) return <UpdateRequiredScreen />;
+  return <RootNavigatorInner />;
+};
