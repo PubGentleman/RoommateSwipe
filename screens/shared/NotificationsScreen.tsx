@@ -408,7 +408,13 @@ export const NotificationsScreen = () => {
     const inviteId = notification.data?.agentInviteId;
     if (!inviteId) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await respondToInvite(inviteId, accept);
+    try {
+      await respondToInvite(inviteId, accept);
+    } catch (e: any) {
+      // Do not mark the invite as answered when the server refused (respondToInvite already logged the reason).
+      console.warn('[Notifications] agent invite response failed:', e?.message || e);
+      return;
+    }
     setNotifications(prev =>
       prev.map(n =>
         n.id === notification.id

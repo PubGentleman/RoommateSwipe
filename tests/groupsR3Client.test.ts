@@ -118,3 +118,22 @@ describe('groups round 3: B-3 agent-group discovery', () => {
     } finally { supabase.rpc = orig; }
   });
 });
+
+describe('groups round 3: agent invite response has no direct-write fallback', () => {
+  it('respondToInvite only calls respond_to_invite and never writes group_members / invites / groups directly', () => {
+    const s = code('services/agentMatchmakerService.ts');
+    const fn = s.slice(s.indexOf('export async function respondToInvite'), s.indexOf('export async function recordGroupCompletion'));
+    const remote = fn.slice(fn.indexOf("const newStatus"));
+    expect(remote).toContain("rpc('respond_to_invite'");
+    expect(noDirectMemberInsert(remote)).toBe(true);
+    expect(remote).not.toMatch(/from\('agent_group_invites'\)/);
+    expect(remote).not.toMatch(/from\('groups'\)/);
+    expect(remote).toContain('throw new Error(');
+  });
+  it('NotificationsScreen does not mark the invite answered when the server refuses', () => {
+    const s = code('screens/shared/NotificationsScreen.tsx');
+    const h = s.slice(s.indexOf('const handleAgentInviteResponse'), s.indexOf('const renderAgentInviteCard'));
+    expect(h).toMatch(/try \{\s*await respondToInvite\(inviteId, accept\);\s*\} catch/);
+    expect(h.indexOf('return;')).toBeLessThan(h.indexOf('setNotifications'));
+  });
+});

@@ -483,51 +483,17 @@ export async function respondToInvite(inviteId: string, accept: boolean): Promis
   });
 
   if (rpcError) {
-    const now = new Date().toISOString();
-    const { data: invite, error: fetchError } = await supabase
-      .from('agent_group_invites')
-      .select('group_id, renter_id')
-      .eq('id', inviteId)
-      .single();
-
-    if (fetchError || !invite) {
-      console.warn('[AgentService] respondToInvite: invite not found');
-      return;
-    }
-
-    const { error: updateError } = await supabase
-      .from('agent_group_invites')
-      .update({ status: newStatus, responded_at: now })
-      .eq('id', inviteId)
-      .eq('status', 'pending');
-
-    if (updateError) {
-      console.warn('[AgentService] respondToInvite error:', updateError.message);
-      return;
-    }
-
-    if (accept) {
-      await supabase
-        .from('group_members')
-        .upsert({
-          group_id: invite.group_id,
-          user_id: invite.renter_id,
-          role: 'member',
-        }, { onConflict: 'group_id,user_id' });
-
-      const { data: pending } = await supabase
-        .from('agent_group_invites')
-        .select('id')
-        .eq('group_id', invite.group_id)
-        .eq('status', 'pending');
-
-      if (!pending || pending.length === 0) {
-        await supabase
-          .from('groups')
-          .update({ group_status: 'active' })
-          .eq('id', invite.group_id);
-      }
-    }
+    // The old direct-write fallback (agent_group_invites update + group_members upsert + groups update) was removed: renters
+    // have no UPDATE policy on agent_group_invites and group_members has no INSERT policy, so it could never succeed.
+    // respond_to_invite is the only path; failures are reported to the caller.
+    console.warn('[AgentService] respondToInvite error:', rpcError.message);
+    throw new Error(rpcError.message || 'Could not respond to this invite. Please try again.');
+  }
+  // respond_to_invite answers { success: false, error } for a missing/answered invite or a full/archived group.
+  if (rpcResult && (rpcResult as any).success === false) {
+    const msg = String((rpcResult as any).error || 'Could not respond to this invite.');
+    console.warn('[AgentService] respondToInvite error:', msg);
+    throw new Error(msg);
   }
 }
 
