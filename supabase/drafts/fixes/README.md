@@ -21,6 +21,19 @@ Written Wed Dec 2, 2026 (America/New_York). Code is on branch `fix-features` in 
 | 12 | `11_cron_jobs.sql` | scheduled jobs + mutual-match push trigger | MEDIUM (starts sending real pushes) | First: Errol adds Vault secret `service_role_key`. Deploy functions first. Purge job stays commented |
 | 13 | `12_linter_fixes.sql` | search_path, anon EXECUTE on SECURITY DEFINER functions, deny-all policies on closed tables | LOW-MEDIUM | Apply after 06, 07, 11 (it revokes trigger-function grants) |
 
+
+## APPLIED to production so far (details in `applied/`)
+| When (ET, Dec 2 2026) | Migration | Source |
+|---|---|---|
+| Step 1 | step1_conversations_view_security | block 1 of 12 |
+| Step 2 | step2_01_storage_profile_photos | 01 |
+| Step 2 | step2_04_missing_rpcs_votes_daily_actions | 04 |
+| Step 2 | step2_05_team_agent_schema_alignment | 05 |
+| Step 2 | step2_08_admin_reports_queue | 08 |
+| Step 2 | step2_09_group_join_and_host_rpcs | 09 |
+| Step 2 | step2_12b_linter_fixes_remaining | blocks 2-4 of 12 (`12b_linter_fixes_remaining.sql`) |
+Still NOT applied: 02, 03, 06, 07, 10, 11. Recommended next order: 03 (listings; check signed-out /explore), 02 (chat RLS), 06 then 07 (match trigger, sign-up trigger; deploy web with them), then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
+
 ## Edge Functions to deploy (only after Errol approves; copies in `functions/`)
 Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts`, `pushNotifications.ts`).
 - Security: `verify-selfie` (now requires auth, returns 410), `send-push-notification` (**keep verify_jwt = true**; set secret `PUSH_WEBHOOK_SECRET`; new `pushOnly` flag used by the match-push trigger)

@@ -1,0 +1,5 @@
+# Step 2 summary (Wed Dec 2, 2026 ET), authorized pt263u ("go")
+Applied (7 migrations incl. step 1): step1_conversations_view_security (earlier), step2_01_storage_profile_photos, step2_04_missing_rpcs_votes_daily_actions, step2_05_team_agent_schema_alignment, step2_08_admin_reports_queue, step2_09_group_join_and_host_rpcs, step2_12b_linter_fixes_remaining.
+SKIPPED (by README risk rating or explicit scope): 02 (MEDIUM), 03 (MEDIUM: changes who can read listings, so it needs a signed-out /explore check), 06, 07, 11 (MEDIUM / out of scope), 10 (out of scope). No rollbacks needed. No failures.
+Advisors security (before step 2 -> after): anon-executable SECURITY DEFINER fns 13 -> 6; rls_enabled_no_policy 10 -> 0; function_search_path_mutable 12 -> 11; authenticated-executable SECURITY DEFINER fns 47 -> 51 (the 8 new intended RPCs minus 4 revoked trigger functions); security_definer_view 2 (public_background_badges, listing_view_stats; conversations gone since step 1); leaked-password protection, pg_net in public unchanged (dashboard/not fixable).
+Advisors performance: unchanged (4 duplicate indexes, 78 unindexed FKs; nothing new).
