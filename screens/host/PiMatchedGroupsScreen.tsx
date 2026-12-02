@@ -452,13 +452,6 @@ export const PiMatchedGroupsScreen = () => {
           </View>
         ) : null}
 
-        {item.gender_composition ? (
-          <View style={styles.infoRow}>
-            <Feather name="user" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText}>{item.gender_composition}</Text>
-          </View>
-        ) : null}
-
         {item.amenity_preferences && item.amenity_preferences.length > 0 ? (
           <View style={styles.amenityRow}>
             {item.amenity_preferences.slice(0, 6).map(amenity => {

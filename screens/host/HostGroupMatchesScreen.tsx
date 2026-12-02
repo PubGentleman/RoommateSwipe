@@ -53,7 +53,6 @@ interface UnifiedGroup {
   budgetMax: number;
   moveInWindow: string | null;
   matchScore: number;
-  genderComposition?: string;
   amenityPreferences?: string[];
   locationPreferences?: string[];
   piRationale?: string;
@@ -164,7 +163,6 @@ export const HostGroupMatchesScreen = () => {
             ? new Date(pg.move_in_window_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
             : null,
           matchScore: pg.match_score || 0,
-          genderComposition: pg.gender_composition,
           amenityPreferences: pg.amenity_preferences,
           locationPreferences: pg.location_preferences,
           piRationale: pg.pi_rationale,
@@ -185,7 +183,6 @@ export const HostGroupMatchesScreen = () => {
             budgetMin: 1200, budgetMax: 1800,
             moveInWindow: 'Jun 1',
             matchScore: 92,
-            genderComposition: 'Mixed (2M/1F)',
             amenityPreferences: ['Dishwasher', 'Laundry', 'Elevator', 'Gym'],
             piRationale: 'All three share similar schedules, lifestyle preferences, and budget range. Strong compatibility on cleanliness and noise tolerance.',
             status: 'matched',
@@ -198,7 +195,6 @@ export const HostGroupMatchesScreen = () => {
             budgetMin: 1400, budgetMax: 2000,
             moveInWindow: 'May 15',
             matchScore: 87,
-            genderComposition: 'All Female',
             amenityPreferences: ['Pets', 'Balcony', 'Natural Light'],
             piRationale: 'Both are creative professionals with pet-friendly needs and overlapping neighborhood preferences. High lifestyle alignment score.',
             status: 'matched',
@@ -211,7 +207,6 @@ export const HostGroupMatchesScreen = () => {
             budgetMin: 900, budgetMax: 1400,
             moveInWindow: 'Jul 1',
             matchScore: 78,
-            genderComposition: 'All Male',
             amenityPreferences: ['Parking', 'Storage', 'AC', 'Rooftop'],
             piRationale: 'Budget-conscious group with similar work schedules. All prefer Queens for commute to Midtown. Compatible on guest and noise policies.',
             status: 'forming',
@@ -224,7 +219,6 @@ export const HostGroupMatchesScreen = () => {
             budgetMin: 1100, budgetMax: 1600,
             moveInWindow: 'Jun 15',
             matchScore: 84,
-            genderComposition: 'Mixed (1M/1F)',
             amenityPreferences: ['Gym', 'Doorman', 'Laundry'],
             piRationale: 'Strong match on cleanliness standards and work-from-home schedules. Both prioritize quiet living and proximity to PATH train.',
             status: 'forming',
@@ -237,7 +231,6 @@ export const HostGroupMatchesScreen = () => {
             budgetMin: 1000, budgetMax: 1500,
             moveInWindow: 'Aug 1',
             matchScore: 81,
-            genderComposition: 'All Female',
             amenityPreferences: ['Laundry', 'Elevator', 'Natural Light', 'Storage'],
             piRationale: 'Graduate students with aligned academic schedules. All three value quiet study hours and shared cooking. High compatibility on guest policies.',
             status: 'matched',
@@ -727,13 +720,6 @@ export const HostGroupMatchesScreen = () => {
           <View style={styles.infoRow}>
             <Feather name="navigation" size={12} color={theme.textFaint} />
             <Text style={styles.infoText}>Trains: {item.trainLines.join(', ')}</Text>
-          </View>
-        ) : null}
-
-        {item.genderComposition ? (
-          <View style={styles.infoRow}>
-            <Feather name="user" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText}>{item.genderComposition}</Text>
           </View>
         ) : null}
 
