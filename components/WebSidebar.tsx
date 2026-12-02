@@ -6,8 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
-import { useAdminRole } from '../hooks/useAdminRole';
-import { ROLE_HOME_WEB, isHostSide, resolveAppRole, type AppRole } from '../utils/roleAccess';
+import { resolveAppRole, type AppRole } from '../utils/roleAccess';
 import { WebBrandLogo } from './WebBrandLogo';
 
 export const SIDEBAR_WIDTH = 240;
@@ -54,6 +53,9 @@ const ICONS: Record<string, FeatherName> = {
   Admin: 'shield',
   Dashboard: 'bar-chart-2',
   Listings: 'home',
+  WebMyListings: 'home',
+  Applications: 'inbox',
+  WebApplications: 'inbox',
   BrowseRenters: 'search',
   AgentGroups: 'users',
   Team: 'users',
@@ -73,75 +75,19 @@ const MODE_BADGE: Record<AppRole, { label: string; dot: string }> = {
 
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
-  const { user, canSwitchMode, switchMode, updateUser, logout } = useAuth();
+  const { user } = useAuth();
   const navigation = useNavigation<any>();
-  const { whoami: adminWhoami } = useAdminRole(); // only admins ever see the Admin link
 
   if (Platform.OS !== 'web') return null;
 
-  const goSettings = () => {
-    try {
-      navigation.navigate('WebSettings' as any);
-    } catch { /* no-op */ }
-  };
-  const switchToHost = async () => {
-    if (user && switchMode) {
-      try { await switchMode('host'); } catch { /* no-op */ }
-    }
-    try { navigation.navigate(ROLE_HOME_WEB.host as any); } catch { /* no-op */ }
-  };
-  const becomeHost = async () => {
-    if (!user) return;
-    const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
-      ? window.confirm('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')
-      : true;
-    if (!ok) return;
-    try {
-      const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-      await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
-      await updateUser({
-        role: 'host',
-        hostType: 'individual',
-        hostTypeLockedAt: new Date().toISOString(),
-        hasCompletedHostOnboarding: true,
-        activeMode: 'host',
-        hostSubscription: { plan: 'free', status: 'active' },
-      } as any);
-    } catch { /* no-op */ }
-    try { navigation.navigate(ROLE_HOME_WEB.host as any); } catch { /* no-op */ }
-  };
   const goPricing = () => {
     try {
       navigation.navigate('WebPlans' as any);
     } catch {}
   };
-  const goSaved = () => {
-    try {
-      onSelect('Saved');
-    } catch {}
-  };
-  const goLiked = () => {
-    try {
-      navigation.navigate('WebMyInterests' as any);
-    } catch { /* no-op */ }
-  };
-  const goRoute = (route: string) => {
-    try {
-      navigation.navigate(route as any);
-    } catch {}
-  };
-
   const appRole = resolveAppRole(user);
-  const currentMode: 'host' | 'renter' = isHostSide(appRole) ? 'host' : 'renter';
-  const isHost = currentMode === 'host';
-  const isRenter = currentMode === 'renter';
-  const switchToRenter = async () => {
-    if (user && switchMode) {
-      try { await switchMode('renter'); } catch { /* no-op */ }
-    }
-    try { navigation.navigate(ROLE_HOME_WEB.renter as any); } catch { /* no-op */ }
-  };
 
+  // The menu is ONLY the role's tabs (utils/roleAccess). Everything else is reached from the Profile page (ProfileMenu).
   return (
     <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
       <ScrollView contentContainerStyle={ss.scrollInner} showsVerticalScrollIndicator={false}>
@@ -166,88 +112,6 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           ))}
         </View>
 
-        {isRenter ? (
-          <>
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>DISCOVER</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="calendar" label="Events" onPress={() => goRoute('WebEvents')} />
-              <SidebarRow icon="activity" label="Activity feed" onPress={() => goRoute('WebActivityFeed')} />
-              <SidebarRow icon="users" label="Open groups" onPress={() => goRoute('WebOpenGroups')} />
-              <SidebarRow icon="home" label="Apartment groups" onPress={() => goRoute('WebApartmentGroup')} />
-              <SidebarRow icon="share-2" label="Invite roommates" onPress={() => goRoute('WebInviteRoommates')} />
-            </View>
-
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>MATCHING</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="user-check" label="My matches" onPress={() => goRoute('WebMatchesList')} />
-              <SidebarRow icon="sliders" label="Match priorities" onPress={() => goRoute('WebMatchPriorities')} />
-              <SidebarRow icon="cpu" label="Pi auto-match" onPress={() => goRoute('WebPiAutoMatchSettings')} />
-              <SidebarRow icon="heart" label="Who liked me" onPress={() => goRoute('WebWhoLikedMe')} />
-              <SidebarRow icon="help-circle" label="Lifestyle quiz" onPress={() => goRoute('WebLifestyleQuestions')} />
-              <SidebarRow icon="message-square" label="Testimonials" onPress={() => goRoute('WebTestimonials')} />
-            </View>
-
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>VERIFY</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="check-circle" label="Verification" onPress={() => goRoute('WebVerification')} />
-            </View>
-
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>EARN</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="gift" label="Invite friends" onPress={() => goRoute('WebInviteFriends')} />
-            </View>
-          </>
-        ) : null}
-
-        {isRenter ? (
-          <>
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="bookmark" label="Saved listings" onPress={goSaved} />
-              <SidebarRow icon="heart" label="Liked roommates" onPress={goLiked} />
-              <SidebarRow icon="search" label="Saved searches" onPress={() => goRoute('WebSavedSearches')} />
-              <SidebarRow icon="eye" label="Profile views" onPress={() => goRoute('WebProfileViews')} />
-            </View>
-          </>
-        ) : null}
-
-        {adminWhoami?.role ? (
-          <>
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ADMIN</Text></View>
-            <View style={ss.navSection}>
-              <SidebarRow icon="shield" label="Admin dashboard" onPress={() => goRoute('WebAdmin')} />
-            </View>
-          </>
-        ) : null}
-
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
-        <View style={ss.navSection}>
-          <SidebarRow icon="settings" label="Settings" onPress={goSettings} />
-          <SidebarRow icon="bell" label="Notifications" onPress={() => goRoute('WebNotificationPreferences')} />
-          <SidebarRow icon="lock" label="Privacy & security" onPress={() => goRoute('WebPrivacySecurity')} />
-          <SidebarRow icon="user-x" label="Blocked users" onPress={() => goRoute('WebBlockedUsers')} />
-          <SidebarRow icon="flag" label="My reports" onPress={() => goRoute('WebMyReports')} />
-          <SidebarRow icon="file-text" label="Billing history" onPress={() => goRoute('WebBillingHistory')} />
-          <SidebarRow icon="zap" label="Boosts" onPress={goPricing} pillRight="2 left" />
-          {isHost ? (
-            <SidebarRow icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
-          ) : canSwitchMode ? (
-            <SidebarRow icon="refresh-cw" label="Switch to Host" onPress={switchToHost} />
-          ) : isRenter ? (
-            <SidebarRow icon="home" label="Become a Host" onPress={becomeHost} />
-          ) : null}
-          <SidebarRow
-            icon="log-out"
-            label="Sign out"
-            onPress={() => {
-              try {
-                if (typeof window !== 'undefined' && !window.confirm('Sign out of Rhome?')) return;
-              } catch { /* no-op */ }
-              try { logout(); } catch { /* no-op */ }
-            }}
-          />
-        </View>
-
         <View style={{ flex: 1 }} />
 
         {/* Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false): no "Upgrade to Premium" upsell. */}
@@ -265,8 +129,8 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   );
 }
 
-interface RowProps { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; pillRight?: string }
-function SidebarRow({ icon, label, active, onPress, badge, pillRight }: RowProps) {
+interface RowProps { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number }
+function SidebarRow({ icon, label, active, onPress, badge }: RowProps) {
   const [hover, setHover] = useState(false);
   const bg = active ? 'rgba(255, 107, 107, 0.10)' : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
   const color = active ? C.primaryDark : hover ? C.ink : C.ink2;
@@ -283,8 +147,6 @@ function SidebarRow({ icon, label, active, onPress, badge, pillRight }: RowProps
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
       {badge ? (
         <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View>
-      ) : pillRight ? (
-        <View style={ss.pillRight}><Text style={ss.pillRightText}>{pillRight}</Text></View>
       ) : null}
     </Pressable>
   );
@@ -351,15 +213,6 @@ const ss = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-  pillRight: {
-    backgroundColor: C.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  pillRightText: { color: C.primaryDark, fontSize: 11, fontWeight: '700' },
-  sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
-  sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: C.ink4 },
   upgradeCard: {
     marginTop: 16,
     padding: 16,

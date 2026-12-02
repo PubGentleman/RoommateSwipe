@@ -8,7 +8,7 @@
  * Pure functions only (no React, no navigation), so they are unit tested in tests/roleAccess.test.ts.
  * The server enforces the same split (RLS / functions): see fixes/13_role_authorization.sql. UI hiding alone is not security.
  */
-import { noLicenseFlagValue } from '../constants/noLicenseFlags';
+import { navKeyEnabled, noLicenseFlagValue } from '../constants/noLicenseFlags';
 
 export type AppRole = 'renter' | 'host' | 'agent' | 'company';
 
@@ -67,6 +67,66 @@ export const HOST_WEB_NAV = [
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
 ] as const;
+
+/* ---- Profile menu: everything that is not one of the tabs lives here ------------------------------------------------ */
+export interface ProfileLink { key: string; label: string; icon: string }
+export interface ProfileSection { title: string; links: ProfileLink[] }
+
+const L = (key: string, label: string, icon: string): ProfileLink => ({ key, label, icon });
+
+/** Account links both roles get (Settings, notifications, privacy, blocked, reports, billing). */
+const ACCOUNT_LINKS: ProfileLink[] = [
+  L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
+  L('WebPrivacySecurity', 'Privacy & security', 'lock'), L('WebBlockedUsers', 'Blocked users', 'user-x'),
+  L('WebMyReports', 'My reports', 'flag'), L('WebBillingHistory', 'Billing history', 'file-text'),
+];
+
+const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
+  { title: 'Discover', links: [
+    L('WebEvents', 'Events', 'calendar'), L('WebActivityFeed', 'Activity feed', 'activity'),
+    L('WebOpenGroups', 'Open groups', 'users'), L('WebApartmentGroup', 'Apartment groups', 'home'),
+    L('WebInviteRoommates', 'Invite roommates', 'share-2'),
+  ] },
+  { title: 'Matching', links: [
+    L('WebMatchesList', 'My matches', 'user-check'), L('WebMatchPriorities', 'Match priorities', 'sliders'),
+    L('WebPiAutoMatchSettings', 'Pi auto-match', 'cpu'), L('WebWhoLikedMe', 'Who liked me', 'heart'),
+    L('WebLifestyleQuestions', 'Lifestyle quiz', 'help-circle'), L('WebTestimonials', 'Testimonials', 'message-square'),
+  ] },
+  { title: 'Saved', links: [
+    L('WebSavedListings', 'Saved listings', 'bookmark'), L('WebMyInterests', 'Liked roommates', 'heart'),
+    L('WebSavedSearches', 'Saved searches', 'search'), L('WebProfileViews', 'Profile views', 'eye'),
+  ] },
+  { title: 'Verify and invite', links: [L('WebVerification', 'Verification', 'check-circle'), L('WebInviteFriends', 'Invite friends', 'gift')] },
+  { title: 'Account', links: [...ACCOUNT_LINKS, L('WebPlans', 'Plans & boosts', 'zap')] },
+];
+
+const HOST_PROFILE_SECTIONS: ProfileSection[] = [
+  { title: 'Manage', links: [
+    L('WebHostDashboard', 'Dashboard', 'grid'), L('WebHostInquiries', 'Inquiries', 'inbox'),
+    L('WebInterestedUsers', 'Interested renters', 'user-check'), L('WebHostReviews', 'Renter reviews', 'edit-3'),
+    L('WebBoostManagement', 'Boosts', 'zap'),
+  ] },
+  { title: 'Insights', links: [
+    L('WebHostAnalytics', 'Analytics', 'trending-up'), L('WebListingPerformance', 'Listing performance', 'bar-chart-2'),
+    L('WebComparativeInsights', 'Comparative insights', 'pie-chart'), L('WebInquiryTrends', 'Inquiry trends', 'activity'),
+    L('WebRevenueOverview', 'Revenue', 'dollar-sign'),
+  ] },
+  { title: 'Renters and groups', links: [
+    L('WebHostBrowseRenters', 'Browse renters', 'user'), L('WebGroupMatches', 'Group matches', 'users'),
+    L('WebGroupOutreach', 'Group outreach', 'send'),
+  ] },
+  { title: 'Account', links: [...ACCOUNT_LINKS, L('WebHostPricing', 'Pricing', 'credit-card')] },
+];
+
+/** Profile menu for the role (renter or host). Agent/company use their own shells. Admins get an Admin section. */
+export function profileMenuFor(role: AppRole, isAdmin = false): ProfileSection[] {
+  if (role === 'agent' || role === 'company') return [];
+  const base = role === 'host' ? HOST_PROFILE_SECTIONS : RENTER_PROFILE_SECTIONS;
+  const sections = base
+    .map((s) => ({ title: s.title, links: s.links.filter((l) => navKeyEnabled(l.key)) }))
+    .filter((s) => s.links.length > 0);
+  return isAdmin ? [...sections, { title: 'Admin', links: [L('WebAdmin', 'Admin dashboard', 'shield')] }] : sections;
+}
 
 /** Where each role lands after sign-in or when a guard turns it away. */
 export const ROLE_HOME_WEB: Record<AppRole, string> = {

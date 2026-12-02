@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
-import { HOST_WEB_NAV, ROLE_HOME_WEB } from '../../../utils/roleAccess';
+import { HOST_WEB_NAV } from '../../../utils/roleAccess';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
@@ -65,19 +65,9 @@ function Row({ icon, label, active, onPress }: { icon: IconName; label: string; 
 export function HostSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const { user, switchMode, logout, canSwitchMode } = useAuth();
+  const { user } = useAuth();
   const active = activeKey || route.name;
   const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
-  const switchToRenter = async () => {
-    if (user && switchMode) {
-      try { await switchMode('renter'); } catch { /* no-op */ }
-    }
-    try { navigation.navigate(ROLE_HOME_WEB.renter as any); } catch { /* no-op */ }
-  };
-  const onSignOut = async () => {
-    try { await logout(); } catch { /* no-op */ }
-    try { navigation.navigate('WebLanding' as any); } catch { /* no-op */ }
-  };
   const hostPlan = String((user as any)?.hostPlan || (user as any)?.host_plan || 'free').toLowerCase();
   const showUpgrade = hostPlan === 'free' || hostPlan === 'none' || hostPlan === 'starter';
   return (
@@ -94,10 +84,6 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
           {NAV.filter((it) => navKeyEnabled(it.key)).map((it) => (
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
-        </View>
-        <View style={{ gap: 2, marginTop: 16 }}>
-          {canSwitchMode ? <Row icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} /> : null}
-          <Row icon="log-out" label="Sign out" onPress={onSignOut} />
         </View>
         <View style={{ flex: 1 }} />
         {showUpgrade ? (

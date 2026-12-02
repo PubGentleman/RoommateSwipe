@@ -5,31 +5,23 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
 import { whatIDoLine } from '../../utils/matchingCore';
-import { uploadProfilePhoto, updateProfile, getMyProfile } from '../../services/profileService';
-
-function pickImageFile(): Promise<{ uri: string; name: string } | null> {
-  if (Platform.OS !== 'web') return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return resolve(null);
-      const ext = file.name.split('.').pop() || 'jpg';
-      resolve({ uri: URL.createObjectURL(file), name: `${Date.now()}.${ext}` });
-    };
-    input.click();
-  });
-}
+import { useProfileMedia } from '../../hooks/useProfileMedia';
+import { ProfileMenu } from './_profileMenu';
+import { WebHostAccountPage } from './_hostAccount';
+import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 const titleCase = (v: unknown) => String(v).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
+/** Renters see their profile; hosts see a short account page. Both end with the same role-based ProfileMenu. */
 export default function WebProfileScreen() {
+  const { user } = useAuth();
+  return isHostSide(resolveAppRole(user)) ? <WebHostAccountPage /> : <WebRenterProfile />;
+}
+
+function WebRenterProfile() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
@@ -42,24 +34,7 @@ export default function WebProfileScreen() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
   const goEdit = () => go('WebProfileQuestionnaire');
 
-  const [coverUrl, setCoverUrl] = React.useState<string | null>(null);
-  const [photos, setPhotos] = React.useState<string[]>([]);
-  const [uploading, setUploading] = React.useState<'cover' | 'photo' | null>(null);
-  const [profile, setProfile] = React.useState<any>(null);
-
-  React.useEffect(() => {
-    if (!user?.id) return;
-    let cancelled = false;
-    getMyProfile(user.id).then((p: any) => {
-      if (cancelled || !p) return;
-      const prof = p.profile || p;
-      setProfile(prof);
-      setCoverUrl(prof?.cover_photo_url || null);
-      const ph = prof?.photos;
-      if (Array.isArray(ph)) setPhotos(ph);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [user?.id]);
+  const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto } = useProfileMedia(user?.id);
 
   const prefs = React.useMemo(() => {
     const bMin = profile?.budget_min;
@@ -99,44 +74,6 @@ export default function WebProfileScreen() {
     { l: 'Guests', v: profile?.guest_policy ?? pd.preferences?.guestPolicy },
     { l: 'Work style', v: profile?.work_location ?? pd.preferences?.workLocation },
   ].filter((x) => x.v !== undefined && x.v !== null && x.v !== '');
-
-  const onUploadCover = async () => {
-    if (!user?.id || uploading) return;
-    const picked = await pickImageFile();
-    if (!picked) return;
-    setUploading('cover');
-    try {
-      const url = await uploadProfilePhoto(user.id, picked.uri, `cover-${picked.name}`);
-      await updateProfile(user.id, { cover_photo_url: url });
-      setCoverUrl(url);
-      notify('Cover photo updated');
-    } catch (e: any) {
-      notify(e?.message || 'Cover upload failed');
-    } finally {
-      setUploading(null);
-    }
-  };
-
-  const onAddPhoto = async () => {
-    if (!user?.id || uploading) return;
-    const picked = await pickImageFile();
-    if (!picked) return;
-    setUploading('photo');
-    try {
-      const url = await uploadProfilePhoto(user.id, picked.uri, picked.name);
-      const next = [...photos, url];
-      // updateProfile enforces 3+ photos minimum on save; only persist when safe.
-      if (next.length >= 3) {
-        await updateProfile(user.id, { photos: next });
-      }
-      setPhotos(next);
-      notify('Photo uploaded');
-    } catch (e: any) {
-      notify(e?.message || 'Photo upload failed');
-    } finally {
-      setUploading(null);
-    }
-  };
 
   return (
     <WebPage>
@@ -242,14 +179,7 @@ export default function WebProfileScreen() {
               ) : null}
             </Card>
 
-            <Card>
-              <H3 style={{ marginBottom: 12 }}>More about you</H3>
-              <View style={{ gap: 4 }}>
-                <QuickLink icon="edit-2" tint={C.info} label="Testimonials" sub="Vouches from friends & roommates" onPress={() => go('WebTestimonials')} />
-                <QuickLink icon="heart" tint={C.primary} label="My interests" sub="People you've liked" onPress={() => go('WebMyInterests')} />
-                <QuickLink icon="moon" tint={C.secondary} label="Lifestyle questions" sub="Help us match you better" onPress={() => go('WebLifestyleQuestions')} />
-              </View>
-            </Card>
+            <ProfileMenu />
           </View>
 
           {showRail ? (
@@ -282,41 +212,6 @@ export default function WebProfileScreen() {
         </View>
       </ScrollView>
     </WebPage>
-  );
-}
-
-function QuickLink({ icon, tint, label, sub, onPress }: { icon: IconName; tint: string; label: string; sub: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }: any) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
-        hovered ? { backgroundColor: C.bg2 } : null,
-      ]}
-    >
-      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: tint + '22', alignItems: 'center', justifyContent: 'center' }}>
-        <Feather name={icon} size={16} color={tint} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{label}</Text>
-        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{sub}</Text>
-      </View>
-      <Feather name="chevron-right" size={18} color={C.ink4} />
-    </Pressable>
-  );
-}
-
-function Bar({ label, value, pct, color }: { label: string; value: string; pct: number; color: string }) {
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Text style={s.barLabel}>{label}</Text>
-        <Text style={{ fontSize: 12, color: C.ink3 }}>{value}</Text>
-      </View>
-      <View style={{ height: 6, backgroundColor: C.bg3, borderRadius: 3, overflow: 'hidden' }}>
-        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color }} />
-      </View>
-    </View>
   );
 }
 
