@@ -23,6 +23,12 @@ export const BIRTHDAY_GATE_COPY = {
     // Legal: no "Nothing has been deleted" and no "contact us" (no confirmed, monitored contact route yet; do not link the public inbox).
     body: "Rhome is for adults 18 and older, so we've paused your account for now.",
   },
+  // (interim) Shown for an account the server paused for any reason other than the age check (e.g. an admin action). The Legal-approved
+  // age wording above must NOT be shown for those. Editor/Legal: send final text.
+  restricted: {
+    title: "We've paused your account",
+    body: "Your account is paused for now.",
+  },
   errors: {
     invalidDate: 'Please enter a real date, like 04/15/1990.',
     alreadySet: 'A birthday is already on file for this account. Sign out and sign in again.', // (interim)

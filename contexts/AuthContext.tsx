@@ -282,6 +282,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       age: supabaseUser.age,
       birthday: supabaseUser.birthday,
       restrictedReason: supabaseUser.restricted_reason || undefined,
+      accountRestricted: supabaseUser.account_restricted === true,
       zodiacSign: supabaseUser.zodiac_sign,
       subscription: {
         plan: subscription?.plan || 'basic',

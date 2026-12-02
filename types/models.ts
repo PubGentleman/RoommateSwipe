@@ -462,6 +462,8 @@ export interface User {
   birthday?: string;
   /** users.restricted_reason ('under_18' when the birthday gate paused the account). */
   restrictedReason?: string;
+  /** users.account_restricted from the caller's own row (get_my_user): the account is paused on the server. */
+  accountRestricted?: boolean;
   zodiacSign?: ZodiacSign;
   role: 'renter' | 'host' | 'admin' | 'support';
   emailVerified?: boolean;

@@ -181,7 +181,7 @@ describe('birthday gate copy and look', () => {
     expect(screen + copy).not.toMatch(/hello@rhomeapp\.io|mailto:/i);
   });
   it('no retry after under-18: the paused screen has no date field, and an already-restricted account opens on it', () => {
-    expect(screen).toMatch(/useState\(isUnderAgeRestricted\(user\)\)/);
+    expect(screen).toMatch(/useState\(isAccountPaused\(user\)\)/);   // covers under_18 and any server-side restriction (tests/pausedAccount.test.tsx)
     expect(screen).toMatch(/paused \? \(/);
   });
 });

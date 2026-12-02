@@ -16,6 +16,7 @@ export interface GateUser {
   onboardingStep?: string | null;
   birthday?: string | null;
   restrictedReason?: string | null;
+  accountRestricted?: boolean | null;
 }
 
 export function needsProfileQuestionnaire(user: GateUser | null | undefined): boolean {
@@ -35,6 +36,17 @@ export function needsBirthday(user: GateUser | null | undefined): boolean {
 }
 
 export const isUnderAgeRestricted = (user: GateUser | null | undefined): boolean => user?.restrictedReason === 'under_18';
+
+/**
+ * True when the SERVER says this account is paused: users.account_restricted (any reason) or restricted_reason 'under_18'.
+ * Read from the caller's OWN row (get_my_user, SECURITY DEFINER, unaffected by draft 17's row hiding) on every load/reload, so it
+ * does not depend on any in-session state and uses no probe-able helper (is_restricted(other_id) is never called from the client).
+ * Staff (admin/support) are never paused, same as draft 17.
+ */
+export function isAccountPaused(user: GateUser | null | undefined): boolean {
+  if (!user || user.role === 'admin' || user.role === 'support') return false;
+  return user.accountRestricted === true || isUnderAgeRestricted(user);
+}
 
 /** Minimum the web questionnaire needs before it may finish onboarding (native has its own step validation). */
 export function webOnboardingProblem(f: { fullName: string; birthday: string; gender: string; bio: string }): string | null {

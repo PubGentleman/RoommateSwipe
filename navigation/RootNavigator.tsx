@@ -142,7 +142,7 @@ import WebMyListingsScreen from '../screens/web/WebMyListingsScreen';
 import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
 import { roleScreen } from '../components/RoleGate';
 import BirthdayGateScreen from '../screens/auth/BirthdayGateScreen';
-import { needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
+import { isAccountPaused, needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
 import { ROLE_HOME_WEB, resolveAppRole } from '../utils/roleAccess';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
 import WebNotificationPreferencesScreen from '../screens/web/WebNotificationPreferencesScreen';
@@ -556,7 +556,8 @@ export const RootNavigator = () => {
     );
   }
 
-  if (needsBirthday(user)) return <BirthdayGateScreen />;
+  // A paused account (server flag, read from the user's own row on every load) never reaches the app, whatever else is missing.
+  if (isAccountPaused(user) || needsBirthday(user)) return <BirthdayGateScreen />;
 
   const needsRenterIntent = user.role === 'renter'
     && intentCheckDone

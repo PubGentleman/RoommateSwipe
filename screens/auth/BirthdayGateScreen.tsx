@@ -6,7 +6,7 @@ import { DatePickerModal } from '../../components/DatePickerModal';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { BIRTHDAY_GATE_COPY as COPY } from '../../constants/birthdayGateCopy';
 import { palette, tokens, readableOn } from '../../constants/tokens';
-import { isUnderAgeRestricted } from '../../utils/onboardingGate';
+import { isAccountPaused, isUnderAgeRestricted } from '../../utils/onboardingGate';
 import { ageOn, birthdayProblem, latestAdultBirthday, MIN_SIGNUP_AGE } from '../../utils/signupValidation';
 import { formatDate } from '../../utils/dateUtils';
 import { submitMyBirthday } from '../../services/accountSetupService';
@@ -22,7 +22,9 @@ export default function BirthdayGateScreen() {
   const { user, updateUser, logout } = useAuth();
   const [birthday, setBirthday] = useState('');
   const [error, setError] = useState('');
-  const [paused, setPaused] = useState(isUnderAgeRestricted(user));
+  // Paused comes from the server flags on the user's own row (so it survives reload); the age wording is only for under_18.
+  const [paused, setPaused] = useState(isAccountPaused(user));
+  const ageReason = !user || isUnderAgeRestricted(user) || !isAccountPaused(user);
   const [saving, setSaving] = useState(false);
   const [picker, setPicker] = useState(false);
 
@@ -54,9 +56,9 @@ export default function BirthdayGateScreen() {
     <View style={st.wrap} testID="birthday-gate">
       <View style={st.card}>
         <RhomeLogo size="lg" />
-        <Text style={st.title} accessibilityRole="header">{paused ? COPY.underAge.title : COPY.confirm.title}</Text>
+        <Text style={st.title} accessibilityRole="header">{paused ? (ageReason ? COPY.underAge.title : COPY.restricted.title) : COPY.confirm.title}</Text>
         {paused ? (
-          <Text style={st.sub} testID="birthday-under-18">{COPY.underAge.body}</Text>
+          <Text style={st.sub} testID="birthday-under-18">{ageReason ? COPY.underAge.body : COPY.restricted.body}</Text>
         ) : (
           <>
             <Text style={st.sub}>{COPY.confirm.body}</Text>
