@@ -79,7 +79,7 @@ export default function WebSettingsScreen() {
     }
   };
   const onDelete = async () => {
-    if (!(await confirmAction('Delete your account? Your profile is hidden right away and your data is removed after 30 days. Sign in within 30 days to restore it.'))) return;
+    if (!(await confirmAction('Delete your account? Your profile is hidden right away. Sign in within 30 days to restore it; after that your account is queued for permanent removal.'))) return;
     try {
       await softDeleteAccount();
       notify('Account scheduled for deletion. You can recover it by signing in within 30 days.');

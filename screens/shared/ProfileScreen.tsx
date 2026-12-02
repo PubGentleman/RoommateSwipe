@@ -1353,7 +1353,7 @@ export const ProfileScreen = () => {
             onPress={async () => {
               const ok = await confirm({
                 title: 'Delete Account',
-                message: 'Are you sure you want to delete your account? Your profile is hidden right away and your data is removed after 30 days. Sign in within 30 days to restore your account.',
+                message: 'Are you sure you want to delete your account? Your profile is hidden right away. Sign in within 30 days to restore your account; after that it is queued for permanent removal.',
                 confirmText: 'Delete My Account',
                 cancelText: 'Cancel',
                 variant: 'danger',

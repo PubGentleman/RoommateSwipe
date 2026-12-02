@@ -80,7 +80,7 @@ export default function WebPrivacySecurityScreen() {
   };
 
   const onDeleteAccount = async () => {
-    if (!confirmAction('Delete your account? This is permanent and removes all your data after a 30-day grace period.')) return;
+    if (!confirmAction('Delete your account? Your profile is hidden right away. Sign in within 30 days to restore it; after that your account is queued for permanent removal.')) return;
     setBusy(true);
     try {
       await softDeleteAccount();
@@ -213,7 +213,7 @@ export default function WebPrivacySecurityScreen() {
           <DangerRow
             icon="trash-2"
             title="Delete my account"
-            sub="Permanently remove your data after 30 days"
+            sub="Hides your profile now; sign in within 30 days to restore it"
             cta={busy ? '…' : 'Delete'}
             tone="danger"
             onPress={onDeleteAccount}

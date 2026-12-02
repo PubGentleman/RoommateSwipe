@@ -1,3 +1,7 @@
+// request-data-export (verify_jwt = true)
+// Builds a JSON export of the CALLER's own data (user id comes from the JWT only), stores it in the
+// private `data-exports` bucket at <uid>/<requestId>.json and returns the request id. The app then calls
+// get-data-export-link to mint a short-lived signed URL. No email is sent.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const supabase = createClient(
@@ -12,7 +16,6 @@ const corsHeaders = {
 };
 
 const RETENTION_SECONDS = 60 * 60 * 24 * 7; // archives kept 7 days
-const EMAIL_LINK_TTL_SECONDS = 60 * 30;     // 30 min link in email
 const RATE_LIMIT_MS = 24 * 60 * 60 * 1000;
 const BUCKET = 'data-exports';
 
@@ -74,12 +77,17 @@ async function gatherUserData(userId: string) {
     boostHistory,
     savedListings,
     affiliateRefs,
+    groupMessagesSent,
+    propertyReviews,
+    hostReviewsWritten,
+    blocked,
+    reportsFiled,
   ] = await Promise.all([
     safeSingle(supabase.from('users').select('*').eq('id', userId).maybeSingle(), 'user'),
     safeSingle(supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(), 'profile'),
     safeSingle(supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle(), 'subscription'),
     paginate(
-      (from, to) => supabase.from('group_members').select('group_id, role, joined_at').eq('user_id', userId).range(from, to),
+      (from, to) => supabase.from('group_members').select('*').eq('user_id', userId).range(from, to),
       'groupMemberships',
       omissions,
     ),
@@ -89,8 +97,8 @@ async function gatherUserData(userId: string) {
       omissions,
     ),
     paginate(
-      (from, to) => supabase.from('messages').select('*').or(`sender_id.eq.${userId},recipient_id.eq.${userId}`).range(from, to),
-      'messages',
+      (from, to) => supabase.from('messages').select('*').eq('sender_id', userId).order('created_at', { ascending: false }).range(from, to),
+      'messagesSent',
       omissions,
     ),
     paginate(
@@ -119,8 +127,33 @@ async function gatherUserData(userId: string) {
       omissions,
     ),
     paginate(
-      (from, to) => supabase.from('affiliate_referrals').select('*').eq('referrer_id', userId).range(from, to),
-      'affiliateReferrals',
+      (from, to) => supabase.from('affiliate_referrals').select('*').eq('referred_user_id', userId).range(from, to),
+      'referralsAsReferredUser',
+      omissions,
+    ),
+    paginate(
+      (from, to) => supabase.from('group_messages').select('*').eq('sender_id', userId).order('created_at', { ascending: false }).range(from, to),
+      'groupMessagesSent',
+      omissions,
+    ),
+    paginate(
+      (from, to) => supabase.from('property_reviews').select('*').eq('reviewer_id', userId).range(from, to),
+      'propertyReviewsWritten',
+      omissions,
+    ),
+    paginate(
+      (from, to) => supabase.from('host_reviews').select('*').eq('reviewer_id', userId).range(from, to),
+      'hostReviewsWritten',
+      omissions,
+    ),
+    paginate(
+      (from, to) => supabase.from('blocked_users').select('*').eq('blocker_id', userId).range(from, to),
+      'blockedUsers',
+      omissions,
+    ),
+    paginate(
+      (from, to) => supabase.from('reports').select('id, reported_id, reported_type, reason, details, status, created_at').eq('reporter_id', userId).range(from, to),
+      'reportsFiled',
       omissions,
     ),
   ]);
@@ -145,59 +178,22 @@ async function gatherUserData(userId: string) {
       groupMemberships: memberships,
       groups,
       matches,
-      messages,
+      messagesSent: messages,
       notifications,
       listings,
       interestCards,
       boostHistory,
       savedListings,
-      affiliateReferrals: affiliateRefs,
+      referralsAsReferredUser: affiliateRefs,
+      groupMessagesSent,
+      propertyReviewsWritten: propertyReviews,
+      hostReviewsWritten,
+      blockedUsers: blocked,
+      reportsFiled,
       omissions,
     },
     omissions,
   };
-}
-
-async function sendExportEmail(to: string, signedUrl: string, expiresAt: Date, sizeBytes: number) {
-  const apiKey = Deno.env.get('RESEND_API_KEY');
-  if (!apiKey) {
-    console.warn('RESEND_API_KEY not set — skipping export email');
-    return false;
-  }
-  const sizeMb = (sizeBytes / (1024 * 1024)).toFixed(2);
-  const html = `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:32px;">
-      <div style="text-align:center;margin-bottom:32px;">
-        <h1 style="color:#1a1a2e;font-size:28px;margin:0;">Rhome</h1>
-      </div>
-      <div style="background:#f9fafb;border-radius:16px;padding:32px;">
-        <h2 style="color:#1a1a2e;font-size:22px;margin:0 0 12px;">Your data export is ready</h2>
-        <p style="color:#4b5563;font-size:15px;line-height:1.6;margin:0 0 16px;">
-          You requested a copy of your Rhome data. Your archive (${sizeMb} MB) is ready to download.
-        </p>
-        <p style="color:#6b7280;font-size:13px;margin:0 0 20px;">This download link expires in 30 minutes. You can request a fresh link any time from Settings → Download your data within 7 days.</p>
-        <a href="${signedUrl}" style="display:inline-block;background:#FF6B6B;color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-weight:700;font-size:15px;">
-          Download archive
-        </a>
-        <p style="color:#9ca3af;font-size:12px;margin:24px 0 0;">If you didn't request this, you can ignore this email — your data hasn't been shared.</p>
-      </div>
-      <p style="color:#9ca3af;font-size:11px;text-align:center;margin:24px 0 0;">Always Rhome Inc. · hello@rhomeapp.io</p>
-    </div>`;
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      from: 'Rhome <noreply@rhomeapp.io>',
-      to,
-      subject: 'Your Rhome data export is ready',
-      html,
-    }),
-  });
-  if (!res.ok) {
-    console.error('Export email send failed:', await res.text());
-    return false;
-  }
-  return true;
 }
 
 Deno.serve(async (req) => {
@@ -275,12 +271,6 @@ Deno.serve(async (req) => {
         .upload(path, bytes, { contentType: 'application/json', upsert: true });
       if (upload.error) throw upload.error;
 
-      const signed = await supabase.storage
-        .from(BUCKET)
-        .createSignedUrl(path, EMAIL_LINK_TTL_SECONDS);
-      if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('Signed URL failed');
-      const emailSignedUrl = signed.data.signedUrl;
-      const linkExpires = new Date(Date.now() + EMAIL_LINK_TTL_SECONDS * 1000);
       const archiveExpires = new Date(Date.now() + RETENTION_SECONDS * 1000);
 
       await supabase
@@ -295,10 +285,6 @@ Deno.serve(async (req) => {
         })
         .eq('id', requestId);
 
-      if (user.email) {
-        await sendExportEmail(user.email, emailSignedUrl, linkExpires, sizeBytes);
-      }
-
       return new Response(
         JSON.stringify({
           success: true,
@@ -306,7 +292,6 @@ Deno.serve(async (req) => {
           status: omissions.length > 0 ? 'partial' : 'completed',
           sizeBytes,
           omissions,
-          emailedTo: user.email ?? null,
           archiveExpiresAt: archiveExpires.toISOString(),
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -317,6 +302,8 @@ Deno.serve(async (req) => {
         .from('data_export_requests')
         .update({ status: 'failed', error_message: String(err?.message || err) })
         .eq('id', requestId);
+      // A failed build must not lock the user out for 24h.
+      await supabase.from('data_export_cooldowns').delete().eq('user_id', user.id);
       return jsonError(`Could not build export: ${err?.message || 'unknown error'}`, 500);
     }
   } catch (err: any) {

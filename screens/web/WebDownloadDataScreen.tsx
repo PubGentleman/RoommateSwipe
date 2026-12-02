@@ -5,6 +5,7 @@ import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { invokeEdge } from '../../lib/invokeEdge';
 
 type ExportRow = {
   id: string;
@@ -80,17 +81,11 @@ export default function WebDownloadDataScreen() {
     if (requesting) return;
     setRequesting(true);
     try {
-      const { data, error } = await supabase.functions.invoke('request-data-export', { body: {} });
-      if (error) {
-        const msg = (error as any)?.context?.error || (error as any)?.message || 'Could not request export';
-        notify(msg);
-        return;
-      }
-      const emailed: string | null | undefined = (data as any)?.emailedTo;
-      const status: string = (data as any)?.status || 'completed';
-      const requestId: string | undefined = (data as any)?.requestId;
-      const partialNote = status === 'partial' ? ' Some data sets were truncated — see Recent requests for details.' : '';
-      notify(emailed ? `Export ready. Link sent to ${emailed}.${partialNote}` : `Export ready.${partialNote}`);
+      const data = await invokeEdge<any>('request-data-export', {});
+      const status: string = data?.status || 'completed';
+      const requestId: string | undefined = data?.requestId;
+      const partialNote = status === 'partial' ? ' Some data sets were truncated; see Recent requests for details.' : '';
+      notify(`Export ready.${partialNote}`);
       await load();
       if (requestId) {
         await onDownload(requestId);
@@ -105,13 +100,8 @@ export default function WebDownloadDataScreen() {
   const onDownload = async (requestId: string) => {
     setLinkBusyId(requestId);
     try {
-      const { data, error } = await supabase.functions.invoke('get-data-export-link', { body: { requestId } });
-      if (error) {
-        const msg = (error as any)?.context?.error || (error as any)?.message || 'Could not get download link';
-        notify(msg);
-        return;
-      }
-      const url: string | undefined = (data as any)?.url;
+      const data = await invokeEdge<any>('get-data-export-link', { requestId });
+      const url: string | undefined = data?.url;
       if (!url) { notify('Could not get download link'); return; }
       openSignedUrl(url);
     } catch (e: any) {
@@ -125,12 +115,12 @@ export default function WebDownloadDataScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <H2>Download your data</H2>
-        <Sub>We'll prepare a complete export of everything tied to your account</Sub>
+        <Sub>We'll prepare a JSON copy of the data tied to your account</Sub>
 
         <Card style={{ marginTop: 20 }}>
           <H3>What's included</H3>
           <View style={{ marginTop: 10, gap: 6 }}>
-            {['Profile information', 'Photos & uploads', 'Messages & matches', 'Group activity', 'Listing interactions', 'Subscription history'].map((it) => (
+            {['Account and profile details', 'Subscription record', 'Matches and the messages you sent', 'Group memberships and group messages you sent', 'Your listings, saved listings and reviews you wrote', 'Notifications, blocks and reports you filed'].map((it) => (
               <View key={it} style={{ flexDirection: 'row', gap: 8 }}>
                 <Text style={{ color: C.success }}>✓</Text>
                 <Text style={{ fontSize: 14, color: C.ink2 }}>{it}</Text>
@@ -138,7 +128,7 @@ export default function WebDownloadDataScreen() {
             ))}
           </View>
           <Text style={{ fontSize: 12, color: C.ink3, marginTop: 12 }}>
-            Your archive is generated as a JSON file and emailed to you. Archives are kept for 7 days; download links are short-lived for security and re-issued from this page. Limit: one export per 24 hours.
+            Your archive is generated as a JSON file and only you can download it. Photos and other uploaded files are not included yet. Archives are kept for 7 days; download links last 10 minutes and are re-issued from this page. Limit: one export per 24 hours.
           </Text>
           <Button label={requesting ? 'Preparing export…' : 'Request export'} onPress={onRequest} disabled={requesting} style={{ marginTop: 16 }} />
         </Card>

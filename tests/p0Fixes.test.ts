@@ -75,3 +75,26 @@ describe('P0-2 delete account', () => {
     expect(fn).toContain("code: 'active_subscription'");
   });
 });
+
+describe('P0-3 data export', () => {
+  const req = read('supabase/functions/request-data-export/index.ts');
+  const link = read('supabase/functions/get-data-export-link/index.ts');
+  it('is scoped to the JWT user, private bucket, no email, existing columns only', () => {
+    expect(req).toContain('supabase.auth.getUser(');
+    expect(req).not.toMatch(/req\.json\(\)/); // never takes a user id from the body
+    expect(req).not.toMatch(/resend|sendExportEmail|emailedTo/i);
+    expect(req).not.toContain('recipient_id'); // messages has no recipient_id
+    expect(req).not.toContain('referrer_id'); // affiliate_referrals has no referrer_id
+    expect(req).toContain("const BUCKET = 'data-exports'");
+  });
+  it('link function checks ownership and mints a short-lived signed url', () => {
+    expect(link).toContain('row.user_id !== user.id');
+    expect(link).toMatch(/LINK_TTL_SECONDS = 60 \* 10/);
+  });
+  it('web screen uses invokeEdge for both functions and no longer claims email delivery', () => {
+    const scr = read('screens/web/WebDownloadDataScreen.tsx');
+    expect(scr).toContain("invokeEdge<any>('request-data-export'");
+    expect(scr).toContain("invokeEdge<any>('get-data-export-link'");
+    expect(scr).not.toMatch(/emailed to you|Link sent to/);
+  });
+});
