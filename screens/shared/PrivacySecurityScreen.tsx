@@ -81,13 +81,20 @@ export const PrivacySecurityScreen = () => {
         .then(() => {})
         .catch((e: any) => console.warn('[Privacy] delete company shortlists failed:', e));
 
+      // C-5: 'cancelled' is not an allowed status and renters cannot update agent invites directly; decline each pending
+      // invite through the respond_to_invite RPC instead.
       supabase
         .from('agent_group_invites')
-        .update({ status: 'cancelled' })
+        .select('id')
         .eq('renter_id', user.id)
         .eq('status', 'pending')
-        .then(() => {})
-        .catch((e: any) => console.warn('[Privacy] cancel invites failed:', e));
+        .then(async ({ data }) => {
+          for (const inv of data || []) {
+            const { error } = await supabase.rpc('respond_to_invite', { p_invite_id: inv.id, p_status: 'declined' });
+            if (error) console.warn('[Privacy] decline invite failed:', error.message);
+          }
+        })
+        .catch((e: any) => console.warn('[Privacy] decline invites failed:', e));
     }
   };
 

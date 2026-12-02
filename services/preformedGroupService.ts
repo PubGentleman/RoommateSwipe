@@ -549,39 +549,9 @@ export async function getUserPreformedGroup(userId: string): Promise<PreformedGr
 }
 
 export async function convertToRealGroup(preformedGroupId: string): Promise<string | null> {
-  const group = await getGroupById(preformedGroupId);
-  if (!group) return null;
-
-  const members = await getGroupMembers(preformedGroupId);
-  const joinedMembers = members.filter(m => m.status === 'joined' && m.user_id);
-
-  if (joinedMembers.length < 2) return null;
-
-  const { data: newGroup, error } = await supabase
-    .from('groups')
-    .insert({
-      name: group.name || 'My Group',
-      type: 'roommate',
-      max_members: group.group_size,
-    })
-    .select()
-    .single();
-
-  if (error || !newGroup) return null;
-
-  const memberInserts = joinedMembers.map((m, idx) => ({
-    group_id: newGroup.id,
-    user_id: m.user_id,
-    role: idx === 0 ? 'admin' : 'member',
-    status: 'active',
-  }));
-
-  await supabase.from('group_members').insert(memberInserts);
-
-  await supabase
-    .from('preformed_groups')
-    .update({ converted_group_id: newGroup.id, status: 'ready' })
-    .eq('id', preformedGroupId);
-
-  return newGroup.id;
+  // G-03: converted on the server (convert_preformed_group: caller must be the lead or a joined member, needs 2+ joined members,
+  // adds the joined members, links preformed_groups.converted_group_id). Returns the existing group if already converted.
+  const { data, error } = await supabase.rpc('convert_preformed_group', { p_preformed_group_id: preformedGroupId });
+  if (error || !data) return null;
+  return data as string;
 }

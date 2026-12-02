@@ -2,6 +2,12 @@ import { supabase } from '../lib/supabase';
 import { GroupJoinRequest, OpenGroupListing } from '../types/models';
 import { displayNameOf } from '../utils/displayName';
 
+/** True when PostgREST says the function does not exist yet (server change not applied). Same rule as groupService.isMissingRpc. */
+function isMissingRpc(error: any): boolean {
+  const code = String(error?.code || '');
+  return code === 'PGRST202' || code === '42883' || /could not find the function/i.test(String(error?.message || ''));
+}
+
 const EXPIRY_HOURS = 48;
 
 function expiresAt(): string {
@@ -123,63 +129,93 @@ export async function getOpenGroups(
     }
   }
 
-  // 3. Discoverable agent-assembled groups
-  let agentQuery = supabase
-    .from('groups')
-    .select(`
-      id,
-      name,
-      city,
-      max_members,
-      budget_min,
-      budget_max,
-      move_in_date,
-      created_by_agent,
-      target_listing_id,
-      group_status,
-      created_at,
-      group_members(
-        user_id,
-        role,
-        user:users!user_id(id, display_name, avatar_url, age, occupation)
-      )
-    `)
-    .eq('agent_assembled', true)
-    .eq('is_discoverable', true)
-    .in('group_status', ['assembling', 'active']);
-
-  if (userCity) agentQuery = agentQuery.eq('city', userCity);
-
-  const { data: agentGroups } = await agentQuery;
-
-  if (agentGroups) {
-    for (const g of agentGroups) {
-      const members = g.group_members || [];
-      const spotsOpen = (g.max_members || 4) - members.length;
+  // 3. Discoverable agent-assembled groups. B-3: through list_open_agent_groups (no member ids; blocks, fullness and your own
+  // groups are filtered on the server). Falls back to the old direct read only while the RPC is not deployed yet.
+  const { data: agentRpc, error: agentRpcErr } = await supabase.rpc('list_open_agent_groups', { p_city: userCity || null });
+  if (!agentRpcErr && Array.isArray(agentRpc)) {
+    for (const g of agentRpc as any[]) {
+      const members: any[] = Array.isArray(g.members) ? g.members : [];
+      const maxSize = g.max_members || 4;
+      const spotsOpen = maxSize - (g.member_count ?? members.length);
       if (spotsOpen <= 0) continue;
-
-      const memberIds = members.map((m: any) => m.user_id);
-      if (memberIds.includes(userId)) continue;
-
       results.push({
         id: g.id,
         groupType: 'agent',
         groupName: g.name,
-        members: members.map((m: any) => ({
-          user_id: m.user_id,
-          name: displayNameOf(m.user, 'Member'),
-          age: m.user?.age,
-          photo: m.user?.avatar_url,
-          occupation: m.user?.occupation,
+        members: members.map((m: any, i: number) => ({
+          user_id: `${g.id}:${i}`, // no real ids from the server (B-3); used only as a list key
+          name: m.name || 'Member',
+          age: m.age ?? undefined,
+          photo: m.photo ?? undefined,
+          occupation: m.occupation ?? undefined,
         })),
         spotsOpen,
-        maxSize: g.max_members || 4,
+        maxSize,
         city: g.city,
         budgetMin: g.budget_min,
         budgetMax: g.budget_max,
         createdAt: g.created_at,
         agentId: g.created_by_agent,
       });
+    }
+  } else if (isMissingRpc(agentRpcErr)) {
+    let agentQuery = supabase
+      .from('groups')
+      .select(`
+        id,
+        name,
+        city,
+        max_members,
+        budget_min,
+        budget_max,
+        move_in_date,
+        created_by_agent,
+        target_listing_id,
+        group_status,
+        created_at,
+        group_members(
+          user_id,
+          role,
+          user:users!user_id(id, display_name, avatar_url, age, occupation)
+        )
+      `)
+      .eq('agent_assembled', true)
+      .eq('is_discoverable', true)
+      .in('group_status', ['assembling', 'active']);
+
+    if (userCity) agentQuery = agentQuery.eq('city', userCity);
+
+    const { data: agentGroups } = await agentQuery;
+
+    if (agentGroups) {
+      for (const g of agentGroups) {
+        const members = g.group_members || [];
+        const spotsOpen = (g.max_members || 4) - members.length;
+        if (spotsOpen <= 0) continue;
+
+        const memberIds = members.map((m: any) => m.user_id);
+        if (memberIds.includes(userId)) continue;
+
+        results.push({
+          id: g.id,
+          groupType: 'agent',
+          groupName: g.name,
+          members: members.map((m: any) => ({
+            user_id: m.user_id,
+            name: displayNameOf(m.user, 'Member'),
+            age: m.user?.age,
+            photo: m.user?.avatar_url,
+            occupation: m.user?.occupation,
+          })),
+          spotsOpen,
+          maxSize: g.max_members || 4,
+          city: g.city,
+          budgetMin: g.budget_min,
+          budgetMax: g.budget_max,
+          createdAt: g.created_at,
+          agentId: g.created_by_agent,
+        });
+      }
     }
   }
 

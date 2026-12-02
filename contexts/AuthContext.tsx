@@ -1185,7 +1185,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await Promise.allSettled([
         supabase.from('agent_shortlists').delete().eq('agent_id', userId),
         supabase.from('groups').update({ group_status: 'dissolved' }).eq('created_by_agent', userId),
-        supabase.from('agent_group_invites').update({ status: 'cancelled' }).eq('agent_id', userId).eq('status', 'pending'),
+        // C-5: 'cancelled' is not an allowed status (agent_group_invites_status_check: pending/accepted/declined/expired).
+        supabase.from('agent_group_invites').update({ status: 'expired' }).eq('agent_id', userId).eq('status', 'pending'),
         supabase.from('listings').update({ assigned_agent_id: null }).eq('assigned_agent_id', userId),
         supabase.from('team_members').delete().eq('member_id', userId),
       ]);

@@ -121,20 +121,8 @@ export function AIGroupInviteScreen() {
     'match-groups-to-listings'
   );
 
-          const { data: allMembers } = await supabase
-            .from('group_members')
-            .select('user_id')
-            .eq('group_id', groupId);
-
-          for (const member of (allMembers ?? [])) {
-            await supabase.from('notifications').insert({
-              user_id: member.user_id,
-              type: 'group_complete',
-              title: 'Your group is complete!',
-              body: 'Everyone accepted. Check out the apartments AI found for your group.',
-              data: JSON.stringify({ group_id: groupId }),
-            });
-          }
+          // C-5 follow-up: the old per-member 'group_complete' notification insert was removed. notifications only accepts
+          // service-role inserts (policy notifications_insert_service_only), so it always failed. A server-side notification is a follow-up.
         }
       } else {
         const groups = await StorageService.getGroups();

@@ -101,30 +101,18 @@ export const CompanyListingAIScreen = () => {
       }
 
       if (isSupabaseConfigured) {
-        const { data: newGroup, error: groupError } = await supabase
-          .from('groups')
-          .insert({
-            name: `${listing?.neighborhood || 'Listing'} Group`,
-            type: 'listing_inquiry',
-            listing_id: listingId,
-            host_id: user!.id,
-            created_by: user!.id,
-            max_members: memberIds.length,
-          })
-          .select('id')
-          .single();
+        // G-03: the server creates the listing group (you become its host admin) and sends each candidate a group invite;
+        // renters join by accepting. No direct groups / group_members writes.
+        const { data: created, error: groupError } = await supabase.rpc('create_listing_outreach_group', {
+          p_listing_id: listingId,
+          p_member_ids: memberIds,
+          p_name: `${listing?.neighborhood || 'Listing'} Group`,
+        });
+        const newGroup = created && (created as any).group_id ? { id: (created as any).group_id as string } : null;
 
         if (groupError || !newGroup) {
           throw new Error(groupError?.message || 'Failed to create group');
         }
-
-        const memberRows = memberIds.map((mid: string) => ({
-          group_id: newGroup.id,
-          user_id: mid,
-          role: 'member',
-          status: 'pending',
-        }));
-        await supabase.from('group_members').insert(memberRows);
 
         await sendAutoInvite(
           user!.id,

@@ -178,48 +178,17 @@ export const PiClaimedGroupDetailScreen = () => {
     const introMessage = `Hi! I'm ${user.name || 'your potential host'} and I'd love to connect with your group about a place I have available. Looking forward to chatting!`;
 
     try {
-      const { data: existingGroup } = await supabase
-        .from('groups')
-        .select('id')
-        .eq('pi_auto_group_id', groupId)
-        .maybeSingle();
-
-      let linkedGroupId: string;
-
-      if (existingGroup) {
-        linkedGroupId = existingGroup.id;
-      } else {
-        const { data: newGroup, error: groupError } = await supabase
-          .from('groups')
-          .insert({
-            name: `Pi Group - ${group?.city || 'Roommates'}`,
-            type: 'roommate',
-            created_by: user.id,
-            pi_auto_group_id: groupId,
-          })
-          .select()
-          .single();
-
-        if (groupError || !newGroup) {
-          showAlert({
-            title: 'Error',
-            message: 'Could not start group conversation. Please try again.',
-          });
-          return;
-        }
-        linkedGroupId = newGroup.id;
-
-        const memberInserts = [
-          { group_id: linkedGroupId, user_id: user.id, role: 'admin', is_host: true },
-          ...members.map(m => ({
-            group_id: linkedGroupId,
-            user_id: m.id,
-            role: 'member' as const,
-            is_host: false,
-          })),
-        ];
-        await supabase.from('group_members').insert(memberInserts);
+      // G-03: the server finds or creates the linked chat group (only for the host holding the claim; members are the
+      // accepted Pi members, read on the server). No direct groups / group_members writes.
+      const { data: linked, error: linkErr } = await supabase.rpc('start_pi_group_conversation', { p_pi_group_id: groupId });
+      if (linkErr || !linked) {
+        showAlert({
+          title: 'Error',
+          message: linkErr?.message || 'Could not start group conversation. Please try again.',
+        });
+        return;
       }
+      const linkedGroupId = linked as string;
 
       await sendGroupMessage(user!.id, linkedGroupId, introMessage);
 

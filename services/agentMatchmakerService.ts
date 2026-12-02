@@ -277,20 +277,12 @@ export async function createAgentGroup(group: AgentGroup): Promise<AgentGroup> {
     return group;
   }
 
-  const { data: newGroup, error } = await supabase
-    .from('groups')
-    .insert({
-      name: group.name,
-      type: 'roommate',
-      created_by: group.agentId,
-      created_by_agent: group.agentId,
-      agent_assembled: true,
-      target_listing_id: group.targetListingId || null,
-      group_status: group.groupStatus || 'assembling',
-      is_discoverable: false,
-    })
-    .select()
-    .single();
+  // G-03: groups are created on the server (create_agent_group checks the caller is an agent/company account and owns the target listing).
+  const { data: newGroup, error } = await supabase.rpc('create_agent_group', {
+    p_name: group.name,
+    p_target_listing_id: group.targetListingId || null,
+    p_group_status: group.groupStatus || 'assembling',
+  });
 
   if (error || !newGroup) {
     console.error('[AgentService] createAgentGroup error:', error?.message);
