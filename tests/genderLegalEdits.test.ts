@@ -5,7 +5,7 @@ import {
   GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE,
   GENDER_PRIVACY_LINE, GENDER_PRIVACY_VARIANT,
 } from '../constants/genderFieldCopy';
-import { PRIVACY_FULL as GENDER_PRIVACY_LINE_FULL, PRIVACY_INTERIM as GENDER_PRIVACY_LINE_INTERIM, PRIVACY_BY_VARIANT } from './fixtures/genderPrivacyVariants';
+import { PRIVACY_FULL_DISCLOSURE, PRIVACY_BY_VARIANT, FORBIDDEN_PRIVACY_SENTENCES } from './fixtures/genderPrivacyVariants';
 import { gateGenderPreferenceChange, isTurningGenderPreferenceOn, type GenderPreferenceConfirmStore } from '../utils/genderPreferenceConfirm';
 import { scrubString, scrubSentryEvent, scrubContext } from '../lib/sentryScrub';
 import { applyOptInGenderPreference, genderPreferenceAllows, normalizeSelfGender } from '../supabase/functions/_shared/matching/index.ts';
@@ -29,24 +29,24 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
       expect(read(f), f).toContain('GENDER_TERMS_LINE');
     }
   });
-  it('the old 2:45 PM sentence exists in no variant and no source file', () => {
-    for (const t of [GENDER_PRIVACY_LINE_FULL, GENDER_PRIVACY_LINE_INTERIM]) expect(t).not.toMatch(/not used to match|filter your results|never|private by default/i);
-    for (const f of [...walk('screens'), ...walk('constants')]) expect(read(f), f).not.toMatch(/not used to match you|or filter your results/i);
+  it('the old 2:45 PM sentence and every "not shown" visibility sentence exist in no source file, test or fixture', () => {
+    expect(FORBIDDEN_PRIVACY_SENTENCES.length).toBeGreaterThanOrEqual(4);
+    const files = [...walk('screens'), ...walk('constants'), ...walk('components'), ...walk('tests'), ...walk('lib'), ...walk('utils')];
+    for (const f of files) for (const bad of FORBIDDEN_PRIVACY_SENTENCES) expect(read(f).toLowerCase(), `${f}`).not.toContain(bad.toLowerCase());
+    expect(GENDER_PRIVACY_LINE).not.toMatch(/\bnever\b|private by default|not shown/i);
   });
 });
 
-describe('Privacy: three buildable variants', () => {
-  it('interim = the exact sentence without the AI clause; full = same sentence with the AI clause', () => {
-    expect(GENDER_PRIVACY_LINE_INTERIM).toBe('Gender is optional and self-reported, and we do not verify it. It is not shown on your profile. We use it only for roommate matching, to apply a roommate gender preference that you or another person chooses. We do not use it for listings, and we do not send it to analytics or advertising partners.');
-    expect(GENDER_PRIVACY_LINE_FULL).toBe(GENDER_PRIVACY_LINE_INTERIM.replace('analytics or advertising partners.', 'analytics, advertising partners or AI services.'));
-    expect(GENDER_PRIVACY_LINE_INTERIM).not.toMatch(/\bAI\b/);
+describe('Privacy: full-disclosure text (Errol via Elon, 4:22 PM ET)', () => {
+  it('exact text: other people may be able to see it; roommate-matching use; no listings, no analytics/advertising/AI', () => {
+    expect(PRIVACY_FULL_DISCLOSURE).toBe('Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.');
+    expect(GENDER_PRIVACY_LINE).toBe(PRIVACY_FULL_DISCLOSURE);
+    expect(GENDER_PRIVACY_LINE).toContain('other people using the app may be able to see it');
+    expect(GENDER_PRIVACY_LINE).not.toMatch(/\bnot shown\b|only for roommate/i);
   });
-  it('this build ships exactly the variant it declares, and only that sentence is in the app code', () => {
+  it('this build ships exactly the variant it declares', () => {
+    expect(GENDER_PRIVACY_VARIANT).toBe('full_disclosure');
     expect(GENDER_PRIVACY_LINE).toBe(PRIVACY_BY_VARIANT[GENDER_PRIVACY_VARIANT]);
-    const copy = read('constants/genderFieldCopy.ts');
-    const others = Object.entries(PRIVACY_BY_VARIANT).filter(([k, v]) => k !== GENDER_PRIVACY_VARIANT && v).map(([, v]) => v as string);
-    for (const o of others) expect(copy).not.toContain(o);
-    expect(copy).not.toMatch(/GENDER_PRIVACY_LINE_(FULL|INTERIM)/);
   });
   it('both Privacy screens render the line only when it exists', () => {
     for (const f of ['screens/web/WebPrivacyPolicyScreen.tsx', 'screens/shared/PrivacyPolicyScreen.tsx']) {

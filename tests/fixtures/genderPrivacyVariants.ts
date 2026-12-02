@@ -1,10 +1,17 @@
 /**
- * The three Privacy gender variants, kept OUT of the app code so a build contains only the sentence it ships.
- * A variant branch changes exactly two lines in constants/genderFieldCopy.ts (GENDER_PRIVACY_VARIANT and GENDER_PRIVACY_LINE);
- * tests/genderLegalEdits.test.ts checks that those two lines match this table.
+ * Privacy gender text for the FULL-DISCLOSURE build (Errol via Elon, Dec 2 2026, 4:22 PM ET): it says other people using the app may be able to see gender (true: it is readable through the API); the app does not display it on profile cards in this release.
+ * A build contains only the sentence it ships; tests compare against this table.
  */
-const LEAD = 'Gender is optional and self-reported, and we do not verify it. It is not shown on your profile. We use it only for roommate matching, to apply a roommate gender preference that you or another person chooses. We do not use it for listings, and we do not send it to ';
+export const PRIVACY_FULL_DISCLOSURE = 'Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
+export const PRIVACY_BY_VARIANT: Record<'full_disclosure' | 'removed', string | null> = { full_disclosure: PRIVACY_FULL_DISCLOSURE, removed: null };
 
-export const PRIVACY_FULL = `${LEAD}analytics, advertising partners or AI services.`;
-export const PRIVACY_INTERIM = `${LEAD}analytics or advertising partners.`;
-export const PRIVACY_BY_VARIANT: Record<'full' | 'interim' | 'removed', string | null> = { full: PRIVACY_FULL, interim: PRIVACY_INTERIM, removed: null };
+/**
+ * Sentences that must appear NOWHERE in this build or its tests. They are written as fragments joined at run time so that
+ * a plain text search of the repo (and of the build) finds none of them, including here.
+ */
+export const FORBIDDEN_PRIVACY_SENTENCES: string[] = [
+  ['is not used to', 'match you or filter your results'].join(' '),
+  ['It is not shown', 'on your profile'].join(' '),
+  ['not shown to other', 'people in the app'].join(' '),
+  ['not shown to other', 'users'].join(' '),
+];

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GENDER_FIELD, GENDER_TERMS_LINE, GENDER_PRIVACY_LINE, nextGenderValue } from '../constants/genderFieldCopy';
-import { PRIVACY_FULL as GENDER_PRIVACY_LINE_FULL, PRIVACY_INTERIM as GENDER_PRIVACY_LINE_INTERIM } from './fixtures/genderPrivacyVariants';
+import { PRIVACY_FULL_DISCLOSURE } from './fixtures/genderPrivacyVariants';
 import { webOnboardingProblem } from '../utils/onboardingGate';
 import { fromDbRow, scoreMatch, rankDeck, normalizeSelfGender, applyOptInGenderPreference, PI_ALLOWED_FIELDS } from '../supabase/functions/_shared/matching/index.ts';
 
@@ -58,18 +58,14 @@ describe('optional gender field: private, never sent out', () => {
   it('Terms and Privacy carry the lines (web and native)', () => {
     expect(GENDER_TERMS_LINE).toMatch(/optional and self-reported/);
     expect(GENDER_TERMS_LINE).toMatch(/does not verify/);
-    for (const t of [GENDER_PRIVACY_LINE_FULL, GENDER_PRIVACY_LINE_INTERIM]) {
-      expect(t).toMatch(/optional and self-reported/);
-      expect(t).toMatch(/not verify/);
-      expect(t).toMatch(/not shown on your profile/);
-    }
-    expect(GENDER_PRIVACY_LINE_FULL).toMatch(/analytics, advertising partners or AI services/);
-    expect(GENDER_PRIVACY_LINE_INTERIM).toMatch(/analytics or advertising partners\./);
+    expect(PRIVACY_FULL_DISCLOSURE).toMatch(/optional and self-reported/);
+    expect(PRIVACY_FULL_DISCLOSURE).toMatch(/not verify/);
+    expect(PRIVACY_FULL_DISCLOSURE).toMatch(/analytics, advertising partners or AI services/);
     for (const f of ['screens/web/WebTermsOfServiceScreen.tsx', 'screens/shared/TermsOfServiceScreen.tsx']) expect(read(f)).toContain('GENDER_TERMS_LINE');
     for (const f of ['screens/web/WebPrivacyPolicyScreen.tsx', 'screens/shared/PrivacyPolicyScreen.tsx']) expect(read(f)).toContain('GENDER_PRIVACY_LINE');
   });
   it('no banned phrase in the new copy', () => {
-    const all = JSON.stringify([GENDER_FIELD, GENDER_TERMS_LINE, GENDER_PRIVACY_LINE_FULL, GENDER_PRIVACY_LINE_INTERIM]).toLowerCase();
+    const all = JSON.stringify([GENDER_FIELD, GENDER_TERMS_LINE, PRIVACY_FULL_DISCLOSURE]).toLowerCase();
     for (const b of ['always free', 'free forever', 'never pay', 'for counsel', '[decision]']) expect(all).not.toContain(b);
   });
 });

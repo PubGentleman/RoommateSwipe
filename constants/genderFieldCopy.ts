@@ -37,20 +37,17 @@ export const GENDER_TERMS_LINE = 'Gender is optional and self-reported. Rhome do
 export const GENDER_TERMS_HARASSMENT_LINE = 'Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.';
 
 /**
- * Privacy Policy gender text. This build ships exactly ONE of three variants; the other two never enter the bundle
- * (their texts live in tests/fixtures/genderPrivacyVariants.ts, and each variant branch changes only the two lines below):
- *  - 'full'    : Legal's sentence including the AI clause. Ship only once no AI payload carries gender or the preference (fixes/note-privacy-gender-claims-evidence.md).
- *  - 'interim' : the same sentence without the AI clause. Ship only if every claim in it is true on deploy day.
- *  - 'removed' : the section is dropped (GENDER_PRIVACY_LINE = null). LAST RESORT: Legal says not to ship the Privacy page without it while the field/preference is live.
- * The earlier sentence that said gender plays no part in matching is false with the preference on and exists in no variant.
+ * Privacy Policy gender text (FULL-DISCLOSURE build, Errol via Elon, Dec 2 2026, 4:22 PM ET). It discloses that other people using the app may be able to see gender, and what gender is used for.
+ * Every claim in it is checked against the deployed state in fixes/note-privacy-gender-claims-evidence.md (addendum for this variant).
+ * 'removed' (GENDER_PRIVACY_LINE = null) is a last resort used only by another branch; Legal says not to ship the Privacy page without the section while the field is live.
  * [FOR COUNSEL] wording; open questions in fixes/note-privacy-gender-line-flag-on.md.
  */
-export type GenderPrivacyVariant = 'full' | 'interim' | 'removed';
+export type GenderPrivacyVariant = 'full_disclosure' | 'removed';
 
-export const GENDER_PRIVACY_VARIANT: GenderPrivacyVariant = 'full';
+export const GENDER_PRIVACY_VARIANT: GenderPrivacyVariant = 'full_disclosure';
 
 /** The text the Privacy screens render (null = section removed). */
-export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-reported, and we do not verify it. It is not shown on your profile. We use it only for roommate matching, to apply a roommate gender preference that you or another person chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
+export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
 
 /** Tapping the selected option again clears it (a skip). Returns the next stored value for a tap. */
 export function nextGenderValue(current: string | undefined | null, tapped: GenderFieldValue): GenderFieldValue | undefined {

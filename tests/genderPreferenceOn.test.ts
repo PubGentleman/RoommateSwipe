@@ -5,8 +5,7 @@ import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import { GENDER_PREFERENCES_ENABLED as SHARED } from '../supabase/functions/_shared/featureFlags.ts';
 import { checkGenderCompliance } from '../utils/matchingAlgorithm';
 import { withGenderOptIn } from '../utils/genderPreferenceOptIn';
-import { GENDER_PREFERENCE_HELP, GENDER_FIELD, GENDER_TERMS_LINE } from '../constants/genderFieldCopy';
-import { PRIVACY_FULL as GENDER_PRIVACY_LINE } from './fixtures/genderPrivacyVariants';
+import { GENDER_PREFERENCE_HELP, GENDER_FIELD, GENDER_TERMS_LINE, GENDER_PRIVACY_LINE } from '../constants/genderFieldCopy';
 import { keepServerAllowedCandidates, normalizeGenderPreference, normalizeSelfGender, genderPreferenceAllows } from '../supabase/functions/_shared/matching/index.ts';
 
 const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
@@ -124,10 +123,9 @@ describe('what the screens tell people (Legal: say what the setting does)', () =
 });
 
 describe('Privacy and Terms say what ships', () => {
-  it('the Privacy line no longer says gender is not used to match you (false with the preference on) and names the roommate-only use', () => {
-    expect(GENDER_PRIVACY_LINE).not.toMatch(/not used to match|filter your results|never|private by default/i);
-    expect(GENDER_PRIVACY_LINE).toMatch(/only for roommate matching/);
-    expect(GENDER_PRIVACY_LINE).toMatch(/preference that you or another person chooses/);
+  it('the Privacy line names the roommate-only use of gender and makes no absolute promise', () => {
+    expect(String(GENDER_PRIVACY_LINE)).not.toMatch(/\bnever\b|private by default/i);
+    expect(GENDER_PRIVACY_LINE).toMatch(/We use it for roommate matching, including a roommate gender preference that you or someone else chooses/);
     expect(GENDER_PRIVACY_LINE).toMatch(/do not use it for listings/);
   });
   it('the Terms line is Legal\'s Dec 2 3:30 PM wording (exact)', () => {
