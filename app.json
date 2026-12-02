@@ -71,6 +71,7 @@
       "reactCompiler": false
     },
     "extra": {
+      "clientVersion": "1.1.0",
       "eas": {
         "projectId": "0c68666d-6abb-46e3-b540-7725b6e6c977"
       }

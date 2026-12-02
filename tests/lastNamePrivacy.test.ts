@@ -158,9 +158,9 @@ describe('Edge Functions send "First L." / first names only', () => {
 });
 
 // ---- SQL packages 21-25 exist with rollbacks and always-aborting tests ----
-describe('draft packages 21-25 (last-name privacy)', () => {
+describe('draft packages 21-28 (last-name privacy)', () => {
   const f = 'supabase/drafts/fixes/';
-  const PKG = ['21_display_name_business', '22_slugs_and_host_names', '23_admin_user_names_rpc', '24_revoke_last_name_full_name_C', '25_member_name_columns'];
+  const PKG = ['21_display_name_business', '22_slugs_and_host_names', '23_admin_user_names_rpc', '24_revoke_last_name_full_name_C', '25_member_name_columns', '26_min_app_version', '27_storage_stage1_chat_private', '28_storage_stage2_profile_photos_private'];
   for (const base of PKG) {
     it(`${base}: draft, rollback and always-aborting test`, () => {
       expect(fs.existsSync(path.join(root, f + base + '.sql'))).toBe(true);

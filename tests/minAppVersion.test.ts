@@ -61,6 +61,16 @@ describe('fetchMinAppVersion', () => {
   });
 });
 
+describe('client version source', () => {
+  it('app.json carries extra.clientVersion above the store version, store version unchanged (OTA keeps reaching old builds)', () => {
+    const app = JSON.parse(read('app.json')).expo;
+    expect(app.version).toBe('1.0.0');
+    expect(app.runtimeVersion).toEqual({ policy: 'appVersion' });
+    expect(compareVersions(app.extra.clientVersion, app.version)).toBe(1);
+    expect(read('utils/appVersionRuntime.ts')).toMatch(/extra\.clientVersion \?\? /);
+  });
+});
+
 describe('wiring', () => {
   it('RootNavigator shows only the update screen when required, and the hook is native-only and fail-open', () => {
     const nav = read('navigation/RootNavigator.tsx');
