@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { fromDbRow, scoreMatch, featureVector, MATCHING_MODEL_VERSION } from '../_shared/matching/index.ts';
+import { excludeRestricted, isRestrictedUser } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -71,6 +72,13 @@ serve(async (req: Request) => {
       .eq('id', userId)
       .single();
 
+    // A paused (restricted) account is neither scored nor used as a candidate (residual 3).
+    if (currentUser && await isRestrictedUser(supabase, userId)) {
+      return new Response(JSON.stringify({ calculated: 0, reason: 'restricted' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (!currentUser) {
       return new Response(JSON.stringify({ error: 'User not found' }), {
         status: 404,
@@ -103,11 +111,11 @@ serve(async (req: Request) => {
     );
     const safeExcludeIds = [userId, ...recentPartnerIds].filter((id) => UUID_REGEX.test(id));
 
-    let candidateQuery = supabase
+    let candidateQuery = excludeRestricted(supabase
       .from('users')
       .select(`id, city, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('role', 'renter')
-      .eq('onboarding_step', 'complete');
+      .eq('onboarding_step', 'complete'));
 
     if (safeExcludeIds.length > 0) {
       candidateQuery = candidateQuery.not('id', 'in', `(${safeExcludeIds.join(',')})`);

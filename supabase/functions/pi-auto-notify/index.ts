@@ -4,6 +4,7 @@ import {
   CORS_HEADERS, errorResponse, jsonResponse, stripName,
   getPiNotifContent, sendPushNotifications, verifyCronAuth,
 } from '../_shared/pi-utils.ts';
+import { restrictedIdSet } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -49,6 +50,7 @@ serve(async (req) => {
       .in('id', memberUserIds);
 
     const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+    const pausedIds = await restrictedIdSet(supabase, memberUserIds);   // residual 3: no notification to, and no name of, a paused member
 
     const deadline = new Date(Date.now() + ACCEPTANCE_HOURS * 60 * 60 * 1000).toISOString();
 
@@ -65,8 +67,9 @@ serve(async (req) => {
     let pushNotificationsSent = 0;
 
     for (const member of members) {
+      if (pausedIds.has(member.user_id)) continue;
       const otherNames = members
-        .filter((m: any) => m.user_id !== member.user_id)
+        .filter((m: any) => m.user_id !== member.user_id && !pausedIds.has(m.user_id))
         .map((m: any) => {
           const u = userMap.get(m.user_id);
           return stripName(u?.full_name || u?.name);

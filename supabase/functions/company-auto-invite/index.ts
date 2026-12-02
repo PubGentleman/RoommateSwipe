@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -81,10 +82,15 @@ serve(async (req) => {
       });
     }
 
-    const { data: members } = await supabase
+    if (await isRestrictedUser(supabase, user.id)) {
+      return new Response(JSON.stringify({ error: 'This account is paused.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const { data: allMembers } = await supabase
       .from('group_members')
       .select('user_id')
       .eq('group_id', groupId);
+    // Paused (restricted) members get no company invite or notification (residual 3).
+    const members = dropRestricted(allMembers, await restrictedIdSet(supabase, (allMembers ?? []).map((m: any) => m.user_id)), (m: any) => m.user_id);
 
     if (!members?.length) {
       return new Response(JSON.stringify({ error: 'No group members found' }), {

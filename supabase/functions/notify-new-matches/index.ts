@@ -9,6 +9,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser } from '../_shared/pushNotifications.ts';
 import { verifyCronAuth, jsonResponse, errorResponse } from '../_shared/pi-utils.ts';
 import { fromDbRow, newFitsForAlert, alertDue } from '../_shared/matching/index.ts';
+import { excludeRestricted, isRestrictedUser } from '../_shared/restricted.ts';
 
 const PROFILE_COLUMNS = 'user_id, budget_min, budget_max, budget, move_in_date, preferred_neighborhoods, sleep_schedule, cleanliness, noise_tolerance, guest_policy, smoking, pets, pet_type, dealbreakers, work_hours, wfh_days, home_during_day, drinking, drugs_in_home, interests, personality_answers, preferences';
 
@@ -27,10 +28,10 @@ Deno.serve(async (req) => {
       supabase.from('users').select('id, city').eq('id', a.user_id).single(),
       supabase.from('profiles').select(PROFILE_COLUMNS).eq('user_id', a.user_id).single(),
     ]);
-    if (!me) continue;
+    if (!me || await isRestrictedUser(supabase, a.user_id)) continue;   // a paused account gets no alerts (residual 3)
     const city = a.city ?? me.city;
 
-    let q = supabase.from('users').select('id, city, role').eq('role', 'renter').gte('created_at', since).neq('id', a.user_id).limit(300);
+    let q = excludeRestricted(supabase.from('users').select('id, city, role').eq('role', 'renter').gte('created_at', since).neq('id', a.user_id).limit(300));   // paused people are never 'new people who fit'
     if (city) q = q.eq('city', city);
     const { data: newUsers } = await q;
     if (!newUsers?.length) continue;

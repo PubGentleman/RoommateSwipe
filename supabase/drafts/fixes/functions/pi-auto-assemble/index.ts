@@ -9,6 +9,7 @@ import {
   fromDbRow, scoreMatch, findDealbreaker, normalizeSelfGender, normalizeGenderPreference,
   genderPreferenceAllows, validatePiOutput, type SelfGender,
 } from '../_shared/matching/index.ts';
+import { restrictedIdSet } from '../_shared/restricted.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -281,7 +282,9 @@ serve(async (req) => {
 
     const pendingJoinSet = new Set((pendingJoinRequests || []).map((r: any) => r.requester_id));
 
-    const excludeSet = new Set(excludeUsers);
+    // Paused (restricted) renters are never pooled into an auto-assembled group (residual 3; draft 17 gap 3).
+    const pausedSet = await restrictedIdSet(supabase, profileUserIds);
+    const excludeSet = new Set([...excludeUsers, ...pausedSet]);
 
     const eligible: CandidateProfile[] = profiles
       .filter((p: any) =>

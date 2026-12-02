@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { restrictedIdSet } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -112,6 +113,16 @@ serve(async (req: Request) => {
     if (!allAccepted) {
       return new Response(JSON.stringify({ error: 'Not all members have accepted' }), {
         status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // A group with a paused (restricted) member is not converted (residual 3): the service role would otherwise bypass the draft 17 guard
+    // and put that account into a real group, or make it the group's creator.
+    const pausedMembers = await restrictedIdSet(admin, members.map((m: { user_id: string }) => m.user_id));
+    if (pausedMembers.size > 0) {
+      return new Response(JSON.stringify({ error: 'A member of this group is not available' }), {
+        status: 409,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

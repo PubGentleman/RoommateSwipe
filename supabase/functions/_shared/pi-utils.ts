@@ -1,4 +1,5 @@
 import { SONNET_MODEL } from './models.ts';
+import { isRestrictedUser } from './restricted.ts';
 import { fromDbRow, buildPiProfilePayload, serializePiPayload, withFairHousingRule, PiRefRegistry, payloadHash } from './matching/index.ts';
 export { PiRefRegistry, payloadHash };
 
@@ -237,6 +238,8 @@ export async function sendPushNotifications(
   body: string,
   pushData: Record<string, any>
 ): Promise<number> {
+  if (await isRestrictedUser(supabase, userId)) return 0;   // paused (restricted) accounts get no pushes (residual 3)
+
   const { data: pushTokens } = await supabase
     .from('push_tokens')
     .select('token')

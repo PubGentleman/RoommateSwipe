@@ -6,6 +6,7 @@ import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RUL
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
 
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -293,11 +294,12 @@ async function getTopMatches(supabase: any, userId: string) {
   const { data: users } = await supabase
     .from('users')
     .select('id')
-    .in('id', targetIds);
+    .in('id', targetIds)
+    .not('account_restricted', 'is', true);   // paused (restricted) people are never suggested (residual 3)
 
   const userMap = new Map((users ?? []).map((u: any) => [u.id, u]));
 
-  return scores.map((s: any) => {
+  return scores.filter((s: any) => userMap.has(s.target_id)).map((s: any) => {
     const u = userMap.get(s.target_id);
     return {
       target_id: s.target_id,

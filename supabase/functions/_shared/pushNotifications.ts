@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isRestrictedUser } from './restricted.ts';
 
 interface PushPayload {
   title: string;
@@ -15,6 +16,9 @@ export async function sendPushToUser(
   notificationType: string,
   payload: PushPayload
 ): Promise<{ sent: number; skipped: string | null }> {
+  // A paused (restricted) account gets no pushes at all (draft 17 / residual 3).
+  if (await isRestrictedUser(supabase, userId)) return { sent: 0, skipped: 'restricted' };
+
   const { data: userData } = await supabase
     .from('users')
     .select('notification_preferences')
@@ -112,6 +116,9 @@ export async function notifyUser(
     data?: Record<string, any>;
   }
 ): Promise<void> {
+  // No in-app notification row for a paused account either (the database trigger in draft 19 enforces the same for direct inserts).
+  if (await isRestrictedUser(supabase, userId)) return;
+
   await supabase.from('notifications').insert({
     user_id: userId,
     type: notification.type,

@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { verifyCronAuth } from '../_shared/pi-utils.ts';
+import { excludeRestricted } from '../_shared/restricted.ts';
 
 serve(async (req) => {
   try {
@@ -19,13 +20,14 @@ serve(async (req) => {
     const thirteenDaysAgo = new Date(now - 13 * 24 * 60 * 60 * 1000).toISOString();
     const fourteenDaysAgo = new Date(now - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: inactiveUsers, error } = await supabase
+    // Paused (restricted) accounts get no nudges (residual 3).
+    const { data: inactiveUsers, error } = await excludeRestricted(supabase
       .from('users')
       .select('id, last_active_at')
       .lt('last_active_at', thirteenDaysAgo)
       .gte('last_active_at', fourteenDaysAgo)
       .eq('role', 'renter')
-      .or('is_deleted.is.null,is_deleted.eq.false');
+      .or('is_deleted.is.null,is_deleted.eq.false'));
 
     if (error) throw error;
 

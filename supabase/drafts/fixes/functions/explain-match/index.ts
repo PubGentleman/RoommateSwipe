@@ -19,6 +19,7 @@ import {
   type WhyYouMatch,
 } from '../_shared/matching/index.ts'
 import { logPiPayload } from '../_shared/pi-utils.ts'
+import { eitherRestricted } from '../_shared/restricted.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') || ''
 
@@ -69,6 +70,13 @@ serve(async (req) => {
 
     const body = await req.json()
     const targetProfileId = body.matchedProfileId || body.targetProfileId
+    // Paused (restricted) accounts neither get, nor can be the subject of, an explanation (residual 3).
+    if (targetProfileId && await eitherRestricted(supabase, user.id, targetProfileId)) {
+      return new Response(JSON.stringify({ error: 'This person is not available.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     if (!targetProfileId) {
       return new Response(JSON.stringify({ error: 'Missing matchedProfileId' }), {
         status: 400,

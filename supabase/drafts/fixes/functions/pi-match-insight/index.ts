@@ -9,6 +9,7 @@ import { validatePiOutput, stripProtectedFields } from '../_shared/matching/inde
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
+import { eitherRestricted } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -30,6 +31,7 @@ serve(async (req) => {
     const targetUserId = body.target_user_id || body.targetUserId;
     const scoreBreakdown = body.match_score || body.scoreBreakdown;
     if (!targetUserId) return errorResponse('target_user_id is required', 400);
+    if (await eitherRestricted(supabase, user.id, targetUserId)) return errorResponse('This person is not available.', 403);   // residual 3
 
     const { data: cached } = await supabase
       .from('pi_match_insights')

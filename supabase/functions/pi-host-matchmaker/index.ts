@@ -10,6 +10,7 @@ import {
   scrubFreeText, validatePiOutput,
 } from '../_shared/matching/index.ts';
 import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
+import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -63,6 +64,7 @@ serve(async (req) => {
     const token = authHeader.replace('Bearer ', '');
     const { data: { user } } = await supabase.auth.getUser(token);
     if (!user) return errorResponse('Unauthorized', 401);
+    if (await isRestrictedUser(supabase, user.id)) return errorResponse('This account is paused.', 403);   // residual 3
 
     const body = await req.json();
     const listingId = body.listing_id || body.listingId;
@@ -150,7 +152,8 @@ serve(async (req) => {
       .select('id, full_name, gender, role, onboarding_step')
       .in('id', candidateUserIds)
       .eq('role', 'renter')
-      .eq('onboarding_step', 'complete');
+      .eq('onboarding_step', 'complete')
+      .not('account_restricted', 'is', true);   // paused renters are never recommended
 
     // R1: honor the listing's tenant-gender preference only when the listing passes the
     // live-in gate (room/shared room, host lives in, individual host, attested). Gender is
@@ -162,12 +165,15 @@ serve(async (req) => {
     const validUserIds = new Set(eligibleUsers.map((u: any) => u.id));
     const filteredCandidates = (renterCandidates || []).filter((r: any) => validUserIds.has(r.user_id));
 
-    const { data: groupCandidates } = await supabase
+    const { data: groupCandidatesRaw } = await supabase
       .from('groups')
-      .select('id, name, member_count, budget_min, budget_max, preferred_neighborhoods, move_in_date')
+      .select('id, name, member_count, budget_min, budget_max, preferred_neighborhoods, move_in_date, created_by')
       .gte('budget_max', budgetFloor)
       .gte('member_count', 2)
       .limit(10);
+    // groups created by a paused account are not recommended (created_by is used only for this filter, never sent to the model)
+    const pausedCreators = await restrictedIdSet(supabase, (groupCandidatesRaw || []).map((g: any) => g.created_by));
+    const groupCandidates = dropRestricted(groupCandidatesRaw, pausedCreators, (g: any) => g.created_by);
 
     const userMap = new Map<string, any>(eligibleUsers.map((u: any) => [u.id, u]));
     const reg = new PiRefRegistry('c');

@@ -3,6 +3,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serializeFullContext, PiRefRegistry, logPiPayload } from '../_shared/pi-utils.ts';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
+import { eitherRestricted } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -122,6 +123,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         reply: 'Ask me anything about this person and I\'ll help you figure out if they\'d be a good roommate.',
       }), { headers: corsHeaders });
+    }
+
+    // Paused (restricted) accounts neither ask about, nor can be asked about (residual 3).
+    if (await eitherRestricted(supabase, user.id, matchedUserId)) {
+      return new Response(JSON.stringify({ reply: 'This person is not available.' }), { headers: corsHeaders });
     }
 
     const currentUserId = body.currentUserId || user.id;

@@ -11,6 +11,7 @@
 // Deploy with verify_jwt = true. Request body: { inviteId: string }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser } from '../_shared/pushNotifications.ts';
+import { eitherRestricted } from '../_shared/restricted.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -40,6 +41,8 @@ Deno.serve(async (req: Request) => {
       .select('id, group_id, inviter_id, invitee_id, invite_email, invite_phone, is_couple, status')
       .eq('id', inviteId).maybeSingle();
     if (!invite || invite.inviter_id !== caller.id || invite.status !== 'pending') return json({ error: 'Invite not found' }, 404);
+    // Paused accounts (e.g. under 18) neither send invites nor receive them (draft 17/20 policy, enforced here for the service role).
+    if (await eitherRestricted(admin, caller.id, invite.invitee_id)) return json({ error: 'This action is not available.' }, 403);
 
     const { data: member } = await admin.from('group_members').select('id')
       .eq('group_id', invite.group_id).eq('user_id', caller.id).eq('status', 'active').maybeSingle();

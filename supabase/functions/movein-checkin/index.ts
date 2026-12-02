@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { dropRestricted, restrictedIdSet } from '../_shared/restricted.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -33,7 +34,9 @@ serve(async (req) => {
       });
     }
 
-    const validBookings = bookings ?? [];
+    // Paused accounts get no automated notices (service role bypasses RLS, so filter here).
+    const pausedRenters = await restrictedIdSet(supabase, (bookings ?? []).map((b) => b.renter_id));
+    const validBookings = dropRestricted(bookings, pausedRenters, (b) => b.renter_id);
     let notified = 0;
 
     if (validBookings.length > 0) {

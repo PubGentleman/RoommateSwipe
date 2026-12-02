@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -48,6 +49,11 @@ serve(async (req) => {
 async function handleRequest(userId: string) {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
+  // A paused (restricted) account gets no suggestions and is never suggested to anyone else (residual 3).
+  if (await isRestrictedUser(supabase, userId)) {
+    return new Response(JSON.stringify({ suggested: 0, reason: 'restricted' }), { status: 200, headers: corsHeaders });
+  }
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('desired_bedrooms, apartment_prefs_complete, budget_per_person_max, preferred_trains, move_in_date')
@@ -92,13 +98,16 @@ async function handleRequest(userId: string) {
     });
   }
 
-  const { data: scores } = await supabase
+  const { data: allScores } = await supabase
     .from('match_scores')
     .select('user_id, target_id, score, breakdown')
     .or(`user_id.eq.${userId},target_id.eq.${userId}`)
     .gte('score', 75)
     .order('score', { ascending: false })
     .limit(10);
+  const partnerOf = (s: { user_id: string; target_id: string }) => (s.user_id === userId ? s.target_id : s.user_id);
+  const pausedPartners = await restrictedIdSet(supabase, (allScores ?? []).map(partnerOf));
+  const scores = allScores ? dropRestricted(allScores, pausedPartners, partnerOf) : allScores;
 
   if (!scores || scores.length < membersNeeded) {
     return new Response(JSON.stringify({ suggested: 0, reason: 'not_enough_matches' }), {

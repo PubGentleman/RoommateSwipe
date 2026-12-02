@@ -4,6 +4,7 @@ import {
   CORS_HEADERS, errorResponse, jsonResponse, stripName,
   getPiNotifContent, sendPushNotifications, verifyCronAuth,
 } from '../_shared/pi-utils.ts';
+import { dropRestricted, restrictedIdSet } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -45,9 +46,10 @@ serve(async (req) => {
           .select('id, full_name, name')
           .in('id', memberUserIds);
         const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+        const pausedIds = await restrictedIdSet(supabase, memberUserIds);
 
         const acceptedNames = members
-          .filter((m: any) => m.status === 'accepted')
+          .filter((m: any) => m.status === 'accepted' && !pausedIds.has(m.user_id))
           .map((m: any) => {
             const u = userMap.get(m.user_id);
             return stripName(u?.full_name || u?.name);
@@ -60,7 +62,8 @@ serve(async (req) => {
         };
         const content = getPiNotifContent('pi_deadline_reminder', notifData);
 
-        const reminderNotifs = unresponded.map((member: any) => ({
+        const remindable = dropRestricted(unresponded, pausedIds, (m: any) => m.user_id);   // no reminders to a paused account
+        const reminderNotifs = remindable.map((member: any) => ({
           user_id: member.user_id,
           type: 'pi_deadline_reminder',
           title: content.title,
@@ -68,7 +71,7 @@ serve(async (req) => {
           read: false,
           data: { groupId: group.id },
         }));
-        await supabase.from('notifications').insert(reminderNotifs);
+        if (reminderNotifs.length > 0) await supabase.from('notifications').insert(reminderNotifs);
 
         for (const member of unresponded) {
           await sendPushNotifications(
@@ -128,6 +131,7 @@ serve(async (req) => {
         .select('id, full_name, name')
         .in('id', memberUserIds);
       const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+      const pausedIds = await restrictedIdSet(supabase, memberUserIds);   // paused members get no notification rows and are not named to others
 
       if (group.status === 'awaiting_replacement_vote') {
         await supabase
@@ -144,7 +148,7 @@ serve(async (req) => {
 
         const noRepContent = getPiNotifContent('pi_no_replacement', { groupId: group.id });
         if (accepted.length > 0) {
-          const noRepNotifs = accepted.map((member: any) => ({
+          const noRepNotifs = dropRestricted(accepted, pausedIds, (m: any) => m.user_id).map((member: any) => ({
             user_id: member.user_id,
             type: 'pi_no_replacement',
             title: noRepContent.title,
@@ -152,7 +156,7 @@ serve(async (req) => {
             read: false,
             data: { groupId: group.id },
           }));
-          await supabase.from('notifications').insert(noRepNotifs);
+          if (noRepNotifs.length > 0) await supabase.from('notifications').insert(noRepNotifs);
 
           for (const member of accepted) {
             await sendPushNotifications(
@@ -188,7 +192,7 @@ serve(async (req) => {
           })
           .eq('id', group.id);
 
-        const acceptedNames = accepted.map((m: any) => {
+        const acceptedNames = accepted.filter((m: any) => !pausedIds.has(m.user_id)).map((m: any) => {
           const u = userMap.get(m.user_id);
           return stripName(u?.full_name || u?.name);
         });
@@ -202,7 +206,7 @@ serve(async (req) => {
         const content = getPiNotifContent('pi_replacement_found', notifData);
 
         if (accepted.length > 0) {
-          const repFoundNotifs = accepted.map((member: any) => ({
+          const repFoundNotifs = dropRestricted(accepted, pausedIds, (m: any) => m.user_id).map((member: any) => ({
             user_id: member.user_id,
             type: 'pi_replacement_found',
             title: content.title,
@@ -210,7 +214,7 @@ serve(async (req) => {
             read: false,
             data: notifData,
           }));
-          await supabase.from('notifications').insert(repFoundNotifs);
+          if (repFoundNotifs.length > 0) await supabase.from('notifications').insert(repFoundNotifs);
 
           for (const member of accepted) {
             await sendPushNotifications(
@@ -266,7 +270,7 @@ serve(async (req) => {
 
         const allNotifiable = members.filter((m: any) => m.status === 'accepted' || m.status === 'declined');
         if (allNotifiable.length > 0) {
-          const expiredNotifs = allNotifiable.map((member: any) => ({
+          const expiredNotifs = dropRestricted(allNotifiable, pausedIds, (m: any) => m.user_id).map((member: any) => ({
             user_id: member.user_id,
             type: 'pi_group_expired',
             title: expiredContent.title,
@@ -274,7 +278,7 @@ serve(async (req) => {
             read: false,
             data: { groupId: group.id },
           }));
-          await supabase.from('notifications').insert(expiredNotifs);
+          if (expiredNotifs.length > 0) await supabase.from('notifications').insert(expiredNotifs);
 
           for (const member of allNotifiable) {
             await sendPushNotifications(

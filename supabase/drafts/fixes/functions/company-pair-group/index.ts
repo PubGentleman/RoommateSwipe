@@ -1,6 +1,7 @@
 import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -122,14 +123,21 @@ serve(async (req) => {
       .eq('company_host_id', companyHostId)
       .or(`listing_id.eq.${listingId},listing_id.is.null`);
 
-    if (!shortlisted || shortlisted.length < 2) {
+    // Paused (restricted) renters are never grouped, and a paused caller gets nothing (residual 3).
+    if (await isRestrictedUser(supabase, user.id)) {
+      return new Response(JSON.stringify({ error: 'This account is paused.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const pausedRenters = await restrictedIdSet(supabase, (shortlisted ?? []).map((s: any) => s.renter_id));
+    const shortlistedActive = dropRestricted(shortlisted, pausedRenters, (s: any) => s.renter_id);
+
+    if (!shortlistedActive || shortlistedActive.length < 2) {
       return new Response(JSON.stringify({ error: 'Need at least 2 shortlisted renters' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const renters = shortlisted
+    const renters = shortlistedActive
       .map((s: any) => {
         const u = s.profiles;
         const p = u?.profile;

@@ -9,6 +9,7 @@ import { validatePiOutput } from '../_shared/matching/index.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
+import { isRestrictedUser } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -25,6 +26,7 @@ serve(async (req) => {
     const token = authHeader.replace('Bearer ', '');
     const { data: { user } } = await supabase.auth.getUser(token);
     if (!user) return errorResponse('Unauthorized', 401);
+    if (await isRestrictedUser(supabase, user.id)) return errorResponse('This account is paused.', 403);   // residual 3
 
     const body = await req.json();
     const rawCandidateIds: string[] = body.candidate_ids || [];
@@ -84,7 +86,7 @@ serve(async (req) => {
     const [userDataResult, userProfileResult, candidateUsersResult, candidateProfilesResult] = await Promise.all([
       supabase.from('users').select('*').eq('id', user.id).single(),
       supabase.from('profiles').select('*').eq('user_id', user.id).single(),
-      supabase.from('users').select('*').in('id', resolvedCandidateIds),
+      supabase.from('users').select('*').in('id', resolvedCandidateIds).not('account_restricted', 'is', true),   // paused candidates are dropped
       supabase.from('profiles').select('*').in('user_id', resolvedCandidateIds),
     ]);
 
@@ -93,7 +95,7 @@ serve(async (req) => {
     if (!userData) return errorResponse('User profile not found', 404);
 
     const candidateUsers = new Map((candidateUsersResult.data || []).map((u: any) => [u.id, u]));
-    const candidateProfiles = new Map((candidateProfilesResult.data || []).map((p: any) => [p.user_id, p]));
+    const candidateProfiles = new Map((candidateProfilesResult.data || []).filter((p: any) => candidateUsers.has(p.user_id)).map((p: any) => [p.user_id, p]));
 
     const reg = new PiRefRegistry('c');
     const userContext = serializeFullContext(userData, userProfile, 'YOUR PROFILE (the person swiping)', new PiRefRegistry('me'));

@@ -1,6 +1,7 @@
 import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isRestrictedUser } from '../_shared/restricted.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -32,6 +33,7 @@ serve(async (req) => {
       .eq('id', user.id)
       .single();
 
+    if (await isRestrictedUser(supabase, user.id)) return errorResponse('This account is paused.', 403);
     const plan = agentData?.agent_plan ?? 'pay_per_use';
     if (!['pro', 'business'].includes(plan)) {
       return errorResponse('AI pairing requires Agent Pro or Business plan', 403);
@@ -86,7 +88,8 @@ serve(async (req) => {
           bio
         )
       `)
-      .in('id', renterIds);
+      .in('id', renterIds)
+      .not('account_restricted', 'is', true);   // paused (restricted) renters are never grouped (residual 3)
 
     if (!renters || renters.length === 0) {
       return errorResponse('Could not fetch renter profiles', 404);

@@ -2,6 +2,7 @@ import { HAIKU_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
+import { eitherRestricted } from '../_shared/restricted.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -119,6 +120,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Missing targetProfileId or userMessage' }), {
         status: 400, headers: corsHeaders,
       });
+    }
+
+    // Paused (restricted) accounts neither ask about, nor can be asked about (residual 3).
+    if (await eitherRestricted(supabase, user.id, targetProfileId)) {
+      return new Response(JSON.stringify({ error: 'This person is not available.' }), { status: 403, headers: corsHeaders });
     }
 
     const [{ data: myProfile }, { data: targetProfile }] = await Promise.all([

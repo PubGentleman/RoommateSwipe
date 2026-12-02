@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -96,7 +97,10 @@ serve(async (req) => {
   let matchCount = 0;
 
   for (const group of groups) {
-    const memberIds = (group.group_members ?? []).map((m: any) => m.user_id);
+    // Paused (restricted) members are not counted, scored or shown to hosts (residual 3).
+    const allMemberIds = (group.group_members ?? []).map((m: any) => m.user_id);
+    const pausedMembers = await restrictedIdSet(supabase, allMemberIds);
+    const memberIds = allMemberIds.filter((id: string) => !pausedMembers.has(id));
     if (memberIds.length < 2) continue;
 
     const { data: members } = await supabase
@@ -163,6 +167,8 @@ serve(async (req) => {
       const matchScore = Math.round(transitScore * 0.45 + budgetScore * 0.55);
 
       if (matchScore < MATCH_THRESHOLD) continue;
+
+      if (await isRestrictedUser(supabase, listing.host_id)) continue;   // a paused host gets no group notifications
 
       const { data: hostData } = await supabase
         .from('users')
