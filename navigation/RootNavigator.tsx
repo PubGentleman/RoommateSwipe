@@ -114,6 +114,9 @@ import WebSharedMediaScreen from '../screens/web/WebSharedMediaScreen';
 import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
+import WebNotFoundScreen from '../screens/web/WebNotFoundScreen';
+import WebSignedOutGateScreen from '../screens/web/WebSignedOutGateScreen';
+import { isSignedOutPublicRoute } from './signedOutRoutes';
 import WebForgotPasswordScreen from '../screens/web/WebForgotPasswordScreen';
 import WebNewPasswordScreen from '../screens/web/WebNewPasswordScreen';
 import WebResetEmailSentScreen from '../screens/web/WebResetEmailSentScreen';
@@ -185,6 +188,7 @@ export type RootStackParamList = {
   WebPrivacyPolicy: undefined;
   WebTermsOfService: undefined;
   Login: undefined;
+  NotFound: undefined;
   Main: undefined;
   OnboardingProfile: undefined;
   OnboardingHostType: undefined;
@@ -204,6 +208,10 @@ export type RootStackParamList = {
 const GuardedDiagnosticScreen = withAdminGuard(WebDiagnosticScreen);
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// Signed-out visitors only see public pages; every other linkable route shows the sign-in gate (never the member app shell).
+const signedOutScreen = (name: string, C: React.ComponentType<any>): React.ComponentType<any> =>
+  isSignedOutPublicRoute(name) ? C : WebSignedOutGateScreen;
 
 function MainScreen() {
   const { user, activeMode } = useAuth();
@@ -375,51 +383,51 @@ export const RootNavigator = () => {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {Platform.OS === 'web' && !showWebLogin ? (
           <>
-            <Stack.Screen name="WebHome" component={WebHomeScreen} />
-            <Stack.Screen name="WebHowItWorks" component={WebHowItWorksScreen} />
-            <Stack.Screen name="WebPricing" component={WebPricingScreen} />
-            <Stack.Screen name="WebAbout" component={WebAboutScreen} />
-            <Stack.Screen name="WebDownload" component={WebDownloadScreen} />
-            <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
-            <Stack.Screen name="WebContact" component={WebContactScreen} />
-            <Stack.Screen name="WebExplore" component={WebExploreScreen} />
-            <Stack.Screen name="WebRoommates" component={WebRoommatesScreen} />
-            <Stack.Screen name="WebGroups" component={WebGroupsScreen} />
-            <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
-            <Stack.Screen name="WebProfile" component={WebProfileScreen} />
-            <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
-            <Stack.Screen name="WebPlans" component={WebPlansScreen} />
-            <Stack.Screen name="WebSignUp" component={WebSignUpScreen} />
-            <Stack.Screen name="WebAgentDashboard" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebAgentGroups" component={WebAgentGroupsScreen} />
-            <Stack.Screen name="WebAgentBuildGroup" component={WebAgentBuildGroupScreen} />
-            <Stack.Screen name="WebAgentShortlists" component={WebAgentShortlistsScreen} />
-            <Stack.Screen name="WebAgentBrowseRenters" component={WebAgentBrowseRentersScreen} />
-            <Stack.Screen name="WebAgentChat" component={WebAgentChatScreen} />
-            <Stack.Screen name="WebAgentSettings" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebAgentAIPairing" component={WebAgentAIPairingScreen} />
-            <Stack.Screen name="WebAgentGroupDetail" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebAgentOnboarding" component={WebAgentOnboardingScreen} />
-            <Stack.Screen name="WebAgentRevenue" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebAgentTopAgent" component={WebAgentTopAgentScreen} />
-            <Stack.Screen name="WebCompanyDashboard" component={WebCompanyDashboardScreen} />
-            <Stack.Screen name="WebCompanyPipeline" component={WebCompanyPipelineScreen} />
-            <Stack.Screen name="WebCompanyListings" component={WebCompanyListingsScreen} />
-            <Stack.Screen name="WebCompanyListingsLegacy" component={WebCompanyListingsScreen} />
-            <Stack.Screen name="WebCompanyTeam" component={WebCompanyTeamScreen} />
-            <Stack.Screen name="WebAssignListings" component={WebAssignListingsScreen} />
-            <Stack.Screen name="WebCompanyAnalytics" component={WebCompanyAnalyticsScreen} />
-            <Stack.Screen name="WebCompanyMessages" component={WebCompanyMessagesScreen} />
-            <Stack.Screen name="WebCompanySettings" component={WebCompanySettingsScreen} />
-            <Stack.Screen name="WebCompanyBrowseRenters" component={WebCompanyBrowseRentersScreen} />
-            <Stack.Screen name="WebCompanyGroups" component={WebCompanyGroupsScreen} />
-            <Stack.Screen name="WebCompanyRevenue" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebCompanyAIPair" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
-            <Stack.Screen name="WebCompanyProfile" component={WebCompanyProfileScreen} />
-            <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
-            <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
-            <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
+            <Stack.Screen name="WebHome" component={signedOutScreen('WebHome', WebHomeScreen)} />
+            <Stack.Screen name="WebHowItWorks" component={signedOutScreen('WebHowItWorks', WebHowItWorksScreen)} />
+            <Stack.Screen name="WebPricing" component={signedOutScreen('WebPricing', WebPricingScreen)} />
+            <Stack.Screen name="WebAbout" component={signedOutScreen('WebAbout', WebAboutScreen)} />
+            <Stack.Screen name="WebDownload" component={signedOutScreen('WebDownload', WebDownloadScreen)} />
+            <Stack.Screen name="WebFAQ" component={signedOutScreen('WebFAQ', WebFAQScreen)} />
+            <Stack.Screen name="WebContact" component={signedOutScreen('WebContact', WebContactScreen)} />
+            <Stack.Screen name="WebExplore" component={signedOutScreen('WebExplore', WebExploreScreen)} />
+            <Stack.Screen name="WebRoommates" component={signedOutScreen('WebRoommates', WebRoommatesScreen)} />
+            <Stack.Screen name="WebGroups" component={signedOutScreen('WebGroups', WebGroupsScreen)} />
+            <Stack.Screen name="WebMessages" component={signedOutScreen('WebMessages', WebMessagesScreen)} />
+            <Stack.Screen name="WebProfile" component={signedOutScreen('WebProfile', WebProfileScreen)} />
+            <Stack.Screen name="WebSettings" component={signedOutScreen('WebSettings', WebSettingsScreen)} />
+            <Stack.Screen name="WebPlans" component={signedOutScreen('WebPlans', WebPlansScreen)} />
+            <Stack.Screen name="WebSignUp" component={signedOutScreen('WebSignUp', WebSignUpScreen)} />
+            <Stack.Screen name="WebAgentDashboard" component={signedOutScreen('WebAgentDashboard', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentGroups" component={signedOutScreen('WebAgentGroups', WebAgentGroupsScreen)} />
+            <Stack.Screen name="WebAgentBuildGroup" component={signedOutScreen('WebAgentBuildGroup', WebAgentBuildGroupScreen)} />
+            <Stack.Screen name="WebAgentShortlists" component={signedOutScreen('WebAgentShortlists', WebAgentShortlistsScreen)} />
+            <Stack.Screen name="WebAgentBrowseRenters" component={signedOutScreen('WebAgentBrowseRenters', WebAgentBrowseRentersScreen)} />
+            <Stack.Screen name="WebAgentChat" component={signedOutScreen('WebAgentChat', WebAgentChatScreen)} />
+            <Stack.Screen name="WebAgentSettings" component={signedOutScreen('WebAgentSettings', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentAIPairing" component={signedOutScreen('WebAgentAIPairing', WebAgentAIPairingScreen)} />
+            <Stack.Screen name="WebAgentGroupDetail" component={signedOutScreen('WebAgentGroupDetail', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentOnboarding" component={signedOutScreen('WebAgentOnboarding', WebAgentOnboardingScreen)} />
+            <Stack.Screen name="WebAgentRevenue" component={signedOutScreen('WebAgentRevenue', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentTopAgent" component={signedOutScreen('WebAgentTopAgent', WebAgentTopAgentScreen)} />
+            <Stack.Screen name="WebCompanyDashboard" component={signedOutScreen('WebCompanyDashboard', WebCompanyDashboardScreen)} />
+            <Stack.Screen name="WebCompanyPipeline" component={signedOutScreen('WebCompanyPipeline', WebCompanyPipelineScreen)} />
+            <Stack.Screen name="WebCompanyListings" component={signedOutScreen('WebCompanyListings', WebCompanyListingsScreen)} />
+            <Stack.Screen name="WebCompanyListingsLegacy" component={signedOutScreen('WebCompanyListingsLegacy', WebCompanyListingsScreen)} />
+            <Stack.Screen name="WebCompanyTeam" component={signedOutScreen('WebCompanyTeam', WebCompanyTeamScreen)} />
+            <Stack.Screen name="WebAssignListings" component={signedOutScreen('WebAssignListings', WebAssignListingsScreen)} />
+            <Stack.Screen name="WebCompanyAnalytics" component={signedOutScreen('WebCompanyAnalytics', WebCompanyAnalyticsScreen)} />
+            <Stack.Screen name="WebCompanyMessages" component={signedOutScreen('WebCompanyMessages', WebCompanyMessagesScreen)} />
+            <Stack.Screen name="WebCompanySettings" component={signedOutScreen('WebCompanySettings', WebCompanySettingsScreen)} />
+            <Stack.Screen name="WebCompanyBrowseRenters" component={signedOutScreen('WebCompanyBrowseRenters', WebCompanyBrowseRentersScreen)} />
+            <Stack.Screen name="WebCompanyGroups" component={signedOutScreen('WebCompanyGroups', WebCompanyGroupsScreen)} />
+            <Stack.Screen name="WebCompanyRevenue" component={signedOutScreen('WebCompanyRevenue', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebCompanyAIPair" component={signedOutScreen('WebCompanyAIPair', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebCompanyOnboarding" component={signedOutScreen('WebCompanyOnboarding', WebCompanyOnboardingScreen)} />
+            <Stack.Screen name="WebCompanyProfile" component={signedOutScreen('WebCompanyProfile', WebCompanyProfileScreen)} />
+            <Stack.Screen name="WebActivityFeed" component={signedOutScreen('WebActivityFeed', WebActivityFeedScreen)} />
+            <Stack.Screen name="WebAIAssistant" component={signedOutScreen('WebAIAssistant', WebAIAssistantScreen)} />
+            <Stack.Screen name="WebApartmentGroup" component={signedOutScreen('WebApartmentGroup', WebApartmentGroupScreen)} />
             <Stack.Screen name="WebAdmin" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebAdminDashboard" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebAdminUsers" component={WebAdminConsoleScreen} />
@@ -429,115 +437,116 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebAdminPromotions" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebAdminNotifications" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebAdminSupport" component={WebAdminConsoleScreen} />
-            <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
-            <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
-            <Stack.Screen name="WebPlanComparison" component={WebPlansScreen} />
-            <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
-            <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
+            <Stack.Screen name="WebApartmentPreferences" component={signedOutScreen('WebApartmentPreferences', WebApartmentPreferencesScreen)} />
+            <Stack.Screen name="WebOccupationPicker" component={signedOutScreen('WebOccupationPicker', WebOccupationPickerScreen)} />
+            <Stack.Screen name="WebPlanComparison" component={signedOutScreen('WebPlanComparison', WebPlansScreen)} />
+            <Stack.Screen name="WebManageSubscription" component={signedOutScreen('WebManageSubscription', WebManageSubscriptionScreen)} />
+            <Stack.Screen name="WebPaymentMethods" component={signedOutScreen('WebPaymentMethods', WebPaymentMethodsScreen)} />
             <Stack.Screen name="WebDiagnostic" component={GuardedDiagnosticScreen} />
-            <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
-            <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
-            <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
-            <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
-            <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
-            <Stack.Screen name="WebBoostManagement" component={WebBoostManagementScreen} />
-            <Stack.Screen name="WebBoostPacks" component={WebBoostPacksScreen} />
-            <Stack.Screen name="WebBrowseRenterGroups" component={WebBrowseRenterGroupsScreen} />
-            <Stack.Screen name="WebPiGroups" component={WebPiGroupsScreen} />
-            <Stack.Screen name="WebPiGroupDetail" component={WebPiGroupDetailScreen} />
-            <Stack.Screen name="WebPiInvite" component={WebPiInviteScreen} />
-            <Stack.Screen name="WebPiReplacementVote" component={WebPiReplacementVoteScreen} />
-            <Stack.Screen name="WebAiGroupInvite" component={WebAiGroupInviteScreen} />
-            <Stack.Screen name="WebListingGroups" component={WebListingGroupsScreen} />
-            <Stack.Screen name="WebGroupApartmentSuggestions" component={WebGroupApartmentSuggestionsScreen} />
-            <Stack.Screen name="WebRequestJoinGroup" component={WebRequestJoinGroupScreen} />
-            <Stack.Screen name="WebJoinRequests" component={WebJoinRequestsScreen} />
-            <Stack.Screen name="WebGroupInvite" component={WebGroupInviteScreen} />
-            <Stack.Screen name="WebGroupInfo" component={WebGroupInfoScreen} />
-            <Stack.Screen name="WebNewGroup" component={WebNewGroupScreen} />
-            <Stack.Screen name="WebListingPerformance" component={WebListingPerformanceScreen} />
-            <Stack.Screen name="WebComparativeInsights" component={WebComparativeInsightsScreen} />
-            <Stack.Screen name="WebInquiryTrends" component={WebInquiryTrendsScreen} />
-            <Stack.Screen name="WebRevenueOverview" component={WebRevenueOverviewScreen} />
-            <Stack.Screen name="WebBillingHistory" component={WebBillingHistoryScreen} />
-            <Stack.Screen name="WebGroupMatches" component={WebGroupMatchesScreen} />
-            <Stack.Screen name="WebGroupOutreach" component={WebGroupOutreachScreen} />
-            <Stack.Screen name="WebRenterGroupDetail" component={WebRenterGroupDetailScreen} />
-            <Stack.Screen name="WebJoinTeam" component={WebJoinTeamScreen} />
-            <Stack.Screen name="WebInviteRoommates" component={WebInviteRoommatesScreen} />
-            <Stack.Screen name="WebPromoteAdmin" component={WebPromoteAdminScreen} />
-            <Stack.Screen name="WebOnboarding" component={WebOnboardingScreen} />
-            <Stack.Screen name="WebSharedMedia" component={WebSharedMediaScreen} />
-            <Stack.Screen name="WebChat" component={WebChatScreen} />
-            <Stack.Screen name="WebCreateListing" component={WebCreateListingScreen} />
-            <Stack.Screen name="WebDownloadData" component={WebDownloadDataScreen} />
-            <Stack.Screen name="WebForgotPassword" component={WebForgotPasswordScreen} />
-            <Stack.Screen name="WebNewPassword" component={WebNewPasswordScreen} />
-            <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
-            <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
-            <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
-            <Stack.Screen name="WebCompanyGroupInvite" component={AgentToolsComingSoonScreen} />
-            <Stack.Screen name="WebHostBrowseRenters" component={WebHostBrowseRentersScreen} />
-            <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
-            <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
-            <Stack.Screen name="WebHostDashboard" component={WebHostDashboardScreen} />
-            <Stack.Screen name="WebHostOnboarding" component={WebHostOnboardingScreen} />
-            <Stack.Screen name="WebPaymentSuccess" component={WebPaymentSuccessScreen} />
-            <Stack.Screen name="WebHostInquiries" component={WebHostInquiriesScreen} />
-            <Stack.Screen name="WebHostListingDetail" component={WebHostListingDetailScreen} />
-            <Stack.Screen name="WebHostPublicProfile" component={WebHostPublicProfileScreen} />
-            <Stack.Screen name="WebHostReviews" component={WebHostReviewsScreen} />
-            <Stack.Screen name="WebInterestedUsers" component={WebInterestedUsersScreen} />
-            <Stack.Screen name="WebInviteFriends" component={WebInviteFriendsScreen} />
-            <Stack.Screen name="WebListingBoost" component={WebListingBoostScreen} />
-            <Stack.Screen name="WebMatchesList" component={WebMatchesListScreen} />
-            <Stack.Screen name="WebMatchPriorities" component={WebMatchPrioritiesScreen} />
-            <Stack.Screen name="WebMyGroup" component={WebMyGroupScreen} />
-            <Stack.Screen name="WebMyListings" component={WebMyListingsScreen} />
-            <Stack.Screen name="WebMyReports" component={WebMyReportsScreen} />
-            <Stack.Screen name="WebNotificationPreferences" component={WebNotificationPreferencesScreen} />
-            <Stack.Screen name="WebNotifications" component={WebNotificationsScreen} />
-            <Stack.Screen name="WebOpenGroups" component={WebOpenGroupsScreen} />
-            <Stack.Screen name="WebPayment" component={WebPaymentScreen} />
-            <Stack.Screen name="WebPiAutoMatchSettings" component={WebPiAutoMatchSettingsScreen} />
-            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
-            <Stack.Screen name="WebProfileQuestionnaire" component={WebProfileQuestionnaireScreen} />
-            <Stack.Screen name="WebProfileViews" component={WebProfileViewsScreen} />
-            <Stack.Screen name="WebPropertyReviews" component={WebPropertyReviewsScreen} />
-            <Stack.Screen name="WebMoveInCheckIn" component={WebMoveInCheckInScreen} />
-            <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
-            <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
-            <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
-            <Stack.Screen name="WebRoommateDetail" component={WebRoommateDetailScreen} />
-            <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />
-            <Stack.Screen name="WebHostSubscription" component={WebHostSubscriptionScreen} />
-            <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
-            <Stack.Screen name="WebListingDetail" component={WebListingDetailScreen} />
-            <Stack.Screen name="WebSavedListings" component={WebSavedListingsScreen} />
-            <Stack.Screen name="WebSavedSearches" component={WebSavedSearchesScreen} />
-            <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
-            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
-            <Stack.Screen name="WebVerification" component={WebVerificationScreen} />
-            <Stack.Screen name="WebVerificationPending" component={WebVerificationPendingScreen} />
-            <Stack.Screen name="WebEvents" component={WebEventsScreen} />
-            <Stack.Screen name="WebEventDetail" component={WebEventDetailScreen} />
-            <Stack.Screen name="WebCreateEvent" component={WebCreateEventScreen} />
-            <Stack.Screen name="WebTestimonials" component={WebTestimonialsScreen} />
-            <Stack.Screen name="WebMyInterests" component={WebMyInterestsScreen} />
-            <Stack.Screen name="WebLifestyleQuestions" component={WebLifestyleQuestionsScreen} />
+            <Stack.Screen name="WebRoommateOnboarding" component={signedOutScreen('WebRoommateOnboarding', WebRoommateOnboardingScreen)} />
+            <Stack.Screen name="WebPlaceSeekerOnboarding" component={signedOutScreen('WebPlaceSeekerOnboarding', WebPlaceSeekerOnboardingScreen)} />
+            <Stack.Screen name="WebAcceptGroupInvite" component={signedOutScreen('WebAcceptGroupInvite', WebAcceptGroupInviteScreen)} />
+            <Stack.Screen name="WebBackgroundCheck" component={signedOutScreen('WebBackgroundCheck', WebBackgroundCheckScreen)} />
+            <Stack.Screen name="WebBlockedUsers" component={signedOutScreen('WebBlockedUsers', WebBlockedUsersScreen)} />
+            <Stack.Screen name="WebBoostManagement" component={signedOutScreen('WebBoostManagement', WebBoostManagementScreen)} />
+            <Stack.Screen name="WebBoostPacks" component={signedOutScreen('WebBoostPacks', WebBoostPacksScreen)} />
+            <Stack.Screen name="WebBrowseRenterGroups" component={signedOutScreen('WebBrowseRenterGroups', WebBrowseRenterGroupsScreen)} />
+            <Stack.Screen name="WebPiGroups" component={signedOutScreen('WebPiGroups', WebPiGroupsScreen)} />
+            <Stack.Screen name="WebPiGroupDetail" component={signedOutScreen('WebPiGroupDetail', WebPiGroupDetailScreen)} />
+            <Stack.Screen name="WebPiInvite" component={signedOutScreen('WebPiInvite', WebPiInviteScreen)} />
+            <Stack.Screen name="WebPiReplacementVote" component={signedOutScreen('WebPiReplacementVote', WebPiReplacementVoteScreen)} />
+            <Stack.Screen name="WebAiGroupInvite" component={signedOutScreen('WebAiGroupInvite', WebAiGroupInviteScreen)} />
+            <Stack.Screen name="WebListingGroups" component={signedOutScreen('WebListingGroups', WebListingGroupsScreen)} />
+            <Stack.Screen name="WebGroupApartmentSuggestions" component={signedOutScreen('WebGroupApartmentSuggestions', WebGroupApartmentSuggestionsScreen)} />
+            <Stack.Screen name="WebRequestJoinGroup" component={signedOutScreen('WebRequestJoinGroup', WebRequestJoinGroupScreen)} />
+            <Stack.Screen name="WebJoinRequests" component={signedOutScreen('WebJoinRequests', WebJoinRequestsScreen)} />
+            <Stack.Screen name="WebGroupInvite" component={signedOutScreen('WebGroupInvite', WebGroupInviteScreen)} />
+            <Stack.Screen name="WebGroupInfo" component={signedOutScreen('WebGroupInfo', WebGroupInfoScreen)} />
+            <Stack.Screen name="WebNewGroup" component={signedOutScreen('WebNewGroup', WebNewGroupScreen)} />
+            <Stack.Screen name="WebListingPerformance" component={signedOutScreen('WebListingPerformance', WebListingPerformanceScreen)} />
+            <Stack.Screen name="WebComparativeInsights" component={signedOutScreen('WebComparativeInsights', WebComparativeInsightsScreen)} />
+            <Stack.Screen name="WebInquiryTrends" component={signedOutScreen('WebInquiryTrends', WebInquiryTrendsScreen)} />
+            <Stack.Screen name="WebRevenueOverview" component={signedOutScreen('WebRevenueOverview', WebRevenueOverviewScreen)} />
+            <Stack.Screen name="WebBillingHistory" component={signedOutScreen('WebBillingHistory', WebBillingHistoryScreen)} />
+            <Stack.Screen name="WebGroupMatches" component={signedOutScreen('WebGroupMatches', WebGroupMatchesScreen)} />
+            <Stack.Screen name="WebGroupOutreach" component={signedOutScreen('WebGroupOutreach', WebGroupOutreachScreen)} />
+            <Stack.Screen name="WebRenterGroupDetail" component={signedOutScreen('WebRenterGroupDetail', WebRenterGroupDetailScreen)} />
+            <Stack.Screen name="WebJoinTeam" component={signedOutScreen('WebJoinTeam', WebJoinTeamScreen)} />
+            <Stack.Screen name="WebInviteRoommates" component={signedOutScreen('WebInviteRoommates', WebInviteRoommatesScreen)} />
+            <Stack.Screen name="WebPromoteAdmin" component={signedOutScreen('WebPromoteAdmin', WebPromoteAdminScreen)} />
+            <Stack.Screen name="WebOnboarding" component={signedOutScreen('WebOnboarding', WebOnboardingScreen)} />
+            <Stack.Screen name="WebSharedMedia" component={signedOutScreen('WebSharedMedia', WebSharedMediaScreen)} />
+            <Stack.Screen name="WebChat" component={signedOutScreen('WebChat', WebChatScreen)} />
+            <Stack.Screen name="WebCreateListing" component={signedOutScreen('WebCreateListing', WebCreateListingScreen)} />
+            <Stack.Screen name="WebDownloadData" component={signedOutScreen('WebDownloadData', WebDownloadDataScreen)} />
+            <Stack.Screen name="WebForgotPassword" component={signedOutScreen('WebForgotPassword', WebForgotPasswordScreen)} />
+            <Stack.Screen name="WebNewPassword" component={signedOutScreen('WebNewPassword', WebNewPasswordScreen)} />
+            <Stack.Screen name="WebResetEmailSent" component={signedOutScreen('WebResetEmailSent', WebResetEmailSentScreen)} />
+            <Stack.Screen name="WebPrivacySecurity" component={signedOutScreen('WebPrivacySecurity', WebPrivacySecurityScreen)} />
+            <Stack.Screen name="WebAboutInApp" component={signedOutScreen('WebAboutInApp', WebAboutInAppScreen)} />
+            <Stack.Screen name="WebCompanyGroupInvite" component={signedOutScreen('WebCompanyGroupInvite', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebHostBrowseRenters" component={signedOutScreen('WebHostBrowseRenters', WebHostBrowseRentersScreen)} />
+            <Stack.Screen name="WebGroupSetup" component={signedOutScreen('WebGroupSetup', WebGroupSetupScreen)} />
+            <Stack.Screen name="WebHostAnalytics" component={signedOutScreen('WebHostAnalytics', WebHostAnalyticsScreen)} />
+            <Stack.Screen name="WebHostDashboard" component={signedOutScreen('WebHostDashboard', WebHostDashboardScreen)} />
+            <Stack.Screen name="WebHostOnboarding" component={signedOutScreen('WebHostOnboarding', WebHostOnboardingScreen)} />
+            <Stack.Screen name="WebPaymentSuccess" component={signedOutScreen('WebPaymentSuccess', WebPaymentSuccessScreen)} />
+            <Stack.Screen name="WebHostInquiries" component={signedOutScreen('WebHostInquiries', WebHostInquiriesScreen)} />
+            <Stack.Screen name="WebHostListingDetail" component={signedOutScreen('WebHostListingDetail', WebHostListingDetailScreen)} />
+            <Stack.Screen name="WebHostPublicProfile" component={signedOutScreen('WebHostPublicProfile', WebHostPublicProfileScreen)} />
+            <Stack.Screen name="WebHostReviews" component={signedOutScreen('WebHostReviews', WebHostReviewsScreen)} />
+            <Stack.Screen name="WebInterestedUsers" component={signedOutScreen('WebInterestedUsers', WebInterestedUsersScreen)} />
+            <Stack.Screen name="WebInviteFriends" component={signedOutScreen('WebInviteFriends', WebInviteFriendsScreen)} />
+            <Stack.Screen name="WebListingBoost" component={signedOutScreen('WebListingBoost', WebListingBoostScreen)} />
+            <Stack.Screen name="WebMatchesList" component={signedOutScreen('WebMatchesList', WebMatchesListScreen)} />
+            <Stack.Screen name="WebMatchPriorities" component={signedOutScreen('WebMatchPriorities', WebMatchPrioritiesScreen)} />
+            <Stack.Screen name="WebMyGroup" component={signedOutScreen('WebMyGroup', WebMyGroupScreen)} />
+            <Stack.Screen name="WebMyListings" component={signedOutScreen('WebMyListings', WebMyListingsScreen)} />
+            <Stack.Screen name="WebMyReports" component={signedOutScreen('WebMyReports', WebMyReportsScreen)} />
+            <Stack.Screen name="WebNotificationPreferences" component={signedOutScreen('WebNotificationPreferences', WebNotificationPreferencesScreen)} />
+            <Stack.Screen name="WebNotifications" component={signedOutScreen('WebNotifications', WebNotificationsScreen)} />
+            <Stack.Screen name="WebOpenGroups" component={signedOutScreen('WebOpenGroups', WebOpenGroupsScreen)} />
+            <Stack.Screen name="WebPayment" component={signedOutScreen('WebPayment', WebPaymentScreen)} />
+            <Stack.Screen name="WebPiAutoMatchSettings" component={signedOutScreen('WebPiAutoMatchSettings', WebPiAutoMatchSettingsScreen)} />
+            <Stack.Screen name="WebPrivacyPolicy" component={signedOutScreen('WebPrivacyPolicy', WebPrivacyPolicyScreen)} />
+            <Stack.Screen name="WebProfileQuestionnaire" component={signedOutScreen('WebProfileQuestionnaire', WebProfileQuestionnaireScreen)} />
+            <Stack.Screen name="WebProfileViews" component={signedOutScreen('WebProfileViews', WebProfileViewsScreen)} />
+            <Stack.Screen name="WebPropertyReviews" component={signedOutScreen('WebPropertyReviews', WebPropertyReviewsScreen)} />
+            <Stack.Screen name="WebMoveInCheckIn" component={signedOutScreen('WebMoveInCheckIn', WebMoveInCheckInScreen)} />
+            <Stack.Screen name="WebMoveInSuccess" component={signedOutScreen('WebMoveInSuccess', WebMoveInSuccessScreen)} />
+            <Stack.Screen name="WebRedeemPromo" component={signedOutScreen('WebRedeemPromo', WebRedeemPromoScreen)} />
+            <Stack.Screen name="WebRenterProfileDetail" component={signedOutScreen('WebRenterProfileDetail', WebRenterProfileDetailScreen)} />
+            <Stack.Screen name="WebRoommateDetail" component={signedOutScreen('WebRoommateDetail', WebRoommateDetailScreen)} />
+            <Stack.Screen name="WebHostPricing" component={signedOutScreen('WebHostPricing', WebHostPricingScreen)} />
+            <Stack.Screen name="WebHostSubscription" component={signedOutScreen('WebHostSubscription', WebHostSubscriptionScreen)} />
+            <Stack.Screen name="WebCompatibilityMatrix" component={signedOutScreen('WebCompatibilityMatrix', WebCompatibilityMatrixScreen)} />
+            <Stack.Screen name="WebListingDetail" component={signedOutScreen('WebListingDetail', WebListingDetailScreen)} />
+            <Stack.Screen name="WebSavedListings" component={signedOutScreen('WebSavedListings', WebSavedListingsScreen)} />
+            <Stack.Screen name="WebSavedSearches" component={signedOutScreen('WebSavedSearches', WebSavedSearchesScreen)} />
+            <Stack.Screen name="WebTeamManagement" component={signedOutScreen('WebTeamManagement', WebTeamManagementScreen)} />
+            <Stack.Screen name="WebTermsOfService" component={signedOutScreen('WebTermsOfService', WebTermsOfServiceScreen)} />
+            <Stack.Screen name="WebVerification" component={signedOutScreen('WebVerification', WebVerificationScreen)} />
+            <Stack.Screen name="WebVerificationPending" component={signedOutScreen('WebVerificationPending', WebVerificationPendingScreen)} />
+            <Stack.Screen name="WebEvents" component={signedOutScreen('WebEvents', WebEventsScreen)} />
+            <Stack.Screen name="WebEventDetail" component={signedOutScreen('WebEventDetail', WebEventDetailScreen)} />
+            <Stack.Screen name="WebCreateEvent" component={signedOutScreen('WebCreateEvent', WebCreateEventScreen)} />
+            <Stack.Screen name="WebTestimonials" component={signedOutScreen('WebTestimonials', WebTestimonialsScreen)} />
+            <Stack.Screen name="WebMyInterests" component={signedOutScreen('WebMyInterests', WebMyInterestsScreen)} />
+            <Stack.Screen name="WebLifestyleQuestions" component={signedOutScreen('WebLifestyleQuestions', WebLifestyleQuestionsScreen)} />
             <Stack.Screen name="WebAffiliateApply" component={AffiliateComingSoonScreen} />
             <Stack.Screen name="WebAffiliateDashboard" component={AffiliateComingSoonScreen} />
-            <Stack.Screen name="WebRenterReviews" component={WebRenterReviewsScreen} />
-            <Stack.Screen name="WebWhoLikedMe" component={WebWhoLikedMeScreen} />
-            <Stack.Screen name="WebWriteTestimonial" component={WebWriteTestimonialScreen} />
+            <Stack.Screen name="WebRenterReviews" component={signedOutScreen('WebRenterReviews', WebRenterReviewsScreen)} />
+            <Stack.Screen name="WebWhoLikedMe" component={signedOutScreen('WebWhoLikedMe', WebWhoLikedMeScreen)} />
+            <Stack.Screen name="WebWriteTestimonial" component={signedOutScreen('WebWriteTestimonial', WebWriteTestimonialScreen)} />
           </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="NotFound" component={WebNotFoundScreen} />
         {Platform.OS === 'web' && showWebLogin ? (
           <>
             {/* Draft legal pages must be reachable from the sign-up form too (Legal, Nov 30 2026). */}
-            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
-            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={signedOutScreen('WebPrivacyPolicy', WebPrivacyPolicyScreen)} />
+            <Stack.Screen name="WebTermsOfService" component={signedOutScreen('WebTermsOfService', WebTermsOfServiceScreen)} />
           </>
         ) : null}
       </Stack.Navigator>
@@ -602,6 +611,7 @@ export const RootNavigator = () => {
     <>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main" component={MainScreen} />
+        <Stack.Screen name="NotFound" component={WebNotFoundScreen} />
         {Platform.OS === 'web' ? (
           <>
             <Stack.Screen name="WebAgentDashboard" component={AgentToolsComingSoonScreen} />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,10 +7,13 @@ import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { AA } from '../../constants/a11yColors';
+import { splitFullName, validateSignup, latestAdultBirthday } from '../../utils/signupValidation';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
   primary: '#FF6B6B', primaryLight: '#FFEEEE', secondary: '#4ECDC4', line: '#E2E8F0',
+  primaryText: AA.primaryText, // coral links were 2.78:1 on white; this is 5.61:1
 };
 
 const ROLES = [
@@ -23,6 +26,10 @@ const ROLES = [
 export default function WebSignUpScreen() {
   const navigation = useNavigation<any>();
   const { register } = useAuth();
+  const { width } = useWindowDimensions();
+  const narrow = width < 820; // phone / small tablet: one column, no side panel
+  const [fullName, setFullName] = React.useState('');
+  const [birthday, setBirthday] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
@@ -30,15 +37,15 @@ export default function WebSignUpScreen() {
   const [busy, setBusy] = React.useState(false);
 
   const onContinue = async () => {
-    if (!email.trim() || !password.trim()) { notify('Fill in your email and password'); return; }
-    if (password.length < 8) { notify('Password must be at least 8 characters'); return; }
+    const problem = validateSignup({ fullName, email, password, birthday });
+    if (problem) { notify(problem); return; }
     setBusy(true);
     try {
       const isHost = role === 'host' || role === 'agent' || role === 'company';
       const userRole = isHost ? 'host' : 'renter';
       const hostType = role === 'host' ? 'individual' : role === 'agent' ? 'agent' : role === 'company' ? 'company' : null;
-      const name = email.trim().split('@')[0];
-      await register(email.trim(), password, name, userRole as any, hostType as any);
+      const nm = splitFullName(fullName);
+      await register(email.trim(), password, nm.full, userRole as any, hostType as any, undefined, nm.first, nm.last || undefined, birthday.trim());
       if (role === 'host') {
         try { navigation.navigate('WebHostOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'agent') {
@@ -56,8 +63,8 @@ export default function WebSignUpScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={s.split}>
-        <View style={s.left}>
+      <View style={[s.split, narrow && { flexDirection: 'column' }]}>
+        <View style={[s.left, narrow && { padding: 20, paddingTop: 24, justifyContent: 'flex-start' }]}>
           <View style={s.form}>
             <View style={{ marginBottom: 24 }}><WebBrandLogo height={40} /></View>
 
@@ -68,13 +75,31 @@ export default function WebSignUpScreen() {
               <View style={s.step} />
             </View>
 
-            <Text style={s.h1}>Create your account</Text>
-            <Text style={s.lead}>Step 1 of 4: Let's start with your email</Text>
+            <Text role="heading" aria-level={1} style={s.h1}>Create your account</Text>
+            <Text style={s.lead}>Step 1 of 4: Let's start with the basics</Text>
 
             <View style={{ gap: 14, marginBottom: 24 }}>
               <View>
+                <Text style={s.lbl}>Full name</Text>
+                <TextInput value={fullName} onChangeText={setFullName} placeholder="Jane Doe" placeholderTextColor={C.ink3} autoCapitalize="words" autoComplete="name" accessibilityLabel="Full name" style={s.input} />
+              </View>
+              <View>
                 <Text style={s.lbl}>Email address</Text>
-                <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink3} autoCapitalize="none" keyboardType="email-address" style={s.input} />
+                <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink3} autoCapitalize="none" autoComplete="email" accessibilityLabel="Email address" keyboardType="email-address" style={s.input} />
+              </View>
+              <View>
+                <Text style={s.lbl}>Date of birth</Text>
+                {React.createElement('input', {
+                  type: 'date',
+                  value: birthday,
+                  max: latestAdultBirthday(),
+                  min: '1900-01-01',
+                  onChange: (e: any) => setBirthday(e.target.value),
+                  'aria-label': 'Date of birth',
+                  autoComplete: 'bday',
+                  style: { padding: '12px 14px', borderRadius: 10, border: `1px solid ${C.line}`, fontSize: 14, color: C.ink, background: '#fff', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+                })}
+                <Text style={[s.sub, { marginTop: 6 }]}>You must be 18 or older to create an account.</Text>
               </View>
               <View>
                 <Text style={s.lbl}>Password</Text>
@@ -84,6 +109,8 @@ export default function WebSignUpScreen() {
                     onChangeText={setPassword}
                     placeholder="At least 8 characters"
                     placeholderTextColor={C.ink3}
+                    accessibilityLabel="Password"
+                    autoComplete="new-password"
                     secureTextEntry={!showPassword}
                     style={[s.input, { paddingRight: 44, flex: 1 }]}
                   />
@@ -98,7 +125,7 @@ export default function WebSignUpScreen() {
               </View>
             </View>
 
-            <Text style={s.h3}>What are you looking for?</Text>
+            <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>
             <Text style={[s.sub, { marginBottom: 16 }]}>Choose the role that fits you best</Text>
 
             <View style={s.roleGrid}>
@@ -108,7 +135,10 @@ export default function WebSignUpScreen() {
                   <Pressable
                     key={r.key}
                     onPress={() => setRole(r.key)}
-                    style={[s.roleCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${r.title}: ${r.l1} ${r.l2}`}
+                    aria-checked={sel}
+                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}
                   >
                     <Text style={{ fontSize: 30, marginBottom: 8 }}>{r.emoji}</Text>
                     <Text style={s.roleTitle}>{r.title}</Text>
@@ -123,21 +153,21 @@ export default function WebSignUpScreen() {
             <SocialAuthButtons mode="signup" />
             <Text style={[s.sub, { marginTop: 14, textAlign: 'center', lineHeight: 19 }]}>
               By continuing you agree to the{' '}
-              <Text accessibilityRole="link" style={{ color: C.primary, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>
+              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>
               {' '}and{' '}
-              <Text accessibilityRole="link" style={{ color: C.primary, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
+              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
               {' '}(drafts, pending attorney review).
             </Text>
           </View>
         </View>
 
-        <View style={s.right}>
+        {narrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 320 }}>
             <Text style={{ fontSize: 110, marginBottom: 24 }}>🎯</Text>
             <Text style={s.rTitle}>Find Your People</Text>
             <Text style={s.rSub}>Connect with compatible roommates and discover apartments together</Text>
           </View>
-        </View>
+        </View>}
       </View>
     </ScrollView>
   );

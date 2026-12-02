@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Btn, Card, Grid, Row } from './_shell';
 import { HoneypotField, HONEYPOT_FIELD } from './_turnstile';
 import { invokeEdge } from '../../../lib/invokeEdge';
+import { CONTACT_EMAIL } from '../../../constants/siteConfig';
 
 const QUICK = [
   { emoji: '🔍', title: 'Looking for something?', body: 'The FAQ answers common questions about using Rhome.', cta: 'View FAQ', target: 'WebFAQ' },
@@ -100,11 +101,11 @@ export default function WebContactScreen() {
             <View style={{ gap: 24 }}>
               <View>
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Your Name</Text>
-                <TextInput value={name} onChangeText={setName} placeholder="John Doe" placeholderTextColor={M.ink3} style={inputStyle} />
+                <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" autoComplete="name" placeholder="John Doe" placeholderTextColor={M.ink3} style={inputStyle} />
               </View>
               <View>
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Email Address</Text>
-                <TextInput value={email} onChangeText={setEmail} placeholder="john@example.com" placeholderTextColor={M.ink3} keyboardType="email-address" style={inputStyle} />
+                <TextInput value={email} onChangeText={setEmail} accessibilityLabel="Email address" autoComplete="email" placeholder="john@example.com" placeholderTextColor={M.ink3} keyboardType="email-address" style={inputStyle} />
               </View>
               <View>
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Subject</Text>
@@ -120,7 +121,7 @@ export default function WebContactScreen() {
               </View>
               <View>
                 <Text style={{ fontWeight: '600', marginBottom: 8, fontSize: 14, color: M.ink }}>Message</Text>
-                <TextInput value={message} onChangeText={setMessage} placeholder="Tell us what's on your mind..." placeholderTextColor={M.ink3} multiline numberOfLines={6} style={[inputStyle, { minHeight: 160, textAlignVertical: 'top' as any }]} />
+                <TextInput value={message} onChangeText={setMessage} accessibilityLabel="Message" placeholder="Tell us what's on your mind..." placeholderTextColor={M.ink3} multiline numberOfLines={6} style={[inputStyle, { minHeight: 160, textAlignVertical: 'top' as any }]} />
               </View>
               <HoneypotField value={honeypot} onChange={setHoneypot} />
               <Btn label={submitting ? 'Sending…' : 'Send Message'} onPress={submit} style={{ width: '100%', opacity: submitting ? 0.7 : 1 }} />
@@ -155,6 +156,15 @@ export default function WebContactScreen() {
                 Rhome is in private beta. Send us a message with this form and use an email address you check, since that is how we will reply. We do not promise a response time yet.
               </Text>
             </View>
+            {CONTACT_EMAIL ? (
+              <Text style={{ fontSize: 15, color: M.ink2, lineHeight: 26, marginTop: 16 }}>
+                You can also email us at{' '}
+                <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={{ color: M.primaryText, fontWeight: '600' }}>
+                  {CONTACT_EMAIL}
+                </Text>
+                .
+              </Text>
+            ) : null}
           </View>
         </Row>
       </Section>

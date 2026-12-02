@@ -1,0 +1,16 @@
+/**
+ * Which web routes a signed-out visitor may see.
+ * PUBLIC routes render their own page. Every other linkable route renders the signed-out gate instead of the signed-in app shell
+ * (before this fix /explore, /roommates, /plans ... opened the member app for logged-out visitors).
+ */
+export const SIGNED_OUT_PUBLIC_ROUTES = [
+  'WebHome', 'WebHowItWorks', 'WebPricing', 'WebAbout', 'WebDownload', 'WebFAQ', 'WebContact',
+  'WebPrivacyPolicy', 'WebTermsOfService', 'WebSignUp',
+  // password reset + invite links must work before sign-in
+  'WebForgotPassword', 'WebNewPassword', 'WebResetEmailSent', 'WebAcceptGroupInvite',
+  // shared listing link keeps working signed out (listings are publicly readable by RLS)
+  'WebListingDetail',
+] as const;
+
+export const isSignedOutPublicRoute = (name: string): boolean =>
+  (SIGNED_OUT_PUBLIC_ROUTES as readonly string[]).includes(name);

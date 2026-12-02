@@ -47,7 +47,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string) => Promise<void>;
+  register: (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string) => Promise<void>;
   logout: () => Promise<void>;
   abandonSignup: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -948,7 +948,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   };
 
-  const register = async (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string) => {
+  const register = async (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string) => {
     const sanitizedEmail = email.trim().toLowerCase();
     const { data, error } = await supabase.auth.signUp({
       email: sanitizedEmail,
@@ -961,6 +961,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role,
           host_type: hostType ?? null,
           company_name: companyName ?? null,
+          birthday: birthday ?? null,
           city: 'New York',
           state: 'NY',
           neighborhood: 'Williamsburg',
@@ -1028,6 +1029,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (refErr) {
         console.warn('Failed to process referral code:', refErr);
+      }
+
+      // Name + birthday from the web sign-up form. With email confirmation on there is no session yet; the values still ride in the
+      // auth metadata above and are copied by the database trigger (draft migration 07).
+      if (data.session && (firstName || lastName || birthday)) {
+        try {
+          const profileUpdate: Record<string, any> = {};
+          if (firstName) profileUpdate.first_name = firstName;
+          if (lastName) profileUpdate.last_name = lastName;
+          if (birthday) profileUpdate.birthday = birthday;
+          await supabase.from('users').update(profileUpdate).eq('id', data.user.id);
+        } catch (e) {
+          console.warn('Failed to save name/birthday after sign-up:', e);
+        }
       }
 
       if (role === 'host' && hostType) {

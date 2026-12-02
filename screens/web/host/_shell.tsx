@@ -1,4 +1,5 @@
 import React from 'react';
+import { AA } from '../../../constants/a11yColors';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -203,7 +204,7 @@ export function Btn({
   const padV = size === 'sm' ? 6 : 10;
   const fontSize = size === 'sm' ? 12 : 14;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: H.primary, borderColor: H.primary } :
+    variant === 'primary' ? { backgroundColor: AA.primaryFill, borderColor: AA.primaryFill } : // AA: white text on #FF6B6B was 2.78:1, now 4.74:1
     variant === 'outline' ? { backgroundColor: H.bg, borderColor: H.line } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txt = variant === 'primary' ? '#fff' : variant === 'outline' ? H.ink : H.ink2;

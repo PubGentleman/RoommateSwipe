@@ -4,3 +4,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npx expo export --clear --platform web --output-dir dist
 node scripts/postexport-fix-assets.js dist
+node scripts/apply-site-config.js dist

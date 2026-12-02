@@ -23,7 +23,7 @@ const STEPS = [
     title: 'Swipe & Match',
     body: "Our algorithm learns your preferences and shows you compatible roommates. Like the ones you vibe with, and if they like you back—it's a match!",
     pillBg: M.secondaryLight,
-    pillTxt: M.secondaryDark,
+    pillTxt: M.secondaryText,
     sideBorder: M.secondary,
     sideBg: M.bg,
     asideHead: 'Smart Matching:',
@@ -62,7 +62,7 @@ const STEPS = [
 
 const TIMELINE = [
   { week: 'Week 1-2', bg: M.primaryLight, txt: M.primaryDark, title: 'Profile & Swiping', body: 'Create your profile and start matching with potential roommates' },
-  { week: 'Week 2-3', bg: M.secondaryLight, txt: M.secondaryDark, title: 'Conversations & Matches', body: 'Chat with matches and solidify your group of roommates' },
+  { week: 'Week 2-3', bg: M.secondaryLight, txt: M.secondaryText, title: 'Conversations & Matches', body: 'Chat with matches and solidify your group of roommates' },
   { week: 'Week 3-4', bg: M.successLight, txt: '#1E9B5F', title: 'Apartment Hunting', body: 'Search listings together and schedule apartment tours' },
   { week: 'Week 4-6', bg: M.infoLight, txt: M.info, title: 'Lease & Move In', body: 'Sign your lease and coordinate your move-in date' },
 ];

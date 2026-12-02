@@ -2,21 +2,27 @@ import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
+import { AA } from '../../../constants/a11yColors';
+import { PUBLIC_PATHS } from '../../../utils/webSeo';
+import { SOCIAL_LINKS, CONTACT_EMAIL } from '../../../constants/siteConfig';
 
 export const M = {
   bg: '#FFFFFF',
   bg2: '#EEF1F5',
   bg3: '#F2F4F7',
   ink: '#1A1A1A',
-  ink2: '#6C757D',
-  ink3: '#9CA3AF',
+  ink2: AA.ink2, // was #6C757D (4.14:1 on the gray section background)
+  ink3: AA.ink3, // was #9CA3AF (2.54:1 on white)
   line: '#E1E5EA',
   line2: '#CBD2D9',
   primary: '#FF6B6B',
   primaryDark: '#E8444A',
   primaryLight: 'rgba(255,107,107,0.12)',
+  primaryFill: AA.primaryFill, // buttons with white text
+  primaryText: AA.primaryText, // coral as text/link color
   secondary: '#4ECDC4',
   secondaryDark: '#2BAA9F',
+  secondaryText: AA.secondaryText,
   secondaryLight: 'rgba(78,205,196,0.12)',
   success: '#3ECF8E',
   successLight: 'rgba(62,207,142,0.12)',
@@ -33,6 +39,21 @@ const NAV_ITEMS = [
   { key: 'WebDownload', label: 'Join the Beta' },
 ];
 
+/** A real <a href> that still navigates inside the SPA without a page reload. */
+function NavLink({ label, routeKey, onGo, textStyle, accessibilityCurrent }: { label: string; routeKey: string; onGo: (k: string) => void; textStyle?: any; accessibilityCurrent?: boolean }) {
+  const href = PUBLIC_PATHS[routeKey];
+  return (
+    <Pressable
+      accessibilityRole="link"
+      {...({ href } as any)}
+      {...(accessibilityCurrent ? ({ 'aria-current': 'page' } as any) : {})}
+      onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } onGo(routeKey); }}
+    >
+      <Text style={textStyle}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function MarketingShell({
   children,
   active,
@@ -48,24 +69,25 @@ export function MarketingShell({
   return (
     <ScrollView style={{ flex: 1, backgroundColor: M.bg }} contentContainerStyle={{ flexGrow: 1 }}>
       {/* Navbar */}
-      <View style={s.navbar}>
+      <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
             <WebBrandLogo height={38} onPress={() => go('WebHome')} />
             <View style={s.navLinks}>
               {NAV_ITEMS.map((it) => (
-                <Pressable key={it.key} onPress={() => go(it.key)}>
-                  <Text style={[s.navLink, active === it.key && { color: M.primary, fontWeight: '700' }]}>
-                    {it.label}
-                  </Text>
-                </Pressable>
+                <NavLink
+                  key={it.key}
+                  label={it.label}
+                  routeKey={it.key}
+                  onGo={go}
+                  accessibilityCurrent={active === it.key}
+                  textStyle={[s.navLink, active === it.key && { color: M.primaryText, fontWeight: '700' }]}
+                />
               ))}
             </View>
             <View style={s.navActions}>
-              <Pressable onPress={() => go('Login')}>
-                <Text style={[s.navLink, { paddingHorizontal: 8 }]}>Login</Text>
-              </Pressable>
-              <Pressable onPress={() => go('WebSignUp')} style={s.btnPrimarySm}>
+              <NavLink label="Login" routeKey="Login" onGo={go} textStyle={[s.navLink, { paddingHorizontal: 8 }]} />
+              <Pressable accessibilityRole="link" {...({ href: PUBLIC_PATHS.WebSignUp } as any)} onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } go('WebSignUp'); }} style={s.btnPrimarySm}>
                 <Text style={s.btnPrimaryText}>Sign Up</Text>
               </Pressable>
             </View>
@@ -73,10 +95,10 @@ export function MarketingShell({
         </View>
       </View>
 
-      {children}
+      <View role="main" style={{ flexGrow: 1 }}>{children}</View>
 
       {/* Footer */}
-      <View style={s.footer}>
+      <View style={s.footer} role="contentinfo">
         <View style={s.wrap}>
           <View style={s.footerGrid}>
             <View style={s.footerCol}>
@@ -106,10 +128,21 @@ export function MarketingShell({
           <View style={{ height: 1, backgroundColor: M.line, marginVertical: 24 }} />
           <View style={s.footerBottom}>
             <Text style={{ fontSize: 12, color: M.ink3 }}>© 2026 Rhome. All rights reserved.</Text>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <Text style={{ fontSize: 12, color: M.ink2 }}>Twitter</Text>
-              <Text style={{ fontSize: 12, color: M.ink2 }}>Instagram</Text>
-              <Text style={{ fontSize: 12, color: M.ink2 }}>LinkedIn</Text>
+            <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+              {CONTACT_EMAIL ? (
+                <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={{ fontSize: 12, color: M.ink2 }}>{CONTACT_EMAIL}</Text>
+              ) : null}
+              {/* Only real links are shown. Unset socials in config/site.json stay hidden instead of being dead text. */}
+              {SOCIAL_LINKS.filter((l) => !!l.url).map((l) => (
+                <Text
+                  key={l.key}
+                  accessibilityRole="link"
+                  {...({ href: l.url as string, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as any)}
+                  style={{ fontSize: 12, color: M.ink2 }}
+                >
+                  {l.label}
+                </Text>
+              ))}
             </View>
           </View>
         </View>
@@ -118,9 +151,19 @@ export function MarketingShell({
   );
 }
 
+const FOOTER_ROUTE_BY_LABEL: Record<string, string> = {
+  'How It Works': 'WebHowItWorks', 'Join the Beta': 'WebDownload', Pricing: 'WebPricing', 'About Us': 'WebAbout',
+  FAQ: 'WebFAQ', Contact: 'WebContact', 'Privacy Policy': 'WebPrivacyPolicy', 'Terms of Service': 'WebTermsOfService',
+};
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const href = PUBLIC_PATHS[FOOTER_ROUTE_BY_LABEL[label]];
   return (
-    <Pressable onPress={onPress} style={{ marginTop: 8 }}>
+    <Pressable
+      accessibilityRole="link"
+      {...(href ? ({ href } as any) : {})}
+      onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } onPress(); }}
+      style={{ marginTop: 8 }}
+    >
       <Text style={s.footerSmall}>{label}</Text>
     </Pressable>
   );
@@ -155,7 +198,7 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
         borderRadius: 999,
       }}
     >
-      <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: color || M.primaryDark, textTransform: 'uppercase' }}>
+      <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: color || M.primaryText, textTransform: 'uppercase' }}>
         {children}
       </Text>
     </View>
@@ -163,16 +206,16 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
 }
 
 export function H1({ children, style }: any) {
-  return <Text style={[{ fontSize: 34, fontWeight: '700', color: M.ink, lineHeight: 41 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={1} style={[{ fontSize: 34, fontWeight: '700', color: M.ink, lineHeight: 41 }, style]}>{children}</Text>;
 }
 export function H2({ children, style }: any) {
-  return <Text style={[{ fontSize: 28, fontWeight: '700', color: M.ink, lineHeight: 35 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '700', color: M.ink, lineHeight: 35 }, style]}>{children}</Text>;
 }
 export function H3({ children, style }: any) {
-  return <Text style={[{ fontSize: 22, fontWeight: '600', color: M.ink, lineHeight: 29 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={3} style={[{ fontSize: 22, fontWeight: '600', color: M.ink, lineHeight: 29 }, style]}>{children}</Text>;
 }
 export function H4({ children, style }: any) {
-  return <Text style={[{ fontSize: 18, fontWeight: '600', color: M.ink, lineHeight: 24 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={4} style={[{ fontSize: 18, fontWeight: '600', color: M.ink, lineHeight: 24 }, style]}>{children}</Text>;
 }
 export function Lead({ children, style }: any) {
   return <Text style={[{ fontSize: 18, color: M.ink2, lineHeight: 29 }, style]}>{children}</Text>;
@@ -206,21 +249,25 @@ export function Btn({
       : { paddingHorizontal: 24, paddingVertical: 12 };
   const variantStyle =
     variant === 'primary'
-      ? { backgroundColor: M.primary, borderColor: M.primary }
+      ? { backgroundColor: M.primaryFill, borderColor: M.primaryFill }
       : variant === 'secondary'
       ? { backgroundColor: M.secondary, borderColor: M.secondary }
       : variant === 'outline'
       ? { backgroundColor: 'transparent', borderColor: M.line2, borderWidth: 2 }
       : { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txtColor =
-    variant === 'primary' || variant === 'secondary'
+    variant === 'primary'
       ? '#fff'
+      : variant === 'secondary'
+      ? AA.onBrand
       : variant === 'outline'
       ? M.ink
       : M.ink2;
   const fontSize = size === 'sm' ? 13 : size === 'lg' ? 17 : 15;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       style={[
         {
@@ -328,15 +375,15 @@ export function CTABanner({ title, sub, ctaLabel, onPress }: { title: string; su
       }}
     >
       <View style={s.wrap}>
-        <Text style={{ fontSize: 28, fontWeight: '700', color: '#fff', textAlign: 'center', marginBottom: 16 }}>{title}</Text>
-        <Text style={{ fontSize: 18, color: 'rgba(255,255,255,0.9)', textAlign: 'center', marginBottom: 32 }}>{sub}</Text>
+        <Text role="heading" aria-level={2} style={{ fontSize: 28, fontWeight: '700', color: AA.onBrand, textAlign: 'center', marginBottom: 16 }}>{title}</Text>
+        <Text style={{ fontSize: 18, color: AA.onBrand, textAlign: 'center', marginBottom: 32 }}>{sub}</Text>
         <View style={{ alignItems: 'center' }}>
           <Btn
             label={ctaLabel}
             size="lg"
             onPress={onPress}
             style={{ backgroundColor: '#fff', borderColor: '#fff' }}
-            textStyle={{ color: M.primary }}
+            textStyle={{ color: M.primaryText }}
           />
         </View>
       </View>
@@ -378,7 +425,7 @@ const s = StyleSheet.create({
   navLinks: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   navLink: { color: M.ink2, fontSize: 14, fontWeight: '500' },
   navActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  btnPrimarySm: { backgroundColor: M.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
+  btnPrimarySm: { backgroundColor: M.primaryFill, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
   btnPrimaryText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   footer: { backgroundColor: M.bg, borderTopWidth: 1, borderTopColor: M.line, paddingVertical: 48 },
   footerGrid: {

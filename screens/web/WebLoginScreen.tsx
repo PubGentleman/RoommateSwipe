@@ -1,4 +1,5 @@
 import React from 'react';
+import { AA } from '../../constants/a11yColors';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -50,7 +51,7 @@ export default function WebLoginScreen() {
         <View style={s.left}>
           <View style={s.form}>
             <View style={{ marginBottom: 28 }}><WebBrandLogo height={40} /></View>
-            <Text style={s.h1}>Welcome back</Text>
+            <Text role="heading" aria-level={1} style={s.h1}>Welcome back</Text>
             <Text style={s.lead}>Log in to your roommate finder account</Text>
 
             <View style={{ gap: 14, marginBottom: 16 }}>
@@ -104,7 +105,7 @@ export default function WebLoginScreen() {
                 }}
                 style={{ alignSelf: 'flex-end' }}
               >
-                <Text style={{ color: C.primary, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
+                <Text accessibilityRole="link" style={{ color: AA.primaryText, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
               </Pressable>
               <Btn label={busy ? 'Logging in…' : 'Log in'} full onPress={onLogin} />
             </View>
@@ -113,7 +114,7 @@ export default function WebLoginScreen() {
             <View style={{ height: 24 }} />
 
             <Text style={{ textAlign: 'center', fontSize: 13, color: C.ink2 }}>
-              Don't have an account? <Text onPress={goSignup} style={{ color: C.primary, fontWeight: '700' }}>Sign up</Text>
+              Don't have an account? <Text accessibilityRole="link" onPress={goSignup} style={{ color: AA.primaryText, fontWeight: '700' }}>Sign up</Text>
             </Text>
           </View>
         </View>

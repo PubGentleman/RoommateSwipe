@@ -13,6 +13,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Linking from "expo-linking";
+import { applyWebMeta } from "./utils/webSeo";
 import * as Sentry from "@sentry/react-native";
 import { initSentry } from "./lib/sentry";
 
@@ -82,6 +83,9 @@ function ThemedNavigation() {
     <NavigationContainer
       ref={navigationRef}
       theme={navTheme}
+      documentTitle={{ enabled: false }}
+      onReady={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
+      onStateChange={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
       linking={{
         prefixes: [Linking.createURL('/'), 'rhome://'],
         config: {
@@ -208,6 +212,8 @@ function ThemedNavigation() {
             WebCompanyOnboarding: 'company/onboarding',
             WebCompanyProfile: 'company/profile',
             Login: 'login',
+            // Anything that matches no route above: real 404 page instead of the home page.
+            ...(Platform.OS === 'web' ? { NotFound: '*' } : {}),
             Main: {
               screens: {
                 Groups: {

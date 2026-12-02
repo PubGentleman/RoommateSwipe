@@ -1,0 +1,56 @@
+/** Pure sign-up helpers (web sign-up form). Kept free of React/Supabase so they are unit-testable. */
+
+export const MIN_SIGNUP_AGE = 18;
+
+export function splitFullName(full: string): { first: string; last: string; full: string } {
+  const clean = (full || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return { first: '', last: '', full: '' };
+  const i = clean.indexOf(' ');
+  return i === -1 ? { first: clean, last: '', full: clean } : { first: clean.slice(0, i), last: clean.slice(i + 1), full: clean };
+}
+
+/** Parses an ISO date (YYYY-MM-DD) strictly. Returns null for anything else, including impossible dates like 2001-02-31. */
+export function parseIsoDate(iso: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso || '').trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+/** Whole years between birthday and `today` (UTC calendar days). */
+export function ageOn(birthdayIso: string, today: Date = new Date()): number | null {
+  const b = parseIsoDate(birthdayIso);
+  if (!b) return null;
+  let age = today.getUTCFullYear() - b.getUTCFullYear();
+  const beforeBirthday =
+    today.getUTCMonth() < b.getUTCMonth() ||
+    (today.getUTCMonth() === b.getUTCMonth() && today.getUTCDate() < b.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+export const isAdult = (birthdayIso: string, today: Date = new Date()): boolean => {
+  const a = ageOn(birthdayIso, today);
+  return a !== null && a >= MIN_SIGNUP_AGE && a < 120;
+};
+
+/** Latest allowed birthday for an 18+ account, as YYYY-MM-DD (for the date input's max attribute). */
+export function latestAdultBirthday(today: Date = new Date()): string {
+  const d = new Date(Date.UTC(today.getUTCFullYear() - MIN_SIGNUP_AGE, today.getUTCMonth(), today.getUTCDate()));
+  return d.toISOString().slice(0, 10);
+}
+
+export interface SignupInput { fullName: string; email: string; password: string; birthday: string }
+
+/** Returns the first problem as a short user-facing message, or null when the form is valid. */
+export function validateSignup(i: SignupInput, today: Date = new Date()): string | null {
+  if (!i.fullName.trim()) return 'Enter your name';
+  if (!i.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email.trim())) return 'Enter a valid email address';
+  if (i.password.length < 8) return 'Password must be at least 8 characters';
+  if (!i.birthday.trim()) return 'Enter your date of birth';
+  if (!parseIsoDate(i.birthday)) return 'Enter your date of birth as a real date';
+  if (!isAdult(i.birthday, today)) return `You must be at least ${MIN_SIGNUP_AGE} years old to create an account`;
+  return null;
+}

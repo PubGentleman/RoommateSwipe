@@ -15,7 +15,7 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   return (
     <View style={{ position: 'relative' as any, paddingTop: popular ? 12 : 0 }}>
       {popular ? (
-        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
+        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primaryFill, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
           <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
         </View>
       ) : null}
@@ -26,7 +26,7 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
           <Text style={{ fontSize: 28, fontWeight: '700', color: accent }}>{price}</Text>
           {period ? <Text style={{ color: M.ink3, fontSize: 14 }}>{period}</Text> : null}
         </View>
-        {footnote ? <Text style={{ fontSize: 12, color: M.success, fontWeight: '600', marginBottom: 16 }}>{footnote}</Text> : null}
+        {footnote ? <Text style={{ fontSize: 12, color: '#1D6B3A', fontWeight: '600', marginBottom: 16 }}>{footnote}</Text> : null}
         <Btn label={ctaLabel} variant={ctaVariant} style={{ width: '100%', marginBottom: 24 }} onPress={onCta} />
         <View style={{ borderTopWidth: 1, borderTopColor: M.line, paddingTop: 24 }}>
           {features.map((f, i) => (
@@ -69,7 +69,7 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
             title={d.label}
             sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Get started' : annual ? 'Billed annually' : 'Billed monthly'}
             price={d.contractOnly ? 'Contact us' : priceLabel(d, annual && d.monthlyCents ? 'annual' : 'monthly')}
-            accent={M.primary}
+            accent={M.primaryText}
             features={planFeatures(d)}
             ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Get started'}
             ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
@@ -119,7 +119,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Always free" price="Free" accent={M.primary}
+          <PlanCard title="Renter" sub="Always free" price="Free" accent={M.primaryText}
             features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
         </View>
       </Section>
