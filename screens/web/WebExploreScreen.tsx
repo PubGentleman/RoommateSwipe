@@ -22,6 +22,7 @@ import {
   getSavedSearchById,
   type SavedSearchFilters,
 } from '../../services/savedSearchService';
+import { ownNameParts } from '../../utils/displayName';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -115,7 +116,8 @@ export default function WebExploreScreen() {
   const [mapZoom, setMapZoom] = useState(3);
   const { listings, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
-  const initials = (user?.profileData?.first_name?.[0] || 'U').toUpperCase() + (user?.profileData?.last_name?.[0] || '').toUpperCase();
+  const ownName = ownNameParts(user);
+  const initials = (ownName.first[0] || 'U').toUpperCase() + (ownName.last[0] || '').toUpperCase();
 
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);

@@ -38,6 +38,13 @@ export function resolveAppRole(user: RoleUser | null | undefined): AppRole {
   return user.activeMode === 'host' ? 'host' : 'renter';
 }
 
+/**
+ * Mode a user starts in when nothing is stored (profiles.active_mode empty, no saved choice on this device):
+ * a host account opens in HOST mode, everyone else in renter mode. Before this, a host who signed in on a new browser or device
+ * (no saved mode) was treated as renter ('renter' was the blanket default) and saw the renter app.
+ */
+export const defaultActiveMode = (role?: string | null): 'renter' | 'host' => (role === 'host' ? 'host' : 'renter');
+
 /** Host, agent and company all use the host-side (landlord) app. */
 export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 

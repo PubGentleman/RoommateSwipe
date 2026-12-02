@@ -10,6 +10,7 @@ import { useProfileMedia } from '../../hooks/useProfileMedia';
 import { ProfileMenu } from './_profileMenu';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { ownNameParts } from '../../utils/displayName';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -26,9 +27,9 @@ function WebRenterProfile() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
-  const emailLocal = (user?.email || '').split('@')[0] || '';
-  const first = user?.profileData?.first_name || emailLocal || 'Your';
-  const last = user?.profileData?.last_name || (user?.profileData?.first_name ? '' : 'Profile');
+  const own = ownNameParts(user);
+  const first = own.first || 'Your';
+  const last = own.last || (own.first ? '' : 'Profile');
   const initials = ((first[0] || '?') + (last[0] || '')).toUpperCase();
   const fullName = last ? `${first} ${last}` : first;
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };

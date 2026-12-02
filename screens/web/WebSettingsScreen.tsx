@@ -7,6 +7,7 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { ownNameParts } from '../../utils/displayName';
 
 type Toggles = {
   pushNotifs: boolean;
@@ -68,9 +69,9 @@ export default function WebSettingsScreen() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
   const email = user?.email || '';
-  const emailLocal = email.split('@')[0] || '';
-  const f = user?.profileData?.first_name || emailLocal || 'Your';
-  const l = user?.profileData?.last_name || (user?.profileData?.first_name ? '' : 'Profile');
+  const own = ownNameParts(user);
+  const f = own.first || 'Your';
+  const l = own.last || (own.first ? '' : 'Profile');
   const fullName = (l ? `${f} ${l}` : f).trim();
 
   const onLogoutAll = () => {

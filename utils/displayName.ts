@@ -36,3 +36,11 @@ export function displayInitials(name?: string | null): string {
   if (parts.length === 0) return '?';
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
+
+/** First and last name of the SIGNED-IN user for their own heading (own name only; never use for other people). */
+export function ownNameParts(user: { firstName?: string | null; lastName?: string | null; name?: string | null; email?: string | null; profileData?: any } | null | undefined): { first: string; last: string } {
+  const pd = user?.profileData || {};
+  const first = clean(user?.firstName) || clean(pd.first_name) || clean(user?.name).split(' ')[0] || clean(user?.email).split('@')[0] || '';
+  const last = clean(user?.lastName) || clean(pd.last_name) || (clean(user?.name).includes(' ') ? clean(user?.name).split(' ').slice(1).join(' ') : '');
+  return { first, last };
+}

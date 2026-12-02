@@ -22,7 +22,7 @@ import { BETA_MODE } from '../constants/betaConfig';
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
-import { resolveAppRole, isHostSide } from '../utils/roleAccess';
+import { resolveAppRole, isHostSide, defaultActiveMode } from '../utils/roleAccess';
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -378,7 +378,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       avgResponseHours: supabaseUser.avg_response_hours || undefined,
       hostTypeLockedAt: supabaseUser.host_type_locked_at || undefined,
       hostTypeChangeRequested: supabaseUser.host_type_change_requested || false,
-      activeMode: profile?.active_mode || 'renter',
+      activeMode: profile?.active_mode || defaultActiveMode(supabaseUser.role),
       hasCompletedHostOnboarding: profile?.has_completed_host_onboarding || false,
       agentPlan: supabaseUser.agent_plan || 'pay_per_use',
       freeMessageUnlockUsed: supabaseUser.free_message_unlock_used || false,
