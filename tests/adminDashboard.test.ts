@@ -159,9 +159,10 @@ describe('admin web surface', () => {
     expect(read('screens/web/admin/AdminInboxTab.tsx')).toMatch(/canWrite \? \(\s*<View[\s\S]*Mark (?:un)?handled/);
     expect(read('screens/web/admin/AdminUsersTab.tsx')).toContain('canWrite && !u.is_admin');
   });
-  it('the sidebar Admin link renders only for admins', () => {
-    const side = read('components/WebSidebar.tsx');
-    expect(side).toMatch(/adminWhoami\?\.role \? \(/);
-    expect(side).toContain("goRoute('WebAdmin')");
+  it('the Admin link (now in the Profile menu, not the sidebar) renders only for admins', () => {
+    expect(read('components/WebSidebar.tsx')).not.toContain('WebAdmin');
+    const menu = read('screens/web/_profileMenu.tsx');
+    expect(menu).toContain('profileMenuFor(role, !!whoami?.role)');
+    expect(read('utils/roleAccess.ts')).toContain("isAdmin ? [...sections, { title: 'Admin'");
   });
 });
