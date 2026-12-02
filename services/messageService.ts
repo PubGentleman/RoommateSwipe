@@ -273,21 +273,29 @@ export async function sendColdMessage(userId: string, recipientId: string, conte
     throw new Error('Daily cold message limit reached. Upgrade your plan for more.');
   }
 
-  const userId1 = userId < recipientId ? userId : recipientId;
-  const userId2 = userId < recipientId ? recipientId : userId;
-
-  const { data: match, error: matchError } = await supabase
+  // One thread per pair: reuse any existing match between the two people (either order) before creating a cold one.
+  const { data: existingMatch } = await supabase
     .from('matches')
-    .insert({
-      user_id_1: userId1,
-      user_id_2: userId2,
-      match_type: 'cold',
-      status: 'matched',
-    })
-    .select()
-    .single();
+    .select('*')
+    .or(`and(user_id_1.eq.${userId},user_id_2.eq.${recipientId}),and(user_id_1.eq.${recipientId},user_id_2.eq.${userId})`)
+    .maybeSingle();
 
-  if (matchError) throw matchError;
+  let match: any = existingMatch;
+  if (!match) {
+    // user_id_1 = the sender: valid under the current insert policy (auth.uid() = user_id_1) and under the draft 06 policy.
+    const { data: created, error: matchError } = await supabase
+      .from('matches')
+      .insert({
+        user_id_1: userId,
+        user_id_2: recipientId,
+        match_type: 'cold',
+        status: 'matched',
+      })
+      .select()
+      .single();
+    if (matchError) throw matchError;
+    match = created;
+  }
 
   const { data: message, error: msgError } = await supabase
     .from('messages')

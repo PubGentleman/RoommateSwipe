@@ -1,3 +1,4 @@
+import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -191,7 +192,7 @@ Which ${bedroomsNeeded} renters should I group together? Explain your reasoning 
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: SONNET_MODEL,
         max_tokens: 1024,
         system: systemPrompt,
         messages: [{ role: 'user', content: userMessage }],

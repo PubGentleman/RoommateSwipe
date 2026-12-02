@@ -10,7 +10,7 @@
 //       interest_received -> caller has an interest_cards row sender=caller, recipient=userId
 //       interest_accepted / match -> caller and userId are the two sides of a match
 //  - Shared helper fixed too: push_tokens has no is_active column live (the old filter made every push 'no_tokens').
-// Deploy with verify_jwt = false because the webhook branch authenticates itself (service key / secret); the client branch checks the JWT.
+// Keep verify_jwt = true (as deployed today). Anon-key JWTs pass the gateway, so the function itself decides: webhook branch needs the service-role key or PUSH_WEBHOOK_SECRET; client branch checks the user JWT. Use verify_jwt = false only if a DB webhook must send PUSH_WEBHOOK_SECRET instead of a JWT.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser, sendPushToUser } from '../_shared/pushNotifications.ts';
 

@@ -500,21 +500,28 @@ export async function acceptInterestCard(userId: string, cardId: string, senderI
 
   if (updateError) throw updateError;
 
-  const userId1 = userId < senderId ? userId : senderId;
-  const userId2 = userId < senderId ? senderId : userId;
+  // The match is created by the database, not by the browser. Recording the reverse "like" fires check_mutual_match (SECURITY
+  // DEFINER), which creates the match + notifications. The old client-side upsert of `matches` needed auth.uid() = user_id_1 and
+  // failed whenever the other person had the lower UUID (about half the time).
+  const { error: likeBackError } = await supabase
+    .from('interest_cards')
+    .upsert(
+      { sender_id: userId, recipient_id: senderId, action: 'like', status: 'accepted', responded_at: now },
+      { onConflict: 'sender_id,recipient_id' }
+    );
+  if (likeBackError) throw likeBackError;
 
   const { data: match, error: matchError } = await supabase
     .from('matches')
-    .upsert({
-      user_id_1: userId1,
-      user_id_2: userId2,
-      match_type: 'mutual',
-      status: 'matched',
-    }, { onConflict: 'user_id_1,user_id_2' })
-    .select()
-    .single();
+    .select('*')
+    .or(`and(user_id_1.eq.${userId},user_id_2.eq.${senderId}),and(user_id_1.eq.${senderId},user_id_2.eq.${userId})`)
+    .maybeSingle();
 
   if (matchError) throw matchError;
+  if (!match) {
+    // Not an error in the data: the trigger could be missing the 'pass -> like' update case (draft 06 adds it). Say so clearly.
+    throw new Error('We could not create the match yet. Please try again in a moment.');
+  }
 
   withTimeout(
     supabase.functions.invoke('send-push-notification', {

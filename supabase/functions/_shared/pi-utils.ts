@@ -1,3 +1,4 @@
+import { SONNET_MODEL } from './models.ts';
 import { fromDbRow, buildPiProfilePayload, serializePiPayload, withFairHousingRule, PiRefRegistry, payloadHash } from './matching/index.ts';
 export { PiRefRegistry, payloadHash };
 
@@ -94,11 +95,10 @@ export const PI_HOST_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI match
 export const PI_AUTO_ASSEMBLE_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're validating a candidate roommate group that the algorithm assembled. Your job is to look beyond the numbers and assess whether these specific people would actually thrive living together. Consider lifestyle rhythm compatibility (sleep, work hours, guests, noise, cleanliness), potential friction points, and the overall group chemistry. Be honest — it's better to reject a marginal group now than to create a bad living situation. But also be fair — don't be overly picky about minor differences.`);
 
 /**
- * Sonnet model id is env-driven because claude-sonnet-4-5 is listed as retired
- * on the Claude API (QA report, Medium). Set PI_SONNET_MODEL in Supabase secrets
- * to a current model id; the default keeps today's behaviour.
+ * Sonnet model id is env-driven (see _shared/models.ts). claude-sonnet-4-5 was retired on the Claude API on 2026-11-30;
+ * the default is now claude-sonnet-5-5. Override with the AI_SONNET_MODEL (or legacy PI_SONNET_MODEL) secret.
  */
-export const PI_SONNET_MODEL = (typeof Deno !== 'undefined' && Deno.env.get('PI_SONNET_MODEL')) || 'claude-sonnet-4-5';
+export const PI_SONNET_MODEL = SONNET_MODEL;
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',

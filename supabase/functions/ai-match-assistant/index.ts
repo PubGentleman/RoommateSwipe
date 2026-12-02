@@ -1,3 +1,4 @@
+import { HAIKU_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
@@ -84,7 +85,7 @@ serve(async (req) => {
               'content-type': 'application/json',
             },
             body: JSON.stringify({
-              model: 'claude-haiku-4-5-20251001',
+              model: HAIKU_MODEL,
               max_tokens: 1024,
               stream: true,
               system: systemPrompt,
@@ -403,7 +404,7 @@ Respond with JSON only:
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: HAIKU_MODEL,
         max_tokens: 256,
         messages: [{ role: 'user', content: extractPrompt }],
       }),

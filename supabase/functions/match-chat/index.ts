@@ -1,3 +1,4 @@
+import { HAIKU_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serializeFullContext, PiRefRegistry, logPiPayload } from '../_shared/pi-utils.ts';
@@ -226,7 +227,7 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'claude-haiku-4-5-20251001',
+          model: HAIKU_MODEL,
           max_tokens: 500,
           system: systemPrompt,
           messages,

@@ -1,3 +1,4 @@
+import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
@@ -533,7 +534,7 @@ Respond with ONLY this JSON:
           user_id: anchorUser.user_id,
           feature: 'auto_assemble',
           tokens_used: (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0),
-          model_used: 'claude-sonnet-4-5',
+          model_used: SONNET_MODEL,
         });
       } catch (err) {
         console.error('Group validation error:', err);

@@ -1,3 +1,4 @@
+import { HAIKU_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
@@ -88,7 +89,7 @@ Respond with ONLY this JSON:
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: HAIKU_MODEL,
         max_tokens: 768,
         system: PI_PARSE_PERSONA,
         messages: [{ role: 'user', content: prompt }],
@@ -141,7 +142,7 @@ Respond with ONLY this JSON:
         user_id: user.id,
         feature: 'parse_preferences',
         tokens_used: tokensUsed,
-        model_used: 'claude-haiku-4-5-20251001',
+        model_used: HAIKU_MODEL,
       }),
     ]);
 
