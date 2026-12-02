@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import { useStripe } from '@stripe/stripe-react-native';
 import { supabase } from '../lib/supabase';
-import { getPriceId } from '../constants/stripePrices';
 import { useRevenueCat } from '../contexts/RevenueCatContext';
 import { withTimeout } from '../utils/asyncHelpers';
 
@@ -59,16 +58,11 @@ export function useStripePayment() {
       }
     }
 
-    const priceId = getPriceId(plan, billingCycle);
-    if (!priceId) {
-      return { success: false, error: 'Could not find pricing for this plan.' };
-    }
-
     try {
       const stripeFlow = async () => {
         const { data, error } = await withTimeout(
     supabase.functions.invoke('create-subscription', {
-          body: { priceId, plan, billingCycle, planType },
+          body: { plan, billingCycle, planType },
         }),
     30000,
     'create-subscription'

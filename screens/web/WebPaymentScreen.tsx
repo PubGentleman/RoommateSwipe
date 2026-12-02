@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { PLANS, resolvePlanId, type PlanDef } from '../../supabase/functions/_shared/pricing.ts';
+import { PLANS, resolvePlanId, OWNER_ATTESTATION_TEXT, type PlanDef } from '../../supabase/functions/_shared/pricing.ts';
 import { createCheckoutSession, CheckoutBillingCycle, CheckoutPlanType } from '../../services/paymentService';
 
 // Prices come from the single source of truth (pricing.ts). Renters are free: no renter checkout.
@@ -20,7 +20,7 @@ function totalFor(plan: string, cycle: CheckoutBillingCycle): number {
   const d = canonicalPlan(plan);
   if (!d || d.monthlyCents == null) return 0;
   if (cycle === 'annual') return (d.annualCents ?? d.monthlyCents * 10) / 100;
-  if (cycle === '3month') return (d.monthlyCents * 3) / 100;
+  if (cycle === '3month') return Math.round(d.monthlyCents * 3 * 0.9) / 100;   // same 10% off as create-checkout-session
   return d.monthlyCents / 100;
 }
 
@@ -63,6 +63,9 @@ export default function WebPaymentScreen() {
     ? Boolean(route.params.isHost)
     : queryIsHost === '1' || queryIsHost === 'true';
   const planType: CheckoutPlanType = isHost ? 'host' : 'renter';
+  // Individual (non-licensed) host plans need the owner/manager confirmation; the server records it.
+  const needsOwnerAttestation = canonicalPlan(plan)?.accountType === 'host' && (canonicalPlan(plan)?.monthlyCents ?? 0) > 0;
+  const [ownerAttested, setOwnerAttested] = useState(false);
 
   const total = useMemo(() => totalFor(plan, billingCycle), [plan, billingCycle]);
   const planName = PLAN_LABEL(plan);
@@ -90,6 +93,7 @@ export default function WebPaymentScreen() {
     if (def.monthlyCents == null) { notify('This plan is a custom contract. Please contact us.'); return; }
     if (!def.monthlyCents) { notify('This plan is free. There is nothing to pay.'); return; }
     if (Platform.OS !== 'web') { notify('Web checkout is web-only.'); return; }
+    if (needsOwnerAttestation && !ownerAttested) { notify('Please confirm you own or manage the property before continuing.'); return; }
 
     setSubmitting(true);
     setStatusBanner(null);
@@ -102,6 +106,7 @@ export default function WebPaymentScreen() {
         plan,
         billingCycle,
         planType,
+        ownerAttested: needsOwnerAttestation ? ownerAttested : undefined,
         successUrl,
         cancelUrl,
       });
@@ -201,10 +206,23 @@ export default function WebPaymentScreen() {
               </View>
             ) : null}
 
+            {needsOwnerAttestation ? (
+              <Pressable
+                onPress={() => setOwnerAttested((v) => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: ownerAttested }}
+                testID="checkout-owner-attestation"
+                style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 16 }}
+              >
+                <Feather name={ownerAttested ? 'check-square' : 'square'} size={18} color={ownerAttested ? C.primary : C.ink3} />
+                <Text style={{ flex: 1, fontSize: 12, color: C.ink2 }}>{OWNER_ATTESTATION_TEXT}</Text>
+              </Pressable>
+            ) : null}
+
             <Button
               label={submitting ? 'Redirecting…' : 'Continue to Stripe'}
               onPress={onPay}
-              disabled={submitting || !user}
+              disabled={submitting || !user || (needsOwnerAttestation && !ownerAttested)}
               full
               style={{ marginTop: 16 }}
             />

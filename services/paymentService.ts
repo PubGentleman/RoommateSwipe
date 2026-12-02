@@ -18,13 +18,15 @@ export const createPaymentIntent = async (
   return data;
 };
 
+// The server chooses the Stripe price from the plan catalog; a client-supplied price id is ignored.
 export const processSubscription = async (
-  priceId: string,
-  customerId: string
+  plan: string,
+  billingCycle: 'monthly' | '3month' | 'annual' = 'monthly',
+  ownerAttested?: boolean
 ) => {
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-subscription', {
-    body: { priceId, customerId }
+    body: { plan, billingCycle, ownerAttested }
   }),
     30000,
     'create-subscription'
@@ -33,13 +35,14 @@ export const processSubscription = async (
   return data;
 };
 
-export type CheckoutPlanType = 'renter' | 'host';
+export type CheckoutPlanType = 'renter' | 'host' | 'agent' | 'company';
 export type CheckoutBillingCycle = 'monthly' | '3month' | 'annual';
 
 export const createCheckoutSession = async (params: {
   plan: string;
   billingCycle: CheckoutBillingCycle;
   planType: CheckoutPlanType;
+  ownerAttested?: boolean;   // host plans: server records the owner/manager confirmation
   successUrl: string;
   cancelUrl: string;
 }): Promise<{ url: string; sessionId: string }> => {

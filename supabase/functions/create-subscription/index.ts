@@ -1,97 +1,67 @@
-import Stripe from 'https://esm.sh/stripe@12.0.0?target=deno';
+import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId } from '../_shared/billing.ts';
 
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!);
+// In-app (PaymentSheet) subscription. The client names a plan + billing cycle ONLY. A client-supplied
+// priceId / amount / planType is ignored: the Stripe price is chosen here (env price id, or a price we
+// create/look up by a lookup_key from the server-side catalog).
+const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
+
+const json = (obj: unknown, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Missing authorization header' }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    if (!authHeader) return json({ error: 'Missing authorization header' }, 401);
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    });
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: 'Not authenticated' }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    if (authError || !user || !user.email) return json({ error: 'Not authenticated' }, 401);
 
-    const { priceId, planType, plan, billingCycle } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { def, cycle, attestNow } = await resolvePurchase(admin, user.id, body);
+    const customerId = await ensureStripeCustomer(admin, stripe, { id: user.id, email: user.email }, attestNow);
 
+    let priceId = staticPriceId(def.id, cycle);
     if (!priceId) {
-      return new Response(
-        JSON.stringify({ error: 'priceId is required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
-
-    let stripeCustomerId: string | undefined;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('stripe_customer_id')
-      .eq('id', user.id)
-      .single();
-
-    if (profile?.stripe_customer_id) {
-      stripeCustomerId = profile.stripe_customer_id;
-    } else {
-      const existing = await stripe.customers.list({ email: user.email, limit: 1 });
-      if (existing.data.length > 0) {
-        stripeCustomerId = existing.data[0].id;
+      const lookupKey = `rhome_${def.id}_${cycle}`;
+      const found = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
+      const existing = found.data[0];
+      const wanted = cycleCentsFor(def, cycle);
+      if (existing && existing.unit_amount === wanted) {
+        priceId = existing.id;
       } else {
-        const customer = await stripe.customers.create({
-          email: user.email,
-          metadata: { supabase_user_id: user.id },
+        const created = await stripe.prices.create({
+          currency: 'usd',
+          unit_amount: wanted,
+          recurring: intervalFor(cycle),
+          lookup_key: lookupKey,
+          transfer_lookup_key: true,
+          product_data: { name: `Rhome ${def.label} (${cycle})` },
         });
-        stripeCustomerId = customer.id;
+        priceId = created.id;
       }
-
-      await supabase
-        .from('profiles')
-        .update({ stripe_customer_id: stripeCustomerId })
-        .eq('id', user.id);
     }
 
+    const metadata = { plan: def.id, billing_cycle: cycle, plan_type: def.accountType, supabase_user_id: user.id };
     const subscription = await stripe.subscriptions.create({
-      customer: stripeCustomerId,
+      customer: customerId,
       items: [{ price: priceId }],
       payment_behavior: 'default_incomplete',
       expand: ['latest_invoice.payment_intent'],
-      metadata: {
-        plan_type: planType ?? 'renter',
-        plan: plan ?? 'free',
-        billing_cycle: billingCycle ?? 'monthly',
-        supabase_user_id: user.id,
-      },
+      metadata,
     });
+    const paymentIntent = (subscription.latest_invoice as any)?.payment_intent as any;
+    if (!paymentIntent?.client_secret) return json({ error: 'Could not start payment' }, 500);
 
-    const invoice = subscription.latest_invoice as any;
-    const paymentIntent = invoice.payment_intent as any;
-
-    return new Response(
-      JSON.stringify({
-        subscriptionId: subscription.id,
-        clientSecret: paymentIntent.client_secret,
-        customerId: stripeCustomerId,
-      }),
-      { headers: { 'Content-Type': 'application/json' } }
-    );
+    return json({ subscriptionId: subscription.id, clientSecret: paymentIntent.client_secret, customerId });
   } catch (err: any) {
-    return new Response(
-      JSON.stringify({ error: err.message }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    if (err instanceof PurchaseError) return json({ error: err.message }, err.status);
+    console.error('create-subscription error:', err);
+    return json({ error: err?.message || 'Failed to create subscription' }, 500);
   }
 });

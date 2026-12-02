@@ -1,6 +1,7 @@
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { PLANS, plansFor, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanId } from '../_shared/pricing.ts';
+import { PLANS } from '../_shared/pricing.ts';
+import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId } from '../_shared/billing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 
@@ -21,8 +22,6 @@ let corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type BillingCycle = 'monthly' | '3month' | 'annual';
-type PlanType = 'renter' | 'host' | 'agent' | 'company';
 type BoostType = 'quick' | 'standard' | 'extended';
 
 const BOOST_PRICE_CENTS: Record<BoostType, number> = {
@@ -60,18 +59,7 @@ const BOOST_LABEL: Record<BoostType, string> = {
   extended: '7-day Listing Boost',
 };
 
-// Plans come from the single source of truth (approved pricing, Nov 30 2026 ~5:59 PM ET).
-// Renter plans are not sold (renters stay free). Enterprise is contract-only.
-const MONTHLY_CENTS: Record<string, number> = Object.fromEntries(
-  Object.values(PLANS).filter((p) => (p.monthlyCents ?? 0) > 0).map((p) => [p.id, p.monthlyCents as number]),
-);
 const PLAN_NAMES: Record<string, string> = Object.fromEntries(Object.values(PLANS).map((p) => [p.id, `Rhome ${p.label}`]));
-const PLANS_BY_TYPE: Record<string, string[]> = {
-  renter: [],
-  host: plansFor('host').map((p) => p.id),
-  agent: plansFor('agent').map((p) => p.id),
-  company: plansFor('company').map((p) => p.id),
-};
 
 const ALLOWED_HOSTS = new Set<string>([
   'rhomeapp.io',
@@ -95,27 +83,6 @@ function isAllowedReturnUrl(raw: string): boolean {
   } catch {
     return false;
   }
-}
-
-function intervalFor(cycle: BillingCycle): { interval: 'month' | 'year'; interval_count: number } {
-  if (cycle === 'annual') return { interval: 'year', interval_count: 1 };
-  if (cycle === '3month') return { interval: 'month', interval_count: 3 };
-  return { interval: 'month', interval_count: 1 };
-}
-
-function totalCentsFor(plan: string, cycle: BillingCycle): number {
-  const monthly = MONTHLY_CENTS[plan];
-  if (!monthly) return 0;
-  if (cycle === 'annual') return PLANS[plan as PlanId]?.annualCents ?? monthly * 10; // 2 months free
-  if (cycle === '3month') return Math.round(monthly * 3 * 0.9);
-  return monthly;
-}
-
-function staticPriceId(plan: string, cycle: BillingCycle): string | undefined {
-  const cycleKey = cycle === 'annual' ? 'ANNUAL' : cycle === '3month' ? '3MONTH' : 'MONTHLY';
-  const key = `STRIPE_PRICE_${plan.toUpperCase()}_${cycleKey}`;
-  const v = Deno.env.get(key);
-  return v && v.startsWith('price_') ? v : undefined;
 }
 
 function staticBoostPriceId(boostType: BoostType): string | undefined {
@@ -276,64 +243,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    const planType = (body.planType as PlanType) || 'renter';
-    if (planType === 'renter') return jsonError('Renters are free — there is nothing to buy.', 400);
-    const plan = resolvePlanId(String(body.plan || ''), planType as any);
-    const billingCycle = (body.billingCycle as BillingCycle) || 'monthly';
-
-    if (!MONTHLY_CENTS[plan]) return jsonError(`Unsupported plan: ${plan}`);
-    if (!['monthly', '3month', 'annual'].includes(billingCycle)) {
-      return jsonError(`Unsupported billing cycle: ${billingCycle}`);
-    }
-    if (!['host', 'agent', 'company'].includes(planType)) return jsonError(`Unsupported plan type: ${planType}`);
-    if (!PLANS_BY_TYPE[planType].includes(plan)) {
-      return jsonError(`Plan "${plan}" is not valid for plan type "${planType}"`);
-    }
-
-    // Server-side account-type check: an agent can't buy cheaper host pricing, renters can't buy,
-    // host plans need the owner/manager attestation, agent plans need a brokerage (§B6 #8), and
-    // agents/companies must have a verified, active license (license verification module).
-    const { data: acct } = await supabase
-      .from('users')
-      .select('role, host_type, brokerage_name, owner_attested_at, license_verification_status')
-      .eq('id', user.id)
-      .maybeSingle();
-    const { data: lic } = await supabase.from('license_records').select('license_number').eq('user_id', user.id).maybeSingle();
-    const allowed = planAllowedForAccount(plan, {
-      role: acct?.role, hostType: acct?.host_type, licenseNumber: lic?.license_number ?? null,
-      brokerageName: acct?.brokerage_name, ownerAttested: !!acct?.owner_attested_at,
-    });
-    if (!allowed.ok) return jsonError(`Plan not available for this account: ${allowed.reason}`, 403);
-    if (forbiddenPricingWording(PLAN_NAMES[plan] ?? '')) return jsonError('catalog wording', 500);
-
-    let stripeCustomerId: string | undefined;
-    const { data: profile } = await supabase
-      .from('users')
-      .select('stripe_customer_id')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (profile?.stripe_customer_id) {
-      stripeCustomerId = profile.stripe_customer_id;
-    } else {
-      const existing = await stripe.customers.list({ email: user.email, limit: 1 });
-      if (existing.data.length > 0) {
-        stripeCustomerId = existing.data[0].id;
-      } else {
-        const customer = await stripe.customers.create({
-          email: user.email,
-          metadata: { supabase_user_id: user.id },
-        });
-        stripeCustomerId = customer.id;
-      }
-      await supabase
-        .from('users')
-        .update({ stripe_customer_id: stripeCustomerId })
-        .eq('id', user.id);
-    }
-
-    const cycleAmount = totalCentsFor(plan, billingCycle);
-    const recurring = intervalFor(billingCycle);
+    // Subscription: the client only names a plan + billing cycle. Everything else (price, account
+    // eligibility, plan type) is decided here from the server-side catalog; client planType/amounts are ignored.
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { def, cycle: billingCycle, attestNow } = await resolvePurchase(admin, user.id, body);
+    const plan = def.id;
+    const planType = def.accountType;
+    const stripeCustomerId = await ensureStripeCustomer(admin, stripe, { id: user.id, email: user.email }, attestNow);
 
     const subPriceId = staticPriceId(plan, billingCycle);
     const subLineItem = subPriceId
@@ -342,8 +258,8 @@ Deno.serve(async (req) => {
           quantity: 1,
           price_data: {
             currency: 'usd',
-            unit_amount: cycleAmount,
-            recurring,
+            unit_amount: cycleCentsFor(def, billingCycle),
+            recurring: intervalFor(billingCycle),
             product_data: {
               name: `${PLAN_NAMES[plan] ?? plan} (${billingCycle})`,
               metadata: { plan, billing_cycle: billingCycle, plan_type: planType },
@@ -356,19 +272,9 @@ Deno.serve(async (req) => {
       customer: stripeCustomerId,
       line_items: [subLineItem as any],
       subscription_data: {
-        metadata: {
-          plan,
-          billing_cycle: billingCycle,
-          plan_type: planType,
-          supabase_user_id: user.id,
-        },
+        metadata: { plan, billing_cycle: billingCycle, plan_type: planType, supabase_user_id: user.id },
       },
-      metadata: {
-        plan,
-        billing_cycle: billingCycle,
-        plan_type: planType,
-        supabase_user_id: user.id,
-      },
+      metadata: { plan, billing_cycle: billingCycle, plan_type: planType, supabase_user_id: user.id },
       allow_promotion_codes: true,
       success_url: successUrl,
       cancel_url: cancelUrl,
@@ -380,6 +286,7 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (err: any) {
+    if (err instanceof PurchaseError) return jsonError(err.message, err.status);
     console.error('create-checkout-session error:', err);
     return jsonError(err?.message || 'Failed to create checkout session', 500);
   }
