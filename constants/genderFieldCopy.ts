@@ -37,31 +37,20 @@ export const GENDER_TERMS_LINE = 'Gender is optional and self-reported. Rhome do
 export const GENDER_TERMS_HARASSMENT_LINE = 'Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.';
 
 /**
- * Privacy Policy gender text comes in three buildable variants; the build ships exactly one (GENDER_PRIVACY_VARIANT):
- *  - 'full'    : Legal's sentence including the AI clause. Ship only once no AI payload carries gender or the preference (see fixes/note-privacy-gender-claims-evidence.md).
+ * Privacy Policy gender text. This build ships exactly ONE of three variants; the other two never enter the bundle
+ * (their texts live in tests/fixtures/genderPrivacyVariants.ts, and each variant branch changes only the two lines below):
+ *  - 'full'    : Legal's sentence including the AI clause. Ship only once no AI payload carries gender or the preference (fixes/note-privacy-gender-claims-evidence.md).
  *  - 'interim' : the same sentence without the AI clause. Ship only if every claim in it is true on deploy day.
- *  - 'removed' : the section is dropped. LAST RESORT only: Legal says not to ship the Privacy page without it while the field/preference is live.
+ *  - 'removed' : the section is dropped (GENDER_PRIVACY_LINE = null). LAST RESORT: Legal says not to ship the Privacy page without it while the field/preference is live.
  * The earlier sentence that said gender plays no part in matching is false with the preference on and exists in no variant.
  * [FOR COUNSEL] wording; open questions in fixes/note-privacy-gender-line-flag-on.md.
  */
 export type GenderPrivacyVariant = 'full' | 'interim' | 'removed';
 
-const GENDER_PRIVACY_LEAD = 'Gender is optional and self-reported, and we do not verify it. It is not shown on your profile. We use it only for roommate matching, to apply a roommate gender preference that you or another person chooses. We do not use it for listings, and we do not send it to ';
-
-export const GENDER_PRIVACY_LINE_FULL = `${GENDER_PRIVACY_LEAD}analytics, advertising partners or AI services.`;
-export const GENDER_PRIVACY_LINE_INTERIM = `${GENDER_PRIVACY_LEAD}analytics or advertising partners.`;
-
-/** The variant this build ships. Change this one value (one-line diff per variant branch). */
 export const GENDER_PRIVACY_VARIANT: GenderPrivacyVariant = 'full';
 
-/** The text for a variant, or null when the section is removed. */
-export function genderPrivacyLineFor(variant: GenderPrivacyVariant): string | null {
-  if (variant === 'removed') return null;
-  return variant === 'interim' ? GENDER_PRIVACY_LINE_INTERIM : GENDER_PRIVACY_LINE_FULL;
-}
-
 /** The text the Privacy screens render (null = section removed). */
-export const GENDER_PRIVACY_LINE: string | null = genderPrivacyLineFor(GENDER_PRIVACY_VARIANT);
+export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-reported, and we do not verify it. It is not shown on your profile. We use it only for roommate matching, to apply a roommate gender preference that you or another person chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
 
 /** Tapping the selected option again clears it (a skip). Returns the next stored value for a tap. */
 export function nextGenderValue(current: string | undefined | null, tapped: GenderFieldValue): GenderFieldValue | undefined {

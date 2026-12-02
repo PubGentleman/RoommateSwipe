@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE,
-  GENDER_PRIVACY_LINE, GENDER_PRIVACY_LINE_FULL, GENDER_PRIVACY_LINE_INTERIM, genderPrivacyLineFor, GENDER_PRIVACY_VARIANT,
+  GENDER_PRIVACY_LINE, GENDER_PRIVACY_VARIANT,
 } from '../constants/genderFieldCopy';
+import { PRIVACY_FULL as GENDER_PRIVACY_LINE_FULL, PRIVACY_INTERIM as GENDER_PRIVACY_LINE_INTERIM, PRIVACY_BY_VARIANT } from './fixtures/genderPrivacyVariants';
 import { gateGenderPreferenceChange, isTurningGenderPreferenceOn, type GenderPreferenceConfirmStore } from '../utils/genderPreferenceConfirm';
 import { scrubString, scrubSentryEvent, scrubContext } from '../lib/sentryScrub';
 import { applyOptInGenderPreference, genderPreferenceAllows, normalizeSelfGender } from '../supabase/functions/_shared/matching/index.ts';
@@ -40,17 +41,16 @@ describe('Privacy: three buildable variants', () => {
     expect(GENDER_PRIVACY_LINE_FULL).toBe(GENDER_PRIVACY_LINE_INTERIM.replace('analytics or advertising partners.', 'analytics, advertising partners or AI services.'));
     expect(GENDER_PRIVACY_LINE_INTERIM).not.toMatch(/\bAI\b/);
   });
-  it('removed = no text; the selector returns the right text per variant', () => {
-    expect(genderPrivacyLineFor('removed')).toBeNull();
-    expect(genderPrivacyLineFor('interim')).toBe(GENDER_PRIVACY_LINE_INTERIM);
-    expect(genderPrivacyLineFor('full')).toBe(GENDER_PRIVACY_LINE_FULL);
+  it('this build ships exactly the variant it declares, and only that sentence is in the app code', () => {
+    expect(GENDER_PRIVACY_LINE).toBe(PRIVACY_BY_VARIANT[GENDER_PRIVACY_VARIANT]);
+    const copy = read('constants/genderFieldCopy.ts');
+    const others = Object.entries(PRIVACY_BY_VARIANT).filter(([k, v]) => k !== GENDER_PRIVACY_VARIANT && v).map(([, v]) => v as string);
+    for (const o of others) expect(copy).not.toContain(o);
+    expect(copy).not.toMatch(/GENDER_PRIVACY_LINE_(FULL|INTERIM)/);
   });
-  it('this build ships exactly the selected variant and both Privacy screens render only that', () => {
-    expect(GENDER_PRIVACY_LINE).toBe(genderPrivacyLineFor(GENDER_PRIVACY_VARIANT));
+  it('both Privacy screens render the line only when it exists', () => {
     for (const f of ['screens/web/WebPrivacyPolicyScreen.tsx', 'screens/shared/PrivacyPolicyScreen.tsx']) {
-      const src = read(f);
-      expect(src, f).toMatch(/GENDER_PRIVACY_LINE \?/);
-      expect(src, f).not.toContain('GENDER_PRIVACY_LINE_FULL');
+      expect(read(f), f).toMatch(/GENDER_PRIVACY_LINE \?/);
     }
   });
 });

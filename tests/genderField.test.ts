@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { GENDER_FIELD, GENDER_TERMS_LINE, GENDER_PRIVACY_LINE, GENDER_PRIVACY_LINE_FULL, GENDER_PRIVACY_LINE_INTERIM, nextGenderValue } from '../constants/genderFieldCopy';
+import { GENDER_FIELD, GENDER_TERMS_LINE, GENDER_PRIVACY_LINE, nextGenderValue } from '../constants/genderFieldCopy';
+import { PRIVACY_FULL as GENDER_PRIVACY_LINE_FULL, PRIVACY_INTERIM as GENDER_PRIVACY_LINE_INTERIM } from './fixtures/genderPrivacyVariants';
 import { webOnboardingProblem } from '../utils/onboardingGate';
 import { fromDbRow, scoreMatch, rankDeck, normalizeSelfGender, applyOptInGenderPreference, PI_ALLOWED_FIELDS } from '../supabase/functions/_shared/matching/index.ts';
 
