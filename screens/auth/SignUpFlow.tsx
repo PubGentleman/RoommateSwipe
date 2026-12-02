@@ -35,6 +35,10 @@ import { AFFILIATE_PROGRAM_ENABLED } from '../../constants/noLicenseFlags';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { SocialIconRow } from '../../components/auth/SocialIconRow';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  PROFILE_PHOTOS_BUCKET, LICENSE_DOCUMENTS_BUCKET, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES,
+  LICENSE_DOC_MIME_TYPES, resolveUploadType,
+} from '../../lib/storageBuckets';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 80;
@@ -368,24 +372,25 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           const { supabase, isSupabaseConfigured } = await import('../../lib/supabase');
           const { data: { user: authUser } } = await supabase.auth.getUser();
           if (authUser && isSupabaseConfigured) {
-            const rawExt = state.profilePhoto.split('.').pop()?.split('?')[0]?.toLowerCase() || 'jpg';
-            const ext = rawExt === 'jpg' ? 'jpeg' : rawExt;
-            const filePath = `${authUser.id}/profile.${ext}`;
             const response = await fetch(state.profilePhoto);
             const blob = await response.blob();
-            const arrayBuffer = await new Response(blob).arrayBuffer();
+            const type = resolveUploadType(blob.type, state.profilePhoto, PROFILE_PHOTO_MIME_TYPES);
+            if (!type || blob.size > PROFILE_PHOTO_MAX_BYTES) throw new Error('Unsupported or oversized photo');
+            const filePath = `${authUser.id}/profile.${type.ext}`;
             const { error: uploadErr } = await supabase.storage
-              .from('avatars')
-              .upload(filePath, arrayBuffer, {
-                contentType: `image/${ext}`,
+              .from(PROFILE_PHOTOS_BUCKET)
+              .upload(filePath, blob, {
+                contentType: type.contentType,
                 upsert: true,
               });
             if (!uploadErr) {
-              const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(filePath);
+              const { data: urlData } = supabase.storage.from(PROFILE_PHOTOS_BUCKET).getPublicUrl(filePath);
               if (urlData?.publicUrl) {
+                // Cache-bust: re-uploading to the same path must not show the old CDN copy.
+                const photoUrl = `${urlData.publicUrl}?v=${Date.now()}`;
                 await supabase.from('users').update({
-                  avatar_url: urlData.publicUrl,
-                  photos: [urlData.publicUrl],
+                  avatar_url: photoUrl,
+                  photos: [photoUrl],
                 }).eq('id', authUser.id);
               }
             } else {
@@ -405,15 +410,15 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           const { supabase, isSupabaseConfigured } = await import('../../lib/supabase');
           const { data: { user: authUser } } = await supabase.auth.getUser();
           if (authUser && isSupabaseConfigured) {
-            const ext = state.licensePhoto.split('.').pop()?.toLowerCase() || 'jpg';
-            const filePath = `${authUser.id}/license.${ext}`;
             const response = await fetch(state.licensePhoto);
             const blob = await response.blob();
-            const arrayBuffer = await new Response(blob).arrayBuffer();
+            const type = resolveUploadType(blob.type, state.licensePhoto, LICENSE_DOC_MIME_TYPES);
+            if (!type || blob.size > PROFILE_PHOTO_MAX_BYTES) throw new Error('Unsupported or oversized document');
+            const filePath = `${authUser.id}/license.${type.ext}`;
             const { error: uploadErr } = await supabase.storage
-              .from('license-documents')
-              .upload(filePath, arrayBuffer, {
-                contentType: `image/${ext}`,
+              .from(LICENSE_DOCUMENTS_BUCKET)
+              .upload(filePath, blob, {
+                contentType: type.contentType,
                 upsert: true,
               });
             if (!uploadErr) {

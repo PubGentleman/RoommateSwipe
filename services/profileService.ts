@@ -1,5 +1,9 @@
 import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import { supabase } from '../lib/supabase';
+import {
+  PROFILE_PHOTOS_BUCKET, LICENSE_DOCUMENTS_BUCKET, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES,
+  LICENSE_DOC_MIME_TYPES, resolveUploadType, safeFileName,
+} from '../lib/storageBuckets';
 import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
 import { createErrorHandler, logError } from '../utils/errorLogger';
@@ -173,39 +177,50 @@ export async function uploadProfilePhoto(userId: string, uri: string, fileName: 
     throw new Error('Image fetch timed out');
   }
   const blob = await response.blob();
-  const filePath = `${userId}/${fileName}`;
+  if (blob.size > PROFILE_PHOTO_MAX_BYTES) throw new Error('That photo is too large. Please choose one under 10 MB.');
+  const type = resolveUploadType(blob.type, fileName || uri, PROFILE_PHOTO_MIME_TYPES);
+  if (!type) throw new Error('Please choose a JPEG, PNG, WebP or HEIC photo.');
+  // Always <auth.uid()>/<unique>.<ext>: the storage policy only lets you write inside your own folder.
+  const base = safeFileName(fileName, 'photo').replace(/\.[A-Za-z0-9]+$/, '') || 'photo';
+  const filePath = `${userId}/${Date.now()}_${base}.${type.ext}`;
 
   const { error: uploadError } = await supabase.storage
-    .from('profile-photos')
-    .upload(filePath, blob, { upsert: true });
+    .from(PROFILE_PHOTOS_BUCKET)
+    .upload(filePath, blob, { upsert: true, contentType: type.contentType });
 
   if (uploadError) throw uploadError;
 
   const { data: urlData } = supabase.storage
-    .from('profile-photos')
+    .from(PROFILE_PHOTOS_BUCKET)
     .getPublicUrl(filePath);
 
   return urlData.publicUrl;
 }
 
+/**
+ * Agent license documents are private: they go to the `license-documents` bucket (owner-only policies,
+ * reviewers read them with the service role). Returns the storage PATH (not a public URL).
+ */
 export async function uploadAgentLicenseDocument(userId: string, file: Blob, fileName: string) {
   if (!userId) throw new Error('Not authenticated');
-  const safe = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const filePath = `licenses/${userId}/${Date.now()}_${safe}`;
+  if (file.size > PROFILE_PHOTO_MAX_BYTES) throw new Error('That file is too large. Please choose one under 10 MB.');
+  const type = resolveUploadType(file.type, fileName, LICENSE_DOC_MIME_TYPES);
+  if (!type) throw new Error('Please upload an image or a PDF.');
+  const filePath = `${userId}/license.${type.ext}`;
   const { error: uploadError } = await supabase.storage
-    .from('profile-photos')
-    .upload(filePath, file, { upsert: true, contentType: file.type || undefined });
+    .from(LICENSE_DOCUMENTS_BUCKET)
+    .upload(filePath, file, { upsert: true, contentType: type.contentType });
   if (uploadError) throw uploadError;
-  const { data: urlData } = supabase.storage.from('profile-photos').getPublicUrl(filePath);
-  return urlData.publicUrl;
+  return filePath;
 }
 
 export async function deleteProfilePhoto(userId: string, photoUrl: string) {
   if (!userId) throw new Error('Not authenticated');
 
-  const path = photoUrl.split('profile-photos/')[1];
-  if (path) {
-    await supabase.storage.from('profile-photos').remove([path]);
+  const path = photoUrl.split(`${PROFILE_PHOTOS_BUCKET}/`)[1]?.split('?')[0];
+  // Only ever delete inside the caller's own folder.
+  if (path && path.startsWith(`${userId}/`)) {
+    await supabase.storage.from(PROFILE_PHOTOS_BUCKET).remove([path]);
   }
 }
 
