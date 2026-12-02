@@ -38,7 +38,7 @@ Written Wed Dec 2, 2026 (America/New_York). Code is on branch `fix-features` in 
 | Step 4b | step4_07_signup_trigger | 07 (real sign-up test passed, see applied/step4-signup-test.md) |
 | Step 4c | step4_06b_match_pair_unique | 06b (`06b_matches_pair_unique.sql`) |
 | Step 4c | Edge Function verify-selfie v19 | `functions/verify-selfie` (see applied/step4-functions.md) |
-Still NOT applied: 10, 11; send-push-notification (needs secret PUSH_WEBHOOK_SECRET set by Errol via a secure form); payments-selftest-tmp still exists as a 410 stub (delete in dashboard). Web build with Fix 05 + sign-up fields is on a Pages PREVIEW only (https://preview-step4.rhome-web-preview.pages.dev, deployment 1587b55f); production web deploy is still pending. Real sign-up test and a two-account match test are still needed. Follow-up 06b (unique index on least/greatest of matches) proposed. Recommended next order: web production deploy, then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
+Real two-account test done (applied/step4-two-account-test.md): 99 pass, 2 findings with proposed fixes awaiting your decision: group_messages FK (group chat query fails PGRST200) and last-name visibility. Still NOT applied: 10, 11; send-push-notification (needs secret PUSH_WEBHOOK_SECRET set by Errol via a secure form); payments-selftest-tmp still exists as a 410 stub (delete in dashboard). Web build with Fix 05 + sign-up fields is on a Pages PREVIEW only (https://preview-step4.rhome-web-preview.pages.dev, deployment 1587b55f); production web deploy is still pending. Real sign-up test and a two-account match test are still needed. Follow-up 06b (unique index on least/greatest of matches) proposed. Recommended next order: web production deploy, then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
 
 ## Edge Functions to deploy (only after Errol approves; copies in `functions/`)
 Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts`, `pushNotifications.ts`).
@@ -53,6 +53,11 @@ Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts
 
 ## Not code (Errol)
 Leaked-password protection and "Confirm email" toggle (Dashboard); real social URLs and mailbox for `config/site.json`; Stripe webhook registration; Maps key and leaked-key rotation; rhomeapp.io DNS/cert and DMARC; deleting the scratch/unknown functions (see `functions-inventory.md`); retention decision before the purge; Vault `service_role_key` secret.
+
+## Step 4d (Dec 2, 2026 ET): applied after Errol's Yes
+- 14 `14_open_groups_public_list.sql` (v2) APPLIED: signed-in-only `list_open_groups` RPC; 13 `13_role_authorization.sql` APPLIED unchanged: restrictive host-role policies on listings + helper functions; NEW `15_group_messages_sender_fk.sql` APPLIED: FK group_messages.sender_id -> public.users (group chat embed works).
+- Last-name privacy (b) NOT applied: would break the deployed web build; plan in applied/step4-b-last-name-privacy-NOT-APPLIED.md. Records: applied/step4-14-*, step4-13-*, step4-a-*, tests/step4_13_*, step4_14_*, step4_15_*.
+
 
 ## DRAFTS FOR REVIEW from branch `role-separation` (Dec 2, 2026 ET; local only, NOT applied, need review + approval before apply)
 
@@ -75,3 +80,20 @@ No birthday = **296** (15 host, 281 renter) and **all 296 would be gated** by th
 | **total** | **161** | **91** | **44** | **296** |
 
 Renters at `onboarding_step = 'profile'`: **67** (all 67 also have no birthday, so they see the birthday step first, then the questionnaire). 0 accounts are already restricted or deleted; 0 accounts have a birthday that makes them under 18.
+
+## Step 7 (Dec 2, 2026 ET): applied to production
+| draft | migration | state |
+|---|---|---|
+| `17_restricted_accounts_hidden.sql` | `step7_17_restricted_accounts_hidden` | APPLIED |
+| `15_birthday_required_and_age_check.sql` (v2) | `step7_15_birthday_required_and_age_check` | APPLIED |
+| `18_private_helpers.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | `step7_18_private_helpers` | APPLIED: moves `is_restricted`/`is_staff` to unexposed schema `private` (the public versions leaked staff/restricted status) |
+Rollbacks: `applied/step7-rollback-15.sql`, `step7-rollback-17.sql`, `step7-rollback-18.sql`. Roll back 18 before 17 (18 moves the helpers that 17 uses). Records: `applied/step7-db-apply-15-17-18.md`, `applied/step7-web-deploy-and-smoke.md`.
+
+Web deploy 60e189d3 (production `0f79340f-0953-46df-82d1-742aab5e7776`, Dec 2 2026 ET): see `applied/step7-web-deploy-60e189d3.md`. No new SQL drafts.
+
+## Step 8 drafts (residuals from Elon's Dec 2 2026 12:30 PM ET order; local, NOT applied)
+| File | What | Risk | Notes |
+|---|---|---|---|
+| `19_groups_address_visibility.sql` (+ rollback, `.test_always_aborts.sql`) | one RESTRICTIVE select policy on `groups`: a group that has a `listing_address` is visible only to creator, host, assembling agent, active member, pending invitee, staff | LOW (no data, no client change) | Test 15/15 PASS on prod (always aborts). **Product decision needed:** this does not implement "address hidden until the host accepts" (`address_revealed`). |
+| `20_service_writes_skip_restricted.sql` (+ rollback, `.test_always_aborts.sql`) | BEFORE INSERT backstop: service-role writes to notifications, match_scores, ai_group_suggestions are dropped, pi_auto_group_members raises, when the target is a paused account; staff and account notices exempt | LOW-MEDIUM (drops rows silently by design) | Test 18/18 PASS on prod (always aborts). The Edge Function code changes (`supabase/functions/_shared/restricted.ts` and 22 functions) are the primary fix and need a deploy. |
+Check plan: `19-20-baseline-check-plan.md`. Last-name plan: `plan-last-name-privacy.md`. Photo buckets: `options-public-photo-buckets.md`.
