@@ -1,0 +1,36 @@
+# Rhome fix drafts: what they are, how risky, in what order
+
+Written Wed Dec 2, 2026 (America/New_York). Code is on branch `fix-features` in `/workspace/roommateswipe-fixes` (last commit 2f42f641).
+**Nothing in this folder has been applied or deployed.** Every SQL file was written against the live schema read through the Supabase connector (read only) and has a matching `.rollback.sql`. All SQL is additive/idempotent. No secret is written in any file.
+
+## SQL migrations: apply in this order (SQL editor, one file at a time)
+
+| # | File | Fixes | Risk | Notes |
+|---|---|---|---|---|
+| 1 | `12_linter_fixes.sql` block 1 (do this FIRST, even alone) | `conversations` view is SECURITY DEFINER and anon has SELECT: signed-out people can read every matched pair's last message | LOW (smoke-test the Messages list after) | Run only block 1 early if the rest waits. The whole file is applied last in the normal order below |
+| 2 | `01_storage_profile_photos.sql` | profile photo upload, sign-up avatar, agent license upload (buckets/policies) | LOW | Needs web build with Fix 01 to use the new bucket names |
+| 3 | `02_chat_rls_membership.sql` | anyone could write into any chat; message edit/read guards; group message update | MEDIUM (changes who can write chat) | Test: send a message in a real match, mark read, edit a group message |
+| 4 | `03_listings_select_policy.sql` | listings readable by anyone (inactive/hidden too) | MEDIUM (browse must still show active listings) | Test signed-out /explore and a host's own paused listing |
+| 5 | `04_missing_rpcs_votes_daily_actions.sql` | `consume_daily_action`, `increment_vote_count`, `record_listing_view`, `profiles.commute_address` | LOW | |
+| 6 | `05_team_agent_schema_alignment.sql` | team_members.full_name, agent invite columns, notify trigger | LOW | |
+| 7 | `06_matches_accept_path.sql` | mutual match creation (trigger), cold/support matches, duplicate pairs | MEDIUM | Changes `check_mutual_match` and matches policies. Apply BEFORE the web build with Fix 05 goes live |
+| 8 | `07_signup_name_birthday.sql` | sign-up name + date of birth saved; under-18 rejected server-side | MEDIUM (touches the auth.users trigger; sign-up must be tested right after) | If sign-up breaks, run the rollback immediately |
+| 9 | `08_admin_reports_queue.sql` | admin Reports tab RPCs | LOW | |
+| 10 | `09_group_join_and_host_rpcs.sql` | group join approve/decline, host reassign | LOW | |
+| 11 | `10_purge_deleted_accounts.sql` | helper functions for the 30-day delete purge | LOW (nothing runs it yet) | Counsel decides retention first |
+| 12 | `11_cron_jobs.sql` | scheduled jobs + mutual-match push trigger | MEDIUM (starts sending real pushes) | First: Errol adds Vault secret `service_role_key`. Deploy functions first. Purge job stays commented |
+| 13 | `12_linter_fixes.sql` | search_path, anon EXECUTE on SECURITY DEFINER functions, deny-all policies on closed tables | LOW-MEDIUM | Apply after 06, 07, 11 (it revokes trigger-function grants) |
+
+## Edge Functions to deploy (only after Errol approves; copies in `functions/`)
+Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts`, `pushNotifications.ts`).
+- Security: `verify-selfie` (now requires auth, returns 410), `send-push-notification` (**keep verify_jwt = true**; set secret `PUSH_WEBHOOK_SECRET`; new `pushOnly` flag used by the match-push trigger)
+- Features: `send-group-invite`, `create-billing-portal-session`, `send-team-invite`, `recalculate-badges`, `analyze-chat-intent`
+- Model ids (Sonnet 4.5 retired 2026-11-30): `ai-assistant`, `explain-match`, `pi-parse-preferences`, `pi-match-insight`, `ai-match-assistant`, `generate-daily-question`, `agent-pair-group`, `pi-auto-assemble`, `ai-neighborhood-info`, `neighborhood-chat`, `match-chat`, `ai-ask-about-profile`, `company-pair-group`, `analyze-chat-intent`. Smoke-test one `pi-rerank-deck` call afterwards (Sonnet 5.5 parameters are unverified).
+- New: `purge-deleted-accounts` (dry-run by default; needs `PURGE_ENABLED=true` AND `dryRun:false`), `saved-search-alerts`, `staff-alert` (verify_jwt=false; secrets `STAFF_ALERT_*`, Resend key; then add DB webhooks on `contact_messages` and `beta_waitlist`)
+- `calculate-match-scores` and `explain-match`: the repo copy is newer than what is deployed; get a real diff first with `supabase functions download` (the connector cannot read the deployed source).
+
+## Web
+`scripts/build-web.sh` (applies `config/site.json`) then the usual Pages deploy. Indexing stays OFF until `allowIndexing` is flipped in `config/site.json`.
+
+## Not code (Errol)
+Leaked-password protection and "Confirm email" toggle (Dashboard); real social URLs and mailbox for `config/site.json`; Stripe webhook registration; Maps key and leaked-key rotation; rhomeapp.io DNS/cert and DMARC; deleting the scratch/unknown functions (see `functions-inventory.md`); retention decision before the purge; Vault `service_role_key` secret.
