@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react-native';
+import { scrubBreadcrumb, scrubContext, scrubSentryEvent } from './sentryScrub';
 
 const THIRD_PARTY_HOSTS = [
   'overpass-api.de',
@@ -77,7 +78,12 @@ export function initSentry() {
       'Non-Error exception captured',
       'Non-Error promise rejection captured',
     ],
-    beforeSend(event, hint) {
+    beforeBreadcrumb(breadcrumb) {
+      return scrubBreadcrumb(breadcrumb);
+    },
+    beforeSend(rawEvent, hint) {
+      // Gender and roommate-gender-preference values never go to Sentry (see lib/sentryScrub.ts).
+      const event = scrubSentryEvent(rawEvent);
       if (event.user) {
         delete event.user.email;
         delete event.user.ip_address;
@@ -120,7 +126,8 @@ export function clearSentryUser() {
   Sentry.setUser(null);
 }
 
-export function captureError(error: unknown, context?: Record<string, unknown>) {
+export function captureError(error: unknown, rawContext?: Record<string, unknown>) {
+  const context = scrubContext(rawContext);
   if (error instanceof Error) {
     Sentry.captureException(error, { extra: context });
     return;

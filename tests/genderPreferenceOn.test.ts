@@ -109,7 +109,7 @@ describe('picking a preference IS the opt-in, in every settings screen', () => {
 
 describe('what the screens tell people (Legal: say what the setting does)', () => {
   it('help text is shown beside every roommate preference selector and says unknown gender may not appear', () => {
-    expect(GENDER_PREFERENCE_HELP).toMatch(/haven't shared a gender may not appear/);
+    expect(GENDER_PREFERENCE_HELP).toMatch(/you won't see people who haven't shared a gender, and they won't see you/);
     expect(GENDER_PREFERENCE_HELP).toMatch(/Skipping means no preference/);
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx',
       'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'screens/web/WebRoommateOnboardingScreen.tsx']) {
@@ -118,7 +118,7 @@ describe('what the screens tell people (Legal: say what the setting does)', () =
   });
   it('the gender field help no longer says skipping never changes your matches (false with the preference on)', () => {
     expect(GENDER_FIELD.help).not.toMatch(/never changes your matches/i);
-    expect(GENDER_FIELD.help).toMatch(/may not appear to people who chose a roommate gender preference/);
+    expect(GENDER_FIELD.help).toMatch(/people who chose a roommate gender preference won't see you/);
   });
 });
 
@@ -129,8 +129,8 @@ describe('Privacy and Terms say what ships', () => {
     expect(GENDER_PRIVACY_LINE).toMatch(/preference that you or another person chooses/);
     expect(GENDER_PRIVACY_LINE).toMatch(/do not use it for listings/);
   });
-  it('the Terms line is unchanged', () => {
-    expect(GENDER_TERMS_LINE).toBe('Gender is optional and self-reported. Rhome does not verify it and does not endorse any roommate preference.');
+  it('the Terms line is Legal\'s Dec 2 3:30 PM wording (exact)', () => {
+    expect(GENDER_TERMS_LINE).toBe('Gender is optional and self-reported. Rhome does not verify it. Roommate gender preferences are chosen by users for sharing a home, and Rhome does not endorse or encourage them. We may change or remove this setting at any time.');
   });
 });
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { LegalDraftPage } from './_legalDraft';
-import { GENDER_TERMS_LINE } from '../../constants/genderFieldCopy';
+import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
 
 /** /terms — short DRAFT terms (Legal, Nov 30 2026). Not final; pending attorney review. */
 const SECTIONS = [
@@ -21,7 +21,10 @@ const SECTIONS = [
   },
   {
     title: 'Conduct and listings',
-    body: 'No harassment, discrimination, scams or illegal content. Hosts, agents and companies must post accurate, lawful listings and follow fair housing laws.',
+    body: [
+      'No harassment, discrimination, scams or illegal content. Hosts, agents and companies must post accurate, lawful listings and follow fair housing laws.',
+      GENDER_TERMS_HARASSMENT_LINE,
+    ],
   },
   {
     title: 'Plans and payments',

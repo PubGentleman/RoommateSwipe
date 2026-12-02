@@ -1,5 +1,8 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP } from '../../constants/genderFieldCopy';
+import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
+import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -102,6 +105,7 @@ const PRIORITY_LABEL: Record<string, string> = {
 export default function WebPiAutoMatchSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [enabled, setEnabled] = useState(true);
@@ -241,7 +245,11 @@ export default function WebPiAutoMatchSettingsScreen() {
               </View>
               <ChipGroup label="Desired roommates" options={ROOMMATE_OPTIONS} value={roommates} onChange={setRoommates} />
               <ChipGroup label="Desired bedrooms" options={BEDROOM_OPTIONS} value={bedrooms} onChange={setBedrooms} />
-              {GENDER_PREFERENCES_ENABLED ? <><ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={setGender} /><Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>{GENDER_PREFERENCE_HELP}</Text></> : null}
+              {GENDER_PREFERENCES_ENABLED ? <><ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={async (label) => {
+                // One-time explainer the first time a preference is turned on; nothing changes until they confirm.
+                const ok = await gateGenderPreferenceChange({ prev: GENDER_KEYS[gender] ?? 'any', next: GENDER_KEYS[label] ?? 'any', userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
+                if (ok) setGender(label);
+              }} /><Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>{GENDER_PREFERENCE_HELP}</Text></> : null}
               <Pressable style={[s.saveBtn, saving && { opacity: 0.7 }]} disabled={saving} onPress={onSavePrefs}>
                 <Text style={s.saveBtnText}>{saving ? 'Saving…' : 'Save preferences'}</Text>
               </Pressable>

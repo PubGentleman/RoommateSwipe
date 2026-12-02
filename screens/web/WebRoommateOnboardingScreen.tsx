@@ -5,7 +5,10 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP } from '../../constants/genderFieldCopy';
+import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
+import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
 
@@ -30,6 +33,7 @@ const ROOMMATE_COUNTS = [1, 2, 3, 4];
 export default function WebRoommateOnboardingScreen() {
   const nav = useNavigation<any>();
   const { user } = useAuth();
+  const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
@@ -173,7 +177,11 @@ export default function WebRoommateOnboardingScreen() {
             <View style={{ gap: 8 }}>
               <H3>Roommate gender preference</H3>
               {GENDER_PREF.map(o => (
-                <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={() => setGender(o.k)} />
+                <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={async () => {
+                  // One-time explainer the first time a preference is turned on; nothing is selected until they confirm.
+                  const ok = await gateGenderPreferenceChange({ prev: gender, next: o.k, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
+                  if (ok) setGender(o.k);
+                }} />
               ))}
               <Sub>{GENDER_PREFERENCE_HELP}</Sub>
             </View>

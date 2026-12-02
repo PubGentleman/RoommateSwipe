@@ -49,6 +49,8 @@ import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
+import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import { ProgressBar } from '../../components/questionnaire/ProgressBar';
 import { LocationPicker } from '../../components/LocationPicker';
 import { getCoordinatesFromNeighborhood } from '../../utils/locationData';
@@ -58,7 +60,7 @@ import { AppHeader } from '../../components/AppHeader';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { tokens } from '../../constants/tokens';
-import { GENDER_FIELD, GENDER_PREFERENCE_HELP, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
+import { GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
 import { normalizeSelfGender } from '../../utils/matchingCore';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -1555,7 +1557,11 @@ export const ProfileQuestionnaireScreen = () => {
                 { value: 'same_gender', icon: 'users', label: 'Same Gender', desc: 'Match my gender' },
               ]}
               selected={householdGenderPref}
-              onSelect={(v) => setHouseholdGenderPref(v as any)}
+              onSelect={async (v) => {
+                // One-time explainer the first time a preference is turned on; nothing changes until they confirm.
+                const ok = await gateGenderPreferenceChange({ prev: householdGenderPref, next: v, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
+                if (ok) setHouseholdGenderPref(v as any);
+              }}
               accentColor="#ec4899"
             />
             <Text style={{ color: '#9CA3AF', fontSize: 12, marginTop: 6, lineHeight: 17 }}>{GENDER_PREFERENCE_HELP}</Text>

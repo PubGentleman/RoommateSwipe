@@ -608,7 +608,7 @@ export const PiGroupInviteScreen = () => {
           </View>
         ) : null}
 
-        {(group?.move_in_window_start || group?.gender_composition) ? (
+        {group?.move_in_window_start ? (
           <View style={[styles.detailsCard, { backgroundColor: theme.card }]}>
             {group.move_in_window_start ? (
               <View style={styles.detailRow}>
@@ -616,14 +616,6 @@ export const PiGroupInviteScreen = () => {
                 <ThemedText style={[styles.detailText, { color: theme.textSecondary }]}>
                   Move-in: {new Date(group.move_in_window_start).toLocaleDateString()}
                   {group.move_in_window_end ? ` - ${new Date(group.move_in_window_end).toLocaleDateString()}` : ''}
-                </ThemedText>
-              </View>
-            ) : null}
-            {group.gender_composition ? (
-              <View style={styles.detailRow}>
-                <Feather name="users" size={14} color={theme.textSecondary} />
-                <ThemedText style={[styles.detailText, { color: theme.textSecondary }]}>
-                  Household: {group.gender_composition}
                 </ThemedText>
               </View>
             ) : null}

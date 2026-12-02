@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { GENDER_TERMS_LINE } from '../../constants/genderFieldCopy';
+import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
@@ -141,6 +141,7 @@ export default function TermsOfServiceScreen() {
           <BulletItem>Create fake profiles or misrepresent yourself</BulletItem>
           <BulletItem>Collect data or scrape content</BulletItem>
           <BulletItem>Engage in fraud, scams, or illegal activity</BulletItem>
+          <P>{GENDER_TERMS_HARASSMENT_LINE}</P>
           <P>We reserve the right to remove content or suspend accounts that violate these rules.</P>
         </Section>
 

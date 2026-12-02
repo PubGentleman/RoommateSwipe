@@ -913,6 +913,7 @@ export interface PiAutoGroup {
   city?: string;
   state?: string;
   neighborhoods?: string[];
+  /** Legacy derived column; never shown to other people and no function writes it. Do not render it. */
   gender_composition?: string;
   move_in_window_start?: string;
   move_in_window_end?: string;

@@ -20,10 +20,7 @@ const SECTIONS = [
       'Usage and device information: app activity, crash and error reports, and approximate location if you allow it (used for maps and nearby listings).',
     ],
   },
-  {
-    title: 'Gender (optional)',
-    body: GENDER_PRIVACY_LINE,
-  },
+  ...(GENDER_PRIVACY_LINE ? [{ title: 'Gender (optional)', body: GENDER_PRIVACY_LINE }] : []),
   {
     title: 'How we use it',
     body: 'To run Rhome: create your account, show you matches and listings, deliver messages, process payments, keep the service working, prevent abuse, and meet legal obligations. Retention periods: TBD.',

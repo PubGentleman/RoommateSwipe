@@ -1,5 +1,7 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP } from '../../../constants/genderFieldCopy';
+import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../../constants/genderFieldCopy';
+import { gateGenderPreferenceChange } from '../../../utils/genderPreferenceConfirm';
+import { genderPreferenceConfirmStore } from '../../../utils/genderPreferenceConfirmStore';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
@@ -388,7 +390,11 @@ export default function RoommateOnboardingScreen() {
             label={opt.label}
             subtitle={opt.desc}
             selected={genderPreference === opt.value}
-            onPress={() => setGenderPreference(opt.value)}
+            onPress={async () => {
+              // One-time explainer the first time a preference is turned on; nothing is selected until they confirm.
+              const ok = await gateGenderPreferenceChange({ prev: genderPreference, next: opt.value, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
+              if (ok) setGenderPreference(opt.value);
+            }}
             accentColor="#ec4899"
             role="radio"
           />

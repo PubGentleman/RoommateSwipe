@@ -40,7 +40,6 @@ type Group = {
   budgetMin: number;
   date?: string;
   moveInDays?: number;
-  gender?: string;
   hoods: string[];
   rationale?: string;
   state: CardState;
@@ -101,7 +100,6 @@ function mapPiGroup(g: any): Group {
     budgetMin: g.budget_min ?? 0,
     date: fmtMoveIn(g.move_in_window_start),
     moveInDays: daysUntil(g.move_in_window_start),
-    gender: g.gender_composition || undefined,
     hoods: Array.isArray(g.neighborhoods) ? g.neighborhoods : [],
     rationale: g.pi_rationale || undefined,
     state: isForming ? 'forming' : 'unlock-free',
@@ -556,7 +554,6 @@ function GroupCard({
           <MetaStat icon="users" label="Members" value={filledMembers} />
           <MetaStat icon="dollar-sign" label="Budget" value={g.budget} />
           {g.date ? <MetaStat icon="calendar" label="Move-in" value={g.date} /> : null}
-          {g.gender ? <MetaStat icon="user" label="Gender" value={g.gender} /> : null}
         </View>
 
         <View style={s.hoodRow}>

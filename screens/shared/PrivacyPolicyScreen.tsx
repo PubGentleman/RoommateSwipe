@@ -77,7 +77,7 @@ export default function PrivacyPolicyScreen() {
               You may disable location access at any time in your device settings.
             </ThemedText>
           </SubSection>
-          <ThemedText style={[Typography.body, { marginTop: Spacing.md }]}>{GENDER_PRIVACY_LINE}</ThemedText>
+          {GENDER_PRIVACY_LINE ? <ThemedText style={[Typography.body, { marginTop: Spacing.md }]}>{GENDER_PRIVACY_LINE}</ThemedText> : null}
         </Section>
 
         <Section title="2. How We Use Your Information">

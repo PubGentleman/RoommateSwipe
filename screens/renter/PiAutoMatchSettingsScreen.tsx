@@ -1,5 +1,7 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP } from '../../constants/genderFieldCopy';
+import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
+import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebPiAutoMatchSettingsScreen from '../web/WebPiAutoMatchSettingsScreen';
 import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView, Platform } from 'react-native';
@@ -72,7 +74,7 @@ export const PiAutoMatchSettingsScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
-  const { alert: showAlert } = useConfirm();
+  const { alert: showAlert, confirm } = useConfirm();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavProp>();
 
@@ -178,7 +180,10 @@ export const PiAutoMatchSettingsScreen = () => {
     savePreference('desired_bedroom_count', value);
   };
 
-  const handleGenderPrefChange = (value: GenderPreference) => {
+  const handleGenderPrefChange = async (value: GenderPreference) => {
+    // One-time explainer the first time a preference is turned on; it is not saved until they confirm.
+    const ok = await gateGenderPreferenceChange({ prev: genderPreference, next: value, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
+    if (!ok) return;
     setGenderPreference(value);
     savePreference('household_gender_preference', value);
   };
