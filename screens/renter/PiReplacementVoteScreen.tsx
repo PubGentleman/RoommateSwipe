@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,11 +87,11 @@ export function PiReplacementVoteScreen() {
       const decliner = members.find(m => m.status === 'declined');
       if (decliner) {
         const { data: declinerProfile } = await supabase
-          .from('profiles')
-          .select('first_name, full_name')
-          .eq('user_id', decliner.user_id)
-          .single();
-        setDeclinerName(declinerProfile?.first_name || declinerProfile?.full_name || 'A member');
+          .from('users')
+          .select('first_name, display_name')
+          .eq('id', decliner.user_id)
+          .maybeSingle();
+        setDeclinerName(declinerProfile?.first_name || displayNameOf(declinerProfile, 'A member'));
       }
 
       const replacements = members.filter(m => m.is_replacement && m.status === 'pending');
@@ -101,12 +102,13 @@ export function PiReplacementVoteScreen() {
       }
 
       const replacementUserIds = replacements.map(r => r.user_id);
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, first_name, full_name, age, occupation, avatar_url, preferred_neighborhoods, max_budget')
-        .in('user_id', replacementUserIds);
-
-      const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
+      // names/age/photo/neighborhoods are on users ("First L." only); the budget is on profiles.budget_max
+      const [{ data: people }, { data: budgets }] = await Promise.all([
+        supabase.from('users').select('id, first_name, display_name, host_type, company_name, age, occupation, avatar_url, preferred_neighborhoods').in('id', replacementUserIds),
+        supabase.from('profiles').select('user_id, budget_max').in('user_id', replacementUserIds),
+      ]);
+      const budgetById = new Map((budgets || []).map((b: any) => [b.user_id, b.budget_max]));
+      const profileMap = new Map((people || []).map((p: any) => [p.id, { ...p, max_budget: budgetById.get(p.id) }]));
 
       const mapped: CandidateProfile[] = replacements.map(rep => {
         const profile = profileMap.get(rep.user_id);
@@ -116,7 +118,7 @@ export function PiReplacementVoteScreen() {
         return {
           memberId: rep.id,
           userId: rep.user_id,
-          name: profile?.first_name || profile?.full_name || 'Unknown',
+          name: profile?.first_name || displayNameOf(profile, 'Unknown'),
           age: profile?.age,
           occupation: profile?.occupation,
           photo: profile?.avatar_url,

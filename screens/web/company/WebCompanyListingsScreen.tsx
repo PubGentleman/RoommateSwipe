@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -54,7 +55,7 @@ export default function WebCompanyListingsScreen() {
     try {
       const { data: listings, error } = await supabase
         .from('listings')
-        .select('id, address, neighborhood, price, bedrooms, is_active, is_rented, is_paused, assigned_agent_id, agent:users!listings_assigned_agent_id_fkey(id, full_name)')
+        .select('id, address, neighborhood, price, bedrooms, is_active, is_rented, is_paused, assigned_agent_id, agent:users!listings_assigned_agent_id_fkey(id, display_name)')
         .eq('host_id', user.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -87,7 +88,7 @@ export default function WebCompanyListingsScreen() {
           price: l.price || 0,
           bedrooms: l.bedrooms || 0,
           status: statusOf(l),
-          agentName: a?.full_name || 'Unassigned',
+          agentName: a ? displayNameOf(a, 'Unassigned') : 'Unassigned',
           views: viewsById.get(l.id) || 0,
           inquiries: inquiriesByListing.get(l.id) || 0,
         };

@@ -1,3 +1,4 @@
+import { fetchAdminNames } from './adminNames';
 import { supabase } from '../lib/supabase';
 import { withTimeout } from '../utils/asyncHelpers';
 
@@ -119,9 +120,7 @@ export async function getAllSupportThreads(statusFilter: 'open' | 'closed' | 'al
   let query = supabase
     .from('matches')
     .select(`
-      id, support_status, created_at, closed_at,
-      user1:users!user_id_1(id, full_name, avatar_url, email),
-      user2:users!user_id_2(id, full_name, avatar_url, email)
+      id, support_status, created_at, closed_at, user_id_1, user_id_2
     `)
     .eq('is_support_thread', true)
     .order('created_at', { ascending: false });
@@ -135,6 +134,11 @@ export async function getAllSupportThreads(statusFilter: 'open' | 'closed' | 'al
 
   const threadIds = data.map(t => t.id);
   if (threadIds.length === 0) return [];
+
+  // Staff-only names through admin_user_names (draft 23); the users embed needed full_name/email, which a direct select cannot read.
+  const names = await fetchAdminNames(data.flatMap((t: any) => [t.user_id_1, t.user_id_2]));
+  const refOf = (id: string) => ({ id, full_name: names[id]?.full_name ?? null, avatar_url: names[id]?.avatar_url ?? null, email: names[id]?.email ?? null });
+  data.forEach((t: any) => { t.user1 = refOf(t.user_id_1); t.user2 = refOf(t.user_id_2); });
 
   const { data: lastMessages } = await withTimeout(
     supabase

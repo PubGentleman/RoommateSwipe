@@ -11,6 +11,7 @@ import {
 } from '../_shared/matching/index.ts';
 import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
+import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -149,7 +150,7 @@ serve(async (req) => {
     // gated listing preference check below, server-side only), occupation or zodiac.
     const { data: candidateUsers } = await supabase
       .from('users')
-      .select('id, full_name, gender, role, onboarding_step')
+      .select('id, display_name, first_name, host_type, company_name, gender, role, onboarding_step')
       .in('id', candidateUserIds)
       .eq('role', 'renter')
       .eq('onboarding_step', 'complete')
@@ -314,7 +315,7 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
         target_id: r._real,
         // Display name is looked up server-side; the model never saw it.
         name: r.type === 'renter'
-          ? stripName(userMap.get(r._real)?.full_name)
+          ? firstNameOf(userMap.get(r._real), 'User')
           : sanitizeValue((groupCandidates || []).find((g: any) => g.id === r._real)?.name),
         match_strength: validStrengths.includes(r.match_strength) ? r.match_strength : 'moderate',
         reason: r.reason || 'Potential fit based on budget and preferences',

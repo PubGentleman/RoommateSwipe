@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -58,11 +59,11 @@ export function JoinTeamScreen() {
 
     const { data: company } = await supabase
       .from('users')
-      .select('full_name, company_name')
+      .select('display_name, company_name')
       .eq('id', member.company_id)
       .single();
 
-    setCompanyName(company?.company_name || company?.full_name || 'Company');
+    setCompanyName(company?.company_name || displayNameOf(company, 'Company'));
     setInvite(member);
     setStatus('ready');
   };

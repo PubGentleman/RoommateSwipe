@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { fetchAdminNames } from './adminNames';
 
 import { fetchOwnUserRowIfSelf } from '../lib/publicColumns';
 import { AFFILIATE_PROGRAM_ENABLED } from '../constants/noLicenseFlags';
@@ -608,11 +609,8 @@ export async function getAdminPayoutEmails(
 
   let nameMap: Record<string, string | null> = {};
   if (userIds.length) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('id, full_name')
-      .in('id', userIds);
-    nameMap = Object.fromEntries((users || []).map((u: any) => [u.id, u.full_name]));
+    const staffNames = await fetchAdminNames(userIds);   // staff-only names (draft 23); a direct users select cannot read full_name
+    nameMap = Object.fromEntries(Object.values(staffNames).map((u) => [u.id, u.full_name]));
   }
 
   return (data as any[]).map((row) => ({
@@ -916,12 +914,8 @@ export async function getAffiliatesWithUnpaidReferrals(): Promise<AffiliateWithU
   if (!affiliates || affiliates.length === 0) return [];
 
   const userIds = affiliates.map((a) => a.user_id);
-  const { data: users } = await supabase
-    .from('users')
-    .select('id, full_name, email')
-    .in('id', userIds);
-
-  const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+  const staffNames = await fetchAdminNames(userIds);   // staff-only names and e-mail (draft 23)
+  const userMap = new Map(Object.values(staffNames).map((u) => [u.id, u]));
 
   return affiliates
     .map((a: any) => {
@@ -1041,11 +1035,8 @@ export async function getAdminAffiliateSummaryEmails(): Promise<AdminAffiliateSu
   );
   let nameMap: Record<string, string | null> = {};
   if (userIds.length) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('id, full_name')
-      .in('id', userIds);
-    nameMap = Object.fromEntries((users || []).map((u: any) => [u.id, u.full_name]));
+    const staffNames = await fetchAdminNames(userIds);   // staff-only names (draft 23); a direct users select cannot read full_name
+    nameMap = Object.fromEntries(Object.values(staffNames).map((u) => [u.id, u.full_name]));
   }
 
   return (data as any[]).map((row) => ({

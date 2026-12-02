@@ -1,3 +1,4 @@
+import { computeDisplayName, ownNameParts } from '../../utils/displayName';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -91,7 +92,7 @@ export default function GroupInviteAcceptScreen() {
       if (emailInvite) {
         await acceptGroupInvite(emailInvite.invite_code, user.id);
       } else {
-        const result = await joinGroupByCode(user.id, inviteCode, user.name || 'Member');
+        const result = await joinGroupByCode(user.id, inviteCode, (() => { const n = ownNameParts(user as any); return computeDisplayName(n.first, n.last, user.name) || 'Member'; })());
         if (!result.success) {
           setError('Failed to join group');
           setJoining(false);

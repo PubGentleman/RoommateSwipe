@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -78,7 +79,7 @@ export default function WebCompanyDashboardScreen() {
         getConversations(user.id).catch(() => [] as Conv[]),
         supabase
           .from('team_members')
-          .select('member_id, role, user:users!team_members_member_id_fkey(id, full_name, avatar_url)')
+          .select('member_id, role, user:users!team_members_member_id_fkey(id, display_name, avatar_url)')
           .eq('status', 'active')
           .eq('company_id', user.id)
           .limit(8),
@@ -281,7 +282,7 @@ export default function WebCompanyDashboardScreen() {
                   </View>
                 ) : team.map((t, i) => {
                   const u = t.user;
-                  const name = u?.full_name || 'Team member';
+                  const name = displayNameOf(u, 'Team member');
                   return (
                     <View key={t.user_id || i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.lineLight }}>
                       <Avatar initials={initialsOf(name)} color={TEAM_COLORS[i % TEAM_COLORS.length]} size={32} />

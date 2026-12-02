@@ -1,3 +1,4 @@
+import { fetchAdminNames } from './adminNames';
 import { supabase } from '../lib/supabase';
 import { displayNameOf } from '../utils/displayName';
 
@@ -230,7 +231,7 @@ export async function getModerationQueue(filters: {
 }): Promise<ModerationReportItem[]> {
   let query = supabase
     .from('reports')
-    .select('*, reporter:users!reporter_id(full_name)')
+    .select('*')
     .in('status', ['pending', 'reviewed'])
     .order('created_at', { ascending: false })
     .limit(100);
@@ -240,6 +241,10 @@ export async function getModerationQueue(filters: {
 
   const { data, error } = await query;
   if (error) throw error;
+
+  // Reporter names for staff only, through admin_user_names (a users embed needs full_name, which is not readable by direct select).
+  const reporterNames = await fetchAdminNames((data || []).map((r: any) => r.reporter_id));
+  for (const r of (data || []) as any[]) r.reporter = { full_name: reporterNames[r.reporter_id]?.full_name ?? null };
 
   const grouped = new Map<string, any>();
   for (const report of data || []) {

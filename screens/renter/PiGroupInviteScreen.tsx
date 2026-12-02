@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -164,15 +165,15 @@ export const PiGroupInviteScreen = () => {
       const memberIds = otherMembers.map(m => m.user_id);
       if (memberIds.length > 0) {
         const { data: profiles } = await supabase
-          .from('profiles')
-          .select('user_id, full_name, age, occupation, avatar_url, preferred_neighborhoods')
-          .in('user_id', memberIds);
+          .from('users')   // names, age, photo and neighborhoods live on users (profiles has none of these columns); "First L." only
+          .select('id, display_name, first_name, host_type, company_name, age, occupation, avatar_url, preferred_neighborhoods')
+          .in('id', memberIds);
 
         const memberProfiles: MemberProfile[] = (profiles ?? []).map((p: Record<string, unknown>) => {
-          const memberRow = otherMembers.find(m => m.user_id === p.user_id);
+          const memberRow = otherMembers.find(m => m.user_id === p.id);
           return {
-            userId: p.user_id as string,
-            name: (p.full_name as string) ?? 'Roommate',
+            userId: p.id as string,
+            name: displayNameOf(p, 'Roommate'),
             age: p.age as number | undefined,
             occupation: p.occupation as string | undefined,
             photo: p.avatar_url as string | undefined,

@@ -13,6 +13,7 @@
 // Keep verify_jwt = true (as deployed today). Anon-key JWTs pass the gateway, so the function itself decides: webhook branch needs the service-role key or PUSH_WEBHOOK_SECRET; client branch checks the user JWT. Use verify_jwt = false only if a DB webhook must send PUSH_WEBHOOK_SECRET instead of a JWT.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser, sendPushToUser } from '../_shared/pushNotifications.ts';
+import { displayNameOf, NAME_COLUMNS } from '../_shared/displayName.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -106,9 +107,9 @@ Deno.serve(async (req: Request) => {
       const { data: match } = await admin.from('matches').select('user_id_1, user_id_2').eq('id', match_id).maybeSingle();
       if (!match || ![match.user_id_1, match.user_id_2].includes(sender_id)) return json({ ok: true, skipped: 'sender not in match' });
       const recipientId = match.user_id_1 === sender_id ? match.user_id_2 : match.user_id_1;
-      const { data: sender } = await admin.from('users').select('full_name').eq('id', sender_id).maybeSingle();
+      const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', sender_id).maybeSingle();
       await sendPushToUser(admin, recipientId, 'message', {
-        title: sender?.full_name || 'Someone',
+        title: displayNameOf(sender, 'Someone'),
         body: preview(content, message_type),
         data: { type: 'new_message', matchId: match_id, senderId: sender_id },
         channelId: 'messages',
@@ -118,12 +119,12 @@ Deno.serve(async (req: Request) => {
       const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', group_id).eq('status', 'active').neq('user_id', sender_id);
       if (!members?.length) return json({ ok: true, skipped: 'no recipients' });
       const { data: group } = await admin.from('groups').select('name, listing_address').eq('id', group_id).maybeSingle();
-      const { data: sender } = await admin.from('users').select('full_name').eq('id', sender_id).maybeSingle();
+      const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', sender_id).maybeSingle();
       const groupName = group?.name || group?.listing_address || 'Group';
       for (const m of members) {
         await sendPushToUser(admin, m.user_id, 'message', {
           title: groupName,
-          body: `${sender?.full_name || 'Someone'}: ${preview(content)}`,
+          body: `${displayNameOf(sender, 'Someone')}: ${preview(content)}`,
           data: { type: 'new_group_message', groupId: group_id, senderId: sender_id },
           channelId: 'messages',
         });

@@ -9,16 +9,18 @@
  * New columns are not readable until they are added to the migration grant AND to these lists.
  *
  * Names: other people's names are shown as `display_name` ("First L.", draft 16_display_name.sql; utils/displayName.ts).
- * `full_name` and `last_name` stay in this list ONLY until the separate, later revoke migration: remove them here then.
- * Order: apply draft 16 BEFORE deploying a build that selects display_name.
+ * `full_name` and `last_name` are NOT in this list (Elon's decision (5), Dec 2 2026): no last names from the API for anyone. Draft 24 (migration C) revokes
+ * them from `authenticated`; until C is applied the columns are still readable by old builds, but this build never selects them.
+ * Your own full name comes from fetchMyUserRow(); staff read names through admin_user_names / admin_search_users (draft 23).
+ * Order: drafts 16 and 21 first (display_name, business names), this build, then draft 24 only after the gates in plan-last-name-privacy.md.
  */
 import { supabase } from './supabase';
 
 export const USER_PUBLIC_COLUMNS = [
-  'id', 'role', 'display_name', 'full_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'gender', 'occupation',
+  'id', 'role', 'display_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'gender', 'occupation',
   'location', 'neighborhood', 'city', 'state', 'onboarding_step', 'created_at', 'updated_at',
   'verification', 'license_number', 'agency_name', 'company_name', 'license_state',
-  'license_verified', 'license_verification_status', 'first_name', 'last_name', 'response_rate',
+  'license_verified', 'license_verification_status', 'first_name', 'response_rate',
   'preferred_neighborhoods', 'preferred_bedrooms', 'amenity_preferences',
   'nice_to_have_amenities', 'move_in_timeline', 'apartment_search_type',
   'listing_type_preference', 'host_badge', 'accept_agent_offers', 'host_avg_rating',

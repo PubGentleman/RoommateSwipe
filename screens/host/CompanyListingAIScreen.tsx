@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, Pressable, StyleSheet,
@@ -305,9 +306,9 @@ export const CompanyListingAIScreen = () => {
               {pairingResult.recommendedGroupProfiles?.map((profile: any, i: number) => (
                 <View key={i} style={styles.profileRow}>
                   <LinearGradient colors={[ACCENT + '40', ACCENT + '20']} style={styles.profileAvatar}>
-                    <Text style={styles.profileInitial}>{profile.full_name?.[0] || profile.first_name?.[0] || '?'}</Text>
+                    <Text style={styles.profileInitial}>{displayNameOf(profile, '?')[0] || '?'}</Text>
                   </LinearGradient>
-                  <Text style={styles.profileName}>{profile.full_name || `${profile.first_name} ${profile.last_name}`}</Text>
+                  <Text style={styles.profileName}>{displayNameOf(profile, 'Renter')}</Text>
                   <Text style={styles.profileBudget}>${profile.budget_per_person_max || profile.budget_max || '?'}/mo</Text>
                 </View>
               ))}

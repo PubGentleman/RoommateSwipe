@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Pressable, Image,
@@ -82,15 +83,15 @@ export const PiClaimedGroupDetailScreen = () => {
       const memberUserIds = memberData.map(m => m.user_id);
       if (memberUserIds.length > 0) {
         const { data: profileData } = await supabase
-          .from('profiles')
-          .select('user_id, full_name, avatar_url, age, bio, occupation, city')
-          .in('user_id', memberUserIds);
+          .from('users')   // names, photo, age, bio, city live on users (profiles has none of them); "First L." only
+          .select('id, display_name, first_name, host_type, company_name, avatar_url, age, bio, occupation, city')
+          .in('id', memberUserIds);
 
-        const enriched: MemberProfile[] = (profileData || []).map(p => {
-          const memberRow = memberData.find(m => m.user_id === p.user_id);
+        const enriched: MemberProfile[] = (profileData || []).map((p: any) => {
+          const memberRow = memberData.find(m => m.user_id === p.id);
           return {
-            id: p.user_id,
-            full_name: p.full_name,
+            id: p.id,
+            full_name: displayNameOf(p, 'Member'),
             avatar_url: p.avatar_url,
             age: p.age,
             bio: p.bio,

@@ -2,6 +2,7 @@ import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isRestrictedUser } from '../_shared/restricted.ts';
+import { displayNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -29,7 +30,7 @@ serve(async (req) => {
 
     const { data: agentData } = await supabase
       .from('users')
-      .select('agent_plan, full_name')
+      .select('agent_plan')
       .eq('id', user.id)
       .single();
 
@@ -58,7 +59,10 @@ serve(async (req) => {
       .from('users')
       .select(`
         id,
-        full_name,
+        display_name,
+        first_name,
+        host_type,
+        company_name,
         age,
         occupation,
         city,
@@ -133,7 +137,7 @@ RESPONSE FORMAT:
     const renterSummaries = renters.map((r: any) => {
       const p = Array.isArray(r.profile) ? r.profile[0] : (r.profile ?? {});
       const interests = p.interests?.length ? p.interests : (p.interest_tags ?? []);
-      return `RENTER: ${r.full_name} (ID: ${r.id})
+      return `RENTER: ${displayNameOf(r, 'Renter')} (ID: ${r.id})
   Age: ${r.age} | Gender: ${r.gender ?? 'not specified'} | Occupation: ${r.occupation}
   Budget: $${p.budget_per_person_min ?? 0}–$${p.budget_per_person_max ?? p.budget_max ?? 0}/mo per person
   Move-in: ${p.move_in_date ?? 'flexible'}

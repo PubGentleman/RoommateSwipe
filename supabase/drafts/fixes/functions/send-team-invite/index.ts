@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { displayNameOf } from '../_shared/displayName.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -62,12 +63,12 @@ Deno.serve(async (req) => {
 
     const { data: companyUser } = await supabase
       .from('users')
-      .select('full_name, company_name')
+      .select('display_name, first_name, host_type, company_name')
       .eq('id', caller.id)
       .single();
 
-    const companyName = companyUser?.company_name || companyUser?.full_name || 'Your Company';
-    const inviterName = companyUser?.full_name || 'Team Owner';
+    const companyName = companyUser?.company_name || displayNameOf(companyUser, 'Your Company');
+    const inviterName = displayNameOf(companyUser, 'Team Owner');
     const email = member.email;
     const role = member.role;
 

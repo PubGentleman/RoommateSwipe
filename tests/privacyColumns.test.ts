@@ -16,6 +16,10 @@ const migration = fs.readFileSync(
 const draft16 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/16_display_name.sql'), 'utf8');
 const draft16Users = (draft16.match(/grant select \(([^)]*)\) on public\.users to authenticated/)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
+// Draft 24 (migration C, not applied) revokes these two from `authenticated`: the app lists no longer contain them (this build never selects them).
+const draft24 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/24_revoke_last_name_full_name_C.sql'), 'utf8');
+const revokedByC = (draft24.match(/^revoke select \(([^)]*)\) on public\.users from authenticated/m)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
 const grantList = (table: string): string[] => {
   const m = migration.match(new RegExp(`grant select \\(([^)]*)\\) on public\\.${table} to authenticated`));
   expect(m, `grant block for ${table}`).toBeTruthy();
@@ -26,7 +30,9 @@ describe('PII column privacy for users/profiles', () => {
   beforeEach(() => { calls.length = 0; });
 
   it('the app column lists match the migration grants exactly', () => {
-    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].sort());
+    expect(revokedByC.sort()).toEqual(['full_name', 'last_name']);
+    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].filter((c) => !revokedByC.includes(c)).sort());
+    for (const c of revokedByC) expect(USER_PUBLIC_COLUMNS as readonly string[]).not.toContain(c);
     expect([...PROFILE_PUBLIC_COLUMNS].sort()).toEqual(grantList('profiles').sort());
   });
 
@@ -40,7 +46,7 @@ describe('PII column privacy for users/profiles', () => {
       expect(USER_PRIVATE_COLUMNS).toContain(c);
     for (const c of ['coordinates', 'ideal_roommate_text', 'safety_mode_enabled', 'pi_auto_match_enabled'])
       expect(PROFILE_PRIVATE_COLUMNS).toContain(c);
-    for (const c of ['id', 'full_name', 'avatar_url', 'bio', 'age', 'gender', 'occupation', 'city', 'verification', 'identity_verified', 'selfie_verified', 'adult_verified', 'license_verified', 'onboarding_step', 'role', 'last_active_at', 'host_badge'])
+    for (const c of ['id', 'display_name', 'first_name', 'avatar_url', 'bio', 'age', 'gender', 'occupation', 'city', 'verification', 'identity_verified', 'selfie_verified', 'adult_verified', 'license_verified', 'onboarding_step', 'role', 'last_active_at', 'host_badge'])
       expect(USER_PUBLIC_COLUMNS).toContain(c);
     for (const c of ['user_id', 'budget_min', 'budget_max', 'cleanliness', 'sleep_schedule', 'photos', 'interests', 'preferred_neighborhoods', 'dealbreakers', 'search_paused'])
       expect(PROFILE_PUBLIC_COLUMNS).toContain(c);

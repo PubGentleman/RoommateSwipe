@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
@@ -1576,7 +1577,7 @@ export const ProfileScreen = () => {
           stats: profileStats?.profile_stats || { matchCount: 0, groupCount: 0, responseRate: 0, memberSince: '' },
           testimonials: testimonials.map((t: any) => ({
             id: t.id,
-            authorName: t.author?.full_name || 'Anonymous',
+            authorName: displayNameOf(t.author, 'Anonymous'),
             authorPhoto: t.author?.avatar_url,
             relationship: t.relationship,
             content: t.content,

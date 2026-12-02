@@ -10,6 +10,7 @@ import {
   genderPreferenceAllows, validatePiOutput, type SelfGender,
 } from '../_shared/matching/index.ts';
 import { restrictedIdSet } from '../_shared/restricted.ts';
+import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -20,7 +21,7 @@ const ELIGIBLE_ACTIVE_DAYS = 30;
 
 interface CandidateProfile {
   user_id: string;
-  full_name: string;
+  display_name: string;
   /** Self-identified gender, normalized; undefined when blank (never defaulted). Used only
    *  for members' own opt-in household preference, never scored or sent to the model. */
   gender: SelfGender | undefined;
@@ -298,7 +299,7 @@ serve(async (req) => {
         const u = userMap.get(p.user_id)!;
         return {
           user_id: p.user_id,
-          full_name: u.full_name || u.name || 'User',
+          display_name: displayNameOf(u, 'User'),   // "First L." only
           gender: normalizeSelfGender(u.gender ?? p.gender),
           gender_filter_opt_in: typeof p.gender_filter_opt_in === 'boolean' ? p.gender_filter_opt_in : normalizeGenderPreference(p.household_gender_preference) !== 'any',
           city: p.city || '',
@@ -482,7 +483,7 @@ Respond with ONLY this JSON:
           .map((mi: any) => ({ ...mi, user_id: reg.resolve(mi.user_id) }));
 
         results.push({
-          members: group.map(m => ({ user_id: m.user_id, name: stripName(m.full_name) })),
+          members: group.map(m => ({ user_id: m.user_id, name: stripName(m.display_name) })),
           avgScore,
           minScore,
           validation: result,
@@ -602,7 +603,7 @@ async function handleReplacementFlow(
     const u = currentUserMap.get(m.user_id) || ({} as Record<string, any>);
     return {
       user_id: m.user_id,
-      full_name: u.full_name || u.name || 'User',
+      display_name: displayNameOf(u, 'User'),   // "First L." only
       gender: normalizeSelfGender(u.gender),
       gender_filter_opt_in: u.gender_filter_opt_in === true,
       city: group.city || '',
@@ -657,7 +658,7 @@ async function handleReplacementFlow(
     group_id: groupId,
     replacements: replacements.map(r => ({
       user_id: r.user_id,
-      name: stripName(r.full_name),
+      name: stripName(r.display_name),
     })),
   });
 }

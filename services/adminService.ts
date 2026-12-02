@@ -1,3 +1,4 @@
+import { fetchAdminNames } from './adminNames';
 import { supabase } from '../lib/supabase';
 import { withTimeout } from '../utils/asyncHelpers';
 
@@ -35,23 +36,17 @@ export async function getUsers(options: {
   offset?: number;
   filter?: 'all' | 'premium' | 'free' | 'suspended' | 'banned';
 }) {
-  let query = supabase
-    .from('users')
-    .select('id, email, full_name, avatar_url, role, status, created_at, last_active_at, premium_until, onboarding_step, city, state')
-    .neq('id', '00000000-0000-0000-0000-000000000001')
-    .order('created_at', { ascending: false })
-    .range(options.offset || 0, (options.offset || 0) + (options.limit || 50) - 1);
-
-  if (options.search) {
-    query = query.or(`full_name.ilike.%${options.search}%,email.ilike.%${options.search}%`);
-  }
-
-  if (options.filter === 'suspended') query = query.eq('status', 'suspended');
-  else if (options.filter === 'banned') query = query.eq('status', 'banned');
-  else if (options.filter === 'premium') query = query.not('premium_until', 'is', null).gte('premium_until', new Date().toISOString());
-
-  const { data, count } = await withTimeout(query);
-  return { users: data || [], count: count || 0 };
+  // Staff list through the gated RPC (it returns real names and e-mail for staff only); `users.email` and the name columns are not readable by direct select.
+  const { data, error } = await withTimeout(
+    supabase.rpc('admin_search_users', { p_query: options.search || null, p_limit: options.limit || 50, p_offset: options.offset || 0 })
+  );
+  if (error) throw new Error(error.message);
+  const payload: any = data || {};
+  let users: any[] = (payload.rows || []).filter((u: any) => u.id !== '00000000-0000-0000-0000-000000000001');
+  if (options.filter === 'suspended') users = users.filter((u) => u.status === 'suspended');
+  else if (options.filter === 'banned') users = users.filter((u) => u.status === 'banned');
+  else if (options.filter === 'premium') users = users.filter((u) => u.premium_until && new Date(u.premium_until) >= new Date());
+  return { users, count: payload.total || 0 };
 }
 
 export async function getUserDetail(userId: string) {
@@ -91,18 +86,18 @@ export async function revokePremium(userId: string) {
 export async function getReports(statusFilter: 'pending' | 'reviewed' | 'dismissed' | 'actioned' | 'all' = 'all') {
   let query = supabase
     .from('reports')
-    .select(`
-      *,
-      reporter:users!reporter_id(id, full_name, avatar_url),
-      reported_user:users!reported_user_id(id, full_name, avatar_url)
-    `)
+    .select('*')
     .order('created_at', { ascending: false })
     .limit(100);
 
   if (statusFilter !== 'all') query = query.eq('status', statusFilter);
 
   const { data } = await withTimeout(query);
-  return data || [];
+  const rows: any[] = data || [];
+  // Names for staff only, through admin_user_names (the users embed needs full_name, which is not readable by direct select).
+  const names = await fetchAdminNames(rows.flatMap((r) => [r.reporter_id, r.reported_type === 'user' ? r.reported_id : r.reported_user_id]));
+  const ref = (id?: string | null) => (id && names[id] ? { id, full_name: names[id].full_name, avatar_url: names[id].avatar_url } : null);
+  return rows.map((r) => ({ ...r, reporter: ref(r.reporter_id), reported_user: ref(r.reported_type === 'user' ? r.reported_id : r.reported_user_id) }));
 }
 
 export async function updateReportStatus(reportId: string, status: string, adminNotes?: string, reviewedBy?: string) {
@@ -165,17 +160,16 @@ export async function createNotification(notification: {
 export async function getPhotoModeration(statusFilter: 'pending' | 'approved' | 'rejected' | 'all' = 'pending') {
   let query = supabase
     .from('photo_moderation')
-    .select(`
-      *,
-      user:users!user_id(id, full_name, avatar_url, email)
-    `)
+    .select('*')
     .order('created_at', { ascending: false })
     .limit(100);
 
   if (statusFilter !== 'all') query = query.eq('status', statusFilter);
 
   const { data } = await withTimeout(query);
-  return data || [];
+  const rows: any[] = data || [];
+  const names = await fetchAdminNames(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ ...r, user: names[r.user_id] ? { id: r.user_id, full_name: names[r.user_id].full_name, avatar_url: names[r.user_id].avatar_url, email: names[r.user_id].email } : null }));
 }
 
 export async function moderatePhoto(photoId: string, status: 'approved' | 'rejected', reason?: string, reviewedBy?: string) {

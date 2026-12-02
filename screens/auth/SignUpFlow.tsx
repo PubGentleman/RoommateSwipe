@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { saveSignupChoices, saveSignupPhoto } from '../../services/signupPhotoService';
 import {
   View,
   Text,
@@ -338,27 +339,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
         const { supabase: sb } = await import('../../lib/supabase');
         const { data: { user: authUser } } = await sb.auth.getUser();
         if (authUser) {
-          const userUpdates: Record<string, any> = {};
-          if (state.city) {
-            userUpdates.city = state.city;
-            userUpdates.state = state.locationState;
-            userUpdates.neighborhood = state.locationNeighborhood;
-            userUpdates.borough = state.locationBorough;
-            userUpdates.lat = state.locationLat;
-            userUpdates.lng = state.locationLng;
-          }
+          const saveErr = await saveSignupChoices(authUser.id, state as any);
+          if (saveErr) console.warn('[SignUp] Saving location/search choices failed:', saveErr);
           if (state.accountType === 'renter' && state.renterIntent) {
-            userUpdates.apartment_search_type = state.renterIntent;
-            userUpdates.listing_type_preference = state.renterListingPref;
-          }
-          if (Object.keys(userUpdates).length > 0) {
-            await sb.from('users').update(userUpdates).eq('id', authUser.id);
-          }
-          if (state.accountType === 'renter' && state.renterIntent) {
-            await sb.from('profiles').update({
-              apartment_search_type: state.renterIntent,
-              listing_type_preference: state.renterListingPref,
-            }).eq('user_id', authUser.id);
             try {
               await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify({
                 apartment_search_type: state.renterIntent,
@@ -389,10 +372,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               if (urlData?.publicUrl) {
                 // Cache-bust: re-uploading to the same path must not show the old CDN copy.
                 const photoUrl = `${urlData.publicUrl}?v=${Date.now()}`;
-                await supabase.from('users').update({
-                  avatar_url: photoUrl,
-                  photos: [photoUrl],
-                }).eq('id', authUser.id);
+                const photoErr = await saveSignupPhoto(authUser.id, photoUrl, state.accountType === 'renter');
+                if (photoErr) console.warn('[SignUp] Saving profile photo failed:', photoErr);
               }
             } else {
               console.warn('[SignUp] Profile photo upload failed:', uploadErr.message);

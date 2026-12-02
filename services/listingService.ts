@@ -360,7 +360,7 @@ export async function getCompanyAgents(companyUserId: string): Promise<{ id: str
   try {
     const { data, error } = await supabase
       .from('team_members')
-      .select('member_id, full_name, email')
+      .select('member_id')
       .eq('company_id', companyUserId)
       .eq('status', 'active')
       .eq('role', 'agent');

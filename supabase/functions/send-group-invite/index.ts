@@ -12,6 +12,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser } from '../_shared/pushNotifications.ts';
 import { eitherRestricted } from '../_shared/restricted.ts';
+import { displayNameOf, NAME_COLUMNS } from '../_shared/displayName.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -57,8 +58,8 @@ Deno.serve(async (req: Request) => {
     if (!codeRow?.code || !codeRow.enabled) return json({ error: 'The group invite link is turned off. Turn it on first.' }, 409);
 
     const { data: group } = await admin.from('groups').select('name').eq('id', invite.group_id).maybeSingle();
-    const { data: inviterRow } = await admin.from('users').select('full_name').eq('id', caller.id).maybeSingle();
-    const inviterName = inviterRow?.full_name || caller.user_metadata?.full_name || 'Someone';
+    const { data: inviterRow } = await admin.from('users').select(NAME_COLUMNS).eq('id', caller.id).maybeSingle();
+    const inviterName = displayNameOf(inviterRow, 'Someone');   // outside invitees see "First L.", never the full name (Elon decision 3)
     const groupName = group?.name || 'a group';
     const site = (Deno.env.get('SITE_URL') || 'https://rhome-web-preview.pages.dev').replace(/\/$/, '');
     const joinLink = `${site}/groups/accept?code=${encodeURIComponent(codeRow.code)}`;

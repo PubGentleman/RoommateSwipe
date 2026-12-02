@@ -1,3 +1,4 @@
+import { displayNameOf } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -114,7 +115,7 @@ export default function WebPromoteAdminScreen() {
           members.map((m, idx) => {
             const grad = GRADIENTS[idx % GRADIENTS.length];
             const isSel = selected === m.userId;
-            const name = m.user?.full_name || 'Member';
+            const name = displayNameOf(m.user, 'Member');
             return (
               <Pressable
                 key={m.id}

@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
+import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -122,7 +123,7 @@ async function handleRequest(userId: string) {
 
   const { data: matchUsers } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url')
+    .select('id, display_name, first_name, host_type, company_name, avatar_url')
     .in('id', topMatchIds);
 
   if (!matchUsers || matchUsers.length === 0) {
@@ -151,7 +152,7 @@ async function handleRequest(userId: string) {
     .insert({
       suggested_to_user_id: userId,
       suggested_member_ids: topMatchIds,
-      suggested_member_names: matchUsers.map(u => u.full_name),
+      suggested_member_names: matchUsers.map(u => displayNameOf(u, 'Roommate')),
       avg_compatibility: avgScore,
       reason,
     })
@@ -162,7 +163,7 @@ async function handleRequest(userId: string) {
     user_id: userId,
     type: 'ai_group_suggestion',
     title: 'We found great roommate matches for you',
-    body: `${matchUsers.map(u => u.full_name.split(' ')[0]).join(' and ')} are ${avgScore}% compatible with you. Want to form a group?`,
+    body: `${matchUsers.map(u => firstNameOf(u, 'Someone')).join(' and ')} are ${avgScore}% compatible with you. Want to form a group?`,
     data: JSON.stringify({ suggestion_id: suggestion?.id }),
   });
 

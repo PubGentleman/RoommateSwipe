@@ -5,6 +5,7 @@ import {
   getPiNotifContent, sendPushNotifications, verifyCronAuth,
 } from '../_shared/pi-utils.ts';
 import { dropRestricted, restrictedIdSet } from '../_shared/restricted.ts';
+import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -43,7 +44,7 @@ serve(async (req) => {
         const memberUserIds = members.map((m: any) => m.user_id);
         const { data: users } = await supabase
           .from('users')
-          .select('id, full_name, name')
+          .select('id, display_name, first_name, host_type, company_name')
           .in('id', memberUserIds);
         const userMap = new Map((users || []).map((u: any) => [u.id, u]));
         const pausedIds = await restrictedIdSet(supabase, memberUserIds);
@@ -52,7 +53,7 @@ serve(async (req) => {
           .filter((m: any) => m.status === 'accepted' && !pausedIds.has(m.user_id))
           .map((m: any) => {
             const u = userMap.get(m.user_id);
-            return stripName(u?.full_name || u?.name);
+            return firstNameOf(u, 'User');
           })
           .filter(Boolean);
 
@@ -128,7 +129,7 @@ serve(async (req) => {
       const memberUserIds = members.map((m: any) => m.user_id);
       const { data: users } = await supabase
         .from('users')
-        .select('id, full_name, name')
+        .select('id, display_name, first_name, host_type, company_name')
         .in('id', memberUserIds);
       const userMap = new Map((users || []).map((u: any) => [u.id, u]));
       const pausedIds = await restrictedIdSet(supabase, memberUserIds);   // paused members get no notification rows and are not named to others
@@ -194,7 +195,7 @@ serve(async (req) => {
 
         const acceptedNames = accepted.filter((m: any) => !pausedIds.has(m.user_id)).map((m: any) => {
           const u = userMap.get(m.user_id);
-          return stripName(u?.full_name || u?.name);
+          return firstNameOf(u, 'User');
         });
 
         const notifData = {

@@ -2,6 +2,7 @@ import { SONNET_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
+import { displayNameOf } from '../_shared/displayName.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,7 +112,7 @@ serve(async (req) => {
       .select(`
         renter_id,
         profiles:users!company_shortlisted_renters_renter_id_fkey (
-          id, full_name, age, bio,
+          id, display_name, first_name, host_type, company_name, age, bio,
           profile:profiles (
             sleep_schedule, cleanliness, smoking, pets,
             move_in_date, budget_max, budget_per_person_max,
@@ -143,7 +144,7 @@ serve(async (req) => {
         const p = u?.profile;
         return u ? {
           id: u.id,
-          full_name: u.full_name,
+          display_name: displayNameOf(u, 'Renter'),   // "First L." only; the response goes to the company's browser too
           age: u.age,
           bio: u.bio,
           occupation: p?.occupation,
@@ -204,7 +205,7 @@ LISTING TO FILL:
 
 SHORTLISTED CANDIDATES (${renters.length} total):
 ${renters.map((r: any, i: number) => `
-Candidate ${i + 1}: ${r.full_name}
+Candidate ${i + 1}: ${r.display_name}
 - Budget: up to $${r.budget_per_person_max || r.budget_max || 'unknown'}/month per person
 - Move-in: ${r.move_in_date || 'flexible'}
 - Sleep schedule: ${r.sleep_schedule || 'unknown'}

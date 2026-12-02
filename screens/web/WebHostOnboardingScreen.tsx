@@ -1,3 +1,4 @@
+import { fetchMyUserRow } from '../../lib/publicColumns';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -62,15 +63,12 @@ export default function WebHostOnboardingScreen() {
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     try {
-      const { data } = await supabase
-        .from('users')
-        .select('host_type, company_name, agent_license_number, full_name, bio')
-        .eq('id', user.id)
-        .maybeSingle();
+      // Own row through the RPC: after draft 24 a column select of full_name is denied even for your own row; agent_license_number is not a users column (license_number is).
+      const { data } = await fetchMyUserRow();
       if (data) {
         const ht: HostType = (data as any).host_type === 'agent' || (data as any).host_type === 'company' ? (data as any).host_type : 'individual';
         const licenseValue =
-          ht === 'agent' ? ((data as any).agent_license_number ?? '')
+          ht === 'agent' ? ((data as any).license_number ?? '')
           : ht === 'company' ? ((data as any).company_name ?? '')
           : '';
         set({
