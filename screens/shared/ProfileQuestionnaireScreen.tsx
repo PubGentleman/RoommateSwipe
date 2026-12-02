@@ -58,7 +58,7 @@ import { AppHeader } from '../../components/AppHeader';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { tokens } from '../../constants/tokens';
-import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
+import { GENDER_FIELD, GENDER_PREFERENCE_HELP, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
 import { normalizeSelfGender } from '../../utils/matchingCore';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -763,7 +763,7 @@ export const ProfileQuestionnaireScreen = () => {
       ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
       desired_roommate_count: desiredRoommateCount,
       desired_bedroom_count: desiredBedroomCount,
-      ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
+      ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
       pi_auto_match_enabled: piAutoMatchEnabled,
       commute_address: commuteAddress.trim() || undefined,
       profileData: {
@@ -835,7 +835,7 @@ export const ProfileQuestionnaireScreen = () => {
             ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
             desired_roommate_count: desiredRoommateCount,
             desired_bedroom_count: desiredBedroomCount,
-            ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
+            ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
             pi_auto_match_enabled: piAutoMatchEnabled,
             listing_type_preference: user?.profileData?.listing_type_preference,
             apartment_search_type: user?.profileData?.apartment_search_type,
@@ -901,7 +901,7 @@ export const ProfileQuestionnaireScreen = () => {
         ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
         desired_roommate_count: desiredRoommateCount,
         desired_bedroom_count: desiredBedroomCount,
-        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
+        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
         pi_auto_match_enabled: piAutoMatchEnabled,
         listing_type_preference: user?.profileData?.listing_type_preference,
         apartment_search_type: user?.profileData?.apartment_search_type,
@@ -1558,6 +1558,7 @@ export const ProfileQuestionnaireScreen = () => {
               onSelect={(v) => setHouseholdGenderPref(v as any)}
               accentColor="#ec4899"
             />
+            <Text style={{ color: '#9CA3AF', fontSize: 12, marginTop: 6, lineHeight: 17 }}>{GENDER_PREFERENCE_HELP}</Text>
             </>
             ) : null}
 

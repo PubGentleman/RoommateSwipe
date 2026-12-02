@@ -4,6 +4,7 @@ import {
   PROFILE_PHOTOS_BUCKET, LICENSE_DOCUMENTS_BUCKET, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES,
   LICENSE_DOC_MIME_TYPES, resolveUploadType, safeFileName,
 } from '../lib/storageBuckets';
+import { withGenderOptIn } from '../utils/genderPreferenceOptIn';
 import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
 import { createErrorHandler, logError } from '../utils/errorLogger';
@@ -39,6 +40,7 @@ export interface ProfileData {
   desired_roommate_count?: number;
   desired_bedroom_count?: number;
   household_gender_preference?: 'any' | 'male_only' | 'female_only' | 'same_gender';
+  gender_filter_opt_in?: boolean;
   pi_auto_match_enabled?: boolean;
   listing_type_preference?: 'room' | 'entire_apartment' | 'any';
   apartment_search_type?: 'solo' | 'with_partner' | 'with_roommates' | 'have_group' | null;
@@ -109,7 +111,7 @@ export async function updateProfile(userId: string, updates: ProfileData) {
   }
 
   const { data: result, error } = await withRetry(() =>
-    saveOwnProfileRow({ user_id: userId, ...updates, updated_at: new Date().toISOString() })
+    saveOwnProfileRow({ user_id: userId, ...withGenderOptIn(updates), updated_at: new Date().toISOString() })
   );
 
   if (error) {
@@ -140,7 +142,7 @@ const MATCHING_FIELDS: (keyof ProfileData)[] = [
   'interests', 'preferred_neighborhoods', 'zip_code',
   'coordinates', 'ideal_roommate_text',
   'desired_roommate_count', 'desired_bedroom_count',
-  'household_gender_preference', 'pi_auto_match_enabled',
+  'household_gender_preference', 'gender_filter_opt_in', 'pi_auto_match_enabled',
 ];
 
 function hasMatchingFieldChanges(updates: ProfileData): boolean {

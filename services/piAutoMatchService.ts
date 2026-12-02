@@ -1,3 +1,4 @@
+import { withGenderOptIn } from '../utils/genderPreferenceOptIn';
 import { supabase } from '../lib/supabase';
 import { PiAutoGroup, PiAutoGroupMember, PiGroupClaim } from '../types/models';
 import { getAutoClaimLimits } from '../constants/planLimits';
@@ -538,12 +539,13 @@ export async function updateAutoMatchPreferences(
     desired_roommate_count?: number;
     desired_bedroom_count?: number;
     household_gender_preference?: string;
+    gender_filter_opt_in?: boolean;
   }
 ): Promise<boolean> {
   try {
     const { error } = await supabase
       .from('profiles')
-      .update(preferences)
+      .update(withGenderOptIn(preferences))
       .eq('user_id', userId);
     return !error;
   } catch {

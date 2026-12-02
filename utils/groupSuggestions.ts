@@ -4,6 +4,7 @@ import { RoommateProfile } from '../types/models';
 
 import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { displayNameOf } from './displayName';
+import { filterRoommateCandidateIds } from '../services/roommateGenderFilter';
 export async function getSuggestedGroupMembers(
   groupId: string,
   currentUserId: string,
@@ -45,7 +46,13 @@ export async function getSuggestedGroupMembers(
 
   if (!candidates || candidates.length === 0) return [];
 
-  const scored = candidates.map(candidate => {
+  // Roommate gender preference (draft 52): applied on the server against the caller and every active member of this group; fails closed.
+  const genderFilter = await filterRoommateCandidateIds(candidates.map((c: any) => c.id), { groupId });
+  if (!genderFilter.ok) return [];
+  const eligible = candidates.filter((c: any) => genderFilter.allowed.has(c.id));
+  if (eligible.length === 0) return [];
+
+  const scored = eligible.map(candidate => {
     const candidateProfile = mapToRoommateProfile(candidate);
     let totalScore = 0;
 

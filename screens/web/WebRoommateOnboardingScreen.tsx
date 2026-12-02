@@ -5,10 +5,11 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
+import { GENDER_PREFERENCE_HELP } from '../../constants/genderFieldCopy';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
 
-const GENDER_STEP = 3; // index of 'Gender' in STEPS; skipped while GENDER_PREFERENCES_ENABLED is false
+const GENDER_STEP = 3; // index of 'Gender' in STEPS
 const STEPS = ['Budget', 'Room', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
 
 const GENDER_PREF: Array<{ k: string; label: string }> = [
@@ -78,7 +79,7 @@ export default function WebRoommateOnboardingScreen() {
     setSaving(true);
     try {
       await updateProfile(user.id, {
-        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: gender as any } : {}), // OFF: never written, stored value untouched
+        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: gender as any } : {}),
         dealbreakers,
         sleep_schedule: sleep,
         cleanliness: clean,
@@ -174,6 +175,7 @@ export default function WebRoommateOnboardingScreen() {
               {GENDER_PREF.map(o => (
                 <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={() => setGender(o.k)} />
               ))}
+              <Sub>{GENDER_PREFERENCE_HELP}</Sub>
             </View>
           )}
           {step === 4 && (

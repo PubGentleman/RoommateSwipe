@@ -266,3 +266,16 @@ export function applyOptInGenderPreference<T>(
   }
   return { kept, hiddenUnknownGender };
 }
+
+/**
+ * Server-side roommate gender filter result (draft 52, public.filter_roommate_candidates): only the ids the server returned stay.
+ * 'unavailable' (the call failed) fails closed: an opted-in viewer sees nobody, and nobody who opted in themselves is shown. No gender or count is involved.
+ */
+export function keepServerAllowedCandidates<T extends { id: string }>(
+  rows: T[],
+  allowed: ReadonlySet<string> | 'unavailable',
+  ctx: { viewerOptedIn: boolean; candidateOptedIn: (row: T) => boolean },
+): T[] {
+  if (allowed === 'unavailable') return ctx.viewerOptedIn ? [] : rows.filter((r) => !ctx.candidateOptedIn(r));
+  return rows.filter((r) => allowed.has(r.id));
+}

@@ -9,6 +9,9 @@ import { useSavedListings } from './hooks/useSavedListings';
 import { notify } from './_actions';
 import { startListingInquiry, fetchHostSummary, fetchListingReviews } from '../../services/listingInquiryService';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { reportListing } from '../../services/moderationService';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -36,6 +39,8 @@ export default function WebListingDetailScreen() {
   const route = useRoute<R>();
   const nav = useNavigation<any>();
   const { listingId } = route.params || ({} as any);
+  const { user: authUser } = useAuth();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
@@ -225,6 +230,8 @@ export default function WebListingDetailScreen() {
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
             <View style={{ height: 8 }} />
             <Button label="View on map" onPress={() => nav.navigate('WebExplore', { focusListingId: property.id })} variant="ghost" />
+            <View style={{ height: 8 }} />
+            <Button label="Report this listing" onPress={() => (authUser ? setReportOpen(true) : notify('Sign in to report a listing'))} variant="ghost" />
 
             <View style={st.div} />
 
@@ -249,6 +256,13 @@ export default function WebListingDetailScreen() {
           </Card>
         </View>
       </View>
+      <ReportBlockSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        userName={property.title || 'this listing'}
+        type="listing"
+        onReport={async (reason, details) => { await reportListing(authUser!.id, property.id, reason, details); }}
+      />
     </WebPage>
   );
 }

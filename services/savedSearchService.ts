@@ -28,7 +28,6 @@ export interface SavedSearchFilters {
   maxWalkToTransit?: number;
   hostType?: string;
   verifiedOnly?: boolean;
-  genderPreference?: string;
   hostLivesIn?: boolean;
   sortBy?: string;
   neighborhood?: string;

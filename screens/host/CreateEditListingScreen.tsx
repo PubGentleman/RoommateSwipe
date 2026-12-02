@@ -1,4 +1,3 @@
-import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -30,11 +29,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Linking } from 'react-native';
 import {
-  hostGenderPreferenceAllowed,
-  gatedTenantGenderPreference,
   backgroundCheckAllowed,
   findDiscriminatoryListingPhrases,
-  HOST_GENDER_PREFERENCE_DISCLAIMER,
   FAIR_HOUSING_NOTICE,
   TENANT_HOST_235F_NOTICE,
   NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT,
@@ -348,7 +344,6 @@ export const CreateEditListingScreen = () => {
   const [hostLivesIn, setHostLivesIn] = useState(false);
   const [existingRoommatesCount, setExistingRoommatesCount] = useState(0);
   const [requiresBackgroundCheck, setRequiresBackgroundCheck] = useState(false);
-  const [preferredTenantGender, setPreferredTenantGender] = useState<'any' | 'female_only' | 'male_only'>('any');
   // R1: stored attestation that the unit is not publicly assisted.
   const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -475,7 +470,6 @@ export const CreateEditListingScreen = () => {
     if (prop.host_lives_in !== undefined) setHostLivesIn(!!prop.host_lives_in);
     if (prop.existingRoommatesCount !== undefined) setExistingRoommatesCount(prop.existingRoommatesCount);
     if (prop.requires_background_check !== undefined) setRequiresBackgroundCheck(!!prop.requires_background_check);
-    if (prop.preferred_tenant_gender) setPreferredTenantGender(prop.preferred_tenant_gender);
     if ((prop as any).notPubliclyAssistedAttested !== undefined) setNotPubliclyAssistedAttested(!!(prop as any).notPubliclyAssistedAttested);
     if (prop.transitInfo?.stops && prop.transitInfo.stops.length > 0) {
       const stops: TransitStopDisplay[] = prop.transitInfo.stops.map((s: any, i: number) => ({
@@ -704,8 +698,6 @@ export const CreateEditListingScreen = () => {
         room_type: roomType,
         listing_type: roomType === 'entire' ? 'entire_apartment' : roomType === 'shared_room' ? 'shared_room' : 'room',
         // R1 gate: room/shared room + host lives in + individual host + attestation.
-        // OFF (GENDER_PREFERENCES_ENABLED): not part of the save, so a stored value is never overwritten.
-        ...(GENDER_PREFERENCES_ENABLED ? { preferred_tenant_gender: gatedTenantGenderPreference(genderGateInput, preferredTenantGender) } : {}),
         not_publicly_assisted_attested_at: notPubliclyAssistedAttested ? new Date().toISOString() : null,
         not_publicly_assisted_attestation_version: notPubliclyAssistedAttested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
         amenities: selectedAmenities,
@@ -1069,7 +1061,6 @@ export const CreateEditListingScreen = () => {
       <Text style={[wiz.stepLabel, { marginTop: 28 }]}>Room Type</Text>
       {renderSelectionCard('home', 'Entire Place', 'Renters get the whole apartment/house', roomType === 'entire', () => {
         setRoomType('entire');
-        setPreferredTenantGender('any');
         if (isProfessionalHost) setExistingRoommatesCount(0);
       })}
       {renderSelectionCard('user', 'Private Room', 'Renters get a private room in a shared space', roomType === 'room', () => setRoomType('room'))}
@@ -1483,17 +1474,6 @@ export const CreateEditListingScreen = () => {
     </View>
   );
 
-  const genderGateInput = {
-    roomType,
-    hostLivesIn,
-    hostType: isCompanyHost ? 'company' : (user?.hostType ?? 'individual'),
-    notPubliclyAssistedAttested,
-  };
-  const genderPreferenceAllowed = GENDER_PREFERENCES_ENABLED && hostGenderPreferenceAllowed(genderGateInput);
-  // R1 "clear it automatically": any answer that fails the gate resets the preference.
-  useEffect(() => {
-    if (!genderPreferenceAllowed && preferredTenantGender !== 'any') setPreferredTenantGender('any');
-  }, [genderPreferenceAllowed, preferredTenantGender]);
   const showTenantHostNotice = propertyType === 'sublet' || roomType === 'room' || roomType === 'shared_room';
   const bgCheckAllowedHere = backgroundCheckAllowed({ city, state });
 
@@ -1555,44 +1535,6 @@ export const CreateEditListingScreen = () => {
         </Pressable>
       ) : null}
 
-      {genderPreferenceAllowed ? (
-        <View style={{ marginTop: 24 }}>
-          <Text style={styles.label}>Tenant Gender Preference</Text>
-          <Text style={wiz.hintText}>Optional. Only because you live in this unit and are renting a room in it.</Text>
-          {([
-            { key: 'any' as const, label: 'Any gender', sub: 'Open to everyone', icon: 'users' },
-            { key: 'female_only' as const, label: 'Women only', sub: 'Female tenants only', icon: 'user' },
-            { key: 'male_only' as const, label: 'Men only', sub: 'Male tenants only', icon: 'user' },
-          ]).map(opt => {
-            const sel = preferredTenantGender === opt.key;
-            return (
-              <Pressable
-                key={opt.key}
-                onPress={() => setPreferredTenantGender(opt.key)}
-                accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: sel, selected: sel })}
-                style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 12,
-                  padding: 14, borderRadius: 10, marginBottom: 8,
-                  backgroundColor: sel ? 'rgba(255,107,91,0.15)' : theme.borderSubtle,
-                  borderWidth: 1, borderColor: sel ? '#ff6b5b' : theme.surface2,
-                }}
-              >
-                <Feather name={opt.icon as any} size={18} color={sel ? '#ff6b5b' : theme.textFaint} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: sel ? '#fff' : theme.textMuted, fontSize: 15, fontWeight: sel ? '600' : '400' }}>
-                    {opt.label}
-                  </Text>
-                  <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>{opt.sub}</Text>
-                </View>
-                {sel ? <Feather name="check-circle" size={18} color={theme.primary} /> : null}
-              </Pressable>
-            );
-          })}
-          <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 4, lineHeight: 15 }}>
-            {HOST_GENDER_PREFERENCE_DISCLAIMER}
-          </Text>
-        </View>
-      ) : null}
       {renderFairHousingNotice()}
     </View>
   );

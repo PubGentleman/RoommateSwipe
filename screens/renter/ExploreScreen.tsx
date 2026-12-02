@@ -1,4 +1,3 @@
-import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -35,7 +34,6 @@ import * as Location from 'expo-location';
 import { formatMoveInDate, calculateCompatibility, getMatchQualityColor, getGenderSymbol, formatLocation } from '../../utils/matchingAlgorithm';
 import { generateRecommendations, RecommendationSection } from '../../utils/recommendationEngine';
 import RecommendationSectionComponent from '../../components/RecommendationSection';
-import { isGroupGenderCompatible } from '../../utils/groupUtils';
 import { calculateListingMatchScore, ListingMatchInput } from '../../utils/listingMatchScore';
 import { getNeighborhoodsByCity, getAllCities, NEIGHBORHOODS } from '../../utils/locationData';
 import { fetchAreaInfo, formatNearestAmenity, AreaInfo, NearbyAmenity } from '../../services/neighborhoodService';
@@ -1039,30 +1037,6 @@ export const ExploreScreen = () => {
       });
     }
 
-    const renterGender = (user?.profileData?.gender || '').toLowerCase();
-    const renterHouseholdPref = GENDER_PREFERENCES_ENABLED ? user?.household_gender_preference : undefined; // OFF: stored preference ignored, not changed
-
-    filtered = filtered.filter(p => {
-      const listingPref = GENDER_PREFERENCES_ENABLED ? (p.preferred_tenant_gender || 'any') : 'any';
-      if (listingPref === 'any') return true;
-      if (!renterGender || renterGender === 'non_binary' || renterGender === 'prefer_not_to_say' || renterGender === 'other') return false;
-      if (listingPref === 'female_only' && renterGender !== 'female') return false;
-      if (listingPref === 'male_only' && renterGender !== 'male') return false;
-      return true;
-    });
-
-    if (renterHouseholdPref === 'female_only') {
-      filtered = filtered.filter(p => {
-        const lp = p.preferred_tenant_gender || 'any';
-        return lp === 'any' || lp === 'female_only';
-      });
-    } else if (renterHouseholdPref === 'male_only') {
-      filtered = filtered.filter(p => {
-        const lp = p.preferred_tenant_gender || 'any';
-        return lp === 'any' || lp === 'male_only';
-      });
-    }
-
     if (leaseTypeFilter.length > 0) {
       filtered = filtered.filter(p => {
         const pt = ((p as any).propertyType || '').toLowerCase();
@@ -1145,13 +1119,6 @@ export const ExploreScreen = () => {
 
     if (filters.minHostRating) {
       filtered = filtered.filter(p => (p.average_rating || 0) >= filters.minHostRating!);
-    }
-
-    if (GENDER_PREFERENCES_ENABLED && filters.genderPreference && filters.genderPreference !== 'any') {
-      filtered = filtered.filter(p =>
-        !p.preferred_tenant_gender || p.preferred_tenant_gender === 'any' ||
-        p.preferred_tenant_gender === filters.genderPreference
-      );
     }
 
     if (filters.hostLivesIn !== null && filters.hostLivesIn !== undefined) {
@@ -1465,7 +1432,6 @@ export const ExploreScreen = () => {
     if (filters.verifiedHostOnly) chips.push({ label: 'Verified hosts', key: 'verifiedHostOnly' });
     if (filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
     if (filters.minRating) chips.push({ label: `${filters.minRating}+ rating`, key: 'minRating' });
-    if (GENDER_PREFERENCES_ENABLED && filters.genderPreference && filters.genderPreference !== 'any') chips.push({ label: filters.genderPreference === 'female_only' ? 'Female Only' : 'Male Only', key: 'genderPreference' });
     if (filters.hostLivesIn === true) chips.push({ label: 'Host lives in', key: 'hostLivesIn' });
     if (filters.petFriendly) chips.push({ label: 'Pet Friendly', key: 'petFriendly' });
     if (filters.noFee) chips.push({ label: 'No Fee', key: 'noFee' });
@@ -1681,18 +1647,6 @@ export const ExploreScreen = () => {
                 {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
-            {GENDER_PREFERENCES_ENABLED && item.preferred_tenant_gender === 'female_only' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(236,72,153,0.85)', gap: 3 }}>
-                <Feather name="user" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: theme.text }]}>WOMEN ONLY</Text>
-              </View>
-            ) : null}
-            {GENDER_PREFERENCES_ENABLED && item.preferred_tenant_gender === 'male_only' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(59,130,246,0.85)', gap: 3 }}>
-                <Feather name="user" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: theme.text }]}>MEN ONLY</Text>
-              </View>
-            ) : null}
             {item.featured ? (
               <View style={styles.tagFeatured}>
                 <Feather name="star" size={9} color="#1a1200" />
@@ -2924,20 +2878,6 @@ export const ExploreScreen = () => {
                       </View>
                     </View>
 
-                    {GENDER_PREFERENCES_ENABLED && selectedProperty.preferred_tenant_gender && selectedProperty.preferred_tenant_gender !== 'any' ? (
-                      <View style={{
-                        flexDirection: 'row', alignItems: 'center', gap: 8,
-                        paddingHorizontal: 16, paddingVertical: 10, marginHorizontal: 16,
-                        borderRadius: 10, marginBottom: 12,
-                        backgroundColor: selectedProperty.preferred_tenant_gender === 'female_only' ? 'rgba(236,72,153,0.12)' : 'rgba(59,130,246,0.12)',
-                      }}>
-                        <Feather name="user" size={15} color={selectedProperty.preferred_tenant_gender === 'female_only' ? '#ec4899' : '#3b82f6'} />
-                        <Text style={{ color: selectedProperty.preferred_tenant_gender === 'female_only' ? '#ec4899' : '#3b82f6', fontSize: 14, fontWeight: '600' }}>
-                          {selectedProperty.preferred_tenant_gender === 'female_only' ? 'Women Only' : 'Men Only'}
-                        </Text>
-                      </View>
-                    ) : null}
-
                     <View style={styles.pdHostCard}>
                       <Pressable
                         onPress={() => {
@@ -3695,8 +3635,7 @@ export const ExploreScreen = () => {
                     const activeNonHost = memberDetails.filter((m: any) => !m.is_host);
                     const unitsNeeded = activeNonHost.length || (Array.isArray(firstGroup.members) ? firstGroup.members.length : 0);
                     const tooBig = roomsAvail != null && roomsAvail > 0 && unitsNeeded > roomsAvail;
-                    const genderCheck = isGroupGenderCompatible(activeNonHost, selectedProperty?.preferred_tenant_gender);
-                    const blocked = tooBig || !genderCheck.compatible;
+                    const blocked = tooBig;
 
                     return (
                       <Pressable
@@ -3704,14 +3643,6 @@ export const ExploreScreen = () => {
                         accessibilityLabel="Send group inquiry"
                         accessibilityRole="button"
                         onPress={() => {
-                          if (!genderCheck.compatible) {
-                            showAlert({
-                              title: 'Gender Preference Mismatch',
-                              message: genderCheck.reason || 'Your group does not meet this listing\'s gender preference.',
-                              variant: 'warning',
-                            });
-                            return;
-                          }
                           if (tooBig) {
                             showAlert({
                               title: 'Group Too Large',
@@ -3784,7 +3715,6 @@ export const ExploreScreen = () => {
                       amenities: selectedProperty.amenities,
                       description: selectedProperty.description,
                       hostName: selectedProperty.hostName,
-                      preferred_tenant_gender: selectedProperty.preferred_tenant_gender,
                     },
                     mode: 'listing_advisor',
                   },
@@ -4170,8 +4100,7 @@ export const ExploreScreen = () => {
                 const singles = memberCount - couples;
                 const roomsAvail = selectedProperty?.rooms_available ?? selectedProperty?.bedrooms ?? null;
                 const tooBig = roomsAvail != null && roomsAvail > 0 && memberCount > roomsAvail;
-                const gCheck = isGroupGenderCompatible(nonHost, selectedProperty?.preferred_tenant_gender);
-                const isBlocked = tooBig || !gCheck.compatible;
+                const isBlocked = tooBig;
 
                 return (
                   <Pressable
@@ -4180,14 +4109,6 @@ export const ExploreScreen = () => {
                     accessibilityLabel={`${g.name}, ${memberCount} ${memberCount === 1 ? 'member' : 'members'}${isBlocked ? ', unavailable' : ''}`}
                     accessibilityRole="button"
                     onPress={() => {
-                      if (!gCheck.compatible) {
-                        showAlert({
-                          title: 'Gender Preference Mismatch',
-                          message: gCheck.reason || 'This group does not meet the listing\'s gender preference.',
-                          variant: 'warning',
-                        });
-                        return;
-                      }
                       if (tooBig) {
                         showAlert({
                           title: 'Group Too Large',
@@ -4218,11 +4139,6 @@ export const ExploreScreen = () => {
                         {tooBig ? (
                           <ThemedText style={{ color: '#ef4444', fontSize: 11, marginTop: 2 }}>
                             Needs {memberCount} rooms — listing has {roomsAvail}
-                          </ThemedText>
-                        ) : null}
-                        {!gCheck.compatible ? (
-                          <ThemedText style={{ color: '#ef4444', fontSize: 11, marginTop: 2 }}>
-                            {selectedProperty?.preferred_tenant_gender === 'female_only' ? 'Women only listing' : 'Men only listing'}
                           </ThemedText>
                         ) : null}
                       </View>

@@ -16,10 +16,12 @@ export const FEATURE_FLAG_DEFAULTS = {
 } as const;
 
 /**
- * Gender-PREFERENCE features (household gender preference, the roommate gender filter opt-in, the host listing tenant-gender preference).
- * Default OFF (Elon, Dec 2 2026) while a New York attorney reviews them. OFF means: the settings are hidden, no filter or gate is applied anywhere
- * (deck, group assembly, host matching, listing browse) and no screen writes these fields. Values already stored in profiles.household_gender_preference,
- * profiles.gender_filter_opt_in and listings.preferred_tenant_gender are left exactly as they are (never deleted, never overwritten); they take effect
- * again only if this is turned on. Edge Functions and the app both read this one constant (client: constants/featureFlags.ts).
+ * ROOMMATE gender preference (the household gender preference, the roommate gender filter opt-in, the roommate deck / group suggestion filter and
+ * pi-auto-assemble group assembly). ON (Forever, Dec 2 2026, 3:09 PM ET). PRODUCT RULES that are built in, not switchable by this flag:
+ *  - gender is self-declared and private to the person; no screen shows it to other people;
+ *  - it applies ONLY to live-in ROOMMATE matching (roommate deck, group suggestions, group assembly), only for people who opted in, on both sides;
+ *  - it NEVER applies to whole-unit listings or host decks: there is no listing tenant-gender field, badge, filter, group gate or host Browse / host deck filter,
+ *    and pi-host-matchmaker never reads it. tests/genderGuardrails.test.ts fails if any of that comes back.
+ * Edge Functions and the app both read this one constant (client: constants/featureFlags.ts).
  */
-export const GENDER_PREFERENCES_ENABLED = false;
+export const GENDER_PREFERENCES_ENABLED = true;

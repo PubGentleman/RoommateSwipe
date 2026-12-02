@@ -9,6 +9,7 @@ import {
   featureVector,
   whyYouMatch,
   applyOptInGenderPreference,
+  keepServerAllowedCandidates,
   normalizeGenderPreference,
   normalizeSelfGender,
   combineMultipliers,
@@ -37,6 +38,7 @@ import { withTimeout } from '../utils/asyncHelpers';
 
 import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
+import { filterRoommateCandidateIds } from './roommateGenderFilter';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -140,23 +142,37 @@ export function buildDeckFromRows(params: {
   viewerExtras?: OptInExtras;
   sessionSeen?: ReadonlySet<string>;
   now?: Date;
+  /**
+   * Server-side roommate gender filter result (draft 52). When given, it replaces the local gender logic: only these ids stay.
+   * 'unavailable' (RPC failed) fails closed: nobody who opted in, and nobody if the viewer opted in, can be shown.
+   */
+  genderAllowedIds?: ReadonlySet<string> | 'unavailable';
 }): { deck: any[]; hiddenUnknownGender: number } {
   const { viewer, filters } = params;
   const now = params.now ?? new Date();
   let rows = params.rows.filter(rowPassesBasics);
 
-  // Roommate gender preference: opt-in only, never a default (R6). Blank or
-  // title-case values are normalized; blank never bypasses an opted-in filter.
-  const g = applyOptInGenderPreference(
-    { viewerPref: params.viewerGender.pref, viewerOptedIn: GENDER_PREFERENCES_ENABLED && params.viewerGender.optedIn, viewerGender: params.viewerGender.gender },
-    rows.map((r) => ({
-      item: r,
-      gender: normalizeSelfGender(r.gender ?? r.profile?.gender),
-      pref: normalizeGenderPreference(r.profile?.household_gender_preference),
-      optedIn: rowOptedIntoGenderFilter(r.profile),
-    })),
-  );
-  rows = g.kept;
+  // Roommate gender preference: opt-in only, never a default (R6). Blank or title-case values are normalized; blank never bypasses an opted-in filter.
+  // In the app the filter runs on the server (draft 52) because other users' gender is not readable; the local branch is the pure, tested fallback.
+  let hiddenUnknownGender = 0;
+  if (params.genderAllowedIds) {
+    rows = keepServerAllowedCandidates(rows, params.genderAllowedIds, {
+      viewerOptedIn: GENDER_PREFERENCES_ENABLED && params.viewerGender.optedIn && params.viewerGender.pref !== 'any',
+      candidateOptedIn: (r) => rowOptedIntoGenderFilter(r.profile),
+    });
+  } else {
+    const g = applyOptInGenderPreference(
+      { viewerPref: params.viewerGender.pref, viewerOptedIn: GENDER_PREFERENCES_ENABLED && params.viewerGender.optedIn, viewerGender: params.viewerGender.gender },
+      rows.map((r) => ({
+        item: r,
+        gender: normalizeSelfGender(r.gender ?? r.profile?.gender),
+        pref: normalizeGenderPreference(r.profile?.household_gender_preference),
+        optedIn: rowOptedIntoGenderFilter(r.profile),
+      })),
+    );
+    rows = g.kept;
+    hiddenUnknownGender = g.hiddenUnknownGender;
+  }
 
   if (filters?.roomType) {
     rows = rows.filter((p) => !p.profile?.room_type || p.profile.room_type === filters.roomType);
@@ -195,7 +211,7 @@ export function buildDeckFromRows(params: {
       optInReasons: r.optInBoost.reasons,
     } as DeckMatchInfo,
   }));
-  return { deck, hiddenUnknownGender: g.hiddenUnknownGender };
+  return { deck, hiddenUnknownGender };
 }
 
 const deckGeo = {
@@ -289,9 +305,15 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const result = await query.limit(100);
   if (result.error) throw result.error;
 
+  const deckRows: any[] = result.data || [];
+  // Draft 52: the gender preference is applied on the server, both sides, without exposing anyone's gender. The deck's own chip choice is passed for this request only.
+  const genderFilter = GENDER_PREFERENCES_ENABLED && deckRows.length > 0
+    ? await filterRoommateCandidateIds(deckRows.map((r) => r.id), { viewerPref: explicitPref ?? null })
+    : null;
   const built = buildDeckFromRows({
-    viewerId: userId, viewer, viewerGender, rows: result.data || [], filters, deckFilters,
+    viewerId: userId, viewer, viewerGender, rows: deckRows, filters, deckFilters,
     signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
+    genderAllowedIds: genderFilter ? (genderFilter.ok ? genderFilter.allowed : 'unavailable') : undefined,
   });
   let deck = built.deck;
   if (mode === 'look_again') {

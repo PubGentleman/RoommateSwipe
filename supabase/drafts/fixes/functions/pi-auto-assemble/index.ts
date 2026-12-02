@@ -54,7 +54,7 @@ function calculatePairwiseScore(a: CandidateProfile, b: CandidateProfile): numbe
 
 /** R6: preferences apply only for members who opted in; blank gender never passes silently. */
 function checkGenderCompatibility(members: CandidateProfile[]): boolean {
-  if (!GENDER_PREFERENCES_ENABLED) return true; // gender preferences are switched off: nothing is filtered, stored values are untouched
+  if (!GENDER_PREFERENCES_ENABLED) return true;
   for (const m of members) {
     const pref = normalizeGenderPreference(m.household_gender_preference);
     if (!m.gender_filter_opt_in || pref === 'any') continue;
@@ -600,19 +600,26 @@ async function handleReplacementFlow(
     .in('id', currentUserIds);
 
   const currentUserMap = new Map<string, any>((currentUsers || []).map((u: any) => [u.id, u]));
+  // The preference and its opt-in live on profiles, not users: read them there so existing members' choices are applied too.
+  const { data: currentProfiles } = await supabase
+    .from('profiles')
+    .select('user_id, household_gender_preference, gender_filter_opt_in')
+    .in('user_id', currentUserIds);
+  const currentProfileMap = new Map<string, any>((currentProfiles || []).map((p: any) => [p.user_id, p]));
 
   const existingProfiles: CandidateProfile[] = currentMembers.map((m: any) => {
     const u = currentUserMap.get(m.user_id) || ({} as Record<string, any>);
+    const cp = currentProfileMap.get(m.user_id) || ({} as Record<string, any>);
     return {
       user_id: m.user_id,
       display_name: displayNameOf(u, 'User'),   // "First L." only
       gender: normalizeSelfGender(u.gender),
-      gender_filter_opt_in: GENDER_PREFERENCES_ENABLED && u.gender_filter_opt_in === true,
+      gender_filter_opt_in: GENDER_PREFERENCES_ENABLED && (typeof cp.gender_filter_opt_in === 'boolean' ? cp.gender_filter_opt_in : normalizeGenderPreference(cp.household_gender_preference) !== 'any'),
       city: group.city || '',
       budget: u.budget || 0,
       desired_roommate_count: 0,
       max_roommates: 0,
-      household_gender_preference: u.household_gender_preference || 'any',
+      household_gender_preference: cp.household_gender_preference || 'any',
       move_in_date: null,
       userData: u,
       profileData: {},

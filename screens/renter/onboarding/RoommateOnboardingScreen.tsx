@@ -1,4 +1,5 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
+import { GENDER_PREFERENCE_HELP } from '../../../constants/genderFieldCopy';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
@@ -377,7 +378,7 @@ export default function RoommateOnboardingScreen() {
   const renderGenderPrefStep = () => (
     <View>
       <Text style={{ color: theme.textSecondary, fontSize: 13, marginBottom: 10, lineHeight: 18 }}>
-        Optional. This only changes your own roommate deck, and only if you pick something other than Anyone. Skipping means Anyone.
+        {GENDER_PREFERENCE_HELP}
       </Text>
       <View style={{ gap: 8 }}>
         {GENDER_PREF_OPTIONS.map(opt => (

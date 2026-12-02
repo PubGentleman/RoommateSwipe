@@ -92,7 +92,13 @@ const DISCRIMINATORY_LISTING_PHRASES: RegExp[] = [
   /\bno\s+section\s*8\b/i, /\bno\s+vouchers?\b/i, /\bno\s+(kids|children|families)\b/i,
   /\b(professionals?|students?)\s+only\b/i, /\byoung\s+professionals?\b/i, /\bperfect\s+for\s+(young|a\s+young)\b/i,
   /\b(christian|muslim|jewish|catholic)\s+(household|home|only)\b/i, /\benglish\s+speakers?\b/i,
-  /\b(women|men|female|male|girls|guys)\s+only\b/i, /\bno\s+(immigrants|foreigners)\b/i,
+  /\bno\s+(immigrants|foreigners)\b/i,
+  // Gender, gender identity and sexual orientation (Legal: listings and ads never publish "females only", "men only", "no trans" and the like).
+  /\b(women|woman|men|man|females?|males?|girls?|guys?|boys?|ladies|lady|gentlemen|trans|transgender|cis|cisgender|straight|heterosexual)\s+(only|preferred)\b/i,
+  /\bno\s+(trans|transgender|trans\s+people|cis|lgbtq?\+?|gay|gays|lesbians?|queer|homosexuals?|non[- ]?binary|men|women|males?|females?|guys|girls|boys)\b/i,
+  /\b(prefer|preferably|looking\s+for|seeking|wanted)\s*:?\s+(a\s+|an\s+)?(female|male|woman|man|girl|guy|lady|gentleman|straight|cis)\b/i,
+  /\btrans[- ]?(free|phobic)\b/i, /\bsame[- ]gender\s+(only|tenants?|roommates?)\b/i,
+  /\b(gender|sex)\s*(preference|requirement|restriction)s?\b/i, /\b(sexual\s+orientation|gender\s+identity)\s+(preference|requirement|restriction)s?\b/i,
   /\bmature\s+(person|tenant)s?\b/i, /\bsingle\s+(person|occupant)\s+only\b/i, /\bno\s+couples\b/i,
   /\bmust\s+(be|have)\s+(employed|a\s+job|w-?2)\b/i, /\bable[- ]bodied\b/i,
 ];

@@ -184,7 +184,6 @@ export interface Property {
   review_count?: number;
   assigned_agent_id?: string;
   host_badge?: 'rhome_select' | 'top_agent' | 'top_company' | null;
-  preferred_tenant_gender?: 'any' | 'female_only' | 'male_only';
   /** R1: host attested the unit is not publicly assisted. */
   notPubliclyAssistedAttested?: boolean;
   isArchived?: boolean;
@@ -213,7 +212,6 @@ export interface AdvancedPropertyFilter extends PropertyFilter {
   hostType?: 'individual' | 'agent' | 'company' | 'any';
   verifiedHostOnly?: boolean;
   minHostRating?: number;
-  genderPreference?: 'any' | 'female_only' | 'male_only';
   hostLivesIn?: boolean | null;
   petFriendly?: boolean;
   noFee?: boolean;

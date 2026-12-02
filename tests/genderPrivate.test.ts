@@ -64,8 +64,10 @@ describe('draft 37: users.gender is private, so no client selects it (see fixes/
     for (const d of ['pi-auto-assemble', 'pi-host-matchmaker']) expect(read(`${fnDir}/${d}/index.ts`), d).toMatch(/createClient\(SUPABASE_URL, SUPABASE_SERVICE_KEY\)/);
   });
 
-  it('the matching/fairness code that needs a candidate gender only gets it server-side or through the (OFF) preference flag', () => {
-    expect(read('supabase/functions/_shared/featureFlags.ts')).toMatch(/GENDER_PREFERENCES_ENABLED = false/);
+  it('the matching/fairness code that needs a candidate gender only gets it server-side (draft 52 RPC / service role), never from the client', () => {
+    expect(read('supabase/functions/_shared/featureFlags.ts')).toMatch(/GENDER_PREFERENCES_ENABLED = true/);
+    expect(read('services/discoverService.ts')).toMatch(/filterRoommateCandidateIds/);
+    expect(read('utils/groupSuggestions.ts')).toMatch(/filterRoommateCandidateIds/);
     // client deck: candidate gender is undefined now, and the filter is off; with it on, unknown gender is disclosed (existing R6 behaviour), never silently passed
     expect(read('supabase/functions/_shared/matching/deck.ts')).toMatch(/unknown gender hidden only from users who opted in, and disclosed/);
   });

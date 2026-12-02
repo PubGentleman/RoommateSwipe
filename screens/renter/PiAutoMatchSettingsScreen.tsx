@@ -1,4 +1,5 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
+import { GENDER_PREFERENCE_HELP } from '../../constants/genderFieldCopy';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebPiAutoMatchSettingsScreen from '../web/WebPiAutoMatchSettingsScreen';
 import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView, Platform } from 'react-native';
@@ -390,6 +391,7 @@ export const PiAutoMatchSettingsScreen = () => {
                 </Pressable>
               ))}
             </View>
+            <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 6, lineHeight: 17 }}>{GENDER_PREFERENCE_HELP}</ThemedText>
           </View>
           ) : null}
         </View>
