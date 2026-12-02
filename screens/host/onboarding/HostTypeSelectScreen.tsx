@@ -11,6 +11,7 @@ import { Feather } from '../../../components/VectorIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isHostTypeSelectable } from '../../../utils/roleAccess';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -95,9 +96,10 @@ export function HostTypeSelectScreen() {
     ? HOST_TYPES.find(t => t.id === user?.hostType)
     : null;
 
-  const visibleTypes = isRenterSwitching
+  const visibleTypes = (isRenterSwitching
     ? HOST_TYPES.filter(t => t.id === 'individual')
-    : HOST_TYPES;
+    : HOST_TYPES
+  ).filter(t => isHostTypeSelectable(t.id) || t.id === user?.hostType);
 
   const selectedType = HOST_TYPES.find(t => t.id === selected);
 

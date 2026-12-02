@@ -16,7 +16,7 @@ import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
 import { CreateEditListingScreen } from '../screens/host/CreateEditListingScreen';
 import { HostInquiriesScreen } from '../screens/host/HostInquiriesScreen';
-import { RoommatesScreen } from '../screens/renter/RoommatesScreen';
+import { ApplicationsScreen } from '../screens/host/ApplicationsScreen';
 import { HostAnalyticsScreen } from '../screens/host/HostAnalyticsScreen';
 import { HostPricingScreen } from '../screens/host/HostPricingScreen';
 import { HostSubscriptionScreen } from '../screens/host/HostSubscriptionScreen';
@@ -28,6 +28,7 @@ import { HostRenterGroupDetailScreen } from '../screens/host/HostRenterGroupDeta
 import { BrowseRentersScreen as BrowseRentersScreenImpl } from '../screens/host/BrowseRentersScreen';
 import { gateScreen, RENTER_BROWSE_OFF_COPY } from '../utils/gateScreen';
 import { HOST_RENTER_BROWSE_ENABLED } from '../constants/noLicenseFlags';
+import { HOST_TABS, HOST_TAB_LABELS, visibleTabs } from '../utils/roleAccess';
 import { RenterProfileDetailScreen as RenterProfileDetailScreenImpl } from '../screens/host/RenterProfileDetailScreen';
 import { RenterCompatibilityScreen } from '../screens/host/RenterCompatibilityScreen';
 import { AgentGroupBuilderScreen } from '../screens/host/AgentGroupBuilderScreen';
@@ -148,7 +149,7 @@ export type HostTabParamList = {
   Listings: undefined;
   Team: undefined;
   Groups: undefined;
-  Roommates: undefined;
+  Applications: undefined;
   BrowseRenters: undefined;
   AgentGroups: undefined;
   Messages: { role?: string } | undefined;
@@ -264,7 +265,8 @@ function AgentGroupsStackNavigator() {
 
 const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Dashboard: { icon: 'grid', label: 'Dashboard' },
-  Listings: { icon: 'home', label: 'Listings' },
+  Listings: { icon: 'home', label: HOST_TAB_LABELS.Listings },
+  Applications: { icon: 'inbox', label: HOST_TAB_LABELS.Applications },
   Groups: { icon: 'users', label: 'Groups' },
   Roommates: { icon: 'heart', label: 'Match' },
   BrowseRenters: { icon: 'search', label: 'Renters' },
@@ -276,7 +278,10 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
 
 const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail'];
 
-function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+/** `order` limits the bar to those tabs, in that order (individual hosts: HOST_TABS). Agent/company bars show every tab. */
+type HostBarProps = BottomTabBarProps & { order?: readonly string[] };
+
+function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProps) {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
@@ -301,7 +306,8 @@ function HostCustomTabBar({ state, descriptors, navigation }: BottomTabBarProps)
       )}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(26,26,26,0.6)' : 'rgba(242,242,247,0.85)' }]} />
       <View style={hostTabStyles.container}>
-        {state.routes.map((route, index) => {
+        {(order ? visibleTabs(state.routes, order) : state.routes).map((route) => {
+          const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? theme.primary : theme.tabIconDefault;
@@ -391,8 +397,8 @@ const hostTabStyles = StyleSheet.create({
   },
 });
 
-function HostWebSidebarTab({ state, navigation }: BottomTabBarProps) {
-  const items = state.routes.map((route) => {
+function HostWebSidebarTab({ state, navigation, order }: HostBarProps) {
+  const items = (order ? visibleTabs(state.routes, order) : state.routes).map((route) => {
     const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
     return { key: route.name, icon: config.icon, label: config.label };
   });
@@ -438,8 +444,8 @@ const HostAdminTab = () => (
 const HostListingsTab = () => (
   <FeatureErrorBoundary featureName="Listings"><ListingsStackNavigator /></FeatureErrorBoundary>
 );
-const HostRoommatesTab = () => (
-  <FeatureErrorBoundary featureName="Roommates"><RoommatesScreen /></FeatureErrorBoundary>
+const HostApplicationsTab = () => (
+  <FeatureErrorBoundary featureName="Applications"><ApplicationsScreen /></FeatureErrorBoundary>
 );
 const HostGroupsScreenTab = () => (
   <FeatureErrorBoundary featureName="Groups"><HostGroupsStackNavigator /></FeatureErrorBoundary>
@@ -461,10 +467,12 @@ export const HostTabNavigator = () => {
 
   const sidebarW = width >= 1280 ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
 
+  // Individual hosts get exactly HOST_TABS; agent and company (hidden in the beta) keep their own tab sets.
+  const order = hostType === 'agent' || hostType === 'company' ? undefined : HOST_TABS;
   const renderTabBar = useMemo(() => isDesktop
-    ? (props: BottomTabBarProps) => <HostWebSidebarTab {...props} />
-    : (props: BottomTabBarProps) => <MemoHostCustomTabBar {...props} />,
-    [isDesktop]);
+    ? (props: BottomTabBarProps) => <HostWebSidebarTab {...props} order={order} />
+    : (props: BottomTabBarProps) => <MemoHostCustomTabBar {...props} order={order} />,
+    [isDesktop, order]);
 
   const sceneStyle = useMemo(
     () => (isDesktop ? { marginLeft: sidebarW } : undefined),
@@ -523,18 +531,20 @@ export const HostTabNavigator = () => {
     <TabBarVisibilityProvider>
     <VerificationBanner />
     <Tab.Navigator
-      initialRouteName="Dashboard"
+      initialRouteName="Listings"
       tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={HOST_SCREEN_OPTIONS}
       sceneContainerStyle={sceneStyle}
     >
-      <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess). Dashboard and Groups stay registered (not in the bar) so
+          their inner screens keep working; the renter-only Roommates tab is gone from the host role. */}
       <Tab.Screen name="Listings" component={HostListingsTab} />
-      <Tab.Screen name="Roommates" component={HostRoommatesTab} />
-      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
+      <Tab.Screen name="Applications" component={HostApplicationsTab} />
       <Tab.Screen name="Messages" component={HostMessagesTab} />
       <Tab.Screen name="Profile" component={HostProfileTab} />
+      <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
       {user?.role === 'admin' ? (
         <Tab.Screen name="Admin" component={HostAdminTab} />
       ) : null}

@@ -21,6 +21,7 @@ import Svg, { Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
+import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -546,7 +547,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
         <Text style={styles.headline}>Who are you?</Text>
         <Text style={styles.subheadline}>This shapes your entire Rhome experience</Text>
         <View style={styles.typeGrid}>
-          {ACCOUNT_TYPES.map((type) => {
+          {ACCOUNT_TYPES.filter((type) => isHostTypeSelectable(type.id)).map((type) => {
             const isSelected = selectedCard === type.id;
             return (
               <Pressable

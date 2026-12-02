@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getMyGroups, getGroups, joinGroup } from '../../services/groupService';
+import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
 
 type GroupRow = any;
 
@@ -32,7 +32,7 @@ export default function WebGroupsScreen() {
     try {
       const [mine, all] = await withTimeout(Promise.all([
         user ? getMyGroups(user.id) : Promise.resolve([]),
-        getGroups(),
+        getOpenGroupsPublic(),
       ]), 10000, 'groups');
       setMyGroups(mine || []);
       const myIds = new Set((mine || []).map((g: any) => g.id));
@@ -49,12 +49,10 @@ export default function WebGroupsScreen() {
   const filteredDiscover = useMemo(() => {
     if (groupTab === 'open') {
       return discover.filter((g: any) => {
-        const max = g.max_members || 4;
-        const count = (g.members || []).length;
-        return count < max && !g.is_archived;
+        return (g.member_count ?? 0) < (g.max_members || 4);
       });
     }
-    return discover.filter((g: any) => !g.is_archived);
+    return discover;
   }, [discover, groupTab]);
 
   const onJoin = async (g: any) => {
@@ -114,7 +112,7 @@ export default function WebGroupsScreen() {
         {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} /> : (
           <Card style={{ marginBottom: 32, padding: 32, alignItems: 'center' }}>
             <H3 style={{ marginBottom: 8 }}>You're not in a group yet</H3>
-            <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below to request to join.</Sub>
+            <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below and join one.</Sub>
             <Button label="+ Create your group" onPress={onCreate} />
           </Card>
         )}
@@ -153,7 +151,7 @@ export default function WebGroupsScreen() {
                 key={g.id}
                 group={g}
                 onAction={() => onJoin(g)}
-                actionLabel={joining === g.id ? 'Joining…' : 'Request to join'}
+                actionLabel={joining === g.id ? 'Joining…' : 'Join group'}
               />
             ))}
           </View>
@@ -230,7 +228,7 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
 }
 
 function DiscoverCard({ group, onAction, actionLabel }: { group: any; onAction: () => void; actionLabel: string }) {
-  const members = group.members || [];
+  const count = group.member_count ?? (group.members || []).length;
   const max = group.max_members || 4;
   const moveIn = fmtDate(group.move_in_date);
   const budget = (group.budget_min != null && group.budget_max != null)
@@ -241,22 +239,12 @@ function DiscoverCard({ group, onAction, actionLabel }: { group: any; onAction: 
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
         <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15, flex: 1 }}>{group.name}</Text>
-        <Badge variant={members.length < max ? 'success' : 'neutral'}>{members.length}/{max}</Badge>
+        <Badge variant={count < max ? 'success' : 'neutral'}>{count}/{max}</Badge>
       </View>
       <Row icon="map-pin" text={[group.city, group.state].filter(Boolean).join(', ') || 'Location TBD'} />
       <Row icon="dollar-sign" text={budget} />
       <Row icon="calendar" text={`Move in ${moveIn}`} />
-      <View style={{ flexDirection: 'row', marginVertical: 14 }}>
-        {members.slice(0, 4).map((m: any, i: number) => (
-          <Avatar
-            key={m.user_id || i}
-            initials={initialsOf(m.full_name || m.user_id)}
-            size={32}
-            gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]}
-            style={{ marginRight: -8, borderWidth: 2, borderColor: '#fff' }}
-          />
-        ))}
-      </View>
+      <View style={{ height: 14 }} />
       <Button label={actionLabel} variant="outline" size="sm" full onPress={onAction} />
     </Card>
   );

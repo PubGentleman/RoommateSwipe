@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
+import { HOST_WEB_NAV, ROLE_HOME_WEB } from '../../../utils/roleAccess';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
@@ -33,34 +34,13 @@ export const H = {
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
 
-const NAV: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebHostDashboard', icon: 'grid', label: 'Dashboard' },
-  { key: 'WebMyListings', icon: 'home', label: 'My Listings' },
-  { key: 'WebBoostManagement', icon: 'zap', label: 'Boosts' },
-  { key: 'WebHostInquiries', icon: 'inbox', label: 'Inquiries' },
-  { key: 'WebInterestedUsers', icon: 'user-check', label: 'Interested Renters' },
-  { key: 'WebMessages', icon: 'message-circle', label: 'Messages' },
-  { key: 'WebHostReviews', icon: 'edit-3', label: 'Renter Reviews' },
-];
-const ROOMMATES: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebHostBrowseRenters', icon: 'user', label: 'Browse Renters' },
-];
-const GROUPS: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebGroupMatches', icon: 'users', label: 'Group Matches' },
-  { key: 'WebGroupOutreach', icon: 'send', label: 'Group Outreach' },
-];
-const INSIGHTS: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebHostAnalytics', icon: 'trending-up', label: 'Analytics' },
-  { key: 'WebListingPerformance', icon: 'bar-chart-2', label: 'Listing Performance' },
-  { key: 'WebComparativeInsights', icon: 'pie-chart', label: 'Comparative Insights' },
-  { key: 'WebInquiryTrends', icon: 'activity', label: 'Inquiry Trends' },
-  { key: 'WebRevenueOverview', icon: 'dollar-sign', label: 'Revenue' },
-];
-const ACCOUNT: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebHostPricing', icon: 'credit-card', label: 'Pricing' },
-  { key: 'WebBillingHistory', icon: 'file-text', label: 'Billing History' },
-  { key: 'WebSettings', icon: 'settings', label: 'Settings' },
-];
+// Host menu is exactly: My Listings, Applications, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
+// pricing etc. stay reachable from those pages and by route; they are not top-level menu items.
+const NAV_ICONS: Record<string, IconName> = {
+  WebMyListings: 'home', WebApplications: 'inbox', WebMessages: 'message-circle', WebProfile: 'user',
+};
+const NAV: { key: string; icon: IconName; label: string }[] =
+  HOST_WEB_NAV.map((it) => ({ key: it.key, icon: NAV_ICONS[it.key], label: it.label }));
 
 const SIDEBAR_W = 240;
 
@@ -85,14 +65,14 @@ function Row({ icon, label, active, onPress }: { icon: IconName; label: string; 
 export function HostSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const { user, switchMode, logout } = useAuth();
+  const { user, switchMode, logout, canSwitchMode } = useAuth();
   const active = activeKey || route.name;
   const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
   const switchToRenter = async () => {
     if (user && switchMode) {
       try { await switchMode('renter'); } catch { /* no-op */ }
     }
-    try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
+    try { navigation.navigate(ROLE_HOME_WEB.renter as any); } catch { /* no-op */ }
   };
   const onSignOut = async () => {
     try { await logout(); } catch { /* no-op */ }
@@ -115,30 +95,8 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
         </View>
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ROOMMATES</Text></View>
-        <View style={{ gap: 2 }}>
-          {ROOMMATES.map((it) => (
-            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
-          ))}
-        </View>
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>GROUPS</Text></View>
-        <View style={{ gap: 2 }}>
-          {GROUPS.map((it) => (
-            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
-          ))}
-        </View>
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>INSIGHTS</Text></View>
-        <View style={{ gap: 2 }}>
-          {INSIGHTS.map((it) => (
-            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
-          ))}
-        </View>
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
-        <View style={{ gap: 2 }}>
-          {ACCOUNT.map((it) => (
-            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
-          ))}
-          <Row icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} />
+        <View style={{ gap: 2, marginTop: 16 }}>
+          {canSwitchMode ? <Row icon="refresh-cw" label="Switch to Renter" onPress={switchToRenter} /> : null}
           <Row icon="log-out" label="Sign out" onPress={onSignOut} />
         </View>
         <View style={{ flex: 1 }} />

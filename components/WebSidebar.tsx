@@ -7,6 +7,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { useAdminRole } from '../hooks/useAdminRole';
+import { ROLE_HOME_WEB, isHostSide, resolveAppRole, type AppRole } from '../utils/roleAccess';
 import { WebBrandLogo } from './WebBrandLogo';
 
 export const SIDEBAR_WIDTH = 240;
@@ -63,6 +64,13 @@ const ICONS: Record<string, FeatherName> = {
   Invite: 'share-2',
 };
 
+const MODE_BADGE: Record<AppRole, { label: string; dot: string }> = {
+  renter: { label: 'Renter Mode', dot: '#FF6B6B' },
+  host: { label: 'Host Mode', dot: '#3ECF8E' },
+  agent: { label: 'Agent Mode', dot: '#3B82F6' },
+  company: { label: 'Company Mode', dot: '#F97316' },
+};
+
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
   const { user, canSwitchMode, switchMode, updateUser, logout } = useAuth();
@@ -80,7 +88,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     if (user && switchMode) {
       try { await switchMode('host'); } catch { /* no-op */ }
     }
-    try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+    try { navigation.navigate(ROLE_HOME_WEB.host as any); } catch { /* no-op */ }
   };
   const becomeHost = async () => {
     if (!user) return;
@@ -100,7 +108,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
         hostSubscription: { plan: 'free', status: 'active' },
       } as any);
     } catch { /* no-op */ }
-    try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+    try { navigation.navigate(ROLE_HOME_WEB.host as any); } catch { /* no-op */ }
   };
   const goPricing = () => {
     try {
@@ -123,20 +131,15 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
     } catch {}
   };
 
-  const activeMode = (user as any)?.activeMode;
-  const hostType = (user as any)?.hostType;
-  const isAgentOrCompany = hostType === 'agent' || hostType === 'company'
-    || (user as any)?.role === 'agent' || (user as any)?.role === 'company';
-  const currentMode: 'host' | 'renter' = isAgentOrCompany
-    ? 'host'
-    : (activeMode || (user?.role === 'host' ? 'host' : 'renter'));
+  const appRole = resolveAppRole(user);
+  const currentMode: 'host' | 'renter' = isHostSide(appRole) ? 'host' : 'renter';
   const isHost = currentMode === 'host';
   const isRenter = currentMode === 'renter';
   const switchToRenter = async () => {
     if (user && switchMode) {
       try { await switchMode('renter'); } catch { /* no-op */ }
     }
-    try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
+    try { navigation.navigate(ROLE_HOME_WEB.renter as any); } catch { /* no-op */ }
   };
 
   return (
@@ -144,22 +147,10 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
       <ScrollView contentContainerStyle={ss.scrollInner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
           <WebBrandLogo height={34} />
-          {(() => {
-            const role = (user as any)?.role;
-            const ht = (user as any)?.hostType;
-            let label = 'Renter Mode';
-            let dot = '#3ECF8E';
-            if (ht === 'company' || role === 'company') { label = 'Company Mode'; dot = '#F97316'; }
-            else if (ht === 'agent' || role === 'agent') { label = 'Agent Mode'; dot = '#3B82F6'; }
-            else if (currentMode === 'host') { label = 'Host Mode'; dot = '#3ECF8E'; }
-            else { label = 'Renter Mode'; dot = '#FF6B6B'; }
-            return (
-              <View style={ss.modeBadge}>
-                <View style={[ss.modeDot, { backgroundColor: dot }]} />
-                <Text style={[ss.modeText, { color: dot }]}>{label}</Text>
-              </View>
-            );
-          })()}
+          <View style={ss.modeBadge}>
+            <View style={[ss.modeDot, { backgroundColor: MODE_BADGE[appRole].dot }]} />
+            <Text style={[ss.modeText, { color: MODE_BADGE[appRole].dot }]}>{MODE_BADGE[appRole].label}</Text>
+          </View>
         </View>
 
         <View style={ss.navSection}>
@@ -208,27 +199,17 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
           </>
         ) : null}
 
-        {isHost ? (
+        {isRenter ? (
           <>
-            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>HOST TOOLS</Text></View>
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
             <View style={ss.navSection}>
-              <SidebarRow icon="file-text" label="Renter reviews" onPress={() => goRoute('WebHostReviews')} />
-              <SidebarRow icon="user" label="Public profile" onPress={() => goRoute('WebHostPublicProfile')} />
+              <SidebarRow icon="bookmark" label="Saved listings" onPress={goSaved} />
+              <SidebarRow icon="heart" label="Liked roommates" onPress={goLiked} />
+              <SidebarRow icon="search" label="Saved searches" onPress={() => goRoute('WebSavedSearches')} />
+              <SidebarRow icon="eye" label="Profile views" onPress={() => goRoute('WebProfileViews')} />
             </View>
           </>
         ) : null}
-
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>SAVED</Text></View>
-        <View style={ss.navSection}>
-          <SidebarRow icon="bookmark" label="Saved listings" onPress={goSaved} />
-          <SidebarRow icon="heart" label="Liked roommates" onPress={goLiked} />
-          {isRenter ? (
-            <>
-              <SidebarRow icon="search" label="Saved searches" onPress={() => goRoute('WebSavedSearches')} />
-              <SidebarRow icon="eye" label="Profile views" onPress={() => goRoute('WebProfileViews')} />
-            </>
-          ) : null}
-        </View>
 
         {adminWhoami?.role ? (
           <>

@@ -21,8 +21,8 @@ import SavedListingsScreen from '../screens/renter/SavedListingsScreen';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
-import { useEventsBadge } from '../contexts/EventsBadgeContext';
 import { needsRoommates, isPreformedGroup, isFastLane } from '../utils/renterIntentUtils';
+import { RENTER_TABS, RENTER_TAB_LABELS, visibleTabs } from '../utils/roleAccess';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
@@ -45,10 +45,10 @@ const Tab = createBottomTabNavigator<RenterTabParamList>();
 
 const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Explore: { icon: 'search', label: 'Explore' },
-  Roommates: { icon: 'users', label: 'Match' },
+  Roommates: { icon: 'users', label: RENTER_TAB_LABELS.Roommates },
   Groups: { icon: 'grid', label: 'Groups' },
   Events: { icon: 'calendar', label: 'Events' },
-  Messages: { icon: 'message-circle', label: 'Chat' },
+  Messages: { icon: 'message-circle', label: RENTER_TAB_LABELS.Messages },
   Profile: { icon: 'user', label: 'Profile' },
   Saved: { icon: 'bookmark', label: 'Saved' },
   MyGroup: { icon: 'users', label: 'My Group' },
@@ -61,7 +61,6 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotificationContext();
-  const { upcomingEventCount } = useEventsBadge();
   const visibility = useTabBarVisibility();
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -77,14 +76,14 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       )}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(26,26,26,0.6)' : 'rgba(242,242,247,0.85)' }]} />
       <View style={tabStyles.container}>
-        {state.routes.map((route, index) => {
+        {visibleTabs(state.routes, RENTER_TABS).map((route) => {
+          const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? theme.primary : theme.tabIconDefault;
           const messageBadge = route.name === 'Messages' && unreadCount > 0;
-          const eventBadge = route.name === 'Events' && upcomingEventCount > 0;
-          const showBadge = messageBadge || eventBadge;
-          const badgeValue = messageBadge ? unreadCount : eventBadge ? upcomingEventCount : 0;
+          const showBadge = messageBadge;
+          const badgeValue = messageBadge ? unreadCount : 0;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -101,8 +100,6 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
               } else if (route.name === 'Explore' && isFocused) {
                 navigation.navigate('Explore' as any, { screen: 'ExploreMain' } as any);
-              } else if (route.name === 'Events') {
-                navigation.navigate('Events' as any, { screen: 'EventsMain' } as any);
               } else if (!isFocused) {
                 navigation.navigate(route.name);
               }
@@ -344,8 +341,7 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
 });
 
 function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
-  const items = state.routes
-    .filter((route) => route.name !== 'Events')
+  const items = visibleTabs(state.routes, RENTER_TABS)
     .map((route) => {
       const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
       return { key: route.name, icon: config.icon, label: config.label };
@@ -363,8 +359,6 @@ function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
           navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
         } else if (key === 'Groups') {
           navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
-        } else if (key === 'Events') {
-          navigation.navigate('Events' as any, { screen: 'EventsMain' } as any);
         } else {
           navigation.navigate(key);
         }
@@ -452,13 +446,13 @@ export const RenterTabNavigator = () => {
       screenOptions={screenOptions}
       sceneContainerStyle={sceneStyle}
     >
+      {/* Visible tabs are exactly RENTER_TABS (utils/roleAccess). The screens below the first five stay registered so existing
+          links keep working (My Group, Saved, Events are also reachable from Groups / Profile) but they are not in the bar. */}
       <Tab.Screen name="Explore" component={ExploreTab} />
-      {showRoommates ? (
-        <Tab.Screen name="Roommates" component={RoommatesTab} />
-      ) : null}
-      {showRoommates ? (
-        <Tab.Screen name="Groups" component={GroupsTab} />
-      ) : null}
+      <Tab.Screen name="Roommates" component={RoommatesTab} />
+      <Tab.Screen name="Groups" component={GroupsTab} />
+      <Tab.Screen name="Messages" component={MessagesTab} />
+      <Tab.Screen name="Profile" component={ProfileTab} />
       {showMyGroup ? (
         <Tab.Screen name="MyGroup" component={MyGroupTab} />
       ) : null}
@@ -469,8 +463,6 @@ export const RenterTabNavigator = () => {
         <Tab.Screen name="Saved" component={SavedTab} />
       ) : null}
       <Tab.Screen name="Events" component={EventsTab} />
-      <Tab.Screen name="Messages" component={MessagesTab} />
-      <Tab.Screen name="Profile" component={ProfileTab} />
       {user?.role === 'admin' ? (
         <Tab.Screen name="Admin" component={AdminTab} />
       ) : null}

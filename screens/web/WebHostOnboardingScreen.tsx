@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, Act
 import { useNavigation } from '@react-navigation/native';
 import { Btn } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { supabase } from '../../lib/supabase';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
@@ -230,7 +231,7 @@ export default function WebHostOnboardingScreen() {
               <>
                 {step === 1 && (
                   <View style={{ gap: 14, marginBottom: 24 }}>
-                    {TYPES.map((t) => {
+                    {TYPES.filter((t) => isHostTypeSelectable(t.key)).map((t) => {
                       const sel = s.hostType === t.key;
                       return (
                         <Pressable key={t.key} onPress={() => set({ hostType: t.key })} style={[st.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}>

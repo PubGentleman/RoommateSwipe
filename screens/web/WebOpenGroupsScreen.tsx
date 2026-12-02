@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getGroups, getMyGroups, joinGroup } from '../../services/groupService';
+import { getOpenGroupsPublic, getMyGroups, joinGroup } from '../../services/groupService';
 
 const AV_GRADIENTS: [string, string][] = [
   ['#FF6B6B', '#4ECDC4'], ['#FFA500', '#FF6B6B'],
@@ -42,7 +42,7 @@ export default function WebOpenGroupsScreen() {
     setLoading(true);
     try {
       const [all, mine] = await Promise.all([
-        getGroups(),
+        getOpenGroupsPublic(),
         user ? getMyGroups(user.id) : Promise.resolve([]),
       ]);
       setGroups(all || []);
@@ -58,10 +58,7 @@ export default function WebOpenGroupsScreen() {
 
   const open = useMemo(() => groups.filter((g) => {
     if (myIds.has(g.id)) return false;
-    if (g.is_archived) return false;
-    const max = g.max_members || 4;
-    const count = (g.members || []).length;
-    return count < max;
+    return (g.member_count ?? 0) < (g.max_members || 4);
   }), [groups, myIds]);
 
   const onJoin = async (g: any) => {
@@ -99,7 +96,7 @@ export default function WebOpenGroupsScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 20 }}>
             {open.map((g, i) => {
               const max = g.max_members || 4;
-              const count = (g.members || []).length;
+              const count = g.member_count ?? 0;
               const loc = [g.city, g.state].filter(Boolean).join(', ') || 'Location TBD';
               return (
                 <Card key={g.id} style={s.card}>
@@ -113,10 +110,9 @@ export default function WebOpenGroupsScreen() {
                   </View>
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                     <Badge variant="info">Move in {fmtDate(g.move_in_date)}</Badge>
-                    {g.description ? <Badge variant="neutral">{String(g.description).slice(0, 32)}{g.description.length > 32 ? '…' : ''}</Badge> : null}
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                    <Button label={joining === g.id ? 'Requesting…' : 'Request to join'} onPress={() => onJoin(g)} />
+                    <Button label={joining === g.id ? 'Joining…' : 'Join group'} onPress={() => onJoin(g)} />
                     <Button label="View" variant="outline" onPress={() => navigation.navigate('WebRenterGroupDetail' as any, { groupId: g.id })} />
                   </View>
                 </Card>

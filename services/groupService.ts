@@ -92,6 +92,30 @@ export async function getGroups(city?: string, type?: GroupType) {
     });
 }
 
+/**
+ * Platform-wide "open groups" list for the Groups tab: minimal public info only (name, city/state, budget range,
+ * move-in date, size). No member ids, no description (free text can hold phone/email), no photo, no exact location.
+ * Served by the list_open_groups RPC (fixes/14_open_groups_public_list.sql), so the browse list never reads the groups
+ * or group_members tables directly.
+ */
+export interface OpenGroupSummary {
+  id: string;
+  name: string;
+  city: string | null;
+  state: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  move_in_date: string | null;
+  max_members: number;
+  member_count: number;
+}
+
+export async function getOpenGroupsPublic(city?: string): Promise<OpenGroupSummary[]> {
+  const { data, error } = await supabase.rpc('list_open_groups', { p_city: city ?? null });
+  if (error) throw new Error(error.message);
+  return (data as OpenGroupSummary[] | null) ?? [];
+}
+
 export async function getGroup(id: string) {
   const { data, error } = await withRetry(() =>
     supabase

@@ -22,6 +22,7 @@ import { BETA_MODE } from '../constants/betaConfig';
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
+import { resolveAppRole, isHostSide } from '../utils/roleAccess';
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -30,17 +31,7 @@ function betaPlan(plan: string): string {
 export type UserRole = 'renter' | 'host';
 
 export function getInitialRoute(user: User): 'HostTabs' | 'RenterTabs' {
-  if (user.hostType === 'agent' || user.hostType === 'company') {
-    return 'HostTabs';
-  }
-  if (user.role === 'host') {
-    if (user.activeMode === 'renter') return 'RenterTabs';
-    return 'HostTabs';
-  }
-  if (user.activeMode === 'host') {
-    return 'HostTabs';
-  }
-  return 'RenterTabs';
+  return isHostSide(resolveAppRole(user)) ? 'HostTabs' : 'RenterTabs';
 }
 
 interface AuthContextType {

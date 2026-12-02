@@ -6,6 +6,7 @@ import { WebSidebar } from '../../components/WebSidebar';
 import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { webVar } from '../../constants/webThemeVars';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
+import { HOST_WEB_NAV, RENTER_WEB_NAV, isHostSide, resolveAppRole } from '../../utils/roleAccess';
 
 export const C = {
   bg: webVar('bg'),
@@ -200,24 +201,6 @@ export function useSidebarOffset() {
   if (typeof window === 'undefined') return SIDEBAR_OFFSET;
   return window.innerWidth >= 768 ? SIDEBAR_OFFSET : 0;
 }
-const RENTER_NAV_ITEMS = [
-  { key: 'WebExplore', label: 'Explore' },
-  { key: 'WebRoommates', label: 'Roommates' },
-  { key: 'WebGroups', label: 'Groups' },
-  { key: 'WebMessages', label: 'Messages' },
-  { key: 'WebProfile', label: 'Profile' },
-];
-
-const HOST_NAV_ITEMS = [
-  { key: 'WebHostDashboard', label: 'Dashboard' },
-  { key: 'WebMyListings', label: 'My listings' },
-  { key: 'WebHostInquiries', label: 'Inquiries' },
-  { key: 'WebInterestedUsers', label: 'Interested renters' },
-  { key: 'WebHostAnalytics', label: 'Analytics' },
-  { key: 'WebMessages', label: 'Messages' },
-  { key: 'WebProfile', label: 'Profile' },
-];
-
 const AGENT_NAV_ITEMS = [
   { key: 'WebAgentGroups', label: 'Groups' },
   { key: 'WebAgentBuildGroup', label: 'Build group' },
@@ -240,13 +223,12 @@ function ContextualSidebar() {
   const route = useRoute();
   const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
   const user = auth?.user;
-  const mode = user?.activeMode || (user?.role === 'host' ? 'host' : 'renter');
-  let base = RENTER_NAV_ITEMS;
-  if (mode === 'host') {
-    if (user?.hostType === 'agent') base = AGENT_NAV_ITEMS;
-    else if (user?.hostType === 'company') base = COMPANY_NAV_ITEMS;
-    else base = HOST_NAV_ITEMS;
-  }
+  const appRole = resolveAppRole(user);
+  const base: readonly { key: string; label: string }[] =
+    appRole === 'agent' ? AGENT_NAV_ITEMS
+    : appRole === 'company' ? COMPANY_NAV_ITEMS
+    : appRole === 'host' ? HOST_WEB_NAV
+    : RENTER_WEB_NAV;
   const items = base.filter((it) => navKeyEnabled(it.key)).map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
     <WebSidebar
@@ -266,15 +248,13 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
   if (Platform.OS === 'web') {
     const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
     const u = auth?.user;
-    const ht = u?.hostType;
-    const role = u?.role;
-    const mode = u?.activeMode || (role === 'host' ? 'host' : 'renter');
-    if (mode === 'host') {
-      if (ht === 'company' || role === 'company') {
+    const appRole = resolveAppRole(u);
+    if (isHostSide(appRole)) {
+      if (appRole === 'company') {
         const { CompanyShell } = require('./company/_shell');
         return <CompanyShell>{children}</CompanyShell>;
       }
-      if (ht === 'agent' || role === 'agent') {
+      if (appRole === 'agent') {
         const { AgentShell } = require('./agent/_shell');
         return <AgentShell>{children}</AgentShell>;
       }

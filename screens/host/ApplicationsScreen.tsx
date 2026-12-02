@@ -8,7 +8,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
-import { Application, Property } from '../../types/models';
+import { Application } from '../../types/models';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { getInterestCardsForHost, updateInterestCardStatus } from '../../services/discoverService';
@@ -50,21 +50,11 @@ export const ApplicationsScreen = () => {
         return;
       }
     } catch (error) {
-      console.log('[Applications] Supabase fetch failed, falling back to StorageService:', error);
+      console.log('[Applications] load failed:', error);
     }
-    await StorageService.initializeWithMockData();
-    const allProperties = await StorageService.getProperties();
-    const myPropertyIds = allProperties
-      .filter((p: Property) => p.hostId === user.id)
-      .map((p: Property) => p.id);
-    const allApps = await StorageService.getApplications();
-    const myApps = allApps.filter((a: Application) => myPropertyIds.includes(a.propertyId));
-    setApplications(myApps);
-    const notesMap: Record<string, string> = {};
-    myApps.forEach((a: Application) => {
-      if (a.notes) notesMap[a.id] = a.notes;
-    });
-    setEditingNotes(notesMap);
+    // No local mock fallback: when the server has nothing (or fails) the list is simply empty.
+    setApplications([]);
+    setEditingNotes({});
   }, [user]);
 
   useFocusEffect(

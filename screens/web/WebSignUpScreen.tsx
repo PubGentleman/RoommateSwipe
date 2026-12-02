@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, use
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
+import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
@@ -129,7 +130,7 @@ export default function WebSignUpScreen() {
             <Text style={[s.sub, { marginBottom: 16 }]}>Choose the role that fits you best</Text>
 
             <View style={s.roleGrid}>
-              {ROLES.map((r) => {
+              {ROLES.filter((r) => isHostTypeSelectable(r.key)).map((r) => {
                 const sel = role === r.key;
                 return (
                   <Pressable
