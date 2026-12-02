@@ -15,11 +15,16 @@ describe('deletion wording (text only, Legal Dec 2 2026)', () => {
   it('every deletion string says: deactivated, hidden from other users, restored by signing in within 30 days, some information may be kept', () => {
     for (const s of [DELETION_COPY.confirmMessage, DELETION_COPY.modalBody]) {
       expect(s).toMatch(/deactivate/);
-      expect(s).toMatch(/hide it from other users|hidden from other users/);
+      expect(s).toMatch(/stop showing your profile and listings to other users/);
+      expect(s).toContain('We keep your information for now.');
       expect(s).toMatch(/sign in within 30 days, your account is restored/);
-      expect(s).toMatch(/safety, fraud-prevention, legal and record-keeping reasons/);
+      expect(s).toMatch(/We may keep information afterward for safety, fraud-prevention, legal and record-keeping reasons\./);
+      expect(s).not.toMatch(/hide it from|hidden from/);
     }
     expect(DELETION_COPY.doneMessage).toMatch(/Sign in within 30 days to restore it/);
+    expect(DELETION_COPY.doneMessage + DELETION_COPY.settingsDoneMessage).not.toMatch(/hidden from/);
+    expect(deletionPolicyParagraph()).toContain('we keep your information for now');
+    expect(deletionPolicyParagraph()).not.toMatch(/hide it from/);
     expect(deletionPolicyParagraph()).toMatch(/If you sign in within 30 days, we restore it/);
   });
 
@@ -53,7 +58,7 @@ describe('deletion wording (text only, Legal Dec 2 2026)', () => {
 
   it('keeps the honest retention line: no purge date or retention period is promised', () => {
     const p = deletionPolicyParagraph();
-    expect(p).toContain("we haven't set a date when it will be permanently removed");
+    expect(p).toContain('We have not yet set a date for permanent removal.');
     for (const t of [p, ...Object.values(DELETION_COPY)]) expect(t).not.toMatch(/\b(90|60|7) days|after 30 days|erased|permanently deleted/i);
   });
 
