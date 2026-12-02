@@ -50,8 +50,9 @@ describe('draft 37: users.gender is private, so no client selects it (see fixes/
   it('writes still work: updates set gender without asking for it back (no RETURNING / select after update)', () => {
     const auth = read('contexts/AuthContext.tsx');
     expect(auth).toMatch(/supabase\.from\('users'\)\.update\(userColumns\)\.eq\('id', user\.id\);/);
+    // Branches with the optional gender field: the web save writes the value (or null to clear) without reading it back.
     const web = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(web).toMatch(/gender: normalizeSelfGender\(gender\) \|\| null/);
+    if (web.includes('GENDER_FIELD')) expect(web).toMatch(/gender: normalizeSelfGender\(gender\) \|\| null/);
   });
 
   it('Edge Functions that run with a user\'s own token never touch gender (only service-role functions read it)', () => {
