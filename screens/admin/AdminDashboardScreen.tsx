@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { AFFILIATE_PROGRAM_ENABLED } from '../../constants/noLicenseFlags';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +47,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'Yearly Summary Emails', icon: 'calendar', screen: 'AdminAffiliateSummaryEmails' },
     { label: 'Contact Inquiries', icon: 'mail', screen: 'AdminMarketingInquiries' },
     { label: 'SMS Download Requests', icon: 'message-square', screen: 'AdminMarketingSms' },
-  ];
+  ].filter((l) => AFFILIATE_PROGRAM_ENABLED || !l.screen.startsWith('AdminAffiliate')); // affiliate program on hold
 
   return (
     <ScrollView

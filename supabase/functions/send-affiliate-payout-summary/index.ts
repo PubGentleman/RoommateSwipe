@@ -294,6 +294,10 @@ function buildEmailHtml(params: {
 }
 
 Deno.serve(async (req) => {
+  // Affiliate program ON HOLD until counsel clears it (Legal memo row 12). Deployed copy only runs if the env var is set to 'true'.
+  if (Deno.env.get('AFFILIATE_PROGRAM_ENABLED') !== 'true') {
+    return new Response(JSON.stringify({ error: 'gone', message: 'The affiliate program is on hold.' }), { status: 410, headers: { 'Content-Type': 'application/json' } });
+  }
   try {
     const body = await req.json().catch(() => ({}));
     const affiliateId = typeof body.affiliateId === 'string' ? body.affiliateId : '';

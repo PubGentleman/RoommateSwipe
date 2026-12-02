@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-n
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
+import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -95,7 +96,7 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
           <Text style={ss.modeText}>Agent Mode</Text>
         </View>
         <View style={{ gap: 2 }}>
-          {NAV.map((it) => (
+          {NAV.filter((it) => navKeyEnabled(it.key)).map((it) => (
             <SidebarRow
               key={it.key}
               icon={it.icon}

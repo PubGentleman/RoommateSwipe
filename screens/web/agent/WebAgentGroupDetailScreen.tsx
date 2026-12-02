@@ -143,22 +143,22 @@ export default function WebAgentGroupDetailScreen() {
     setBusy(null);
   };
 
-  const handleMarkPlaced = async () => {
+  const handleRecordMoveIn = async () => {
     if (!group || !user?.id) return;
     if (!group.targetListingId || !group.targetListing) {
-      setActionErr('Add a target listing before marking the group complete');
+      setActionErr('Add a target listing before recording a move-in');
       return;
     }
     setBusy('place');
     setActionErr(null);
     try {
-      // No placement fee (Errol, Nov 30 2026): this only records the completion; nothing is charged or tied to rent.
+      // No placement fee (Errol, Dec 1 2026: permanent): this only records the agent's own move-in note; nothing is charged, nothing is tied to rent, and Rhome does not place renters.
       await recordGroupCompletion(user.id, group.id, group.targetListingId);
       await updateAgentGroupStatus(group.id, 'complete');
-      setActionMsg('Group marked complete');
+      setActionMsg('Move-in recorded');
       await load();
     } catch (e: any) {
-      setActionErr(e?.message || 'Failed to mark the group complete');
+      setActionErr(e?.message || 'Could not record the move-in');
     }
     setBusy(null);
   };
@@ -439,9 +439,9 @@ export default function WebAgentGroupDetailScreen() {
           ) : null}
           {group.groupStatus !== 'complete' ? (
             <Btn
-              label={busy === 'place' ? 'Saving…' : 'Mark complete'}
+              label={busy === 'place' ? 'Saving…' : 'Record move-in'}
               feather="check"
-              onPress={() => busy !== 'place' && handleMarkPlaced()}
+              onPress={() => busy !== 'place' && handleRecordMoveIn()}
             />
           ) : null}
         </View>

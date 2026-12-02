@@ -14,6 +14,10 @@ const MAX_ATTEMPTS = 5;
 const BATCH_LIMIT = 50;
 
 Deno.serve(async (req) => {
+  // Affiliate program ON HOLD until counsel clears it (Legal memo row 12). Deployed copy only runs if the env var is set to 'true'.
+  if (Deno.env.get('AFFILIATE_PROGRAM_ENABLED') !== 'true') {
+    return new Response(JSON.stringify({ error: 'gone', message: 'The affiliate program is on hold.' }), { status: 410, headers: { 'Content-Type': 'application/json' } });
+  }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   if (!verifyCronAuth(req)) return errorResponse('Unauthorized', 401);
 

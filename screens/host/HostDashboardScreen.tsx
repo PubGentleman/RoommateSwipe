@@ -1158,7 +1158,7 @@ export const HostDashboardScreen = () => {
             </View>
             {piTopPicks.length > 0 ? (
               <View>
-                <Text style={{ color: theme.textFaint, fontSize: 11, fontWeight: '600', marginBottom: 8 }}>TOP PICKS</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 11, fontWeight: '600', marginBottom: 8 }}>PI SUGGESTIONS</Text>
                 {piTopPicks.map((pick, idx) => {
                   const strengthColor = pick.strength === 'strong' ? GREEN : pick.strength === 'good' ? GOLD : '#3b82f6';
                   return (

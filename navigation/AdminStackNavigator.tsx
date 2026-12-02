@@ -9,13 +9,19 @@ import AdminModerationScreen from '../screens/admin/AdminModerationScreen';
 import AdminNotificationsScreen from '../screens/admin/AdminNotificationsScreen';
 import AdminSettingsScreen from '../screens/admin/AdminSettingsScreen';
 import PromotionsScreen from '../screens/admin/PromotionsScreen';
-import AdminAffiliatePayoutsScreen from '../screens/admin/AdminAffiliatePayoutsScreen';
+import AdminAffiliatePayoutsScreenImpl from '../screens/admin/AdminAffiliatePayoutsScreen';
 import ModerationQueueScreen from '../screens/admin/ModerationQueueScreen';
-import AdminAffiliateReceiptsScreen from '../screens/admin/AdminAffiliateReceiptsScreen';
-import AdminAffiliateSummaryEmailsScreen from '../screens/admin/AdminAffiliateSummaryEmailsScreen';
+import AdminAffiliateReceiptsScreenImpl from '../screens/admin/AdminAffiliateReceiptsScreen';
+import AdminAffiliateSummaryEmailsScreenImpl from '../screens/admin/AdminAffiliateSummaryEmailsScreen';
 import AdminMarketingInquiriesScreen from '../screens/admin/AdminMarketingInquiriesScreen';
 import AdminMarketingSmsScreen from '../screens/admin/AdminMarketingSmsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
+import { gateScreen } from '../utils/gateScreen';
+import { AFFILIATE_PROGRAM_ENABLED } from '../constants/noLicenseFlags';
+const AFFILIATE_HOLD_COPY = { title: 'Affiliate program is on hold', body: 'The affiliate program is paused until counsel clears it. Nothing is paid out or emailed.' };
+const AdminAffiliatePayoutsScreen = gateScreen(AdminAffiliatePayoutsScreenImpl, AFFILIATE_PROGRAM_ENABLED, AFFILIATE_HOLD_COPY);
+const AdminAffiliateReceiptsScreen = gateScreen(AdminAffiliateReceiptsScreenImpl, AFFILIATE_PROGRAM_ENABLED, AFFILIATE_HOLD_COPY);
+const AdminAffiliateSummaryEmailsScreen = gateScreen(AdminAffiliateSummaryEmailsScreenImpl, AFFILIATE_PROGRAM_ENABLED, AFFILIATE_HOLD_COPY);
 
 const Stack = createNativeStackNavigator();
 

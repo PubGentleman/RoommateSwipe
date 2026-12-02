@@ -97,7 +97,7 @@ const HOST_SECTIONS: FeatureSection[] = [
     title: 'Listings',
     features: [
       { key: 'maxListings', label: 'Max Listings', type: 'number' },
-      { key: 'listingPlacement', label: 'Placement', type: 'string' },
+      { key: 'listingPlacement', label: 'Listing position', type: 'string' },
     ],
   },
   {

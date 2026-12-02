@@ -1,6 +1,16 @@
 import { supabase } from '../lib/supabase';
 
 import { fetchOwnUserRowIfSelf } from '../lib/publicColumns';
+import { AFFILIATE_PROGRAM_ENABLED } from '../constants/noLicenseFlags';
+
+/**
+ * The affiliate program (70% share of a subscription's first month) is ON HOLD until counsel clears it
+ * (Legal memo row 12; Errol, Dec 1 2026). Every write/payout/email path below throws, and the two signup/upgrade
+ * hooks are silent no-ops, while AFFILIATE_PROGRAM_ENABLED is false. Reading your own affiliate record returns null.
+ */
+export function assertAffiliateProgramEnabled(): void {
+  if (!AFFILIATE_PROGRAM_ENABLED) throw new Error('The affiliate program is on hold.');
+}
 export interface Affiliate {
   id: string;
   user_id: string;
@@ -76,6 +86,7 @@ function generateReferralCode(userName: string): string {
 }
 
 export async function getAffiliateForUser(userId: string): Promise<Affiliate | null> {
+  if (!AFFILIATE_PROGRAM_ENABLED) return null;
   const { data, error } = await supabase
     .from('affiliates')
     .select('*')
@@ -86,6 +97,7 @@ export async function getAffiliateForUser(userId: string): Promise<Affiliate | n
 }
 
 export async function applyForAffiliate(userId: string, userName: string): Promise<Affiliate> {
+  assertAffiliateProgramEnabled();
   let code = generateReferralCode(userName);
   let attempts = 0;
   while (attempts < 5) {
@@ -123,6 +135,7 @@ export async function updatePayoutSettings(
   method: 'paypal' | 'bank_transfer' | 'in_app_credit',
   email?: string
 ): Promise<void> {
+  assertAffiliateProgramEnabled();
   const updates: Record<string, unknown> = { payout_method: method };
   if (method === 'paypal' && email) {
     updates.paypal_email = email;
@@ -139,6 +152,7 @@ export async function updateAffiliatePayoutMethod(
   method: 'paypal' | 'bank_transfer' | 'in_app_credit',
   paypalEmail?: string | null
 ): Promise<void> {
+  assertAffiliateProgramEnabled();
   const updates: Record<string, unknown> = { payout_method: method };
   if (method === 'paypal') {
     const trimmed = (paypalEmail || '').trim();
@@ -156,6 +170,7 @@ export async function updateAffiliatePayoutMethod(
 }
 
 export async function updatePaypalEmail(affiliateId: string, paypalEmail: string): Promise<void> {
+  assertAffiliateProgramEnabled();
   const { error } = await supabase
     .from('affiliates')
     .update({ paypal_email: paypalEmail, payout_method: 'paypal' })
@@ -208,6 +223,7 @@ export interface RecordPayoutResult {
 }
 
 export async function recordAffiliatePayout(input: RecordPayoutInput): Promise<RecordPayoutResult> {
+  assertAffiliateProgramEnabled();
   const trimmedRef = (input.reference || '').trim();
   if (!input.affiliateId) throw new Error('affiliateId is required');
   if (!trimmedRef) throw new Error('reference is required');
@@ -331,6 +347,7 @@ export interface VoidAffiliatePayoutInput {
 }
 
 export async function voidAffiliatePayout(input: VoidAffiliatePayoutInput | string, legacyReason?: string): Promise<void> {
+  assertAffiliateProgramEnabled();
   const params: VoidAffiliatePayoutInput = typeof input === 'string'
     ? { payoutId: input, reason: legacyReason || '' }
     : input;
@@ -476,6 +493,7 @@ export async function resendPayoutReceiptEmail(payoutId: string): Promise<{
   queued: boolean;
   message?: string;
 }> {
+  assertAffiliateProgramEnabled();
   if (!payoutId) throw new Error('payoutId is required');
   const { data, error } = await supabase.functions.invoke('send-affiliate-payout-receipt', {
     body: { payoutId },
@@ -813,6 +831,7 @@ export async function processReferralCommission(
   userId: string,
   plan: string
 ): Promise<void> {
+  if (!AFFILIATE_PROGRAM_ENABLED) return;
   const { data: userData } = await fetchOwnUserRowIfSelf(userId);
 
   if (!userData?.referred_by_code) return;
@@ -930,6 +949,7 @@ export async function notifyAffiliateMissingPayoutMethod(
   affiliateId: string,
   adminUserId: string
 ): Promise<void> {
+  assertAffiliateProgramEnabled();
   const { data: aff, error } = await supabase
     .from('affiliates')
     .select('user_id')
@@ -1044,6 +1064,7 @@ export async function emailPayoutSummary(
   affiliateId: string,
   year: number
 ): Promise<EmailPayoutSummaryResult> {
+  assertAffiliateProgramEnabled();
   if (!affiliateId) throw new Error('affiliateId is required');
   if (!Number.isFinite(year)) throw new Error('year is required');
 
@@ -1070,6 +1091,7 @@ export async function emailPayoutSummary(
 // wrapper is needed here.
 
 export async function saveReferralCode(userId: string, code: string): Promise<void> {
+  if (!AFFILIATE_PROGRAM_ENABLED) return;
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return;
 

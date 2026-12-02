@@ -31,6 +31,7 @@ import { PreferencesStep } from './components/PreferencesStep';
 import OnboardingHeader from '../../components/OnboardingHeader';
 import { getStateNameFromCode } from '../../utils/locationData';
 import { saveReferralCode } from '../../services/affiliateService';
+import { AFFILIATE_PROGRAM_ENABLED } from '../../constants/noLicenseFlags';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { SocialIconRow } from '../../components/auth/SocialIconRow';
 import { useTheme } from '@/hooks/useTheme';
@@ -421,7 +422,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           }
         } catch (_) {}
       }
-      if (state.referralCode.trim()) {
+      if (AFFILIATE_PROGRAM_ENABLED && state.referralCode.trim()) {
         try {
           const { supabase } = await import('../../lib/supabase');
           const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -704,6 +705,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 </Pressable>
               </View>
             </View>
+            {AFFILIATE_PROGRAM_ENABLED ? (
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>REFERRAL CODE (OPTIONAL)</Text>
               <View style={styles.inputWrap}>
@@ -723,6 +725,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                 </View>
               </View>
             </View>
+            ) : null}
           </View>
           {error ? (
             <View style={styles.errorBox}>

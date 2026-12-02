@@ -131,18 +131,18 @@ export const AgentGroupDetailScreen = () => {
     }
   };
 
-  const handleMarkComplete = async () => {
+  const handleRecordMoveIn = async () => {
     if (!user || !group) return;
     // Pricing (Errol, Nov 30 2026 6:54 PM ET, final): flat subscription + top-ups. Completing a
     // group never charges anything; the old fee path was removed, not just switched off.
-    const ok = await confirm({ title: 'Mark group complete', message: 'Mark this group as complete? No charge applies.' });
+    const ok = await confirm({ title: 'Record move-in', message: 'Record that this group moved in? This is your own record. Rhome does not place renters. No charge applies.' });
     if (!ok) return;
     try {
       await updateAgentGroupStatus(groupId, 'complete'); // was 'placed' (migration 0960)
       setGroup(prev => ({ ...prev, groupStatus: 'complete' }));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e: any) {
-      showAlert({ title: 'Error', message: e?.message || 'Could not update the group.' });
+      showAlert({ title: 'Error', message: e?.message || 'Could not record the move-in.' });
     }
   };
 
@@ -375,9 +375,9 @@ export const AgentGroupDetailScreen = () => {
           </>
         ) : group.groupStatus === 'active' ? (
           <>
-            <Pressable style={[styles.actionBtn, { backgroundColor: GREEN }]} onPress={handleMarkComplete} accessibilityRole="button" accessibilityLabel="Mark group complete">
+            <Pressable style={[styles.actionBtn, { backgroundColor: GREEN }]} onPress={handleRecordMoveIn} accessibilityRole="button" accessibilityLabel="Record move-in">
               <Feather name="check" size={16} color={onFill(GREEN)} />
-              <Text style={[styles.actionBtnText, { color: onFill(GREEN) }]}>Mark complete</Text>
+              <Text style={[styles.actionBtnText, { color: onFill(GREEN) }]}>Record move-in</Text>
             </Pressable>
             <Pressable style={[styles.actionBtn, { backgroundColor: MESSAGE_FILL, marginLeft: 10 }]} onPress={handleMessageAll} accessibilityRole="button" accessibilityLabel="Message all members">
               <Feather name="message-circle" size={16} color={onFill(MESSAGE_FILL)} />

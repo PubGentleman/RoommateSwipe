@@ -8,7 +8,6 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { createVerificationSession } from '../../services/paymentService';
-import { startBackgroundCheck } from '../../services/backgroundCheckService';
 
 import { fetchMyUserRow } from '../../lib/publicColumns';
 type VerificationState = {
@@ -48,7 +47,6 @@ export default function WebVerificationScreen() {
   const [igInput, setIgInput] = useState('');
   const [savingIg, setSavingIg] = useState(false);
   const [startingId, setStartingId] = useState(false);
-  const [startingBg, setStartingBg] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -58,7 +56,7 @@ export default function WebVerificationScreen() {
         fetchMyUserRow(),
         supabase.from('profiles').select('instagram_handle, instagram_verified').eq('user_id', user.id).maybeSingle(),
         supabase.from('background_checks')
-          .select('status, identity_verified, criminal_clear')
+          .select('status, identity_verified')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false })
           .limit(1)
@@ -69,16 +67,11 @@ export default function WebVerificationScreen() {
       const bg: any = bgRes.data || null;
       const v = usr.verification || {};
 
+      // Identity only (Legal no-license limits, row 14): no "clear" / criminal / credit status is ever derived here.
       let bgStatus: VerificationState['bgCheckStatus'] = 'none';
       if (bg) {
         const s = String(bg.status || '').toLowerCase();
-        if (s === 'approved' || s === 'clear' || (bg.identity_verified && bg.criminal_clear)) bgStatus = 'clear';
-        else if (s === 'declined' || s === 'flagged') bgStatus = 'flagged';
-        else if (s === 'pending' || s === 'processing') bgStatus = 'pending';
-      } else if (v.background_check?.status) {
-        bgStatus = v.background_check.status;
-      } else if (v.background_check?.verified) {
-        bgStatus = 'clear';
+        if (s === 'pending' || s === 'processing') bgStatus = 'pending';
       }
 
       const next: VerificationState = {
@@ -152,30 +145,6 @@ export default function WebVerificationScreen() {
       notify(e?.message || 'Identity verification failed to start');
     } finally {
       setStartingId(false);
-    }
-  };
-
-  const onStartBackgroundCheck = async () => {
-    if (!user) { notify('Please log in first'); return; }
-    if (Platform.OS !== 'web') { notify('Open this on the web to start.'); return; }
-    setStartingBg(true);
-    try {
-      const result = await startBackgroundCheck('standard');
-      if (result?.shareableUrl && typeof window !== 'undefined') {
-        window.location.href = result.shareableUrl;
-        return;
-      }
-      if (result?.sandbox) {
-        setState((s) => ({ ...s, bgCheckStatus: 'pending' }));
-        notify('Background check started in sandbox mode. Status will update once review completes.');
-        return;
-      }
-      notify('Background check started. We\'ll notify you when it completes.');
-      setState((s) => ({ ...s, bgCheckStatus: 'pending' }));
-    } catch (e: any) {
-      notify(e?.message || 'Could not start background check');
-    } finally {
-      setStartingBg(false);
     }
   };
 

@@ -143,8 +143,8 @@ export const AgentGroupsScreen = () => {
     setLoading(false);
   };
 
-  // No placement fee (Errol, Nov 30 2026): marking a group complete only records it; nothing is charged.
-  const handleMarkPlaced = async (group: AgentGroup) => {
+  // No placement fee (Errol, Dec 1 2026: permanent): recording a move-in is the agent's own status note; nothing is charged and Rhome does not place renters.
+  const handleRecordMoveIn = async (group: AgentGroup) => {
     if (!user) return;
     try {
       const monthlyCount = await getMonthlyCompletedGroupCount(user.id);
@@ -153,8 +153,8 @@ export const AgentGroupsScreen = () => {
         return;
       }
       const confirmed = await confirm({
-        title: 'Mark group complete',
-        message: 'Mark this group as matched with an apartment? There is no fee for this.',
+        title: 'Record move-in',
+        message: 'Record that this group moved in? This is your own record. Rhome does not place renters, and there is no fee.',
       });
       if (!confirmed) return;
       await recordGroupCompletion(user.id, group.id, group.targetListingId ?? '');
@@ -163,7 +163,7 @@ export const AgentGroupsScreen = () => {
       setActionStates(prev => ({ ...prev, [group.id]: 'complete' }));
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showAlert({ title: 'Error', message: e?.message || 'Failed to mark the group complete.' });
+      showAlert({ title: 'Error', message: e?.message || 'Could not record the move-in.' });
     }
     loadGroups();
   };
@@ -559,12 +559,12 @@ export const AgentGroupsScreen = () => {
             <>
               <Pressable
                 style={[st.primaryBtn, actionState === 'complete' ? { backgroundColor: 'rgba(168,85,247,0.15)' } : { backgroundColor: GREEN }]}
-                onPress={() => handleMarkPlaced(item)}
+                onPress={() => handleRecordMoveIn(item)}
                 disabled={actionState === 'complete'}
               >
                 <Feather name={actionState === 'complete' ? 'award' : 'check-circle'} size={15} color={actionState === 'complete' ? PURPLE: theme.text} />
                 <Text style={[st.primaryBtnText, actionState === 'complete' ? { color: PURPLE } : { color: theme.text }]}>
-                  {actionState === 'complete' ? 'Completed' : 'Mark complete'}
+                  {actionState === 'complete' ? 'Move-in recorded' : 'Record move-in'}
                 </Text>
               </Pressable>
               <Pressable

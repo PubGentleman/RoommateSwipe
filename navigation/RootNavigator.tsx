@@ -45,7 +45,7 @@ import WebContactScreen from '../screens/web/marketing/WebContactScreen';
 import WebAgentGroupsScreen from '../screens/web/agent/WebAgentGroupsScreen';
 import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScreen';
 import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
-import WebAgentBrowseRentersScreen from '../screens/web/agent/WebAgentBrowseRentersScreen';
+import WebAgentBrowseRentersScreenImpl from '../screens/web/agent/WebAgentBrowseRentersScreen';
 import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
 import WebAgentAIPairingScreen from '../screens/web/agent/WebAgentAIPairingScreen';
 import WebAgentOnboardingScreen from '../screens/web/agent/WebAgentOnboardingScreen';
@@ -60,7 +60,7 @@ import WebAssignListingsScreen from '../screens/web/company/WebAssignListingsScr
 import WebCompanyAnalyticsScreen from '../screens/web/company/WebCompanyAnalyticsScreen';
 import WebCompanyMessagesScreen from '../screens/web/company/WebCompanyMessagesScreen';
 import WebCompanySettingsScreen from '../screens/web/company/WebCompanySettingsScreen';
-import WebCompanyBrowseRentersScreen from '../screens/web/company/WebCompanyBrowseRentersScreen';
+import WebCompanyBrowseRentersScreenImpl from '../screens/web/company/WebCompanyBrowseRentersScreen';
 import WebCompanyGroupsScreen from '../screens/web/company/WebCompanyGroupsScreen';
 // WebCompanyRevenueScreen (hardcoded mock revenue) is not routed in the preview; WebCompanyRevenue → coming soon.
 // WebCompanyAIPairScreen (hardcoded sample groups) is not routed in the preview; WebCompanyAIPair → coming soon.
@@ -85,7 +85,7 @@ import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
 import WebBoostManagementScreen from '../screens/web/WebBoostManagementScreen';
 import WebBoostPacksScreen from '../screens/web/WebBoostPacksScreen';
-import WebBrowseRenterGroupsScreen from '../screens/web/WebBrowseRenterGroupsScreen';
+import WebBrowseRenterGroupsScreenImpl from '../screens/web/WebBrowseRenterGroupsScreen';
 import WebPiGroupsScreen from '../screens/web/WebPiGroupsScreen';
 import WebPiGroupDetailScreen from '../screens/web/WebPiGroupDetailScreen';
 import WebPiInviteScreen from '../screens/web/WebPiInviteScreen';
@@ -120,7 +120,7 @@ import WebResetEmailSentScreen from '../screens/web/WebResetEmailSentScreen';
 import WebPrivacySecurityScreen from '../screens/web/WebPrivacySecurityScreen';
 import WebAboutInAppScreen from '../screens/web/WebAboutInAppScreen';
 // WebCompanyGroupInviteScreen (hardcoded sample renters: "Alex K.", "Maya R.", match scores) is not routed; WebCompanyGroupInvite → coming soon.
-import WebHostBrowseRentersScreen from '../screens/web/host/WebHostBrowseRentersScreen';
+import WebHostBrowseRentersScreenImpl from '../screens/web/host/WebHostBrowseRentersScreen';
 import WebGroupSetupScreen from '../screens/web/WebGroupSetupScreen';
 import WebHostAnalyticsScreen from '../screens/web/WebHostAnalyticsScreen';
 import WebHostDashboardScreen from '../screens/web/WebHostDashboardScreen';
@@ -149,7 +149,7 @@ import WebProfileQuestionnaireScreen from '../screens/web/WebProfileQuestionnair
 import WebProfileViewsScreen from '../screens/web/WebProfileViewsScreen';
 import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
 import WebRedeemPromoScreen from '../screens/web/WebRedeemPromoScreen';
-import WebRenterProfileDetailScreen from '../screens/web/WebRenterProfileDetailScreen';
+import WebRenterProfileDetailScreenImpl from '../screens/web/WebRenterProfileDetailScreen';
 import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
 import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
 import WebHostSubscriptionScreen from '../screens/web/WebHostSubscriptionScreen';
@@ -171,6 +171,14 @@ import AffiliateComingSoonScreen from '../screens/shared/AffiliateComingSoonScre
 import WebRenterReviewsScreen from '../screens/web/WebRenterReviewsScreen';
 import WebWhoLikedMeScreen from '../screens/web/WebWhoLikedMeScreen';
 import WebWriteTestimonialScreen from '../screens/web/WebWriteTestimonialScreen';
+import { gateScreen, RENTER_BROWSE_OFF_COPY } from '../utils/gateScreen';
+import { HOST_RENTER_BROWSE_ENABLED } from '../constants/noLicenseFlags';
+// ONE flag (constants/noLicenseFlags.ts HOST_RENTER_BROWSE_ENABLED, default on) turns off host-side renter browsing on the web too.
+const WebAgentBrowseRentersScreen = gateScreen(WebAgentBrowseRentersScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const WebCompanyBrowseRentersScreen = gateScreen(WebCompanyBrowseRentersScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const WebHostBrowseRentersScreen = gateScreen(WebHostBrowseRentersScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const WebBrowseRenterGroupsScreen = gateScreen(WebBrowseRenterGroupsScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const WebRenterProfileDetailScreen = gateScreen(WebRenterProfileDetailScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 
 export type RootStackParamList = {
   WebAdmin: undefined;

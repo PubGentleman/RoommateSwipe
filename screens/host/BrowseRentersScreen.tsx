@@ -54,6 +54,8 @@ import { resolveEffectiveAgentPlan, resolveEffectiveCompanyPlan } from '../../ut
 import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
+import { reorderWithPiFirst } from '../../utils/piReorder';
+import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 
 const ACCENT = palette.amber; // fill only (dark text on it: tokens.onHostAccent)
@@ -476,7 +478,7 @@ export const BrowseRentersScreen = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [selectedListing, roomTypeFilter, neighborhoodFilter, renters, allProfiles, piSortActive, piRecommendedIds, searchText, sortBy, activeFilters]);
+  }, [selectedListing, roomTypeFilter, neighborhoodFilter, renters, allProfiles, piSortActive, piRecommendedIds, piRecommendedOrder, searchText, sortBy, activeFilters]);
 
   useEffect(() => {
     if (!selectedListing) {
@@ -546,7 +548,7 @@ export const BrowseRentersScreen = () => {
         }, 600);
       } else {
         setPiRecommendedIds(new Map());
-        showAlert({ title: 'No Matches', message: 'Pi couldn\'t find strong matches for this listing right now.' });
+        showAlert({ title: 'No suggestions', message: 'Pi has no suggestions for this listing right now. Your full renter list is unchanged.' });
       }
     } catch {
       if (piRequestId.current === thisRequestId) setPiRecommendedIds(new Map());
@@ -652,9 +654,8 @@ export const BrowseRentersScreen = () => {
       }
     }
 
-    if (piSortActive && piRecommendedIds.size > 0) {
-      filtered = filtered.filter(r => piRecommendedIds.has(r.id));
-    }
+    // Legal G1 / no-license limits: Pi may only REORDER. It never removes a renter from the list.
+    // (The Pi-first reorder is applied after the host's own sort below, so the full eligible list stays visible.)
 
     if (sortBy === 'budget') {
       filtered.sort((a, b) => (a.budgetMin ?? 0) - (b.budgetMin ?? 0));
@@ -668,6 +669,10 @@ export const BrowseRentersScreen = () => {
       });
     } else if (selectedListing) {
       filtered.sort((a, b) => calculateRenterRelevance(b, selectedListing) - calculateRenterRelevance(a, selectedListing));
+    }
+
+    if (HOST_PI_RANKING_ENABLED && piSortActive && piRecommendedOrder.length > 0) {
+      filtered = reorderWithPiFirst(filtered, piRecommendedOrder);
     }
 
     setFilteredRenters(filtered);
@@ -1036,11 +1041,11 @@ export const BrowseRentersScreen = () => {
           ) : null}
         </View>
 
-        {piRecommendedIds.has(item.id) ? (
+        {HOST_PI_RANKING_ENABLED && piRecommendedIds.has(item.id) ? (
           <View style={{ marginHorizontal: 16, marginTop: 6, alignSelf: 'flex-start' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
               <Feather name="cpu" size={10} color={theme.pi} />
-              <Text style={{ color: theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>{'\u03C0'} Pi Pick</Text>
+              <Text style={{ color: theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>{'\u03C0'} Pi suggestion</Text>
             </View>
             {piSortActive && piRecommendedIds.get(item.id) ? (
               <Text style={{ color: theme.textSecondary, fontSize: MIN_TEXT, marginTop: 3 }} numberOfLines={2}>{piRecommendedIds.get(item.id)}</Text>
@@ -1213,8 +1218,8 @@ export const BrowseRentersScreen = () => {
           <Feather name="zap" size={18} color={ACCENT_TEXT} />
           <Text style={{ color: ACCENT_TEXT, fontSize: 14, fontWeight: '700', flex: 1 }}>
             {showingPiResults
-              ? `Pi -- Top picks for "${selectedListing.title}" (${piRevealedCount}/${piRecommendedOrder.length})`
-              : `Pi -- Top picks for "${selectedListing.title}"`}
+              ? `Pi suggestions for "${selectedListing.title}" (${piRevealedCount}/${piRecommendedOrder.length}). Order only; every renter stays in your list.`
+              : `Pi suggestions for "${selectedListing.title}"`}
           </Text>
         </View>
         {piLoading ? (
@@ -1360,14 +1365,16 @@ export const BrowseRentersScreen = () => {
         <Feather name="chevron-right" size={18} color={theme.textFaint} />
       </Pressable>
 
-      {selectedListing && piRecommendedIds.size > 0 && piRevealedCount >= piRecommendedOrder.length ? (
+      {HOST_PI_RANKING_ENABLED && selectedListing && piRecommendedIds.size > 0 && piRevealedCount >= piRecommendedOrder.length ? (
         <Pressable
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.1)', borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.3)' }}
           onPress={() => setPiSortActive(!piSortActive)}
         >
           <Feather name="cpu" size={12} color={piSortActive ? '#fff' : theme.pi} />
           <Text style={{ color: piSortActive ? '#fff' : theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>
-            {'\u03C0'} Pi Recommended ({piRecommendedIds.size})
+            {piSortActive
+              ? `\u03C0 Pi order on: ${piRecommendedIds.size} suggested first, all renters shown. Tap for default order`
+              : `\u03C0 Pi order off (default order, all renters). Tap to put ${piRecommendedIds.size} Pi suggestions first`}
           </Text>
         </Pressable>
       ) : null}
@@ -1582,7 +1589,7 @@ export const BrowseRentersScreen = () => {
         </View>
       ) : null}
 
-      {piQuotaLimit !== 0 && selectedListing ? (() => {
+      {HOST_PI_RANKING_ENABLED && piQuotaLimit !== 0 && selectedListing ? (() => {
         const planRemaining = piQuotaLimit === -1 ? -1 : Math.max(0, piQuotaLimit - piQuotaUsed);
         const totalRemaining = piQuotaLimit === -1 ? -1 : planRemaining + piBonusCalls;
         const hasCallsLeft = piQuotaLimit === -1 || totalRemaining > 0;

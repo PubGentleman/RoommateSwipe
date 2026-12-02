@@ -5,6 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { WebSidebar } from '../../components/WebSidebar';
 import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { webVar } from '../../constants/webThemeVars';
+import { navKeyEnabled } from '../../constants/noLicenseFlags';
 
 export const C = {
   bg: webVar('bg'),
@@ -246,7 +247,7 @@ function ContextualSidebar() {
     else if (user?.hostType === 'company') base = COMPANY_NAV_ITEMS;
     else base = HOST_NAV_ITEMS;
   }
-  const items = base.map((it) => ({ key: it.key, icon: '', label: it.label }));
+  const items = base.filter((it) => navKeyEnabled(it.key)).map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
     <WebSidebar
       items={items}

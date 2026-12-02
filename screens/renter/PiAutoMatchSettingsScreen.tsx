@@ -36,7 +36,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string
   ready: { label: 'Ready', color: '#4ade80', icon: 'check-circle' },
   invited: { label: 'Invited', color: '#60a5fa', icon: 'send' },
   claimed: { label: 'Claimed', color: '#a78bfa', icon: 'home' },
-  placed: { label: 'Placed', color: '#34d399', icon: 'award' },
+  placed: { label: 'Moved in', color: '#34d399', icon: 'award' },
   expired: { label: 'Expired', color: '#6b7280', icon: 'x-circle' },
   dissolved: { label: 'Dissolved', color: '#ef4444', icon: 'slash' },
 };

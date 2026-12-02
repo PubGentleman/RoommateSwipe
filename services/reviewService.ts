@@ -664,7 +664,7 @@ function getMockRenterReviews(renterId: string): RenterReview[] {
       booking_id: null,
       match_id: null,
       rating: 5,
-      review_text: 'One of the best tenants I have placed. Very organized with paperwork, flexible with showing times, and a pleasure to work with throughout the process.',
+      review_text: 'One of the best tenants I have worked with. Very organized with paperwork, flexible with showing times, and a pleasure to work with throughout the process.',
       tags: ['Reliable', 'Punctual', 'Respectful', 'Clean'],
       status: 'published',
       renter_reply: 'Thanks Rachel! You made the process so easy.',

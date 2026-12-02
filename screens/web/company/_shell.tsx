@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-n
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
+import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 
 export const C = {
   bg: '#FFFFFF',
@@ -118,7 +119,7 @@ export function CompanySidebar({ activeKey }: { activeKey?: string }) {
           </View>
         </View>
         <View style={{ gap: 2 }}>
-          {NAV_TOP.map((it) => (
+          {NAV_TOP.filter((it) => navKeyEnabled(it.key)).map((it) => (
             <SidebarRow key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
         </View>

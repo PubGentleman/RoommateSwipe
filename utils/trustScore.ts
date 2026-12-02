@@ -7,12 +7,14 @@ export function calculateTrustScore(
   reviewCount: number | undefined,
   createdAt: string | undefined
 ): TrustScore {
+  void backgroundCheckStatus; // kept in the signature for existing callers
   const govIdVerified = verification?.government_id?.verified === true;
   const breakdown = {
     phoneVerified: verification?.phone?.verified ? 15 : 0,
     idVerified: govIdVerified ? 40 : 0,
     socialVerified: verification?.social_media?.verified ? 10 : 0,
-    backgroundCheck: backgroundCheckStatus === 'clear' ? 20 : 0,
+    // Legal no-license limits (row 14): Rhome runs no background check, so a "clear" status never adds points.
+    backgroundCheck: 0,
     reviewScore: calculateReviewPoints(avgRating, reviewCount),
     accountAge: calculateAccountAgePoints(createdAt),
   };
@@ -21,7 +23,7 @@ export function calculateTrustScore(
 
   let level: TrustScore['level'] = 'unverified';
   let badgeColor = '#95A5A6';
-  if (overall >= 85) { level = 'fully_trusted'; badgeColor = '#27AE60'; }
+  if (overall >= 80) { level = 'fully_trusted'; badgeColor = '#27AE60'; }
   else if (overall >= 65) { level = 'trusted'; badgeColor = '#2563EB'; }
   else if (overall >= 40) { level = 'verified'; badgeColor = '#6C5CE7'; }
   else if (overall >= 15) { level = 'basic'; badgeColor = '#F39C12'; }

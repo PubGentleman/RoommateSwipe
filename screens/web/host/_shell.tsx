@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-n
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
+import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -108,7 +109,7 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
           <Text style={ss.modeText}>Host Mode</Text>
         </View>
         <View style={{ gap: 2 }}>
-          {NAV.map((it) => (
+          {NAV.filter((it) => navKeyEnabled(it.key)).map((it) => (
             <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
           ))}
         </View>

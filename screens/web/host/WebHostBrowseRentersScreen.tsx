@@ -14,6 +14,8 @@ import {
   removeFromShortlist,
 } from '../../../services/agentMatchmakerService';
 import { getHostRecommendations } from '../../../services/piMatchingService';
+import { reorderWithPiFirst } from '../../../utils/piReorder';
+import { HOST_PI_RANKING_ENABLED } from '../../../constants/noLicenseFlags';
 import type { Property } from '../../../types/models';
 
 import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../../../lib/publicColumns';
@@ -58,7 +60,7 @@ export default function WebHostBrowseRentersScreen() {
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   const [piActive, setPiActive] = useState(false);
-  const [piIds, setPiIds] = useState<Set<string>>(new Set());
+  const [piOrder, setPiOrder] = useState<string[]>([]);
   const [piLoading, setPiLoading] = useState(false);
 
   const [selected, setSelected] = useState<AgentRenter | null>(null);
@@ -144,24 +146,26 @@ export default function WebHostBrowseRentersScreen() {
 
   // Pi recommendations (re-fetch when listing changes)
   useEffect(() => {
-    setPiIds(new Set());
+    setPiOrder([]);
     setPiActive(false);
   }, [selectedListingId]);
 
   const togglePi = useCallback(async () => {
     if (!piActive) {
       if (!selectedListing || !user?.id) {
-        notify('Pick one of your listings first to use Pi-rank.');
+        notify('Pick one of your listings first to use Pi order.');
         return;
       }
       setPiLoading(true);
       try {
         const recs = await getHostRecommendations(user.id, selectedListing.id);
-        const ids = new Set<string>((recs || []).map((r: any) => r.renterId || r.renter_id || r.id).filter(Boolean));
-        setPiIds(ids);
+        // getHostRecommendations returns { recommendations: [{ type, target_id, reason }] } (earlier code mapped the object itself and always failed).
+        const raw: any[] = Array.isArray(recs) ? recs : ((recs as any)?.recommendations || []);
+        const ids = raw.filter((r: any) => !r.type || r.type === 'renter').map((r: any) => r.target_id || r.renterId || r.renter_id || r.id).filter(Boolean) as string[];
+        setPiOrder(ids);
         setPiActive(true);
       } catch (e) {
-        notify('Pi-rank is unavailable right now.');
+        notify('Pi order is unavailable right now. Your full renter list is unchanged.');
       } finally {
         setPiLoading(false);
       }
@@ -206,7 +210,6 @@ export default function WebHostBrowseRentersScreen() {
       } else if (intent === 'room') {
         if (r.roomType && r.roomType.toString().toLowerCase().includes('entire')) return false;
       }
-      if (piActive && !piIds.has(r.id)) return false;
       return true;
     });
     if (sort === 'Budget (high → low)') {
@@ -216,8 +219,10 @@ export default function WebHostBrowseRentersScreen() {
     } else if (selectedListing) {
       list = [...list].sort((a, b) => calculateRenterRelevance(b, selectedListing) - calculateRenterRelevance(a, selectedListing));
     }
+    // Pi may only REORDER (Legal G1): suggested renters first, everyone else after, nobody removed.
+    if (HOST_PI_RANKING_ENABLED && piActive && piOrder.length > 0) list = reorderWithPiFirst(list, piOrder);
     return list;
-  }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piIds, sort, selectedListing]);
+  }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piOrder, sort, selectedListing]);
 
   const matchPctFor = useCallback((r: AgentRenter): number => {
     if (!selectedListing) return r.compatibility ?? 60;
@@ -235,7 +240,9 @@ export default function WebHostBrowseRentersScreen() {
               : 'Showing all active renters. Pick a listing to tailor the pool.'}
           </Sub>
         </View>
-        <Btn label={piActive ? 'Pi-rank: ON' : 'Pi-rank'} icon="✨" variant={piActive ? 'primary' : 'outline'} onPress={togglePi} />
+        {HOST_PI_RANKING_ENABLED ? (
+          <Btn label={piActive ? 'Pi order: ON (tap for default order)' : 'Pi order'} icon="✨" variant={piActive ? 'primary' : 'outline'} onPress={togglePi} />
+        ) : null}
       </View>
 
       <View style={s.filterCard}>
@@ -289,7 +296,7 @@ export default function WebHostBrowseRentersScreen() {
       </View>
 
       <View style={s.subHeader}>
-        <H4>{loading ? 'Loading…' : `${filtered.length} renter${filtered.length === 1 ? '' : 's'}`}{piActive ? ' · Pi-ranked' : ''}</H4>
+        <H4>{loading ? 'Loading…' : `${filtered.length} renter${filtered.length === 1 ? '' : 's'}`}{piActive ? ' · Pi suggestions first, all renters shown' : ''}</H4>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <View style={s.sortPill}>
             <Feather name="sliders" size={12} color={H.ink2} />

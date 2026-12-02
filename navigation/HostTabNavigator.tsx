@@ -23,10 +23,12 @@ import { HostSubscriptionScreen } from '../screens/host/HostSubscriptionScreen';
 import { ListingBoostScreen } from '../screens/host/ListingBoostScreen';
 import { BoostManagementScreen } from '../screens/host/BoostManagementScreen';
 import { HostGroupOutreachScreen } from '../screens/host/HostGroupOutreachScreen';
-import { BrowseRenterGroupsScreen } from '../screens/host/BrowseRenterGroupsScreen';
+import { BrowseRenterGroupsScreen as BrowseRenterGroupsScreenImpl } from '../screens/host/BrowseRenterGroupsScreen';
 import { HostRenterGroupDetailScreen } from '../screens/host/HostRenterGroupDetailScreen';
-import { BrowseRentersScreen } from '../screens/host/BrowseRentersScreen';
-import { RenterProfileDetailScreen } from '../screens/host/RenterProfileDetailScreen';
+import { BrowseRentersScreen as BrowseRentersScreenImpl } from '../screens/host/BrowseRentersScreen';
+import { gateScreen, RENTER_BROWSE_OFF_COPY } from '../utils/gateScreen';
+import { HOST_RENTER_BROWSE_ENABLED } from '../constants/noLicenseFlags';
+import { RenterProfileDetailScreen as RenterProfileDetailScreenImpl } from '../screens/host/RenterProfileDetailScreen';
 import { RenterCompatibilityScreen } from '../screens/host/RenterCompatibilityScreen';
 import { AgentGroupBuilderScreen } from '../screens/host/AgentGroupBuilderScreen';
 // Preview: AgentGroupsScreen (placement pipeline) is hidden behind a coming-soon page (Errol, Nov 30 2026).
@@ -54,6 +56,11 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
+
+// ONE flag (constants/noLicenseFlags.ts HOST_RENTER_BROWSE_ENABLED, default on) turns off host-side renter browsing everywhere.
+const BrowseRentersScreen = gateScreen(BrowseRentersScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const RenterProfileDetailScreen = gateScreen(RenterProfileDetailScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
+const BrowseRenterGroupsScreen = gateScreen(BrowseRenterGroupsScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 
 const ChatScreenWithBoundary = React.memo((props: any) => (
   <FeatureErrorBoundary featureName="Chat"><ChatScreen {...props} /></FeatureErrorBoundary>
@@ -476,7 +483,7 @@ export const HostTabNavigator = () => {
         sceneContainerStyle={sceneStyle}
       >
         <Tab.Screen name="Dashboard" component={HostDashboardTab} />
-        <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
+        {HOST_RENTER_BROWSE_ENABLED ? <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} /> : null}
         <Tab.Screen name="AgentGroups" component={HostAgentGroupsTab} />
         <Tab.Screen name="Messages" component={HostMessagesTab} initialParams={{ role: 'agent' }} />
         <Tab.Screen name="Profile" component={HostProfileTab} />
@@ -500,7 +507,7 @@ export const HostTabNavigator = () => {
         sceneContainerStyle={sceneStyle}
       >
         <Tab.Screen name="Dashboard" component={HostDashboardTab} />
-        <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} />
+        {HOST_RENTER_BROWSE_ENABLED ? <Tab.Screen name="BrowseRenters" component={HostBrowseRentersTab} /> : null}
         <Tab.Screen name="AgentGroups" component={HostAgentGroupsTab} />
         <Tab.Screen name="Messages" component={HostMessagesTab} initialParams={{ role: 'company' }} />
         <Tab.Screen name="Profile" component={HostProfileTab} />
