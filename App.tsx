@@ -169,6 +169,7 @@ function ThemedNavigation() {
             WebRoommateOnboarding: 'onboarding/roommate',
             WebPlaceSeekerOnboarding: 'onboarding/place-seeker',
             WebAcceptGroupInvite: 'groups/accept',
+            WebAdmin: 'admin',
             WebAdminDashboard: 'panel',
             WebAdminUsers: 'panel/users',
             WebAdminModeration: 'panel/moderation',

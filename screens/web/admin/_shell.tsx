@@ -1,8 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { useAuth } from '../../../contexts/AuthContext';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -33,127 +31,6 @@ export const A = {
 };
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
-
-const NAV: { key: string; icon: IconName; label: string }[] = [
-  { key: 'WebAdminDashboard', icon: 'grid', label: 'Dashboard' },
-  { key: 'WebAdminUsers', icon: 'users', label: 'Users' },
-  { key: 'WebAdminModeration', icon: 'shield', label: 'Moderation' },
-  { key: 'WebModerationQueue', icon: 'list', label: 'Queue' },
-  { key: 'WebAdminPromotions', icon: 'tag', label: 'Promotions' },
-  { key: 'WebAdminNotifications', icon: 'bell', label: 'Notifications' },
-  { key: 'WebAdminSupport', icon: 'headphones', label: 'Support' },
-  { key: 'WebAdminSettings', icon: 'sliders', label: 'Feature Flags' },
-];
-
-const SIDEBAR_W = 240;
-
-function SidebarRow({
-  icon, label, active, onPress,
-}: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
-  const [hover, setHover] = React.useState(false);
-  const bg = active ? A.purpleLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
-  const color = active ? '#7C3AED' : A.ink2;
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[ss.row, { backgroundColor: bg }]}
-      {...(Platform.OS === 'web'
-        ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any)
-        : {})}
-    >
-      <Feather name={icon} size={16} color={color} style={ss.rowIcon} />
-      <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-export function AdminSidebar({ activeKey }: { activeKey?: string }) {
-  const navigation = useNavigation<any>();
-  const route = useRoute();
-  const { user } = useAuth();
-  const active = activeKey || route.name;
-  const go = (k: string) => { try { navigation.navigate(k as any); } catch {} };
-  const exitAdmin = () => { try { navigation.navigate('WebExplore' as any); } catch {} };
-  return (
-    <View style={ss.sidebar}>
-      <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
-        <View style={ss.logoRow}>
-          <Text style={ss.logoText}>Rhome<Text style={{ color: A.primary }}>.</Text></Text>
-        </View>
-        <View style={ss.modeBadge}>
-          <View style={ss.modeDot} />
-          <Text style={ss.modeText}>Admin Panel</Text>
-        </View>
-        <View style={{ gap: 2 }}>
-          {NAV.map((it) => (
-            <SidebarRow
-              key={it.key}
-              icon={it.icon}
-              label={it.label}
-              active={active === it.key}
-              onPress={() => go(it.key)}
-            />
-          ))}
-        </View>
-        <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>EXIT</Text></View>
-        <SidebarRow icon="log-out" label="Back to App" onPress={exitAdmin} />
-        {user?.email ? (
-          <View style={{ paddingHorizontal: 12, paddingTop: 24 }}>
-            <Text style={{ fontSize: 11, color: A.ink4 }}>Signed in as</Text>
-            <Text style={{ fontSize: 12, color: A.ink2, fontWeight: '600' }} numberOfLines={1}>{user.email}</Text>
-          </View>
-        ) : null}
-        <View style={{ flex: 1 }} />
-      </ScrollView>
-    </View>
-  );
-}
-
-export function AdminShell({
-  children,
-  scroll = true,
-  noPadding,
-  bg,
-  activeKey,
-}: {
-  children: React.ReactNode;
-  scroll?: boolean;
-  noPadding?: boolean;
-  bg?: string;
-  activeKey?: string;
-}) {
-  const showSidebar = Platform.OS === 'web';
-  const offset = showSidebar ? SIDEBAR_W : 0;
-  const { user } = useAuth();
-  const isAdmin = (user as any)?.role === 'admin';
-  const isLoadingAuth = user === undefined;
-  const content = (
-    <View style={[{ flex: 1, backgroundColor: bg || A.bg2 }, !noPadding && { padding: 32 }]}>
-      {!isLoadingAuth && !isAdmin ? (
-        <View style={{ padding: 40, alignItems: 'center', gap: 12 }}>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: A.ink }}>Admin access required</Text>
-          <Text style={{ fontSize: 14, color: A.ink3, textAlign: 'center' }}>
-            You must be signed in with an admin account to view this panel.
-          </Text>
-        </View>
-      ) : children}
-    </View>
-  );
-  return (
-    <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || A.bg2 }}>
-      {showSidebar && isAdmin ? <AdminSidebar activeKey={activeKey} /> : null}
-      {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-          {content}
-        </ScrollView>
-      ) : (
-        content
-      )}
-    </View>
-  );
-}
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: any }) => (
   <View
@@ -301,28 +178,3 @@ export function Input({ value, onChangeText, placeholder, multiline, numberOfLin
     </View>
   );
 }
-
-const ss = StyleSheet.create({
-  sidebar: {
-    position: 'fixed' as any,
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: SIDEBAR_W,
-    backgroundColor: A.bg,
-    borderRightWidth: 1,
-    borderRightColor: A.line,
-    zIndex: 200,
-  },
-  inner: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 24, minHeight: '100%' as any },
-  logoRow: { paddingHorizontal: 8, paddingBottom: 16 },
-  logoText: { fontSize: 26, fontWeight: '800', color: A.ink, letterSpacing: -0.8 },
-  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 },
-  modeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: A.purple },
-  modeText: { fontSize: 12, fontWeight: '700', color: '#7C3AED' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
-  rowIcon: { width: 22 },
-  rowLabel: { fontSize: 14, flex: 1 },
-  sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
-  sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: A.ink4 },
-});

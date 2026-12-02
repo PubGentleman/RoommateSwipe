@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
+import { useAdminRole } from '../hooks/useAdminRole';
 
 export const SIDEBAR_WIDTH = 240;
 export const SIDEBAR_COLLAPSED_WIDTH = 240;
@@ -65,6 +66,7 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
   const { unreadCount } = useNotificationContext();
   const { user, canSwitchMode, switchMode, updateUser, logout } = useAuth();
   const navigation = useNavigation<any>();
+  const { whoami: adminWhoami } = useAdminRole(); // only admins ever see the Admin link
 
   if (Platform.OS !== 'web') return null;
 
@@ -226,6 +228,15 @@ export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
             </>
           ) : null}
         </View>
+
+        {adminWhoami?.role ? (
+          <>
+            <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ADMIN</Text></View>
+            <View style={ss.navSection}>
+              <SidebarRow icon="shield" label="Admin dashboard" onPress={() => goRoute('WebAdmin')} />
+            </View>
+          </>
+        ) : null}
 
         <View style={ss.sectionLabel}><Text style={ss.sectionLabelText}>ACCOUNT</Text></View>
         <View style={ss.navSection}>

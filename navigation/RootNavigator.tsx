@@ -67,20 +67,15 @@ import WebCompanyProfileScreen from '../screens/web/company/WebCompanyProfileScr
 import WebActivityFeedScreen from '../screens/web/WebActivityFeedScreen';
 import WebAIAssistantScreen from '../screens/web/WebAIAssistantScreen';
 import WebApartmentGroupScreen from '../screens/web/WebApartmentGroupScreen';
-import WebAdminDashboardScreen from '../screens/web/admin/WebAdminDashboardScreen';
-import WebAdminUsersScreen from '../screens/web/admin/WebAdminUsersScreen';
-import WebAdminModerationScreen from '../screens/web/admin/WebAdminModerationScreen';
-import WebModerationQueueScreen from '../screens/web/admin/WebModerationQueueScreen';
-import WebAdminSettingsScreen from '../screens/web/admin/WebAdminSettingsScreen';
-import WebAdminPromotionsScreen from '../screens/web/admin/WebAdminPromotionsScreen';
-import WebAdminNotificationsScreen from '../screens/web/admin/WebAdminNotificationsScreen';
-import WebAdminSupportScreen from '../screens/web/admin/WebAdminSupportScreen';
+import WebAdminConsoleScreen from '../screens/web/admin/WebAdminConsoleScreen';
+import { withAdminGuard } from '../screens/web/admin/AdminGate';
 import WebApartmentPreferencesScreen from '../screens/web/WebApartmentPreferencesScreen';
 import WebOccupationPickerScreen from '../screens/web/WebOccupationPickerScreen';
 import WebPlanComparisonScreen from '../screens/web/WebPlanComparisonScreen';
 import WebManageSubscriptionScreen from '../screens/web/WebManageSubscriptionScreen';
 import WebPaymentMethodsScreen from '../screens/web/WebPaymentMethodsScreen';
 import WebDiagnosticScreen from '../screens/web/WebDiagnosticScreen';
+
 import WebRoommateOnboardingScreen from '../screens/web/WebRoommateOnboardingScreen';
 import WebPlaceSeekerOnboardingScreen from '../screens/web/WebPlaceSeekerOnboardingScreen';
 import WebAcceptGroupInviteScreen from '../screens/web/WebAcceptGroupInviteScreen';
@@ -176,6 +171,7 @@ import WebWhoLikedMeScreen from '../screens/web/WebWhoLikedMeScreen';
 import WebWriteTestimonialScreen from '../screens/web/WebWriteTestimonialScreen';
 
 export type RootStackParamList = {
+  WebAdmin: undefined;
   WebPrivacyPolicy: undefined;
   WebTermsOfService: undefined;
   Login: undefined;
@@ -193,6 +189,9 @@ export type RootStackParamList = {
   JoinTeam: { inviteId: string };
   WebMessages: undefined;
 };
+
+// /diagnostic exposes account and database details: admins only (same guard as /admin).
+const GuardedDiagnosticScreen = withAdminGuard(WebDiagnosticScreen);
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -397,20 +396,21 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
             <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
-            <Stack.Screen name="WebAdminDashboard" component={WebAdminDashboardScreen} />
-            <Stack.Screen name="WebAdminUsers" component={WebAdminUsersScreen} />
-            <Stack.Screen name="WebAdminModeration" component={WebAdminModerationScreen} />
-            <Stack.Screen name="WebModerationQueue" component={WebModerationQueueScreen} />
-            <Stack.Screen name="WebAdminSettings" component={WebAdminSettingsScreen} />
-            <Stack.Screen name="WebAdminPromotions" component={WebAdminPromotionsScreen} />
-            <Stack.Screen name="WebAdminNotifications" component={WebAdminNotificationsScreen} />
-            <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
+            <Stack.Screen name="WebAdmin" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminDashboard" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminUsers" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminModeration" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebModerationQueue" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminSettings" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminPromotions" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminNotifications" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminSupport" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
             <Stack.Screen name="WebPlanComparison" component={WebPlansScreen} />
             <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
             <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
-            <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />
+            <Stack.Screen name="WebDiagnostic" component={GuardedDiagnosticScreen} />
             <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
@@ -617,20 +617,21 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
             <Stack.Screen name="WebApartmentGroup" component={WebApartmentGroupScreen} />
-            <Stack.Screen name="WebAdminDashboard" component={WebAdminDashboardScreen} />
-            <Stack.Screen name="WebAdminUsers" component={WebAdminUsersScreen} />
-            <Stack.Screen name="WebAdminModeration" component={WebAdminModerationScreen} />
-            <Stack.Screen name="WebModerationQueue" component={WebModerationQueueScreen} />
-            <Stack.Screen name="WebAdminSettings" component={WebAdminSettingsScreen} />
-            <Stack.Screen name="WebAdminPromotions" component={WebAdminPromotionsScreen} />
-            <Stack.Screen name="WebAdminNotifications" component={WebAdminNotificationsScreen} />
-            <Stack.Screen name="WebAdminSupport" component={WebAdminSupportScreen} />
+            <Stack.Screen name="WebAdmin" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminDashboard" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminUsers" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminModeration" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebModerationQueue" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminSettings" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminPromotions" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminNotifications" component={WebAdminConsoleScreen} />
+            <Stack.Screen name="WebAdminSupport" component={WebAdminConsoleScreen} />
             <Stack.Screen name="WebApartmentPreferences" component={WebApartmentPreferencesScreen} />
             <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
             <Stack.Screen name="WebPlanComparison" component={WebPlansScreen} />
             <Stack.Screen name="WebManageSubscription" component={WebManageSubscriptionScreen} />
             <Stack.Screen name="WebPaymentMethods" component={WebPaymentMethodsScreen} />
-            <Stack.Screen name="WebDiagnostic" component={WebDiagnosticScreen} />
+            <Stack.Screen name="WebDiagnostic" component={GuardedDiagnosticScreen} />
             <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />

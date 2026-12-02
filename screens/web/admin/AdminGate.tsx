@@ -1,0 +1,167 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { View, Text, ActivityIndicator, Platform, Pressable, TextInput } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useAdminRole } from '../../../hooks/useAdminRole';
+import { supabase } from '../../../lib/supabase';
+import { AdminError, AdminErrorCode, adminErrorMessage, canAdminWrite, classifyAdminError } from '../../../lib/adminErrors';
+import type { AdminRole } from '../../../services/adminConsoleService';
+import { A, Btn, Card, H3, Small, Sub } from './_shell';
+
+interface AdminCtx {
+  role: AdminRole;
+  canWrite: boolean;
+  /** Runs a write; if the server says the sign-in is too old, asks for the password once and retries. */
+  write: <T>(fn: () => Promise<T>) => Promise<T>;
+}
+const Ctx = createContext<AdminCtx | null>(null);
+export const useAdminCtx = () => {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useAdminCtx must be used inside <AdminGate>');
+  return c;
+};
+
+/** Keeps admin pages out of search results and out of the browser history titles. */
+function useNoIndex() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const prevTitle = document.title;
+    document.title = 'Rhome admin';
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+    return () => { document.title = prevTitle; meta.remove(); };
+  }, []);
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ flex: 1, minHeight: 480, alignItems: 'center', justifyContent: 'center', backgroundColor: A.bg2, padding: 24 }}>
+      {children}
+    </View>
+  );
+}
+
+/** Generic 403 screen: reveals nothing about what lives here. */
+function Denied({ signedIn }: { signedIn: boolean }) {
+  const nav = useNavigation<any>();
+  const goHome = () => { try { nav.navigate(signedIn ? 'WebExplore' : 'WebHome'); } catch { /* no-op */ } };
+  const goLogin = () => { try { nav.navigate('Login'); } catch { /* no-op */ } };
+  return (
+    <Centered>
+      <View testID="admin-denied" style={{ alignItems: 'center', gap: 12, maxWidth: 420 }}>
+        <Text style={{ fontSize: 44, fontWeight: '800', color: A.ink }}>{signedIn ? '403' : 'Sign in'}</Text>
+        <Text style={{ fontSize: 16, color: A.ink3, textAlign: 'center' }}>
+          {signedIn ? 'You do not have access to this page.' : 'Please sign in to continue.'}
+        </Text>
+        {signedIn ? <Btn label="Back to Rhome" variant="outline" onPress={goHome} /> : <Btn label="Sign in" onPress={goLogin} />}
+      </View>
+    </Centered>
+  );
+}
+
+function ReauthModal({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const { logout } = useAuth();
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const { data } = await supabase.auth.getUser();
+      const email = data.user?.email;
+      if (!email) throw new Error('no email');
+      const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+      setPw('');
+      onDone();
+    } catch {
+      setErr('That did not work. Check your password, or sign out and sign back in.');
+    } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+      <Card style={{ width: 400, maxWidth: '92%' as any, gap: 12 }}>
+        <H3>Sign in again to continue</H3>
+        <Sub>For safety, changes need a sign-in from the last 15 minutes.</Sub>
+        <TextInput
+          testID="admin-reauth-password"
+          secureTextEntry
+          value={pw}
+          onChangeText={setPw}
+          placeholder="Password"
+          placeholderTextColor={A.ink4}
+          autoComplete="current-password"
+          onSubmitEditing={submit}
+          style={{ borderWidth: 1, borderColor: A.line, borderRadius: 10, padding: 10, fontSize: 14, color: A.ink }}
+        />
+        {err ? <Text style={{ color: A.danger, fontSize: 13 }}>{err}</Text> : null}
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Btn label={busy ? 'Checking…' : 'Continue'} onPress={submit} disabled={busy || pw.length === 0} />
+          <Btn label="Cancel" variant="outline" onPress={onCancel} />
+          <Btn label="Sign out" variant="ghost" onPress={() => { try { logout(); } catch { /* no-op */ } }} />
+        </View>
+        <Small>Signed in with Google? Use Sign out, then sign back in.</Small>
+      </Card>
+    </View>
+  );
+}
+
+/** Renders children only for a verified admin. Everyone else sees a generic 403 / sign-in screen and no data. */
+export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.ReactNode }) {
+  useNoIndex();
+  const { user } = useAuth();
+  const { loading, whoami } = useAdminRole();
+  const [reauth, setReauth] = useState(false);
+  const waiter = useRef<{ resolve: () => void; reject: (e: Error) => void } | null>(null);
+
+  const askReauth = useCallback(() => new Promise<void>((resolve, reject) => {
+    waiter.current = { resolve, reject };
+    setReauth(true);
+  }), []);
+
+  const write = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (classifyAdminError(e) !== 'reauth_required') throw e;
+      await askReauth();
+      return await fn();
+    }
+  }, [askReauth]);
+
+  if (Platform.OS !== 'web') return <Denied signedIn={!!user} />;
+  if (!user) return <Denied signedIn={false} />;
+  if (loading) return <Centered><ActivityIndicator size="large" color={A.primary} /></Centered>;
+  if (!whoami?.role) return <Denied signedIn />;
+
+  const ctx: AdminCtx = { role: whoami.role, canWrite: canAdminWrite(whoami.role), write };
+  return (
+    <Ctx.Provider value={ctx}>
+      <View style={{ flex: 1 }}>
+        {children(ctx)}
+        {reauth ? (
+          <ReauthModal
+            onDone={() => { setReauth(false); waiter.current?.resolve(); waiter.current = null; }}
+            onCancel={() => { setReauth(false); waiter.current?.reject(new AdminError('reauth_required')); waiter.current = null; }}
+          />
+        ) : null}
+      </View>
+    </Ctx.Provider>
+  );
+}
+
+/** Wraps any web screen so only admins can open it (used for /diagnostic). */
+export function withAdminGuard<P extends object>(Screen: React.ComponentType<P>): React.ComponentType<P> {
+  const Guarded = (props: P) => (
+    <AdminGate>{() => <Screen {...props} />}</AdminGate>
+  );
+  Guarded.displayName = `AdminGuarded(${Screen.displayName || Screen.name || 'Screen'})`;
+  return Guarded;
+}
+
+export function describeError(e: unknown): string {
+  const code: AdminErrorCode = e instanceof AdminError ? e.code : classifyAdminError(e);
+  return adminErrorMessage(code);
+}
