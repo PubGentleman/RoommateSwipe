@@ -153,7 +153,11 @@ export const PrivacySecurityScreen = () => {
   const confirmDeleteAccount = async () => {
     if (!user) return;
     setShowDeleteModal(false);
-    await softDeleteAccount();
+    try {
+      await softDeleteAccount();
+    } catch (e: any) {
+      await showAlert({ title: 'Could not delete account', message: e?.message || 'Your account was not deleted. Please try again.', variant: 'warning' });
+    }
   };
 
   const MenuItem = ({ icon, label, onPress, showArrow = true, rightElement }: any) => (

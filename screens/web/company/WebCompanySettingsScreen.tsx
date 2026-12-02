@@ -123,7 +123,7 @@ export default function WebCompanySettingsScreen() {
     setDeleting(true);
     try {
       await softDeleteAccount();
-      notify('Your account is scheduled for deletion');
+      notify('Your account is scheduled for deletion. Sign in within 30 days to restore it.');
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');
     } finally {

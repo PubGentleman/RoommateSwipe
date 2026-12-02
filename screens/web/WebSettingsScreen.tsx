@@ -79,12 +79,12 @@ export default function WebSettingsScreen() {
     }
   };
   const onDelete = async () => {
-    if (!(await confirmAction('Permanently delete your account? This cannot be undone.'))) return;
+    if (!(await confirmAction('Delete your account? Your profile is hidden right away and your data is removed after 30 days. Sign in within 30 days to restore it.'))) return;
     try {
       await softDeleteAccount();
       notify('Account scheduled for deletion. You can recover it by signing in within 30 days.');
     } catch (e: any) {
-      notify(e?.message || 'Could not delete account');
+      notify(e?.message || 'Could not delete account. Your account was not deleted.');
     }
   };
   const onCancelPlan = async () => {

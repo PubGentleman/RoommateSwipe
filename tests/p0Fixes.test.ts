@@ -1,0 +1,77 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { supabase, calls } from './mocks/supabase';
+import { invokeEdge } from '../lib/invokeEdge';
+
+const root = path.resolve(__dirname, '..');
+const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+
+describe('P0-1 icon fonts survive the Cloudflare Pages upload', () => {
+  it('post-export script renames node_modules asset dirs to _vendor and rewrites URLs', () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
+    const fontDir = path.join(dist, 'assets/_proj/node_modules/@expo/vector-icons/Fonts');
+    fs.mkdirSync(fontDir, { recursive: true });
+    fs.writeFileSync(path.join(fontDir, 'Feather.abc.ttf'), 'font');
+    fs.mkdirSync(path.join(dist, '_expo/static/js/web'), { recursive: true });
+    const js = path.join(dist, '_expo/static/js/web/index-1.js');
+    fs.writeFileSync(js, 'a="/assets/_proj/node_modules/@expo/vector-icons/Fonts/Feather.abc.ttf";b="require(node_modules)";');
+    execFileSync('node', [path.join(root, 'scripts/postexport-fix-assets.js'), dist]);
+    expect(fs.existsSync(path.join(dist, 'assets/_proj/_vendor/@expo/vector-icons/Fonts/Feather.abc.ttf'))).toBe(true);
+    const out = fs.readFileSync(js, 'utf8');
+    expect(out).toContain('/assets/_proj/_vendor/@expo/vector-icons/Fonts/Feather.abc.ttf');
+    expect(out).toContain('require(node_modules)'); // non-asset strings untouched
+    expect(out).not.toContain('/assets/_proj/node_modules');
+  });
+  it('the build script runs the post-export step', () => {
+    expect(read('scripts/build-web.sh')).toContain('postexport-fix-assets.js');
+  });
+});
+
+describe('invokeEdge', () => {
+  beforeEach(() => { calls.length = 0; });
+  it('surfaces the server error message from a non-2xx response', async () => {
+    const orig = supabase.functions.invoke;
+    supabase.functions.invoke = async () => ({
+      data: null,
+      error: { message: 'Edge Function returned a non-2xx status code', context: { status: 409, json: async () => ({ error: 'Cancel your subscription first' }) } },
+    });
+    await expect(invokeEdge('x')).rejects.toThrow('Cancel your subscription first');
+    supabase.functions.invoke = orig;
+  });
+  it('returns data on success and throws on { error } payloads', async () => {
+    const orig = supabase.functions.invoke;
+    supabase.functions.invoke = async () => ({ data: { ok: 1 }, error: null });
+    expect(await invokeEdge('x')).toEqual({ ok: 1 });
+    supabase.functions.invoke = async () => ({ data: { error: 'nope' }, error: null });
+    await expect(invokeEdge('x')).rejects.toThrow('nope');
+    supabase.functions.invoke = orig;
+  });
+});
+
+describe('P0-2 delete account', () => {
+  const auth = read('contexts/AuthContext.tsx');
+  const body = auth.slice(auth.indexOf('const softDeleteAccount'), auth.indexOf('const updateLastActive'));
+  it('calls the delete-account function and does not swallow its error', () => {
+    expect(body).toContain("invokeEdge('delete-account', { action: 'delete' })");
+    const idxInvoke = body.indexOf("invokeEdge('delete-account'");
+    const idxSignOut = body.indexOf('supabase.auth.signOut');
+    expect(idxInvoke).toBeGreaterThan(-1);
+    expect(idxSignOut).toBeGreaterThan(idxInvoke); // sign out only after the server succeeded
+    expect(body).not.toMatch(/Supabase soft-delete update failed/);
+  });
+  it('migration adds the columns the code uses', () => {
+    const sql = read('supabase/migrations/20261201210000_users_soft_delete.sql');
+    expect(sql).toMatch(/add column if not exists is_deleted boolean not null default false/);
+    expect(sql).toMatch(/add column if not exists deleted_at timestamptz/);
+    expect(sql).not.toMatch(/\bdrop\b/i);
+  });
+  it('edge function only ever acts on the JWT user and refuses while billing is active', () => {
+    const fn = read('supabase/functions/delete-account/index.ts');
+    expect(fn).toContain('admin.auth.getUser(token)');
+    expect(fn).not.toMatch(/body\??\.(user_?id|userId|id)\b/);
+    expect(fn).toContain("code: 'active_subscription'");
+  });
+});

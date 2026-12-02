@@ -86,7 +86,7 @@ export default function WebPrivacySecurityScreen() {
       await softDeleteAccount();
       notify('Account deletion scheduled. You have 30 days to undo from Settings.');
     } catch (e: any) {
-      notify(e?.message || 'Could not delete account');
+      notify(e?.message || 'Could not delete account. Your account was not deleted.');
     } finally {
       setBusy(false);
     }

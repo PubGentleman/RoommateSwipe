@@ -19,6 +19,7 @@ import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
+import { invokeEdge } from '../lib/invokeEdge';
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -504,8 +505,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           mappedUser.isDeleted = false;
           mappedUser.deletedAt = undefined;
           try {
-            await supabase.from('users').update({ is_deleted: false, deleted_at: null, last_active_at: new Date().toISOString() }).eq('id', session.user.id);
-          } catch (e) {}
+            await invokeEdge('delete-account', { action: 'recover' });
+          } catch (e) {
+            console.warn('[Auth] Could not restore the deleted account on sign-in:', e);
+          }
           console.log('[Auth] Recovered previously deleted account (within 30-day window)');
         } else {
           console.log('[Auth] Account deletion is past 30-day recovery window — cannot recover');
@@ -1142,43 +1145,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const softDeleteAccount = async () => {
-    if (!user) return;
+    if (!user) throw new Error('You need to be signed in to delete your account.');
+
+    // The server marks the account deleted (and hides profile/listings). Only if that succeeds do we
+    // clean up and sign out; any failure is thrown so the screen shows the real reason.
+    await invokeEdge('delete-account', { action: 'delete' });
 
     if (user.hostType === 'agent' || user.hostType === 'company') {
       await cleanupAgentData(user.id);
     }
-
-    const updatedUser: User = {
-      ...user,
-      isDeleted: true,
-      deletedAt: new Date().toISOString(),
-    };
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-    try {
-      await supabase.from('users').update({ is_deleted: true, deleted_at: new Date().toISOString() }).eq('id', user.id);
-    } catch (e) {
-      console.log('[Auth] Supabase soft-delete update failed:', e);
-    }
-    await supabase.auth.signOut();
+    try { await supabase.auth.signOut(); } catch (e) { console.warn('[Auth] signOut after delete failed:', e); }
     await StorageService.logoutAndReset();
     setUser(null);
   };
 
   const recoverDeletedAccount = async () => {
-    if (!user) return;
-    const updatedUser: User = {
-      ...user,
-      isDeleted: false,
-      deletedAt: undefined,
-    };
+    if (!user) throw new Error('You need to be signed in to restore your account.');
+    await invokeEdge('delete-account', { action: 'recover' });
+    const updatedUser: User = { ...user, isDeleted: false, deletedAt: undefined };
     await StorageService.setCurrentUser(updatedUser);
     await StorageService.addOrUpdateUser(updatedUser);
-    try {
-      await supabase.from('users').update({ is_deleted: false, deleted_at: null }).eq('id', user.id);
-    } catch (e) {
-      console.log('[Auth] Supabase account recovery failed:', e);
-    }
     setUser(updatedUser);
   };
 

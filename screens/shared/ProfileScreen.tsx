@@ -1353,7 +1353,7 @@ export const ProfileScreen = () => {
             onPress={async () => {
               const ok = await confirm({
                 title: 'Delete Account',
-                message: 'Are you sure you want to delete your account? Your data will be permanently removed after 30 days. You can contact support to recover it during that period.',
+                message: 'Are you sure you want to delete your account? Your profile is hidden right away and your data is removed after 30 days. Sign in within 30 days to restore your account.',
                 confirmText: 'Delete My Account',
                 cancelText: 'Cancel',
                 variant: 'danger',
@@ -1361,8 +1361,8 @@ export const ProfileScreen = () => {
               if (!ok) return;
               try {
                 await softDeleteAccount();
-              } catch {
-                await alert({ title: 'Error', message: 'Something went wrong. Please try again or contact support.', variant: 'warning' });
+              } catch (e: any) {
+                await alert({ title: 'Could not delete account', message: e?.message || 'Something went wrong. Your account was not deleted.', variant: 'warning' });
               }
             }}
           >
