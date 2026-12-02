@@ -3,13 +3,14 @@ import { View, ScrollView } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, Avatar, Badge, Card, H2, Sub, WebPage } from './_shell';
 import { ProfileMenu } from './_profileMenu';
+import { ownNameParts } from '../../utils/displayName';
 
 /** Profile page for a host account: who you are, then the role's menu (listing tools, insights, account, sign out). */
 export function WebHostAccountPage() {
   const { user } = useAuth();
-  const pd: any = user?.profileData || {};
   const email = user?.email || '';
-  const name = [pd.first_name, pd.last_name].filter(Boolean).join(' ') || email.split('@')[0] || 'Host';
+  const own = ownNameParts(user);
+  const name = [own.first, own.last].filter(Boolean).join(' ') || 'Host';
   const initials = (name.split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
   return (
     <WebPage>

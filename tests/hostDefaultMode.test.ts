@@ -51,9 +51,15 @@ describe('ownNameParts (own heading on the profile screen)', () => {
 });
 
 describe('own heading and avatar initial no longer depend on a profiles.first_name that does not exist', () => {
-  it.each(['screens/web/WebProfileScreen.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebExploreScreen.tsx'])('%s uses ownNameParts', (f) => {
+  it.each(['screens/web/WebProfileScreen.tsx', 'screens/web/_hostAccount.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebExploreScreen.tsx'])('%s uses ownNameParts', (f) => {
     const src = read(f);
     expect(src).toMatch(/ownNameParts\(user\)/);
-    expect(src).not.toMatch(/profileData\??\.first_name/);
+    expect(src).not.toMatch(/profileData\??\.first_name|pd\.first_name/);
+  });
+  it('host profile heading shows the host name, never the e-mail handle', () => {
+    const src = read('screens/web/_hostAccount.tsx');
+    expect(src).not.toMatch(/split\('@'\)/);
+    const own = ownNameParts({ firstName: 'Htest', lastName: 'Throwaway', name: 'Htest Throwaway', email: 'cto-test-host-xj5a661a@example.invalid', profileData: {} });
+    expect([own.first, own.last].filter(Boolean).join(' ')).toBe('Htest Throwaway');
   });
 });
