@@ -5,7 +5,7 @@ import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import { GENDER_PREFERENCES_ENABLED as SHARED } from '../supabase/functions/_shared/featureFlags.ts';
 import { checkGenderCompliance } from '../utils/matchingAlgorithm';
 import { withGenderOptIn } from '../utils/genderPreferenceOptIn';
-import { GENDER_PREFERENCE_HELP, GENDER_FIELD, GENDER_PRIVACY_LINE, GENDER_TERMS_LINE } from '../constants/genderFieldCopy';
+import { GENDER_PREFERENCE_HELP, GENDER_FIELD, GENDER_PRIVACY_LINE_FULL as GENDER_PRIVACY_LINE, GENDER_TERMS_LINE } from '../constants/genderFieldCopy';
 import { keepServerAllowedCandidates, normalizeGenderPreference, normalizeSelfGender, genderPreferenceAllows } from '../supabase/functions/_shared/matching/index.ts';
 
 const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
