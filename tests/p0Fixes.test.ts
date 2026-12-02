@@ -195,8 +195,9 @@ describe('P0-6 groups use server-side RPCs and tightened RLS', () => {
     for (const rpc of ['create_group', 'join_group_by_code', 'join_open_group', 'leave_group', 'respond_to_group_invite', 'manage_group_invite_code', 'promote_group_member', 'remove_group_member']) {
       expect(svc).toContain(`rpc('${rpc}'`);
     }
-    // only the legacy createListingInquiryGroup (host-initiated, not part of this fix) still inserts members directly
-    expect(svc.match(/from\('group_members'\)\.insert\(/g)!.length).toBe(1);
+    expect(svc).not.toMatch(/from\('group_members'\)\.insert/);
+    expect(svc).toContain("rpc('create_listing_inquiry_group'");
+    expect(svc).not.toContain('local-inquiry-');
     expect(svc).toMatch(/Members join a group with an invite link or code/);
     expect((svc.match(/listings!groups_listing_id_fkey/g) || []).length).toBeGreaterThanOrEqual(4);
     expect(svc).not.toMatch(/(?<!company_)group_members\([^)]*user:users\(/);

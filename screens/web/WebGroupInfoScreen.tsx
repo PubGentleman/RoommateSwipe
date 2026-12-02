@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getGroupDetails, leaveGroup, updateGroup, getInviteCode } from '../../services/groupService';
+import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode } from '../../services/groupService';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
@@ -65,7 +65,7 @@ export default function WebGroupInfoScreen() {
     try {
       const d = await getGroupDetails(user.id, groupId);
       setDetails(d);
-      setDiscoverable(!!d.visibleToHosts);
+      setDiscoverable(!!d.discoverable && d.visibleToHosts !== false);
       if (d.adminId === user.id) {
         try { setInviteCode(await getInviteCode(groupId)); } catch (e: any) { console.warn('[WebGroupInfo] invite code failed', e?.message || e); }
       }
@@ -107,7 +107,8 @@ export default function WebGroupInfoScreen() {
     setDiscoverable(v);
     try {
       await updateGroup(groupId, { is_visible_to_hosts: v } as any);
-      notify(v ? 'Group is now discoverable' : 'Discovery turned off');
+      await setGroupDiscoverable(groupId, v);
+      notify(v ? 'Group is now open to hosts and renters' : 'Group is private again');
     } catch (e: any) {
       setDiscoverable(prev);
       notify(e?.message || 'Could not update');
@@ -271,7 +272,7 @@ export default function WebGroupInfoScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.settingLabel}>Discoverable to hosts</Text>
-            <Text style={s.settingDesc}>{isAdmin ? 'Let hosts find this group in search' : 'Only the group admin can change this'}</Text>
+            <Text style={s.settingDesc}>{isAdmin ? 'Let hosts find this group and let other renters join it' : 'Only the group admin can change this'}</Text>
           </View>
           <Toggle value={discoverable} onChange={onToggleDiscoverable} disabled={!isAdmin} />
         </View>
