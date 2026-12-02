@@ -5,6 +5,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Typography, Spacing } from '../../constants/theme';
+import { deletionPolicyParagraph } from '../../constants/deletionCopy';
 
 export default function PrivacyPolicyScreen() {
   if (Platform.OS === 'web') return <WebPrivacyPolicyScreen />;
@@ -152,10 +153,10 @@ export default function PrivacyPolicyScreen() {
           <BulletPoint>Change your neighborhood or city</BulletPoint>
           <BulletPoint>Disable location access</BulletPoint>
           <BulletPoint>Delete your photos</BulletPoint>
-          <BulletPoint>Request deletion of your account</BulletPoint>
+          <BulletPoint>Delete your account in the app under Settings</BulletPoint>
           <BulletPoint>Opt out of marketing emails or notifications</BulletPoint>
           <ThemedText style={[Typography.body, { marginTop: Spacing.md }]}>
-            To delete your data entirely, contact: hello@rhomeapp.io
+            {deletionPolicyParagraph()}
           </ThemedText>
         </Section>
 
@@ -168,7 +169,7 @@ export default function PrivacyPolicyScreen() {
           <BulletPoint>Meet legal obligations</BulletPoint>
           <BulletPoint>Resolve disputes</BulletPoint>
           <ThemedText style={[Typography.body, { marginTop: Spacing.md }]}>
-            You may request full deletion at any time.
+            What happens when you delete your account is described under Your Choices and Controls above.
           </ThemedText>
         </Section>
 

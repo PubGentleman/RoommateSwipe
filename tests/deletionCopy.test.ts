@@ -68,3 +68,14 @@ describe('deletion wording (text only, Legal Dec 2 2026)', () => {
     for (const b of BANNED) expect(strings).not.toContain(b.toLowerCase());
   });
 });
+
+describe('native Privacy / Terms screens (separate commit)', () => {
+  it('no "full deletion", no hello@ deletion line, no "contacting support" for deletion; the approved paragraph is used', () => {
+    const priv = read('screens/shared/PrivacyPolicyScreen.tsx');
+    const terms = read('screens/shared/TermsOfServiceScreen.tsx');
+    expect(priv).not.toMatch(/full deletion|delete your data entirely|Request deletion of your account/i);
+    expect(priv).toContain('deletionPolicyParagraph()');
+    expect(terms).toContain('You may delete your account at any time through the app.</P>');
+    expect(terms).not.toMatch(/delete your account[^<]*contacting support/i);
+  });
+});

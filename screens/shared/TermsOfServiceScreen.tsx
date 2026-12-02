@@ -214,7 +214,7 @@ export default function TermsOfServiceScreen() {
           <BulletItem>Your behavior is harmful or unsafe</BulletItem>
           <BulletItem>You misuse the platform</BulletItem>
           <BulletItem>We believe your actions put others at risk</BulletItem>
-          <P>You may delete your account at any time through the app or by contacting support.</P>
+          <P>You may delete your account at any time through the app.</P>
           <P>Termination does not relieve you of any owed payments.</P>
         </Section>
 
