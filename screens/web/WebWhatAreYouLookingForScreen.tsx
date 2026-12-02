@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
 
 const PATHS = [
   { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment voting', 'Compatibility insights'], color: '#FF6B6B', gradient: ['#FF6B6B', '#FFA500'] },
@@ -12,18 +12,26 @@ const PATHS = [
   { id: 'entire_apartment', icon: '🏠', emoji: '🏡', label: 'Entire apartment, just for me', desc: "I'll rent the whole place — no roommates needed.", features: ['Premium listings', 'Direct host outreach', 'Full apartments only'], color: '#FFA500', gradient: ['#FFA500', '#FF6B6B'] },
 ];
 
-export default function WebWhatAreYouLookingForScreen() {
-  const nav = useNavigation<any>();
+/**
+ * Rendered by RootNavigator as a sign-in gate (single-screen navigator). It must NOT use useNavigation/useRoute or WebPage's
+ * sidebar: a renter with no search type used to crash here ("Couldn't find a route object") on the first load after sign-up.
+ * It reports back through onComplete; RootNavigator then moves on to the profile questionnaire.
+ */
+export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComplete: () => void }) {
+  const { user, updateUser } = useAuth();
   const [pick, setPick] = useState<string>('roommates');
 
-  const onContinue = async () => {
-    try { await AsyncStorage.setItem('@rhome/renter_intent', pick); } catch { /* no-op */ }
-    const dest = (pick === 'solo' || pick === 'entire_apartment') ? 'WebPlaceSeekerOnboarding' : 'WebRoommateOnboarding';
-    try { nav.navigate(dest as any); } catch { try { nav.goBack?.(); } catch { /* no-op */ } }
+  const onContinue = () => {
+    const updates = intentUpdatesForWebPath(pick);
+    if (user?.id) {
+      updateUser({ profileData: { ...user.profileData, ...updates } });
+      saveRenterIntent(user.id, updates).catch(() => { /* background sync; the local copy is kept */ });
+    }
+    onComplete();
   };
 
   return (
-    <WebPage>
+    <View style={{ flex: 1, backgroundColor: C.bg2 }}>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 60 }}>
       <View style={s.heroBlock}>
         <Text style={s.kicker}>WELCOME TO RHOME</Text>
@@ -66,13 +74,13 @@ export default function WebWhatAreYouLookingForScreen() {
             <Sub style={{ marginTop: 4 }}>Change your path anytime from Settings → Search preferences. We'll keep your existing matches and listings.</Sub>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Maybe later" variant="ghost" onPress={() => nav.goBack?.()} />
+            <Button label="Maybe later" variant="ghost" onPress={onComplete} />
             <Button label="Continue →" size="lg" onPress={onContinue} />
           </View>
         </View>
       </Card>
     </ScrollView>
-    </WebPage>
+    </View>
   );
 }
 

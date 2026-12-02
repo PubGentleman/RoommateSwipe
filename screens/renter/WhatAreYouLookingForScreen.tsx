@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
+import { saveRenterIntent } from '../../utils/renterIntent';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -50,7 +51,7 @@ interface Props {
 }
 
 export default function WhatAreYouLookingForScreen({ onComplete, isSettings, initialIntent, initialSubIntent }: Props) {
-  if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen />;
+  if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen onComplete={() => onComplete()} />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
@@ -93,11 +94,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 
     onComplete(path.searchType === 'with_roommates' ? 'find_roommates' : 'browse_listings');
 
-    Promise.allSettled([
-      supabase.from('users').update(updates).eq('id', user.id),
-      supabase.from('profiles').update(updates).eq('user_id', user.id),
-      AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates)),
-    ]).catch(err => console.warn('[Intent] Background sync failed:', err));
+    saveRenterIntent(user.id, updates).catch(err => console.warn('[Intent] Background sync failed:', err));
   };
 
   const handleSelect = async (path: typeof PATHS[0]) => {

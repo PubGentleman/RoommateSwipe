@@ -1,0 +1,26 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../lib/supabase';
+
+export type RenterIntentUpdates = { apartment_search_type: string; listing_type_preference: string };
+
+/** Web "What are you looking for?" card id -> the stored search type + listing preference (same values the native screen writes). */
+const WEB_PATHS: Record<string, RenterIntentUpdates> = {
+  roommates: { apartment_search_type: 'with_roommates', listing_type_preference: 'room' },
+  have_group: { apartment_search_type: 'have_group', listing_type_preference: 'room' },
+  with_partner: { apartment_search_type: 'with_partner', listing_type_preference: 'room' },
+  solo: { apartment_search_type: 'solo', listing_type_preference: 'room' },
+  entire_apartment: { apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment' },
+};
+
+export function intentUpdatesForWebPath(id: string): RenterIntentUpdates {
+  return WEB_PATHS[id] ?? WEB_PATHS.roommates;
+}
+
+/** Background save used by the native and web intent screens: DB rows plus the local copy RootNavigator/AuthContext read back. */
+export function saveRenterIntent(userId: string, updates: RenterIntentUpdates): Promise<unknown> {
+  return Promise.allSettled([
+    supabase.from('users').update(updates).eq('id', userId),
+    supabase.from('profiles').update(updates).eq('user_id', userId),
+    AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates)),
+  ]);
+}

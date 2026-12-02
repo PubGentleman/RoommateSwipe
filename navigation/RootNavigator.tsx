@@ -564,15 +564,22 @@ export const RootNavigator = () => {
     && !user.profileData?.apartment_search_type
     && !hasPendingInvite;
   if (needsRenterIntent) {
+    // Inside a navigator on purpose: the web version of this screen is a normal web page and the next gate needs one too.
     return (
-      <WhatAreYouLookingForScreen
-        onComplete={(action) => {
-          if (action === 'create_group') {
-            AsyncStorage.setItem('pending_group_create', 'true');
-          }
-          setIntentCompletedForUserId(user.id);
-        }}
-      />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="OnboardingIntent">
+          {() => (
+            <WhatAreYouLookingForScreen
+              onComplete={(action) => {
+                if (action === 'create_group') {
+                  AsyncStorage.setItem('pending_group_create', 'true');
+                }
+                setIntentCompletedForUserId(user.id);
+              }}
+            />
+          )}
+        </Stack.Screen>
+      </Stack.Navigator>
     );
   }
 
