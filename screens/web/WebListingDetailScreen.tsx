@@ -6,6 +6,7 @@ import { getListing, mapListingToProperty } from '../../services/listingService'
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 import { notify } from './_actions';
+import { startListingInquiry, fetchHostSummary, fetchListingReviews } from '../../services/listingInquiryService';
 import { supabase } from '../../lib/supabase';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
@@ -61,28 +62,16 @@ export default function WebListingDetailScreen() {
         setProperty(p);
 
         if (p.hostId) {
-          const { data } = await supabase
-            .from('users')
-            .select('id, name, profile_photo_url, average_rating')
-            .eq('id', p.hostId)
-            .maybeSingle();
-          if (data && !cancelled) {
-            setHostProfile({ id: data.id, name: data.name || 'Host', photo: data.profile_photo_url, rating: data.average_rating });
-          }
+          try {
+            const host = await fetchHostSummary(p.hostId);
+            if (host && !cancelled) setHostProfile(host);
+          } catch (e: any) { console.warn('[WebListingDetail] host load failed', e?.message || e); }
         }
 
-        const { data: r } = await supabase
-          .from('property_reviews')
-          .select('id, rating, comment, created_at, reviewer:reviewer_id(name)')
-          .eq('listing_id', listingId)
-          .order('created_at', { ascending: false })
-          .limit(6);
-        if (r && !cancelled) {
-          setReviews(r.map((x: any) => ({
-            id: x.id, rating: x.rating, comment: x.comment, created_at: x.created_at,
-            author: x.reviewer?.name || 'Renter',
-          })));
-        }
+        try {
+          const r = await fetchListingReviews(listingId);
+          if (!cancelled) setReviews(r);
+        } catch (e: any) { console.warn('[WebListingDetail] reviews load failed', e?.message || e); }
       } catch (e: any) {
         console.warn('[WebListingDetail] load failed', e?.message || e);
       } finally {
@@ -103,21 +92,7 @@ export default function WebListingDetailScreen() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { nav.navigate('Login'); return; }
-      const { data: existing } = await supabase
-        .from('matches')
-        .select('id')
-        .or(`and(user1_id.eq.${user.id},user2_id.eq.${property.hostId}),and(user1_id.eq.${property.hostId},user2_id.eq.${user.id})`)
-        .maybeSingle();
-      let matchId = existing?.id;
-      if (!matchId) {
-        const { data: created, error } = await supabase
-          .from('matches')
-          .insert({ user1_id: user.id, user2_id: property.hostId, listing_id: property.id, source: 'listing_inquiry' })
-          .select('id')
-          .single();
-        if (error) throw error;
-        matchId = created.id;
-      }
+      const matchId = await startListingInquiry(user.id, property.hostId, property.id);
       nav.navigate('WebChat', { matchId, otherId: property.hostId, otherName: hostProfile?.name || property.hostName });
     } catch (e: any) {
       notify(e?.message || 'Could not start conversation');

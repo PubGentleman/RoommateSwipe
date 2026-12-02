@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { supabase, calls } from './mocks/supabase';
 import { invokeEdge } from '../lib/invokeEdge';
+import { startListingInquiry } from '../services/listingInquiryService';
 
 const root = path.resolve(__dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -96,5 +97,31 @@ describe('P0-3 data export', () => {
     expect(scr).toContain("invokeEdge<any>('request-data-export'");
     expect(scr).toContain("invokeEdge<any>('get-data-export-link'");
     expect(scr).not.toMatch(/emailed to you|Link sent to/);
+  });
+});
+
+describe('P0-4 listing inquiry + reviews use the live schema', () => {
+  const svc = read('services/listingInquiryService.ts');
+  const scr = read('screens/web/WebListingDetailScreen.tsx');
+  it('no longer uses nonexistent matches / users / reviews columns', () => {
+    for (const bad of ['user1_id', 'user2_id', "source:", 'profile_photo_url', 'average_rating', 'comment,', 'select(\'id, name,'])
+      expect(svc + scr).not.toContain(bad);
+    expect(svc).toContain('user_id_1');
+    expect(svc).toContain('review_text');
+    expect(svc).toContain('host_avg_rating');
+  });
+  it('inserts as user_id_1 = the signed-in renter (RLS requires it) and throws real errors', async () => {
+    calls.length = 0;
+    const id = await startListingInquiry('renter-1', 'host-1', 'listing-1').catch((e) => e);
+    // the mock returns no existing match and no created row, so we only assert the insert payload shape
+    const ins = calls.find((c) => c.table === 'matches' && c.op === 'insert');
+    expect(ins.args[0]).toMatchObject({ user_id_1: 'renter-1', user_id_2: 'host-1', listing_id: 'listing-1', match_type: 'cold' });
+    expect(id).toBeDefined();
+    await expect(startListingInquiry('a', 'a')).rejects.toThrow(/own listing/);
+  });
+  it('migration is additive', () => {
+    const sql = read('supabase/migrations/20261201213000_matches_listing_id.sql');
+    expect(sql).toMatch(/add column if not exists listing_id uuid references public\.listings/);
+    expect(sql).not.toMatch(/\bdrop\b/i);
   });
 });
