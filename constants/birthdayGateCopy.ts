@@ -23,18 +23,19 @@ export const BIRTHDAY_GATE_COPY = {
     // Legal: no "Nothing has been deleted" and no "contact us" (no confirmed, monitored contact route yet; do not link the public inbox).
     body: "Rhome is for adults 18 and older, so we've paused your account for now.",
   },
-  // (interim) Shown for an account the server paused for any reason other than the age check (e.g. an admin action). The Legal-approved
-  // age wording above must NOT be shown for those. Editor/Legal: send final text.
+  // [FOR COUNSEL] Editor's proposed wording for an account the server paused for any reason other than the age check (e.g. an admin action), Dec 2 2026 1:26 PM ET.
+  // Pending Legal's read: swap the two strings below and nothing else changes. No reason, no age wording and no contact line on purpose. Shown only when the
+  // server flags say "paused" and the reason is not under_18 (screens/auth/BirthdayGateScreen.tsx); the age wording above must NEVER appear here.
   restricted: {
     title: "We've paused your account",
-    body: "Your account is paused for now.",
+    body: "Your Rhome account is paused for now, so you can't use it at the moment.",
   },
   errors: {
     invalidDate: 'Please enter a real date, like 04/15/1990.',
     alreadySet: 'A birthday is already on file for this account. Sign out and sign in again.', // (interim)
     saveFailed: 'Could not save your birthday. Check your connection and try again.', // (interim)
   },
-  signOut: 'Sign out', // (interim)
+  signOut: 'Sign out',
   picker: { placeholder: 'Select your birthday', title: 'Your birthday' }, // (interim)
 } as const;
 

@@ -80,3 +80,52 @@ describe('wiring', () => {
     expect(needsBirthday({ role: 'renter', birthday: '1990-01-01', accountRestricted: true })).toBe(false); // handled by isAccountPaused in RootNavigator
   });
 });
+
+describe('which paused screen is selected, by account state (non-age copy pending Legal)', () => {
+  const NON_AGE = { title: "We've paused your account", body: "Your Rhome account is paused for now, so you can't use it at the moment.", link: 'Sign out' };
+  const restrictedAdults = [
+    { id: 'a1', role: 'renter', birthday: '1990-01-01', accountRestricted: true, restrictedReason: 'admin_action' },
+    { id: 'a2', role: 'host', birthday: '1985-05-05', accountRestricted: true, restrictedReason: 'fraud' },
+    { id: 'a3', role: 'renter', birthday: '1990-01-01', accountRestricted: true },
+    { id: 'a4', role: 'renter', birthday: null, accountRestricted: true, restrictedReason: 'spam' },
+  ];
+  const underAge = [
+    { id: 'm1', role: 'renter', birthday: null, accountRestricted: true, restrictedReason: 'under_18' },
+    { id: 'm2', role: 'renter', birthday: null, restrictedReason: 'under_18' },
+    { id: 'm3', role: 'host', birthday: null, accountRestricted: true, restrictedReason: 'under_18' },
+  ];
+  it('the non-age copy is exactly the Editor wording, in the one constants file', () => {
+    expect(COPY.restricted.title).toBe(NON_AGE.title);
+    expect(COPY.restricted.body).toBe(NON_AGE.body);
+    expect(COPY.signOut).toBe(NON_AGE.link);
+    expect(Object.keys(COPY.restricted).sort()).toEqual(['body', 'title']);
+  });
+  it.each(restrictedAdults)('restricted adult %# sees the non-age screen and never under-18 text', (u) => {
+    const html = render(u);
+    expect(html).toContain(NON_AGE.title);
+    expect(html).toContain(NON_AGE.body);
+    expect(html).toContain('Sign out');
+    expect(html).not.toContain(COPY.underAge.body);
+    const text = html.replace(/<[^>]*>/g, ' ');
+    expect(text).not.toMatch(/18|adult|\bage\b|birthday|contact|@/i);
+    expect(html).not.toContain('type="date"');
+  });
+  it.each(underAge)('under-18 user %# sees the age screen and never the non-age text', (u) => {
+    const html = render(u);
+    expect(html).toContain(COPY.underAge.body);
+    expect(html).not.toContain(NON_AGE.body);
+    expect(html).not.toContain('type="date"');
+  });
+  it('the two screens are different, and [FOR COUNSEL] is only in a code comment, never in UI strings', () => {
+    expect(COPY.restricted.body).not.toBe(COPY.underAge.body);
+    expect(JSON.stringify(COPY)).not.toMatch(/FOR COUNSEL|DECISION/);
+    const src = read('constants/birthdayGateCopy.ts');
+    expect(src).toMatch(/\/\/ \[FOR COUNSEL\] Editor's proposed wording/);
+    expect(read('screens/auth/BirthdayGateScreen.tsx')).not.toMatch(/FOR COUNSEL/);
+  });
+  it('selection depends only on the server flags: under_18 reason wins, anything else paused is non-age', () => {
+    expect(isAccountPaused({ role: 'renter', accountRestricted: true, restrictedReason: 'under_18' })).toBe(true);
+    const screen = read('screens/auth/BirthdayGateScreen.tsx');
+    expect(screen).toMatch(/const ageReason = !user \|\| isUnderAgeRestricted\(user\) \|\| !isAccountPaused\(user\);/);
+  });
+});
