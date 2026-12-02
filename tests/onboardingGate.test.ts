@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  needsProfileQuestionnaire, needsBirthday, nextStepAfterProfile, webOnboardingProblem, isSocialProvider,
+  needsProfileQuestionnaire, needsBirthday, nextStepAfterProfile, webOnboardingProblem, isUnderAgeRestricted,
 } from '../utils/onboardingGate';
 import { birthdayProblem, validateSignup } from '../utils/signupValidation';
 
@@ -31,16 +31,24 @@ describe('nextStepAfterProfile', () => {
   });
 });
 
-describe('needsBirthday (social sign-ups with no birthday)', () => {
-  it.each(['google', 'apple', 'facebook', 'Google'])('%s with no birthday is gated', (p) => expect(needsBirthday({ role: 'renter', authProvider: p, birthday: null })).toBe(true));
-  it('is not gated once a birthday exists', () => expect(needsBirthday({ role: 'renter', authProvider: 'google', birthday: '1999-05-05' })).toBe(false));
-  it('blank birthday counts as missing', () => expect(needsBirthday({ role: 'host', authProvider: 'apple', birthday: '  ' })).toBe(true));
-  it('email users are not gated (they pre-date the field or give it at sign-up)', () => expect(needsBirthday({ role: 'renter', authProvider: 'email', birthday: null })).toBe(false));
-  it('staff are never gated', () => {
-    expect(needsBirthday({ role: 'admin', authProvider: 'google', birthday: null })).toBe(false);
-    expect(needsBirthday({ role: 'support', authProvider: 'google', birthday: null })).toBe(false);
+describe('needsBirthday (every signed-in account with no birthday)', () => {
+  it.each(['renter', 'host'])('%s with no birthday is gated, whatever the sign-in method', (role) => {
+    expect(needsBirthday({ role, birthday: null })).toBe(true);
+    expect(needsBirthday({ role, birthday: undefined })).toBe(true);
+    expect(needsBirthday({ role, birthday: '' })).toBe(true);
   });
-  it('provider helper', () => { expect(isSocialProvider('email')).toBe(false); expect(isSocialProvider(undefined)).toBe(false); expect(isSocialProvider('apple')).toBe(true); });
+  it('blank birthday counts as missing', () => expect(needsBirthday({ role: 'host', birthday: '  ' })).toBe(true));
+  it('is not gated once a birthday exists', () => expect(needsBirthday({ role: 'renter', birthday: '1999-05-05' })).toBe(false));
+  it('admin and support stay exempt', () => {
+    expect(needsBirthday({ role: 'admin', birthday: null })).toBe(false);
+    expect(needsBirthday({ role: 'support', birthday: null })).toBe(false);
+  });
+  it('a signed-out (null) user is never gated', () => expect(needsBirthday(null)).toBe(false));
+  it('under-18 restricted state is recognised, other reasons are not', () => {
+    expect(isUnderAgeRestricted({ restrictedReason: 'under_18' })).toBe(true);
+    expect(isUnderAgeRestricted({ restrictedReason: 'spam' })).toBe(false);
+    expect(isUnderAgeRestricted(null)).toBe(false);
+  });
 });
 
 describe('birthdayProblem / web onboarding', () => {
@@ -69,7 +77,7 @@ describe('wiring (source checks)', () => {
     const src = read('contexts/AuthContext.tsx');
     expect(src).not.toMatch(/role === 'renter'[^\n]*\n[^\n]*completeOnboardingStep\('complete'\)/);
     expect(src).not.toMatch(/update\(\{ onboarding_step: 'complete' \}\)[\s\S]{0,80}renter/);
-    expect(src).toMatch(/mappedUser\.authProvider/);
+    expect(src).toMatch(/restrictedReason: supabaseUser\.restricted_reason/);
   });
   it('RootNavigator shows the birthday gate before the renter-intent screen, and routes new renters to the questionnaire', () => {
     const src = read('navigation/RootNavigator.tsx');
@@ -87,8 +95,19 @@ describe('wiring (source checks)', () => {
     expect(src).toMatch(/submitMyBirthday/);
     expect(read('services/accountSetupService.ts')).toMatch(/submit_my_birthday/);
   });
+  it('the gate is no longer limited to social providers', () => {
+    expect(read('utils/onboardingGate.ts')).not.toMatch(/isSocialProvider|SOCIAL_PROVIDERS|authProvider/);
+    expect(read('contexts/AuthContext.tsx')).not.toMatch(/authProvider/);
+  });
+  it('under 18 only flags the account: no delete or wipe anywhere in the gate code or draft 15', () => {
+    const code = ['screens/auth/BirthdayGateScreen.tsx', 'services/accountSetupService.ts', 'utils/onboardingGate.ts'].map(read).join('\n');
+    expect(code).not.toMatch(/\.delete\(|deleteAccount|is_deleted|deleted_at|purge/i);
+    const sql = read('supabase/drafts/fixes/15_birthday_required_and_age_check.sql').split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
+    expect(sql).not.toMatch(/\bdelete\s+from\b|\bdrop\s+table\b|\btruncate\b|is_deleted\s*=\s*true/i);
+    expect(sql).toMatch(/account_restricted = true, restricted_reason = 'under_18'/);
+  });
   it('new/changed files stay under 300 lines', () => {
-    for (const f of ['utils/onboardingGate.ts', 'utils/displayName.ts', 'screens/auth/BirthdayGateScreen.tsx'])
+    for (const f of ['utils/onboardingGate.ts', 'utils/displayName.ts', 'screens/auth/BirthdayGateScreen.tsx', 'constants/birthdayGateCopy.ts'])
       expect(read(f).split('\n').length, f).toBeLessThanOrEqual(300);
   });
 });
@@ -112,5 +131,37 @@ describe('draft 15 (birthday) is a reviewed-before-apply DRAFT', () => {
   it('has a rollback and an always-aborting test script', () => {
     expect(read('supabase/drafts/fixes/15_birthday_required_and_age_check.rollback.sql')).toMatch(/drop trigger if exists users_enforce_birthday/i);
     expect(read('supabase/drafts/fixes/15_birthday_required_and_age_check.test_always_aborts.sql')).toMatch(/raise exception/i);
+  });
+});
+
+describe('birthday gate copy and look', () => {
+  const screen = read('screens/auth/BirthdayGateScreen.tsx');
+  const copy = read('constants/birthdayGateCopy.ts');
+  it("uses the Editor's final strings", () => {
+    for (const t of ['Confirm your birthday', 'Your birthday', 'Confirm', "We've paused your account", 'Please enter a real date, like 04/15/1990.',
+      "Rhome is for adults 18 and older, so we're asking for your birthday once. Nothing in your account is deleted or changed, and we use it only to confirm your age.",
+      "Rhome is for adults 18 and older, so we've paused your account for now. Nothing has been deleted. If you think this is a mistake, please contact us."])
+      expect(copy).toContain(t);
+  });
+  it('carries the [FOR COUNSEL] marker on the "only to confirm your age" line', () => {
+    expect(copy).toMatch(/\[FOR COUNSEL\][^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*body:/);
+  });
+  it('the screen has no hard-coded user-facing strings (all from the constants file)', () => {
+    expect(screen).toMatch(/birthdayGateCopy/);
+    const jsxText = screen.match(/>\s*[A-Za-z][^<>{}]*</g) || [];
+    expect(jsxText).toEqual([]);
+    expect(screen).not.toMatch(/(?:title|label|message|placeholder)\s*[:=]\s*['"][A-Z]/);
+  });
+  it('uses the app palette (tokens), not raw hex colors', () => {
+    expect(screen.replace(/'#FCA5A5'/, '')).not.toMatch(/['"]#[0-9a-fA-F]{3,8}['"]/);
+    expect(screen).toMatch(/tokens\.primary/);
+    expect(screen).toMatch(/tokens\.onPrimary/);
+  });
+  it('no contact button and no unconfirmed inbox address anywhere in the gate', () => {
+    expect(screen + copy).not.toMatch(/hello@rhomeapp\.io|mailto:/i);
+  });
+  it('no retry after under-18: the paused screen has no date field, and an already-restricted account opens on it', () => {
+    expect(screen).toMatch(/useState\(isUnderAgeRestricted\(user\)\)/);
+    expect(screen).toMatch(/paused \? \(/);
   });
 });

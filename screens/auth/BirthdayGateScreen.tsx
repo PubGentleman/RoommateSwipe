@@ -4,86 +4,93 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { RhomeLogo } from '../../components/RhomeLogo';
-import { birthdayProblem, latestAdultBirthday, MIN_SIGNUP_AGE } from '../../utils/signupValidation';
+import { BIRTHDAY_GATE_COPY as COPY } from '../../constants/birthdayGateCopy';
+import { palette, tokens, readableOn } from '../../constants/tokens';
+import { isUnderAgeRestricted } from '../../utils/onboardingGate';
+import { ageOn, birthdayProblem, latestAdultBirthday, MIN_SIGNUP_AGE } from '../../utils/signupValidation';
+import { formatDate } from '../../utils/dateUtils';
 import { submitMyBirthday } from '../../services/accountSetupService';
 
-const UNDER_18_MESSAGE = `You must be at least ${MIN_SIGNUP_AGE} years old to use Rhome. We could not save this date, and this account cannot be used.`;
-
 /**
- * Shown once to a Google / Apple / Facebook sign-up that has no birthday (utils/onboardingGate.needsBirthday).
- * The client rejects under-18 with a clear message; the server (submit_my_birthday, draft 15) repeats the check and flags the account.
+ * Shown once to any signed-in account with no birthday (utils/onboardingGate.needsBirthday), instead of the app.
+ * Under 18 ends in the paused state only: the server (submit_my_birthday, draft 15) flags the account (account_restricted,
+ * reason under_18) and stores no date. Nothing is deleted. There is no retry after an under-18 result: the paused screen has no
+ * date field, and the server answers 'under_18' to every later attempt. Copy: constants/birthdayGateCopy.ts. Colors: constants/tokens.ts.
  */
 export default function BirthdayGateScreen() {
   const { theme } = useTheme();
-  const { updateUser, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const [birthday, setBirthday] = useState('');
   const [error, setError] = useState('');
-  const [blocked, setBlocked] = useState(false);
+  const [paused, setPaused] = useState(isUnderAgeRestricted(user));
   const [saving, setSaving] = useState(false);
   const [picker, setPicker] = useState(false);
 
   const submit = async () => {
-    const problem = birthdayProblem(birthday);
-    if (problem) {
-      setError(problem);
-      return;
-    }
+    // Under 18 is not an input error: send it to the server so the account is flagged, then show the paused screen. No retry.
+    const age = ageOn(birthday);
+    const underAge = age !== null && age >= 0 && age < MIN_SIGNUP_AGE;
+    if (!underAge && birthdayProblem(birthday)) { setError(COPY.errors.invalidDate); return; }
     setSaving(true);
     setError('');
     try {
       const result = await submitMyBirthday(birthday);
-      if (result === 'ok') await updateUser({ birthday });
-      else if (result === 'under_18') setBlocked(true);
-      else if (result === 'already_set') setError('A birthday is already on file for this account. Sign out and sign in again.');
-      else setError('Enter a valid date of birth');
+      if (result === 'under_18') setPaused(true);
+      else if (underAge) setPaused(true);
+      else if (result === 'ok') await updateUser({ birthday });
+      else if (result === 'already_set') setError(COPY.errors.alreadySet);
+      else setError(COPY.errors.invalidDate);
     } catch (e: any) {
-      setError(e?.message || 'Could not save your birthday. Check your connection and try again.');
+      if (underAge) setPaused(true);
+      else setError(e?.message || COPY.errors.saveFailed);
     } finally {
       setSaving(false);
     }
   };
 
   const st = styles(theme);
+  const errorColor = readableOn(theme.background, [palette.red, '#FCA5A5']);
   return (
     <View style={st.wrap} testID="birthday-gate">
       <View style={st.card}>
         <RhomeLogo size="lg" />
-        <Text style={st.title}>{blocked ? 'We can’t open this account' : 'One last step: your date of birth'}</Text>
-        {blocked ? (
-          <Text style={st.error} testID="birthday-under-18">{UNDER_18_MESSAGE}</Text>
+        <Text style={st.title} accessibilityRole="header">{paused ? COPY.underAge.title : COPY.confirm.title}</Text>
+        {paused ? (
+          <Text style={st.sub} testID="birthday-under-18">{COPY.underAge.body}</Text>
         ) : (
           <>
-            <Text style={st.sub}>Rhome is for people {MIN_SIGNUP_AGE} and older. Your birthday stays private; only your age is ever shown.</Text>
+            <Text style={st.sub}>{COPY.confirm.body}</Text>
+            <Text style={st.label}>{COPY.confirm.fieldLabel}</Text>
             {Platform.OS === 'web' ? (
               React.createElement('input', {
-                type: 'date', value: birthday, max: latestAdultBirthday(), min: '1900-01-01', 'aria-label': 'Date of birth', autoComplete: 'bday',
+                type: 'date', value: birthday, max: latestAdultBirthday(), min: '1900-01-01', 'aria-label': COPY.confirm.fieldLabel, autoComplete: 'bday',
                 onChange: (e: any) => { setBirthday(e.target.value); setError(''); },
                 style: { padding: '12px 14px', borderRadius: 10, border: `1px solid ${theme.border}`, fontSize: 16, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
               })
             ) : (
               <>
-                <Pressable style={st.field} onPress={() => setPicker(true)} accessibilityLabel="Select your birthday">
-                  <Text style={{ color: birthday ? theme.text : theme.textFaint, fontSize: 16 }}>{birthday || 'Select your birthday'}</Text>
+                <Pressable style={st.field} onPress={() => setPicker(true)} accessibilityLabel={COPY.confirm.fieldLabel}>
+                  <Text style={{ color: birthday ? theme.text : theme.textFaint, fontSize: 16 }}>{birthday ? formatDate(birthday) : COPY.picker.placeholder}</Text>
                 </Pressable>
                 <DatePickerModal
                   visible={picker}
                   onClose={() => setPicker(false)}
                   onConfirm={(d) => { setBirthday(d); setError(''); setPicker(false); }}
                   mode="birthday"
-                  title="Your birthday"
+                  title={COPY.picker.title}
                   initialDate={birthday || undefined}
                   maxDate={latestAdultBirthday()}
                 />
               </>
             )}
-            {error ? <Text style={st.error} testID="birthday-error">{error}</Text> : null}
+            {error ? <Text style={[st.error, { color: errorColor }]} testID="birthday-error" accessibilityRole="alert">{error}</Text> : null}
             <Pressable style={[st.btn, saving && { opacity: 0.6 }]} onPress={submit} disabled={saving} accessibilityRole="button">
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={st.btnText}>Continue</Text>}
+              {saving ? <ActivityIndicator color={tokens.onPrimary} /> : <Text style={st.btnText}>{COPY.confirm.button}</Text>}
             </Pressable>
           </>
         )}
         <Pressable onPress={() => { logout().catch(() => {}); }} accessibilityRole="button">
-          <Text style={st.link}>Sign out</Text>
+          <Text style={st.link}>{COPY.signOut}</Text>
         </Pressable>
       </View>
     </View>
@@ -95,9 +102,11 @@ const styles = (theme: any) => StyleSheet.create({
   card: { width: '100%', maxWidth: 420, gap: 14, alignItems: 'stretch' },
   title: { fontSize: 24, fontWeight: '800', color: theme.text, marginTop: 8 },
   sub: { fontSize: 14, color: theme.textSecondary, lineHeight: 20 },
+  label: { fontSize: 14, fontWeight: '600', color: theme.text },
   field: { borderWidth: 1, borderColor: theme.border, borderRadius: 10, padding: 14, backgroundColor: theme.card },
-  error: { color: '#ef4444', fontSize: 14, lineHeight: 20 },
-  btn: { backgroundColor: '#FF6B6B', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  error: { fontSize: 14, lineHeight: 20 },
+  // Brand coral fill with dark ink text (6.43:1), same as the in-app Button; white on coral would be 2.78:1.
+  btn: { backgroundColor: tokens.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center', minHeight: 44 },
+  btnText: { color: tokens.onPrimary, fontWeight: '700', fontSize: 16 },
   link: { color: theme.textSecondary, textAlign: 'center', marginTop: 6, fontSize: 14 },
 });

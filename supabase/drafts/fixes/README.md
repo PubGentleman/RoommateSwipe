@@ -61,5 +61,17 @@ Naming note: `15_group_messages_sender_fk.sql` was already applied under number 
 | Order | File | What | Risk | Notes |
 |---|---|---|---|---|
 | A | `16_display_name.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | additive nullable `users.display_name` ("First L."), sync trigger from first_name/last_name/full_name, backfill, column grant | LOW (additive; revokes nothing) | **Apply BEFORE deploying the client build from this branch**: it selects `display_name`, and a column that is not granted fails the whole select. Tested only for the `compute_display_name` logic on a TEMP function (16 vectors, always-aborts). The real trigger, backfill and grant were not run. |
-| B | `15_birthday_required_and_age_check.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | client may set `users.birthday` only while NULL and only to an 18+ date; `submit_my_birthday(date)` flags under-18 (`account_restricted`, `under_18`) | LOW-MEDIUM | Any time after the build with the birthday step ships (the new client calls `submit_my_birthday`; apply it before or with the build, otherwise the birthday step shows an error). Tested on TEMP copies only (19/19, always aborts, nothing persisted). Real trigger and grants not run. Deleting minors and an RLS "no birthday, no app" gate are NOT in this draft. |
+| B | `15_birthday_required_and_age_check.sql` (+ `.rollback.sql`, `.test_always_aborts.sql`) | client may set `users.birthday` only while NULL and only to an 18+ date; `submit_my_birthday(date)` flags under-18 (`account_restricted`, `under_18`; nothing deleted) | LOW-MEDIUM | **HOLD (Elon, Dec 2 11:08 AM ET): apply in the SAME WINDOW as the web deploy, rollback ready; do not apply alone.** The new client gates every account with no birthday (all 296) and calls `submit_my_birthday`; if the build is live first, the RPC is missing and those users are stuck on the birthday step. Tested on TEMP copies only (19/19, always aborts, nothing persisted). Real trigger and grants not run. Deleting minors and an RLS "no birthday, no app" gate are NOT in this draft. |
 | C (later, separate, NOT drafted) | revoke SELECT on `users.last_name` and `users.full_name` from `authenticated` | the actual last-name privacy | **HIGH: breaks every reader still selecting them** | **Only after** (1) A is applied, (2) the web build from this branch is deployed to production and the old web build is gone (a deployed old bundle selects `full_name` and would break), (3) every file in `role-separation-map.md` section 9 is converted or moved to an RPC, (4) `profile_slug` / own-name reads use an own-row RPC (`get_my_user`). Remove them from `USER_PUBLIC_COLUMNS` in the same change. |
+
+**Exact production counts (read-only SELECTs through the connector, Dec 2, 2026 11:15 AM ET; `public.users` joined to `auth.users` for the sign-in provider):**
+393 accounts total (45 host, 348 renter; 0 with role admin or support; every account has an auth row).
+No birthday = **296** (15 host, 281 renter) and **all 296 would be gated** by the new rule; 0 of them are admin/support, so **0 exempt**. The one `admin_users` row has no `public.users` row, so it is not in these counts.
+
+| Role | email | google | apple | total |
+|---|---|---|---|---|
+| host | 13 | 1 | 1 | 15 |
+| renter | 148 | 90 | 43 | 281 |
+| **total** | **161** | **91** | **44** | **296** |
+
+Renters at `onboarding_step = 'profile'`: **67** (all 67 also have no birthday, so they see the birthday step first, then the questionnaire). 0 accounts are already restricted or deleted; 0 accounts have a birthday that makes them under 18.

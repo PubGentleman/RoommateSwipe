@@ -1,7 +1,12 @@
 -- 15_birthday_required_and_age_check.sql
 -- STATUS: DRAFT. NOT APPLIED. NEEDS REVIEW AND APPROVAL BEFORE APPLY (Elon approved the work Dec 2 2026 10:53 AM ET, local only).
+-- HOLD (Elon, Dec 2 2026 11:08 AM ET): do not apply on its own. Apply it in the SAME WINDOW as the web deploy of the build that has the birthday
+-- step, with 15_birthday_required_and_age_check.rollback.sql open and ready. Why the window matters: the new build gates EVERY account with no
+-- birthday (all 296 non-staff accounts, e-mail included, not only social) and saves through submit_my_birthday(). If the build is live
+-- before this file is applied, that RPC does not exist and those users cannot get past the birthday step. Under 18 only sets the restricted
+-- state (account_restricted = true, restricted_reason = 'under_18'); nothing is deleted or wiped.
 --
--- Why: social sign-ups (Google / Apple / Facebook) create public.users with NO birthday, and the 07 sign-up trigger only checks a
+-- Why: social sign-ups (Google / Apple / Facebook) create public.users with NO birthday (and 161 older e-mail accounts have none either; the client now asks everyone once), and the 07 sign-up trigger only checks a
 -- birthday that comes in sign-up metadata. Today (live data, Dec 2 2026): 135 social users have no birthday (44 Apple, 91 Google),
 -- 161 e-mail users have none, nobody is under 18. And `authenticated` holds a column UPDATE grant on users.birthday, so any signed-in
 -- client can set or change its own birthday to anything with one PATCH. This draft makes the server decide:
@@ -19,8 +24,7 @@
 -- TESTED ONLY on TEMP copies of the logic inside an always-aborting block (15_birthday_required_and_age_check.test_always_aborts.sql: 19/19 ok, nothing
 -- persisted, checked afterwards). The real trigger on public.users and the grants were NOT exercised.
 -- Not changed: draft 07 (sign-up metadata check) stays as applied.
--- Apply order: any time after the web/app build with the birthday step ships (an old build would show the app to a social user
--- with no birthday, which is today's behaviour, so nothing breaks either way). Additive. Rollback: 15_birthday_required_and_age_check.rollback.sql.
+-- Apply order: SAME WINDOW as the web deploy (see HOLD above). An OLD build is unaffected by this file. Additive. Rollback: 15_birthday_required_and_age_check.rollback.sql.
 -- Risk: LOW-MEDIUM. The trigger fires only on INSERT / UPDATE OF birthday. Test a profile save and a social sign-in right after applying.
 
 -- Pre-apply checks (read only, run first):

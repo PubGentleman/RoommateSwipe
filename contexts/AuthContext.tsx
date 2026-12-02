@@ -281,6 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       profilePicture: supabaseUser.avatar_url,
       age: supabaseUser.age,
       birthday: supabaseUser.birthday,
+      restrictedReason: supabaseUser.restricted_reason || undefined,
       zodiacSign: supabaseUser.zodiac_sign,
       subscription: {
         plan: subscription?.plan || 'basic',
@@ -529,8 +530,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Renters at onboarding_step 'profile' are NOT marked complete here any more: the navigator sends them to the profile
       // questionnaire (utils/onboardingGate.needsProfileQuestionnaire) and completeOnboardingStep('complete') runs when they finish.
-      // Users already at 'complete' are untouched. Social users with no birthday get the birthday step (needsBirthday).
-      mappedUser.authProvider = (session.user.app_metadata as any)?.provider || 'email';
+      // Users already at 'complete' are untouched. Any user with no birthday gets the one-time birthday step (needsBirthday).
 
       if (userData.is_deleted) {
         const deletedAt = userData.deleted_at ? new Date(userData.deleted_at) : null;

@@ -6,20 +6,17 @@
  * no profile row; hosts are handled by their own onboarding branch). The old client code marked every renter 'complete' on first
  * load, which is why nobody saw the questionnaire.
  *
- * Birthday rule: a user who signed in with Google / Apple / Facebook and has no birthday must enter one (18+) before using the app.
- * E-mail sign-ups already give a birthday (web form) or enter it in the questionnaire.
+ * Birthday rule: EVERY signed-in account with no birthday (e-mail or social, renter or host) gets a one-time, non-destructive
+ * confirmation step before using the app. Admin and support are exempt. Under 18 only ever ends in the restricted state
+ * (account_restricted, reason under_18); nothing is deleted or wiped.
  */
 export interface GateUser {
   role?: string | null;
   hostType?: string | null;
   onboardingStep?: string | null;
   birthday?: string | null;
-  authProvider?: string | null;
+  restrictedReason?: string | null;
 }
-
-export const SOCIAL_PROVIDERS = ['google', 'apple', 'facebook'] as const;
-export const isSocialProvider = (provider?: string | null): boolean =>
-  !!provider && (SOCIAL_PROVIDERS as readonly string[]).includes(provider.toLowerCase());
 
 export function needsProfileQuestionnaire(user: GateUser | null | undefined): boolean {
   return !!user && user.role === 'renter' && user.onboardingStep === 'profile';
@@ -31,10 +28,13 @@ export function nextStepAfterProfile(user: GateUser | null | undefined): 'plan' 
   return 'complete';
 }
 
+/** True when the user must confirm a birthday. A user already flagged under_18 stays gated (the gate then shows the paused screen). */
 export function needsBirthday(user: GateUser | null | undefined): boolean {
   if (!user || user.role === 'admin' || user.role === 'support') return false;
-  return !String(user.birthday || '').trim() && isSocialProvider(user.authProvider);
+  return !String(user.birthday || '').trim();
 }
+
+export const isUnderAgeRestricted = (user: GateUser | null | undefined): boolean => user?.restrictedReason === 'under_18';
 
 /** Minimum the web questionnaire needs before it may finish onboarding (native has its own step validation). */
 export function webOnboardingProblem(f: { fullName: string; birthday: string; gender: string; bio: string }): string | null {
