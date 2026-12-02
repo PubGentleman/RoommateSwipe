@@ -81,8 +81,8 @@ describe('wiring', () => {
   });
 });
 
-describe('which paused screen is selected, by account state (non-age copy pending Legal)', () => {
-  const NON_AGE = { title: "We've paused your account", body: "Your Rhome account is paused for now, so you can't use it at the moment.", link: 'Sign out' };
+describe('which paused screen is selected, by account state (non-age copy approved by Legal)', () => {
+  const NON_AGE = { title: "We've paused your account", body: "Your Rhome account is paused and can't be used at this time.", link: 'Sign out' };
   const restrictedAdults = [
     { id: 'a1', role: 'renter', birthday: '1990-01-01', accountRestricted: true, restrictedReason: 'admin_action' },
     { id: 'a2', role: 'host', birthday: '1985-05-05', accountRestricted: true, restrictedReason: 'fraud' },
@@ -94,7 +94,7 @@ describe('which paused screen is selected, by account state (non-age copy pendin
     { id: 'm2', role: 'renter', birthday: null, restrictedReason: 'under_18' },
     { id: 'm3', role: 'host', birthday: null, accountRestricted: true, restrictedReason: 'under_18' },
   ];
-  it('the non-age copy is exactly the Editor wording, in the one constants file', () => {
+  it('the non-age copy is exactly the Legal-approved wording, in the one constants file', () => {
     expect(COPY.restricted.title).toBe(NON_AGE.title);
     expect(COPY.restricted.body).toBe(NON_AGE.body);
     expect(COPY.signOut).toBe(NON_AGE.link);
@@ -120,7 +120,7 @@ describe('which paused screen is selected, by account state (non-age copy pendin
     expect(COPY.restricted.body).not.toBe(COPY.underAge.body);
     expect(JSON.stringify(COPY)).not.toMatch(/FOR COUNSEL|DECISION/);
     const src = read('constants/birthdayGateCopy.ts');
-    expect(src).toMatch(/\/\/ \[FOR COUNSEL\] Editor's proposed wording/);
+    expect(src).toMatch(/\/\/ \[FOR COUNSEL\] Wording for an account the server paused/);
     expect(read('screens/auth/BirthdayGateScreen.tsx')).not.toMatch(/FOR COUNSEL/);
   });
   it('selection depends only on the server flags: under_18 reason wins, anything else paused is non-age', () => {

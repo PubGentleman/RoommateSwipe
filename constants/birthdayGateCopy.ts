@@ -23,12 +23,12 @@ export const BIRTHDAY_GATE_COPY = {
     // Legal: no "Nothing has been deleted" and no "contact us" (no confirmed, monitored contact route yet; do not link the public inbox).
     body: "Rhome is for adults 18 and older, so we've paused your account for now.",
   },
-  // [FOR COUNSEL] Editor's proposed wording for an account the server paused for any reason other than the age check (e.g. an admin action), Dec 2 2026 1:26 PM ET.
-  // Pending Legal's read: swap the two strings below and nothing else changes. No reason, no age wording and no contact line on purpose. Shown only when the
+  // [FOR COUNSEL] Wording for an account the server paused for any reason other than the age check (e.g. an admin action): Editor's proposal (Dec 2 2026 1:26 PM ET),
+  // Legal approved with one edit to the body (1:27 PM ET). To change it, swap the two strings below and nothing else. No reason, no age wording and no contact line on purpose. Shown only when the
   // server flags say "paused" and the reason is not under_18 (screens/auth/BirthdayGateScreen.tsx); the age wording above must NEVER appear here.
   restricted: {
     title: "We've paused your account",
-    body: "Your Rhome account is paused for now, so you can't use it at the moment.",
+    body: "Your Rhome account is paused and can't be used at this time.",
   },
   errors: {
     invalidDate: 'Please enter a real date, like 04/15/1990.',
