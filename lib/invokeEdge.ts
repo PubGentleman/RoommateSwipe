@@ -14,6 +14,7 @@ export async function invokeEdge<T = any>(name: string, body: Record<string, unk
       try {
         const parsed = await ctx.json();
         if (parsed?.error && typeof parsed.error === 'string') message = parsed.error;
+        else if (parsed?.message && typeof parsed.message === 'string') message = parsed.message;
       } catch { /* body was not JSON */ }
     }
     const err: any = new Error(message);

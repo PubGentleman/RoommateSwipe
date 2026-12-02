@@ -36,7 +36,7 @@ export default function WebHomeScreen() {
             Stop searching alone. Connect with roommates, form groups, and find your ideal apartment together.
           </Lead>
           <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Btn label="Get Started" size="lg" onPress={() => go('WebDownload')} />
+            <Btn label="Get Started" size="lg" onPress={() => go('WebSignUp')} />
             <Btn label="Learn More" size="lg" variant="outline" onPress={() => go('WebHowItWorks')} />
           </View>
         </View>
@@ -62,8 +62,8 @@ export default function WebHomeScreen() {
       <CTABanner
         title="Ready to Find Your People?"
         sub="Create a free profile and start matching."
-        ctaLabel="Download Rhome Now"
-        onPress={() => go('WebDownload')}
+        ctaLabel="Get Started"
+        onPress={() => go('WebSignUp')}
       />
     </MarketingShell>
   );

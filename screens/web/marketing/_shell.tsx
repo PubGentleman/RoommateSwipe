@@ -29,7 +29,7 @@ const NAV_ITEMS = [
   { key: 'WebHowItWorks', label: 'How It Works' },
   { key: 'WebPricing', label: 'Pricing' },
   { key: 'WebAbout', label: 'About' },
-  { key: 'WebDownload', label: 'Download' },
+  { key: 'WebDownload', label: 'Join the Beta' },
 ];
 
 export function MarketingShell({
@@ -93,7 +93,7 @@ export function MarketingShell({
             <View style={s.footerCol}>
               <Text style={s.footerHead}>Product</Text>
               <FooterLink label="How It Works" onPress={() => go('WebHowItWorks')} />
-              <FooterLink label="Download" onPress={() => go('WebDownload')} />
+              <FooterLink label="Join the Beta" onPress={() => go('WebDownload')} />
               <FooterLink label="Pricing" onPress={() => go('WebPricing')} />
             </View>
             <View style={s.footerCol}>

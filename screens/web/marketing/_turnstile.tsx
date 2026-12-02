@@ -155,20 +155,17 @@ export function HoneypotField({
   return (
     <div
       aria-hidden="true"
-      style={{ position: 'absolute', left: -10000, width: 1, height: 1, overflow: 'hidden' }}
+      style={{ position: 'absolute', left: '-10000px', top: 'auto', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
     >
-      <label>
-        Leave this field empty
-        <input
-          type="text"
-          name={HONEYPOT_FIELD}
-          tabIndex={-1}
-          autoComplete="off"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          style={{ width: 1, height: 1, opacity: 0, border: 0, padding: 0 }}
-        />
-      </label>
+      <input
+        type="text"
+        name={HONEYPOT_FIELD}
+        tabIndex={-1}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={{ width: 1, height: 1, opacity: 0, border: 0, padding: 0 }}
+      />
     </div>
   );
 }

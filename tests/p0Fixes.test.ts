@@ -125,3 +125,50 @@ describe('P0-4 listing inquiry + reviews use the live schema', () => {
     expect(sql).not.toMatch(/\bdrop\b/i);
   });
 });
+
+describe('P0-5/6 contact + download pages are honest and really submit', () => {
+  const contact = read('screens/web/marketing/WebContactScreen.tsx');
+  const download = read('screens/web/marketing/WebDownloadScreen.tsx');
+  const honeypot = read('screens/web/marketing/_turnstile.tsx');
+  const marketing = ['WebHomeScreen', 'WebAboutScreen', 'WebHowItWorksScreen', 'WebPricingScreen', 'WebFAQScreen', '_shell']
+    .map((f) => read(`screens/web/marketing/${f}.tsx`)).join('\n');
+  it('contact page has no invented content', () => {
+    for (const bad of ['San Francisco', 'New York', 'Market Street', 'Broadway', '@rhome.com', '2 hours', '24/7', 'careers', 'Jobs & Careers', 'hiring', 'PST', '▼'])
+      expect(contact).not.toContain(bad);
+  });
+  it('contact form calls contact-submit and shows real success/error states', () => {
+    expect(contact).toContain("invokeEdge<ContactInquiryResponse>('contact-submit'");
+    expect(contact).toContain("kind: 'error'");
+    expect(contact).toContain("kind: 'success'");
+    expect(contact).not.toContain('submit-contact-inquiry');
+  });
+  it('download page is a private-beta waitlist: no store buttons, no SMS form, no spec claims', () => {
+    const stripped = download.replace('are not in the App Store or Google Play yet', '');
+    for (const bad of ['App Store', 'Google Play', 'send-app-download-link', 'phone-pad', 'iOS 13', 'Android 10', 'Standard SMS', 'Get the App', 'Rhome is Here'])
+      expect(stripped).not.toContain(bad);
+    expect(download).toContain('are not in the App Store or Google Play yet');
+    expect(download).toContain("invokeEdge<WaitlistResponse>('beta-waitlist-join'");
+  });
+  it('other marketing pages no longer say "Download Rhome"', () => {
+    expect(marketing).not.toMatch(/Download Rhome|Download Now|label: 'Download'/);
+  });
+  it('honeypot renders no visible label text', () => {
+    expect(honeypot).not.toContain('Leave this field empty');
+    expect(honeypot).not.toMatch(/<label/);
+  });
+  it('contact/waitlist tables: RLS on, public access revoked, length limits; functions rate-limit and honour the honeypot', () => {
+    const sql = read('supabase/migrations/20261201220000_contact_messages_beta_waitlist.sql');
+    expect(sql).toMatch(/alter table public\.contact_messages enable row level security/);
+    expect(sql).toMatch(/alter table public\.beta_waitlist enable row level security/);
+    expect(sql).toMatch(/revoke all on public\.contact_messages from anon, authenticated/);
+    expect(sql).toMatch(/revoke all on public\.beta_waitlist from anon, authenticated/);
+    expect(sql).toMatch(/unique index[^;]*lower\(btrim\(email\)\)/);
+    expect(sql).not.toMatch(/create policy/i);
+    for (const f of ['contact-submit', 'beta-waitlist-join']) {
+      const fn = read(`supabase/functions/${f}/index.ts`);
+      expect(fn).toContain("company_website");
+      expect(fn).toContain('MAX_PER_HOUR');
+      expect(fn).not.toMatch(/api\.resend|twilio|sendgrid|fetch\(/i);
+    }
+  });
+});

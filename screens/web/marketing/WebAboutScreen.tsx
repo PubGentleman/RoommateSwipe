@@ -66,8 +66,8 @@ export default function WebAboutScreen() {
 
       <CTABanner
         title="Ready to Join Our Community?"
-        sub="Download Rhome and find your perfect roommates today."
-        ctaLabel="Download Now"
+        sub="Rhome is in private beta. Join the waitlist for the apps."
+        ctaLabel="Join the Beta"
         onPress={() => go('WebDownload')}
       />
     </MarketingShell>
