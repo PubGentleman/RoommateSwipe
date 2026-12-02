@@ -113,3 +113,15 @@ describe('fairness: skipped vs declared gender', () => {
     expect(normalizeSelfGender('prefer_not_to_say')).toBe('prefer_not_to_say');
   });
 });
+
+describe('agent-pair-group AI prompt: no protected attributes (Elon, Dec 2 2026)', () => {
+  const src = read('supabase/functions/agent-pair-group/index.ts');
+  it('does not select or print age, occupation, gender or bio, and no longer asks for age proximity', () => {
+    expect(src).not.toMatch(/^\s*(age|occupation|gender|bio),?\s*$/m);
+    expect(src).not.toMatch(/r\.age|r\.occupation|r\.gender|p\.bio|Age:|Occupation:|Bio:/);
+    expect(src).not.toMatch(/Age proximity/i);
+  });
+  it('still sends habits, interests, budget and move-in timing', () => {
+    for (const k of ['Budget:', 'Move-in:', 'Sleep schedule:', 'Cleanliness:', 'Interests:', 'Smoking:']) expect(src).toContain(k);
+  });
+});

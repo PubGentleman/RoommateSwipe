@@ -63,8 +63,6 @@ serve(async (req) => {
         first_name,
         host_type,
         company_name,
-        age,
-        occupation,
         city,
         profile:profiles(
           budget_max,
@@ -87,8 +85,7 @@ serve(async (req) => {
           desired_bedrooms,
           location_flexible,
           wfh,
-          work_location,
-          bio
+          work_location
         )
       `)
       .in('id', renterIds)
@@ -117,7 +114,7 @@ SCORING PRIORITIES (in order):
 GROUP DYNAMICS TO CONSIDER:
 - A group where everyone is compatible with everyone else (no weak pairs)
 - Budget balance — avoid pairing $800/mo and $2500/mo renters (resentment risk)
-- Age proximity — within 5-8 years is ideal for shared living
+- Use only habits, interests, budget, move-in timing and neighborhood. Never use or infer age, gender, occupation, family status or any other personal characteristic.
 - Don't just pick the top individuals — pick the best COMBINATION
 
 RESPONSE FORMAT:
@@ -137,7 +134,6 @@ RESPONSE FORMAT:
       const p = Array.isArray(r.profile) ? r.profile[0] : (r.profile ?? {});
       const interests = p.interests?.length ? p.interests : (p.interest_tags ?? []);
       return `RENTER: ${displayNameOf(r, 'Renter')} (ID: ${r.id})
-  Age: ${r.age} | Occupation: ${r.occupation}
   Budget: $${p.budget_per_person_min ?? 0}–$${p.budget_per_person_max ?? p.budget_max ?? 0}/mo per person
   Move-in: ${p.move_in_date ?? 'flexible'}
   Sleep schedule: ${p.sleep_schedule ?? 'not specified'}
@@ -149,8 +145,7 @@ RESPONSE FORMAT:
   Preferred neighborhoods: ${(p.preferred_neighborhoods ?? []).join(', ') || 'flexible'}
   Preferred trains: ${(p.preferred_trains ?? []).join(', ') || 'flexible'}
   Interests: ${interests.join(', ') || 'not specified'}
-  Desires: ${p.desired_bedrooms ?? listing.bedrooms}BR apartment
-  Bio: ${p.bio ?? 'no bio'}`;
+  Desires: ${p.desired_bedrooms ?? listing.bedrooms}BR apartment`;
     }).join('\n\n');
 
     let existingOccupantsSection = '';
