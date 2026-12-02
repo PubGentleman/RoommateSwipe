@@ -1830,7 +1830,7 @@ export const GroupsScreen = () => {
                 }}
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Upgrade to Plus
+                  Upgrades coming
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -2196,7 +2196,7 @@ export const GroupsScreen = () => {
                 onPress={handleUpgradeForMessaging}
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Upgrade to Plus
+                  Upgrades coming
                 </ThemedText>
               </Pressable>
               <Pressable

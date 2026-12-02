@@ -221,12 +221,12 @@ export default function WebSettingsScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter (free)</Text>
-                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free for renters</Sub>
+                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free to use</Sub>
               </View>
               <Badge variant="success">Active</Badge>
             </View>
             <Sub style={{ fontSize: 13, color: C.ink2, marginTop: 12, lineHeight: 20 }}>
-              Unlimited matches, priority support, and advanced filters
+              Core matching and messaging are included. Optional paid upgrades are coming; they are not available to purchase yet.
             </Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
               <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebPlans')} style={{ flex: 1 }} />

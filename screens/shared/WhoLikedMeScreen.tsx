@@ -82,7 +82,7 @@ export const WhoLikedMeScreen = () => {
           >
             <Feather name="lock" size={16} color={theme.text} />
             <ThemedText style={styles.upgradeBannerText}>
-              Upgrade to Plus to see who super liked you
+              Optional paid upgrades are coming; they are not available to purchase yet.
             </ThemedText>
             <Feather name="chevron-right" size={16} color={theme.text} />
           </LinearGradient>

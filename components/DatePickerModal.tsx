@@ -231,13 +231,13 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   while (calendarDays.length < 42) calendarDays.push(null);
 
   const getTooltipText = () => {
-    if (userPlan === 'basic') return 'Upgrade to Plus to search up to 90 days ahead';
-    if (userPlan === 'plus') return 'Upgrade to Elite to search up to 6 months ahead';
+    if (userPlan === 'basic') return 'Optional paid upgrades are coming; they are not available to purchase yet.';
+    if (userPlan === 'plus') return 'Optional paid upgrades are coming; they are not available to purchase yet.';
     return '';
   };
 
   const getUpsellText = () => {
-    // Renters are free (no paid renter plans) — no renter upsell.
+    // Renter payments stay off (pricing.ts RENTER_PAID_PLANS_ENABLED=false) — no renter upsell.
     if (!RENTER_PAID_PLANS_ENABLED) return '';
     if (userPlan === 'basic') return 'Search up to 90 days ahead with Plus';
     if (userPlan === 'plus') return 'Search up to 6 months ahead with Elite';

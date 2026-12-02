@@ -158,7 +158,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                     <View style={styles.lockedCategories}>
                       <Feather name="lock" size={16} color="#6C5CE7" />
                       <Text style={styles.lockedText}>
-                        Upgrade to Plus to see all {breakdown.categories.length} categories
+                        Optional paid upgrades are coming; they are not available to purchase yet.
                       </Text>
                     </View>
                   ) : null}
@@ -194,7 +194,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                 ) : !isPremium ? (
                   <View style={styles.aiLockedSection}>
                     <Feather name="lock" size={18} color="#6C5CE7" />
-                    <Text style={styles.aiLockedText}>Upgrade to Plus to see Pi's compatibility analysis</Text>
+                    <Text style={styles.aiLockedText}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
                   </View>
                 ) : null}
               </>

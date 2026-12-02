@@ -972,7 +972,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <View style={styles.upgradeNudge}>
             <Feather name="zap" size={13} color="#FFD700" />
             <Text style={styles.upgradeNudgeText}>
-              You've used {cardsUsed} of {cardLimit} interest cards today. Upgrade to Plus for unlimited.
+              You've used {cardsUsed} of {cardLimit} interest cards today. Optional paid upgrades are coming; they are not available to purchase yet.
             </Text>
           </View>
         ) : null}

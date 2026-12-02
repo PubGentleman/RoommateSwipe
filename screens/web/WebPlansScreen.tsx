@@ -10,9 +10,10 @@ import { BADGE_DISCLAIMER } from '../../constants/verification';
 
 /**
  * Renter "plans" page (web, also the web onboarding plan step).
- * Legal / pricing (Nov 30 2026): renters are always free — the old Plus $14.99 / Elite $29.99 cards, the
- * "Verified badge" perk and the checkout button are gone. Hosts, agents and companies are sent to the
- * canonical host pricing (WebHostPricing, generated from supabase/functions/_shared/pricing.ts).
+ * Legal / pricing (Dec 2 2026): free to use for renters; optional paid renter upgrades are coming
+ * and are not for sale yet. The old Plus $14.99 / Elite $29.99 cards, the "Verified badge" perk
+ * and the checkout button stay hidden. Hosts, agents and companies are sent to the canonical host
+ * pricing (WebHostPricing, generated from supabase/functions/_shared/pricing.ts).
  */
 const RENTER_INCLUDES = [
   'Create a profile and get roommate matches',
@@ -55,11 +56,11 @@ export default function WebPlansScreen() {
     <Shell {...shellProps}>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
-          <H2>{isHost ? 'Host plans' : 'Rhome is free for renters'}</H2>
+          <H2>{isHost ? 'Host plans' : 'Rhome is free to use'}</H2>
           <Sub style={{ textAlign: 'center', marginTop: 6 }}>
             {isHost
               ? 'Host, agent and company plans are flat monthly subscriptions. Nothing is priced per match, per lease or per placement.'
-              : 'There are no paid renter plans. You will not be charged.'}
+              : 'Optional paid upgrades are coming; they are not available to purchase yet.'}
           </Sub>
         </View>
 
@@ -68,7 +69,6 @@ export default function WebPlansScreen() {
             <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>Renter</Text>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 8, marginBottom: 16 }}>
               <Text style={{ fontSize: 36, fontWeight: '900', color: C.ink }}>Free</Text>
-              <Text style={{ fontSize: 13, color: C.ink3, marginBottom: 6, marginLeft: 6 }}>always</Text>
             </View>
             {RENTER_INCLUDES.map((f) => (
               <View key={f} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>

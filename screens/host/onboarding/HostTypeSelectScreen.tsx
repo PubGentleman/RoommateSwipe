@@ -60,19 +60,19 @@ const HOST_TYPES: Array<{
 const BENEFITS_BY_TYPE: Record<string, Array<{ icon: string; text: string }>> = {
   individual: [
     { icon: 'users', text: 'Reach renters, including ID-verified ones' },
-    { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
+    { icon: 'dollar-sign', text: 'Start free with 1 listing. Upgrade any time for more.' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },
   ],
   agent: [
     { icon: 'users', text: 'Reach renters, including ID-verified ones' },
-    { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
+    { icon: 'dollar-sign', text: 'Start free with 1 listing. Upgrade any time for more.' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },
   ],
   company: [
     { icon: 'users', text: 'Reach renters, including ID-verified ones' },
-    { icon: 'dollar-sign', text: 'No listing fees — free to post and manage' },
+    { icon: 'dollar-sign', text: 'Flat monthly plans. No per-match, per-lease or placement fees.' },
     { icon: 'zap', text: 'Smart AI matching connects your listings to ideal tenants' },
     { icon: 'bell', text: 'Instant notifications when renters show interest' },
   ],

@@ -42,7 +42,7 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
 }
 
 // Prices and allowances come from the single source of truth (supabase/functions/_shared/pricing.ts).
-// Legal (Nov 30 2026): renters are free; flat plans only; no per-match/per-lease/placement fees; no "verified badge" perk.
+// Legal / pricing (Dec 2 2026): free to use for renters and hosts; renter upgrades coming, not for sale yet; flat plans; no per-match/per-lease/placement fees; no "verified badge" perk.
 const n = (v: number, one: string, many: string) => (v === -1 ? `Unlimited ${many}` : `${v} ${v === 1 ? one : many}`);
 function planFeatures(d: PlanDef): PlanFeat[] {
   const out: PlanFeat[] = [];
@@ -94,9 +94,9 @@ export default function WebPricingScreen() {
       <Section bg={M.bg2} pad={60}>
         <View style={{ alignItems: 'center' }}>
           <Eyebrow>Pricing</Eyebrow>
-          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free for renters. Flat plans for hosts.</H1>
+          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Rhome is free for renters. Hosts, agents and companies pay a flat monthly subscription with a monthly allowance. Nothing is priced per match, per renter, per lease or per placement.
+            Rhome is free to use for renters and hosts. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Hosts and agents can start free with 1 listing. Optional paid upgrades for renters are coming; they are not available to purchase yet. Nothing is priced per match, per renter, per lease or per placement.
           </Lead>
         </View>
       </Section>
@@ -120,7 +120,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Free for renters" price="Free" accent={M.primaryText}
+          <PlanCard title="Renter" sub="Free to use — upgrades coming" price="Free" accent={M.primaryText}
             features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
         </View>
       </Section>

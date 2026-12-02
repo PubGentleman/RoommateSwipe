@@ -254,7 +254,7 @@ export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
       if (!access.canAsk) {
         const limitMsg: AIMessage = {
           id: `limit_${Date.now()}`,
-          text: access.message || "You've reached your daily limit. Upgrade to Plus for unlimited access!",
+          text: access.message || "You've reached your daily limit. Optional paid upgrades are coming; they are not available to purchase yet.",
           isUser: false,
           timestamp: new Date().toISOString(),
           isLimitMessage: true,

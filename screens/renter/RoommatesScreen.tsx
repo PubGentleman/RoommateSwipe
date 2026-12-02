@@ -1969,7 +1969,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Upgrade to Plus to see your best match today
+            Optional paid upgrades are coming; they are not available to purchase yet.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2562,7 +2562,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today! Upgrade to Elite for unlimited rewinds or try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Optional paid upgrades are coming; they are not available to purchase yet. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2633,7 +2633,7 @@ export const RoommatesScreen = () => {
                     }}
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Upgrade to Plus
+                      Upgrades coming
                     </ThemedText>
                   </Pressable>
                 </>
@@ -2646,7 +2646,7 @@ export const RoommatesScreen = () => {
                   }}
                 >
                   <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                    Upgrade to Elite
+                    Upgrades coming
                   </ThemedText>
                 </Pressable>
               )}
@@ -2678,7 +2678,7 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                {canSuperLike().message?.includes('Upgrade to Plus') ? 'Plus Feature' : 'Elite Feature'}
+                'Upgrades coming'
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {canSuperLike().message}

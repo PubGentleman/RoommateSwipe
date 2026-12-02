@@ -129,7 +129,7 @@ export const ProfileViewsScreen = () => {
         See Who Likes You
       </ThemedText>
       <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-        Upgrade to Plus to see who liked and super liked your profile.
+        Optional paid upgrades are coming; they are not available to purchase yet.
       </ThemedText>
       <View style={styles.featuresList}>
         <View style={styles.featureItem}>
@@ -161,7 +161,7 @@ export const ProfileViewsScreen = () => {
         onPress={() => navigation.navigate('Plans' as never)}
       >
         <ThemedText style={[Typography.h3, { color: theme.text }]}>
-          Upgrade to Plus
+          Upgrades coming
         </ThemedText>
       </Pressable>
     </View>

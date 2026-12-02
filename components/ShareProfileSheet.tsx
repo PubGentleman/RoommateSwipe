@@ -67,7 +67,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareCard = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Plus Required', message: 'Upgrade to Plus to share your profile as an image card.' });
+      await showAlert({ title: 'Upgrades coming', message: 'Optional paid upgrades are coming; they are not available to purchase yet.' });
       return;
     }
     try {
@@ -132,7 +132,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareResume = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Plus Required', message: 'Upgrade to Plus to export your roommate resume.' });
+      await showAlert({ title: 'Upgrades coming', message: 'Optional paid upgrades are coming; they are not available to purchase yet.' });
       return;
     }
     try {

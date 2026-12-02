@@ -1942,7 +1942,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       current,
       reason: userPlan === 'basic'
         ? 'Basic users can have 3 active chats at once. Close a chat to start a new one.'
-        : `You've reached your active chat limit (${current}/${limit}). Upgrade to Elite for unlimited chats!`,
+        : `You've reached your active chat limit (${current}/${limit}). Optional paid upgrades are coming; they are not available to purchase yet.`,
     };
   };
 
@@ -2008,7 +2008,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           canRewind: false, 
           remaining: 0, 
           limit,
-          message: 'Daily rewind limit reached (5/5). Upgrade to Elite for unlimited rewinds or wait until tomorrow!'
+          message: 'Daily rewind limit reached (5/5). Optional paid upgrades are coming; they are not available to purchase yet. You can also wait until tomorrow.'
         };
       }
     }
@@ -2050,7 +2050,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canRewind: false, 
         remaining: 0, 
         limit,
-        message: 'Daily rewind used (1/1). Watch an ad, purchase a 24h undo pass, or upgrade to Plus (5 rewinds/day)!'
+        message: 'Daily rewind used (1/1). Optional paid upgrades are coming; they are not available to purchase yet.'
       };
     }
 
@@ -2206,7 +2206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canSuperLike: false, 
       remaining: 0, 
       limit,
-      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. ${userPlan === 'basic' ? 'Watch an ad, upgrade to Plus for 3/day, or Elite for unlimited!' : 'Upgrade to Elite for unlimited!'}` 
+      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. Optional paid upgrades are coming; they are not available to purchase yet.` 
     };
   };
 
@@ -2418,7 +2418,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canView: false,
       remaining: 0,
       limit,
-      message: `You've reached your daily listing view limit (${limit}/${limit}). Upgrade to Plus for unlimited views!`,
+      message: `You've reached your daily listing view limit (${limit}/${limit}). Optional paid upgrades are coming; they are not available to purchase yet.`,
     };
   };
 
@@ -2473,7 +2473,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const remaining = Math.max(0, DAILY_LIMIT - todayCards.length);
     if (remaining <= 0) {
-      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Upgrade to Plus or Elite for unlimited interests.' };
+      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Optional paid upgrades are coming; they are not available to purchase yet.' };
     }
 
     return { canSend: true, remaining };
@@ -2504,11 +2504,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const remaining = Math.max(0, 5 - monthData.usedThisMonth);
       const purchased = user.purchases?.superInterestsRemaining || 0;
       const total = remaining + purchased;
-      if (total <= 0) return { canSend: false, remaining: 0, reason: 'No Super Interests remaining this month. Buy more for $0.99 each.' };
+      if (total <= 0) return { canSend: false, remaining: 0, reason: 'No Super Interests remaining this month. Optional paid upgrades are coming; they are not available to purchase yet.' };
       return { canSend: true, remaining: total };
     }
     const purchased = user.purchases?.superInterestsRemaining || 0;
-    if (purchased <= 0) return { canSend: false, remaining: 0, reason: 'Buy Super Interests for $0.99 each or upgrade to Plus for 5 free per month.' };
+    if (purchased <= 0) return { canSend: false, remaining: 0, reason: 'Optional paid upgrades are coming; they are not available to purchase yet.' };
     return { canSend: true, remaining: purchased };
   };
 
@@ -2637,7 +2637,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 10 daily Pi questions. Upgrade to Plus for unlimited access, or check back tomorrow!",
+        message: "You've used your 10 daily Pi questions. Optional paid upgrades are coming; they are not available to purchase yet. You can also check back tomorrow.",
       };
     }
 
@@ -2667,7 +2667,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 3 daily compatibility checks. Upgrade to Plus for unlimited Pi matching!",
+        message: "You've used your 3 daily compatibility checks. Optional paid upgrades are coming; they are not available to purchase yet.",
       };
     }
 

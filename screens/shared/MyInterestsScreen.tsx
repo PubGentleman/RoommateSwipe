@@ -487,11 +487,11 @@ export const MyInterestsScreen = () => {
               <Text style={styles.upgradeSubtitle}>
                 {receivedInterests.length > 0
                   ? `${receivedInterests.length} ${receivedInterests.length === 1 ? 'person has' : 'people have'} sent you interest cards`
-                  : 'Upgrade to Plus to see who sends you interest cards'}
+                  : 'Optional paid upgrades are coming; they are not available to purchase yet.'}
               </Text>
               <Pressable style={styles.upgradeBtn} onPress={handleUpgradePress}>
                 <Feather name="zap" size={16} color={theme.text} />
-                <Text style={styles.upgradeBtnText}>Upgrade to Plus</Text>
+                <Text style={styles.upgradeBtnText}>Upgrades coming</Text>
               </Pressable>
             </View>
           </View>

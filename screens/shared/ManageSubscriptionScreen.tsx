@@ -61,7 +61,7 @@ export const ManageSubscriptionScreen = () => {
         <View style={styles.emptyWrap}>
           <Feather name="credit-card" size={40} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No active subscription</Text>
-          <Text style={styles.emptySub}>Upgrade to Plus or Elite to manage your plan here.</Text>
+          <Text style={styles.emptySub}>You are on the free plan. Optional paid upgrades are coming; they are not available to purchase yet.</Text>
         </View>
       </View>
     );

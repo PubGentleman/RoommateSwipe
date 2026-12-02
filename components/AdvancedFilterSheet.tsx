@@ -105,7 +105,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
   const renderLockedMessage = (feature: string) => (
     <View style={styles.lockedBox}>
       <Feather name="lock" size={14} color="#F39C12" />
-      <Text style={styles.lockedText}>Upgrade to Plus for {feature}</Text>
+      <Text style={styles.lockedText}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
     </View>
   );
 

@@ -1957,7 +1957,7 @@ export const ExploreScreen = () => {
           ) : isBasic && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
-              <Text style={styles.premiumText}>Upgrade to Plus to contact host & schedule a tour</Text>
+              <Text style={styles.premiumText}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
             </View>
           ) : null}
         </View>
@@ -3144,13 +3144,13 @@ export const ExploreScreen = () => {
                                 setPaywallPlan('plus');
                                 setShowPaywall(true);
                               }}
-                              accessibilityLabel="Unlock Walk Score, upgrade to Plus"
+                              accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
                               accessibilityRole="button"
                             >
                               <Feather name="lock" size={16} color={theme.textSecondary} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
-                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrade to Plus to unlock</Text>
+                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrades coming</Text>
                               </View>
                             </Pressable>
                           );
@@ -3681,12 +3681,12 @@ export const ExploreScreen = () => {
                   setPaywallPlan('plus');
                   setShowPaywall(true);
                 }}
-                accessibilityLabel="Upgrade to Plus to message host and schedule a tour"
+                accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
                 accessibilityRole="button"
               >
                 <Feather name="lock" size={14} color="#fff" />
                 <Text style={styles.pdUpgradeBannerText}>
-                  Upgrade to Plus to message {selectedProperty.hostName || 'this host'} & schedule a tour
+                  Optional paid upgrades are coming; they are not available to purchase yet.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>

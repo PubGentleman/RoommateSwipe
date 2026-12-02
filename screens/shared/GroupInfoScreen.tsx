@@ -967,7 +967,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
                   <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 4 }}>
-                    Upgrade to Elite to see group conflicts
+                    Optional paid upgrades are coming; they are not available to purchase yet.
                   </ThemedText>
                 </Pressable>
               )
@@ -1480,7 +1480,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             <View style={[styles.lockedSuggestions, { borderColor: theme.border }]}>
               <Feather name="lock" size={18} color="#ff6b5b" />
               <ThemedText style={styles.lockedText}>
-                Upgrade to Plus to see AI member suggestions
+                Optional paid upgrades are coming; they are not available to purchase yet.
               </ThemedText>
               <Pressable onPress={() => navigation.navigate('Plans' as never)} accessibilityLabel="Upgrade plan" accessibilityRole="button">
                 <ThemedText style={styles.lockedUpgradeText}>Upgrade</ThemedText>

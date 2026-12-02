@@ -2,7 +2,7 @@
  * Pricing screen (approved pricing, Nov 30 2026 ~5:59 PM ET). Every number on this screen is read
  * from supabase/functions/_shared/pricing.ts — the single source of truth — and
  * tests/planConsistency.test.ts checks the rendered values against it.
- * Renters never see a paid plan. Enterprise is "contact us" (flat annual contract).
+ * Renters are not offered a paid plan yet (upgrades coming, not for sale). Enterprise is "contact us" (flat annual contract).
  */
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -37,8 +37,8 @@ export function PricingScreen({ accountType, currentPlanId, onChoose }: PricingS
   if (accountType === 'renter') {
     return (
       <View style={s.page} testID="pricing-renter-free">
-        <Text style={s.h1}>Rhome is free for renters</Text>
-        <Text style={s.sub}>There are no paid renter plans. Nothing to buy.</Text>
+        <Text style={s.h1}>Rhome is free to use for renters</Text>
+        <Text style={s.sub}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
       </View>
     );
   }
