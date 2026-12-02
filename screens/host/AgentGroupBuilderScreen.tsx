@@ -76,7 +76,7 @@ export const AgentGroupBuilderScreen = () => {
           const { data } = await supabase
             .from('users')
             .select(`
-              id, display_name, avatar_url, age, occupation, gender, bio,
+              id, display_name, avatar_url, age, occupation, bio,
               profile:profiles(
                 budget_max, budget_min, budget_per_person_min, budget_per_person_max,
                 move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -97,7 +97,7 @@ export const AgentGroupBuilderScreen = () => {
               sleepSchedule: p?.sleep_schedule, smoking: p?.smoking,
               pets: p?.pets === 'yes' || p?.pets === true,
               interests: p?.interests || [], roomType: p?.room_type,
-              gender: u.gender, bio: p?.bio || u.bio,
+              bio: p?.bio || u.bio,
             };
           }).filter(Boolean) as AgentRenter[];
         } catch {}
@@ -112,7 +112,7 @@ export const AgentGroupBuilderScreen = () => {
           cleanliness: p.lifestyle?.cleanliness, sleepSchedule: p.lifestyle?.workSchedule,
           smoking: p.lifestyle?.smoking, pets: p.lifestyle?.pets,
           interests: p.profileData?.interests || [], roomType: p.lookingFor,
-          bio: p.bio, gender: p.gender,
+          bio: p.bio,
         }));
       }
 
@@ -171,7 +171,7 @@ export const AgentGroupBuilderScreen = () => {
         const { data: supaRenters } = await supabase
           .from('users')
           .select(`
-            id, display_name, avatar_url, age, occupation, gender, bio,
+            id, display_name, avatar_url, age, occupation, bio,
             profile:profiles(
               budget_max, budget_min, budget_per_person_min, budget_per_person_max,
               move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -199,7 +199,6 @@ export const AgentGroupBuilderScreen = () => {
             pets: p?.pets === 'yes' || p?.pets === true,
             interests: p?.interests || [],
             roomType: p?.room_type,
-            gender: u.gender,
             bio: p?.bio || u.bio,
           };
         });
@@ -216,7 +215,7 @@ export const AgentGroupBuilderScreen = () => {
             cleanliness: p.lifestyle?.cleanliness, sleepSchedule: p.lifestyle?.workSchedule,
             smoking: p.lifestyle?.smoking, pets: p.lifestyle?.pets,
             interests: p.profileData?.interests || [], roomType: p.lookingFor,
-            bio: p.bio, gender: p.gender,
+            bio: p.bio,
           }));
         setAllRenters(mapped);
       }
@@ -231,7 +230,7 @@ export const AgentGroupBuilderScreen = () => {
           cleanliness: p.lifestyle?.cleanliness, sleepSchedule: p.lifestyle?.workSchedule,
           smoking: p.lifestyle?.smoking, pets: p.lifestyle?.pets,
           interests: p.profileData?.interests || [], roomType: p.lookingFor,
-          bio: p.bio, gender: p.gender,
+          bio: p.bio,
         }));
       setAllRenters(mapped);
     }

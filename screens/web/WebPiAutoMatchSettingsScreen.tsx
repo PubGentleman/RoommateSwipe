@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -171,7 +172,7 @@ export default function WebPiAutoMatchSettingsScreen() {
       const ok = await updateAutoMatchPreferences(user.id, {
         desired_roommate_count: ROOMMATE_NUMS[roommates] ?? 0,
         desired_bedroom_count: BEDROOM_NUMS[bedrooms] ?? 0,
-        household_gender_preference: GENDER_KEYS[gender] ?? 'any',
+        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: GENDER_KEYS[gender] ?? 'any' } : {}), // OFF: never written, stored value untouched
       });
       notify(ok ? 'Preferences saved' : 'Could not save preferences');
     } finally {
@@ -239,7 +240,7 @@ export default function WebPiAutoMatchSettingsScreen() {
               </View>
               <ChipGroup label="Desired roommates" options={ROOMMATE_OPTIONS} value={roommates} onChange={setRoommates} />
               <ChipGroup label="Desired bedrooms" options={BEDROOM_OPTIONS} value={bedrooms} onChange={setBedrooms} />
-              <ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={setGender} />
+              {GENDER_PREFERENCES_ENABLED ? <ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={setGender} /> : null}
               <Pressable style={[s.saveBtn, saving && { opacity: 0.7 }]} disabled={saving} onPress={onSavePrefs}>
                 <Text style={s.saveBtnText}>{saving ? 'Saving…' : 'Save preferences'}</Text>
               </Pressable>

@@ -998,7 +998,7 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
     .from('group_likes')
     .select(`
       id, user_id, admin_liked_back, created_at,
-      user:users!group_likes_user_id_fkey(display_name, age, bio, avatar_url, zodiac_sign, gender, occupation, identity_verified)
+      user:users!group_likes_user_id_fkey(display_name, age, bio, avatar_url, zodiac_sign, occupation, identity_verified)
     `)
     .eq('group_id', groupId)
     .eq('dismissed', false)
@@ -1012,7 +1012,7 @@ export async function getGroupLikers(groupId: string): Promise<any[]> {
     bio: r.user?.bio ?? '',
     avatarUrl: r.user?.avatar_url ?? null,
     zodiacSign: r.user?.zodiac_sign ?? '',
-    gender: r.user?.gender ?? '',
+    gender: '', // never read from the API (users.gender is private)
     verified: r.user?.identity_verified ?? false,
     occupation: r.user?.occupation ?? '',
     likedAt: r.created_at,

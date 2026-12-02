@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -1039,10 +1040,10 @@ export const ExploreScreen = () => {
     }
 
     const renterGender = (user?.profileData?.gender || '').toLowerCase();
-    const renterHouseholdPref = user?.household_gender_preference;
+    const renterHouseholdPref = GENDER_PREFERENCES_ENABLED ? user?.household_gender_preference : undefined; // OFF: stored preference ignored, not changed
 
     filtered = filtered.filter(p => {
-      const listingPref = p.preferred_tenant_gender || 'any';
+      const listingPref = GENDER_PREFERENCES_ENABLED ? (p.preferred_tenant_gender || 'any') : 'any';
       if (listingPref === 'any') return true;
       if (!renterGender || renterGender === 'non_binary' || renterGender === 'prefer_not_to_say' || renterGender === 'other') return false;
       if (listingPref === 'female_only' && renterGender !== 'female') return false;
@@ -1146,7 +1147,7 @@ export const ExploreScreen = () => {
       filtered = filtered.filter(p => (p.average_rating || 0) >= filters.minHostRating!);
     }
 
-    if (filters.genderPreference && filters.genderPreference !== 'any') {
+    if (GENDER_PREFERENCES_ENABLED && filters.genderPreference && filters.genderPreference !== 'any') {
       filtered = filtered.filter(p =>
         !p.preferred_tenant_gender || p.preferred_tenant_gender === 'any' ||
         p.preferred_tenant_gender === filters.genderPreference
@@ -1464,7 +1465,7 @@ export const ExploreScreen = () => {
     if (filters.verifiedHostOnly) chips.push({ label: 'Verified hosts', key: 'verifiedHostOnly' });
     if (filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
     if (filters.minRating) chips.push({ label: `${filters.minRating}+ rating`, key: 'minRating' });
-    if (filters.genderPreference && filters.genderPreference !== 'any') chips.push({ label: filters.genderPreference === 'female_only' ? 'Female Only' : 'Male Only', key: 'genderPreference' });
+    if (GENDER_PREFERENCES_ENABLED && filters.genderPreference && filters.genderPreference !== 'any') chips.push({ label: filters.genderPreference === 'female_only' ? 'Female Only' : 'Male Only', key: 'genderPreference' });
     if (filters.hostLivesIn === true) chips.push({ label: 'Host lives in', key: 'hostLivesIn' });
     if (filters.petFriendly) chips.push({ label: 'Pet Friendly', key: 'petFriendly' });
     if (filters.noFee) chips.push({ label: 'No Fee', key: 'noFee' });
@@ -1680,13 +1681,13 @@ export const ExploreScreen = () => {
                 {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
-            {item.preferred_tenant_gender === 'female_only' ? (
+            {GENDER_PREFERENCES_ENABLED && item.preferred_tenant_gender === 'female_only' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(236,72,153,0.85)', gap: 3 }}>
                 <Feather name="user" size={9} color="#fff" />
                 <Text style={[styles.tagText, { color: theme.text }]}>WOMEN ONLY</Text>
               </View>
             ) : null}
-            {item.preferred_tenant_gender === 'male_only' ? (
+            {GENDER_PREFERENCES_ENABLED && item.preferred_tenant_gender === 'male_only' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(59,130,246,0.85)', gap: 3 }}>
                 <Feather name="user" size={9} color="#fff" />
                 <Text style={[styles.tagText, { color: theme.text }]}>MEN ONLY</Text>
@@ -2923,7 +2924,7 @@ export const ExploreScreen = () => {
                       </View>
                     </View>
 
-                    {selectedProperty.preferred_tenant_gender && selectedProperty.preferred_tenant_gender !== 'any' ? (
+                    {GENDER_PREFERENCES_ENABLED && selectedProperty.preferred_tenant_gender && selectedProperty.preferred_tenant_gender !== 'any' ? (
                       <View style={{
                         flexDirection: 'row', alignItems: 'center', gap: 8,
                         paddingHorizontal: 16, paddingVertical: 10, marginHorizontal: 16,

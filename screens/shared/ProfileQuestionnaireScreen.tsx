@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebProfileQuestionnaireScreen from '../web/WebProfileQuestionnaireScreen';
 import {
@@ -760,7 +761,7 @@ export const ProfileQuestionnaireScreen = () => {
       ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
       desired_roommate_count: desiredRoommateCount,
       desired_bedroom_count: desiredBedroomCount,
-      household_gender_preference: householdGenderPref,
+      ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
       pi_auto_match_enabled: piAutoMatchEnabled,
       commute_address: commuteAddress.trim() || undefined,
       profileData: {
@@ -832,7 +833,7 @@ export const ProfileQuestionnaireScreen = () => {
             ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
             desired_roommate_count: desiredRoommateCount,
             desired_bedroom_count: desiredBedroomCount,
-            household_gender_preference: householdGenderPref,
+            ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
             pi_auto_match_enabled: piAutoMatchEnabled,
             listing_type_preference: user?.profileData?.listing_type_preference,
             apartment_search_type: user?.profileData?.apartment_search_type,
@@ -898,7 +899,7 @@ export const ProfileQuestionnaireScreen = () => {
         ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
         desired_roommate_count: desiredRoommateCount,
         desired_bedroom_count: desiredBedroomCount,
-        household_gender_preference: householdGenderPref,
+        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}), // OFF: never written, stored value untouched
         pi_auto_match_enabled: piAutoMatchEnabled,
         listing_type_preference: user?.profileData?.listing_type_preference,
         apartment_search_type: user?.profileData?.apartment_search_type,
@@ -1308,10 +1309,12 @@ export const ProfileQuestionnaireScreen = () => {
           { value: 'no_dogs', icon: 'x-circle', label: 'No dogs', desc: "Can't live with dogs" },
           { value: 'no_pets', icon: 'shield-off', label: 'No pets at all', desc: 'Zero pets in the home' },
           { value: 'private_bathroom', icon: 'lock', label: 'Private bathroom', desc: 'Not sharing a bathroom' },
-          { value: 'same_sex_only', icon: 'users', label: 'Same-sex only', desc: 'Gender-matched household' },
           { value: 'no_overnight_guests', icon: 'moon', label: 'No overnight guests', desc: 'Keep the home private at night' },
           { value: 'quiet_hours', icon: 'volume-x', label: 'Strict quiet hours', desc: 'Silence after a set time' },
-          { value: 'no_opposite_gender', icon: 'user-x', label: 'Opposite gender roommate', desc: 'Same gender preferred' },
+          ...(GENDER_PREFERENCES_ENABLED ? [
+            { value: 'same_sex_only', icon: 'users' as const, label: 'Same-sex only', desc: 'Gender-matched household' },
+            { value: 'no_opposite_gender', icon: 'user-x' as const, label: 'Opposite gender roommate', desc: 'Same gender preferred' },
+          ] : []),
           { value: 'no_wfh_all_day', icon: 'home', label: 'WFH all day (I need privacy)', desc: 'Need alone time at home' },
         ];
         return (
@@ -1536,6 +1539,8 @@ export const ProfileQuestionnaireScreen = () => {
               ))}
             </View>
 
+            {GENDER_PREFERENCES_ENABLED ? (
+            <>
             <View style={{ height: 20 }} />
             {renderSectionLabel('Household gender preference')}
             <ScaleSelector
@@ -1549,6 +1554,8 @@ export const ProfileQuestionnaireScreen = () => {
               onSelect={(v) => setHouseholdGenderPref(v as any)}
               accentColor="#ec4899"
             />
+            </>
+            ) : null}
 
             <View style={{ height: 20 }} />
             <Pressable

@@ -48,7 +48,7 @@ export async function getGroupHealth(
         if (memberIds.length >= 2) {
           const [profilesResult, usersResult] = await Promise.all([
             supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).in('user_id', memberIds),
-            supabase.from('users').select('id, display_name, age, gender, zodiac_sign, city').in('id', memberIds),
+            supabase.from('users').select('id, display_name, age, zodiac_sign, city').in('id', memberIds),
           ]);
 
           const profiles = profilesResult.data || [];

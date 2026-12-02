@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import React from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import Animated, {
@@ -108,14 +109,14 @@ const ROOMMATE_SEEKER_FIELDS: ProfileField[] = [
     weight: 5,
     check: (u) => u.profileData?.max_roommates != null || u.max_roommates != null,
   },
-  {
+  ...(GENDER_PREFERENCES_ENABLED ? [{
     key: 'genderPreference',
     label: 'Household Gender Preference',
     icon: 'users',
     tip: 'Filter by gender compatibility',
     weight: 5,
-    check: (u) => !!u.household_gender_preference,
-  },
+    check: (u: any) => !!u.household_gender_preference,
+  } as ProfileField] : []),
   {
     key: 'work',
     label: 'Work Info',

@@ -4,9 +4,11 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
 
+const GENDER_STEP = 3; // index of 'Gender' in STEPS; skipped while GENDER_PREFERENCES_ENABLED is false
 const STEPS = ['Budget', 'Room', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
 
 const GENDER_PREF: Array<{ k: string; label: string }> = [
@@ -76,7 +78,7 @@ export default function WebRoommateOnboardingScreen() {
     setSaving(true);
     try {
       await updateProfile(user.id, {
-        household_gender_preference: gender as any,
+        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: gender as any } : {}), // OFF: never written, stored value untouched
         dealbreakers,
         sleep_schedule: sleep,
         cleanliness: clean,
@@ -110,17 +112,19 @@ export default function WebRoommateOnboardingScreen() {
   if (loading) return <WebPage><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
   const isLast = step === STEPS.length - 1;
+  const VISIBLE_STEPS = GENDER_PREFERENCES_ENABLED ? STEPS : STEPS.filter((_, i) => i !== GENDER_STEP);
+  const visibleIndex = VISIBLE_STEPS.indexOf(STEPS[step]);
 
   return (
     <WebPage>
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
-          <Sub>Step {step + 1} of {STEPS.length}</Sub>
+          <Sub>Step {visibleIndex + 1} of {VISIBLE_STEPS.length}</Sub>
           <H1 style={{ marginTop: 4 }}>{STEPS[step]}</H1>
         </View>
 
         <View style={{ height: 6, backgroundColor: C.bg3, borderRadius: 6, overflow: 'hidden' }}>
-          <View style={{ width: `${((step + 1) / STEPS.length) * 100}%`, height: 6, backgroundColor: C.primary }} />
+          <View style={{ width: `${((visibleIndex + 1) / VISIBLE_STEPS.length) * 100}%`, height: 6, backgroundColor: C.primary }} />
         </View>
 
         <Card>
@@ -228,10 +232,10 @@ export default function WebRoommateOnboardingScreen() {
         </Card>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1) : nav.goBack()} />
+          <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step - 2 : step - 1) : nav.goBack()} />
           {isLast
             ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
-            : <Button label="Next" icon="arrow-right" onPress={() => setStep(step + 1)} />}
+            : <Button label="Next" icon="arrow-right" onPress={() => setStep(step + 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step + 2 : step + 1)} />}
         </View>
       </View>
     </WebPage>

@@ -10,6 +10,7 @@ import {
   genderPreferenceAllows, validatePiOutput, type SelfGender,
 } from '../_shared/matching/index.ts';
 import { restrictedIdSet } from '../_shared/restricted.ts';
+import { GENDER_PREFERENCES_ENABLED } from '../_shared/featureFlags.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
@@ -53,6 +54,7 @@ function calculatePairwiseScore(a: CandidateProfile, b: CandidateProfile): numbe
 
 /** R6: preferences apply only for members who opted in; blank gender never passes silently. */
 function checkGenderCompatibility(members: CandidateProfile[]): boolean {
+  if (!GENDER_PREFERENCES_ENABLED) return true; // gender preferences are switched off: nothing is filtered, stored values are untouched
   for (const m of members) {
     const pref = normalizeGenderPreference(m.household_gender_preference);
     if (!m.gender_filter_opt_in || pref === 'any') continue;
@@ -301,7 +303,7 @@ serve(async (req) => {
           user_id: p.user_id,
           display_name: displayNameOf(u, 'User'),   // "First L." only
           gender: normalizeSelfGender(u.gender ?? p.gender),
-          gender_filter_opt_in: typeof p.gender_filter_opt_in === 'boolean' ? p.gender_filter_opt_in : normalizeGenderPreference(p.household_gender_preference) !== 'any',
+          gender_filter_opt_in: GENDER_PREFERENCES_ENABLED && (typeof p.gender_filter_opt_in === 'boolean' ? p.gender_filter_opt_in : normalizeGenderPreference(p.household_gender_preference) !== 'any'),
           city: p.city || '',
           budget: p.budget || 0,
           desired_roommate_count: p.desired_roommate_count ?? 0,
@@ -605,7 +607,7 @@ async function handleReplacementFlow(
       user_id: m.user_id,
       display_name: displayNameOf(u, 'User'),   // "First L." only
       gender: normalizeSelfGender(u.gender),
-      gender_filter_opt_in: u.gender_filter_opt_in === true,
+      gender_filter_opt_in: GENDER_PREFERENCES_ENABLED && u.gender_filter_opt_in === true,
       city: group.city || '',
       budget: u.budget || 0,
       desired_roommate_count: 0,

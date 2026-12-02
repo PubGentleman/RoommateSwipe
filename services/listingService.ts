@@ -11,6 +11,7 @@ import { Property } from '../types/models';
 import { StorageService } from '../utils/storage';
 import { validateAndSanitize } from '../utils/inputValidation';
 import { displayNameOf } from '../utils/displayName';
+import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 
 export interface ListingData {
   title: string;
@@ -102,7 +103,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     hostType: l.host?.host_type || l.host_type || undefined,
     host_badge: l.host_badge ?? null,
     // Only gated listings (live-in individual host, room/shared room, attested) keep a preference (R1).
-    preferred_tenant_gender: effectiveTenantGenderPreference(l),
+    preferred_tenant_gender: GENDER_PREFERENCES_ENABLED ? effectiveTenantGenderPreference(l) : 'any', // OFF: shown/applied as 'any'; the stored value is untouched
     notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
     isArchived: l.is_archived ?? false,
     archivedAt: l.archived_at ?? undefined,

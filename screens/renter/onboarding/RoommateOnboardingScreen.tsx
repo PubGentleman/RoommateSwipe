@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
@@ -23,6 +24,7 @@ import { MATCHING_FLAGS } from '../../../utils/matchingCore';
 
 import { saveOwnProfileRow } from '../../../lib/publicColumns';
 // Step 6 (optional age range / zodiac) exists only while matching.ageZodiacOptIn is on.
+const GENDER_PREF_STEP = 5;
 const EXTRAS_STEP = MATCHING_FLAGS.ageZodiacOptIn ? 6 : -1;
 const TOTAL_STEPS = MATCHING_FLAGS.ageZodiacOptIn ? 7 : 6;
 
@@ -460,9 +462,12 @@ export default function RoommateOnboardingScreen() {
       }
       if (dealbreakers.includes('pets')) profileFields.pets = 'no_pets';
       profileFields.max_roommates = maxRoommates;
-      if (genderPreference) profileFields.household_gender_preference = genderPreference;
-      // R6: the deck gender filter applies only when the user explicitly chose one.
-      profileFields.gender_filter_opt_in = !!genderPreference && genderPreference !== 'any';
+      // Gender preferences are switched off (GENDER_PREFERENCES_ENABLED): nothing is written, so values already stored are never overwritten.
+      if (GENDER_PREFERENCES_ENABLED) {
+        if (genderPreference) profileFields.household_gender_preference = genderPreference;
+        // R6: the deck gender filter applies only when the user explicitly chose one.
+        profileFields.gender_filter_opt_in = !!genderPreference && genderPreference !== 'any';
+      }
       if (MATCHING_FLAGS.ageZodiacOptIn) Object.assign(profileFields, matchingExtrasToProfileUpdates(matchingExtras));
       const roomTypeVal = roomTypes.join(',') || (listingPref === 'entire_apartment' ? 'apartment' : listingPref === 'room' ? 'private' : undefined);
       if (roomTypeVal) profileFields.room_type = roomTypeVal;
@@ -508,7 +513,7 @@ export default function RoommateOnboardingScreen() {
       };
       userUpdates.max_roommates = maxRoommates;
       userUpdates.profileData.max_roommates = maxRoommates;
-      if (genderPreference) {
+      if (GENDER_PREFERENCES_ENABLED && genderPreference) {
         userUpdates.household_gender_preference = genderPreference;
         userUpdates.profileData.household_gender_preference = genderPreference;
       }
@@ -561,7 +566,7 @@ export default function RoommateOnboardingScreen() {
 
   const handleBack = async () => {
     if (step > 1) {
-      setStep(s => s - 1);
+      setStep(s => (s - 1 === GENDER_PREF_STEP && !GENDER_PREFERENCES_ENABLED ? s - 2 : s - 1));
     } else {
       if (user?.id) {
         await supabase.from('users').update({ apartment_search_type: null }).eq('id', user.id);
@@ -649,7 +654,7 @@ export default function RoommateOnboardingScreen() {
                 return;
               }
               if (step === 5 && !genderPreference) setGenderPreference('any');
-              setStep(s => s + 1);
+              setStep(s => (s + 1 === GENDER_PREF_STEP && !GENDER_PREFERENCES_ENABLED ? s + 2 : s + 1)); // the gender-preference step is skipped while it is switched off
               try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
             } else {
               handleComplete();

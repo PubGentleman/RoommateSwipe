@@ -10,6 +10,7 @@ import {
   scrubFreeText, validatePiOutput,
 } from '../_shared/matching/index.ts';
 import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
+import { GENDER_PREFERENCES_ENABLED } from '../_shared/featureFlags.ts';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
@@ -160,7 +161,7 @@ serve(async (req) => {
     // live-in gate (room/shared room, host lives in, individual host, attested). Gender is
     // used here deterministically and is never sent to the model.
     const { data: hostRow } = await supabase.from('users').select('host_type').eq('id', user.id).maybeSingle();
-    const tenantPref = effectiveTenantGenderPreference(listing, hostRow?.host_type);
+    const tenantPref = GENDER_PREFERENCES_ENABLED ? effectiveTenantGenderPreference(listing, hostRow?.host_type) : 'any'; // OFF: no tenant-gender filtering
     const eligibleUsers = (candidateUsers || []).filter((u: any) =>
       tenantPref === 'any' || genderPreferenceAllows(tenantPref, undefined, normalizeSelfGender(u.gender)) === true);
     const validUserIds = new Set(eligibleUsers.map((u: any) => u.id));

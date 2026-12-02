@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -703,7 +704,8 @@ export const CreateEditListingScreen = () => {
         room_type: roomType,
         listing_type: roomType === 'entire' ? 'entire_apartment' : roomType === 'shared_room' ? 'shared_room' : 'room',
         // R1 gate: room/shared room + host lives in + individual host + attestation.
-        preferred_tenant_gender: gatedTenantGenderPreference(genderGateInput, preferredTenantGender),
+        // OFF (GENDER_PREFERENCES_ENABLED): not part of the save, so a stored value is never overwritten.
+        ...(GENDER_PREFERENCES_ENABLED ? { preferred_tenant_gender: gatedTenantGenderPreference(genderGateInput, preferredTenantGender) } : {}),
         not_publicly_assisted_attested_at: notPubliclyAssistedAttested ? new Date().toISOString() : null,
         not_publicly_assisted_attestation_version: notPubliclyAssistedAttested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
         amenities: selectedAmenities,
@@ -1487,7 +1489,7 @@ export const CreateEditListingScreen = () => {
     hostType: isCompanyHost ? 'company' : (user?.hostType ?? 'individual'),
     notPubliclyAssistedAttested,
   };
-  const genderPreferenceAllowed = hostGenderPreferenceAllowed(genderGateInput);
+  const genderPreferenceAllowed = GENDER_PREFERENCES_ENABLED && hostGenderPreferenceAllowed(genderGateInput);
   // R1 "clear it automatically": any answer that fails the gate resets the preference.
   useEffect(() => {
     if (!genderPreferenceAllowed && preferredTenantGender !== 'any') setPreferredTenantGender('any');

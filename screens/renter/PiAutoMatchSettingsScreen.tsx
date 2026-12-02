@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebPiAutoMatchSettingsScreen from '../web/WebPiAutoMatchSettingsScreen';
 import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollView, Platform } from 'react-native';
@@ -364,6 +365,7 @@ export const PiAutoMatchSettingsScreen = () => {
             </View>
           </View>
 
+          {GENDER_PREFERENCES_ENABLED ? (
           <View style={styles.prefSection}>
             <ThemedText style={[styles.prefLabel, { color: theme.textSecondary }]}>
               Household Gender Preference
@@ -389,6 +391,7 @@ export const PiAutoMatchSettingsScreen = () => {
               ))}
             </View>
           </View>
+          ) : null}
         </View>
 
         <View style={[styles.planCard, { backgroundColor: theme.card }]}>

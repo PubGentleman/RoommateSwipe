@@ -1,6 +1,7 @@
 import { User, RoommateProfile, PiParsedPreferences } from '../types/models';
 import { getClosestNeighborhoodDistance, getZipCodeDistance } from './locationData';
 import type { MatchWeightProfile } from '../services/matchWeightService';
+import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 import {
   type MatchResult,
   type WeightMultipliers,
@@ -581,6 +582,7 @@ export function calculateGroupCompatibility(
  * passes a member who opted into a filter.
  */
 function memberOptedIntoGenderFilter(m: User | RoommateProfile): boolean {
+  if (!GENDER_PREFERENCES_ENABLED) return false; // switched off: stored preferences are ignored, not changed
   const anyM = m as any;
   const explicit = anyM.gender_filter_opt_in ?? anyM.profileData?.gender_filter_opt_in;
   if (typeof explicit === 'boolean') return explicit;

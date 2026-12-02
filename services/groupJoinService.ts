@@ -545,7 +545,7 @@ export async function getAgentGroupJoinRequests(
   const requesterIds = [...new Set(data.map(r => r.requester_id))];
   const { data: users } = await supabase
     .from('users')
-    .select('id, display_name, avatar_url, age, gender')
+    .select('id, display_name, avatar_url, age')
     .in('id', requesterIds);
 
   const userMap = new Map((users || []).map(u => [u.id, u]));

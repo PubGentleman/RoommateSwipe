@@ -1,0 +1,11 @@
+-- 37_users_gender_private.sql  (DRAFT, NOT APPLIED. Dec 2 2026)
+-- Makes public.users.gender private by default: no client (anon or signed-in) can read it from the API, not even their own row.
+-- A signed-in user reads their OWN value through public.get_my_user() (SECURITY DEFINER, already returns u.*; unchanged).
+-- Writing is unchanged: authenticated keeps UPDATE/INSERT on the column (people can still set, change or clear it).
+-- Nothing in the database reads gender (no function, view, policy or trigger; checked Dec 2 2026), and service_role keeps SELECT, so Edge Functions
+-- (pi-auto-assemble, pi-host-matchmaker) keep working. Same pattern as the column-level grants in migration 20261202005009 and draft 24.
+-- DEPLOY ORDER: app code first. The app code on branch `gender-field` (lib/publicColumns.ts, AgentGroupBuilderScreen, groupService, groupJoinService, discoverService, mappers)
+-- must be live BEFORE this runs, or screens that still select `gender` get "permission denied". The opt-in gender FILTER must be flagged OFF first (draft 37 plan: note-gender-preference-flag-plan.md).
+-- Side effects to know: an UPDATE ... RETURNING gender, a select('*') with .update, or any filter/order on users.gender from a client now fails with 42501.
+-- Not covered (separate): pi_auto_groups.gender_composition (derived aggregate), profiles.household_gender_preference and profiles.gender_filter_opt_in.
+revoke select (gender) on public.users from anon, authenticated;

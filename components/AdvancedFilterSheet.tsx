@@ -1,3 +1,4 @@
+import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, Pressable, Modal, StyleSheet, Switch,
@@ -385,6 +386,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           {expanded.has('roommate') ? (
             !renterLimits.hasAdvancedFilters ? renderLockedMessage('roommate filters') : (
               <View style={styles.sectionContent}>
+                {GENDER_PREFERENCES_ENABLED ? (
+                <>
                 <Text style={styles.subLabel}>Gender preference</Text>
                 <View style={styles.chipRow}>
                   {(['any', 'female_only', 'male_only'] as const).map(g =>
@@ -395,6 +398,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     )
                   )}
                 </View>
+                </>
+                ) : null}
                 <View style={styles.switchRow}>
                   <Text style={styles.switchLabel}>Host lives in unit</Text>
                   <Switch

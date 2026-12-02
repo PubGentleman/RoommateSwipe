@@ -125,7 +125,6 @@ export default function WebHostBrowseRentersScreen() {
           hasPets: p?.pets === 'yes' || p?.pets === true,
           interests: p?.interests || [],
           roomType: p?.room_type,
-          gender: u.gender,
           bio: p?.bio || u.bio,
           desiredBedrooms: p?.desired_bedrooms,
           locationFlexible: p?.location_flexible,

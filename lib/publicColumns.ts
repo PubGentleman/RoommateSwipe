@@ -17,7 +17,7 @@
 import { supabase } from './supabase';
 
 export const USER_PUBLIC_COLUMNS = [
-  'id', 'role', 'display_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'gender', 'occupation',
+  'id', 'role', 'display_name', 'avatar_url', 'bio', 'age', 'zodiac_sign', 'occupation',
   'location', 'neighborhood', 'city', 'state', 'onboarding_step', 'created_at', 'updated_at',
   'verification', 'license_number', 'agency_name', 'company_name', 'license_state',
   'license_verified', 'license_verification_status', 'first_name', 'response_rate',
@@ -38,7 +38,7 @@ export const USER_PRIVATE_COLUMNS = [
   'free_message_unlock_used_at', 'selfie_verified_at', 'restricted_reason', 'referral_code',
   'referral_credits', 'host_plan', 'host_listings_included', 'host_free_boosts_remaining',
   'host_agent_verification_paid', 'identity_verified_at', 'background_check_status',
-  'gender_self_description', 'status', 'premium_until', 'email',
+  'gender', 'gender_self_description', 'status', 'premium_until', 'email',
 ] as const;
 
 export const PROFILE_PUBLIC_COLUMNS = [

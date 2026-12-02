@@ -1,3 +1,5 @@
+import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
+
 export interface GroupMemberUnit {
   is_couple?: boolean;
   isCouple?: boolean;
@@ -47,7 +49,7 @@ export function isGroupGenderCompatible(
   members: GroupMemberWithGender[],
   preferredTenantGender?: string | null
 ): { compatible: boolean; reason?: string } {
-  if (!preferredTenantGender || preferredTenantGender === 'any') {
+  if (!GENDER_PREFERENCES_ENABLED || !preferredTenantGender || preferredTenantGender === 'any') {
     return { compatible: true };
   }
 

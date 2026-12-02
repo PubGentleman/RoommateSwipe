@@ -36,6 +36,7 @@ import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
 
 import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -106,6 +107,7 @@ function rowPassesBasics(p: any): boolean {
 }
 
 function rowOptedIntoGenderFilter(profile: any): boolean {
+  if (!GENDER_PREFERENCES_ENABLED) return false; // switched off: no one is filtered; stored values stay as they are
   if (typeof profile?.gender_filter_opt_in === 'boolean') return profile.gender_filter_opt_in;
   return normalizeGenderPreference(profile?.household_gender_preference) !== 'any';
 }
@@ -146,7 +148,7 @@ export function buildDeckFromRows(params: {
   // Roommate gender preference: opt-in only, never a default (R6). Blank or
   // title-case values are normalized; blank never bypasses an opted-in filter.
   const g = applyOptInGenderPreference(
-    { viewerPref: params.viewerGender.pref, viewerOptedIn: params.viewerGender.optedIn, viewerGender: params.viewerGender.gender },
+    { viewerPref: params.viewerGender.pref, viewerOptedIn: GENDER_PREFERENCES_ENABLED && params.viewerGender.optedIn, viewerGender: params.viewerGender.gender },
     rows.map((r) => ({
       item: r,
       gender: normalizeSelfGender(r.gender ?? r.profile?.gender),
@@ -243,7 +245,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const storedPref = normalizeGenderPreference(viewerProfile?.household_gender_preference);
   const viewerGender = {
     pref: explicitPref ?? storedPref,
-    optedIn: explicitPref ? explicitPref !== 'any' : rowOptedIntoGenderFilter(viewerProfile),
+    optedIn: GENDER_PREFERENCES_ENABLED && (explicitPref ? explicitPref !== 'any' : rowOptedIntoGenderFilter(viewerProfile)),
     gender: normalizeSelfGender(filters?.gender ?? viewerUser?.gender),
   };
 
