@@ -47,6 +47,7 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamLi
 const AnimatedScrollView = Animated.ScrollView;
 
 import WebProfileScreen from '../web/WebProfileScreen';
+import { DELETION_COPY } from '../../constants/deletionCopy';
 export const ProfileScreen = () => {
   if (Platform.OS === 'web') return <WebProfileScreen />;
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
@@ -1354,7 +1355,7 @@ export const ProfileScreen = () => {
             onPress={async () => {
               const ok = await confirm({
                 title: 'Delete Account',
-                message: 'Are you sure you want to delete your account? Your profile is hidden right away. Sign in within 30 days to restore your account; after that it is queued for permanent removal.',
+                message: DELETION_COPY.confirmMessage,
                 confirmText: 'Delete My Account',
                 cancelText: 'Cancel',
                 variant: 'danger',

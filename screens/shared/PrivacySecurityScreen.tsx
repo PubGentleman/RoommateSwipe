@@ -13,6 +13,7 @@ import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
+import { DELETION_COPY } from '../../constants/deletionCopy';
 
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
 
@@ -462,7 +463,7 @@ export const PrivacySecurityScreen = () => {
                 Deactivate Account
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-                Your account will be deactivated and hidden from other users. You can recover it by logging back in within 30 days. After 30 days, your data will be permanently deleted.
+                {DELETION_COPY.modalBody}
               </ThemedText>
               
               <View style={styles.modalButtons}>

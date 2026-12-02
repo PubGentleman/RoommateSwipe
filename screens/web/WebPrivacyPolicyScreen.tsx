@@ -1,5 +1,6 @@
 import React from 'react';
 import { LegalDraftPage } from './_legalDraft';
+import { deletionPolicyParagraph } from '../../constants/deletionCopy';
 
 /**
  * /privacy — short, honest DRAFT privacy notice (Legal, Nov 30 2026). Pending attorney review.
@@ -35,7 +36,7 @@ const SECTIONS = [
   },
   {
     title: 'Your choices',
-    body: 'You can edit your profile and delete your account in Settings. You can download a JSON copy of your data from Settings (Download your data). Region-specific rights (for example GDPR or CCPA): TBD.',
+    body: `You can edit your profile in Settings and download a JSON copy of your data from Settings (Download your data). ${deletionPolicyParagraph()} Region-specific rights (for example GDPR or CCPA): TBD.`,
   },
   {
     title: 'Contact',

@@ -7,6 +7,7 @@ import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actio
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile } from '../../services/profileService';
+import { DELETION_COPY } from '../../constants/deletionCopy';
 
 type Toggles = {
   hideProfile: boolean;
@@ -80,11 +81,11 @@ export default function WebPrivacySecurityScreen() {
   };
 
   const onDeleteAccount = async () => {
-    if (!confirmAction('Delete your account? Your profile is hidden right away. Sign in within 30 days to restore it; after that your account is queued for permanent removal.')) return;
+    if (!confirmAction(DELETION_COPY.confirmMessage)) return;
     setBusy(true);
     try {
       await softDeleteAccount();
-      notify('Account deletion scheduled. You have 30 days to undo from Settings.');
+      notify(DELETION_COPY.doneMessage);
     } catch (e: any) {
       notify(e?.message || 'Could not delete account. Your account was not deleted.');
     } finally {

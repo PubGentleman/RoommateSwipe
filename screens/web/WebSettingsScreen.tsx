@@ -8,6 +8,7 @@ import { HostShell } from './host/_shell';
 import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { ownNameParts } from '../../utils/displayName';
+import { DELETION_COPY } from '../../constants/deletionCopy';
 
 type Toggles = {
   pushNotifs: boolean;
@@ -80,10 +81,10 @@ export default function WebSettingsScreen() {
     }
   };
   const onDelete = async () => {
-    if (!(await confirmAction('Delete your account? Your profile is hidden right away. Sign in within 30 days to restore it; after that your account is queued for permanent removal.'))) return;
+    if (!(await confirmAction(DELETION_COPY.confirmMessage))) return;
     try {
       await softDeleteAccount();
-      notify('Account scheduled for deletion. You can recover it by signing in within 30 days.');
+      notify(DELETION_COPY.settingsDoneMessage);
     } catch (e: any) {
       notify(e?.message || 'Could not delete account. Your account was not deleted.');
     }
