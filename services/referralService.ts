@@ -91,185 +91,26 @@ export async function trackLinkShare(referrerId: string, method: string) {
     });
 }
 
+/**
+ * Credits, referral status changes and the referred_by_code link are written by server functions only
+ * (users.referral_credits is a locked column). The caller is always the person being referred / spending.
+ */
 export async function processReferralSignup(newUserId: string, referralCode: string) {
-  // Resolve the code through an RPC: referral_code is a private column of other people's rows.
-  const referrerId = await findReferrerId(referralCode);
-  const referrer = referrerId ? { id: referrerId } : null;
-
-  if (!referrer || referrer.id === newUserId) return;
-
-  const { data: newUser } = await fetchMyUserRow();
-
-  const { data: existingByEmail } = newUser?.email
-    ? await supabase
-        .from('referrals')
-        .select('id')
-        .eq('referrer_id', referrer.id)
-        .eq('referred_email', newUser.email)
-        .single()
-    : { data: null };
-
-  if (existingByEmail) {
-    await supabase
-      .from('referrals')
-      .update({
-        referred_id: newUserId,
-        status: 'signed_up',
-        signed_up_at: new Date().toISOString(),
-      })
-      .eq('id', existingByEmail.id);
-  } else {
-    await supabase
-      .from('referrals')
-      .insert({
-        referrer_id: referrer.id,
-        referred_id: newUserId,
-        invite_method: 'link',
-        status: 'signed_up',
-        signed_up_at: new Date().toISOString(),
-      });
-  }
-
-  await addCredits(referrer.id, 2, 'referral_reward', 'Friend signed up');
-
-  await supabase
-    .from('referrals')
-    .update({ reward_amount: 2 })
-    .eq('referrer_id', referrer.id)
-    .eq('referred_id', newUserId);
-
-  await checkAndAwardMilestones(referrer.id);
-
-  await supabase
-    .from('users')
-    .update({ referred_by_code: referralCode })
-    .eq('id', newUserId);
+  if (!newUserId || !referralCode) return;
+  const { error } = await supabase.rpc('claim_referral', { p_code: referralCode });
+  if (error) console.warn('[Referral] claim failed:', error.message);
 }
 
 export async function updateReferralProgress(userId: string, stage: 'onboarded' | 'subscribed') {
-  const { data: referral } = await supabase
-    .from('referrals')
-    .select('id, referrer_id, status, reward_amount')
-    .eq('referred_id', userId)
-    .single();
-
-  if (!referral) return;
-
-  const updates: Record<string, any> = { status: stage };
-  if (stage === 'onboarded') updates.onboarded_at = new Date().toISOString();
-  if (stage === 'subscribed') updates.subscribed_at = new Date().toISOString();
-
-  await supabase
-    .from('referrals')
-    .update(updates)
-    .eq('id', referral.id);
-
-  const creditAmounts: Record<string, number> = {
-    onboarded: 3,
-    subscribed: 10,
-  };
-
-  const amount = creditAmounts[stage] || 0;
-  if (amount > 0) {
-    const stageDesc = `Friend ${stage.replace('_', ' ')}`;
-    const { data: existingTx } = await supabase
-      .from('credit_transactions')
-      .select('id')
-      .eq('user_id', referral.referrer_id)
-      .eq('referral_id', referral.id)
-      .eq('description', stageDesc)
-      .single();
-
-    if (!existingTx) {
-      await addCredits(referral.referrer_id, amount, 'referral_reward', stageDesc, referral.id);
-
-      await supabase
-        .from('referrals')
-        .update({ reward_amount: (referral.reward_amount || 0) + amount })
-        .eq('id', referral.id);
-    }
-  }
-
-  await checkAndAwardMilestones(referral.referrer_id);
-}
-
-export async function addCredits(
-  userId: string, amount: number, type: string, description: string, referralId?: string
-) {
-  await supabase.from('credit_transactions').insert({
-    user_id: userId,
-    amount,
-    type,
-    description,
-    referral_id: referralId,
-  });
-
-  const { data: user } = await fetchOwnUserRowIfSelf(userId);
-
-  await supabase
-    .from('users')
-    .update({ referral_credits: (user?.referral_credits || 0) + amount })
-    .eq('id', userId);
+  if (!userId) return;
+  const { error } = await supabase.rpc('advance_my_referral', { p_stage: stage });
+  if (error) console.warn('[Referral] progress failed:', error.message);
 }
 
 export async function spendCredits(userId: string, amount: number, description: string) {
-  const { data: user } = await fetchOwnUserRowIfSelf(userId);
-
-  if ((user?.referral_credits || 0) < amount) {
-    throw new Error('Insufficient credits');
-  }
-
-  await supabase.from('credit_transactions').insert({
-    user_id: userId,
-    amount: -amount,
-    type: 'subscription_discount',
-    description,
-  });
-
-  await supabase
-    .from('users')
-    .update({ referral_credits: (user?.referral_credits || 0) - amount })
-    .eq('id', userId);
-}
-
-async function checkAndAwardMilestones(userId: string) {
-  const { count: totalSignups } = await supabase
-    .from('referrals')
-    .select('id', { count: 'exact', head: true })
-    .eq('referrer_id', userId)
-    .in('status', ['signed_up', 'onboarded', 'subscribed']);
-
-  const milestoneMap: Record<number, string> = {
-    5: '5_referrals',
-    10: '10_referrals',
-    25: '25_referrals',
-    50: '50_referrals',
-  };
-
-  const milestone = milestoneMap[totalSignups || 0];
-  if (!milestone) return;
-
-  const { data: existingTx } = await supabase
-    .from('credit_transactions')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('description', `Milestone: ${milestone}`)
-    .single();
-
-  if (existingTx) return;
-
-  const { data: reward } = await supabase
-    .from('referral_rewards')
-    .select('*')
-    .eq('milestone', milestone)
-    .eq('active', true)
-    .single();
-
-  if (!reward) return;
-
-  if (reward.reward_type === 'credits' && reward.reward_value) {
-    await addCredits(userId, reward.reward_value, 'referral_reward', `Milestone: ${milestone}`);
-  }
+  if (!userId) throw new Error('Not authenticated');
+  const { error } = await supabase.rpc('spend_my_referral_credits', { p_amount: amount, p_description: description });
+  if (error) throw new Error(error.message);
 }
 
 export async function getReferralStats(userId: string): Promise<ReferralStats> {

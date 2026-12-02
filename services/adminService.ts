@@ -67,7 +67,7 @@ export async function getUserDetail(userId: string) {
 
 export async function updateUserStatus(userId: string, status: 'active' | 'suspended' | 'banned') {
   const { error } = await withTimeout(
-    supabase.from('users').update({ status }).eq('id', userId)
+    supabase.rpc('admin_set_user_status', { p_user_id: userId, p_status: status })
   );
   if (error) throw new Error(error.message);
 }
@@ -76,14 +76,14 @@ export async function grantPremium(userId: string, durationMonths: number) {
   const premiumUntil = new Date();
   premiumUntil.setMonth(premiumUntil.getMonth() + durationMonths);
   const { error } = await withTimeout(
-    supabase.from('users').update({ premium_until: premiumUntil.toISOString() }).eq('id', userId)
+    supabase.rpc('admin_set_user_premium', { p_user_id: userId, p_until: premiumUntil.toISOString() })
   );
   if (error) throw new Error(error.message);
 }
 
 export async function revokePremium(userId: string) {
   const { error } = await withTimeout(
-    supabase.from('users').update({ premium_until: null }).eq('id', userId)
+    supabase.rpc('admin_set_user_premium', { p_user_id: userId, p_until: null })
   );
   if (error) throw new Error(error.message);
 }

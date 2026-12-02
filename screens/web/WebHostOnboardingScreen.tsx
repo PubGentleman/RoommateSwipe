@@ -132,11 +132,12 @@ export default function WebHostOnboardingScreen() {
     if (step === 1) {
       // Always clear the inverse field so switching host types doesn't leave stale data.
       const trimmed = s.license.trim();
+      // host_type and role are server-controlled (locked columns): the RPC validates the change.
+      const { setMyHostSetup } = await import('../../services/accountSetupService');
+      await setMyHostSetup({ role: 'host', hostType: s.hostType as any });
       const updates: any = {
-        host_type: s.hostType,
-        role: 'host',
         company_name: s.hostType === 'company' ? (trimmed || null) : null,
-        agent_license_number: s.hostType === 'agent' ? (trimmed || null) : null,
+        license_number: s.hostType === 'agent' ? (trimmed || null) : null,
       };
       const { error: e } = await supabase.from('users').update(updates).eq('id', user.id);
       if (e) throw e;

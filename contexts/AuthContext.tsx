@@ -6,6 +6,7 @@ import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
 import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { stripLockedUserColumns } from '../lib/lockedColumns';
 import type { Session } from '@supabase/supabase-js';
 import { activateBoost as boostServiceActivateBoost, deactivateExpiredBoosts } from '../services/boostService';
 import { getAgentPlanLimits, getAgentListingLimitMessage, type AgentPlan } from '../constants/planLimits';
@@ -438,11 +439,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           email: session.user.email,
           first_name: firstName || emailGuess,
           last_name: lastName || '',
-          name: fullName,
-          role: 'renter',
+          full_name: fullName,
           onboarding_step: 'profile',
           avatar_url: meta.avatar_url || meta.picture || null,
-          email_verified: !!session.user.email_confirmed_at,
           last_active_at: new Date().toISOString(),
         };
         const { data: created, error: createErr } = await supabase
@@ -472,7 +471,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!userData.host_type && authMeta.host_type) {
         userData.host_type = authMeta.host_type;
         try {
-          const patch: Record<string, any> = { host_type: authMeta.host_type };
+          const patch: Record<string, any> = {};
           if (authMeta.company_name) patch.company_name = authMeta.company_name;
           if (authMeta.first_name) patch.first_name = authMeta.first_name;
           if (authMeta.last_name) patch.last_name = authMeta.last_name;
@@ -480,7 +479,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             patch.onboarding_step = 'plan';
             userData.onboarding_step = 'plan';
           }
-          await supabase.from('users').update(patch).eq('id', session.user.id);
+          const { setMyHostSetup } = await import('../services/accountSetupService');
+          await setMyHostSetup({ hostType: authMeta.host_type });
+          if (Object.keys(patch).length > 0) await supabase.from('users').update(patch).eq('id', session.user.id);
         } catch (e) {
           console.warn('[Auth] Failed to patch host_type from auth metadata:', e);
         }
@@ -988,7 +989,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (role === 'host' && hostType) {
         try {
           const userUpdate: Record<string, any> = {
-            host_type: hostType,
             first_name: firstName ?? null,
             last_name: lastName ?? null,
           };
@@ -998,6 +998,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (companyName) {
             userUpdate.company_name = companyName;
           }
+          const { setMyHostSetup } = await import('../services/accountSetupService');
+          await setMyHostSetup({ hostType });
           await supabase.from('users').update(userUpdate).eq('id', data.user.id);
         } catch (e) {
           console.warn('Failed to update host_type on users table:', e);
@@ -1524,7 +1526,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         const supabaseFields: Record<string, any> = {};
-        if (updates.verification !== undefined) supabaseFields.verification = updates.verification;
         if (updates.acceptAgentOffers !== undefined) supabaseFields.accept_agent_offers = updates.acceptAgentOffers;
         if (updates.privacySettings !== undefined) supabaseFields.privacy_settings = updates.privacySettings;
         if (updates.notificationPreferences !== undefined) supabaseFields.notification_preferences = updates.notificationPreferences;
@@ -1540,59 +1541,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.birthday !== undefined) supabaseFields.birthday = updates.birthday;
         if (updates.zodiacSign !== undefined) supabaseFields.zodiac_sign = updates.zodiacSign;
         if (updates.gender !== undefined) supabaseFields.gender = updates.gender;
-        if (updates.role !== undefined) supabaseFields.role = updates.role;
-        if (updates.hostType !== undefined) supabaseFields.host_type = updates.hostType;
-        if (updates.hostTypeLockedAt !== undefined) supabaseFields.host_type_locked_at = updates.hostTypeLockedAt;
-        if (updates.hostTypeChangeRequested !== undefined) supabaseFields.host_type_change_requested = updates.hostTypeChangeRequested;
         if (updates.licenseNumber !== undefined) supabaseFields.license_number = updates.licenseNumber;
         if (updates.licenseState !== undefined) supabaseFields.license_state = updates.licenseState;
         if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
-        if (updates.licenseVerified !== undefined) supabaseFields.license_verified = updates.licenseVerified;
-        if (updates.licenseVerifiedAt !== undefined) supabaseFields.license_verified_at = updates.licenseVerifiedAt;
-        if (updates.licenseVerificationStatus !== undefined) supabaseFields.license_verification_status = updates.licenseVerificationStatus;
         if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
         if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
         if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
         if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
         if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
 
-        if (Object.keys(supabaseFields).length > 0) {
-          supabaseFields.updated_at = new Date().toISOString();
+        // Role, host type, its 24h lock and the license 'pending' status are server-controlled: they go through
+        // set_my_host_setup. Verification flags (license_verified, identity_verified, verification, ...) are
+        // written only by the verification functions/webhooks and are never sent from the client.
+        const licenseStatusWanted = ['pending', 'manual_review'].includes(updates.licenseVerificationStatus as string);
+        const wantsHostSetup = updates.role !== undefined || updates.hostType !== undefined
+          || !!updates.hostTypeLockedAt || updates.hostTypeChangeRequested !== undefined || licenseStatusWanted;
+        if (wantsHostSetup) {
+          try {
+            const { setMyHostSetup } = await import('../services/accountSetupService');
+            await setMyHostSetup({
+              role: updates.role === 'renter' || updates.role === 'host' ? updates.role : undefined,
+              hostType: updates.hostType as any,
+              lock: !!updates.hostTypeLockedAt,
+              changeRequested: updates.hostTypeChangeRequested,
+              licenseStatus: licenseStatusWanted ? (updates.licenseVerificationStatus as any) : undefined,
+            });
+          } catch (err: any) {
+            console.log('[Auth] Host setup sync failed:', err?.message || err);
+          }
+        }
 
-          const hostOnlyFields = ['host_type', 'host_type_locked_at', 'host_type_change_requested'];
-          const hasHostFields = hostOnlyFields.some(f => f in supabaseFields);
-          const hasOtherFields = Object.keys(supabaseFields).some(f => !hostOnlyFields.includes(f) && f !== 'updated_at');
-
-          if (hasHostFields && hasOtherFields) {
-            const coreFields: Record<string, any> = {};
-            const hostFields: Record<string, any> = {};
-            for (const [k, v] of Object.entries(supabaseFields)) {
-              if (hostOnlyFields.includes(k)) {
-                hostFields[k] = v;
-              } else {
-                coreFields[k] = v;
-              }
-            }
-            try {
-              const { error } = await supabase.from('users').update(coreFields).eq('id', user.id);
-              if (error) console.log('[Auth] Supabase core sync failed:', error.message);
-            } catch (err) {
-              console.log('[Auth] Supabase core sync error:', err);
-            }
-            try {
-              hostFields.updated_at = supabaseFields.updated_at;
-              const { error } = await supabase.from('users').update(hostFields).eq('id', user.id);
-              if (error) console.log('[Auth] Supabase host fields sync failed:', error.message);
-            } catch (err) {
-              console.log('[Auth] Supabase host fields sync error:', err);
-            }
-          } else {
-            try {
-              const { error } = await supabase.from('users').update(supabaseFields).eq('id', user.id);
-              if (error) console.log('[Auth] Supabase user sync failed:', error.message);
-            } catch (err) {
-              console.log('[Auth] Supabase user sync error:', err);
-            }
+        const userColumns: Record<string, any> = stripLockedUserColumns(supabaseFields);
+        if (Object.keys(userColumns).length > 0) {
+          userColumns.updated_at = new Date().toISOString();
+          try {
+            const { error } = await supabase.from('users').update(userColumns).eq('id', user.id);
+            if (error) console.log('[Auth] Supabase user sync failed:', error.message);
+          } catch (err) {
+            console.log('[Auth] Supabase user sync error:', err);
           }
         }
 
@@ -2743,12 +2729,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (isSupabaseConfigured) {
       try {
-        const patch: Record<string, any> = {};
-        if (isAgentPlan || user.hostType === 'agent') patch.agent_plan = basePlan;
-        if (isCompanyPlan || user.hostType === 'company') patch.company_plan = basePlan;
-        if (Object.keys(patch).length > 0) {
-          await supabase.from('users').update(patch).eq('id', user.id);
-        }
         await supabase.from('subscriptions').upsert({
           user_id: user.id,
           plan,
@@ -2756,6 +2736,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           billing_cycle: billingCycle,
           current_period_end: expiresAt.toISOString(),
         }, { onConflict: 'user_id' });
+        // agent_plan is a locked column: the RPC only accepts a paid plan that has an active subscriptions row.
+        if ((isAgentPlan || user.hostType === 'agent') && ['pay_per_use', 'starter', 'pro', 'business'].includes(basePlan)) {
+          const { setMyAgentPlan } = await import('../services/accountSetupService');
+          await setMyAgentPlan(basePlan as any);
+        }
       } catch (e) {
         console.warn('[Auth] Failed to sync host plan to Supabase:', e);
       }

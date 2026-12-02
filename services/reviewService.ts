@@ -761,23 +761,9 @@ export async function submitRenterReview(
 }
 
 async function updateRenterRatingCache(renterId: string) {
+  // Ratings are locked columns; the server recomputes them from the published reviews.
   try {
-    const { data } = await supabase
-      .from('renter_reviews')
-      .select('rating')
-      .eq('renter_id', renterId)
-      .eq('status', 'published');
-
-    if (data && data.length > 0) {
-      const avg = data.reduce((s, r) => s + r.rating, 0) / data.length;
-      await supabase
-        .from('users')
-        .update({
-          renter_avg_rating: Math.round(avg * 10) / 10,
-          renter_review_count: data.length,
-        })
-        .eq('id', renterId);
-    }
+    await supabase.rpc('recompute_user_ratings', { p_user_id: renterId });
   } catch {}
 }
 
@@ -1224,21 +1210,8 @@ export async function getEligibleRentersToReview(
 
 async function recalculateHostRating(hostId: string): Promise<void> {
   try {
-    const { data: reviews } = await supabase
-      .from('host_reviews')
-      .select('rating')
-      .eq('host_id', hostId);
-
-    if (!reviews || reviews.length === 0) return;
-
-    const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-
-    await supabase
-      .from('users')
-      .update({
-        host_avg_rating: Math.round(avg * 10) / 10,
-        host_review_count: reviews.length,
-      })
-      .eq('id', hostId);
-  } catch {}
+    await supabase.rpc('recompute_user_ratings', { p_user_id: hostId });
+  } catch (err) {
+    console.warn('[Reviews] Host rating refresh failed:', err);
+  }
 }

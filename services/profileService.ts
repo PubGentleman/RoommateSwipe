@@ -1,3 +1,4 @@
+import { stripLockedUserColumns } from '../lib/lockedColumns';
 import { supabase } from '../lib/supabase';
 import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
@@ -85,7 +86,7 @@ export async function updateUser(userId: string, updates: UserData) {
 
   const { error } = await supabase
     .from('users')
-    .update(updates)
+    .update(stripLockedUserColumns(updates as Record<string, any>))
     .eq('id', userId)
     .select('id')
     .single();

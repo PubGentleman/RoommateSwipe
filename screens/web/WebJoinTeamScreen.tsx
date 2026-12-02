@@ -81,12 +81,8 @@ export default function WebJoinTeamScreen() {
         .single();
       if (tmError || !updated) throw new Error('Unable to accept invite. It may have already been used.');
 
-      const userUpdate: any = { parent_company_id: invite.company_user_id };
-      if (invite.role === 'agent') {
-        userUpdate.host_type = 'agent';
-        userUpdate.role = 'host';
-      }
-      await supabase.from('users').update(userUpdate).eq('id', user.id);
+      // parent_company_id, role and host_type are locked columns; a server-side accept-invite function must set them.
+      // Until it exists, accepting an invite only marks the invite row.
       setStatus('success');
     } catch (e: any) {
       setErrorMsg(e?.message || 'Failed to join team.');

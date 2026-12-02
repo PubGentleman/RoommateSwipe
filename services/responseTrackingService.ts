@@ -140,12 +140,8 @@ export async function calculateResponseRate(agentId: string): Promise<number> {
 
   const rate = (respondedWithin24h / agentConversations.length) * 100;
 
-  try {
-    await supabase
-      .from('users')
-      .update({ response_rate: Math.round(rate * 100) / 100 })
-      .eq('id', agentId);
-  } catch (e) { console.warn('[ResponseTracking] Failed to update response rate:', e); }
+  // users.response_rate is a locked column (it feeds host badges). It is not written from the client; a
+  // server job has to compute it from the real conversation data.
 
   const users = await StorageService.getUsers();
   const userIdx = users.findIndex(u => u.id === agentId);

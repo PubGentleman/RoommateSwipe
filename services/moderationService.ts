@@ -171,12 +171,8 @@ async function runAutoModeration(
       }
     }
 
-    if (reportedType === 'user' && reportCount >= 10) {
-      await supabase
-        .from('users')
-        .update({ account_restricted: true, restricted_reason: 'multiple_reports' })
-        .eq('id', reportedId);
-    }
+    // Restricting an account is a locked, admin-only action (admin_restrict_user). Ten reports no longer
+    // restrict anyone automatically: they stay in the moderation queue for an admin to review.
   } catch (err) {
     console.warn('[Moderation] Auto-moderation check failed:', err);
   }
@@ -327,10 +323,12 @@ export async function handleModerationAction(
       break;
 
     case 'restrict_user':
-      await supabase
-        .from('users')
-        .update({ account_restricted: true, restricted_reason: 'moderation_action' })
-        .eq('id', report.reported_id);
+      {
+        const { error: restrictError } = await supabase.rpc('admin_restrict_user', {
+          p_user_id: report.reported_id, p_restricted: true, p_reason: 'moderation_action',
+        });
+        if (restrictError) throw new Error(restrictError.message);
+      }
       await supabase.from('reports').update({
         status: 'resolved',
         resolved_at: new Date().toISOString(),

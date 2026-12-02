@@ -1,0 +1,29 @@
+/**
+ * Columns the database no longer lets a signed-in client write (column-level INSERT/UPDATE revoked in
+ * migration 20261202020000_lock_trust_billing_columns). They are written only by the service role
+ * (webhooks, edge functions) or by SECURITY DEFINER RPCs scoped to auth.uid(). Keep in sync with that migration.
+ */
+export const LOCKED_USER_COLUMNS = [
+  'role', 'status', 'account_restricted', 'restricted_reason', 'is_deleted', 'deleted_at', 'parent_company_id',
+  'host_type', 'host_type_locked_at', 'host_type_change_requested',
+  'identity_verified', 'identity_verified_at', 'selfie_verified', 'selfie_verified_at', 'adult_verified',
+  'license_verified', 'license_verified_at', 'license_verification_status', 'background_check_status',
+  'verification', 'host_badge', 'host_is_verified_agent', 'host_agent_verification_paid',
+  'host_plan', 'agent_plan', 'host_listings_included', 'host_free_boosts_remaining', 'premium_until',
+  'referral_credits', 'referral_code',
+  'free_message_unlock_used', 'free_message_unlock_conversation_id', 'free_message_unlock_used_at',
+  'host_avg_rating', 'host_review_count', 'renter_avg_rating', 'renter_review_count', 'response_rate',
+] as const;
+
+export const LOCKED_PROFILE_COLUMNS = ['host_tier'] as const;
+
+const LOCKED = new Set<string>(LOCKED_USER_COLUMNS);
+
+/** Drops locked columns from a payload bound for public.users so one stray key cannot fail the whole update. */
+export function stripLockedUserColumns<T extends Record<string, any>>(payload: T): Partial<T> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(payload || {})) {
+    if (!LOCKED.has(k)) out[k] = v;
+  }
+  return out as Partial<T>;
+}

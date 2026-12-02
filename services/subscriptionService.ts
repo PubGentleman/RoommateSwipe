@@ -57,10 +57,9 @@ export async function updateSubscription(userId: string, plan: string, billingCy
 
   const agentPlans = ['pay_per_use', 'starter', 'pro', 'business'];
   if (agentPlans.includes(plan)) {
-    await supabase
-      .from('users')
-      .update({ agent_plan: plan })
-      .eq('id', userId);
+    // agent_plan is a locked column; the RPC checks for a matching active subscription.
+    const { error: planError } = await supabase.rpc('set_my_agent_plan', { p_plan: plan });
+    if (planError) console.warn('[RevenueService] agent plan not applied:', planError.message);
   }
 
   return data;
