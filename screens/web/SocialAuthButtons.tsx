@@ -62,7 +62,7 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
         ))}
       </View>
       {mode === 'signup' ? (
-        <Text style={s.note}>Signing up with Google, Apple or Facebook creates a renter account.</Text>
+        <Text style={s.note}>Signing up with a social account creates a renter account.</Text>
       ) : null}
       {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
     </View>
