@@ -21,6 +21,7 @@ import { BETA_MODE } from '../constants/betaConfig';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
+import { nameFromMetadata } from '../lib/socialAuthConfig';
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -457,6 +458,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         userData = (await fetchMyUserRow()).data ?? (created as any);
         console.log('[Auth] Created public.users row for new OAuth user:', userData?.id);
+      }
+
+      // First sign-in with Google / Apple / Facebook: the auth trigger created public.users with only
+      // the e-mail (and a blank name unless the provider sent full_name). Fill in the display name and
+      // photo from the provider's metadata, and create the starter profile row that e-mail sign-up
+      // creates in register(), so the later profile/onboarding updates have a row to write to.
+      const signInProvider = (session.user.app_metadata as any)?.provider;
+      if (signInProvider && signInProvider !== 'email' && userData) {
+        try {
+          const meta = session.user.user_metadata || {};
+          const nm = nameFromMetadata(meta);
+          const patch: Record<string, any> = {};
+          if (nm && !userData.full_name) patch.full_name = nm.fullName;
+          if (nm && !userData.first_name) { patch.first_name = nm.firstName; patch.last_name = nm.lastName; }
+          const photo = meta.avatar_url || meta.picture;
+          if (photo && !userData.avatar_url) patch.avatar_url = photo;
+          if (Object.keys(patch).length > 0) {
+            const { error: patchErr } = await supabase.from('users').update(patch).eq('id', session.user.id);
+            if (patchErr) console.warn('[Auth] Could not fill name/photo from social provider:', patchErr.message);
+            else Object.assign(userData, patch);
+          }
+          if (!profileResult.data) {
+            const { error: profErr } = await supabase.from('profiles').upsert(
+              {
+                user_id: session.user.id,
+                budget_min: 0,
+                budget_max: 0,
+                cleanliness: 3,
+                noise_tolerance: 3,
+                sleep_schedule: 'flexible',
+                smoking: 'no',
+                pets: 'no_pets',
+                drinking: 'sometimes',
+                guests: 'sometimes',
+              },
+              { onConflict: 'user_id', ignoreDuplicates: true },
+            );
+            if (profErr) console.warn('[Auth] Could not create starter profile for social sign-in:', profErr.message);
+            else profileResult = await fetchMyProfileRow();
+          }
+        } catch (e) {
+          console.warn('[Auth] Social first-sign-in setup failed:', e);
+        }
       }
 
       const profileData = profileResult.data;

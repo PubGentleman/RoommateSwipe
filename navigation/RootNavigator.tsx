@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
+import { peekOAuthError } from '../services/socialAuthService';
+import { navigationRef } from './navigationRef';
 import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
 import { PlanSelectionScreen } from '../screens/shared/PlanSelectionScreen';
@@ -245,6 +247,20 @@ export const RootNavigator = () => {
   const [hasPendingInvite, setHasPendingInvite] = useState(false);
   const [pendingInviteChecked, setPendingInviteChecked] = useState(false);
   const [showWebLogin, setShowWebLogin] = useState(false);
+
+  // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || user || !peekOAuthError()) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries += 1;
+      if (navigationRef.isReady()) {
+        clearInterval(t);
+        try { navigationRef.navigate('Login' as never); } catch { /* ignore */ }
+      } else if (tries > 20) clearInterval(t);
+    }, 100);
+    return () => clearInterval(t);
+  }, [user]);
 
   useEffect(() => {
     if (!user?.id || user.role !== 'renter') {

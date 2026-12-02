@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
+import { SocialAuthButtons } from './SocialAuthButtons';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -118,6 +119,7 @@ export default function WebSignUpScreen() {
             </View>
 
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
+            <SocialAuthButtons mode="signup" />
             <Text style={[s.sub, { marginTop: 14, textAlign: 'center', lineHeight: 19 }]}>
               By continuing you agree to the{' '}
               <Text accessibilityRole="link" style={{ color: C.primary, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>

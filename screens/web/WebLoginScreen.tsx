@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
-import { signInWithGoogle, signInWithApple } from '../../services/socialAuthService';
+import { SocialAuthButtons } from './SocialAuthButtons';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -35,32 +35,6 @@ export default function WebLoginScreen() {
     }
   };
   const goSignup = () => { try { navigation.navigate('WebSignUp' as any); } catch { /* no-op */ } };
-
-  const onGoogle = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await signInWithGoogle();
-      if (!res.success && res.error) notify(res.error);
-    } catch (e: any) {
-      notify(e?.message || 'Google sign-in failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onApple = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await signInWithApple();
-      if (!res.success && res.error) notify(res.error);
-    } catch (e: any) {
-      notify(e?.message || 'Apple sign-in failed');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
@@ -127,16 +101,8 @@ export default function WebLoginScreen() {
               <Btn label={busy ? 'Logging in…' : 'Log in'} full onPress={onLogin} />
             </View>
 
-            <View style={s.orRow}>
-              <View style={s.orLine} />
-              <Text style={s.orText}>or continue with</Text>
-              <View style={s.orLine} />
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
-              <Btn label="Continue with Google" variant="outline" full onPress={onGoogle} style={{ flex: 1 }} />
-              <Btn label="Continue with Apple" variant="outline" full onPress={onApple} style={{ flex: 1 }} />
-            </View>
+            <SocialAuthButtons mode="login" />
+            <View style={{ height: 24 }} />
 
             <Text style={{ textAlign: 'center', fontSize: 13, color: C.ink2 }}>
               Don't have an account? <Text onPress={goSignup} style={{ color: C.primary, fontWeight: '700' }}>Sign up</Text>
