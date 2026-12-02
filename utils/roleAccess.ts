@@ -39,11 +39,14 @@ export function resolveAppRole(user: RoleUser | null | undefined): AppRole {
 }
 
 /**
- * Mode a user starts in when nothing is stored (profiles.active_mode empty, no saved choice on this device):
- * a host account opens in HOST mode, everyone else in renter mode. Before this, a host who signed in on a new browser or device
- * (no saved mode) was treated as renter ('renter' was the blanket default) and saw the renter app.
+ * Mode a user starts in, from the account role and the value stored in profiles.active_mode.
+ * profiles.active_mode is NOT NULL DEFAULT 'renter' (live column default), so a stored 'renter' on a HOST account is almost always just that
+ * default (30 of the 36 hosts that have a profile row), not a choice, and a host who signed in on a new browser or device was shown the
+ * renter app. A host therefore always starts in host mode; an explicit switch to renter mode is remembered per device
+ * (`@rhome/active_mode:<id>`, applied after this by AuthContext). A renter account keeps its stored value ('host' = first-time host).
  */
-export const defaultActiveMode = (role?: string | null): 'renter' | 'host' => (role === 'host' ? 'host' : 'renter');
+export const initialActiveMode = (role?: string | null, stored?: string | null): 'renter' | 'host' =>
+  role === 'host' ? 'host' : stored === 'host' ? 'host' : 'renter';
 
 /** Host, agent and company all use the host-side (landlord) app. */
 export const isHostSide = (role: AppRole): boolean => role !== 'renter';

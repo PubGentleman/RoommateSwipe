@@ -1,40 +1,45 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultActiveMode, resolveAppRole, canAccessRoute, ROLE_HOME_WEB } from '../utils/roleAccess';
+import { initialActiveMode, resolveAppRole, canAccessRoute, ROLE_HOME_WEB } from '../utils/roleAccess';
 import { ownNameParts } from '../utils/displayName';
 
 const root = path.resolve(__dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
-// Found by the prod screenshot test (Dec 2 2026): a host with no stored mode (profiles.active_mode empty, fresh browser) was shown the renter app.
-describe('a host with no stored mode opens in host mode', () => {
-  it('defaultActiveMode', () => {
-    expect(defaultActiveMode('host')).toBe('host');
-    expect(defaultActiveMode('renter')).toBe('renter');
-    expect(defaultActiveMode(undefined)).toBe('renter');
-    expect(defaultActiveMode(null)).toBe('renter');
+// Found by the prod screenshot test (Dec 2 2026): profiles.active_mode is NOT NULL DEFAULT 'renter', so every new host row says 'renter' and the
+// host was shown the renter app on a fresh browser. The stored 'renter' of a host is not trusted; an explicit switch is kept per device.
+describe('a host opens in host mode whatever profiles.active_mode says', () => {
+  it('initialActiveMode', () => {
+    expect(initialActiveMode('host', 'renter')).toBe('host');   // the column default
+    expect(initialActiveMode('host', 'host')).toBe('host');
+    expect(initialActiveMode('host', undefined)).toBe('host');
+    expect(initialActiveMode('renter', 'renter')).toBe('renter');
+    expect(initialActiveMode('renter', undefined)).toBe('renter');
+    expect(initialActiveMode('renter', 'host')).toBe('host');   // first-time host keeps working
+    expect(initialActiveMode(null, null)).toBe('renter');
   });
-  it('fresh individual host resolves to the host app and its home', () => {
-    const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: defaultActiveMode('host') });
+  it('fresh individual host (row says renter) resolves to the host app and its home', () => {
+    const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: initialActiveMode('host', 'renter') });
     expect(role).toBe('host');
     expect(ROLE_HOME_WEB[role]).toBe('WebMyListings');
   });
   it('that host is kept out of the renter routes by the guard', () => {
-    const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: defaultActiveMode('host') });
+    const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: initialActiveMode('host', 'renter') });
     for (const r of ['WebRoommates', 'WebGroups', 'WebMyGroup', 'WebWhoLikedMe']) expect(canAccessRoute(role, r), r).toBe(false);
     expect(canAccessRoute(role, 'WebMyListings')).toBe(true);
     // WebExplore (public listing search) is deliberately open to every signed-in role, see tests/roleAccess.test.ts.
     expect(canAccessRoute(role, 'WebExplore')).toBe(true);
   });
-  it('an explicit stored renter mode is still respected (host who switched), and renters stay renters', () => {
+  it('a switch to renter mode made on this device (saved mode, applied after the default) still gives the renter app', () => {
     expect(resolveAppRole({ role: 'host', hostType: 'individual', activeMode: 'renter' })).toBe('renter');
-    expect(resolveAppRole({ role: 'renter', activeMode: defaultActiveMode('renter') })).toBe('renter');
+    expect(resolveAppRole({ role: 'renter', activeMode: initialActiveMode('renter', 'renter') })).toBe('renter');
   });
-  it('AuthContext uses the default when profiles.active_mode is empty (no blanket "renter")', () => {
+  it('AuthContext maps the stored mode through initialActiveMode, and still applies the per-device saved mode afterwards', () => {
     const src = read('contexts/AuthContext.tsx');
-    expect(src).toMatch(/activeMode: profile\?\.active_mode \|\| defaultActiveMode\(supabaseUser\.role\)/);
-    expect(src).not.toMatch(/activeMode: profile\?\.active_mode \|\| 'renter'/);
+    expect(src).toMatch(/activeMode: initialActiveMode\(supabaseUser\.role, profile\?\.active_mode\)/);
+    expect(src).not.toMatch(/activeMode: profile\?\.active_mode \|\|/);
+    expect(src.indexOf('initialActiveMode(supabaseUser.role')).toBeLessThan(src.indexOf("getItem(`@rhome/active_mode:${mappedUser.id}`)"));
   });
 });
 
