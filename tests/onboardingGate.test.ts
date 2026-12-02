@@ -139,11 +139,20 @@ describe('birthday gate copy and look', () => {
   const copy = read('constants/birthdayGateCopy.ts');
   it("uses the Editor's final strings", () => {
     for (const t of ['Confirm your birthday', 'Your birthday', 'Confirm', "We've paused your account", 'Please enter a real date, like 04/15/1990.',
-      "Rhome is for adults 18 and older, so we're asking for your birthday once. Nothing in your account is deleted or changed, and we use it only to confirm your age.",
+      "Rhome is for adults 18 and older, so we're asking for your birthday once to confirm your age. Nothing in your account is deleted or changed. If you turn on age-range matching, we'll also use your birthday to improve your matches.",
       "Rhome is for adults 18 and older, so we've paused your account for now. Nothing has been deleted. If you think this is a mistake, please contact us."])
       expect(copy).toContain(t);
   });
-  it('carries the [FOR COUNSEL] marker on the "only to confirm your age" line', () => {
+  it('the old "only to confirm your age" claim is gone; the age-range-matching use is stated', () => {
+    expect(copy).not.toMatch(/use it only to confirm your age/);
+    expect(copy).toMatch(/If you turn on age-range matching, we'll also use your birthday to improve your matches\./);
+  });
+  it('the opt-in claim holds: age-range matching is off by default in the client and the matcher', () => {
+    expect(read('components/MatchingExtrasOptIn.tsx')).toMatch(/ageRangeEnabled: false/);
+    expect(read('supabase/functions/_shared/matching/ageZodiac.ts')).toMatch(/DEFAULT_OPT_IN_SETTINGS: OptInSettings = \{ ageRangeEnabled: false/);
+    expect(read('supabase/migrations/20261130000200_profile_lifestyle_optin_columns.sql')).toMatch(/age_range_opt_in\s+boolean NOT NULL DEFAULT false/);
+  });
+  it('carries the [FOR COUNSEL] marker on the body line', () => {
     expect(copy).toMatch(/\[FOR COUNSEL\][^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*body:/);
   });
   it('the screen has no hard-coded user-facing strings (all from the constants file)', () => {

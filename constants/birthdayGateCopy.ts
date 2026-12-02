@@ -10,10 +10,11 @@
 export const BIRTHDAY_GATE_COPY = {
   confirm: {
     title: 'Confirm your birthday',
-    // [FOR COUNSEL] "we use it only to confirm your age": check against the real uses before this ships (see role-separation-map.md section 9.2):
-    // the birthday is also (a) the source of the age used by the OPT-IN age-range matching boost, only for people who turned that on
-    // (supabase/functions/_shared/matching/ageZodiac.ts), and (b) counted in the profile-completion meters. It is not used for ads or analytics.
-    body: "Rhome is for adults 18 and older, so we're asking for your birthday once. Nothing in your account is deleted or changed, and we use it only to confirm your age.",
+    // [FOR COUNSEL] Editor's text, approved Dec 2 2026 11:14 AM ET. Verified in code (role-separation-map.md 9.2): age-range matching is OFF by default
+    // (profiles.age_range_opt_in NOT NULL DEFAULT false; 0 of 241 profiles opted in; toggle in components/MatchingExtrasOptIn.tsx), and the birthday
+    // feeds matching only for people who turned it on (supabase/functions/_shared/matching/ageZodiac.ts). The birthday also counts toward the
+    // profile-completion meters (own view only); that use is not in this line but is in the proposed Privacy sentence.
+    body: "Rhome is for adults 18 and older, so we're asking for your birthday once to confirm your age. Nothing in your account is deleted or changed. If you turn on age-range matching, we'll also use your birthday to improve your matches.",
     fieldLabel: 'Your birthday',
     button: 'Confirm',
   },
