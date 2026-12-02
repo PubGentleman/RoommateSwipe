@@ -1,6 +1,11 @@
 // Single source of truth for Storage bucket names and upload helpers.
 // Buckets are created by supabase drafts fixes/01_storage_profile_photos.sql (not applied yet).
 export const PROFILE_PHOTOS_BUCKET = 'profile-photos'; // public read, owner-only write under <auth.uid()>/
+/**
+ * Photos stage 2 (draft 28). While the profile-photos bucket is public (today) this stays false: a profile photo draws from its stored URL at once and is swapped
+ * for the signed URL when that arrives. Set to true in the web deploy that goes out WITH draft 28: the first paint then waits for the signed URL (no request to a dead public URL).
+ */
+export const PROFILE_PHOTOS_PRIVATE = false;
 export const LICENSE_DOCUMENTS_BUCKET = 'license-documents'; // private, owner-only, reviewers use the service role
 
 export const PROFILE_PHOTO_MAX_BYTES = 10 * 1024 * 1024;

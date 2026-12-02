@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image as RNImage, ImageProps as RNImageProps } from 'react-native';
 import { Image as ExpoImage, ImageProps as ExpoImageProps } from 'expo-image';
+import { PROFILE_PHOTOS_PRIVATE } from '../lib/storageBuckets';
 import { peekSignedUrl, signPathBatched, storagePathFrom } from '../services/signedMediaService';
 
 const BUCKET = 'profile-photos' as const;
@@ -14,7 +15,12 @@ export function profilePhotoPath(uri: unknown): string | null {
   return typeof uri === 'string' && /^https?:\/\//i.test(uri) ? storagePathFrom(BUCKET, uri) : null;
 }
 
-/** uri to show now: the signed URL when the source is a profile photo, else the same uri. `undefined` while signing. */
+/** What to draw before/while the signed URL is being fetched: nothing once the bucket is private, otherwise the stored URL (still readable). */
+export function firstPaintUri(uri: string, signed: string | null, bucketIsPrivate: boolean): string | undefined {
+  return signed ?? (bucketIsPrivate ? undefined : uri);
+}
+
+/** uri to show now: the signed URL when the source is a profile photo, else the same uri. */
 export function usePrivateUri(uri: string | undefined | null): string | undefined {
   const path = profilePhotoPath(uri);
   const [signed, setSigned] = useState<string | null>(() => (path ? peekSignedUrl(BUCKET, path) : null));
@@ -23,11 +29,11 @@ export function usePrivateUri(uri: string | undefined | null): string | undefine
     let alive = true;
     const cached = peekSignedUrl(BUCKET, path);
     if (cached) setSigned(cached);
-    signPathBatched(BUCKET, path).then((u) => { if (alive) setSigned(u ?? (uri as string)); });
+    signPathBatched(BUCKET, path).then((u) => { if (alive) setSigned(u ?? (PROFILE_PHOTOS_PRIVATE ? null : (uri as string))); });
     return () => { alive = false; };
   }, [path, uri]);
   if (!path) return uri ?? undefined;
-  return signed ?? undefined;
+  return firstPaintUri(uri as string, signed, PROFILE_PHOTOS_PRIVATE);
 }
 
 function useSource<T>(source: T): T {

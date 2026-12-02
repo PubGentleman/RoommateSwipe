@@ -12,7 +12,7 @@ vi.mock('../lib/supabase', () => ({
 }));
 vi.mock('expo-image', () => ({ Image: (props: any) => React.createElement('img', { 'data-uri': props.source?.uri ?? '', 'data-has-source': props.source ? 'y' : 'n' }) }));
 
-import { PrivateRNImage, PrivateImage, profilePhotoPath } from '../components/PrivateImage';
+import { PrivateRNImage, PrivateImage, profilePhotoPath, firstPaintUri } from '../components/PrivateImage';
 import { signPathBatched, clearSignedUrlCache, peekSignedUrl } from '../services/signedMediaService';
 
 const PUB = 'https://x.supabase.co/storage/v1/object/public/profile-photos/';
@@ -36,11 +36,15 @@ describe('PrivateImage', () => {
     expect(renderToStaticMarkup(<PrivateImage source={{ uri: 'file:///a.jpg' }} />)).toContain('data-uri="file:///a.jpg"');
     expect(renderToStaticMarkup(<PrivateImage source={5 as any} />)).toContain('data-has-source="y"');
   });
-  it('a profile photo is not drawn from its public URL on first paint (it is signed first)', () => {
-    const html = renderToStaticMarkup(<PrivateImage source={{ uri: `${PUB}u1/p.jpg` }} />);
-    expect(html).not.toContain('object/public');
-    const rn = renderToStaticMarkup(<PrivateRNImage source={{ uri: `${PUB}u1/p.jpg` }} />);
-    expect(rn).not.toContain('object/public');
+  it('before signing: the stored URL while the bucket is public, nothing once it is private', () => {
+    expect(firstPaintUri(`${PUB}u1/p.jpg`, null, false)).toBe(`${PUB}u1/p.jpg`);
+    expect(firstPaintUri(`${PUB}u1/p.jpg`, null, true)).toBeUndefined();
+    expect(firstPaintUri(`${PUB}u1/p.jpg`, 'https://signed', true)).toBe('https://signed');
+    expect(firstPaintUri(`${PUB}u1/p.jpg`, 'https://signed', false)).toBe('https://signed');
+  });
+  it('the shipped default keeps the legacy first paint (draft 28 is not applied yet)', async () => {
+    const mod = await import('../lib/storageBuckets');
+    expect(mod.PROFILE_PHOTOS_PRIVATE).toBe(false);
   });
   it('a cached signed URL is used on first paint', async () => {
     await signPathBatched('profile-photos', 'u1/p.jpg', 0);
