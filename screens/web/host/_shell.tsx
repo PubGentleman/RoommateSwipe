@@ -204,10 +204,11 @@ export function Btn({
   const padV = size === 'sm' ? 6 : 10;
   const fontSize = size === 'sm' ? 12 : 14;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: AA.primaryFill, borderColor: AA.primaryFill } : // AA: white text on #FF6B6B was 2.78:1, now 4.74:1
+    variant === 'primary' ? { backgroundColor: H.primary, borderColor: H.primary } :
     variant === 'outline' ? { backgroundColor: H.bg, borderColor: H.line } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
-  const txt = variant === 'primary' ? '#fff' : variant === 'outline' ? H.ink : H.ink2;
+  const txt = variant === 'primary' ? AA.onBrand : // AA: white on coral was 2.78:1, dark ink is 6.43:1
+    variant === 'outline' ? H.ink : H.ink2;
   return (
     <Pressable
       onPress={onPress}

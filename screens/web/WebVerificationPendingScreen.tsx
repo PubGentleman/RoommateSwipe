@@ -1,17 +1,44 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { useRoute, useNavigation } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
 import { notify, openUrl } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { supabase } from '../../lib/supabase';
+import { AA } from '../../constants/a11yColors';
 
 export default function WebVerificationPendingScreen() {
   const route = useRoute<any>();
   const { user } = useAuth();
-  const email = route.params?.email || user?.email || 'your email';
+  const navigation = useNavigation<any>();
+  const rawEmail: string | undefined = route.params?.email || user?.email;
+  const email = rawEmail || 'your email';
+  const [cooldown, setCooldown] = React.useState(0);
+  const [sending, setSending] = React.useState(false);
+  React.useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
   const onOpen = () => openUrl('mailto:');
-  const onResend = () => notify('Verification email resent');
+  // Really resend (this button used to only show a "resent" toast and send nothing).
+  const onResend = async () => {
+    if (sending || cooldown > 0) return;
+    if (!rawEmail) { notify('We do not have an email address for this sign-up. Please sign up again.'); return; }
+    setSending(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: rawEmail });
+      if (error) { notify(error.message || 'Could not resend the email. Please try again.'); return; }
+      notify('Verification email sent');
+      setCooldown(60);
+    } catch {
+      notify('Could not resend the email. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+  const onChangeEmail = () => { try { navigation.navigate('WebSignUp'); } catch { /* no-op */ } };
   return (
     <WebPage>
     <View style={s.page}>
@@ -24,8 +51,8 @@ export default function WebVerificationPendingScreen() {
         </View>
 
         <Button label="Open email app" full onPress={onOpen} style={{ marginTop: 24 }} />
-        <Button label="Resend email" variant="outline" full onPress={onResend} style={{ marginTop: 8 }} />
-        <Text style={{ fontSize: 13, color: C.ink3, textAlign: 'center', marginTop: 16 }}>Wrong email? <Text style={{ color: C.primary, fontWeight: '600' }}>Change it</Text></Text>
+        <Button label={sending ? 'Sending…' : cooldown > 0 ? `Resend email (${cooldown}s)` : 'Resend email'} variant="outline" full onPress={onResend} style={{ marginTop: 8, opacity: sending || cooldown > 0 ? 0.6 : 1 }} />
+        <Text style={{ fontSize: 13, color: C.ink3, textAlign: 'center', marginTop: 16 }}>Wrong email? <Text accessibilityRole="link" onPress={onChangeEmail} style={{ color: AA.primaryText, fontWeight: '600' }}>Change it</Text></Text>
       </View>
     </View>
     </WebPage>

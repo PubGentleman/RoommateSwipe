@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AA } from '../../../constants/a11yColors';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Btn, Card, Grid } from './_shell';
@@ -15,8 +16,8 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   return (
     <View style={{ position: 'relative' as any, paddingTop: popular ? 12 : 0 }}>
       {popular ? (
-        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primaryFill, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
-          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
+        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
+          <Text style={{ color: AA.onBrand, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
         </View>
       ) : null}
       <Card style={popular ? { borderColor: M.primary, borderWidth: 2 } : null}>

@@ -18,7 +18,6 @@ export const M = {
   primary: '#FF6B6B',
   primaryDark: '#E8444A',
   primaryLight: 'rgba(255,107,107,0.12)',
-  primaryFill: AA.primaryFill, // buttons with white text
   primaryText: AA.primaryText, // coral as text/link color
   secondary: '#4ECDC4',
   secondaryDark: '#2BAA9F',
@@ -249,17 +248,15 @@ export function Btn({
       : { paddingHorizontal: 24, paddingVertical: 12 };
   const variantStyle =
     variant === 'primary'
-      ? { backgroundColor: M.primaryFill, borderColor: M.primaryFill }
+      ? { backgroundColor: M.primary, borderColor: M.primary }
       : variant === 'secondary'
       ? { backgroundColor: M.secondary, borderColor: M.secondary }
       : variant === 'outline'
       ? { backgroundColor: 'transparent', borderColor: M.line2, borderWidth: 2 }
       : { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txtColor =
-    variant === 'primary'
-      ? '#fff'
-      : variant === 'secondary'
-      ? AA.onBrand
+    variant === 'primary' || variant === 'secondary'
+      ? AA.onBrand // dark ink on the brand fill (white was 2.78:1 on coral, 1.93:1 on teal)
       : variant === 'outline'
       ? M.ink
       : M.ink2;
@@ -425,8 +422,8 @@ const s = StyleSheet.create({
   navLinks: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   navLink: { color: M.ink2, fontSize: 14, fontWeight: '500' },
   navActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  btnPrimarySm: { backgroundColor: M.primaryFill, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
-  btnPrimaryText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  btnPrimarySm: { backgroundColor: M.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
+  btnPrimaryText: { color: AA.onBrand, fontSize: 13, fontWeight: '600' },
   footer: { backgroundColor: M.bg, borderTopWidth: 1, borderTopColor: M.line, paddingVertical: 48 },
   footerGrid: {
     ...(Platform.OS === 'web'

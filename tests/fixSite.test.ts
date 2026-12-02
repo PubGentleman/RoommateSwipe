@@ -87,7 +87,6 @@ describe('accessibility', () => {
     expect(html).not.toMatch(/maximum-scale/);
   });
   it('AA tokens reach 4.5:1 on the backgrounds they are used on', () => {
-    expect(contrastRatio('#FFFFFF', AA.primaryFill)).toBeGreaterThanOrEqual(4.5);
     for (const bg of ['#FFFFFF', '#EEF1F5', '#F2F4F7']) {
       expect(contrastRatio(AA.primaryText, bg), `primaryText on ${bg}`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(AA.ink2, bg), `ink2 on ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -165,5 +164,17 @@ describe('contact, socials and noindex switch', () => {
     const m = JSON.parse(read('public/manifest.webmanifest'));
     expect(m.name).toBe('Rhome');
     expect(m.icons.length).toBeGreaterThan(1);
+  });
+});
+
+describe('email confirmation resend', () => {
+  const src = read('screens/web/WebVerificationPendingScreen.tsx');
+  it('actually calls supabase.auth.resend with a cooldown, not just a toast', () => {
+    expect(src).toMatch(/supabase\.auth\.resend\(\{ type: 'signup', email: rawEmail \}\)/);
+    expect(src).toContain('setCooldown(60)');
+    expect(src).not.toContain("notify('Verification email resent')");
+  });
+  it('the page stays reachable signed out', () => {
+    expect(isSignedOutPublicRoute('WebVerificationPending')).toBe(true);
   });
 });
