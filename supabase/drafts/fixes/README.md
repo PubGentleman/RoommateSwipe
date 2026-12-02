@@ -33,7 +33,8 @@ Written Wed Dec 2, 2026 (America/New_York). Code is on branch `fix-features` in 
 | Step 2 | step2_09_group_join_and_host_rpcs | 09 |
 | Step 2 | step2_12b_linter_fixes_remaining | blocks 2-4 of 12 (`12b_linter_fixes_remaining.sql`) |
 | Step 3 | step3_03b_listings_visibility_split_policies (v1 `step3_03_listings_visibility` was applied and rolled back; see applied/step3-03-before.md) | 03 (v2) |
-Still NOT applied: 02, 06, 07, 10, 11. Recommended next order: 02 (chat RLS), 06 then 07 (match trigger, sign-up trigger; deploy web with them), then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
+| Step 4 | step4_02_chat_rls | 02 |
+Still NOT applied: 06, 07, 10, 11. Recommended next order: 06 then 07 (match trigger, sign-up trigger; deploy web with them), then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
 
 ## Edge Functions to deploy (only after Errol approves; copies in `functions/`)
 Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts`, `pushNotifications.ts`).
