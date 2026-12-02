@@ -1,4 +1,6 @@
 -- ROLLBACK for 06 (restores the old policy, constraint and INSERT-only trigger with the original function body).
+drop trigger if exists trg_interest_cards_guard_update on public.interest_cards;
+drop function if exists public.interest_cards_guard_update();
 drop trigger if exists on_interest_card_created on public.interest_cards;
 create or replace function public.check_mutual_match()
 returns trigger language plpgsql security definer as $$

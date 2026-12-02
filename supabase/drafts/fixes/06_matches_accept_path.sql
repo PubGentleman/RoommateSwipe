@@ -33,8 +33,8 @@ begin
     check (match_type = any (array['mutual'::text, 'super_interest'::text, 'cold'::text, 'support'::text]));
 end $$;
 
--- 3) check_mutual_match: reuse an existing thread between the pair in EITHER order (no duplicate (B,A) row), and also fire when a
---    previous 'pass' is turned into a 'like' (UPDATE) - the old trigger only fired on INSERT.
+-- 3) check_mutual_match: reuse an existing thread between the pair in EITHER order (no duplicate (B,A) row). (v1 also claimed to fire on
+--    pass->like updates; removed in v2, see below.)
 create or replace function public.check_mutual_match()
 returns trigger
 language plpgsql security definer
@@ -81,7 +81,33 @@ begin
 end;
 $$;
 
+-- v2 change (Dec 2, 2026): v1 also fired this trigger on UPDATE OF action. The only UPDATE policy on interest_cards is "Recipients can
+-- update interest cards" (recipient_id = auth.uid()), so the only client that could ever fire it is the RECIPIENT editing the SENDER's
+-- card: that would let someone who liked you flip your 'pass' to 'like' and force a mutual match. Senders cannot update their own
+-- cards at all (RLS), so there is no legitimate pass->like update path. The trigger therefore stays INSERT-only, exactly like before.
 drop trigger if exists on_interest_card_created on public.interest_cards;
 create trigger on_interest_card_created
-  after insert or update of action on public.interest_cards
+  after insert on public.interest_cards
   for each row execute function public.check_mutual_match();
+
+-- 4) Guard (closes a hole that exists today): a recipient may mark a card accepted/passed (status, responded_at) but must not rewrite
+--    the sender's action or the pair. Without this a recipient could flip the sender's 'pass' to 'like' and then like back to force a match.
+--    Service role / SQL editor (auth.uid() IS NULL) are not restricted. The client only updates status/responded_at.
+create or replace function public.interest_cards_guard_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if (select auth.uid()) is null then return new; end if;
+  if new.action is distinct from old.action
+     or new.sender_id is distinct from old.sender_id
+     or new.recipient_id is distinct from old.recipient_id then
+    raise exception 'interest_cards: action, sender_id and recipient_id cannot be changed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_interest_cards_guard_update on public.interest_cards;
+create trigger trg_interest_cards_guard_update before update on public.interest_cards
+  for each row execute function public.interest_cards_guard_update();

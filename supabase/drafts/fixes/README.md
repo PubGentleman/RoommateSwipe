@@ -34,7 +34,9 @@ Written Wed Dec 2, 2026 (America/New_York). Code is on branch `fix-features` in 
 | Step 2 | step2_12b_linter_fixes_remaining | blocks 2-4 of 12 (`12b_linter_fixes_remaining.sql`) |
 | Step 3 | step3_03b_listings_visibility_split_policies (v1 `step3_03_listings_visibility` was applied and rolled back; see applied/step3-03-before.md) | 03 (v2) |
 | Step 4 | step4_02_chat_rls | 02 |
-Still NOT applied: 06, 07, 10, 11. Recommended next order: 06 then 07 (match trigger, sign-up trigger; deploy web with them), then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
+| Step 4b | step4_06_match_trigger | 06 (v2: INSERT-only trigger + interest_cards update guard; v1 kept in `applied/06_matches_accept_path.v1-original.sql`) |
+| Step 4b | step4_07_signup_trigger | 07 |
+Still NOT applied: 10, 11. Web build with Fix 05 + sign-up fields is on a Pages PREVIEW only (https://preview-step4.rhome-web-preview.pages.dev, deployment 1587b55f); production web deploy is still pending. Real sign-up test and a two-account match test are still needed. Follow-up 06b (unique index on least/greatest of matches) proposed. Recommended next order: web production deploy, then 11 (needs Vault key + deployed functions) and 10 (needs counsel decision).
 
 ## Edge Functions to deploy (only after Errol approves; copies in `functions/`)
 Deploy `_shared/` with every function that imports it (`models.ts`, `pi-utils.ts`, `pushNotifications.ts`).
