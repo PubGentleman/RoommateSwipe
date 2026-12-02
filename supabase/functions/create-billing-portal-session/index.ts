@@ -1,3 +1,5 @@
+// DRAFT (not deployed). Fix: deployed v9 (April) read/wrote profiles.stripe_customer_id, a column that does not exist, and its
+// return-URL allow-list excluded the Cloudflare Pages host. Deploy with verify_jwt = true.
 import Stripe from 'https://esm.sh/stripe@12.0.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -24,6 +26,8 @@ function isAllowedReturnUrl(raw: string): boolean {
     if (u.hostname.endsWith('.replit.dev')) return true;
     if (u.hostname.endsWith('.replit.app')) return true;
     if (u.hostname.endsWith('.rhomeapp.io')) return true;
+    // Cloudflare Pages: production alias and branch/preview deploys of the web app
+    if (u.protocol === 'https:' && (u.hostname === 'rhome-web-preview.pages.dev' || u.hostname.endsWith('.rhome-web-preview.pages.dev'))) return true;
     return false;
   } catch {
     return false;
@@ -60,18 +64,22 @@ Deno.serve(async (req) => {
       return jsonError('returnUrl must point to an approved Rhome domain');
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
+    // `profiles.stripe_customer_id` does not exist: the customer id lives on public.subscriptions (not client-writable),
+    // so read and write it with the service role, scoped to the verified caller.
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data: subRow } = await admin
+      .from('subscriptions')
       .select('stripe_customer_id')
-      .eq('id', user.id)
-      .single();
+      .eq('user_id', user.id)
+      .maybeSingle();
 
-    let stripeCustomerId: string | undefined = profile?.stripe_customer_id || undefined;
+    let stripeCustomerId: string | undefined = subRow?.stripe_customer_id || undefined;
 
     if (!stripeCustomerId) {
-      const existing = await stripe.customers.list({ email: user.email, limit: 1 });
-      if (existing.data.length > 0) {
-        stripeCustomerId = existing.data[0].id;
+      // Find a customer THIS user already has (matched by our metadata, never by e-mail alone), else create one.
+      const found = await stripe.customers.search({ query: `metadata['supabase_user_id']:'${user.id}'`, limit: 1 });
+      if (found.data.length > 0) {
+        stripeCustomerId = found.data[0].id;
       } else {
         const customer = await stripe.customers.create({
           email: user.email,
@@ -79,10 +87,9 @@ Deno.serve(async (req) => {
         });
         stripeCustomerId = customer.id;
       }
-      await supabase
-        .from('profiles')
-        .update({ stripe_customer_id: stripeCustomerId })
-        .eq('id', user.id);
+      if (subRow) {
+        await admin.from('subscriptions').update({ stripe_customer_id: stripeCustomerId }).eq('user_id', user.id);
+      }
     }
 
     const session = await stripe.billingPortal.sessions.create({

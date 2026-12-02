@@ -8,20 +8,13 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
 import { getRecentTransactions, formatCents, type Transaction } from '../../services/revenueService';
-import { supabase } from '../../lib/supabase';
+import { openBillingPortal } from '../../services/billingPortalService';
 import { HOST_PLANS } from '../../utils/hostPricing';
 import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
 
 async function openStripePortal() {
   try {
-    const returnUrl = typeof window !== 'undefined' ? window.location.href : 'https://rhomeapp.io/settings';
-    const { data, error } = await supabase.functions.invoke('create-billing-portal-session', {
-      body: { returnUrl },
-    });
-    if (error) throw error;
-    const url = (data as any)?.url;
-    if (!url) throw new Error('No portal URL returned');
-    if (typeof window !== 'undefined') window.location.href = url;
+    await openBillingPortal();
   } catch (e: any) {
     notify(e?.message || 'Could not open Stripe portal');
   }
