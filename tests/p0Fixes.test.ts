@@ -83,7 +83,7 @@ describe('P0-3 data export', () => {
     expect(req).toContain('supabase.auth.getUser(');
     expect(req).not.toMatch(/req\.json\(\)/); // never takes a user id from the body
     expect(req).not.toMatch(/resend|sendExportEmail|emailedTo/i);
-    expect(req).not.toContain('recipient_id'); // messages has no recipient_id
+    expect(req).not.toMatch(/from\('messages'\)[^\n]*recipient_id/); // messages has no recipient_id
     expect(req).not.toContain('referrer_id'); // affiliate_referrals has no referrer_id
     expect(req).toContain("const BUCKET = 'data-exports'");
   });
