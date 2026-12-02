@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
 import { createErrorHandler, logError } from '../utils/errorLogger';
 
@@ -60,17 +61,9 @@ export interface UserData {
 export async function getMyProfile(userId: string) {
   if (!userId) return null;
 
-  const { data: userData } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', userId)
-    .single();
-
-  const { data: profileData } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('user_id', userId)
-    .single();
+  // Own rows: full row (incl. private columns) through the get_my_* RPCs.
+  const { data: userData } = await fetchMyUserRow();
+  const { data: profileData } = await fetchMyProfileRow();
 
   const { data: subscription } = await supabase
     .from('subscriptions')
@@ -82,32 +75,24 @@ export async function getMyProfile(userId: string) {
 }
 
 export async function getUserProfile(userId: string) {
-  const { data: userData } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', userId)
-    .single();
-
-  const { data: profileData } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('user_id', userId)
-    .single();
-
+  // Someone else's rows come back with public columns only; your own id returns the full rows.
+  const { userData, profileData } = await fetchUserAndProfileRows(userId);
   return { user: userData, profile: profileData };
 }
 
 export async function updateUser(userId: string, updates: UserData) {
   if (!userId) throw new Error('Not authenticated');
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('users')
     .update(updates)
     .eq('id', userId)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
+  // Return the full own row (private columns are only readable through the RPC).
+  const { data } = await fetchMyUserRow();
   return data;
 }
 
@@ -119,14 +104,7 @@ export async function updateProfile(userId: string, updates: ProfileData) {
   }
 
   const { data: result, error } = await withRetry(() =>
-    supabase
-      .from('profiles')
-      .upsert(
-        { user_id: userId, ...updates, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      )
-      .select()
-      .single()
+    saveOwnProfileRow({ user_id: userId, ...updates, updated_at: new Date().toISOString() })
   );
 
   if (error) {
@@ -146,7 +124,9 @@ export async function updateProfile(userId: string, updates: ProfileData) {
     triggerPiCacheInvalidation(userId).catch(createErrorHandler('profileService', 'triggerPiCacheInvalidation'));
   }
 
-  return result;
+  // Return the full own row (private columns are only readable through the RPC).
+  const { data: fullRow } = await fetchMyProfileRow();
+  return fullRow ?? result;
 }
 
 const MATCHING_FIELDS: (keyof ProfileData)[] = [

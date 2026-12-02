@@ -1,0 +1,124 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  USER_PUBLIC_COLUMNS, USER_PRIVATE_COLUMNS, PROFILE_PUBLIC_COLUMNS, PROFILE_PRIVATE_COLUMNS,
+  USER_PUBLIC_SELECT, USER_WITH_PROFILE_PUBLIC_SELECT, fetchMyUserRow, fetchMyProfileRow,
+  fetchUserAndProfileRows, fetchOwnUserRowIfSelf, findReferrerId, saveOwnProfileRow,
+} from '../lib/publicColumns';
+import { calls } from './mocks/supabase';
+
+const root = path.resolve(__dirname, '..');
+const migration = fs.readFileSync(
+  path.join(root, 'supabase/migrations/20261202005009_restrict_pii_columns_users_profiles.sql'), 'utf8');
+
+const grantList = (table: string): string[] => {
+  const m = migration.match(new RegExp(`grant select \\(([^)]*)\\) on public\\.${table} to authenticated`));
+  expect(m, `grant block for ${table}`).toBeTruthy();
+  return m![1].split(',').map((s) => s.trim()).filter(Boolean);
+};
+
+describe('PII column privacy for users/profiles', () => {
+  beforeEach(() => { calls.length = 0; });
+
+  it('the app column lists match the migration grants exactly', () => {
+    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual(grantList('users').sort());
+    expect([...PROFILE_PUBLIC_COLUMNS].sort()).toEqual(grantList('profiles').sort());
+  });
+
+  it('public and private lists never overlap', () => {
+    expect(USER_PUBLIC_COLUMNS.filter((c) => (USER_PRIVATE_COLUMNS as readonly string[]).includes(c))).toEqual([]);
+    expect(PROFILE_PUBLIC_COLUMNS.filter((c) => (PROFILE_PRIVATE_COLUMNS as readonly string[]).includes(c))).toEqual([]);
+  });
+
+  it('email, birthday, exact location and billing fields are private; deck/badge fields stay public', () => {
+    for (const c of ['email', 'birthday', 'referral_code', 'referral_credits', 'premium_until', 'host_plan', 'background_check_status', 'identity_verified_at', 'license_document_url', 'privacy_settings', 'free_message_unlock_used'])
+      expect(USER_PRIVATE_COLUMNS).toContain(c);
+    for (const c of ['coordinates', 'ideal_roommate_text', 'safety_mode_enabled', 'pi_auto_match_enabled'])
+      expect(PROFILE_PRIVATE_COLUMNS).toContain(c);
+    for (const c of ['id', 'full_name', 'avatar_url', 'bio', 'age', 'gender', 'occupation', 'city', 'verification', 'identity_verified', 'selfie_verified', 'adult_verified', 'license_verified', 'onboarding_step', 'role', 'last_active_at', 'host_badge'])
+      expect(USER_PUBLIC_COLUMNS).toContain(c);
+    for (const c of ['user_id', 'budget_min', 'budget_max', 'cleanliness', 'sleep_schedule', 'photos', 'interests', 'preferred_neighborhoods', 'dealbreakers', 'search_paused'])
+      expect(PROFILE_PUBLIC_COLUMNS).toContain(c);
+    expect(USER_PUBLIC_SELECT).not.toMatch(/\bemail\b|\bbirthday\b/);
+    expect(USER_WITH_PROFILE_PUBLIC_SELECT).not.toMatch(/\*|\bemail\b|\bbirthday\b|\bcoordinates\b/);
+  });
+
+  it('migration keeps writes untouched and revokes anon', () => {
+    expect(migration).toMatch(/revoke select on public\.users from anon, authenticated/);
+    expect(migration).toMatch(/revoke select on public\.profiles from anon, authenticated/);
+    expect(migration).not.toMatch(/revoke (insert|update|delete|all)[^;]* on public\.(users|profiles)/i);
+    expect(migration).toMatch(/get_my_user[\s\S]*security definer set search_path = ''/);
+    expect(migration).toMatch(/revoke all on function public\.get_my_user\(\) from public, anon/);
+  });
+
+  it('own-row helpers go through the RPCs', async () => {
+    await fetchMyUserRow(); await fetchMyProfileRow();
+    expect(calls.filter((c) => c.rpc).map((c) => c.rpc)).toEqual(['get_my_user', 'get_my_profile']);
+    await findReferrerId('RHOME-ABC123');
+    expect(calls.at(-1)).toMatchObject({ rpc: 'find_referrer_id', args: { p_code: 'RHOME-ABC123' } });
+  });
+
+  it("someone else's id reads public columns only; private reads of others return nothing", async () => {
+    await fetchUserAndProfileRows('11111111-1111-1111-1111-111111111111');
+    const selects = calls.filter((c) => c.op === 'select').map((c) => String(c.args[0]));
+    expect(selects).toHaveLength(2);
+    for (const s of selects) expect(s).not.toMatch(/\*|\bemail\b|\bbirthday\b|\bcoordinates\b/);
+    expect(calls.some((c) => c.rpc)).toBe(false);
+    expect(await fetchOwnUserRowIfSelf('11111111-1111-1111-1111-111111111111')).toEqual({ data: null, error: null });
+  });
+
+  it("client code never reads '*' (or empty select) from users/profiles", () => {
+    const skipDirs = new Set(['node_modules', 'dist', 'tests', 'scripts', '.git', 'supabase', 'web', 'static-pages', 'public', 'expo-public', 'assets']);
+    const allow = new Set(['services/adminService.ts']); // admin dashboard: no admin role exists yet (CHECK role IN renter,host)
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) { if (!skipDirs.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name)); continue; }
+        if (!/\.(ts|tsx)$/.test(e.name)) continue;
+        const rel = path.relative(root, path.join(dir, e.name));
+        if (allow.has(rel)) continue;
+        const src = fs.readFileSync(path.join(dir, e.name), 'utf8');
+        for (const m of src.matchAll(/from\(\s*['"](users|profiles)['"]\s*\)/g)) {
+          const seg = src.slice(m.index!, m.index! + 400).split(/\.from\(/)[1 - 1].split(/;\s*\n/)[0];
+          if (/\.select\(\s*(['"`]\*['"`])?\s*\)/.test(seg) && !/\.(update|insert|upsert)\(/.test(seg.split('.select')[0] + '')) offenders.push(`${rel}: ${seg.replace(/\s+/g, ' ').slice(0, 90)}`);
+        }
+        if (/profile:profiles\(\*\)|users\(\*\)|profiles\(\*\)/.test(src)) offenders.push(`${rel}: embedded (*)`);
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
+  });
+
+  it('saveOwnProfileRow updates first, then inserts when no row exists (no ON CONFLICT upsert)', async () => {
+    const r = await saveOwnProfileRow({ user_id: 'u1', coordinates: { latitude: 1, longitude: 2 }, cleanliness: 4 });
+    const ops = calls.filter((c) => c.table === 'profiles').map((c) => c.op);
+    expect(ops.indexOf('update')).toBeGreaterThanOrEqual(0);
+    expect(ops.indexOf('insert')).toBeGreaterThan(ops.indexOf('update'));
+    expect(ops).not.toContain('upsert');
+    expect(r.error).toBeNull();
+  });
+
+  it('no client upsert on users/profiles touches a private column; no client WHERE on a private column', () => {
+    const priv = [...USER_PRIVATE_COLUMNS, ...PROFILE_PRIVATE_COLUMNS];
+    const skipDirs = new Set(['node_modules', 'dist', 'dist-privacyfix', 'tests', 'scripts', '.git', 'supabase', 'web', 'static-pages', 'public', 'expo-public', 'assets']);
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) { if (!skipDirs.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name)); continue; }
+        if (!/\.(ts|tsx)$/.test(e.name)) continue;
+        const rel = path.relative(root, path.join(dir, e.name));
+        if (rel === 'services/adminService.ts') continue;
+        const src = fs.readFileSync(path.join(dir, e.name), 'utf8');
+        for (const m of src.matchAll(/from\(\s*['"](users|profiles)['"]\s*\)/g)) {
+          const seg = src.slice(m.index!, m.index! + 700).split(/\.from\(/)[1 - 1].split(/;\s*\n/)[0];
+          if (/\.upsert\(/.test(seg) && !/ignoreDuplicates:\s*true/.test(seg) && priv.some((c) => new RegExp(`\\b${c}\\b`).test(seg))) bad.push(`${rel}: upsert with private column`);
+          for (const f of seg.matchAll(/\.(eq|neq|is|in|gt|gte|lt|lte|like|ilike|not|order)\(\s*['"`]([a-z_]+)['"`]/g))
+            if (priv.includes(f[2] as any)) bad.push(`${rel}: ${f[1]}(${f[2]})`);
+        }
+      }
+    };
+    walk(root);
+    expect(bad).toEqual([]);
+  });
+});

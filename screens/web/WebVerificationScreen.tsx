@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 import { createVerificationSession } from '../../services/paymentService';
 import { startBackgroundCheck } from '../../services/backgroundCheckService';
 
+import { fetchMyUserRow } from '../../lib/publicColumns';
 type VerificationState = {
   emailVerified: boolean;
   phone?: string;
@@ -54,7 +55,7 @@ export default function WebVerificationScreen() {
     setLoading(true);
     try {
       const [usrRes, profRes, bgRes] = await Promise.all([
-        supabase.from('users').select('email, phone, verification, identity_verified').eq('id', user.id).maybeSingle(),
+        fetchMyUserRow(),
         supabase.from('profiles').select('instagram_handle, instagram_verified').eq('user_id', user.id).maybeSingle(),
         supabase.from('background_checks')
           .select('status, identity_verified, criminal_clear')

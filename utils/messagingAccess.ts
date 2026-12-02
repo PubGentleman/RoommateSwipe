@@ -2,6 +2,7 @@ import { monthlyPriceLabel } from './planPrice';
 import { User } from '../types/models';
 import { supabase } from '../lib/supabase';
 
+import { fetchMyUserRow } from '../lib/publicColumns';
 function extractBasePlan(plan: string | undefined | null): string {
   if (!plan) return '';
   return plan.replace(/^(agent_|company_)/, '');
@@ -55,25 +56,15 @@ export async function useFreeMessageUnlock(
   userId: string,
   conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from('users')
-    .update({
-      free_message_unlock_used: true,
-      free_message_unlock_conversation_id: conversationId,
-      free_message_unlock_used_at: new Date().toISOString(),
-    })
-    .eq('id', userId)
-    .eq('free_message_unlock_used', false);
+  // Atomic compare-and-set on a private column: done server-side (a client UPDATE ... WHERE
+  // free_message_unlock_used = false would need SELECT on that private column).
+  const { error } = await supabase.rpc('claim_free_message_unlock', { p_conversation_id: conversationId });
 
   if (error) {
     return { success: false, error: 'Free unlock already used or update failed' };
   }
 
-  const { data: check } = await supabase
-    .from('users')
-    .select('free_message_unlock_used, free_message_unlock_conversation_id')
-    .eq('id', userId)
-    .single();
+  const { data: check } = await fetchMyUserRow();
 
   if (!check?.free_message_unlock_used || check?.free_message_unlock_conversation_id !== conversationId) {
     return { success: false, error: 'Unlock was not applied' };

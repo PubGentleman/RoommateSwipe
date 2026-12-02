@@ -12,6 +12,7 @@ import { StorageService } from '../../utils/storage';
 import type { Conversation, Message, Match, Group, Property, Notification } from '../../types/models';
 import { supabase } from '../../lib/supabase';
 
+import { fetchMyUserRow, fetchMyProfileRow } from '../../lib/publicColumns';
 export const DownloadDataScreen = () => {
   if (Platform.OS === 'web') return <WebDownloadDataScreen />;
   const { theme } = useTheme();
@@ -27,8 +28,8 @@ export const DownloadDataScreen = () => {
     const isAgent = user?.hostType === 'agent' || user?.hostType === 'company';
 
     const baseFetches = [
-      supabase.from('users').select('*').eq('id', userId).single(),
-      supabase.from('profiles').select('*').eq('user_id', userId).single(),
+      fetchMyUserRow(),
+      fetchMyProfileRow(),
       supabase.from('matches').select('*').or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`),
       supabase.from('messages').select('*').or(`sender_id.eq.${userId},recipient_id.eq.${userId}`),
       supabase.from('group_members').select('group_id').eq('user_id', userId).then(async ({ data: memberships }) => {

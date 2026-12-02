@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 const TTL_MS = 24 * 60 * 60 * 1000;
 
 export async function getBestMatchToday(userId: string): Promise<{
@@ -32,7 +33,7 @@ export async function getBestMatchToday(userId: string): Promise<{
 
   const { data: otherUser } = await supabase
     .from('users')
-    .select('*, profile:profiles(*)')
+    .select(USER_WITH_PROFILE_PUBLIC_SELECT)
     .eq('id', otherId)
     .single();
 

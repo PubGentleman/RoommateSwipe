@@ -21,6 +21,7 @@ import {
 } from '../../../components/MatchingExtrasOptIn';
 import { MATCHING_FLAGS } from '../../../utils/matchingCore';
 
+import { saveOwnProfileRow } from '../../../lib/publicColumns';
 // Step 6 (optional age range / zodiac) exists only while matching.ageZodiacOptIn is on.
 const EXTRAS_STEP = MATCHING_FLAGS.ageZodiacOptIn ? 6 : -1;
 const TOTAL_STEPS = MATCHING_FLAGS.ageZodiacOptIn ? 7 : 6;
@@ -481,9 +482,7 @@ export default function RoommateOnboardingScreen() {
           ideal_roommate_text: { maxLength: 1000 },
         };
         const sanitizedFields = validateAndSanitize(cleanFields as Record<string, unknown>, ALLOWED_PROFILE_FIELDS, PROFILE_RULES);
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .upsert({ user_id: user.id, ...sanitizedFields }, { onConflict: 'user_id' });
+        const { error: profileError } = await saveOwnProfileRow({ user_id: user.id, ...sanitizedFields });
         if (profileError) console.error('Error saving profile preferences:', profileError);
       }
 

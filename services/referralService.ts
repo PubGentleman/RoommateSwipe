@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import * as Linking from 'expo-linking';
 
+import { fetchMyUserRow, fetchOwnUserRowIfSelf, findReferrerId } from '../lib/publicColumns';
 export interface Referral {
   id: string;
   referrerId: string;
@@ -37,11 +38,7 @@ export interface RewardMilestone {
 }
 
 export async function getMyReferralCode(userId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from('users')
-    .select('referral_code')
-    .eq('id', userId)
-    .single();
+  const { data, error } = await fetchMyUserRow();
   if (error) throw error;
   return data?.referral_code || '';
 }
@@ -95,19 +92,13 @@ export async function trackLinkShare(referrerId: string, method: string) {
 }
 
 export async function processReferralSignup(newUserId: string, referralCode: string) {
-  const { data: referrer } = await supabase
-    .from('users')
-    .select('id')
-    .eq('referral_code', referralCode.toUpperCase())
-    .single();
+  // Resolve the code through an RPC: referral_code is a private column of other people's rows.
+  const referrerId = await findReferrerId(referralCode);
+  const referrer = referrerId ? { id: referrerId } : null;
 
   if (!referrer || referrer.id === newUserId) return;
 
-  const { data: newUser } = await supabase
-    .from('users')
-    .select('email')
-    .eq('id', newUserId)
-    .single();
+  const { data: newUser } = await fetchMyUserRow();
 
   const { data: existingByEmail } = newUser?.email
     ? await supabase
@@ -213,11 +204,7 @@ export async function addCredits(
     referral_id: referralId,
   });
 
-  const { data: user } = await supabase
-    .from('users')
-    .select('referral_credits')
-    .eq('id', userId)
-    .single();
+  const { data: user } = await fetchOwnUserRowIfSelf(userId);
 
   await supabase
     .from('users')
@@ -226,11 +213,7 @@ export async function addCredits(
 }
 
 export async function spendCredits(userId: string, amount: number, description: string) {
-  const { data: user } = await supabase
-    .from('users')
-    .select('referral_credits')
-    .eq('id', userId)
-    .single();
+  const { data: user } = await fetchOwnUserRowIfSelf(userId);
 
   if ((user?.referral_credits || 0) < amount) {
     throw new Error('Insufficient credits');
@@ -303,11 +286,7 @@ export async function getReferralStats(userId: string): Promise<ReferralStats> {
     subscribed: referrals?.filter(r => r.status === 'subscribed').length || 0,
   };
 
-  const { data: user, error: userErr } = await supabase
-    .from('users')
-    .select('referral_credits')
-    .eq('id', userId)
-    .single();
+  const { data: user, error: userErr } = await fetchOwnUserRowIfSelf(userId);
   if (userErr) throw userErr;
 
   const { data: txs, error: txErr } = await supabase

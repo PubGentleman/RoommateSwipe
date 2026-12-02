@@ -18,6 +18,7 @@ import { navigationRef } from '../navigation/navigationRef';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
 
+import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -417,8 +418,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       let [userResult, profileResult, subscriptionResult] = await Promise.all([
-        supabase.from('users').select('*').eq('id', session.user.id).maybeSingle(),
-        supabase.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle(),
+        fetchMyUserRow(),
+        fetchMyProfileRow(),
         supabase.from('subscriptions').select('*').eq('user_id', session.user.id).maybeSingle(),
       ]);
 
@@ -446,7 +447,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data: created, error: createErr } = await supabase
           .from('users')
           .insert(insertPayload)
-          .select('*')
+          .select('id')
           .single();
         if (createErr) {
           console.error('[Auth] Failed to create public.users row for OAuth user:', createErr);
@@ -454,7 +455,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsLoading(false);
           return;
         }
-        userData = created;
+        userData = (await fetchMyUserRow()).data ?? (created as any);
         console.log('[Auth] Created public.users row for new OAuth user:', userData?.id);
       }
 

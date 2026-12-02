@@ -9,6 +9,7 @@ import { shouldLoadMockData } from '../utils/dataUtils';
 import { withTimeout } from '../utils/asyncHelpers';
 import { isNearbyNeighborhood, isSameCity } from '../utils/locationData';
 
+import { PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 const useLocalData = () => shouldLoadMockData() || !isSupabaseConfigured;
 
 const SHORTLIST_KEY = '@rhome/agent_shortlists';
@@ -1332,7 +1333,7 @@ export async function findSimilarRenters(
   const excludeIds = [targetRenter.id, ...existingIds];
   const { data: candidates } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(*)')
+    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete')
     .not('id', 'in', `(${excludeIds.join(',')})`)
@@ -1416,7 +1417,7 @@ export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
 
   const { data, error } = await supabase
     .from('users')
-    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(*)')
+    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .in('id', ids);
 
   if (error || !data) {
@@ -1450,7 +1451,7 @@ export async function getDiscoverableRenters(
   const exclude = [agentId, ...(opts.excludeIds || [])].filter(Boolean);
   let query = supabase
     .from('users')
-    .select('id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(*)')
+    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .eq('role', 'renter')
     .eq('accept_agent_offers', true)
     .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())

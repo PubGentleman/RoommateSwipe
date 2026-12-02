@@ -35,6 +35,7 @@ import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } fr
 import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
 
+import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -229,8 +230,8 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const { blocked, swipes, matchedIds } = await loadExclusions(userId);
 
   const [{ data: viewerUser }, { data: viewerProfile }] = await Promise.all([
-    supabase.from('users').select('*').eq('id', userId).single(),
-    supabase.from('profiles').select('*').eq('user_id', userId).single(),
+    fetchMyUserRow(),
+    fetchMyProfileRow(),
   ]);
 
   const searchType = filters?.searchType ?? viewerProfile?.apartment_search_type;
@@ -264,8 +265,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   let query = supabase
     .from('users')
     .select(`
-      *,
-      profile:profiles(*),
+      ${USER_WITH_PROFILE_PUBLIC_SELECT},
       boost:boosts(is_active, expires_at)
     `)
     .eq('role', 'renter')

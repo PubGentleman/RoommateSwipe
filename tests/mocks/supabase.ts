@@ -13,8 +13,15 @@ const chain = (table: string): any => {
 };
 export const supabase: any = {
   from: (t: string) => chain(t),
-  rpc: async (fn: string, args: any) => { calls.push({ rpc: fn, args }); return { data: true, error: null }; },
+  rpc: (fn: string, args?: any) => {
+    calls.push({ rpc: fn, args });
+    const res = { data: true, error: null };
+    const p: any = Promise.resolve(res);
+    p.single = () => Promise.resolve({ data: null, error: null });
+    p.maybeSingle = () => Promise.resolve({ data: null, error: null });
+    return p;
+  },
   functions: { invoke: async (name: string, opts: any) => { calls.push({ fn: name, opts }); return { data: {}, error: null }; } },
-  auth: { getUser: async () => ({ data: { user: null } }) },
+  auth: { getUser: async () => ({ data: { user: null } }), getSession: async () => ({ data: { session: null } }) },
 };
 export default supabase;

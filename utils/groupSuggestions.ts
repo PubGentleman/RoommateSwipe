@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { calculateGroupCompatibilityScore } from './transitMatching';
 import { RoommateProfile } from '../types/models';
 
+import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 export async function getSuggestedGroupMembers(
   groupId: string,
   currentUserId: string,
@@ -23,7 +24,7 @@ export async function getSuggestedGroupMembers(
 
   const { data: memberUsers } = await supabase
     .from('users')
-    .select('*, profile:profiles(*)')
+    .select(USER_WITH_PROFILE_PUBLIC_SELECT)
     .in('id', memberIds);
 
   const { data: invited } = await supabase
@@ -35,7 +36,7 @@ export async function getSuggestedGroupMembers(
 
   const { data: candidates } = await supabase
     .from('users')
-    .select('*, profile:profiles(*)')
+    .select(USER_WITH_PROFILE_PUBLIC_SELECT)
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete')
     .not('id', 'in', `(${excludeIds.join(',')})`)

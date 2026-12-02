@@ -20,6 +20,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { withTimeout } from '../../utils/asyncHelpers';
 
+import { fetchMyUserRow } from '../../lib/publicColumns';
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Verification'>;
 
 export function VerificationScreen({ navigation, route }: Props) {
@@ -145,11 +146,7 @@ export function VerificationScreen({ navigation, route }: Props) {
     const check = async (): Promise<void> => {
       attempts++;
       try {
-        const { data } = await supabase
-          .from('users')
-          .select('identity_verified, identity_verified_at, background_check_status')
-          .eq('id', user.id)
-          .single();
+        const { data } = await fetchMyUserRow();
 
         const verified = !!data?.identity_verified;
         if (verified) {

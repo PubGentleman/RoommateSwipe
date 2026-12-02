@@ -3,6 +3,7 @@ import { StorageService } from './storage';
 import { detectGroupConflicts, calculateGroupCompatibilityScore } from './transitMatching';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
+import { PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 export type GroupHealthStatus = 'strong' | 'good' | 'at_risk' | 'conflict';
 
 export interface GroupHealthResult {
@@ -45,8 +46,8 @@ export async function getGroupHealth(
 
         if (memberIds.length >= 2) {
           const [profilesResult, usersResult] = await Promise.all([
-            supabase.from('profiles').select('*').in('user_id', memberIds),
-            supabase.from('users').select('id, full_name, age, birthday, gender, zodiac_sign, city').in('id', memberIds),
+            supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).in('user_id', memberIds),
+            supabase.from('users').select('id, full_name, age, gender, zodiac_sign, city').in('id', memberIds),
           ]);
 
           const profiles = profilesResult.data || [];

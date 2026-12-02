@@ -28,6 +28,7 @@ import { PlanBadgeInline } from '../../components/LockedFeatureOverlay';
 import { applyBoostRotation } from '../../utils/boostRotation';
 import { trackImpression } from '../../services/boostImpressionService';
 
+import { USER_PUBLIC_SELECT } from '../../lib/publicColumns';
 const CORAL = '#ff6b5b';
 export default function GroupApartmentSuggestionsScreen() {
   const navigation = useNavigation();
@@ -95,7 +96,7 @@ export default function GroupApartmentSuggestionsScreen() {
 
     const { data: memberData } = await supabase
       .from('users')
-      .select('*')
+      .select(USER_PUBLIC_SELECT)
       .in('id', memberIds);
 
     const memberProfiles: RoommateProfile[] = (memberData || []).map((u: any) => ({

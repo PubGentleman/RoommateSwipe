@@ -4,13 +4,10 @@ import { getAutoClaimLimits } from '../constants/planLimits';
 import { RENTER_PLAN_LIMITS, RenterPlan } from '../constants/renterPlanLimits';
 import { withTimeout } from '../utils/asyncHelpers';
 
+import { fetchMyProfileRow } from '../lib/publicColumns';
 export async function triggerAutoMatch(userId: string): Promise<{ success: boolean; groupId?: string }> {
   try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('apartment_search_type, pi_auto_match_enabled')
-      .eq('user_id', userId)
-      .single();
+    const { data: profile } = await fetchMyProfileRow();
 
     const excluded: (string | null | undefined)[] = ['solo', 'with_partner', 'have_group'];
     if (excluded.includes(profile?.apartment_search_type)) {
@@ -430,11 +427,7 @@ export async function setAutoMatchEnabled(userId: string, enabled: boolean): Pro
 
 export async function isAutoMatchEnabled(userId: string): Promise<boolean> {
   try {
-    const { data } = await supabase
-      .from('profiles')
-      .select('pi_auto_match_enabled')
-      .eq('user_id', userId)
-      .single();
+    const { data } = await fetchMyProfileRow();
     return data?.pi_auto_match_enabled ?? true;
   } catch {
     return true;
@@ -451,11 +444,7 @@ export async function getAutoMatchStats(userId: string): Promise<{
     const [groups, pendingCount, profileData] = await Promise.all([
       getUserAutoGroups(userId),
       getPendingAutoGroupCount(userId),
-      supabase
-        .from('profiles')
-        .select('pi_last_match_attempt')
-        .eq('user_id', userId)
-        .single(),
+      fetchMyProfileRow(),
     ]);
 
     const activeGroup = groups.find(g => g.status === 'forming' || g.status === 'ready') ?? null;

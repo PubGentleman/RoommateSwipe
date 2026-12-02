@@ -12,6 +12,7 @@ import { getHostReviewSummary, getHostReviews, HostReview, ReviewSummary } from 
 import { HostReviewsScreen } from '../shared/HostReviewsScreen';
 import { useTheme } from '@/hooks/useTheme';
 
+import { USER_PUBLIC_SELECT, PROFILE_PUBLIC_SELECT } from '../../lib/publicColumns';
 const ACCENT = '#f59e0b';
 
 type HostPublicProfileParams = {
@@ -69,8 +70,8 @@ export const HostPublicProfileScreen = () => {
     setLoading(true);
     try {
       const [usersRes, profilesRes, listingsRes, summary, reviews] = await Promise.all([
-        supabase.from('users').select('*').eq('id', hostId).single(),
-        supabase.from('profiles').select('*').eq('user_id', hostId).single(),
+        supabase.from('users').select(USER_PUBLIC_SELECT).eq('id', hostId).single(),
+        supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).eq('user_id', hostId).single(),
         supabase.from('listings')
           .select('*')
           .or(`created_by.eq.${hostId},assigned_agent_id.eq.${hostId}`)

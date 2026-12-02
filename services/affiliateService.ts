@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 
+import { fetchOwnUserRowIfSelf } from '../lib/publicColumns';
 export interface Affiliate {
   id: string;
   user_id: string;
@@ -812,11 +813,7 @@ export async function processReferralCommission(
   userId: string,
   plan: string
 ): Promise<void> {
-  const { data: userData } = await supabase
-    .from('users')
-    .select('referred_by_code')
-    .eq('id', userId)
-    .single();
+  const { data: userData } = await fetchOwnUserRowIfSelf(userId);
 
   if (!userData?.referred_by_code) return;
 
@@ -1076,11 +1073,7 @@ export async function saveReferralCode(userId: string, code: string): Promise<vo
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return;
 
-  const { data: existingUser } = await supabase
-    .from('users')
-    .select('referred_by_code')
-    .eq('id', userId)
-    .single();
+  const { data: existingUser } = await fetchOwnUserRowIfSelf(userId);
 
   if (existingUser?.referred_by_code) return;
 

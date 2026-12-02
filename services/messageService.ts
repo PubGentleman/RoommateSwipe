@@ -2,14 +2,12 @@ import { supabase } from '../lib/supabase';
 import { canAccessMessages, canAccessConversation } from '../utils/messagingAccess';
 import { withRetry } from '../utils/retry';
 
+import { fetchMyUserRow } from '../lib/publicColumns';
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
-  const { data: userRow } = await supabase
-    .from('users')
-    .select('role, host_type, agent_plan, company_plan, free_message_unlock_used, free_message_unlock_conversation_id')
-    .eq('id', userId)
-    .single();
+  // Own row incl. private plan/unlock columns -> get_my_user() RPC.
+  const { data: userRow } = await fetchMyUserRow();
 
   if (!userRow) return;
 
