@@ -13,6 +13,13 @@ const C = {
   primary: '#FF6B6B', secondary: '#4ECDC4', line: '#E2E8F0',
 };
 
+// Plain statements about how Rhome works. No people, quotes, ratings or numbers.
+const VALUE_POINTS = [
+  { icon: 'shield', title: 'Verified renters', body: 'Renters can verify with an ID and a selfie check. It confirms identity only, and you decide who you meet.' },
+  { icon: 'tag', title: 'Flat subscriptions', body: 'No placement fees and no per-match fees.' },
+  { icon: 'users', title: 'Roommates and groups', body: 'Match with compatible roommates, form a group, and search for apartments together.' },
+];
+
 export default function WebLoginScreen() {
   const navigation = useNavigation<any>();
   const { login } = useAuth();
@@ -112,16 +119,20 @@ export default function WebLoginScreen() {
 
         {isNarrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
-            <Feather name="message-circle" size={56} color="#fff" style={{ marginBottom: 24 }} />
-            <Text style={s.quote}>"Finding the right roommate changed my life. Rhome made it so easy!"</Text>
-            <View style={s.quoteRow}>
-              <View style={s.qAvatar}><Text style={{ color: '#fff', fontWeight: '700' }}>JM</Text></View>
-              <View>
-                <Text style={{ color: '#fff', fontWeight: '700' }}>Jessica Martinez</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Brooklyn, NY</Text>
-              </View>
+            <Feather name="home" size={56} color="#fff" style={{ marginBottom: 24 }} />
+            <Text style={s.panelTitle}>Find your people, then your home</Text>
+            <View style={{ gap: 18, alignSelf: 'stretch' }}>
+              {VALUE_POINTS.map((v) => (
+                <View key={v.title} style={s.pointRow}>
+                  <View style={s.pointIcon}><Feather name={v.icon as any} size={18} color="#fff" /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.pointTitle}>{v.title}</Text>
+                    <Text style={s.pointBody}>{v.body}</Text>
+                  </View>
+                </View>
+              ))}
             </View>
-            <Feather name="home" size={56} color="#fff" style={{ marginTop: 24 }} />
+            <Text style={s.panelNote}>Rhome is in early preview.</Text>
           </View>
         </View>}
       </View>
@@ -144,7 +155,10 @@ const s = StyleSheet.create({
   orLine: { flex: 1, height: 1, backgroundColor: C.line },
   orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
-  quote: { color: '#fff', fontSize: 18, fontStyle: 'italic', lineHeight: 28, marginBottom: 24, textAlign: 'center' },
-  quoteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  qAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  panelTitle: { color: '#fff', fontSize: 24, fontWeight: '800', lineHeight: 32, marginBottom: 28, textAlign: 'center' },
+  pointRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
+  pointTitle: { color: '#fff', fontWeight: '700', fontSize: 16, marginBottom: 2 },
+  pointBody: { color: 'rgba(255,255,255,0.92)', fontSize: 14, lineHeight: 21 },
+  panelNote: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 28, fontStyle: 'italic' },
 });

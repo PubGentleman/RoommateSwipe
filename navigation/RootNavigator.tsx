@@ -119,7 +119,7 @@ import WebNewPasswordScreen from '../screens/web/WebNewPasswordScreen';
 import WebResetEmailSentScreen from '../screens/web/WebResetEmailSentScreen';
 import WebPrivacySecurityScreen from '../screens/web/WebPrivacySecurityScreen';
 import WebAboutInAppScreen from '../screens/web/WebAboutInAppScreen';
-import WebCompanyGroupInviteScreen from '../screens/web/company/WebCompanyGroupInviteScreen';
+// WebCompanyGroupInviteScreen (hardcoded sample renters: "Alex K.", "Maya R.", match scores) is not routed; WebCompanyGroupInvite → coming soon.
 import WebHostBrowseRentersScreen from '../screens/web/host/WebHostBrowseRentersScreen';
 import WebGroupSetupScreen from '../screens/web/WebGroupSetupScreen';
 import WebHostAnalyticsScreen from '../screens/web/WebHostAnalyticsScreen';
@@ -468,7 +468,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
             <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
             <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
-            <Stack.Screen name="WebCompanyGroupInvite" component={WebCompanyGroupInviteScreen} />
+            <Stack.Screen name="WebCompanyGroupInvite" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebHostBrowseRenters" component={WebHostBrowseRentersScreen} />
             <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
@@ -689,7 +689,7 @@ export const RootNavigator = () => {
             <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
             <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
             <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
-            <Stack.Screen name="WebCompanyGroupInvite" component={WebCompanyGroupInviteScreen} />
+            <Stack.Screen name="WebCompanyGroupInvite" component={AgentToolsComingSoonScreen} />
             <Stack.Screen name="WebHostBrowseRenters" component={WebHostBrowseRentersScreen} />
             <Stack.Screen name="WebGroupSetup" component={WebGroupSetupScreen} />
             <Stack.Screen name="WebHostAnalytics" component={WebHostAnalyticsScreen} />
