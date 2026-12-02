@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, Modal, ScrollView, StyleSheet, Dimensions } from 'react-native';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShortlistItemWithVotes } from '../services/groupVotingService';

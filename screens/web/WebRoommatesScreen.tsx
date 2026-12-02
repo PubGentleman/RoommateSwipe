@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, Image, ActivityIndicator, TextInput } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, ActivityIndicator, TextInput } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { a11yState } from '../../utils/a11y';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useNavigation } from '@react-navigation/native';

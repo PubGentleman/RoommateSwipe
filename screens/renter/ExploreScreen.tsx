@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Image, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicker';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';

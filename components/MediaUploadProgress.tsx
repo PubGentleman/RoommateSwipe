@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { Feather } from './VectorIcons';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 
 interface Props {
   uploading: boolean;

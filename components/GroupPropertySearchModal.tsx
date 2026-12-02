@@ -7,7 +7,7 @@ import { Feather } from '../components/VectorIcons';
 import { ThemedText } from '../components/ThemedText';
 import { useTheme } from '../hooks/useTheme';
 import { Typography, Spacing } from '../constants/theme';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { supabase } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
 import { useAuth } from '../contexts/AuthContext';

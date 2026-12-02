@@ -23,7 +23,7 @@ import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { StorageService } from '../../utils/storage';
 import { Property } from '../../types/models';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 

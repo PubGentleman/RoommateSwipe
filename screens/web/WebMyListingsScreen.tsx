@@ -1,6 +1,7 @@
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, Image, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, ScrollView } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';

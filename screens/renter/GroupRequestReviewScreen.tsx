@@ -19,7 +19,7 @@ import {
   decideOnRequest,
 } from '../../services/groupJoinService';
 import { GroupJoinRequest } from '../../types/models';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { Spacing } from '../../constants/theme';
 
 export default function GroupRequestReviewScreen() {

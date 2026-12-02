@@ -18,7 +18,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
 import { formatDate, isAtLeast18, getTierLimit } from '../../utils/dateUtils';

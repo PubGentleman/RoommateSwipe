@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import WebInterestedUsersScreen from '../web/WebInterestedUsersScreen';
-import { View, FlatList, Pressable, ActivityIndicator, StyleSheet, Image, Platform } from 'react-native';
+import { View, FlatList, Pressable, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';

@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBlockedUsers as supabaseGetBlockedUsers, unblockUser as supabaseUnblockUser } from '../../services/moderationService';
 import { displayNameOf } from '../../utils/displayName';

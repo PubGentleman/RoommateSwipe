@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, Image, ActivityIndicator, Modal, TextInput, Dimensions, Platform } from 'react-native';
+import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, ActivityIndicator, Modal, TextInput, Dimensions, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';

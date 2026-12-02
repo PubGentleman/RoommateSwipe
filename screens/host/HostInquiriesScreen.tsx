@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import WebHostInquiriesScreen from '../web/WebHostInquiriesScreen';
-import { View, Text, StyleSheet, Pressable, Image, ScrollView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { useTheme } from '../../hooks/useTheme';

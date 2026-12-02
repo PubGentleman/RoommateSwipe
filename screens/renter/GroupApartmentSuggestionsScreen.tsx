@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  StyleSheet,
-  Pressable,
-  FlatList,
-  ActivityIndicator,
-  Image,
-  Text,
-} from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, ActivityIndicator, Text } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Animated, { FadeInDown } from 'react-native-reanimated';

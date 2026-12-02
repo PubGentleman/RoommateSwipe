@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, StyleSheet, Pressable, Modal, ActivityIndicator, TextInput, Image, Platform } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Pressable, Modal, ActivityIndicator, TextInput, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import WebBrowseRenterGroupsScreen from '../web/WebBrowseRenterGroupsScreen';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';

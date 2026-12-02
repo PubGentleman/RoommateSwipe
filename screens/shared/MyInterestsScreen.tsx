@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, FlatList, Text, Image } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, Text } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';

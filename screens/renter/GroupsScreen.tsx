@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, Image, InteractionManager, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';

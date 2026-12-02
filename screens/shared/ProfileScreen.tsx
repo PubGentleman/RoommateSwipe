@@ -3,7 +3,7 @@ import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verif
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
 import { whatIDoLine } from '../../utils/matchingCore';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import * as Haptics from 'expo-haptics';

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, Image, Dimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';

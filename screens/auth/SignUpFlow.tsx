@@ -1,23 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { saveSignupChoices, saveSignupPhoto } from '../../services/signupPhotoService';
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  Pressable,
-  Animated,
-  PanResponder,
-  Easing,
-  Dimensions,
-  Platform,
-  ActivityIndicator,
-  ScrollView,
-  Linking,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-} from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, Animated, PanResponder, Easing, Dimensions, Platform, ActivityIndicator, ScrollView, Linking, Keyboard, KeyboardAvoidingView } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import Svg, { Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import WebHostPublicProfileScreen from '../web/WebHostPublicProfileScreen';
-import { View, Text, StyleSheet, Image, Pressable, ScrollView, ActivityIndicator, Modal, Linking, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, Modal, Linking, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';

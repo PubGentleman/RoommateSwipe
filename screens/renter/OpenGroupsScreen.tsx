@@ -9,7 +9,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { getOpenGroups, getMyAgentGroupRequests, requestToJoinAgentGroup } from '../../services/groupJoinService';
 import { OpenGroupListing } from '../../types/models';
 import { supabase } from '../../lib/supabase';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { Spacing } from '../../constants/theme';
 import { needsRoommates } from '../../utils/renterIntentUtils';
 import { ReportBlockModal } from '../../components/ReportBlockModal';

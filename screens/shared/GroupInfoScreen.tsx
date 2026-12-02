@@ -15,7 +15,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { Typography, Spacing } from '../../constants/theme';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useAuth } from '../../contexts/AuthContext';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { getSuggestedGroupMembers } from '../../utils/groupSuggestions';
 import { getGroupHealth, GroupHealthResult } from '../../utils/groupHealthScore';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';

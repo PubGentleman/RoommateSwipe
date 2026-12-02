@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Modal, Pressable, Image, ScrollView } from 'react-native';
+import { View, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import { PrivateRNImage as Image } from './PrivateImage';
 import { a11yState } from '../utils/a11y';
 import * as ImagePicker from 'expo-image-picker';
 import { Feather } from './VectorIcons';

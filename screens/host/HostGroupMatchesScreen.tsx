@@ -28,7 +28,7 @@ import { supabase } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';

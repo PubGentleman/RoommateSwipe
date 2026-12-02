@@ -1,7 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import {
-  View, Text, Pressable, StyleSheet, Dimensions, Animated, Platform, Image, ActivityIndicator,
-} from 'react-native';
+import { View, Text, Pressable, StyleSheet, Dimensions, Animated, Platform, ActivityIndicator } from 'react-native';
+import { PrivateRNImage as Image } from './PrivateImage';
 import { WebView } from 'react-native-webview';
 import { Feather } from './VectorIcons';
 import { Property, User, RoommateProfile, AdvancedPropertyFilter } from '../types/models';

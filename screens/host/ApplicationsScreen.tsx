@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import WebApplicationsScreen from '../web/WebApplicationsScreen';
-import { View, StyleSheet, Pressable, Image, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';

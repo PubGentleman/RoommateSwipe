@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Image, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
+import { PrivateRNImage as Image } from './PrivateImage';
 import { WebView } from 'react-native-webview';
 import { ThemedText } from './ThemedText';
 import { useTheme } from '../hooks/useTheme';

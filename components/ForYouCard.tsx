@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { RecommendedListing } from '../services/recommendationService';
 import { useTheme } from '@/hooks/useTheme';

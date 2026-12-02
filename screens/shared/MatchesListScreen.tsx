@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import WebMatchesListScreen from '../web/WebMatchesListScreen';
-import { View, FlatList, Pressable, StyleSheet, Image, Platform } from 'react-native';
+import { View, FlatList, Pressable, StyleSheet, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';

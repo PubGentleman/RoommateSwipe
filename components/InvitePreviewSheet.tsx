@@ -1,8 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View, Text, Modal, Pressable, TextInput, ScrollView, Image,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
-} from 'react-native';
+import { View, Text, Modal, Pressable, TextInput, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { PrivateRNImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { AgentRenter } from '../services/agentMatchmakerService';
 import { generateAllInviteMessages } from '../utils/inviteMessageGenerator';

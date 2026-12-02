@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, Pressable, StyleSheet, FlatList, Image, RefreshControl, Share } from 'react-native';
+import { View, Text, Pressable, StyleSheet, FlatList, RefreshControl, Share } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '../../components/VectorIcons';

@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { PrivateRNImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { getTraitEmoji, type PublicProfile } from '../services/socialProfileService';
 import { useTheme } from '@/hooks/useTheme';

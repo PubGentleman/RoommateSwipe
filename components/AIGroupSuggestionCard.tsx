@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { StorageService } from '../utils/storage';

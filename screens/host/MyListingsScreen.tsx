@@ -1,7 +1,8 @@
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useState, useCallback } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
-import { View, StyleSheet, Pressable, Text, ScrollView, Image, Modal, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';

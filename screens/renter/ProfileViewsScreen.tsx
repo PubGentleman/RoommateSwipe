@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import WebProfileViewsScreen from '../web/WebProfileViewsScreen';
-import { View, FlatList, StyleSheet, Pressable, Image, Platform } from 'react-native';
+import { View, FlatList, StyleSheet, Pressable, Platform } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemedText } from '@/components/ThemedText';

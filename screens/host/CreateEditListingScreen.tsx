@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable, Image, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { a11yState } from '../../utils/a11y';
 import { palette } from '../../constants/tokens';
 import { Feather } from '../../components/VectorIcons';

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, Pressable, StyleSheet, FlatList, Image, ActivityIndicator,
-} from 'react-native';
+import { View, Text, Pressable, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { AppHeader } from '../../components/AppHeader';
 import { useTheme } from '../../hooks/useTheme';

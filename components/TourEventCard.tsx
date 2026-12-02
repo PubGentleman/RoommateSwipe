@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Feather } from './VectorIcons';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 

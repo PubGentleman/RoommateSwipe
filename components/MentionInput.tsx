@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Keyboard } from 'react-native';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 

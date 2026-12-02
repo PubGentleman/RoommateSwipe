@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, FlatList, StyleSheet, Dimensions } from 'react-native';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { Property } from '../types/models';
 import { RecommendationSection as RecSection } from '../utils/recommendationEngine';

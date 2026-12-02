@@ -13,7 +13,7 @@ import { createGroup as createGroupSupabase, getGroupLimit, getMemberLimit, send
 import { StorageService } from '../../utils/storage';
 import { requireVerification } from '../../utils/verificationGating';
 import { supabase } from '../../lib/supabase';
-import { Image } from 'expo-image';
+import { PrivateImage as Image } from '../../components/PrivateImage';
 import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
