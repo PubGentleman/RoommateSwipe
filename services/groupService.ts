@@ -1050,33 +1050,32 @@ export interface GroupInviteInput {
 }
 
 export async function sendGroupInvites(groupId: string, invites: GroupInviteInput[]): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.id) throw new Error('Not authenticated');
+  // Make sure the group has a working shareable code: the email/SMS carries it (redeemed by join_group_by_code).
+  await getInviteCode(groupId);
+
   const rows = invites.map(inv => ({
     group_id: groupId,
-    invite_email: inv.email || null,
-    invite_phone: inv.phone || null,
+    inviter_id: user.id, // RLS: group_invites_insert_by_member needs inviter_id = auth.uid()
+    invite_email: inv.email?.trim() || null,
+    invite_phone: inv.phone?.trim() || null,
     invite_code: generateGroupInviteCode(),
+    is_couple: !!inv.isCouple,
     delivery_method: inv.email ? 'email' : 'sms',
     delivery_status: 'pending',
     status: 'pending',
   }));
-  const { error } = await supabase.from('group_invites').insert(rows);
+  const { data: inserted, error } = await supabase.from('group_invites').insert(rows).select('id');
   if (error) throw error;
 
-  for (const row of rows) {
+  for (const row of inserted || []) {
     try {
       await withTimeout(
-    supabase.functions.invoke('send-group-invite', {
-        body: {
-          groupId,
-          inviteCode: row.invite_code,
-          email: row.invite_email,
-          phone: row.invite_phone,
-          isCouple: row.is_couple,
-        },
-      }),
-    30000,
-    'send-group-invite'
-  );
+        supabase.functions.invoke('send-group-invite', { body: { inviteId: row.id } }),
+        30000,
+        'send-group-invite'
+      );
     } catch (e) {
       console.warn('[sendGroupInvites] Edge function failed for invite:', e);
     }
@@ -1095,68 +1094,35 @@ export async function getPendingInvitesForGroup(groupId: string) {
 }
 
 export async function resendGroupInvite(inviteId: string): Promise<void> {
-  const { data: invite, error } = await supabase
-    .from('group_invites')
-    .select('*')
-    .eq('id', inviteId)
-    .single();
+  await getInviteCodeForInvite(inviteId);
+  const { data, error } = await supabase.functions.invoke('send-group-invite', { body: { inviteId } });
+  if (error) throw new Error(error.message);
+  if ((data as any)?.error) throw new Error((data as any).error);
+}
+
+async function getInviteCodeForInvite(inviteId: string): Promise<void> {
+  const { data: invite, error } = await supabase.from('group_invites').select('group_id').eq('id', inviteId).single();
   if (error || !invite) throw error || new Error('Invite not found');
-
-  await withTimeout(
-    supabase.functions.invoke('send-group-invite', {
-    body: {
-      groupId: invite.group_id,
-      inviteCode: invite.invite_code,
-      email: invite.invite_email,
-      phone: invite.invite_phone,
-      isCouple: invite.is_couple,
-    },
-  }),
-    30000,
-    'send-group-invite'
-  );
-
-  await supabase
-    .from('group_invites')
-    .update({ delivery_status: 'pending' })
-    .eq('id', inviteId);
+  await getInviteCode(invite.group_id);
 }
 
-export async function checkPendingInvitesForUser(email?: string, phone?: string) {
-  if (!email && !phone) return [];
-  let query = supabase.from('group_invites').select('*, group:groups(id, name, created_by)').eq('status', 'pending');
-  if (email && phone) {
-    query = query.or(`invite_email.eq.${email},invite_phone.eq.${phone}`);
-  } else if (email) {
-    query = query.eq('invite_email', email);
-  } else if (phone) {
-    query = query.eq('invite_phone', phone);
-  }
-  const { data, error } = await query;
-  if (error) return [];
-  return data || [];
+/**
+ * Email/phone invites carry the group's shareable join code (see send-group-invite), so there is nothing to look up by
+ * address: people join through joinGroupByCode. group_invites rows are only readable by the inviter (RLS), so an
+ * address-based lookup could never return anything for the invitee; kept as an explicit empty result for old callers.
+ */
+export async function checkPendingInvitesForUser(_email?: string, _phone?: string) {
+  return [] as any[];
 }
 
+/** Joins through the join_group_by_code RPC (membership inserts are RPC-only). */
 export async function acceptGroupInvite(inviteCode: string, userId: string): Promise<{ groupId: string } | null> {
-  const { data: invite, error } = await supabase
-    .from('group_invites')
-    .select('*')
-    .eq('invite_code', inviteCode)
-    .eq('status', 'pending')
-    .maybeSingle();
-  if (error || !invite) return null;
-
-  await supabase.from('group_invites').update({ status: 'accepted' }).eq('id', invite.id);
-
-  await addMemberToGroup(invite.group_id, userId, 'renter');
-  return { groupId: invite.group_id };
+  const r = await joinGroupByCode(userId, inviteCode);
+  return { groupId: r.groupId };
 }
 
-export async function declineGroupInvite(inviteCode: string): Promise<void> {
-  await supabase
-    .from('group_invites')
-    .update({ status: 'declined' })
-    .eq('invite_code', inviteCode);
+export async function declineGroupInvite(_inviteCode: string): Promise<void> {
+  // Nothing to record: the invitee never owned a group_invites row. Declining just leaves the group alone.
 }
 
 export async function likeListingForGroup(userId: string, groupId: string, listingId: string): Promise<void> {

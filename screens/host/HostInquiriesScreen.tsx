@@ -19,6 +19,7 @@ import { supabase } from '../../lib/supabase';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
+import { notifyMatchAccepted } from '../../services/notificationService';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
@@ -221,24 +222,7 @@ export const HostInquiriesScreen = () => {
       },
     });
 
-    try {
-      await supabase.from('notifications').insert({
-        user_id: card.renterId,
-        type: 'match',
-        title: "It's a Match!",
-        message: `${user.name} accepted your interest for ${card.propertyTitle}`,
-        metadata: {
-          match_id: supabaseMatchId,
-          listing_id: card.propertyId,
-          host_id: user.id,
-          conversation_id: conversationId,
-        },
-        is_read: false,
-        created_at: now.toISOString(),
-      });
-    } catch (e) {
-      console.warn('Failed to insert Supabase match notification:', e);
-    }
+    await notifyMatchAccepted(card.renterId, supabaseMatchId);
 
     await StorageService.addNotification({
       id: `notif-${Date.now()}-accept-host`,

@@ -77,8 +77,9 @@ export default function WebCompanyDashboardScreen() {
         getFillPipeline(user.id).catch(() => [] as FillPipelineItem[]),
         getConversations(user.id).catch(() => [] as Conv[]),
         supabase
-          .from('company_team_members')
-          .select('user_id, role, user:users!company_team_members_user_id_fkey(id, full_name, avatar_url)')
+          .from('team_members')
+          .select('member_id, role, user:users!team_members_member_id_fkey(id, full_name, avatar_url)')
+          .eq('status', 'active')
           .eq('company_id', user.id)
           .limit(8),
         supabase

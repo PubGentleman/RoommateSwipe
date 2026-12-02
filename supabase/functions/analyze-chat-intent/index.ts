@@ -135,10 +135,11 @@ serve(async (req) => {
 
           if (hostRecord?.company_id === userRecord.company_id) {
             const { data: teamCheck } = await supabase
-              .from('company_team_members')
+              .from('team_members')
               .select('id')
               .eq('company_id', userRecord.company_id)
-              .eq('user_id', authUser.id)
+              .eq('member_id', authUser.id)
+              .eq('status', 'active')
               .maybeSingle();
             isCompanyTeamMember = !!teamCheck;
           }

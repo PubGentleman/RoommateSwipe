@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (member.company_user_id !== caller.id) {
+    if (member.company_id !== caller.id) {
       return new Response(
         JSON.stringify({ success: false, message: 'Not authorized for this team' }),
         { status: 403, headers: { 'Content-Type': 'application/json' } }

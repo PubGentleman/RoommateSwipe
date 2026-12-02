@@ -1164,9 +1164,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await Promise.allSettled([
         supabase.from('agent_shortlists').delete().eq('agent_id', userId),
         supabase.from('groups').update({ group_status: 'dissolved' }).eq('created_by_agent', userId),
-        supabase.from('agent_group_invites').update({ status: 'cancelled' }).eq('invited_by', userId).eq('status', 'pending'),
+        supabase.from('agent_group_invites').update({ status: 'cancelled' }).eq('agent_id', userId).eq('status', 'pending'),
         supabase.from('listings').update({ assigned_agent_id: null }).eq('assigned_agent_id', userId),
-        supabase.from('company_team_members').delete().eq('user_id', userId),
+        supabase.from('team_members').delete().eq('member_id', userId),
       ]);
     } catch (e) {
       console.warn('[Auth] Agent data cleanup partial failure:', e);
@@ -2992,8 +2992,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const queryPromise = supabase
           .from('team_members')
-          .select('id, company_user_id, agent_user_id, role, status, permissions, created_at')
-          .eq('company_user_id', user.id)
+          .select('id, company_id, member_id, email, full_name, role, status, invited_at, joined_at, agent_license_number, agent_specialties, created_at')
+          .eq('company_id', user.id)
           .neq('status', 'removed')
           .order('created_at', { ascending: true });
         const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((resolve) =>
@@ -3005,8 +3005,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (data && data.length > 0) {
           return data.map((d: any) => ({
             id: d.id,
-            companyUserId: d.company_user_id,
-            memberUserId: d.member_user_id ?? undefined,
+            companyUserId: d.company_id,
+            memberUserId: d.member_id ?? undefined,
             email: d.email,
             fullName: d.full_name ?? undefined,
             role: d.role,
@@ -3072,7 +3072,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const sanitizedEmail = email.trim().toLowerCase();
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.from('team_members').insert({
-        company_user_id: user.id,
+        company_id: user.id,
         email: sanitizedEmail,
         full_name: name,
         role,
@@ -3100,7 +3100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('team_members')
         .update({ status: 'removed' })
         .eq('id', memberId)
-        .eq('company_user_id', user.id);
+        .eq('company_id', user.id);
     }
   };
 
@@ -3111,7 +3111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('team_members')
         .update({ role })
         .eq('id', memberId)
-        .eq('company_user_id', user.id);
+        .eq('company_id', user.id);
     }
   };
 

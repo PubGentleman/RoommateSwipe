@@ -59,7 +59,7 @@ export function JoinTeamScreen() {
     const { data: company } = await supabase
       .from('users')
       .select('full_name, company_name')
-      .eq('id', member.company_user_id)
+      .eq('id', member.company_id)
       .single();
 
     setCompanyName(company?.company_name || company?.full_name || 'Company');
@@ -79,7 +79,7 @@ export function JoinTeamScreen() {
       const { data: updated, error: tmError } = await supabase
         .from('team_members')
         .update({
-          member_user_id: user.id,
+          member_id: user.id,
           status: 'active',
           joined_at: new Date().toISOString(),
         })

@@ -359,8 +359,8 @@ export async function getCompanyAgents(companyUserId: string): Promise<{ id: str
   try {
     const { data, error } = await supabase
       .from('team_members')
-      .select('member_user_id, full_name, email')
-      .eq('company_user_id', companyUserId)
+      .select('member_id, full_name, email')
+      .eq('company_id', companyUserId)
       .eq('status', 'active')
       .eq('role', 'agent');
 
@@ -371,7 +371,7 @@ export async function getCompanyAgents(companyUserId: string): Promise<{ id: str
         .map(u => ({ id: u.id, full_name: u.full_name || u.name || 'Agent', avatar_url: u.profilePicture }));
     }
 
-    const agentIds = data.filter(d => d.member_user_id).map(d => d.member_user_id);
+    const agentIds = data.filter(d => d.member_id).map(d => d.member_id);
     if (agentIds.length === 0) return [];
 
     const { data: users } = await supabase
@@ -404,10 +404,11 @@ export async function reassignListingAgent(listingId: string, newAgentId: string
 
     if (callerId && listing.host_id !== callerId) {
       const { data: callerTeam } = await supabase
-        .from('company_team_members')
+        .from('team_members')
         .select('company_id, role')
-        .eq('user_id', callerId)
-        .in('role', ['owner', 'manager'])
+        .eq('member_id', callerId)
+        .eq('status', 'active')
+        .in('role', ['admin'])
         .limit(1)
         .single();
 
@@ -417,9 +418,9 @@ export async function reassignListingAgent(listingId: string, newAgentId: string
       }
 
       const { data: ownerTeam } = await supabase
-        .from('company_team_members')
+        .from('team_members')
         .select('company_id')
-        .eq('user_id', listing.host_id)
+        .eq('member_id', listing.host_id)
         .eq('company_id', callerTeam.company_id)
         .limit(1)
         .single();
@@ -445,11 +446,11 @@ export async function getCompanyListingsWithAgents(companyUserId: string): Promi
   try {
     const { data: teamMembers } = await supabase
       .from('team_members')
-      .select('member_user_id')
-      .eq('company_user_id', companyUserId)
+      .select('member_id')
+      .eq('company_id', companyUserId)
       .eq('status', 'active');
 
-    const agentIds = (teamMembers || []).filter(d => d.member_user_id).map(d => d.member_user_id);
+    const agentIds = (teamMembers || []).filter(d => d.member_id).map(d => d.member_id);
     const allHostIds = [companyUserId, ...agentIds];
 
     const { data, error } = await supabase
@@ -529,10 +530,11 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
 }> {
   if (callerId && agentId !== callerId) {
     const { data: callerTeam } = await supabase
-      .from('company_team_members')
+      .from('team_members')
       .select('company_id, role')
-      .eq('user_id', callerId)
-      .in('role', ['owner', 'manager'])
+      .eq('member_id', callerId)
+      .eq('status', 'active')
+      .in('role', ['admin'])
       .limit(1)
       .single();
 
@@ -542,9 +544,9 @@ export async function getAgentDetailData(agentId: string, callerId?: string): Pr
     }
 
     const { data: agentTeam } = await supabase
-      .from('company_team_members')
+      .from('team_members')
       .select('company_id')
-      .eq('user_id', agentId)
+      .eq('member_id', agentId)
       .eq('company_id', callerTeam.company_id)
       .limit(1)
       .single();
@@ -654,10 +656,11 @@ export async function reassignConversation(
 
     if (callerId && group.host_id !== callerId) {
       const { data: callerTeam } = await supabase
-        .from('company_team_members')
+        .from('team_members')
         .select('company_id, role')
-        .eq('user_id', callerId)
-        .in('role', ['owner', 'manager'])
+        .eq('member_id', callerId)
+        .eq('status', 'active')
+        .in('role', ['admin'])
         .limit(1)
         .single();
 
@@ -667,9 +670,9 @@ export async function reassignConversation(
       }
 
       const { data: hostTeam } = await supabase
-        .from('company_team_members')
+        .from('team_members')
         .select('company_id')
-        .eq('user_id', group.host_id)
+        .eq('member_id', group.host_id)
         .eq('company_id', callerTeam.company_id)
         .limit(1)
         .single();

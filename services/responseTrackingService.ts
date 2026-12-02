@@ -156,12 +156,13 @@ export async function calculateResponseRate(agentId: string): Promise<number> {
 export async function getAgentResponseAlerts(companyId: string): Promise<ResponseAlert[]> {
   try {
     const { data: teamMembers } = await supabase
-      .from('company_team_members')
-      .select('user_id')
-      .eq('company_id', companyId);
+      .from('team_members')
+      .select('member_id')
+      .eq('company_id', companyId)
+      .eq('status', 'active');
 
     if (!teamMembers || teamMembers.length === 0) return [];
-    const companyAgentIds = teamMembers.map(m => m.user_id);
+    const companyAgentIds = teamMembers.map(m => m.member_id);
 
     const { data: matches } = await supabase
       .from('matches')
@@ -216,11 +217,12 @@ export async function getAgentResponseAlerts(companyId: string): Promise<Respons
     console.warn('[ResponseTracking] getAgentResponseAlerts DB query failed, falling back:', e);
     const allAlerts = await runResponseStatusCheck();
     const { data: teamMembers } = await supabase
-      .from('company_team_members')
-      .select('user_id')
-      .eq('company_id', companyId);
+      .from('team_members')
+      .select('member_id')
+      .eq('company_id', companyId)
+      .eq('status', 'active');
     if (teamMembers && teamMembers.length > 0) {
-      const companyAgentIds = teamMembers.map(m => m.user_id);
+      const companyAgentIds = teamMembers.map(m => m.member_id);
       return allAlerts.filter(alert => companyAgentIds.includes(alert.agentId));
     }
     return [];
@@ -272,14 +274,8 @@ export async function requestDifferentAgent(
   let ownerId: string | null = null;
 
   try {
-    const { data: companyOwner } = await supabase
-      .from('company_team_members')
-      .select('user_id')
-      .eq('company_id', companyId)
-      .eq('role', 'owner')
-      .limit(1)
-      .single();
-    if (companyOwner) ownerId = companyOwner.user_id;
+    // The company owner is the company account itself (team_members only lists invited members).
+    ownerId = companyId;
   } catch (e) {
     console.warn('[ResponseTracking] Failed to find company owner via Supabase:', e);
   }

@@ -93,7 +93,7 @@ export async function checkTopCompany(companyId: string): Promise<boolean> {
     const { count: teamCount } = await supabase
       .from('team_members')
       .select('id', { count: 'exact', head: true })
-      .eq('company_user_id', companyId)
+      .eq('company_id', companyId)
       .eq('status', 'active');
 
     if ((teamCount || 0) < 2) return false;

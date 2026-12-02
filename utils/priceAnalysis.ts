@@ -30,7 +30,7 @@ export async function analyzePrice(context: PriceContext): Promise<PriceAnalysis
       .select('rent')
       .eq('zip_code', zipCode)
       .eq('bedrooms', bedrooms)
-      .eq('status', 'active')
+      .eq('is_active', true) // listings has no `status` column (live schema)
       .order('rent', { ascending: true });
 
     if (comparables && comparables.length > 0) {
@@ -56,7 +56,7 @@ export async function analyzePrice(context: PriceContext): Promise<PriceAnalysis
 
     hudFairMarketRent = hudData?.rent || null;
   } catch {
-    // HUD table may not exist yet
+    // fair_market_rents is not created (needs real HUD FMR data); the analysis then uses Rhome comparables only
   }
 
   const referencePrice = rhomeMedian || hudFairMarketRent;

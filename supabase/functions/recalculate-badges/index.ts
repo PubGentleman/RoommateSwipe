@@ -213,7 +213,7 @@ async function checkTopCompanyServer(supabase: any, host: any): Promise<string |
   const { count: teamCount } = await supabase
     .from('team_members')
     .select('id', { count: 'exact', head: true })
-    .eq('company_user_id', host.id)
+    .eq('company_id', host.id)
     .eq('status', 'active');
 
   if ((teamCount || 0) < 2) return null;

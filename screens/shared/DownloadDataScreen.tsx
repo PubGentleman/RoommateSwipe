@@ -62,8 +62,8 @@ export const DownloadDataScreen = () => {
         { data: agentGroups },
       ] = await Promise.all([
         supabase.from('agent_shortlists').select('*').eq('agent_id', userId),
-        supabase.from('agent_group_invites').select('*').eq('invited_by', userId),
-        supabase.from('company_team_members').select('*').eq('user_id', userId),
+        supabase.from('agent_group_invites').select('*').eq('agent_id', userId),
+        supabase.from('team_members').select('*').or(`company_id.eq.${userId},member_id.eq.${userId}`),
         supabase.from('groups').select('*').eq('created_by_agent', userId),
       ]);
       agentData = {

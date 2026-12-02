@@ -444,30 +444,8 @@ export async function sendAgentInvites(
     console.warn('[AgentService] sendAgentInvites error:', error.message);
   }
 
-  if (insertedInvites && insertedInvites.length > 0) {
-    const notificationRows = insertedInvites.map(inv => ({
-      user_id: inv.renter_id,
-      type: 'agent_invite',
-      title: `${agentName} wants you in their group!`,
-      body: listing
-        ? `"${listing.title}" - ${listing.bedrooms}BR at $${listing.price?.toLocaleString()}/mo`
-        : 'You have a new group invitation from an agent',
-      data: {
-        agentInviteId: inv.id,
-        groupId,
-        listingTitle: listing?.title,
-        listingRent: listing?.price,
-        listingBedrooms: listing?.bedrooms,
-        groupMembers: memberNames,
-      },
-      read: false,
-    }));
-
-    const { error: notifError } = await supabase.from('notifications').insert(notificationRows);
-    if (notifError) {
-      console.warn('[AgentService] notification insert error:', notifError.message);
-    }
-  }
+  // Renter notifications for these invites are created by the DB trigger notify_agent_group_invite (drafts/fixes/05):
+  // `notifications` only accepts service-role inserts, so the old client-side insert always failed.
 
   await supabase
     .from('groups')
@@ -1252,7 +1230,7 @@ export async function addMemberToGroup(groupId: string, renterId: string, agentI
 
   const { error } = await supabase
     .from('agent_group_invites')
-    .insert({ group_id: groupId, renter_id: renterId, status: 'pending', invited_by: agentId });
+    .insert({ group_id: groupId, renter_id: renterId, status: 'pending', agent_id: agentId });
 
   if (error) return { success: false, error: error.message };
   return { success: true };
@@ -1417,7 +1395,7 @@ export async function getRentersByIds(ids: string[]): Promise<AgentRenter[]> {
 
   const { data, error } = await supabase
     .from('users')
-    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
+    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .in('id', ids);
 
   if (error || !data) {
@@ -1451,7 +1429,7 @@ export async function getDiscoverableRenters(
   const exclude = [agentId, ...(opts.excludeIds || [])].filter(Boolean);
   let query = supabase
     .from('users')
-    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, commute_address, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
+    .select(`id, full_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_PUBLIC_SELECT})`)
     .eq('role', 'renter')
     .eq('accept_agent_offers', true)
     .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
@@ -1508,7 +1486,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     guestPolicy: p?.guest_policy,
     noiseTolerance: p?.noise_tolerance,
     workLocation: p?.work_location,
-    commuteAddress: user.commute_address || p?.commute_address,
+    commuteAddress: undefined, // commute address is private (self-only); never exposed to hosts/agents
     lastActiveAt: user.last_active_at,
   };
 }

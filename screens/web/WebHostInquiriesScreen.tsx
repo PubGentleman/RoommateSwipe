@@ -8,6 +8,7 @@ import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from
 import { updateGroup } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
+import { notifyMatchAccepted } from '../../services/notificationService';
 
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
@@ -146,25 +147,7 @@ export default function WebHostInquiriesScreen() {
           console.warn('[WebHostInquiries] group accept sync failed', err?.message || err);
         }
       }
-      try {
-        const { error: notifErr } = await supabase.from('notifications').insert({
-          user_id: i.senderId,
-          type: 'match',
-          title: "It's a Match!",
-          message: `${(user as any)?.name || (user as any)?.full_name || 'The host'} accepted your interest for ${i.listingTitle}`,
-          metadata: {
-            match_id: (result as any)?.match?.id,
-            listing_id: i.listingId,
-            host_id: user.id,
-            interest_card_id: i.id,
-          },
-          is_read: false,
-          created_at: new Date().toISOString(),
-        });
-        if (notifErr) throw notifErr;
-      } catch (err: any) {
-        console.warn('[WebHostInquiries] match notification insert failed', err?.message || err);
-      }
+      await notifyMatchAccepted(i.senderId, (result as any)?.match?.id);
       notify(`Accepted inquiry from ${i.senderName}`);
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'accepted' } : p));
     } catch (err: any) {

@@ -46,6 +46,7 @@ import { getHostReviewSummary } from '../../services/reviewService';
 import { getMonthlyUsageCount, getHostPiMonthlyLimit } from '../../services/piMatchingService';
 import { getAvailableGroups } from '../../services/piAutoMatchService';
 import { useTheme } from '@/hooks/useTheme';
+import { notifyMatchAccepted } from '../../services/notificationService';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -387,7 +388,7 @@ export const HostDashboardScreen = () => {
           const { count: tmCount } = await supabase
             .from('team_members')
             .select('id', { count: 'exact', head: true })
-            .eq('company_user_id', user.id)
+            .eq('company_id', user.id)
             .eq('status', 'active');
           setTeamMemberCount(tmCount || 0);
         } catch { setTeamMemberCount(0); }
@@ -519,24 +520,7 @@ export const HostDashboardScreen = () => {
       data: { interestCardId: card.id, conversationId, propertyId: card.propertyId, fromUserId: user.id, fromUserName: user.name, fromUserPhoto: user.profilePicture },
     });
 
-    try {
-      await supabase.from('notifications').insert({
-        user_id: card.renterId,
-        type: 'match',
-        title: "It's a Match!",
-        message: `${user.name} accepted your interest for ${card.propertyTitle}`,
-        metadata: {
-          match_id: supabaseMatchId,
-          listing_id: card.propertyId,
-          host_id: user.id,
-          conversation_id: conversationId,
-        },
-        is_read: false,
-        created_at: now.toISOString(),
-      });
-    } catch (e) {
-      console.warn('Failed to insert Supabase match notification:', e);
-    }
+    await notifyMatchAccepted(card.renterId, supabaseMatchId);
 
     await refreshUnreadCount();
     setInquiries(prev =>

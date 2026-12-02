@@ -235,3 +235,25 @@ export function subscribeToNotifications(userId: string, onNotification: (notifi
     supabase.removeChannel(channel);
   };
 }
+
+
+/**
+ * Tell the other side of a new match. The `notifications` table only accepts INSERTs from the service role, so the client asks
+ * the send-push-notification function (client branch: fixed template, needs a real match between the two users), which writes the
+ * in-app notification AND sends the push. Never throws: a failed notification must not block accepting an inquiry.
+ */
+export async function notifyMatchAccepted(recipientId: string, matchId?: string | null): Promise<void> {
+  try {
+    await supabase.functions.invoke('send-push-notification', {
+      body: {
+        userId: recipientId,
+        type: 'interest_accepted',
+        title: "It's a match!", // ignored by the new function (server template); kept for the currently deployed version
+        body: 'You have a new match. Start chatting!',
+        data: matchId ? { matchId } : {},
+      },
+    });
+  } catch (e) {
+    console.warn('[notifyMatchAccepted] failed', e);
+  }
+}
