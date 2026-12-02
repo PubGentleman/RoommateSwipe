@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { GENDER_TERMS_LINE } from '../../constants/genderFieldCopy';
 const ACCENT = '#FF6B6B';
 
 const ACCENT_DARK = '#e83a2a';
@@ -123,6 +124,7 @@ export default function TermsOfServiceScreen() {
           <BulletItem>All activity that occurs under your account</BulletItem>
           <BulletItem>Updating your profile information as needed</BulletItem>
           <P>We may suspend or terminate accounts that contain false, misleading, or inappropriate information.</P>
+          <P>{GENDER_TERMS_LINE}</P>
         </Section>
 
         <Section num="03" title="Use of the Services">

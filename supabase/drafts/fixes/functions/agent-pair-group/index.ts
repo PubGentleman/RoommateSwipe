@@ -66,7 +66,6 @@ serve(async (req) => {
         age,
         occupation,
         city,
-        gender,
         profile:profiles(
           budget_max,
           budget_per_person_min,
@@ -138,7 +137,7 @@ RESPONSE FORMAT:
       const p = Array.isArray(r.profile) ? r.profile[0] : (r.profile ?? {});
       const interests = p.interests?.length ? p.interests : (p.interest_tags ?? []);
       return `RENTER: ${displayNameOf(r, 'Renter')} (ID: ${r.id})
-  Age: ${r.age} | Gender: ${r.gender ?? 'not specified'} | Occupation: ${r.occupation}
+  Age: ${r.age} | Occupation: ${r.occupation}
   Budget: $${p.budget_per_person_min ?? 0}–$${p.budget_per_person_max ?? p.budget_max ?? 0}/mo per person
   Move-in: ${p.move_in_date ?? 'flexible'}
   Sleep schedule: ${p.sleep_schedule ?? 'not specified'}

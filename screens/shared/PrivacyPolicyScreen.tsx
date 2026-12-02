@@ -6,6 +6,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Typography, Spacing } from '../../constants/theme';
 import { deletionPolicyParagraph } from '../../constants/deletionCopy';
+import { GENDER_PRIVACY_LINE } from '../../constants/genderFieldCopy';
 
 export default function PrivacyPolicyScreen() {
   if (Platform.OS === 'web') return <WebPrivacyPolicyScreen />;
@@ -76,6 +77,7 @@ export default function PrivacyPolicyScreen() {
               You may disable location access at any time in your device settings.
             </ThemedText>
           </SubSection>
+          <ThemedText style={[Typography.body, { marginTop: Spacing.md }]}>{GENDER_PRIVACY_LINE}</ThemedText>
         </Section>
 
         <Section title="2. How We Use Your Information">

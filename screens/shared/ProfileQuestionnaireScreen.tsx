@@ -57,6 +57,9 @@ import { updateProfile } from '../../services/profileService';
 import { AppHeader } from '../../components/AppHeader';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { tokens } from '../../constants/tokens';
+import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
+import { normalizeSelfGender } from '../../utils/matchingCore';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -390,7 +393,6 @@ export const ProfileQuestionnaireScreen = () => {
           user.name?.trim() &&
           user.email?.trim() &&
           (pd.bio?.trim()?.length ?? 0) >= 20 &&
-          pd.gender &&
           user.birthday
         );
       case 'budgetLocation':
@@ -499,7 +501,8 @@ export const ProfileQuestionnaireScreen = () => {
   const [expandedBoroughs, setExpandedBoroughs] = useState<string[]>([]);
   const [zipCode, setZipCode] = useState(user?.zip_code || '');
   const [occupation, setOccupation] = useState(user?.profileData?.occupation || '');
-  const [gender, setGender] = useState<'male' | 'female' | 'other' | undefined>(user?.profileData?.gender);
+  // Optional field (constants/genderFieldCopy.ts): no default, nothing is inferred; a legacy value is normalized, anything else shows as skipped.
+  const [gender, setGender] = useState<GenderFieldValue | undefined>(() => { const g = normalizeSelfGender(user?.profileData?.gender); return g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined; });
   const [sleepSchedule, setSleepSchedule] = useState<'early_sleeper' | 'late_sleeper' | 'flexible' | 'irregular' | undefined>(user?.profileData?.preferences?.sleepSchedule);
   const [cleanliness, setCleanliness] = useState<'very_tidy' | 'moderately_tidy' | 'relaxed' | undefined>(user?.profileData?.preferences?.cleanliness);
   const [guestPolicy, setGuestPolicy] = useState<'rarely' | 'occasionally' | 'frequently' | 'prefer_no_guests' | undefined>(user?.profileData?.preferences?.guestPolicy);
@@ -686,7 +689,6 @@ export const ProfileQuestionnaireScreen = () => {
           if (!birthday.trim()) { await showAlert({ title: 'Required', message: 'Please enter your date of birth', variant: 'warning' }); return false; }
           const v = validateBirthday(birthday);
           if (!v.valid) { setBirthdayError(v.error); await showAlert({ title: 'Error', message: v.error, variant: 'warning' }); return false; }
-          if (!gender) { await showAlert({ title: 'Required', message: 'Please select your gender', variant: 'warning' }); return false; }
         }
         const bioLabel = isHostProfessional ? 'about your company' : 'about yourself';
         if (bio.trim().length < 20) { await showAlert({ title: 'Required', message: `Please write at least 20 characters ${bioLabel}`, variant: 'warning' }); return false; }
@@ -778,7 +780,7 @@ export const ProfileQuestionnaireScreen = () => {
         coordinates: (selectedNeighborhood || preferredNeighborhoods[0]) ? getCoordinatesFromNeighborhood(selectedNeighborhood || preferredNeighborhoods[0]) || undefined : undefined,
         occupation: occupation.trim() || undefined,
         interests: interests.length > 0 ? interests : undefined,
-        gender,
+        gender: (gender ?? null) as any, // null clears it; skipping is always allowed
         dealbreakers,
         personalityAnswers: Object.keys(personalityAnswers).length > 0 ? personalityAnswers : undefined,
         profileNote: profileNote.trim() || undefined,
@@ -1052,20 +1054,22 @@ export const ProfileQuestionnaireScreen = () => {
                     initialDate={birthday || undefined}
                   />
                 </View>
-                {renderSectionLabel('Gender *')}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <OptionCard icon="user" label="Male" selected={gender === 'male'} onPress={() => setGender('male')} accentColor="#3b82f6" />
-                  <OptionCard icon="user" label="Female" selected={gender === 'female'} onPress={() => setGender('female')} accentColor="#ec4899" />
+                {renderSectionLabel(GENDER_FIELD.label)}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {GENDER_FIELD.options.map((o) => (
+                    <Pressable
+                      key={o.value}
+                      testID={`gender-${o.value}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: gender === o.value }}
+                      onPress={() => setGender(nextGenderValue(gender, o.value))}
+                      style={[styles.optionCard, { width: '47%' }, gender === o.value ? { borderColor: tokens.primary, backgroundColor: 'rgba(255,107,107,0.12)' } : null]}
+                    >
+                      <Text style={[styles.optionCardLabel, gender === o.value ? { color: tokens.primaryText } : null]}>{o.label}</Text>
+                    </Pressable>
+                  ))}
                 </View>
-                <Pressable
-                  onPress={() => setGender('other')}
-                  style={[styles.optionCard, { width: '47%', marginTop: 10 }, gender === 'other' ? { borderColor: '#A855F7', backgroundColor: 'rgba(168,85,247,0.12)' } : null]}
-                >
-                  <View style={[styles.optionCardIconWrap, { backgroundColor: 'rgba(168,85,247,0.15)' }]}>
-                    <Feather name="heart" size={22} color={gender === 'other' ? '#A855F7' : theme.textMuted} />
-                  </View>
-                  <Text style={[styles.optionCardLabel, gender === 'other' ? { color: '#A855F7' } : null]}>Other</Text>
-                </Pressable>
+                <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 8 }}>{GENDER_FIELD.help}</Text>
               </>
             ) : null}
             <View style={{ marginTop: 20 }}>

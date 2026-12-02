@@ -11,6 +11,7 @@ import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardi
 import { birthdayProblem } from '../../utils/signupValidation';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
+import { GENDER_FIELD, nextGenderValue } from '../../constants/genderFieldCopy';
 import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../components/MatchingExtrasOptIn';
@@ -20,14 +21,8 @@ type Section = typeof ALL_SECTIONS[number];
 const SECTIONS: Section[] = ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || MATCHING_FLAGS.ageZodiacOptIn);
 
 const INTEREST_TAGS = ['Yoga', 'Running', 'Cooking', 'Coffee', 'Art', 'Music', 'Hiking', 'Travel', 'Reading', 'Gaming', 'Movies', 'Photography', 'Fitness', 'Foodie', 'Concerts', 'Volunteering', 'Tech', 'Fashion'];
-// R6: canonical lowercase values (the deck filters compare these); labels are display only.
-const GENDERS: Array<{ k: string; label: string }> = [
-  { k: 'woman', label: 'Woman' },
-  { k: 'man', label: 'Man' },
-  { k: 'nonbinary', label: 'Nonbinary' },
-  { k: 'self_describe', label: 'Self-describe' },
-  { k: 'prefer_not_to_say', label: 'Prefer not to say' },
-];
+// Optional gender field: one shared definition (constants/genderFieldCopy.ts). Canonical lowercase values; labels are display only.
+const GENDERS: Array<{ k: string; label: string }> = GENDER_FIELD.options.map((o) => ({ k: o.value, label: o.label }));
 // R5: schedule overlap instead of occupation.
 const WORK_HOURS = [
   { k: 'day', label: 'Daytime' },
@@ -106,7 +101,7 @@ export default function WebProfileQuestionnaireScreen() {
       setFullName(u.full_name || '');
       setBirthday(u.birthday || '');
       // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
-      setGender(normalizeSelfGender(u.gender) || '');
+      { const g = normalizeSelfGender(u.gender); setGender(g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : ''); }
       setGenderSelfDescription(u.gender_self_description || '');
       setWhatIDo(u.what_i_do || ''); // never prefilled from occupation
       setCity(u.city || u.location || '');
@@ -175,8 +170,8 @@ export default function WebProfileQuestionnaireScreen() {
       const userUpdates: any = {
         full_name: fullName.trim(),
         birthday: birthday.trim() || undefined,
-        gender: normalizeSelfGender(gender) || undefined,
-        gender_self_description: gender === 'self_describe' ? (genderSelfDescription.trim() || undefined) : null,
+        gender: normalizeSelfGender(gender) || null, // optional: null clears it
+        gender_self_description: null,
         what_i_do: whatIDo.trim().slice(0, WHAT_I_DO_MAX) || null,
         city: city.trim() || undefined,
         bio: bio.trim() || undefined,
@@ -288,17 +283,15 @@ export default function WebProfileQuestionnaireScreen() {
               <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
               <Field label="Birthday (YYYY-MM-DD)" value={birthday} onChangeText={setBirthday} placeholder="1998-04-22" />
               <View>
-                <Text style={s.label}>Gender</Text>
+                <Text style={s.label}>{GENDER_FIELD.label}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {GENDERS.map((g) => (
-                    <Pressable key={g.k} onPress={() => setGender(g.k)}>
+                    <Pressable key={g.k} testID={`gender-${g.k}`} accessibilityRole="button" accessibilityState={{ selected: gender === g.k }} onPress={() => setGender(nextGenderValue(gender, g.k as any) ?? '')}>
                       <Badge variant={gender === g.k ? 'primary' : 'neutral'}>{g.label}</Badge>
                     </Pressable>
                   ))}
                 </View>
-                {gender === 'self_describe' ? (
-                  <TextInput value={genderSelfDescription} onChangeText={setGenderSelfDescription} placeholder="In your own words (optional, never used for matching)" placeholderTextColor={C.ink4} style={[s.input, { marginTop: 8 }]} />
-                ) : null}
+                <Text style={{ color: C.ink4, fontSize: 12, marginTop: 6 }}>{GENDER_FIELD.help}</Text>
               </View>
               <Field label="What I do (optional). Shown only to other renters, never to hosts. Not used for matching, search or Pi. Leave blank to hide." value={whatIDo} onChangeText={(v: string) => setWhatIDo(v.slice(0, WHAT_I_DO_MAX))} placeholder="e.g. I bake on weekends" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />

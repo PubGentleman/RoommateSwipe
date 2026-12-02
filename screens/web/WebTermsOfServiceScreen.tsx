@@ -1,5 +1,6 @@
 import React from 'react';
 import { LegalDraftPage } from './_legalDraft';
+import { GENDER_TERMS_LINE } from '../../constants/genderFieldCopy';
 
 /** /terms — short DRAFT terms (Legal, Nov 30 2026). Not final; pending attorney review. */
 const SECTIONS = [
@@ -16,7 +17,7 @@ const SECTIONS = [
   },
   {
     title: 'Your account',
-    body: 'You must give accurate information and keep your sign-in details secure. Minimum age and eligibility: TBD.',
+    body: ['You must give accurate information and keep your sign-in details secure. Minimum age and eligibility: TBD.', GENDER_TERMS_LINE],
   },
   {
     title: 'Conduct and listings',

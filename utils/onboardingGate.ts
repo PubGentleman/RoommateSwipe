@@ -49,10 +49,10 @@ export function isAccountPaused(user: GateUser | null | undefined): boolean {
 }
 
 /** Minimum the web questionnaire needs before it may finish onboarding (native has its own step validation). */
-export function webOnboardingProblem(f: { fullName: string; birthday: string; gender: string; bio: string }): string | null {
+export function webOnboardingProblem(f: { fullName: string; birthday: string; gender?: string; bio: string }): string | null {
   if (!f.fullName.trim()) return 'Enter your name';
   if (!f.birthday.trim()) return 'Enter your date of birth';
-  if (!f.gender.trim()) return 'Choose how you describe yourself';
+  // Gender is optional (constants/genderFieldCopy.ts): skipping never blocks onboarding.
   if (f.bio.trim().length < 20) return 'Write at least 20 characters about yourself';
   return null;
 }

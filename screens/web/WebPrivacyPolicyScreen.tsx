@@ -1,6 +1,7 @@
 import React from 'react';
 import { LegalDraftPage } from './_legalDraft';
 import { deletionPolicyParagraph } from '../../constants/deletionCopy';
+import { GENDER_PRIVACY_LINE } from '../../constants/genderFieldCopy';
 
 /**
  * /privacy — short, honest DRAFT privacy notice (Legal, Nov 30 2026). Pending attorney review.
@@ -18,6 +19,10 @@ const SECTIONS = [
       'Payments: if you buy a plan or an extra, the payment provider handles your card details. We receive the payment status, not your full card number.',
       'Usage and device information: app activity, crash and error reports, and approximate location if you allow it (used for maps and nearby listings).',
     ],
+  },
+  {
+    title: 'Gender (optional)',
+    body: GENDER_PRIVACY_LINE,
   },
   {
     title: 'How we use it',

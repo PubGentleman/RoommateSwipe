@@ -121,7 +121,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
           ) : null}
         </View>
         <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 1 }}>
-          {[item.occupation, item.zodiacSign, item.gender].filter(Boolean).join(' \u00B7 ')}
+          {[item.occupation, item.zodiacSign].filter(Boolean).join(' \u00B7 ')}
         </ThemedText>
         {item.bio ? (
           <ThemedText

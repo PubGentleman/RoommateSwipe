@@ -67,7 +67,9 @@ describe('birthdayProblem / web onboarding', () => {
     expect(webOnboardingProblem(ok)).toBeNull();
     expect(webOnboardingProblem({ ...ok, fullName: ' ' })).toMatch(/name/);
     expect(webOnboardingProblem({ ...ok, birthday: '' })).toMatch(/birth/);
-    expect(webOnboardingProblem({ ...ok, gender: '' })).toMatch(/describe/);
+    // gender is optional: skipping never blocks onboarding
+    expect(webOnboardingProblem({ ...ok, gender: '' })).toBeNull();
+    expect(webOnboardingProblem({ fullName: ok.fullName, birthday: ok.birthday, bio: ok.bio })).toBeNull();
     expect(webOnboardingProblem({ ...ok, bio: 'short' })).toMatch(/20 characters/);
   });
 });
