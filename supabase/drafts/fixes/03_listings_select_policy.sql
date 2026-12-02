@@ -30,12 +30,18 @@ $$;
 revoke all on function public.can_view_listing_row(uuid) from public, anon;
 grant execute on function public.can_view_listing_row(uuid) to authenticated;
 
+-- v2 (Dec 2, 2026): v1 used ONE policy `to anon, authenticated` that called can_view_listing_row(); anon has no EXECUTE on it, and
+-- Postgres checks that permission when the policy is planned, so signed-out Explore returned 401 (v1 was applied and rolled back within
+-- about a minute, see fixes/applied/step3-03-before.md). v2 splits it: a public policy with NO function call (anon + authenticated), and a
+-- related-rows policy for authenticated only (the function is executable only by authenticated). Permissive policies are OR-ed.
 drop policy if exists "Anyone can view active listings" on public.listings;
 drop policy if exists "Listings visible to authenticated users" on public.listings;
 drop policy if exists "listings_select_public_active_or_related" on public.listings;
-create policy "listings_select_public_active_or_related" on public.listings
+drop policy if exists "listings_select_public_active" on public.listings;
+drop policy if exists "listings_select_related_authenticated" on public.listings;
+create policy "listings_select_public_active" on public.listings
   for select to anon, authenticated
-  using (
-    (coalesce(is_active, false) and not coalesce(is_rented, false) and not coalesce(is_paused, false) and not coalesce(auto_hidden, false))
-    or public.can_view_listing_row(id)
-  );
+  using (coalesce(is_active, false) and not coalesce(is_rented, false) and not coalesce(is_paused, false) and not coalesce(auto_hidden, false));
+create policy "listings_select_related_authenticated" on public.listings
+  for select to authenticated
+  using (public.can_view_listing_row(id));
