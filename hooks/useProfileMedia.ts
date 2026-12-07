@@ -65,10 +65,8 @@ export function useProfileMedia(userId?: string) {
     try {
       const url = await uploadProfilePhoto(userId, picked.uri, picked.name);
       const next = [...photos, url];
-      // updateProfile enforces 3+ photos minimum on save; only persist when safe.
-      if (next.length >= 3) {
-        await updateProfile(userId, { photos: next });
-      }
+      // One photo is enough to save (Errol, Dec 2 2026). Every upload is persisted, so nothing disappears on reload.
+      await updateProfile(userId, { photos: next });
       setPhotos(next);
       notify('Photo uploaded');
     } catch (e: any) {

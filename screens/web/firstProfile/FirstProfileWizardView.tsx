@@ -1,0 +1,316 @@
+import React from 'react';
+import { View, Text, Pressable, TextInput, ScrollView, ActivityIndicator, StyleSheet, Image as RNImage } from 'react-native';
+import { C, R } from '../_shell';
+import { a11yState } from '../../../utils/a11y';
+import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../../constants/genderFieldCopy';
+import { ProfilePreviewCard } from '../../../components/web/ProfilePreviewCard';
+import {
+  WIZARD_STEPS, PAYOFF_INDEX, MAX_PROFILE_PHOTOS, MAX_AREAS, BIO_MAX_CHARS, NAME_MAX_CHARS, BIO_STARTERS,
+  areasByBorough, toggleArea, applyBioStarter, canContinue, continueHint, requiredProgress, type WizardDraft,
+} from '../../../utils/firstProfileWizard';
+
+/**
+ * Presentational first-time profile wizard (web). All data loading/saving lives in WebFirstProfileWizardScreen; this file only renders,
+ * so it can be unit tested and statically previewed without Supabase. One question per screen, big tap targets, live card, real progress.
+ */
+export interface FirstProfileWizardViewProps {
+  index: number;
+  draft: WizardDraft;
+  onChange: (patch: Partial<WizardDraft>) => void;
+  onNext: () => void;
+  onBack: () => void;
+  onSkip: () => void;
+  saving: boolean;
+  error: string | null;
+  milestone: string | null;
+  photo: { uploading: boolean; onPick: () => void; onRemove: (url: string) => void; googlePhoto: string | null; onUseGoogle: () => void };
+  payoff: { headline: string; detail: string; onExplore: () => void; onBoost: () => void; finishing: 'explore' | 'boost' | null; boostLabel: string };
+  Img?: React.ComponentType<any>;
+  width: number;
+  reduceMotion?: boolean;
+}
+
+const enter = (reduce?: boolean): any => (reduce ? {} : {
+  animationKeyframes: [{ from: { opacity: 0, transform: [{ translateY: 10 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } }],
+  animationDuration: '240ms', animationTimingFunction: 'ease-out',
+});
+const ease = (reduce?: boolean): any => (reduce ? {} : { transitionProperty: 'background-color, border-color, transform, width', transitionDuration: '160ms' });
+
+export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
+  const wide = p.width >= 900;
+  const onPayoff = p.index >= PAYOFF_INDEX;
+  const step = onPayoff ? null : WIZARD_STEPS[p.index];
+  const prog = requiredProgress(p.draft);
+  const ok = step ? canContinue(step.id, p.draft) : true;
+  const hint = step ? continueHint(step.id, p.draft) : null;
+  const highlight = step && step.id !== 'gender' ? step.id : null;
+
+  const preview = (
+    <ProfilePreviewCard photo={p.draft.photos[0]} fullName={p.draft.fullName} bio={p.draft.bio} areas={p.draft.areas}
+      highlight={highlight as any} Img={p.Img} compact={!wide && !onPayoff} />
+  );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ flexGrow: 1 }} testID="first-profile-wizard">
+      <View style={[s.page, wide && { paddingTop: 48 }]}>
+        <Progress done={prog.done} total={prog.total} pct={prog.pct} reduce={p.reduceMotion} onPayoff={onPayoff} />
+        {!wide ? <View style={{ marginBottom: 16 }}>{preview}</View> : null}
+        <View style={[s.row, !wide && { flexDirection: 'column' }]}>
+          <View style={[s.main, wide && { maxWidth: 560 }]}>
+            {p.milestone ? (
+              <View style={[s.milestone, enter(p.reduceMotion)]} testID="wizard-milestone" accessibilityLiveRegion="polite"><Text style={s.milestoneText}>✨ {p.milestone}</Text></View>
+            ) : null}
+            <View key={onPayoff ? 'payoff' : step!.id} style={[s.card, enter(p.reduceMotion)]}>
+              {onPayoff ? (
+                <Payoff {...p.payoff} />
+              ) : (
+                <>
+                  <Text style={s.kicker}>{step!.required ? `Question ${p.index + 1} of ${WIZARD_STEPS.length}` : `Question ${p.index + 1} of ${WIZARD_STEPS.length} · optional`}</Text>
+                  <Text style={s.title} accessibilityRole="header">{step!.id === 'gender' ? GENDER_FIELD.label : step!.title}</Text>
+                  <Text style={s.subtitle}>{step!.id === 'gender' ? GENDER_FIELD.help : step!.subtitle}</Text>
+                  <View style={{ marginTop: 20 }}>
+                    {step!.id === 'photo' ? <PhotoStep {...p} /> : null}
+                    {step!.id === 'name' ? <NameStep {...p} /> : null}
+                    {step!.id === 'gender' ? <GenderStep {...p} /> : null}
+                    {step!.id === 'bio' ? <BioStep {...p} /> : null}
+                    {step!.id === 'areas' ? <AreasStep {...p} /> : null}
+                  </View>
+                  {p.error ? <Text style={s.error} accessibilityRole="alert" testID="wizard-error">{p.error}</Text> : null}
+                  <View style={s.footer}>
+                    {p.index > 0 ? (
+                      <Pressable onPress={p.onBack} disabled={p.saving} accessibilityRole="button" testID="wizard-back" style={[s.btn, s.btnGhost]}>
+                        <Text style={s.btnGhostText}>← Back</Text>
+                      </Pressable>
+                    ) : <View />}
+                    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                      {step!.id === 'gender' && !p.draft.gender ? (
+                        <Pressable onPress={p.onSkip} disabled={p.saving} accessibilityRole="button" testID="wizard-skip" style={[s.btn, s.btnGhost]}>
+                          <Text style={s.btnGhostText}>Skip</Text>
+                        </Pressable>
+                      ) : null}
+                      {!(step!.id === 'gender' && !p.draft.gender) ? (
+                        <Pressable onPress={ok && !p.saving ? p.onNext : undefined} disabled={!ok || p.saving} accessibilityRole="button" testID="wizard-continue"
+                          {...a11yState({ disabled: !ok || p.saving, busy: p.saving })}
+                          style={[s.btn, s.btnPrimary, (!ok || p.saving) && { opacity: 0.45 }, ease(p.reduceMotion)]}>
+                          {p.saving ? <ActivityIndicator color={C.onPrimary} /> : <Text style={s.btnPrimaryText}>{p.index === WIZARD_STEPS.length - 1 ? 'Finish' : 'Continue'} →</Text>}
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                  {hint ? <Text style={s.hint} testID="wizard-hint">{hint}</Text> : null}
+                </>
+              )}
+            </View>
+          </View>
+          {wide ? (
+            <View style={s.side}>
+              <Text style={s.sideLabel}>{onPayoff ? 'YOUR CARD' : 'LIVE PREVIEW'}</Text>
+              {preview}
+              {!onPayoff ? <Text style={s.sideNote}>This is how your card looks to other renters. It fills in as you answer.</Text> : null}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function Progress({ done, total, pct, reduce, onPayoff }: { done: number; total: number; pct: number; reduce?: boolean; onPayoff: boolean }) {
+  return (
+    <View style={{ marginBottom: 20 }} accessibilityRole="progressbar" accessibilityLabel={`Profile ${pct}% ready`}
+      accessibilityValue={{ min: 0, max: 100, now: pct }} testID="wizard-progress">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+        <Text style={{ fontSize: 13, fontWeight: '800', color: C.ink }}>{onPayoff && done === total ? 'Profile ready 🎉' : `Profile ${pct}% ready`}</Text>
+        <Text style={{ fontSize: 12, color: C.ink3 }}>{done} of {total} must-haves</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {Array.from({ length: total }).map((_, i) => (
+          <View key={i} style={[{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < done ? C.primary : C.bg3 }, ease(reduce)]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Chip({ label, selected, onPress, testID, disabled }: { label: string; selected: boolean; onPress: () => void; testID?: string; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} testID={testID} accessibilityRole="checkbox" {...a11yState({ checked: selected, selected, disabled: !!disabled })}
+      style={({ hovered }: any) => [s.chip, selected && s.chipOn, hovered && !selected && { borderColor: C.ink4 }, disabled && !selected && { opacity: 0.45 }, ease()]}>
+      <Text style={[s.chipText, selected && s.chipTextOn]}>{selected ? '✓ ' : ''}{label}</Text>
+    </Pressable>
+  );
+}
+
+function PhotoStep(p: FirstProfileWizardViewProps) {
+  const { photos } = p.draft;
+  const Img = p.Img ?? RNImage;
+  const canAdd = photos.length < MAX_PROFILE_PHOTOS;
+  const googleAlready = !!p.photo.googlePhoto && photos.includes(p.photo.googlePhoto);
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {photos.map((url, i) => (
+          <View key={url} style={s.tile}>
+            <Img source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            {i === 0 ? <View style={s.mainBadge}><Text style={s.mainBadgeText}>MAIN</Text></View> : null}
+            <Pressable onPress={() => p.photo.onRemove(url)} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={s.removeBtn}>
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✕</Text>
+            </Pressable>
+          </View>
+        ))}
+        {canAdd ? (
+          <Pressable onPress={p.photo.onPick} disabled={p.photo.uploading} accessibilityRole="button" testID="photo-add"
+            style={({ hovered }: any) => [s.tile, s.tileAdd, hovered && { borderColor: C.primary }]}>
+            {p.photo.uploading ? <ActivityIndicator color={C.primary} /> : (
+              <>
+                <Text style={{ fontSize: 28, color: C.ink3 }}>＋</Text>
+                <Text style={{ fontSize: 13, color: C.ink3, fontWeight: '700', marginTop: 4 }}>{photos.length ? 'Add another' : 'Upload a photo'}</Text>
+              </>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {p.photo.googlePhoto && !googleAlready && canAdd ? (
+        <Pressable onPress={p.photo.onUseGoogle} disabled={p.photo.uploading} accessibilityRole="button" testID="photo-use-google" style={s.googleBtn}>
+          <Img source={{ uri: p.photo.googlePhoto }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+          <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Use my Google photo</Text>
+        </Pressable>
+      ) : null}
+      <Text style={{ fontSize: 12, color: C.ink3 }}>{photos.length}/{MAX_PROFILE_PHOTOS} photos · JPEG, PNG, WebP or HEIC, under 10 MB</Text>
+    </View>
+  );
+}
+
+function NameStep(p: FirstProfileWizardViewProps) {
+  return (
+    <View style={{ gap: 8 }}>
+      <TextInput value={p.draft.fullName} onChangeText={(v) => p.onChange({ fullName: v.slice(0, NAME_MAX_CHARS) })} placeholder="Your name"
+        placeholderTextColor={C.ink4} accessibilityLabel="Your name" autoComplete="name" testID="name-input" style={[s.input, { fontSize: 20, fontWeight: '700' }]}
+        onSubmitEditing={() => { if (canContinue('name', p.draft)) p.onNext(); }} />
+      <Text style={{ fontSize: 12, color: C.ink3 }}>Your card shows your first name.</Text>
+    </View>
+  );
+}
+
+function GenderStep(p: FirstProfileWizardViewProps) {
+  return (
+    <View style={{ gap: 10 }}>
+      {GENDER_FIELD.options.map((o) => {
+        const on = p.draft.gender === o.value;
+        return (
+          <Pressable key={o.value} testID={`gender-${o.value}`} accessibilityRole="radio" {...a11yState({ checked: on, selected: on })}
+            onPress={() => p.onChange({ gender: nextGenderValue(p.draft.gender, o.value as GenderFieldValue) })}
+            style={({ hovered }: any) => [s.bigOption, on && s.bigOptionOn, hovered && !on && { borderColor: C.ink4 }, ease(p.reduceMotion)]}>
+            <Text style={[s.bigOptionText, on && { color: C.primaryText }]}>{o.label}</Text>
+            <Text style={{ fontSize: 18, color: on ? C.primary : C.ink4 }}>{on ? '●' : '○'}</Text>
+          </Pressable>
+        );
+      })}
+      {p.draft.gender ? <Text style={{ fontSize: 12, color: C.ink3 }}>Tap your choice again to clear it.</Text> : null}
+    </View>
+  );
+}
+
+function BioStep(p: FirstProfileWizardViewProps) {
+  const n = p.draft.bio.trim().length;
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {BIO_STARTERS.map((b) => (
+          <Pressable key={b.label} onPress={() => p.onChange({ bio: applyBioStarter(p.draft.bio, b.text) })} accessibilityRole="button" testID={`bio-starter-${b.label}`}
+            style={({ hovered }: any) => [s.chip, hovered && { borderColor: C.primary }]}>
+            <Text style={s.chipText}>＋ {b.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextInput value={p.draft.bio} onChangeText={(v) => p.onChange({ bio: v.slice(0, BIO_MAX_CHARS) })} multiline numberOfLines={5}
+        placeholder="e.g. Grad student, early riser, I keep the kitchen spotless and love a movie night." placeholderTextColor={C.ink4}
+        accessibilityLabel="About you" testID="bio-input" style={[s.input, { minHeight: 130, textAlignVertical: 'top', paddingTop: 12, lineHeight: 21 }]} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: n >= 20 ? '#15803D' : C.ink3 }}>{n >= 20 ? '✓ Looks great' : `${20 - n} more to go`}</Text>
+        <Text style={{ fontSize: 12, color: C.ink3 }}>{p.draft.bio.length}/{BIO_MAX_CHARS}</Text>
+      </View>
+    </View>
+  );
+}
+
+function AreasStep(p: FirstProfileWizardViewProps) {
+  const full = p.draft.areas.length >= MAX_AREAS;
+  return (
+    <View style={{ gap: 16 }}>
+      {areasByBorough().map((g) => (
+        <View key={g.borough} style={{ gap: 8 }}>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink3, letterSpacing: 0.6 }}>{g.borough.toUpperCase()}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {g.areas.map((a) => {
+              const on = p.draft.areas.includes(a.label);
+              return <Chip key={a.id} label={a.label} selected={on} disabled={full && !on} testID={`area-${a.id}`}
+                onPress={() => p.onChange({ areas: toggleArea(p.draft.areas, a.label) })} />;
+            })}
+          </View>
+        </View>
+      ))}
+      <Text style={{ fontSize: 12, color: full ? '#B45309' : C.ink3 }} testID="areas-count">{p.draft.areas.length}/{MAX_AREAS} picked{full ? ' · tap one to swap it out' : ''}</Text>
+    </View>
+  );
+}
+
+function Payoff(p: FirstProfileWizardViewProps['payoff']) {
+  return (
+    <View style={{ gap: 14 }} testID="wizard-payoff">
+      <Text style={{ fontSize: 40 }}>🎉</Text>
+      <Text style={s.title} accessibilityRole="header">{p.headline}</Text>
+      <Text style={[s.subtitle, { fontSize: 15 }]} testID="payoff-detail">{p.detail}</Text>
+      <View style={{ gap: 10, marginTop: 8 }}>
+        <Pressable onPress={p.finishing ? undefined : p.onBoost} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-boost" style={[s.btn, s.btnPrimary, { alignSelf: 'stretch' }]}>
+          {p.finishing === 'boost' ? <ActivityIndicator color={C.onPrimary} /> : <Text style={s.btnPrimaryText}>{p.boostLabel} →</Text>}
+        </Pressable>
+        <Text style={{ fontSize: 12, color: C.ink3, textAlign: 'center' }}>About 2 minutes. Budget, schedule and house habits make your matches better. Skip any question.</Text>
+        <Pressable onPress={p.finishing ? undefined : p.onExplore} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-explore" style={[s.btn, s.btnOutline, { alignSelf: 'stretch' }]}>
+          {p.finishing === 'explore' ? <ActivityIndicator color={C.primary} /> : <Text style={s.btnOutlineText}>Start exploring</Text>}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 20, paddingBottom: 60 },
+  row: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
+  main: { flex: 1, width: '100%' },
+  side: { width: 320, gap: 12, position: 'sticky', top: 24 } as any,
+  sideLabel: { fontSize: 11, fontWeight: '800', color: C.ink3, letterSpacing: 1.2 },
+  sideNote: { fontSize: 12, color: C.ink3, lineHeight: 17 },
+  card: { backgroundColor: C.bg, borderRadius: R.xl, borderWidth: 1, borderColor: C.line, padding: 28, boxShadow: C.shadowMd } as any,
+  kicker: { fontSize: 12, fontWeight: '800', color: C.primaryText, letterSpacing: 0.4, marginBottom: 8 },
+  title: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5, lineHeight: 34 },
+  subtitle: { fontSize: 14, color: C.ink3, lineHeight: 20, marginTop: 6 },
+  milestone: { alignSelf: 'flex-start', marginBottom: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.full, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  milestoneText: { fontSize: 13, fontWeight: '700', color: '#065F46' },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 28 },
+  hint: { fontSize: 12, color: C.ink3, textAlign: 'right', marginTop: 8 },
+  error: { fontSize: 13, color: C.error, marginTop: 14 },
+  btn: { minHeight: 48, paddingHorizontal: 22, borderRadius: R.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', cursor: 'pointer' } as any,
+  btnPrimary: { backgroundColor: C.primary, borderColor: C.primary },
+  btnPrimaryText: { color: C.onPrimary, fontSize: 15, fontWeight: '800' },
+  btnOutline: { backgroundColor: C.bg, borderColor: C.line },
+  btnOutlineText: { color: C.ink, fontSize: 15, fontWeight: '700' },
+  btnGhost: { backgroundColor: 'transparent', paddingHorizontal: 12 },
+  btnGhostText: { color: C.ink2, fontSize: 15, fontWeight: '700' },
+  input: { minHeight: 52, paddingHorizontal: 14, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 15, color: C.ink, outlineStyle: 'none' } as any,
+  chip: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
+  chipOn: { borderColor: C.primary, backgroundColor: C.primaryLight, transform: [{ scale: 1.03 }] },
+  chipText: { fontSize: 14, fontWeight: '600', color: C.ink },
+  chipTextOn: { color: C.primaryText, fontWeight: '800' },
+  bigOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, paddingHorizontal: 18, borderRadius: R.lg, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
+  bigOptionOn: { borderColor: C.primary, backgroundColor: C.primaryLight },
+  bigOptionText: { fontSize: 17, fontWeight: '700', color: C.ink },
+  tile: { width: 132, height: 160, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.bg3, position: 'relative' } as any,
+  tileAdd: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg, cursor: 'pointer' } as any,
+  mainBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: C.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  mainBadgeText: { color: C.onPrimary, fontSize: 10, fontWeight: '800' },
+  removeBtn: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  googleBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', paddingVertical: 8, paddingLeft: 8, paddingRight: 16, borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
+});
+
+export default FirstProfileWizardView;

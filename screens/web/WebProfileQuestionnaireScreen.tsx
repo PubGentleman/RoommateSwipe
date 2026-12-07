@@ -8,7 +8,9 @@ import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardingGate';
-import { birthdayProblem } from '../../utils/signupValidation';
+import { birthdayProblem, latestAdultBirthday } from '../../utils/signupValidation';
+import { formatDate } from '../../utils/dateUtils';
+import { profileCompleteness, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
 import { GENDER_FIELD, nextGenderValue } from '../../constants/genderFieldCopy';
@@ -18,7 +20,8 @@ import {
 
 const ALL_SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
 type Section = typeof ALL_SECTIONS[number];
-const SECTIONS: Section[] = ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || MATCHING_FLAGS.ageZodiacOptIn);
+// Age/zodiac work is HELD: never part of first-time onboarding; shown on later edits only while the flag is on.
+const sectionsFor = (onboarding: boolean): Section[] => ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || (MATCHING_FLAGS.ageZodiacOptIn && !onboarding));
 
 const INTEREST_TAGS = ['Yoga', 'Running', 'Cooking', 'Coffee', 'Art', 'Music', 'Hiking', 'Travel', 'Reading', 'Gaming', 'Movies', 'Photography', 'Fitness', 'Foodie', 'Concerts', 'Volunteering', 'Tech', 'Fashion'];
 // Optional gender field: one shared definition (constants/genderFieldCopy.ts). Canonical lowercase values; labels are display only.
@@ -55,12 +58,13 @@ const WORK_LOCATIONS = [
 ];
 const SLEEP_OPTIONS = ['Early bird', 'Night owl', 'Flexible'];
 
-const MAX_PHOTOS = 6;
+const MAX_PHOTOS = MAX_PROFILE_PHOTOS;
 
 export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
   const { user, completeOnboardingStep } = useAuth();
   const isOnboarding = user?.onboardingStep === 'profile';
+  const SECTIONS = sectionsFor(isOnboarding);
   const [section, setSection] = useState<Section>('Photos');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -70,13 +74,17 @@ export default function WebProfileQuestionnaireScreen() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [fullName, setFullName] = useState('');
   const [birthday, setBirthday] = useState('');
+  // Birthday already on file (set once by the birthday gate) is shown read-only and never re-sent.
+  const [birthdayOnFile, setBirthdayOnFile] = useState('');
   const [gender, setGender] = useState('');
   // Was `occupation`. Now an optional line the renter writes; shown only to other renters (Legal 6:59 PM ET review §2).
   const [whatIDo, setWhatIDo] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
-  const [cleanliness, setCleanliness] = useState<number>(3);
-  const [noise, setNoise] = useState<number>(3);
+  // null = not answered yet. Nothing is written until the user picks (no silent 3s).
+  const [cleanliness, setCleanliness] = useState<number | null>(null);
+  const [noise, setNoise] = useState<number | null>(null);
+  const [photosLoaded, setPhotosLoaded] = useState<string[]>([]);
   const [sleepSchedule, setSleepSchedule] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [guests, setGuests] = useState('');
@@ -100,6 +108,7 @@ export default function WebProfileQuestionnaireScreen() {
       const p = me?.profile || {};
       setFullName(u.full_name || '');
       setBirthday(u.birthday || '');
+      setBirthdayOnFile(u.birthday || '');
       // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
       { const g = normalizeSelfGender(u.gender); setGender(g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : ''); }
       setGenderSelfDescription(u.gender_self_description || '');
@@ -107,8 +116,9 @@ export default function WebProfileQuestionnaireScreen() {
       setCity(u.city || u.location || '');
       setBio(u.bio || '');
       setPhotos(Array.isArray(p.photos) ? p.photos : []);
-      setCleanliness(p.cleanliness ?? 3);
-      setNoise(p.noise_tolerance ?? 3);
+      setPhotosLoaded(Array.isArray(p.photos) ? p.photos : []);
+      setCleanliness(typeof p.cleanliness === 'number' ? p.cleanliness : null);
+      setNoise(typeof p.noise_tolerance === 'number' ? p.noise_tolerance : null);
       setSleepSchedule(p.sleep_schedule || '');
       setInterests(p.interests || []);
       setGuests(p.guests || '');
@@ -164,12 +174,18 @@ export default function WebProfileQuestionnaireScreen() {
     // First-time profile: the basics are required before the app opens (renters were never asked before). 18+ is always checked.
     const problem = (isOnboarding ? webOnboardingProblem({ fullName, birthday, gender, bio }) : null)
       || (birthday.trim() ? birthdayProblem(birthday) : null);
-    if (problem) { notify(problem); return; }
+    if (problem) {
+      // Take the user to the section that needs fixing instead of failing on whatever section is open.
+      setSection(/name/i.test(problem) || /date of birth|birthday|real date|18/i.test(problem) ? 'Basics' : /characters about yourself/i.test(problem) ? 'About me' : section);
+      notify(problem);
+      return;
+    }
     setSaving(true);
     try {
       const userUpdates: any = {
         full_name: fullName.trim(),
-        birthday: birthday.trim() || undefined,
+        // Only a birthday that was never on file is sent; the gate's value is never overwritten from here.
+        birthday: !birthdayOnFile && birthday.trim() ? birthday.trim() : undefined,
         gender: normalizeSelfGender(gender) || null, // optional: null clears it
         gender_self_description: null,
         what_i_do: whatIDo.trim().slice(0, WHAT_I_DO_MAX) || null,
@@ -177,8 +193,8 @@ export default function WebProfileQuestionnaireScreen() {
         bio: bio.trim() || undefined,
       };
       const profileUpdates: any = {
-        cleanliness,
-        noise_tolerance: noise,
+        cleanliness: cleanliness ?? undefined,
+        noise_tolerance: noise ?? undefined,
         sleep_schedule: sleepSchedule || undefined,
         interests,
         guests: guests || undefined,
@@ -192,16 +208,16 @@ export default function WebProfileQuestionnaireScreen() {
         commute_address: commuteAddress.trim() || undefined,
         ideal_roommate_text: idealRoommate.trim() || undefined,
       };
-      if (photos.length >= 3) profileUpdates.photos = photos;
+      // One photo is enough (Errol, Dec 2 2026). Send the list whenever it changed and is not empty, so 1-2 uploads are no longer dropped.
+      const photosChanged = photos.length !== photosLoaded.length || photos.some((p, i) => p !== photosLoaded[i]);
+      if (photos.length >= 1 && photosChanged) profileUpdates.photos = photos;
       await Promise.all([
         updateUser(user.id, userUpdates),
         updateProfile(user.id, profileUpdates),
       ]);
-      if (photos.length > 0 && photos.length < 3) {
-        notify('Saved — add at least 3 photos for a complete profile');
-      } else {
-        notify('Profile saved');
-      }
+      if (photos.length >= 1) setPhotosLoaded(photos);
+      if (birthday.trim() && !birthdayOnFile) setBirthdayOnFile(birthday.trim());
+      notify(photos.length === 0 ? 'Saved. Add a photo so people can see who they would be living with.' : 'Profile saved');
       if (isOnboarding) await completeOnboardingStep(nextStepAfterProfile(user));
       else { try { navigation.goBack(); } catch { /* no-op */ } }
     } catch (e: any) {
@@ -213,6 +229,10 @@ export default function WebProfileQuestionnaireScreen() {
 
   const toggleInterest = (t: string) =>
     setInterests((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+
+  const completeness = profileCompleteness({
+    photos, fullName, bio, city, cleanliness, noise, sleepSchedule, interests, guests, smoking, pets,
+  });
 
   if (loading) {
     return (
@@ -232,7 +252,7 @@ export default function WebProfileQuestionnaireScreen() {
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
         <View style={s.nav}>
           <H3>Edit profile</H3>
-          <Sub>{Math.round(((SECTIONS.indexOf(section) + 1) / SECTIONS.length) * 100)}% complete</Sub>
+          <Sub testID="profile-completeness">{completeness.pct}% complete</Sub>
           <View style={{ marginTop: 16, gap: 4 }}>
             {SECTIONS.map((sec) => (
               <Pressable key={sec} onPress={() => setSection(sec)} style={[s.navItem, section === sec && s.navItemActive]}>
@@ -248,7 +268,7 @@ export default function WebProfileQuestionnaireScreen() {
 
           {section === 'Photos' ? (
             <View style={{ marginTop: 16, gap: 12 }}>
-              <Sub>Add 3–{MAX_PHOTOS} photos. The first one is your main photo.</Sub>
+              <Sub>Add 1–{MAX_PHOTOS} photos. The first one is your main photo.</Sub>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {photos.map((url, i) => (
                   <View key={url} style={s.photoTile}>
@@ -272,8 +292,8 @@ export default function WebProfileQuestionnaireScreen() {
                   </Pressable>
                 ) : null}
               </View>
-              <Text style={{ fontSize: 12, color: photos.length >= 3 ? C.ink3 : '#B45309' }}>
-                {photos.length}/{MAX_PHOTOS} uploaded {photos.length < 3 ? '· At least 3 required to publish photos' : ''}
+              <Text style={{ fontSize: 12, color: photos.length >= 1 ? C.ink3 : '#B45309' }}>
+                {photos.length}/{MAX_PHOTOS} uploaded{photos.length === 0 ? ' · Add at least one photo' : ''}
               </Text>
             </View>
           ) : null}
@@ -281,7 +301,20 @@ export default function WebProfileQuestionnaireScreen() {
           {section === 'Basics' ? (
             <View style={{ marginTop: 16, gap: 14 }}>
               <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
-              <Field label="Birthday (YYYY-MM-DD)" value={birthday} onChangeText={setBirthday} placeholder="1998-04-22" />
+              <View testID="birthday-field">
+                <Text style={s.label}>Birthday</Text>
+                {birthdayOnFile ? (
+                  <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 10 }}>{formatDate(birthdayOnFile)} <Text style={{ color: C.ink3, fontSize: 12 }}>(confirmed, can't be changed here)</Text></Text>
+                ) : Platform.OS === 'web' ? (
+                  React.createElement('input', {
+                    type: 'date', value: birthday, max: latestAdultBirthday(), min: '1900-01-01', 'aria-label': 'Birthday', autoComplete: 'bday',
+                    onChange: (e: any) => setBirthday(e.target.value),
+                    style: { height: 44, padding: '0 12px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box', width: '100%' },
+                  })
+                ) : (
+                  <Text style={{ fontSize: 14, color: C.ink3 }}>Set your birthday in the app.</Text>
+                )}
+              </View>
               <View>
                 <Text style={s.label}>{GENDER_FIELD.label}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -310,7 +343,7 @@ export default function WebProfileQuestionnaireScreen() {
                 placeholderTextColor={C.ink4}
                 style={[s.input, { height: 140, textAlignVertical: 'top', paddingTop: 12 }]}
               />
-              <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Min 20 characters recommended.</Text>
+              <Text style={{ fontSize: 12, color: bio.trim().length >= 20 ? C.ink3 : '#B45309', marginTop: 6 }}>{bio.trim().length >= 20 ? `${bio.length}/500` : `At least 20 characters (${Math.max(0, 20 - bio.trim().length)} to go)`}</Text>
             </View>
           ) : null}
 
@@ -411,14 +444,14 @@ function Field({ label, value, onChangeText, placeholder, keyboardType }: { labe
   );
 }
 
-function RatingRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function RatingRow({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number) => void }) {
   return (
     <Card>
       <Text style={s.cardLabel}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} onPress={() => onChange(n)} style={[s.ratingPip, n <= value && { backgroundColor: C.primary, borderColor: C.primary }]}>
-            <Text style={{ color: n <= value ? '#fff' : C.ink2, fontWeight: '700' }}>{n}</Text>
+          <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio" aria-checked={value === n} style={[s.ratingPip, value !== null && n <= value && { backgroundColor: C.primary, borderColor: C.primary }]}>
+            <Text style={{ color: value !== null && n <= value ? '#fff' : C.ink2, fontWeight: '700' }}>{n}</Text>
           </Pressable>
         ))}
       </View>
