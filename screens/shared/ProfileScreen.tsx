@@ -1450,7 +1450,7 @@ export const ProfileScreen = () => {
                       disabled={processingBoost}
                     >
                       <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                        <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                        <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                       </LinearGradient>
                     </Pressable>
                     <Pressable style={styles.boostSheetDismiss} onPress={() => setShowPurchaseBoostModal(false)}>
@@ -1521,7 +1521,7 @@ export const ProfileScreen = () => {
                           disabled={processingBoost}
                         >
                           <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                            <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                            <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                           </LinearGradient>
                         </Pressable>
                       </>

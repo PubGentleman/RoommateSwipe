@@ -18,6 +18,7 @@ import { createErrorHandler } from '../utils/errorLogger';
 import { navigationRef } from '../navigation/navigationRef';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
+import { getMySuperInterestBalance, type SuperInterestBalance } from '../services/superInterestCreditsService';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
@@ -97,6 +98,8 @@ interface AuthContextType {
   purchaseListingBoost: (propertyId: string) => Promise<{ success: boolean; message: string }>;
   purchaseHostVerification: () => Promise<{ success: boolean; message: string }>;
   purchaseSuperInterest: () => Promise<{ success: boolean; message: string }>;
+  superInterestServerBalance: SuperInterestBalance | null;
+  refreshSuperInterestBalance: () => Promise<SuperInterestBalance | null>;
   completeOnboardingStep: (step: 'profile' | 'hostType' | 'plan' | 'complete') => Promise<void>;
   cancelHostSubscriptionAtPeriodEnd: () => Promise<void>;
   reactivateHostSubscription: () => Promise<void>;
@@ -2441,89 +2444,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { canSend: true, remaining };
   };
 
-  const resetSuperInterestMonthly = (): { usedThisMonth: number; lastResetDate: string } => {
-    if (!user) return { usedThisMonth: 0, lastResetDate: new Date().toISOString() };
-    const data = user.superInterestData;
-    const now = new Date();
-    if (data?.lastResetDate) {
-      const lastReset = new Date(data.lastResetDate);
-      if (lastReset.getMonth() !== now.getMonth() || lastReset.getFullYear() !== now.getFullYear()) {
-        return { usedThisMonth: 0, lastResetDate: now.toISOString() };
-      }
-      return { usedThisMonth: data.usedThisMonth, lastResetDate: data.lastResetDate };
-    }
-    return { usedThisMonth: 0, lastResetDate: now.toISOString() };
-  };
+  // Super Interests: the balance lives on the server (draft 75 super_interest_balances, read via get_my_super_interest_balance).
+  // Renters get 1 free per week, Plus 5 free per month, Elite unlimited; bought packs are paid credits.
+  // These helpers only mirror the server for display. Sending always goes through send_super_interest.
+  const [superInterestServerBalance, setSuperInterestServerBalance] = useState<SuperInterestBalance | null>(null);
+  const refreshSuperInterestBalance = useCallback(async (): Promise<SuperInterestBalance | null> => {
+    if (!user?.id) { setSuperInterestServerBalance(null); return null; }
+    const b = await getMySuperInterestBalance();
+    setSuperInterestServerBalance(b);
+    return b;
+  }, [user?.id]);
+  useEffect(() => { refreshSuperInterestBalance(); }, [refreshSuperInterestBalance]);
+
+  const serverSuperInterestRemaining = (b: SuperInterestBalance): number =>
+    b.unlimited ? 999 : (b.freeRemaining ?? 0) + b.paidCredits;
 
   const canSendSuperInterest = (): { canSend: boolean; remaining: number; reason?: string } => {
     if (!user) return { canSend: false, remaining: 0, reason: 'Not logged in' };
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    if (plan === 'elite') {
-      return { canSend: true, remaining: 999 };
+    const b = superInterestServerBalance;
+    if (!b) {
+      // Balance not loaded (or drafts not applied yet): let the server decide when the renter sends.
+      return { canSend: true, remaining: 0 };
     }
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const remaining = Math.max(0, 5 - monthData.usedThisMonth);
-      const purchased = user.purchases?.superInterestsRemaining || 0;
-      const total = remaining + purchased;
-      if (total <= 0) return { canSend: false, remaining: 0, reason: 'No Super Interests remaining this month. Optional paid upgrades are coming; they are not available to purchase yet.' };
-      return { canSend: true, remaining: total };
+    const remaining = serverSuperInterestRemaining(b);
+    if (remaining <= 0) {
+      return { canSend: false, remaining: 0, reason: 'No Super Interests left. Buy a Super Interest pack or upgrade to Plus.' };
     }
-    const purchased = user.purchases?.superInterestsRemaining || 0;
-    if (purchased <= 0) return { canSend: false, remaining: 0, reason: 'Optional paid upgrades are coming; they are not available to purchase yet.' };
-    return { canSend: true, remaining: purchased };
+    return { canSend: true, remaining };
   };
 
   const getSuperInterestCount = (): number => {
-    if (!user) return 0;
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    if (plan === 'elite') return 999;
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const freeRemaining = Math.max(0, 5 - monthData.usedThisMonth);
-      return freeRemaining + (user.purchases?.superInterestsRemaining || 0);
-    }
-    return user.purchases?.superInterestsRemaining || 0;
+    if (!user || !superInterestServerBalance) return 0;
+    return serverSuperInterestRemaining(superInterestServerBalance);
   };
 
+  /**
+   * @deprecated Super Interest credits are spent by the server when a Super Interest is sent
+   * (send_super_interest). This no longer changes any stored balance; it only refreshes the server balance.
+   */
   const useSuperInterestCredit = async (): Promise<void> => {
-    if (!user) return;
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    const prevTotal = user.superInterestData?.totalSent || 0;
-    if (plan === 'elite') {
-      const updated = {
-        ...user,
-        superInterestData: { ...user.superInterestData, usedThisMonth: user.superInterestData?.usedThisMonth || 0, lastResetDate: user.superInterestData?.lastResetDate || new Date().toISOString(), totalSent: prevTotal + 1 },
-      };
-      await StorageService.setCurrentUser(updated);
-      await StorageService.addOrUpdateUser(updated);
-      setUser(updated);
-      return;
-    }
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const freeRemaining = Math.max(0, 5 - monthData.usedThisMonth);
-      if (freeRemaining > 0) {
-        const updated = {
-          ...user,
-          superInterestData: { usedThisMonth: monthData.usedThisMonth + 1, lastResetDate: monthData.lastResetDate, totalSent: prevTotal + 1 },
-        };
-        await StorageService.setCurrentUser(updated);
-        await StorageService.addOrUpdateUser(updated);
-        setUser(updated);
-        return;
-      }
-    }
-    const current = user.purchases?.superInterestsRemaining || 0;
-    if (current <= 0) return;
-    const updated = {
-      ...user,
-      purchases: { ...user.purchases, superInterestsRemaining: current - 1 },
-      superInterestData: { ...user.superInterestData, usedThisMonth: user.superInterestData?.usedThisMonth || 0, lastResetDate: user.superInterestData?.lastResetDate || new Date().toISOString(), totalSent: prevTotal + 1 },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
+    await refreshSuperInterestBalance();
   };
 
   const canSendColdMessage = async (): Promise<{ canSend: boolean; remaining: number; reason?: string }> => {
@@ -2845,20 +2805,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: 'Purchase complete! Now complete ID verification to activate your Host Verification Badge.' };
   };
 
+  /**
+   * Buying Super Interests happens through Stripe Checkout on the web (WebProfileBoost: Super Interest packs,
+   * purchaseType 'super_interest_pack'). Credits are added by the Stripe webhook on the server. This browser-storage
+   * purchase is removed.
+   */
   const purchaseSuperInterest = async (): Promise<{ success: boolean; message: string }> => {
-    if (!RENTER_PAYMENTS_ENABLED) {
-      return { success: false, message: RENTER_UPGRADES_COMING_COPY };
-    }
-    if (!user) return { success: false, message: 'Not logged in' };
-    const current = user.purchases?.superInterestsRemaining || 0;
-    const updated = {
-      ...user,
-      purchases: { ...user.purchases, superInterestsRemaining: current + 1 },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
-    return { success: true, message: 'Super Interest purchased!' };
+    return { success: false, message: 'Buy Super Interest packs at rhomeapp.io under Boost your profile.' };
   };
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
@@ -3132,6 +3085,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     upgradeHostPlan, downgradeHostPlan, getHostPlan,
     canAddListing, canRespondToInquiry, useInquiryResponse,
     purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest,
+    superInterestServerBalance, refreshSuperInterestBalance,
     completeOnboardingStep, cancelHostSubscriptionAtPeriodEnd,
     reactivateHostSubscription, softDeleteAccount, recoverDeletedAccount,
     updateLastActive, activeMode: effectiveMode, canSwitchMode, isFirstTimeHost,

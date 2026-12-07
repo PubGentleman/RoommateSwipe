@@ -7,6 +7,7 @@
  */
 import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer, isRenterOneOffPurchaseType } from './billing.ts';
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType } from './boosts.ts';
+import { PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS } from './renterMonetization.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
@@ -115,6 +116,57 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
   // Boosts (Dec 7 2026 fix): all writes go through service-role RPCs from draft 72, which are atomic and
   // idempotent per Checkout Session (a retried / duplicated event can't double-credit or double-boost).
   // Errors that a retry can't fix (bad metadata, wrong owner) return 200 + skipped and are logged for a manual refund.
+  // Renter profile boosts (draft 74) and Super Interest packs (draft 75). The RPCs are service-role only, atomic and
+  // idempotent per Checkout Session, and refuse non-renter accounts. The feature flags gate CHECKOUT only: a session
+  // that was already paid is always fulfilled here.
+  if (meta.type === 'profile_boost_purchase') {
+    if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
+    const userId = String(meta.supabase_user_id || '');
+    const boostType = String(meta.boost_type || '');
+    if (!UUID.test(userId)) return ok({ skipped: 'bad_user' });
+    if (!isBoostType(boostType)) return ok({ skipped: 'bad_boost_type' });
+    const hours = Number(meta.duration_hours);
+    if (hours !== PROFILE_BOOST_TIERS[boostType].hours) {
+      console.error('profile_boost_purchase with mismatched duration_hours', { boostType, duration_hours: meta.duration_hours });
+      return ok({ skipped: 'invalid_duration' });
+    }
+    const { data, error } = await admin.rpc('apply_paid_profile_boost', {
+      p_user_id: userId, p_boost_type: boostType, p_hours: hours,
+      p_started_at: new Date(event.created * 1000).toISOString(),
+      p_price_cents: session.amount_total ?? 0, p_checkout_session_id: String(session.id),
+    });
+    if (error) {
+      if ((error as any).code === '42501') { console.error('profile boost: not a renter account (refund manually)', { userId }); return ok({ skipped: 'not_renter' }); }
+      if ((error as any).code === 'P0002') { console.error('profile boost: user gone (refund manually)', { userId }); return ok({ skipped: 'user_not_found' }); }
+      console.error('apply_paid_profile_boost failed', error);
+      return fail('profile boost failed');
+    }
+    return ok({ profile_boost: data ?? 'applied' });
+  }
+
+  if (meta.type === 'super_interest_pack_purchase') {
+    if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
+    const userId = String(meta.supabase_user_id || '');
+    const packId = String(meta.pack_id || '');
+    if (!UUID.test(userId)) return ok({ skipped: 'bad_user' });
+    const pack = Object.prototype.hasOwnProperty.call(SUPER_INTEREST_PACKS, packId) ? SUPER_INTEREST_PACKS[packId] : undefined;
+    if (!pack) return ok({ skipped: 'unknown_pack' });
+    if (Number(meta.quantity) !== pack.quantity) {
+      console.error('super interest pack metadata does not match the catalog', { packId, quantity: meta.quantity });
+      return ok({ skipped: 'pack_mismatch' });
+    }
+    const { data, error } = await admin.rpc('add_super_interest_credits', {
+      p_user_id: userId, p_pack_id: pack.id, p_quantity: pack.quantity,
+      p_amount_cents: session.amount_total ?? 0, p_checkout_session_id: String(session.id),
+    });
+    if (error) {
+      if ((error as any).code === '42501') { console.error('super interest pack: not a renter account (refund manually)', { userId }); return ok({ skipped: 'not_renter' }); }
+      console.error('add_super_interest_credits failed', error);
+      return fail('super interest credit failed');
+    }
+    return ok({ super_interest_pack: data ?? 'applied' });
+  }
+
   if (meta.type === 'boost_pack_purchase' && meta.boost_type && meta.quantity && meta.supabase_user_id) {
     if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
     const userId = String(meta.supabase_user_id);

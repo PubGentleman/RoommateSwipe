@@ -2,6 +2,9 @@ import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PLANS } from '../_shared/pricing.ts';
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType, type BoostType } from '../_shared/boosts.ts';
+import {
+  PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, renterProfileBoostEnabled, superInterestEnabled,
+} from '../_shared/renterMonetization.ts';
 import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase } from '../_shared/billing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
@@ -82,7 +85,7 @@ Deno.serve(async (req) => {
     const purchaseType = String(body.purchaseType || 'subscription');
     const renterOneOff = refuseRenterOneOffPurchase(purchaseType);
     if (renterOneOff) return jsonError(renterOneOff.message, renterOneOff.status);
-    if (!['subscription', 'boost', 'boost_pack'].includes(purchaseType)) {
+    if (!['subscription', 'boost', 'boost_pack', 'profile_boost', 'super_interest_pack'].includes(purchaseType)) {
       return jsonError('Unsupported purchase type', 400);
     }
     const successUrl = String(body.successUrl || '');
@@ -90,6 +93,75 @@ Deno.serve(async (req) => {
 
     if (!isAllowedReturnUrl(successUrl) || !isAllowedReturnUrl(cancelUrl)) {
       return jsonError('successUrl and cancelUrl must point to an approved Rhome domain');
+    }
+
+    // Renter profile boosts (Errol, Dec 7 2026 6:07 / 6:09 PM ET). Flag RENTER_PROFILE_BOOST_ENABLED (production default ON).
+    // Renter accounts only. Price and Stripe line name come from the catalog only; client amounts are ignored.
+    if (purchaseType === 'profile_boost') {
+      if (!renterProfileBoostEnabled(Deno.env.get('RENTER_PROFILE_BOOST_ENABLED'))) {
+        return jsonError('Profile boosts are coming soon.', 403);
+      }
+      const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
+      if (roleErr || role !== 'renter') return jsonError('Profile boosts are for renter accounts.', 403);
+      const rawType = String(body.boostType || '');
+      if (!isBoostType(rawType)) return jsonError(`Unsupported profile boost type: ${rawType}`);
+      const tier = PROFILE_BOOST_TIERS[rawType];
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [{
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: tier.cents,
+            product_data: {
+              name: tier.stripeName,
+              description: `Your profile goes first in hosts' decks with a "Boosted" label for ${tier.durationText}`,
+              metadata: { boost_type: rawType, duration_hours: String(tier.hours) },
+            },
+          },
+        } as any],
+        payment_intent_data: {
+          metadata: { type: 'profile_boost_purchase', boost_type: rawType, duration_hours: String(tier.hours), supabase_user_id: user.id },
+        },
+        metadata: { type: 'profile_boost_purchase', boost_type: rawType, duration_hours: String(tier.hours), supabase_user_id: user.id },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+      return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // Super Interest packs (Errol, Dec 7 2026 6:18 PM ET). Flag SUPER_INTEREST_ENABLED (production default ON). Renter accounts only.
+    if (purchaseType === 'super_interest_pack') {
+      if (!superInterestEnabled(Deno.env.get('SUPER_INTEREST_ENABLED'))) {
+        return jsonError('Super Interests are coming soon.', 403);
+      }
+      const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
+      if (roleErr || role !== 'renter') return jsonError('Super Interests are for renter accounts.', 403);
+      const packId = String(body.packId || '');
+      const pack = Object.prototype.hasOwnProperty.call(SUPER_INTEREST_PACKS, packId) ? SUPER_INTEREST_PACKS[packId] : undefined;
+      if (!pack) return jsonError(`Unknown packId: ${packId}`);
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [{
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: pack.cents,
+            product_data: { name: pack.stripeName, metadata: { pack_id: pack.id, quantity: String(pack.quantity) } },
+          },
+        } as any],
+        payment_intent_data: {
+          metadata: { type: 'super_interest_pack_purchase', pack_id: pack.id, quantity: String(pack.quantity), supabase_user_id: user.id },
+        },
+        metadata: { type: 'super_interest_pack_purchase', pack_id: pack.id, quantity: String(pack.quantity), supabase_user_id: user.id },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+      return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     // Boosts are host-only (any host plan, free included). Renter payments stay off.

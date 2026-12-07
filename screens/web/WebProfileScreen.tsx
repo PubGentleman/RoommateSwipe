@@ -1,4 +1,5 @@
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
+import { isProfileBoostLive } from '../../services/profileBoostService';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -204,9 +205,9 @@ function WebRenterProfile() {
               </Card>
               <View style={s.boostCard}>
                 <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
-                <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost Your Profile</Text>
-                <Sub style={{ marginBottom: 12 }}>Complete your profile so people can get to know you</Sub>
-                <Button label="Get Boost" size="sm" full onPress={() => go('WebPlans')} />
+                <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost your profile</Text>
+                <Sub style={{ marginBottom: 12 }}>{isProfileBoostLive() ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : 'Profile boosts are coming soon.'}</Sub>
+                <Button label={isProfileBoostLive() ? 'Boost your profile' : 'Coming soon'} size="sm" full disabled={!isProfileBoostLive()} onPress={() => go('WebProfileBoost')} />
               </View>
             </View>
           ) : null}

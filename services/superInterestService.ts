@@ -1,36 +1,29 @@
 import { supabase } from '../lib/supabase';
+import { sendSuperInterestServer } from './superInterestCreditsService';
 
+/**
+ * Sends a Super Interest through the server function (draft 75). The server spends a free weekly/monthly or a paid
+ * credit atomically and inserts the card; a DB trigger (draft 76) creates the recipient's notification.
+ * Nothing here writes interest_cards, notifications or usage_tracking from the client.
+ */
 export async function sendSuperInterest(userId: string, recipientId: string) {
   if (!userId) throw new Error('Not authenticated');
+  const res = await sendSuperInterestServer(recipientId);
+  if (!res.ok) {
+    throw new Error(res.outOfCredits ? 'No Super Interests left. Buy more at Boost your profile.' : res.message);
+  }
 
-  const { data: ic, error: icError } = await supabase
-    .from('interest_cards')
-    .insert({ sender_id: userId, recipient_id: recipientId, action: 'super_interest' })
-    .select()
-    .single();
-
-  if (icError) throw icError;
-
-  await supabase
-    .from('notifications')
-    .insert({
-      user_id: recipientId,
-      type: 'super_interest',
-      title: 'Super Interest!',
-      body: 'Someone sent you a Super Interest!',
-      data: { sender_id: userId },
-    });
-
-  await incrementSuperInterestUsage(userId);
-
-  const { data: match } = await supabase
+  let match: any = null;
+  try {
+    ({ data: match } = await supabase
     .from('matches')
     .select('*')
     .or(`and(user_id_1.eq.${userId},user_id_2.eq.${recipientId}),and(user_id_1.eq.${recipientId},user_id_2.eq.${userId})`)
     .eq('status', 'matched')
-    .single();
+    .maybeSingle());
+  } catch { match = null; }
 
-  return { interestCard: ic, match };
+  return { interestCard: { id: res.cardId }, match, spentFrom: res.spentFrom, balance: res };
 }
 
 export async function getSuperInterestsSentThisMonth(userId: string) {
@@ -61,38 +54,4 @@ export async function getReceivedSuperInterests(userId: string) {
     .order('created_at', { ascending: false });
 
   return data || [];
-}
-
-async function incrementSuperInterestUsage(userId: string) {
-  if (!userId) return;
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-
-  const { data: usage } = await supabase
-    .from('usage_tracking')
-    .select('super_interests_this_month, super_interests_reset_date')
-    .eq('user_id', userId)
-    .single();
-
-  if (!usage) return;
-
-  const resetDate = new Date(usage.super_interests_reset_date);
-  if (resetDate < monthStart) {
-    await supabase
-      .from('usage_tracking')
-      .update({
-        super_interests_this_month: 1,
-        super_interests_reset_date: monthStart.toISOString(),
-      })
-      .eq('user_id', userId);
-  } else {
-    await supabase
-      .from('usage_tracking')
-      .update({
-        super_interests_this_month: (usage.super_interests_this_month || 0) + 1,
-      })
-      .eq('user_id', userId);
-  }
 }

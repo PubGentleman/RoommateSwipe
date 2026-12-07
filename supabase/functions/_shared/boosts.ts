@@ -5,7 +5,7 @@
  * supabase/drafts/fixes/72_listing_boost_server_functions.sql hard-code the same hours (24 / 72 / 168).
  *
  * Errol's decision, Dec 7 2026: 24 hours $2.99, 3 days $4.99, 7 days $7.99. Any host can buy (free plan too).
- * Renter purchases stay off. Must stay plain TypeScript (no Deno / RN imports) so both sides can import it.
+ * Renter profile boosts: see renterMonetization.ts. Must stay plain TypeScript (no Deno / RN imports) so both sides can import it.
  */
 export type BoostType = 'quick' | 'standard' | 'extended';
 export const BOOST_TYPES: BoostType[] = ['quick', 'standard', 'extended'];

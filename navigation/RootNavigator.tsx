@@ -85,6 +85,7 @@ import WebBackgroundCheckScreen from '../screens/web/WebBackgroundCheckScreen';
 import WebBlockedUsersScreen from '../screens/web/WebBlockedUsersScreen';
 import WebBoostManagementScreen from '../screens/web/WebBoostManagementScreen';
 import WebBoostPacksScreen from '../screens/web/WebBoostPacksScreen';
+import WebProfileBoostScreen from '../screens/web/WebProfileBoostScreen';
 import WebBrowseRenterGroupsScreenImpl from '../screens/web/WebBrowseRenterGroupsScreen';
 import WebPiGroupsScreen from '../screens/web/WebPiGroupsScreen';
 import WebPiGroupDetailScreen from '../screens/web/WebPiGroupDetailScreen';
@@ -210,6 +211,7 @@ export type RootStackParamList = {
   LifestyleQuestions: undefined;
   JoinTeam: { inviteId: string };
   WebMessages: undefined;
+  WebProfileBoost: undefined;
 };
 
 // /diagnostic exposes account and database details: admins only (same guard as /admin).
@@ -454,6 +456,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebBlockedUsers" component={signedOutScreen('WebBlockedUsers', WebBlockedUsersScreen)} />
             <Stack.Screen name="WebBoostManagement" component={signedOutScreen('WebBoostManagement', WebBoostManagementScreen)} />
             <Stack.Screen name="WebBoostPacks" component={signedOutScreen('WebBoostPacks', WebBoostPacksScreen)} />
+            <Stack.Screen name="WebProfileBoost" component={signedOutScreen('WebProfileBoost', WebProfileBoostScreen)} />
             <Stack.Screen name="WebBrowseRenterGroups" component={signedOutScreen('WebBrowseRenterGroups', WebBrowseRenterGroupsScreen)} />
             <Stack.Screen name="WebPiGroups" component={signedOutScreen('WebPiGroups', WebPiGroupsScreen)} />
             <Stack.Screen name="WebPiGroupDetail" component={signedOutScreen('WebPiGroupDetail', WebPiGroupDetailScreen)} />
@@ -688,6 +691,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={roleScreen('WebBoostManagement', WebBoostManagementScreen)} />
             <Stack.Screen name="WebBoostPacks" component={roleScreen('WebBoostPacks', WebBoostPacksScreen)} />
+            <Stack.Screen name="WebProfileBoost" component={roleScreen('WebProfileBoost', WebProfileBoostScreen)} />
             <Stack.Screen name="WebBrowseRenterGroups" component={roleScreen('WebBrowseRenterGroups', WebBrowseRenterGroupsScreen)} />
             <Stack.Screen name="WebPiGroups" component={roleScreen('WebPiGroups', WebPiGroupsScreen)} />
             <Stack.Screen name="WebPiGroupDetail" component={roleScreen('WebPiGroupDetail', WebPiGroupDetailScreen)} />

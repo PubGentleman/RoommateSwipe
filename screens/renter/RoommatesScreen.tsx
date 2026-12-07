@@ -1,4 +1,6 @@
 'use no memo';
+import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
+import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
@@ -192,7 +194,7 @@ export const RoommatesScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
-  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus } = useAuth();
+  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { refreshUnreadCount } = useNotificationContext();
@@ -1103,7 +1105,19 @@ export const RoommatesScreen = () => {
       setShowSuperInterestUpsell(true);
       return;
     }
-    await useSuperInterestCredit();
+    // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
+    // A DB trigger (draft 76) creates the recipient's notification.
+    const serverResult = await sendSuperInterestServer(currentProfile.id);
+    if (!serverResult.ok) {
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) setShowSuperInterestUpsell(true);
+      else showAlert({ title: 'Super Interest', message: serverResult.message });
+      return;
+    }
+    if (serverResult.spentFrom === 'already_sent') {
+      showAlert({ title: 'Super Interest', message: 'You already sent this person a Super Interest.' });
+      return;
+    }
+    refreshSuperInterestBalance?.();
     superInterestScale.value = withSequence(
       withTiming(1.3, { duration: 150 }),
       withTiming(1.0, { duration: 150 })
@@ -1117,20 +1131,7 @@ export const RoommatesScreen = () => {
       setShowSuperInterestConfirm(false);
       setSuperInterestGlow(false);
     }, 2000);
-    await StorageService.addNotification({
-      id: `notification_si_${Date.now()}_${Math.random()}`,
-      userId: currentProfile.id,
-      type: 'super_like',
-      title: 'You got a Super Interest!',
-      body: `${user.name || 'Someone'} really wants to connect with you`,
-      isRead: false,
-      createdAt: new Date().toISOString(),
-      data: {
-        fromUserId: user.id,
-        fromUserName: user.name,
-        fromUserPhoto: user.profilePicture,
-      },
-    });
+    // The recipient's notification is created server-side by the interest_cards trigger (draft 76).
     await StorageService.addLike(user.id, currentProfile.id, true);
     await StorageService.addSuperLike(currentProfile.id, user.id, user.name, user.profilePicture);
 
@@ -1400,7 +1401,7 @@ export const RoommatesScreen = () => {
                     disabled={processingBoost}
                   >
                     <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                     </LinearGradient>
                   </Pressable>
                   <Pressable style={styles.boostSheetDismiss} onPress={() => setShowBoostModal(false)}>
@@ -1471,7 +1472,7 @@ export const RoommatesScreen = () => {
                         disabled={processingBoost}
                       >
                         <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                         </LinearGradient>
                       </Pressable>
                     </>
@@ -2765,14 +2766,14 @@ export const RoommatesScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Coming soon"
+                accessibilityLabel="Buy on rhomeapp.io"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Coming soon
+                  Super Interest packs: {NATIVE_BUY_NOTE}
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
-                Coming soon
+                Renters get 1 free Super Interest each week. Plus gets 5 free each month, and Elite is unlimited.
               </ThemedText>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#ff6b5b', marginBottom: Spacing.sm }]}

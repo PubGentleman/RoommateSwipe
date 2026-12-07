@@ -60,7 +60,7 @@ export default function WebPlansScreen() {
           <Sub style={{ textAlign: 'center', marginTop: 6 }}>
             {isHost
               ? 'Host, agent and company plans are flat monthly subscriptions. Nothing is priced per match, per lease or per placement.'
-              : 'Optional paid upgrades are coming; they are not available to purchase yet.'}
+              : 'Profile boosts and Super Interest packs are available. Other renter upgrades are coming soon.'}
           </Sub>
         </View>
 

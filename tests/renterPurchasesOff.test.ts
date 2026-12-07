@@ -34,11 +34,14 @@ describe('renter payments stay off', () => {
     expect(undo.indexOf('RENTER_PAYMENTS_ENABLED')).toBeLessThan(undo.indexOf('undoPassData'));
     expect(undo).toContain('RENTER_UPGRADES_COMING_COPY');
 
+    // Dec 7 2026 (Errol 6:18 PM ET): the browser-storage Super Interest purchase is removed. Packs are bought through
+    // Stripe Checkout on the web and credited by the webhook (draft 75); this handler never grants anything.
     const start = s.indexOf('const purchaseSuperInterest');
-    const superFn = s.slice(start, start + 800);
-    expect(superFn).toContain('RENTER_PAYMENTS_ENABLED');
-    expect(superFn.indexOf('RENTER_PAYMENTS_ENABLED')).toBeLessThan(superFn.indexOf('superInterestsRemaining'));
-    expect(superFn).toContain('RENTER_UPGRADES_COMING_COPY');
+    const end = s.indexOf('const hostType = user', start);
+    const superFn = s.slice(start, end);
+    expect(superFn).toContain('success: false');
+    expect(superFn).not.toContain('StorageService');
+    expect(superFn).not.toContain('superInterestsRemaining');
   });
 
   it('purchase buttons say Coming soon, are disabled, and are not wired to handlers', () => {

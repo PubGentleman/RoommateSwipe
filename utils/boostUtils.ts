@@ -1,27 +1,29 @@
 import { User } from '../types/models';
 
 export const RENTER_BOOST_OPTIONS = [
+  // Errol, Dec 7 2026: renter profile boosts are 24h $1.99, 3 days $3.99, 7 days $5.99
+  // (same catalog as supabase/functions/_shared/renterMonetization.ts PROFILE_BOOST_TIERS; buy on the web).
   {
     id: 'quick' as const,
-    durationHours: 6,
-    label: '6 Hours',
-    price: 2.99,
+    durationHours: 24,
+    label: '24 Hours',
+    price: 1.99,
     highlight: false,
     badge: null as string | null,
   },
   {
     id: 'standard' as const,
-    durationHours: 12,
-    label: '12 Hours',
-    price: 4.99,
+    durationHours: 72,
+    label: '3 Days',
+    price: 3.99,
     highlight: true,
     badge: 'Most Popular' as string | null,
   },
   {
     id: 'extended' as const,
-    durationHours: 24,
-    label: '24 Hours',
-    price: 7.99,
+    durationHours: 168,
+    label: '7 Days',
+    price: 5.99,
     highlight: false,
     badge: 'Best Value' as string | null,
   },

@@ -121,8 +121,11 @@ export default function WebRoommateDetailScreen() {
   const onSuper = async () => {
     if (!me || !userId || busy) return;
     setBusy(true);
-    try { await sendSuperInterest(me.id, userId); notify('Super interest sent!'); }
-    catch (e: any) { notify(e?.message || 'Out of super interests'); }
+    try {
+      const r = await sendSuperInterest(me.id, userId);
+      notify(r.spentFrom === 'already_sent' ? 'You already sent this person a Super Interest.' : 'Super interest sent!');
+    }
+    catch (e: any) { notify(e?.message || 'Could not send Super Interest.'); }
     finally { setBusy(false); }
   };
   const onMessage = () => { try { navigation.navigate('WebMessages' as any, userId ? { participantId: userId } : undefined); } catch { /* no-op */ } };
