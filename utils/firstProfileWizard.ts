@@ -5,7 +5,7 @@
  * Rules this file must keep:
  *   - Gender is optional: it never blocks Continue, never counts toward progress and never lowers a score.
  *   - Birthday is NOT asked here. The birthday gate (screens/auth/BirthdayGateScreen.tsx) runs first and is the only place it is collected.
- *   - No new data fields: every value maps to an existing column (users.full_name / gender / bio / city / avatar_url, profiles.photos / preferred_neighborhoods).
+ *   - No new data fields: every value maps to an existing column (users name / gender / bio / city / avatar_url, profiles.photos / preferred_neighborhoods).
  *   - No age / zodiac, no gender preference here (that stays on the boost tour with Legal's one-time confirm).
  */
 import { getNeighborhoodsForCity, type Neighborhood } from '../constants/neighborhoods';

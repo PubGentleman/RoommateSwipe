@@ -103,7 +103,9 @@ describe('wiring (source checks)', () => {
     const ctx = read('contexts/AuthContext.tsx');
     expect(ctx).toMatch(/signInProvider !== 'email'/);
     expect(ctx).toMatch(/nameFromMetadata\(meta\)/);
-    expect(ctx).toMatch(/from\('profiles'\)\.upsert/);
+    // The starter row moved to lib/starterProfile.ts (no silent cleanliness/noise 3s, Dec 2 2026); AuthContext must still call it.
+    expect(ctx).toMatch(/upsertStarterProfile\(session\.user\.id\)/);
+    expect(read('lib/starterProfile.ts')).toMatch(/from\('profiles'\)\.upsert/);
   });
   it('only writes columns the client is allowed to write on users', () => {
     const ctx = read('contexts/AuthContext.tsx');
