@@ -321,29 +321,6 @@ export const MyListingsScreen = () => {
     await loadData();
   };
 
-  const toggleFeatured = async (propertyId: string) => {
-    if (!user) return;
-    const currentPlan = getHostPlan() as HostPlan;
-    if (currentPlan !== 'business') {
-      await showAlert({
-        title: 'Business Plan Required',
-        message: 'Featured listings are available exclusively for Business hosts. Upgrade your plan to feature your listings.',
-        variant: 'info',
-      });
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const property = listings.find(p => p.id === propertyId);
-    if (!property || property.hostId !== user.id) return;
-    const updated = { ...property, featured: !property.featured };
-    try {
-      await updateListing(propertyId, { is_featured: !property.featured });
-    } catch {
-      await StorageService.addOrUpdateProperty(updated);
-    }
-    setListings(prev => prev.map(p => p.id === propertyId ? updated : p));
-  };
-
   const filterTabs: { key: FilterStatus; label: string; count: number }[] = [
     { key: 'all', label: 'All', count: nonArchivedListings.length },
     { key: 'active', label: 'Active', count: activeCount },
@@ -384,12 +361,6 @@ export const MyListingsScreen = () => {
               ${listing.price?.toLocaleString()}<Text style={styles.pricePeriod}>/mo</Text>
             </Text>
           </View>
-          {listing.featured && !isListingBoosted(listing) && getHostPlan() === 'business' ? (
-            <View style={styles.boostBadge}>
-              <Feather name="star" size={10} color={GOLD} />
-              <Text style={styles.boostBadgeText}>Featured</Text>
-            </View>
-          ) : null}
           {isListingBoosted(listing) ? (
             <View style={[
               styles.boostedPill,

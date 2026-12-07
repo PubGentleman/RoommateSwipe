@@ -10,6 +10,8 @@ import { ListingCopyBlockedError } from '../constants/listingCopyRules';
 import { StorageService } from '../utils/storage';
 import { validateAndSanitize } from '../utils/inputValidation';
 import { displayNameOf } from '../utils/displayName';
+import { BOOST_TIERS, boostTypeForDuration, isListingBoostActive, orderBoostedFirst } from '../supabase/functions/_shared/boosts.ts';
+import type { ListingBoost } from '../types/models';
 
 export interface ListingData {
   title: string;
@@ -31,7 +33,6 @@ export interface ListingData {
   is_active?: boolean;
   is_paused?: boolean;
   is_rented?: boolean;
-  is_featured?: boolean;
   rented_date?: string;
   coordinates?: { lat: number; lng: number };
   transit_info?: any;
@@ -46,6 +47,28 @@ export interface ListingData {
   assigned_agent_id?: string;
   is_archived?: boolean;
   archived_at?: string | null;
+}
+
+/** ListingBoost from the real columns (boost_active / boost_expires_at / boost_duration …). Server-written only. */
+export function listingBoostFromRow(l: any): ListingBoost | undefined {
+  if (!l || !l.boost_active || !l.boost_expires_at) return undefined;
+  const type = boostTypeForDuration(l.boost_duration) ?? 'quick';
+  const tier = BOOST_TIERS[type];
+  const expiresAt = String(l.boost_expires_at);
+  return {
+    listingId: l.id,
+    boostType: type,
+    duration: tier.duration,
+    price: l.boost_used_freeboost ? 0 : tier.cents / 100,
+    startedAt: new Date(Date.parse(expiresAt) - tier.hours * 3_600_000).toISOString(),
+    expiresAt,
+    isActive: isListingBoostActive(l),
+    usedFreeboost: !!l.boost_used_freeboost,
+    includesFeaturedBadge: !!l.boost_includes_featured_badge,
+    badgeLabel: l.boost_badge_label ?? null,
+    includesTopPicks: type === 'extended',
+    includesAnalytics: type !== 'quick',
+  };
 }
 
 export function mapListingToProperty(l: any, fallbackHostName?: string): Property {
@@ -83,7 +106,8 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     hostId: l.host_id || '',
     hostName: displayNameOf(l.host, '') || l.host_name || fallbackHostName || 'Host',
     hostProfileId: l.host_profile_id || l.host_id || '',
-    featured: l.is_featured || l.featured || false,
+    // There is no listings.is_featured column; "featured" placement only comes from a live paid boost.
+    featured: false,
     existingRoommates: l.existing_roommates || [],
     hostLivesIn: l.host_lives_in ?? false,
     existingRoommatesCount: l.existing_roommates_count ?? 0,
@@ -104,7 +128,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
     isArchived: l.is_archived ?? false,
     archivedAt: l.archived_at ?? undefined,
-    listingBoost: l.listingBoost || l.listing_boost || undefined,
+    listingBoost: listingBoostFromRow(l),
   };
 }
 
@@ -118,27 +142,49 @@ export async function getListings(filters?: {
   pageSize?: number;
 }): Promise<{ data: any[]; hasMore: boolean }> {
   const limit = filters?.pageSize || 20;
-  let query = supabase
-    .from('listings')
-    .select('*')
-    .eq('is_active', true)
-    .eq('is_rented', false)
-    .eq('is_paused', false)
+  const applyFilters = (q: any) => {
+    q = q.eq('is_active', true).eq('is_rented', false).eq('is_paused', false);
+    if (filters?.city) q = q.eq('city', filters.city);
+    if (filters?.minRent) q = q.gte('rent', filters.minRent);
+    if (filters?.maxRent) q = q.lte('rent', filters.maxRent);
+    if (filters?.bedrooms) q = q.eq('bedrooms', filters.bedrooms);
+    if (filters?.roomType) q = q.eq('room_type', filters.roomType);
+    return q;
+  };
+  let query = applyFilters(supabase.from('listings').select('*'))
     .order('created_at', { ascending: false })
     .limit(limit + 1);
-
   if (filters?.cursor) query = query.lt('created_at', filters.cursor);
-  if (filters?.city) query = query.eq('city', filters.city);
-  if (filters?.minRent) query = query.gte('rent', filters.minRent);
-  if (filters?.maxRent) query = query.lte('rent', filters.maxRent);
-  if (filters?.bedrooms) query = query.eq('bedrooms', filters.bedrooms);
-  if (filters?.roomType) query = query.eq('room_type', filters.roomType);
 
-  const { data, error } = await query;
+  // Boosted first: on the first page, live boosts (boost_active AND boost_expires_at > now — expiry is in the
+  // query, no cron needed) are fetched with the same filters and put on top. Later pages are newest-first.
+  const boostedQuery = filters?.cursor
+    ? null
+    : applyFilters(supabase.from('listings').select('*'))
+        .eq('boost_active', true)
+        .gt('boost_expires_at', new Date().toISOString())
+        .order('boost_expires_at', { ascending: false })
+        .limit(limit);
+
+  const [{ data, error }, boostedRes] = await Promise.all([query, boostedQuery ?? Promise.resolve({ data: [], error: null })]);
   if (error) throw error;
+  if (boostedRes?.error) console.warn('[listingService] boosted listings query failed', boostedRes.error.message);
   const rows = data || [];
   const hasMore = rows.length > limit;
-  return { data: hasMore ? rows.slice(0, limit) : rows, hasMore };
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  return { data: mergeBoostedFirst(boostedRes?.data || [], page), hasMore };
+}
+
+/** Live boosts first (deduped), then the rest in their original order. Exported for tests. */
+export function mergeBoostedFirst(boosted: any[], page: any[], now: number = Date.now()): any[] {
+  const seen = new Set<string>();
+  const out: any[] = [];
+  for (const r of [...boosted.filter((b) => isListingBoostActive(b, now)), ...page]) {
+    if (!r?.id || seen.has(r.id)) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return orderBoostedFirst(out, (r) => isListingBoostActive(r, now));
 }
 
 export async function getListing(id: string) {
@@ -178,7 +224,7 @@ export async function createListing(userId: string, listing: ListingData) {
   const ALLOWED_LISTING_FIELDS = [
     'title', 'description', 'rent', 'bedrooms', 'bathrooms', 'sqft', 'property_type',
     'address', 'city', 'state', 'neighborhood', 'zip_code', 'room_type', 'amenities',
-    'photos', 'available_date', 'is_active', 'is_paused', 'is_rented', 'is_featured',
+    'photos', 'available_date', 'is_active', 'is_paused', 'is_rented',
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
     'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
@@ -244,7 +290,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   const ALLOWED_UPDATE_FIELDS = [
     'title', 'description', 'rent', 'bedrooms', 'bathrooms', 'sqft', 'property_type',
     'address', 'city', 'state', 'neighborhood', 'zip_code', 'room_type', 'amenities',
-    'photos', 'available_date', 'is_active', 'is_paused', 'is_rented', 'is_featured',
+    'photos', 'available_date', 'is_active', 'is_paused', 'is_rented',
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
     'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',

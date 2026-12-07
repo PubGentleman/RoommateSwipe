@@ -1,6 +1,7 @@
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PLANS } from '../_shared/pricing.ts';
+import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType, type BoostType } from '../_shared/boosts.ts';
 import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase } from '../_shared/billing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
@@ -22,42 +23,7 @@ let corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type BoostType = 'quick' | 'standard' | 'extended';
-
-const BOOST_PRICE_CENTS: Record<BoostType, number> = {
-  quick: 299,
-  standard: 499,
-  extended: 799,
-};
-
-const BOOST_DURATION_HOURS: Record<BoostType, number> = {
-  quick: 24,
-  standard: 72,
-  extended: 168,
-};
-
-const BOOST_PACK_CATALOG: Record<string, { boostType: BoostType; quantity: number; totalCents: number; label: string }> = {
-  quick_1:  { boostType: 'quick',    quantity: 1,  totalCents: 299,  label: '1 Quick Boost' },
-  quick_3:  { boostType: 'quick',    quantity: 3,  totalCents: 747,  label: '3 Quick Boosts' },
-  quick_5:  { boostType: 'quick',    quantity: 5,  totalCents: 995,  label: '5 Quick Boosts' },
-  quick_10: { boostType: 'quick',    quantity: 10, totalCents: 1490, label: '10 Quick Boosts' },
-  std_1:    { boostType: 'standard', quantity: 1,  totalCents: 499,  label: '1 Standard Boost' },
-  std_3:    { boostType: 'standard', quantity: 3,  totalCents: 1197, label: '3 Standard Boosts' },
-  std_5:    { boostType: 'standard', quantity: 5,  totalCents: 1745, label: '5 Standard Boosts' },
-  std_10:   { boostType: 'standard', quantity: 10, totalCents: 2990, label: '10 Standard Boosts' },
-  ext_1:    { boostType: 'extended', quantity: 1,  totalCents: 799,  label: '1 Extended Boost' },
-  ext_3:    { boostType: 'extended', quantity: 3,  totalCents: 1947, label: '3 Extended Boosts' },
-  ext_5:    { boostType: 'extended', quantity: 5,  totalCents: 2995, label: '5 Extended Boosts' },
-  ext_10:   { boostType: 'extended', quantity: 10, totalCents: 4990, label: '10 Extended Boosts' },
-};
-
-// Must match BOOST_DURATION_HOURS (what the webhook activates). Was 6/12/24-hour (QA High).
-// PRICING DECISION FOR ERROL: $2.99 / $4.99 / $7.99 now buys 24h / 3 days / 7 days.
-const BOOST_LABEL: Record<BoostType, string> = {
-  quick: '24-hour Listing Boost',
-  standard: '3-day Listing Boost',
-  extended: '7-day Listing Boost',
-};
+// Boost durations / prices / names come from the shared catalog (Errol, Dec 7 2026: 24h $2.99, 3 days $4.99, 7 days $7.99).
 
 const PLAN_NAMES: Record<string, string> = Object.fromEntries(Object.values(PLANS).map((p) => [p.id, `Rhome ${p.label}`]));
 
@@ -83,12 +49,6 @@ function isAllowedReturnUrl(raw: string): boolean {
   } catch {
     return false;
   }
-}
-
-function staticBoostPriceId(boostType: BoostType): string | undefined {
-  const key = `STRIPE_PRICE_BOOST_${boostType.toUpperCase()}`;
-  const v = Deno.env.get(key);
-  return v && v.startsWith('price_') ? v : undefined;
 }
 
 function jsonError(message: string, status = 400) {
@@ -132,10 +92,16 @@ Deno.serve(async (req) => {
       return jsonError('successUrl and cancelUrl must point to an approved Rhome domain');
     }
 
+    // Boosts are host-only (any host plan, free included). Renter payments stay off.
+    if (purchaseType === 'boost' || purchaseType === 'boost_pack') {
+      const { data: isHost, error: roleErr } = await supabase.rpc('is_host_account');
+      if (roleErr || isHost !== true) return jsonError('Listing boosts are for host accounts.', 403);
+    }
+
     if (purchaseType === 'boost_pack') {
       const packId = String(body.packId || '');
       if (!packId) return jsonError('packId is required');
-      const pack = BOOST_PACK_CATALOG[packId];
+      const pack = Object.prototype.hasOwnProperty.call(BOOST_PACK_CATALOG, packId) ? BOOST_PACK_CATALOG[packId] : undefined;
       if (!pack) return jsonError(`Unknown packId: ${packId}`);
       const boostType = pack.boostType;
       const quantity = pack.quantity;
@@ -152,7 +118,7 @@ Deno.serve(async (req) => {
             unit_amount: totalCents,
             product_data: {
               name: label,
-              description: `${quantity} × ${BOOST_LABEL[boostType]} credits added to your account`,
+              description: `${quantity} × ${BOOST_TIERS[boostType].stripeName} credit${quantity === 1 ? '' : 's'} added to your account`,
               metadata: { pack_id: packId, boost_type: boostType, quantity: String(quantity) },
             },
           },
@@ -185,10 +151,12 @@ Deno.serve(async (req) => {
     }
 
     if (purchaseType === 'boost') {
-      const boostType = String(body.boostType || '') as BoostType;
+      const rawType = String(body.boostType || '');
       const listingId = String(body.listingId || '');
       const listingTitle = String(body.listingTitle || 'Listing');
-      if (!BOOST_PRICE_CENTS[boostType]) return jsonError(`Unsupported boost type: ${boostType}`);
+      if (!isBoostType(rawType)) return jsonError(`Unsupported boost type: ${rawType}`);
+      const boostType: BoostType = rawType;
+      const tier = BOOST_TIERS[boostType];
       if (!listingId) return jsonError('listingId is required for boost purchases');
 
       const { data: listing, error: listingErr } = await supabase
@@ -201,21 +169,20 @@ Deno.serve(async (req) => {
         return jsonError('You can only boost listings you own', 403);
       }
 
-      const boostPriceId = staticBoostPriceId(boostType);
-      const boostLineItem = boostPriceId
-        ? { quantity: 1, price: boostPriceId }
-        : {
-            quantity: 1,
-            price_data: {
-              currency: 'usd',
-              unit_amount: BOOST_PRICE_CENTS[boostType],
-              product_data: {
-                name: BOOST_LABEL[boostType],
-                description: `Boost "${listing.title || listingTitle}" to the top of search results`,
-                metadata: { boost_type: boostType, listing_id: listingId },
-              },
-            },
-          };
+      // Always price_data from the shared catalog so the Stripe line name/amount can't drift from the duration
+      // (the old per-tier Stripe Price env override was dropped; no boost Prices exist in Stripe).
+      const boostLineItem = {
+        quantity: 1,
+        price_data: {
+          currency: 'usd',
+          unit_amount: tier.cents,
+          product_data: {
+            name: tier.stripeName,
+            description: `Boost "${listing.title || listingTitle}" to the top of renter search for ${tier.durationText}`,
+            metadata: { boost_type: boostType, listing_id: listingId, duration_hours: String(tier.hours) },
+          },
+        },
+      };
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
@@ -226,7 +193,7 @@ Deno.serve(async (req) => {
             type: 'boost_purchase',
             boost_type: boostType,
             listing_id: listingId,
-            duration_hours: String(BOOST_DURATION_HOURS[boostType]),
+            duration_hours: String(tier.hours),
             supabase_user_id: user.id,
           },
         },
@@ -234,7 +201,7 @@ Deno.serve(async (req) => {
           type: 'boost_purchase',
           boost_type: boostType,
           listing_id: listingId,
-          duration_hours: String(BOOST_DURATION_HOURS[boostType]),
+          duration_hours: String(tier.hours),
           supabase_user_id: user.id,
         },
         success_url: successUrl,

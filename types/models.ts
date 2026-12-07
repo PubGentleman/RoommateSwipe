@@ -109,6 +109,8 @@ export interface HostSubscriptionData {
 
 export interface ListingBoost {
   listingId: string;
+  /** quick = 24 hours, standard = 3 days, extended = 7 days (supabase/functions/_shared/boosts.ts). */
+  boostType?: 'quick' | 'standard' | 'extended';
   duration: '6h' | '12h' | '24h' | '72h' | '7d';
   price: number;
   startedAt: string;

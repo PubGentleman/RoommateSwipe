@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -20,7 +21,7 @@ interface ListingRow {
   is_active: boolean;
   is_paused: boolean;
   is_rented: boolean;
-  is_featured: boolean;
+  /** Live boost from the real columns (boost_active AND boost_expires_at > now). */
   is_boosted: boolean;
   views: number;
   inquiries: number;
@@ -113,8 +114,7 @@ export default function WebHostDashboardScreen() {
         is_active: r.is_active ?? true,
         is_paused: r.is_paused ?? false,
         is_rented: r.is_rented ?? false,
-        is_featured: r.is_featured ?? false,
-        is_boosted: r.is_boosted ?? false,
+        is_boosted: isListingBoostActive(r),
         views: viewsById[r.id] || 0,
         inquiries: inquiriesById[r.id] || 0,
       }));
@@ -148,7 +148,7 @@ export default function WebHostDashboardScreen() {
           const checklistInput = mapped.map((l) => ({
             photos: l.photos,
             price: l.rent,
-            featured: l.is_featured || l.is_boosted,
+            featured: l.is_boosted,
             listingBoost: undefined,
           })) as any;
           const status = await getHostChecklist(user as any, checklistInput);

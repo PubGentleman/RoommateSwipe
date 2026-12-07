@@ -66,12 +66,15 @@ describe('renter payments stay off', () => {
     expect(msgFn).not.toContain('setTimeout');
     expect(msgFn).not.toContain('handleSendDirectMessage');
 
+    // Dec 7 2026 boost fix: every native one-time purchase row (boost, verification, super interest) is a
+    // disabled Coming soon button; nothing "purchases" without a real checkout.
     const host = read('screens/host/HostPricingScreen.tsx');
-    expect(host).toMatch(/id === 'super'[\s\S]{0,200}return;/);
-    const superStart = host.indexOf("item.id === 'super' ?");
-    const superBtn = host.slice(superStart, host.indexOf(') : (', superStart));
-    expect(superBtn).toContain('Coming soon');
-    expect(superBtn).not.toMatch(/onPress=\{/);
+    expect(host).not.toContain('handlePurchase');
+    const rowStart = host.indexOf('ONE_TIME_PURCHASES.map(');
+    const rows = host.slice(rowStart, host.indexOf('))}', rowStart));
+    expect(rows).toContain('Coming soon');
+    expect(rows).not.toMatch(/onPress=\{/);
+    expect(host).not.toMatch(/12 hours of boosted visibility|\$4\.99 \(12 hours\)/);
   });
 
   it('checkout and webhooks refuse or skip renter one-offs; payment-intent stays retired', () => {

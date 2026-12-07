@@ -8,7 +8,7 @@ import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import type { Session } from '@supabase/supabase-js';
-import { activateBoost as boostServiceActivateBoost, deactivateExpiredBoosts } from '../services/boostService';
+import { deactivateExpiredBoosts } from '../services/boostService';
 import { getAgentPlanLimits, getAgentListingLimitMessage, type AgentPlan } from '../constants/planLimits';
 import { identifyUser as rcIdentifyUser, logoutRevenueCat as rcLogout } from '../lib/revenueCat';
 import { setSentryUser, clearSentryUser } from '../lib/sentry';
@@ -1754,61 +1754,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { canBoost: false };
   };
 
-  const activateBoost = async (durationHoursParam?: number): Promise<{ success: boolean; message: string }> => {
-    if (!user) {
-      return { success: false, message: 'Not logged in' };
-    }
-
-    const isHostMode = !!user.hostType && (user.activeMode === 'host' || user.hostType === 'agent' || user.hostType === 'company');
-    const hostPlan = user.hostSubscription?.plan || 'free';
-    const renterPlan = user.subscription?.plan || 'basic';
-    const plan = isHostMode ? hostPlan : renterPlan;
-    const defaultDuration = isHostMode
-      ? (plan.includes('business') || plan.includes('enterprise') ? 48 : plan.includes('pro') ? 24 : plan.includes('starter') ? 12 : 6)
-      : (renterPlan === 'elite' ? 24 : renterPlan === 'plus' ? 12 : 6);
-    const durationHours = durationHoursParam || defaultDuration;
-
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
-
-    const boostData = {
-      ...(user.boostData || { boostsUsed: 0, boostDurationHours: durationHours as 6 | 12 | 24 | 48 }),
-      isBoosted: true,
-      boostExpiresAt: expiresAt,
-      lastBoostActivatedAt: now.toISOString(),
-      boostDurationHours: durationHours as 6 | 12 | 24 | 48,
-      boostsUsed: (user.boostData?.boostsUsed || 0) + 1,
-      lastBoostDate: now,
-    };
-
-    const isFreeBoost = (plan === 'plus' || plan === 'elite') && durationHours === defaultDuration;
-    if (plan === 'plus' && isFreeBoost) {
-      const nextFree = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-      boostData.nextFreeBoostAvailableAt = nextFree.toISOString();
-    }
-
-    const updatedUser: User = { ...user, boostData };
-
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-    setUser(updatedUser);
-
-    try {
-      await boostServiceActivateBoost(user.id, durationHours);
-      console.log('[Auth] Boost synced to Supabase');
-    } catch (err) {
-      console.log('[Auth] Supabase boost sync failed, local state updated:', err);
-    }
-
-    return { success: true, message: `Boost activated! Your profile will be prioritized for ${durationHours} hours.` };
+  // Profile (renter) boosts are OFF (Errol, Dec 7 2026: renter payments stay off, no renter boost purchase).
+  // These used to mark the profile boosted locally and insert into public.boosts without any payment;
+  // client writes to public.boosts are revoked by draft 73. Listing boosts for hosts live in listingBoostService.
+  const PROFILE_BOOSTS_OFF = { success: false, message: 'Profile boosts are coming soon.' } as const;
+  const activateBoost = async (_durationHoursParam?: number): Promise<{ success: boolean; message: string }> => {
+    if (!user) return { success: false, message: 'Not logged in' };
+    return { ...PROFILE_BOOSTS_OFF };
   };
 
-  const purchaseBoost = async (price: number = 4.99, durationHours: number = 12): Promise<{ success: boolean; message: string }> => {
-    if (!user) {
-      return { success: false, message: 'Not logged in' };
-    }
-
-    return activateBoost(durationHours);
+  const purchaseBoost = async (_price?: number, _durationHours?: number): Promise<{ success: boolean; message: string }> => {
+    if (!user) return { success: false, message: 'Not logged in' };
+    return { ...PROFILE_BOOSTS_OFF };
   };
 
   const checkAndUpdateBoostStatus = async () => {
@@ -1817,7 +1774,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user.boostData?.isBoosted && user.boostData.boostExpiresAt) {
       if (new Date().getTime() >= new Date(user.boostData.boostExpiresAt).getTime()) {
         const plan = user.subscription?.plan || 'basic';
-        let notifBody = 'Boost again starting at $2.99 to stay at the top';
+        let notifBody = 'Your profile boost has ended.';
         if (plan === 'plus') {
           const nextFree = user.boostData.nextFreeBoostAvailableAt;
           notifBody = nextFree
@@ -2863,23 +2820,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(updated);
   };
 
-  const purchaseListingBoost = async (propertyId: string): Promise<{ success: boolean; message: string }> => {
+  // Listing boosts are bought from a listing's Boost screen (Stripe Checkout on the web, credits via the
+  // activate_listing_boost RPC). This used to "boost" locally (half a day) with no payment.
+  const purchaseListingBoost = async (_propertyId: string): Promise<{ success: boolean; message: string }> => {
     if (!user) return { success: false, message: 'Not logged in' };
-    const expiresAtDate = new Date();
-    expiresAtDate.setHours(expiresAtDate.getHours() + 12);
-    const expiresAt = expiresAtDate.toISOString();
-    const currentBoosts = user.purchases?.listingBoosts || [];
-    const updated = {
-      ...user,
-      purchases: {
-        ...user.purchases,
-        listingBoosts: [...currentBoosts, { propertyId, expiresAt: expiresAt.toISOString() }],
-      },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
-    return { success: true, message: 'Listing boosted for 12 hours!' };
+    return { success: false, message: "Open the listing's Boost screen to boost it." };
   };
 
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {

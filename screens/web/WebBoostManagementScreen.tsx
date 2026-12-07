@@ -15,6 +15,7 @@ import {
   deleteAutoBoostSchedule,
 } from '../../services/boostManagementService';
 import { StorageService } from '../../utils/storage';
+import { BOOST_TIERS, boostTypeForDuration, isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { C, Card, Button, WebPage } from './_shell';
 
 type ActiveBoost = {
@@ -26,19 +27,20 @@ type ActiveBoost = {
 
 type Tier = 'quick' | 'standard' | 'extended';
 
-const TIER_HOURS: Record<Tier, number> = { quick: 6, standard: 12, extended: 24 };
+// From the shared catalog: 24 hours / 3 days / 7 days (Errol, Dec 7 2026).
+const TIER_HOURS: Record<Tier, number> = { quick: BOOST_TIERS.quick.hours, standard: BOOST_TIERS.standard.hours, extended: BOOST_TIERS.extended.hours };
 
 const TIER_META: Record<Tier, { label: string; duration: string; accent: [string, string]; iconBg: string; iconColor: string }> = {
   quick: {
-    label: 'Quick Boost', duration: '6 hours each',
+    label: 'Quick Boost', duration: `${BOOST_TIERS.quick.durationText} each`,
     accent: ['#FFA500', '#FFD700'], iconBg: 'rgba(255,165,0,0.10)', iconColor: '#FFA500',
   },
   standard: {
-    label: 'Standard Boost', duration: '12 hours · Featured badge',
+    label: 'Standard Boost', duration: `${BOOST_TIERS.standard.durationText} · Featured badge`,
     accent: ['#FF6B6B', '#e83a2a'], iconBg: 'rgba(255,107,91,0.10)', iconColor: '#FF6B6B',
   },
   extended: {
-    label: 'Extended Boost', duration: '24 hours · Top Picks + analytics',
+    label: 'Extended Boost', duration: `${BOOST_TIERS.extended.durationText} · Featured badge`,
     accent: ['#A855F7', '#7C3AED'], iconBg: 'rgba(168,85,247,0.10)', iconColor: '#A855F7',
   },
 };
@@ -104,12 +106,12 @@ export default function WebBoostManagementScreen() {
 
       const now = Date.now();
       const live: ActiveBoost[] = (listings || [])
-        .filter((l: any) => l.is_boosted && l.boosted_until && new Date(l.boosted_until).getTime() > now)
+        .filter((l: any) => isListingBoostActive(l, now))   // real columns; expiry checked here, no cron
         .map((l: any) => ({
           listingId: l.id,
           listingTitle: l.title || 'Untitled listing',
-          expiresAt: l.boosted_until,
-          boostType: asTier(l.boost_type),
+          expiresAt: l.boost_expires_at,
+          boostType: asTier(boostTypeForDuration(l.boost_duration) ?? 'quick'),
         }));
 
       setActive(live);

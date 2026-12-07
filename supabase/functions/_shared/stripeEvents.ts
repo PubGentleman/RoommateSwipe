@@ -6,6 +6,7 @@
  * stripe_processed_events and the claim is released if processing fails so Stripe's retry works.
  */
 import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer, isRenterOneOffPurchaseType } from './billing.ts';
+import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType } from './boosts.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
@@ -111,57 +112,55 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
     return ok({ skipped: 'no_user_or_customer' });
   }
 
+  // Boosts (Dec 7 2026 fix): all writes go through service-role RPCs from draft 72, which are atomic and
+  // idempotent per Checkout Session (a retried / duplicated event can't double-credit or double-boost).
+  // Errors that a retry can't fix (bad metadata, wrong owner) return 200 + skipped and are logged for a manual refund.
   if (meta.type === 'boost_pack_purchase' && meta.boost_type && meta.quantity && meta.supabase_user_id) {
     if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
     const userId = String(meta.supabase_user_id);
+    if (!UUID.test(userId)) return ok({ skipped: 'bad_user' });
     const boostType = String(meta.boost_type);
-    if (!['quick', 'standard', 'extended'].includes(boostType)) return ok({ skipped: 'bad_boost_type' });
-    const quantity = Math.max(1, Math.min(50, Number(meta.quantity) || 0));
+    if (!isBoostType(boostType)) return ok({ skipped: 'bad_boost_type' });
     const packId = String(meta.pack_id || '');
-
-    const { data: subRow } = await admin.from('host_subscriptions').select('boost_credits').eq('user_id', userId).maybeSingle();
-    const current = (subRow?.boost_credits as any) || { quick: 0, standard: 0, extended: 0 };
-    const next = { ...current, [boostType]: Number(current[boostType] || 0) + quantity };
-    const { error: upsertErr } = await admin.from('host_subscriptions').upsert({ user_id: userId, boost_credits: next }, { onConflict: 'user_id' });
-    if (upsertErr) { console.error('boost_credits upsert failed', upsertErr); return fail('credit update failed'); }
-
-    await admin.from('host_transactions').insert({
-      host_id: userId, type: 'boost_purchase', amount_cents: session.amount_total ?? 0,
-      description: `Boost pack: ${packId} (${quantity} × ${boostType})`,
-      metadata: { pack_id: packId, boost_type: boostType, quantity },
+    const pack = Object.prototype.hasOwnProperty.call(BOOST_PACK_CATALOG, packId) ? BOOST_PACK_CATALOG[packId] : undefined;
+    const quantity = Math.max(1, Math.min(50, Number(meta.quantity) || 0));
+    if (pack && (pack.boostType !== boostType || pack.quantity !== quantity)) {
+      console.error('boost pack metadata does not match the catalog', { packId, boostType, quantity });
+      return ok({ skipped: 'pack_mismatch' });
+    }
+    const { data, error } = await admin.rpc('add_boost_credits', {
+      p_user_id: userId, p_boost_type: boostType, p_quantity: quantity,
+      p_amount_cents: session.amount_total ?? 0, p_pack_id: packId, p_checkout_session_id: String(session.id),
     });
-    return ok();
+    if (error) { console.error('add_boost_credits failed', error); return fail('credit update failed'); }
+    return ok({ boost_pack: data ?? 'applied' });
   }
 
   if (meta.type === 'boost_purchase' && meta.listing_id && meta.boost_type) {
     if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
     const listingId = String(meta.listing_id);
     const boostType = String(meta.boost_type);
-    // Fail closed on missing/invalid duration instead of silently granting 24h.
+    if (!UUID.test(listingId)) return ok({ skipped: 'bad_listing' });
+    if (!isBoostType(boostType)) return ok({ skipped: 'bad_boost_type' });
+    // Fail closed: the paid duration must be exactly the catalog duration for that tier (24h / 72h / 168h).
     const hours = Number(meta.duration_hours);
-    if (!Number.isFinite(hours) || ![24, 72, 168].includes(hours)) {
-      console.error('boost_purchase with invalid duration_hours', meta.duration_hours);
+    if (hours !== BOOST_TIERS[boostType].hours) {
+      console.error('boost_purchase with mismatched duration_hours', { boostType, duration_hours: meta.duration_hours });
       return ok({ skipped: 'invalid_duration' });
     }
     const userId = String(meta.supabase_user_id || '');
     const startedAt = new Date(event.created * 1000);   // Stripe's event time: deterministic across retries
-    const expiresAt = new Date(startedAt.getTime() + hours * 3600_000);
-
-    const { data: listing, error: listingErr } = await admin.from('listings').select('id, host_id, title').eq('id', listingId).maybeSingle();
-    if (listingErr || !listing) { console.error('boost activation: listing lookup failed', listingErr); return fail('listing not found'); }
-    if (userId && listing.host_id && listing.host_id !== userId) {
-      console.error('boost activation: ownership mismatch', { listingId, userId, host_id: listing.host_id });
-      return fail('ownership mismatch');
-    }
-    const upd = await admin.from('listings').update({ is_boosted: true, boosted_until: expiresAt.toISOString() }).eq('id', listingId);
-    if (upd.error) { console.error('listing boost update failed', upd.error); return fail('listing update failed'); }
-    const ins = await admin.from('boost_history').insert({
-      host_id: userId || listing.host_id || null, listing_id: listingId, listing_title: listing.title ?? null,
-      boost_type: boostType, duration: `${hours}h`, started_at: startedAt.toISOString(), expires_at: expiresAt.toISOString(),
-      used_free_boost: false, used_credit: false, price_paid_cents: session.amount_total ?? 0,
+    const { data, error } = await admin.rpc('apply_paid_listing_boost', {
+      p_listing_id: listingId, p_host_id: UUID.test(userId) ? userId : null, p_boost_type: boostType, p_hours: hours,
+      p_started_at: startedAt.toISOString(), p_price_cents: session.amount_total ?? 0, p_checkout_session_id: String(session.id),
     });
-    if (ins.error) { console.error('boost_history insert failed', ins.error); return fail('history insert failed'); }
-    return ok();
+    if (error) {
+      if ((error as any).code === '42501') { console.error('boost activation: ownership mismatch (refund manually)', { listingId, userId }); return ok({ skipped: 'ownership_mismatch' }); }
+      if ((error as any).code === 'P0002') { console.error('boost activation: listing gone (refund manually)', { listingId }); return ok({ skipped: 'listing_not_found' }); }
+      console.error('apply_paid_listing_boost failed', error);
+      return fail('listing boost failed');
+    }
+    return ok({ boost: data ?? 'applied' });
   }
   return ok();
 }

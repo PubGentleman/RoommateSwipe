@@ -11,16 +11,17 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { StorageService } from '../../utils/storage';
 import { Property, HostSubscriptionData, ListingBoost, BoostCredits } from '../../types/models';
-import { BOOST_OPTIONS, BOOST_PACKS, calculateBoostExpiry, isListingBoosted, getBoostTimeRemaining, isFreePlan, createBoostRecord } from '../../utils/hostPricing';
+import { BOOST_OPTIONS, BOOST_PACKS, isListingBoosted, getBoostTimeRemaining, isFreePlan } from '../../utils/hostPricing';
 import { getListing } from '../../services/listingService';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getImpressionStats, getBoostComparison } from '../../services/boostImpressionService';
-import { recordBoostActivation } from '../../services/boostManagementService';
+import { activateListingBoost, getMyBoostBalance, getActiveBoostCount, maxSimultaneousBoosts, canPurchaseBoost } from '../../services/listingBoostService';
+import { listingBoostFromRow } from '../../services/listingService';
+import { BOOST_TIERS, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
-const isDev = __DEV__;
 const PURPLE = '#a855f7';
 const GOLD = '#ffd700';
 const ROOMDR_PURPLE = '#7B5EA7';
@@ -82,6 +83,7 @@ export const ListingBoostScreen = () => {
             available: true,
             hostId: supaListing.host_id || user.id,
             hostName: user.name,
+            listingBoost: listingBoostFromRow(supaListing),   // real columns, server-written
           };
         }
       } catch {}
@@ -91,11 +93,11 @@ export const ListingBoostScreen = () => {
       }
       if (found) setListing(found);
       const sub = await StorageService.getHostSubscription(user.id);
-      setHostSub(sub);
-      if (sub?.boostCredits) {
-        setBoostCredits(sub.boostCredits);
-      }
-      const boostCount = await StorageService.getActiveBoostCountForHost(user.id);
+      // Credits and free boosts come from the server, not local storage.
+      const bal = await getMyBoostBalance();
+      setHostSub({ ...sub, freeBoostsRemaining: bal.freeBoostsRemaining, freeBoostDuration: '24h' });
+      setBoostCredits({ quick: bal.quick, standard: bal.standard, extended: bal.extended });
+      const boostCount = await getActiveBoostCount(user.id);
       setActiveBoostCount(boostCount);
     };
     loadData();
@@ -105,190 +107,97 @@ export const ListingBoostScreen = () => {
   const isCompany = user?.hostType === 'company';
   const hostPlan = getHostPlan() as HostPlan;
   const planLimits = getPlanLimits(hostPlan);
-  const isAgentFree = isAgent && (hostPlan === 'free' || hostPlan === 'none' || (hostPlan as string) === 'pay_per_use');
-  const canPayPerBoost = isAgentFree;
+  // Any host can buy boosts (Errol, Dec 7 2026) — no paid-plan gate.
+  const canBuy = canPurchaseBoost(user as any);
+  // Plans with no boost allowance (free) buy one boost at a time.
+  const canPayPerBoost = planLimits.simultaneousBoosts === 0;
+  void isAgent;
 
   const isBoosted = listing ? isListingBoosted(listing) : false;
-  const maxSimultaneous = canPayPerBoost ? 1 : planLimits.simultaneousBoosts;
+  const maxSimultaneous = maxSimultaneousBoosts(hostPlan);
   const boostsExcludingThis = isBoosted ? activeBoostCount - 1 : activeBoostCount;
   const hasReachedBoostLimit = maxSimultaneous > 0 && boostsExcludingThis >= maxSimultaneous;
   const hasFreeBoosts = hostSub && hostSub.freeBoostsRemaining > 0;
   const hasAnyCredits = boostCredits.quick > 0 || boostCredits.standard > 0 || boostCredits.extended > 0;
 
-  if (!planLimits.hasBoosts && !canPayPerBoost) {
+  if (!canBuy) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <AppHeader title="Boost Listing" mode="back" role="host" />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
-          <Feather name="lock" size={40} color={PURPLE} />
-          <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts Available on Starter+</Text>
+          <Feather name="info" size={40} color={PURPLE} />
+          <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts are for host accounts</Text>
           <Text style={{ fontSize: 14, color: theme.textFaint, marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
-            Upgrade to a paid plan to boost your listings and get more visibility.
+            Switch to your host account to boost a listing.
           </Text>
-          <Pressable
-            onPress={() => {
-              const parent = navigation.getParent();
-              if (parent) {
-                parent.navigate('Dashboard', { screen: 'HostSubscription' });
-              }
-            }}
-            style={{ marginTop: 20, backgroundColor: 'rgba(168,85,247,0.2)', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-          >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: PURPLE }}>See Plans</Text>
-          </Pressable>
         </View>
       </View>
     );
   }
 
+  const limitAlert = () => showAlert({ title: 'Boost Limit Reached', message: `Your ${planLimits.label} plan allows up to ${maxSimultaneous} simultaneous boost${maxSimultaneous !== 1 ? 's' : ''}. Upgrade your plan for more.`, variant: 'warning' });
+
+  /** Server-side, atomic: spends the credit / free boost and boosts the listing (activate_listing_boost RPC). */
+  const runServerBoost = async (type: BoostType, source: 'credit' | 'free') => {
+    if (!listing) return;
+    const r = await activateListingBoost(listing.id, type, source);
+    if (!r.ok) { await showAlert({ title: 'Boost not applied', message: r.message, variant: 'warning' }); return; }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (source === 'credit') setBoostCredits((c) => ({ ...c, [type]: r.creditsRemaining }));
+    else setHostSub((h) => (h ? { ...h, freeBoostsRemaining: r.freeBoostsRemaining } : h));
+    const tier = BOOST_TIERS[type];
+    await showAlert({
+      title: 'Boost Applied!',
+      message: tier.includesFeaturedBadge
+        ? `Your listing is at the top of renter search with a Featured badge for ${tier.durationText}.`
+        : `Your listing is at the top of renter search for ${tier.durationText}.`,
+      variant: 'success',
+    });
+    navigation.goBack();
+  };
+
   const applyBoost = async (optionId: string, useFree: boolean) => {
     if (!user || !listing || !hostSub) return;
-
-    if (hasReachedBoostLimit) {
-      await showAlert({ title: 'Boost Limit Reached', message: `Your ${planLimits.label} plan allows up to ${maxSimultaneous} simultaneous boost${maxSimultaneous !== 1 ? 's' : ''}. Upgrade your plan for more.`, variant: 'warning' });
-      return;
-    }
-
+    if (hasReachedBoostLimit) { await limitAlert(); return; }
     const option = BOOST_OPTIONS.find(o => o.id === optionId);
     if (!option) return;
-
-    const doApply = async () => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const boost = createBoostRecord(listing.id, option, useFree);
-      await StorageService.applyListingBoost(listing.id, boost);
-      if (useFree && hostSub.freeBoostsRemaining > 0) {
-        await StorageService.updateHostSubscription(user.id, {
-          freeBoostsRemaining: hostSub.freeBoostsRemaining - 1,
-        });
-      }
-      const durationLabel = option.duration === '6h' ? '6 hours'
-        : option.duration === '12h' ? '12 hours'
-        : '24 hours';
-      recordBoostActivation({
-        hostId: user.id,
-        listingId: listing.id,
-        listingTitle: listing.title,
-        boostType: option.id,
-        duration: option.duration,
-        startedAt: boost.startedAt,
-        expiresAt: boost.expiresAt,
-        usedFreeBoost: useFree,
-        usedCredit: false,
-        pricePaidCents: useFree ? 0 : Math.round(option.price * 100),
-      }).catch(createErrorHandler('ListingBoostScreen', 'recordBoostPurchase'));
-      const resultLabel = option.includesFeaturedBadge
-        ? `Your listing is now featured for ${durationLabel} with a Featured badge!`
-        : `Your listing has been boosted to the top of search for ${durationLabel}.`;
-      await showAlert({ title: 'Boost Applied!', message: resultLabel, variant: 'success' });
-      navigation.goBack();
-    };
 
     if (useFree) {
       const confirmed = await confirm({
         title: 'Use Free Boost',
-        message: `Apply your free ${hostSub.freeBoostDuration || '12-hour'} boost to "${listing.title}"?`,
+        message: `Apply your free ${BOOST_TIERS.quick.label} to "${listing.title}"?`,
         confirmText: 'Apply',
         variant: 'info',
       });
-      if (confirmed) await doApply();
-    } else if (isDev) {
-      const confirmed = await confirm({
-        title: 'Dev Mode',
-        message: `Payment would process via Stripe: $${option.price} for ${option.label}.${option.includesFeaturedBadge ? ' Includes Featured badge.' : ''}`,
-        confirmText: 'Confirm (Mock)',
-        variant: 'info',
-      });
-      if (confirmed) await doApply();
-    } else {
-      doApply();
+      if (confirmed) await runServerBoost('quick', 'free');
+      return;
     }
+    // In-app payment for boosts isn't built yet (no fake/mock activation any more). Checkout runs on the web.
+    await showAlert({
+      title: 'Coming soon in the app',
+      message: `Paid boosts (${option.label}, $${option.price.toFixed(2)}) can be bought at rhomeapp.io for now. Credits you buy there can be used here.`,
+      variant: 'info',
+    });
   };
 
   const useCredit = async (boostType: 'quick' | 'standard' | 'extended') => {
     if (!user || !listing || !hostSub) return;
     if (boostCredits[boostType] <= 0) return;
-
-    if (hasReachedBoostLimit) {
-      await showAlert({ title: 'Boost Limit Reached', message: `Your ${planLimits.label} plan allows up to ${maxSimultaneous} simultaneous boost${maxSimultaneous !== 1 ? 's' : ''}. Upgrade your plan for more.`, variant: 'warning' });
-      return;
-    }
-
-    const option = BOOST_OPTIONS.find(o => o.id === boostType);
-    if (!option) return;
-
+    if (hasReachedBoostLimit) { await limitAlert(); return; }
+    const tier = BOOST_TIERS[boostType];
     const confirmed = await confirm({
       title: 'Use Boost Credit',
-      message: `Use 1 ${option.label.replace(' Boost', '')} credit to boost "${listing.title}" for ${option.duration}? You have ${boostCredits[boostType]} credit${boostCredits[boostType] !== 1 ? 's' : ''} remaining.`,
+      message: `Use 1 ${tier.label} credit on "${listing.title}"? You have ${boostCredits[boostType]} credit${boostCredits[boostType] !== 1 ? 's' : ''} remaining.`,
       confirmText: 'Use Credit',
       variant: 'info',
     });
     if (!confirmed) return;
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const boost = createBoostRecord(listing.id, option, false);
-    await StorageService.applyListingBoost(listing.id, boost);
-
-    const newCredits = { ...boostCredits, [boostType]: boostCredits[boostType] - 1 };
-    setBoostCredits(newCredits);
-    await StorageService.updateHostSubscription(user.id, { boostCredits: newCredits });
-
-    recordBoostActivation({
-      hostId: user.id,
-      listingId: listing.id,
-      listingTitle: listing.title,
-      boostType: option.id,
-      duration: option.duration,
-      startedAt: boost.startedAt,
-      expiresAt: boost.expiresAt,
-      usedFreeBoost: false,
-      usedCredit: true,
-      pricePaidCents: 0,
-    }).catch(createErrorHandler('ListingBoostScreen', 'recordBoostCredit'));
-    const durationLabel = option.duration === '6h' ? '6 hours' : option.duration === '12h' ? '12 hours' : '24 hours';
-    await showAlert({ title: 'Boost Applied!', message: `Your listing has been boosted for ${durationLabel} using a credit.`, variant: 'success' });
-    navigation.goBack();
+    await runServerBoost(boostType, 'credit');
   };
 
-  const purchaseBoostPack = async (packId: string) => {
-    const allPacks = [...BOOST_PACKS.quick, ...BOOST_PACKS.standard, ...BOOST_PACKS.extended];
-    const pack = allPacks.find(p => p.id === packId);
-    if (!pack || !user) return;
-
-    const boostType: 'quick' | 'standard' | 'extended' = packId.startsWith('quick') ? 'quick'
-      : packId.startsWith('std') ? 'standard'
-      : 'extended';
-
-    const savings = (pack.quantity * BOOST_OPTIONS.find(o => o.id === boostType)!.price) - pack.totalPrice;
-
-    const confirmed = await confirm({
-      title: `Purchase ${pack.label}`,
-      message: `$${pack.totalPrice.toFixed(2)} ($${pack.pricePerBoost.toFixed(2)}/ea)${savings > 0 ? `\nYou save $${savings.toFixed(2)} (${pack.discount}%)` : ''}\n\nCredits never expire.`,
-      confirmText: `Purchase $${pack.totalPrice.toFixed(2)}`,
-      variant: 'info',
-    });
-    if (!confirmed) return;
-
-    if (isDev) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const newCredits = { ...boostCredits, [boostType]: boostCredits[boostType] + pack.quantity };
-      setBoostCredits(newCredits);
-      await StorageService.updateHostSubscription(user.id, { boostCredits: newCredits });
-      await StorageService.recordBoostPurchase({
-        userId: user.id,
-        packId,
-        boostType,
-        quantity: pack.quantity,
-        pricePerBoost: pack.pricePerBoost,
-        totalPrice: pack.totalPrice,
-      });
-      await showAlert({
-        title: 'Credits Added!',
-        message: `${pack.quantity} ${boostType.charAt(0).toUpperCase() + boostType.slice(1)} Boost credit${pack.quantity > 1 ? 's' : ''} added!\nYou now have ${newCredits[boostType]} ${boostType} credit${newCredits[boostType] !== 1 ? 's' : ''}.`,
-        variant: 'success',
-      });
-    } else {
-      await showAlert({ title: 'Payment Required', message: 'Payment processing will be available soon.', variant: 'info' });
-    }
+  const purchaseBoostPack = async (_packId: string) => {
+    // Packs are sold only through Stripe Checkout on the web; the webhook adds the credits on the server.
+    await showAlert({ title: 'Coming soon in the app', message: 'Boost packs can be bought at rhomeapp.io for now. Credits you buy there show up here.', variant: 'info' });
   };
 
   if (!listing || !hostSub) return null;
@@ -312,9 +221,9 @@ export const ListingBoostScreen = () => {
 
   const renderBoostPackSection = () => {
     const tiers: { key: 'quick' | 'standard' | 'extended'; label: string; duration: string }[] = [
-      { key: 'quick', label: 'Quick Boosts', duration: '6h' },
-      { key: 'standard', label: 'Standard Boosts', duration: '12h' },
-      { key: 'extended', label: 'Extended Boosts', duration: '24h' },
+      { key: 'quick', label: 'Quick Boosts', duration: BOOST_TIERS.quick.durationText },
+      { key: 'standard', label: 'Standard Boosts', duration: BOOST_TIERS.standard.durationText },
+      { key: 'extended', label: 'Extended Boosts', duration: BOOST_TIERS.extended.durationText },
     ];
 
     return (
@@ -647,7 +556,7 @@ export const ListingBoostScreen = () => {
         <Text style={styles.notice}>
           {canPayPerBoost
             ? 'Pay-per-boost: 1 active boost at a time. Upgrade your plan for more simultaneous boosts. Boosts cannot be cancelled once applied.'
-            : maxSimultaneous === -1
+            : maxSimultaneous === 0
             ? 'Unlimited simultaneous boosts on your plan. Boosts cannot be cancelled once applied.'
             : `Your plan allows up to ${maxSimultaneous} simultaneous boost${maxSimultaneous !== 1 ? 's' : ''}. Boosts cannot be cancelled once applied.`}
         </Text>
@@ -685,9 +594,8 @@ function BoostAnalyticsCard({ listing, isBoosted }: { listing: Property; isBoost
     const boost = listing.listingBoost;
     if (!boost?.startedAt) return;
     getImpressionStats(listing.id, boost.startedAt).then(setStats);
-    const durationMap: Record<string, number> = { '6h': 6, '12h': 12, '24h': 24, '3d': 72, '7d': 168 };
-    const dur = Object.entries(durationMap).find(([k]) => boost.expiresAt && (new Date(boost.expiresAt).getTime() - new Date(boost.startedAt).getTime()) / 3600000 <= (durationMap[k] || 24));
-    const hours = dur ? durationMap[dur[0]] : 24;
+    const hours = boost.boostType ? BOOST_TIERS[boost.boostType].hours
+      : Math.max(1, Math.round((new Date(boost.expiresAt).getTime() - new Date(boost.startedAt).getTime()) / 3600000));
     getBoostComparison(listing.id, boost.startedAt, hours).then(setComparison);
   }, [listing.id]);
 

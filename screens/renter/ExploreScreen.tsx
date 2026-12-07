@@ -1204,18 +1204,9 @@ export const ExploreScreen = () => {
       return PLACEMENT_PRIORITY[limits.listingPlacement] || 1;
     };
 
-    const isPropertyBoosted = (property: Property) => {
-      if (property.listingBoost?.isActive && new Date(property.listingBoost.expiresAt) > new Date()) {
-        return true;
-      }
-      const host = property.hostProfileId ? hostProfiles.get(property.hostProfileId) : null;
-      if (!(host as any)?.purchases?.listingBoosts) return false;
-      const now = new Date();
-      return (host as any).purchases.listingBoosts.some(
-        (boost: { propertyId: string; expiresAt: string }) =>
-          boost.propertyId === property.id && new Date(boost.expiresAt) > now
-      );
-    };
+    // Only the server-written listing columns count (mapped into listingBoost); no client-side purchase fallback.
+    const isPropertyBoosted = (property: Property) =>
+      !!(property.listingBoost?.isActive && new Date(property.listingBoost.expiresAt) > new Date());
 
     const isFeaturedBoosted = (property: Property) => {
       return isPropertyBoosted(property) && property.listingBoost?.includesFeaturedBadge === true;
@@ -1224,9 +1215,6 @@ export const ExploreScreen = () => {
     const allBoostedIds = filtered.filter(p => isPropertyBoosted(p)).map(p => p.id);
 
     filtered.sort((a, b) => {
-      if (a.featured && !b.featured) return -1;
-      if (!a.featured && b.featured) return 1;
-
       const aFeatured = isFeaturedBoosted(a);
       const bFeatured = isFeaturedBoosted(b);
       if (aFeatured && !bFeatured) return -1;

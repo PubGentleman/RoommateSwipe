@@ -5,15 +5,18 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { BOOST_PACKS } from '../../utils/hostPricing';
 import { createBoostPackCheckoutSession } from '../../services/paymentService';
+import { canPurchaseBoost } from '../../services/listingBoostService';
+import { BOOST_TIERS } from '../../supabase/functions/_shared/boosts.ts';
 import { C, R, Button, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 
 type BoostType = 'quick' | 'standard' | 'extended';
 
 const TIERS: { id: BoostType; name: string; durationLabel: string; features: string; popular?: boolean }[] = [
-  { id: 'quick',    name: 'Quick',    durationLabel: '6 hours',  features: 'Top of search' },
-  { id: 'standard', name: 'Standard', durationLabel: '12 hours', features: 'Featured badge + analytics', popular: true },
-  { id: 'extended', name: 'Extended', durationLabel: '24 hours', features: 'Top Picks + full analytics' },
+  // Durations from the shared catalog: 24 hours / 3 days / 7 days (Errol, Dec 7 2026).
+  { id: 'quick',    name: 'Quick',    durationLabel: BOOST_TIERS.quick.durationText, features: 'Top of renter search' },
+  { id: 'standard', name: 'Standard', durationLabel: BOOST_TIERS.standard.durationText, features: 'Top of search + Featured badge', popular: true },
+  { id: 'extended', name: 'Extended', durationLabel: BOOST_TIERS.extended.durationText, features: 'Top of search + Featured badge' },
 ];
 
 const STEPS = [
@@ -30,6 +33,7 @@ export default function WebBoostPacksScreen() {
 
   const onBuy = async (boostType: BoostType, pack: any) => {
     if (!user?.id) { notify('Please sign in to purchase'); return; }
+    if (!canPurchaseBoost(user as any)) { notify('Boosts are for host accounts.'); return; }
     if (Platform.OS !== 'web') { notify('Open this on the web to complete checkout.'); return; }
     const ok = await confirmAction(`Buy ${pack.label} for $${pack.totalPrice.toFixed(2)}? You'll be redirected to Stripe.`);
     if (!ok) return;
@@ -156,10 +160,10 @@ export default function WebBoostPacksScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink }}>
-              Extended boosts get 2.7× more inquiries on average
+              Longer boosts cost less per day
             </Text>
             <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2, lineHeight: 18 }}>
-              24-hour Extended boosts include Top Picks placement and full analytics — the highest ROI per dollar.
+              A 7-day Extended boost keeps your listing at the top of renter search for a full week.
             </Text>
           </View>
         </View>

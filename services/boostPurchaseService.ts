@@ -1,6 +1,5 @@
-import { StorageService } from '../utils/storage';
 import { BOOST_PACKS } from '../utils/hostPricing';
-import { supabase } from '../lib/supabase';
+import { activateListingBoost } from './listingBoostService';
 
 export type BoostType = 'quick' | 'standard' | 'extended';
 
@@ -20,69 +19,32 @@ const allPacks: BoostPack[] = [
   ...BOOST_PACKS.extended,
 ];
 
-function getBoostTypeFromPackId(packId: string): BoostType {
-  if (packId.startsWith('quick')) return 'quick';
-  if (packId.startsWith('std')) return 'standard';
-  return 'extended';
-}
-
+/**
+ * Boost packs are sold ONLY through Stripe Checkout (create-checkout-session, purchaseType 'boost_pack');
+ * stripe-webhook adds the credits on the server. This used to grant credits on the client without payment.
+ */
 export async function purchaseBoostPack(
-  userId: string,
+  _userId: string,
   packId: string,
 ): Promise<{ success: boolean; newBalance: { quick: number; standard: number; extended: number }; message: string }> {
   const pack = allPacks.find(p => p.id === packId);
-  if (!pack) {
-    return { success: false, newBalance: { quick: 0, standard: 0, extended: 0 }, message: 'Invalid pack' };
-  }
-
-  const boostType = getBoostTypeFromPackId(packId);
-
-  const currentCredits = await StorageService.getBoostCredits(userId);
-  currentCredits[boostType] += pack.quantity;
-  await StorageService.updateBoostCredits(userId, currentCredits);
-
-  await StorageService.recordBoostPurchase({
-    userId,
-    packId,
-    boostType,
-    quantity: pack.quantity,
-    pricePerBoost: pack.pricePerBoost,
-    totalPrice: pack.totalPrice,
-  });
-
-  const { error: txErr } = await supabase.from('host_transactions').insert({
-    host_id: userId,
-    type: 'boost_purchase',
-    amount_cents: Math.round(pack.totalPrice * 100),
-    description: `Boost pack: ${packId}`,
-    metadata: { packId, credits: pack.quantity, boostType },
-  });
-  if (txErr) console.error('[RevenueService] Failed to record boost tx:', txErr.message);
-
   return {
-    success: true,
-    newBalance: currentCredits,
-    message: `${pack.quantity} ${boostType.charAt(0).toUpperCase() + boostType.slice(1)} Boost credits added!`,
+    success: false,
+    newBalance: { quick: 0, standard: 0, extended: 0 },
+    message: pack ? 'Boost packs are bought through secure checkout on the web.' : 'Invalid pack',
   };
 }
 
+/** Spend one credit on a listing — server-side and atomic (activate_listing_boost RPC). */
 export async function useBoostCredit(
-  userId: string,
+  _userId: string,
   boostType: BoostType,
+  listingId?: string,
 ): Promise<{ success: boolean; remaining: number; message: string }> {
-  const credits = await StorageService.getBoostCredits(userId);
-  if (credits[boostType] <= 0) {
-    return { success: false, remaining: 0, message: `No ${boostType} boost credits available` };
-  }
-
-  credits[boostType] -= 1;
-  await StorageService.updateBoostCredits(userId, credits);
-
-  return {
-    success: true,
-    remaining: credits[boostType],
-    message: `Used 1 ${boostType} boost credit. ${credits[boostType]} remaining.`,
-  };
+  if (!listingId) return { success: false, remaining: 0, message: 'Choose a listing to boost.' };
+  const r = await activateListingBoost(listingId, boostType, 'credit');
+  if (!r.ok) return { success: false, remaining: 0, message: r.message };
+  return { success: true, remaining: r.creditsRemaining, message: `Used 1 ${boostType} boost credit. ${r.creditsRemaining} remaining.` };
 }
 
 export function getPacksForType(boostType: BoostType): BoostPack[] {

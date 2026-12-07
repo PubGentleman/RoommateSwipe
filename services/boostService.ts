@@ -16,31 +16,12 @@ export async function getActiveBoost(userId: string) {
   return data;
 }
 
-export async function activateBoost(userId: string, durationHours: number) {
-  if (!userId) throw new Error('Not authenticated');
-
-  const expiresAt = new Date();
-  expiresAt.setHours(expiresAt.getHours() + durationHours);
-
-  await supabase
-    .from('boosts')
-    .update({ is_active: false })
-    .eq('user_id', userId)
-    .eq('is_active', true);
-
-  const { data, error } = await supabase
-    .from('boosts')
-    .insert({
-      user_id: userId,
-      is_active: true,
-      expires_at: expiresAt.toISOString(),
-      duration_hours: durationHours,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+/**
+ * Profile boosts are off (renter payments off, Errol Dec 7 2026). Client writes to public.boosts are revoked
+ * by draft 73, so this can no longer self-grant a boost. Kept so old imports compile.
+ */
+export async function activateBoost(_userId: string, _durationHours: number): Promise<never> {
+  throw new Error('Profile boosts are coming soon.');
 }
 
 export async function deactivateExpiredBoosts(userId: string) {

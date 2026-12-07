@@ -42,32 +42,10 @@ export interface AutoBoostSchedule {
   lastBoostedAt: string | null;
 }
 
-export async function recordBoostActivation(params: {
-  hostId: string;
-  listingId: string;
-  listingTitle: string;
-  boostType: 'quick' | 'standard' | 'extended';
-  duration: string;
-  startedAt: string;
-  expiresAt: string;
-  usedFreeBoost: boolean;
-  usedCredit: boolean;
-  pricePaidCents: number;
-}): Promise<void> {
-  await supabase.from('boost_history').insert({
-    host_id: params.hostId,
-    listing_id: params.listingId,
-    listing_title: params.listingTitle,
-    boost_type: params.boostType,
-    duration: params.duration,
-    started_at: params.startedAt,
-    expires_at: params.expiresAt,
-    used_free_boost: params.usedFreeBoost,
-    used_credit: params.usedCredit,
-    price_paid_cents: params.pricePaidCents,
-  });
-}
+// recordBoostActivation (client insert into boost_history) was removed Dec 7 2026: boost_history is written only by
+// the server functions (activate_listing_boost / apply_paid_listing_boost, draft 72). Client writes are revoked (draft 73).
 
+/** @deprecated client UPDATE on boost_history is revoked by draft 73; outcome metrics need a server job. */
 export async function updateBoostOutcome(
   boostId: string,
   metrics: {
