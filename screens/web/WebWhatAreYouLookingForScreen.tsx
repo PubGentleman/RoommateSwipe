@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-n
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const PATHS = [
   { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment voting', 'Compatibility insights'], color: '#FF6B6B', gradient: ['#FF6B6B', '#FFA500'] },
@@ -34,6 +35,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComple
   return (
     <View style={{ flex: 1, backgroundColor: C.bg2 }}>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 60 }}>
+      <View style={{ marginBottom: 20 }} testID="intent-brand"><WebBrandLogo height={34} /></View>
       <View style={s.heroBlock}>
         <Text style={s.kicker}>WELCOME TO RHOME</Text>
         <H2 style={{ fontSize: 32, marginBottom: 12, marginTop: 8 }}>What are you looking for?</H2>

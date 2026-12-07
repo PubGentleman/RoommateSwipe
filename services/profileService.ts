@@ -50,6 +50,8 @@ export interface ProfileData {
 
 export interface UserData {
   full_name?: string;
+  first_name?: string;
+  last_name?: string;
   avatar_url?: string;
   bio?: string;
   age?: number;

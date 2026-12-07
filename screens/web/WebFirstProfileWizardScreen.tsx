@@ -10,6 +10,7 @@ import { normalizeSelfGender } from '../../utils/matchingCore';
 import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
+import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
 import {
   WIZARD_STEPS, PAYOFF_INDEX, EMPTY_DRAFT, MAX_PROFILE_PHOTOS, ONBOARDING_AREA_COUNTS_ENABLED,
   canContinue, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor,
@@ -21,7 +22,7 @@ import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
  * First-time renter profile on web (Errol, Dec 2 2026). Shown by ProfileQuestionnaireScreen while users.onboarding_step = 'profile' and role = renter,
  * after the birthday gate and the "What are you looking for?" gate. Every Continue saves that one answer (save-and-resume): closing the tab and signing
  * in again re-opens on the first unanswered must-have. Only existing columns are written:
- *   photo  -> profiles.photos (and users.avatar_url when it is empty)      name -> users.full_name
+ *   photo  -> profiles.photos (and users.avatar_url when it is empty)      name -> users first + last name columns, full name kept as "First Last"
  *   gender -> users.gender (optional; Skip stores nothing chosen)           bio  -> users.bio
  *   areas  -> profiles.preferred_neighborhoods (+ users.city 'New York' when empty; NYC beta)
  * Finishing marks onboarding complete. The optional boost tour is the existing roommate / place preference flow (unchanged gender-preference confirm).
@@ -44,6 +45,7 @@ export default function WebFirstProfileWizardScreen() {
   const [searchType, setSearchType] = useState<string | null>(null);
   const [counts, setCounts] = useState<AreaCounts | null>(null);
   const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
+  const [nameTouched, setNameTouched] = useState({ first: false, last: false });
   const fileRef = useRef<HTMLInputElement | null>(null);
   const milestoneTimer = useRef<any>(null);
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -57,9 +59,13 @@ export default function WebFirstProfileWizardScreen() {
         const u = me?.user || {};
         const p = me?.profile || {};
         const g = normalizeSelfGender(u.gender);
+        // Prefill the two name boxes from the stored first/last; older rows with only a full name are split (first word / rest).
+        const names = namePartsFromStored({ first: u.first_name, last: u.last_name, full: u.full_name });
         const loaded: WizardDraft = {
           photos: Array.isArray(p.photos) ? p.photos.filter(isHttp).slice(0, MAX_PROFILE_PHOTOS) : [],
-          fullName: u.full_name || '',
+          fullName: joinNameParts(names.firstName, names.lastName) || u.full_name || '',
+          firstName: names.firstName,
+          lastName: names.lastName,
           gender: g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined,
           bio: u.bio || '',
           areas: sanitizeAreas(p.preferred_neighborhoods),
@@ -102,9 +108,12 @@ export default function WebFirstProfileWizardScreen() {
         await updateProfile(user.id, { photos: d.photos });
         if (!avatarUrl && d.photos[0]) { await updateUser(user.id, { avatar_url: d.photos[0] }); setAvatarUrl(d.photos[0]); }
         return;
-      case 'name':
-        await updateUser(user.id, { full_name: d.fullName.trim() });
+      case 'name': {
+        const first = cleanNamePart(d.firstName);
+        const last = cleanNamePart(d.lastName);
+        await updateUser(user.id, { first_name: first, last_name: last, full_name: joinNameParts(first, last) });
         return;
+      }
       case 'gender':
         await updateUser(user.id, { gender: (d.gender ?? null) as any });
         return;
@@ -206,6 +215,7 @@ export default function WebFirstProfileWizardScreen() {
         payoff={{ ...lines, onExplore: () => finish('explore'), onBoost: () => finish('boost'), finishing,
           boostLabel: boostRouteFor(searchType) === 'WebPlaceSeekerOnboarding' ? 'Set your place preferences' : 'Improve my matches' }}
         Img={PrivateRNImage} width={width} reduceMotion={reduceMotion}
+        nameTouched={nameTouched} onNameBlur={(which) => setNameTouched((t) => ({ ...t, [which]: true }))}
       />
     </>
   );

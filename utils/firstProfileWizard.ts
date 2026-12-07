@@ -1,5 +1,5 @@
 /**
- * First-time renter profile wizard (web). Pure logic, unit tested in tests/firstProfileWizard.test.ts.
+ * First-time renter profile wizard (web). Pure logic, unit tested in tests/firstProfileWizard.test.tsx.
  * Approved by Errol, Dec 2 2026 5:09 PM ET (onboarding-redesign-proposal-1202.md, all recommended picks):
  *   short required core + optional boost, at least ONE photo, NYC neighborhood chips only, own-card payoff with anonymous counts.
  * Rules this file must keep:
@@ -10,13 +10,15 @@
  */
 import { getNeighborhoodsForCity, type Neighborhood } from '../constants/neighborhoods';
 import type { GenderFieldValue } from '../constants/genderFieldCopy';
+import { joinNameParts, nameFieldErrors, NAME_PART_MAX_CHARS } from './signupValidation';
+
+export { NAME_PART_MAX_CHARS };
 
 export const MIN_PROFILE_PHOTOS = 1;
 export const MAX_PROFILE_PHOTOS = 6;
 export const BIO_MIN_CHARS = 20;
 export const BIO_MAX_CHARS = 500;
 export const MAX_AREAS = 5;
-export const NAME_MAX_CHARS = 60;
 
 export type WizardStepId = 'photo' | 'name' | 'gender' | 'bio' | 'areas';
 
@@ -39,13 +41,17 @@ export const PAYOFF_INDEX = WIZARD_STEPS.length; // the screen after the last qu
 
 export interface WizardDraft {
   photos: string[];
+  /** "First Last" (kept for the preview card and completeness checks). */
   fullName: string;
+  /** Separate required name boxes (Errol, Dec 7 2026). Saved to the existing first/last columns; full name = "First Last". */
+  firstName: string;
+  lastName: string;
   gender?: GenderFieldValue;
   bio: string;
   areas: string[];
 }
 
-export const EMPTY_DRAFT: WizardDraft = { photos: [], fullName: '', gender: undefined, bio: '', areas: [] };
+export const EMPTY_DRAFT: WizardDraft = { photos: [], fullName: '', firstName: '', lastName: '', gender: undefined, bio: '', areas: [] };
 
 /** NYC beta: the five boroughs only (the shared list also has two New Jersey entries, which are left out here). Labels are stored, same as native. */
 export const NYC_AREA_OPTIONS: Neighborhood[] = getNeighborhoodsForCity('New York').filter((n) => n.borough !== 'NJ');
@@ -82,7 +88,7 @@ export function sanitizeAreas(stored: unknown): string[] {
 export function stepComplete(id: WizardStepId, d: WizardDraft): boolean {
   switch (id) {
     case 'photo': return d.photos.length >= MIN_PROFILE_PHOTOS;
-    case 'name': return d.fullName.trim().length >= 1;
+    case 'name': { const e = nameFieldErrors(d.firstName, d.lastName); return !e.firstName && !e.lastName; }
     case 'gender': return true; // optional: a skip is a complete answer
     case 'bio': return d.bio.trim().length >= BIO_MIN_CHARS;
     case 'areas': return d.areas.length >= 1;
@@ -100,7 +106,7 @@ export function continueHint(id: WizardStepId, d: WizardDraft): string | null {
   if (canContinue(id, d)) return null;
   switch (id) {
     case 'photo': return 'Add one photo to continue.';
-    case 'name': return 'Enter your name to continue.';
+    case 'name': { const e = nameFieldErrors(d.firstName, d.lastName); return e.firstName && e.lastName ? 'Enter your first and last name to continue.' : e.firstName ? 'Enter your first name to continue.' : 'Enter your last name to continue.'; }
     case 'bio': { const left = BIO_MIN_CHARS - d.bio.trim().length; return `${left} more character${left === 1 ? '' : 's'} to go.`; }
     case 'areas': return 'Pick at least one neighborhood.';
     default: return null;
@@ -127,6 +133,13 @@ export function milestoneAfter(id: WizardStepId, d: WizardDraft): string | null 
   if (p.done === p.total) return 'Your profile is ready.';
   if (p.done * 2 >= p.total && id !== 'gender') return 'Halfway there. This is what people will see.';
   return null;
+}
+
+/** Apply a first/last edit to the draft, keeping fullName = "First Last". */
+export function withNameParts(d: WizardDraft, patch: { firstName?: string; lastName?: string }): WizardDraft {
+  const firstName = patch.firstName ?? d.firstName;
+  const lastName = patch.lastName ?? d.lastName;
+  return { ...d, firstName, lastName, fullName: joinNameParts(firstName, lastName) };
 }
 
 /** First name only for the preview card (what other renters see first). */

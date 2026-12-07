@@ -4,10 +4,12 @@ import { C, R } from '../_shell';
 import { a11yState } from '../../../utils/a11y';
 import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../../constants/genderFieldCopy';
 import { ProfilePreviewCard } from '../../../components/web/ProfilePreviewCard';
+import { WebBrandLogo } from '../../../components/WebBrandLogo';
 import {
-  WIZARD_STEPS, PAYOFF_INDEX, MAX_PROFILE_PHOTOS, MAX_AREAS, BIO_MAX_CHARS, NAME_MAX_CHARS, BIO_STARTERS,
-  areasByBorough, toggleArea, applyBioStarter, canContinue, continueHint, requiredProgress, type WizardDraft,
+  WIZARD_STEPS, PAYOFF_INDEX, MAX_PROFILE_PHOTOS, MAX_AREAS, BIO_MAX_CHARS, NAME_PART_MAX_CHARS, BIO_STARTERS,
+  areasByBorough, toggleArea, applyBioStarter, canContinue, continueHint, requiredProgress, withNameParts, type WizardDraft,
 } from '../../../utils/firstProfileWizard';
+import { nameFieldErrors } from '../../../utils/signupValidation';
 
 /**
  * Presentational first-time profile wizard (web). All data loading/saving lives in WebFirstProfileWizardScreen; this file only renders,
@@ -28,6 +30,9 @@ export interface FirstProfileWizardViewProps {
   Img?: React.ComponentType<any>;
   width: number;
   reduceMotion?: boolean;
+  /** Which name boxes the person has left (blur), so empty-box errors show inline only after they tried. */
+  nameTouched?: { first: boolean; last: boolean };
+  onNameBlur?: (which: 'first' | 'last') => void;
 }
 
 const enter = (reduce?: boolean): any => (reduce ? {} : {
@@ -53,6 +58,7 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ flexGrow: 1 }} testID="first-profile-wizard">
       <View style={[s.page, wide && { paddingTop: 48 }]}>
+        <View style={{ marginBottom: 16 }} testID="wizard-brand"><WebBrandLogo height={32} /></View>
         <Progress done={prog.done} total={prog.total} pct={prog.pct} reduce={p.reduceMotion} onPayoff={onPayoff} />
         {!wide ? <View style={{ marginBottom: 16 }}>{preview}</View> : null}
         <View style={[s.row, !wide && { flexDirection: 'column' }]}>
@@ -182,11 +188,32 @@ function PhotoStep(p: FirstProfileWizardViewProps) {
 }
 
 function NameStep(p: FirstProfileWizardViewProps) {
+  // Separate required first / last boxes (Errol, Dec 7 2026). Inline errors appear once the person has typed in a box and left it empty.
+  const errors = nameFieldErrors(p.draft.firstName, p.draft.lastName);
+  const showFirst = p.nameTouched?.first && !!errors.firstName;
+  const showLast = p.nameTouched?.last && !!errors.lastName;
+  const edit = (patch: { firstName?: string; lastName?: string }) => { const n = withNameParts(p.draft, patch); p.onChange({ firstName: n.firstName, lastName: n.lastName, fullName: n.fullName }); };
   return (
     <View style={{ gap: 8 }}>
-      <TextInput value={p.draft.fullName} onChangeText={(v) => p.onChange({ fullName: v.slice(0, NAME_MAX_CHARS) })} placeholder="Your name"
-        placeholderTextColor={C.ink4} accessibilityLabel="Your name" autoComplete="name" testID="name-input" style={[s.input, { fontSize: 20, fontWeight: '700' }]}
-        onSubmitEditing={() => { if (canContinue('name', p.draft)) p.onNext(); }} />
+      <View style={[s.nameRow, p.width < 560 && { flexDirection: 'column' }]}>
+        <View style={s.nameCol}>
+          <Text style={s.nameLabel}>First name</Text>
+          <TextInput value={p.draft.firstName} onChangeText={(v) => edit({ firstName: v.slice(0, NAME_PART_MAX_CHARS) })} onBlur={() => p.onNameBlur?.('first')}
+            placeholder="First name" placeholderTextColor={C.ink4} accessibilityLabel="First name" autoComplete="given-name" testID="first-name-input"
+            maxLength={NAME_PART_MAX_CHARS} aria-invalid={!!showFirst}
+            style={[s.input, { fontSize: 20, fontWeight: '700' }, showFirst ? s.inputError : null]} />
+          {showFirst ? <Text style={s.fieldError} accessibilityRole="alert" testID="first-name-error">{errors.firstName}</Text> : null}
+        </View>
+        <View style={s.nameCol}>
+          <Text style={s.nameLabel}>Last name</Text>
+          <TextInput value={p.draft.lastName} onChangeText={(v) => edit({ lastName: v.slice(0, NAME_PART_MAX_CHARS) })} onBlur={() => p.onNameBlur?.('last')}
+            placeholder="Last name" placeholderTextColor={C.ink4} accessibilityLabel="Last name" autoComplete="family-name" testID="last-name-input"
+            maxLength={NAME_PART_MAX_CHARS} aria-invalid={!!showLast}
+            onSubmitEditing={() => { if (canContinue('name', p.draft)) p.onNext(); }}
+            style={[s.input, { fontSize: 20, fontWeight: '700' }, showLast ? s.inputError : null]} />
+          {showLast ? <Text style={s.fieldError} accessibilityRole="alert" testID="last-name-error">{errors.lastName}</Text> : null}
+        </View>
+      </View>
       <Text style={{ fontSize: 12, color: C.ink3 }}>Your card shows your first name.</Text>
     </View>
   );
@@ -297,6 +324,11 @@ const s = StyleSheet.create({
   btnOutlineText: { color: C.ink, fontSize: 15, fontWeight: '700' },
   btnGhost: { backgroundColor: 'transparent', paddingHorizontal: 12 },
   btnGhostText: { color: C.ink2, fontSize: 15, fontWeight: '700' },
+  nameRow: { flexDirection: 'row', gap: 12 },
+  nameCol: { flex: 1, minWidth: 0, gap: 6 },
+  nameLabel: { fontSize: 13, fontWeight: '700', color: C.ink2 },
+  inputError: { borderColor: '#DC2626' },
+  fieldError: { fontSize: 12, color: '#B91C1C' },
   input: { minHeight: 52, paddingHorizontal: 14, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 15, color: C.ink, outlineStyle: 'none' } as any,
   chip: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
   chipOn: { borderColor: C.primary, backgroundColor: C.primaryLight, transform: [{ scale: 1.03 }] },

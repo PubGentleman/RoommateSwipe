@@ -40,7 +40,7 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\
 const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 const AREA = NYC_AREA_OPTIONS[0].label;
-const FULL: WizardDraft = { photos: ['https://x.test/a.jpg'], fullName: 'Jane Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA] };
+const FULL: WizardDraft = { photos: ['https://x.test/a.jpg'], fullName: 'Jane Doe', firstName: 'Jane', lastName: 'Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA] };
 const Img = (props: any) => React.createElement('img', { src: props?.source?.uri, alt: '' });
 const noop = () => {};
 const view = (over: Partial<FirstProfileWizardViewProps> = {}) => decode(renderToStaticMarkup(
@@ -61,8 +61,9 @@ describe('step list (no birthday, no age/zodiac, no gender preference, no new fi
   });
   it('writes only existing columns', () => {
     const src = strip(read('screens/web/WebFirstProfileWizardScreen.tsx'));
-    const keys = [...src.matchAll(/update(?:User|Profile)\(user\.id, \{ ([a-z_]+):/g)].map((m) => m[1]).sort();
-    expect(keys).toEqual(['avatar_url', 'bio', 'city', 'full_name', 'gender', 'photos', 'preferred_neighborhoods']);
+    const keys = [...new Set([...src.matchAll(/update(?:User|Profile)\(user\.id, \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/([a-z_]+):/g)].map((k) => k[1])))].sort();
+    // first_name / last_name are existing users columns (drafts 07/16, applied); the full-name column stays filled as "First Last".
+    expect(keys).toEqual(['avatar_url', 'bio', 'city', 'first_name', 'full_name', 'gender', 'last_name', 'photos', 'preferred_neighborhoods']);
   });
 });
 
@@ -72,7 +73,15 @@ describe('Continue rules', () => {
     expect(canContinue('photo', { ...EMPTY_DRAFT, photos: ['a'] })).toBe(true);
     expect(continueHint('photo', EMPTY_DRAFT)).toBe('Add one photo to continue.');
   });
-  it('name: non-blank', () => { expect(canContinue('name', { ...EMPTY_DRAFT, fullName: '  ' })).toBe(false); expect(canContinue('name', FULL)).toBe(true); });
+  it('name: first AND last required (separate boxes, Errol Dec 7 2026)', () => {
+    expect(canContinue('name', { ...EMPTY_DRAFT, fullName: 'Jane Doe' })).toBe(false); // a stored full name alone does not count
+    expect(canContinue('name', { ...EMPTY_DRAFT, firstName: 'Jane', lastName: '  ' })).toBe(false);
+    expect(canContinue('name', { ...EMPTY_DRAFT, firstName: ' ', lastName: 'Doe' })).toBe(false);
+    expect(continueHint('name', { ...EMPTY_DRAFT, firstName: 'Jane' })).toBe('Enter your last name to continue.');
+    expect(continueHint('name', { ...EMPTY_DRAFT, lastName: 'Doe' })).toBe('Enter your first name to continue.');
+    expect(continueHint('name', EMPTY_DRAFT)).toBe('Enter your first and last name to continue.');
+    expect(canContinue('name', FULL)).toBe(true);
+  });
   it('gender NEVER blocks Continue (skipped, any value)', () => {
     for (const g of [undefined, 'woman', 'man', 'prefer_not_to_say'] as const) expect(canContinue('gender', { ...EMPTY_DRAFT, gender: g })).toBe(true);
     expect(continueHint('gender', EMPTY_DRAFT)).toBeNull();
