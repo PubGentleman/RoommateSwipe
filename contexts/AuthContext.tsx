@@ -328,6 +328,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           noiseTolerance: profile.noise_tolerance,
           smoking: profile.smoking,
           pets: profile.pets,
+          // Pets (draft 170): separate facts. Private allergy / service-animal flags come with the owner's own row.
+          hasPets: profile.has_pets ?? undefined,
+          petKinds: profile.pet_kinds ?? undefined,
+          petsOkay: profile.pets_okay ?? undefined,
+          petAllergy: profile.pet_allergy ?? undefined,
+          serviceAnimal: profile.service_animal ?? undefined,
+          petsNeedsReview: profile.pets_needs_review ?? undefined,
           drinking: profile.drinking,
           guests: profile.guests,
           wakeTime: profile.wake_time,

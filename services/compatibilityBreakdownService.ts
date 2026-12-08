@@ -1,4 +1,5 @@
 import { calculateWeightedCompatibility, WeightedMatchResult } from '../utils/matchingAlgorithm';
+import { petFactsFromRow, roommatePetCheck } from '../supabase/functions/_shared/matching/pets';
 import { getWeightProfile } from './matchWeightService';
 import { getCachedOrGenerateInsight } from './piMatchingService';
 import { PiMatchInsight } from '../types/models';
@@ -264,6 +265,10 @@ function generateFactorDetail(
         return 'Smoking preferences compared';
       }
       case 'pets': {
+        // Same rule as the scorer (shared pets module): one person's pet against the other's allergy / "not okay with pets".
+        const toFacts = (p: any) => petFactsFromRow({ pets: p?.pets, has_pets: p?.hasPets, pet_kinds: p?.petKinds, pets_okay: p?.petsOkay, pet_allergy: p?.petAllergy, service_animal: p?.serviceAnimal });
+        const chk = roommatePetCheck(toFacts(pref), toFacts(otherPref ?? {}));
+        if (chk.conflict) return 'Pet conflict';
         const userP = pref?.pets;
         const otherPRaw = otherPref?.pets;
         const otherP = typeof otherPRaw === 'boolean'
@@ -313,7 +318,7 @@ function getFrictionText(key: string): string {
     sleepSchedule: 'Very different sleep schedules',
     cleanliness: 'Different cleanliness expectations',
     smoking: 'Smoking preference conflict',
-    pets: 'Pet preference mismatch',
+    pets: 'Pet conflict: one of you has a pet and the other cannot live with pets',
     guestPolicy: 'Different guest expectations',
     noiseTolerance: 'Different noise tolerance levels',
     roommateRelationship: 'Different social boundaries',

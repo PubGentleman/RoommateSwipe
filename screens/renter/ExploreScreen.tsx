@@ -963,6 +963,8 @@ export const ExploreScreen = () => {
       hostResponseRate: (property as any).hostResponseRate,
       daysListed,
       photoCount: (property as any).images?.length || property.photos?.length || 0,
+      petPolicy: (property as any).petPolicy ?? (property as any).pet_policy ?? null,
+      homePetKinds: (property as any).homePetKinds ?? (property as any).home_pet_kinds ?? null,
     };
   };
 

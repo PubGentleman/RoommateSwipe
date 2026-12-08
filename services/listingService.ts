@@ -44,6 +44,10 @@ export interface ListingData {
   host_name?: string;
   host_profile_id?: string;
   existing_roommates?: any[];
+  /** Pet rules (draft 171): no_pets | cats_only | dogs_only | cats_and_dogs | all_pets, or null = the host has not said. */
+  pet_policy?: string | null;
+  /** Pets that live in the home (host / roommates): dog | cat | other. [] = none, null = not stated. */
+  home_pet_kinds?: string[] | null;
   outreach_unlocked_at?: string;
   assigned_agent_id?: string;
   is_archived?: boolean;
@@ -124,6 +128,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     roomTypeRaw: l.room_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     petPolicy: l.pet_policy ?? null,
+    homePetKinds: l.home_pet_kinds ?? null,
     leaseTerm: l.lease_term ?? null,
     average_rating: l.average_rating ?? null,
     review_count: l.review_count ?? 0,
@@ -250,6 +255,8 @@ export async function createListing(userId: string, listing: ListingData) {
     'host_lives_in', 'existing_roommates_count',
     'requires_background_check', 'not_publicly_assisted_attested_at',
     'not_publicly_assisted_attestation_version',
+    // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
+    'pet_policy', 'home_pet_kinds',
   ];
   const LISTING_RULES: Record<string, { required?: boolean; maxLength?: number }> = {
     title: { required: true, maxLength: 200 },
@@ -318,6 +325,8 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'host_lives_in', 'existing_roommates_count',
     'requires_background_check', 'not_publicly_assisted_attested_at',
     'not_publicly_assisted_attestation_version',
+    // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
+    'pet_policy', 'home_pet_kinds',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },

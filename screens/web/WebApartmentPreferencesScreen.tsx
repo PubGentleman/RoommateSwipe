@@ -7,6 +7,7 @@ import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
+import PetsFields, { EMPTY_PETS_FORM, petsFormFromRow, petsFormToSave, petsNeedReview, type PetsFormValue } from '../../components/PetsFields';
 
 const ROOM_TYPES = ['private_room', 'shared_room', 'studio', 'one_bedroom', 'two_bedroom_plus'];
 const LEASE = ['month_to_month', '6_months', '12_months', 'flexible'];
@@ -48,7 +49,8 @@ export default function WebApartmentPreferencesScreen() {
   const [neighborhoods, setNeighborhoods] = useState('');
   const [bedroomCount, setBedroomCount] = useState('1');
   const [privateBath, setPrivateBath] = useState(false);
-  const [petsOk, setPetsOk] = useState(false);
+  const [petsForm, setPetsForm] = useState<PetsFormValue>(EMPTY_PETS_FORM);
+  const [petsReview, setPetsReview] = useState(false);
   const [trains, setTrains] = useState<string[]>([]);
   const commute = useCommuteDraft();
 
@@ -67,7 +69,8 @@ export default function WebApartmentPreferencesScreen() {
         if (Array.isArray(p.preferred_neighborhoods)) setNeighborhoods(p.preferred_neighborhoods.join(', '));
         if (p.desired_bedroom_count) setBedroomCount(String(p.desired_bedroom_count));
         if (p.private_bathroom) setPrivateBath(true);
-        if (p.pets && p.pets !== 'none') setPetsOk(true);
+        setPetsForm(petsFormFromRow(p));
+        setPetsReview(petsNeedReview(p));
         setTrains(normTrains(p.preferred_trains));
       } catch { /* noop */ }
       setLoading(false);
@@ -88,7 +91,8 @@ export default function WebApartmentPreferencesScreen() {
         preferred_neighborhoods: neighborhoods.split(',').map(s => s.trim()).filter(Boolean),
         desired_bedroom_count: parseInt(bedroomCount, 10) || 1,
         private_bathroom: privateBath,
-        pets: petsOk ? 'ok' : 'none',
+        // Pets (draft 170): separate facts, only the questions answered are written. (It used to save the attitude 'ok' / 'none' into the has-a-pet column.)
+        ...petsFormToSave(petsForm),
         preferred_trains: trains,
       } as any);
       const err = await commute.saveCommute();
@@ -164,11 +168,16 @@ export default function WebApartmentPreferencesScreen() {
               <Field label="Must-haves">
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Chip label="Private bath" on={privateBath} onPress={() => setPrivateBath(!privateBath)} />
-                  <Chip label="Pets ok" on={petsOk} onPress={() => setPetsOk(!petsOk)} />
                 </View>
               </Field>
             </View>
           </View>
+        </Card>
+
+        <Card style={{ gap: 12 }}>
+          <H2>Pets</H2>
+          <PetsFields value={petsForm} onChange={setPetsForm} needsReview={petsReview}
+            colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg }} />
         </Card>
 
         <Card style={{ gap: 12 }}>

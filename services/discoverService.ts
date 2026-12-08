@@ -33,6 +33,8 @@ import {
 } from '../utils/matchingCore';
 import { neighborhoodsForStations } from '../utils/stationNeighborhoods';
 import { fetchCommuteOverlap, type CommutePair } from './commuteOverlapService';
+import { fetchPetFlags, type PetFlags } from './petFlagsService';
+import { petFactsOfProfile } from '../supabase/functions/_shared/matching/pets';
 import { logMatchSignal, getPreferenceModel, refreshPreferenceModel } from './matchLearningService';
 import { getCachedDeckRanking, generateDeckReranking } from './piMatchingService';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlanLimits';
@@ -79,6 +81,10 @@ export interface DeckMatchInfo {
   why: WhyYouMatch;
   features: Partial<Record<Category, number>>;
   optInReasons: string[];
+  /** Hard pet conflict (new-field answers), capped at 35. Never names anyone. */
+  petConflict?: { label: string; detail?: string } | null;
+  /** Information only: pet allergy listed / service or support animal. */
+  petNotes?: string[];
 }
 
 /** Disclosure + empty-state info for the UI. */
@@ -154,6 +160,8 @@ export function buildDeckFromRows(params: {
   genderAllowedIds?: ReadonlySet<string> | 'unavailable';
   /** Overlap with the viewer's private commute area, from the roommate_commute_overlap RPC (never a work location). */
   commuteOverlap?: ReadonlyMap<string, CommutePair>;
+  /** Other renters' pet allergy / service-animal flags (roommate_pet_flags, draft 172). Private columns, so they come from the RPC. */
+  petFlags?: ReadonlyMap<string, PetFlags>;
 }): { deck: any[]; hiddenUnknownGender: number } {
   const { viewer, filters } = params;
   const now = params.now ?? new Date();
@@ -190,7 +198,7 @@ export function buildDeckFromRows(params: {
     viewer,
     candidates: rows.map((r) => ({
       item: r,
-      profile: withCommutePair(fromDbRow(r), params.commuteOverlap?.get(String(r.id))),
+      profile: withPetFlags(withCommutePair(fromDbRow(r), params.commuteOverlap?.get(String(r.id))), params.petFlags?.get(String(r.id))),
       recency: getRecencyMultiplier(r.last_active_at),
       extras: optInExtrasFromRows(r, null, now),
     })),
@@ -215,10 +223,19 @@ export function buildDeckFromRows(params: {
       source: r.source,
       why: whyYouMatch(r.match),
       features: featureVector(r.match),
+      petConflict: r.match.petConflict ?? null,
+      petNotes: r.match.petNotes,
       optInReasons: r.optInBoost.reasons,
     } as DeckMatchInfo,
   }));
   return { deck, hiddenUnknownGender };
+}
+
+/** Add the other renter's allergy / service-animal flags to their pet facts (information for the pet check; never sent to AI). */
+function withPetFlags<T extends { pets?: any; petsOwn?: boolean; petsAccept?: boolean; petType?: string }>(p: T, flags?: PetFlags): T {
+  if (!flags) return p;
+  const f = petFactsOfProfile(p as any);
+  return { ...p, pets: { ...f, allergy: flags.pet_allergy ?? f.allergy, service: flags.service_animal ?? f.service } };
 }
 
 function withCommutePair<T extends { commutePair?: CommutePair }>(p: T, pair?: CommutePair): T {
@@ -248,8 +265,9 @@ export async function scoreRoommatePair(viewerId: string, otherUserRow: any, oth
     getWeightProfile(viewerId).catch(() => null),
   ]);
   const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
-  const overlap = await fetchCommuteOverlap([String(otherUserRow?.id ?? '')]);
-  return scoreMatch(fromDbRow(vu || { id: viewerId }, vp), withCommutePair(fromDbRow(otherUserRow, otherProfileRow), overlap.get(String(otherUserRow?.id ?? ''))), { multipliers, geo: deckGeo });
+  const otherId = String(otherUserRow?.id ?? '');
+  const [overlap, flags] = await Promise.all([fetchCommuteOverlap([otherId]), fetchPetFlags([otherId])]);
+  return scoreMatch(fromDbRow(vu || { id: viewerId }, vp), withPetFlags(withCommutePair(fromDbRow(otherUserRow, otherProfileRow), overlap.get(otherId)), flags.get(otherId)), { multipliers, geo: deckGeo });
 }
 
 /** Offline-trained ranker JSON, if one has been approved for production. None ships by default. */
@@ -350,9 +368,10 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const genderFilter = GENDER_PREFERENCES_ENABLED && deckRows.length > 0
     ? await filterRoommateCandidateIds(deckRows.map((r) => r.id), { viewerPref: explicitPref ?? null })
     : null;
-  const commuteOverlap = deckRows.length > 0 ? await fetchCommuteOverlap(deckRows.map((r) => String(r.id))) : undefined;
+  const deckIds = deckRows.map((r) => String(r.id));
+  const [commuteOverlap, petFlags] = deckRows.length > 0 ? await Promise.all([fetchCommuteOverlap(deckIds), fetchPetFlags(deckIds)]) : [undefined, undefined];
   const built = buildDeckFromRows({
-    viewerId: userId, commuteOverlap, viewer, viewerGender, rows: deckRows, filters, deckFilters,
+    viewerId: userId, commuteOverlap, petFlags, viewer, viewerGender, rows: deckRows, filters, deckFilters,
     signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
     genderAllowedIds: genderFilter ? (genderFilter.ok ? genderFilter.allowed : 'unavailable') : undefined,
   });

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { getListings } from '../../services/listingService';
 import { normalizeLegacyAmenity } from '../../constants/amenities';
+import { listingAllowsPets } from '../../supabase/functions/_shared/matching/pets';
 
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
@@ -22,6 +23,8 @@ export type WebListing = {
   // quick filter chips that need to query specific feature flags.
   amenityIds: string[];
   petPolicy?: string | null;
+  /** Pets that live in the home (listings.home_pet_kinds). */
+  homePetKinds?: string[] | null;
   availableDate?: string | null;
   badge?: string;
   /** Live paid/credit boost (boost_active AND boost_expires_at > now). */
@@ -103,9 +106,18 @@ function deriveAmenityIds(l: any): string[] {
     .map((a: string) => normalizeLegacyAmenity(a));
 }
 
+/** Pet friendly = the policy allows some pets; with no policy set, the "Pet friendly" amenity decides. */
+export function isPetFriendly(amenityIds: string[], petPolicy: string | null | undefined): boolean {
+  const allows = listingAllowsPets(petPolicy, amenityIds.includes('pet_friendly') ? ['Pet friendly'] : []);
+  // A policy that says "no pets" next to a Pet-friendly amenity is a contradiction (the old form defaulted to no_pets): the amenity still shows the chip.
+  return allows === true || (allows === null && amenityIds.includes('pet_friendly'));
+}
+
 function deriveAmenityLabels(ids: string[], petPolicy: string | null | undefined): string[] {
   const labels: string[] = [];
-  if (ids.includes('pet_friendly') || (petPolicy && ['allowed', 'cats_only', 'dogs_only'].includes(petPolicy))) labels.push('Pet Friendly');
+  // "Pet Friendly" (Dec 7 2026): any policy that allows some pets (all_pets, cats_and_dogs, cats_only, dogs_only), or the amenity when the policy is
+  // not set. The old test looked for 'allowed' (never a stored value) and ignored all_pets / cats_and_dogs, and no_pets was the default.
+  if (isPetFriendly(ids, petPolicy)) labels.push('Pet Friendly');
   if (ids.includes('no_fee')) labels.push('No Fee');
   if (ids.includes('furnished')) labels.push('Furnished');
   if (ids.includes('in_unit_laundry') || ids.includes('in_building_laundry')) labels.push('Laundry');
@@ -131,6 +143,7 @@ export function mapToWebListing(l: any): WebListing {
     amenities: deriveAmenityLabels(amenityIds, petPolicy),
     amenityIds,
     petPolicy,
+    homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : null,
     availableDate: l.available_date ?? null,
     badge: isListingBoostActive(l) ? 'Boosted' : undefined,
     boosted: isListingBoostActive(l),

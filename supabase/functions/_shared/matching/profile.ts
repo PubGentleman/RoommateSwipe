@@ -7,6 +7,8 @@
  * scores, learned weights, or Pi payloads built from a MatchProfile.
  */
 
+import type { PetFacts } from './pets.ts';
+import { petFactsFromRow, petsDerived } from './pets.ts';
 import { normTrains } from './transit.ts';
 import { isReligionRelatedTag } from './fairHousing.ts';
 
@@ -32,6 +34,8 @@ export interface MatchProfile {
   petsOwn?: boolean;
   petsAccept?: boolean;
   petType?: string;
+  /** Full pet facts (has pets + kinds, okay with pets, allergy, service animal). petsOwn/petsAccept/petType are derived from it. */
+  pets?: PetFacts;
   /** Self-reported in-home conduct only (never recovery/health status). */
   drinking?: 'none' | 'social' | 'heavy';
   drugsInHome?: boolean;
@@ -311,8 +315,10 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     || (str(p.sleep_schedule) !== undefined && p.sleep_schedule !== 'flexible')
     || p.smoking === true || (typeof p.smoking === 'string' && !['no', 'false', ''].includes(p.smoking.toLowerCase()))
     || (str(p.pets) !== undefined && p.pets !== 'no_pets')
+    || p.has_pets != null || p.pets_okay != null || p.pet_allergy != null
     || (str(p.drinking) !== undefined && p.drinking !== 'sometimes');
-  const pets = answered ? normPets(p.pets) : {};
+  // New pet fields are always real answers; the old single `pets` text only counts once the profile has answered something else.
+  const pets = petFactsFromRow(p, { ignoreLegacy: !answered });
   const work = normWork({
     workHours: p.work_hours, wfhDays: p.wfh_days, homeDuringDay: p.home_during_day,
     legacy: p.work_schedule ?? p.work_location,
@@ -328,9 +334,9 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     noise: normNoise(p.noise_tolerance),
     guests: normGuests(p.guest_policy),
     smoking: answered ? normSmoking(p.smoking) : undefined,
-    petsOwn: pets.own,
-    petsAccept: pets.accept,
-    petType: str(p.pet_type),
+    ...petsDerived(pets),
+    petType: str(p.pet_type) ?? petsDerived(pets).petType,
+    pets,
     drinking: answered ? normDrinking(p.drinking) : undefined,
     drugsInHome: typeof p.drugs_in_home === 'boolean' ? p.drugs_in_home : undefined,
     moveIn: str(p.move_in_date),
@@ -362,8 +368,9 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
     || pr.smoking === true || (typeof pr.smoking === 'string' && !['no', 'false', ''].includes(pr.smoking.toLowerCase()))
     || (str(pr.pets) !== undefined && pr.pets !== 'no_pets')
+    || pr.hasPets != null || pr.petsOkay != null || pr.petAllergy != null
     || (str(pr.drinking) !== undefined && pr.drinking !== 'sometimes');
-  const pets = answered ? normPets(pr.pets) : {};
+  const pets = petFactsFromRow({ pets: pr.pets, pet_type: pd.petType, has_pets: pr.hasPets, pet_kinds: pr.petKinds, pets_okay: pr.petsOkay, pet_allergy: pr.petAllergy, service_animal: pr.serviceAnimal, pets_needs_review: pr.petsNeedsReview }, { ignoreLegacy: !answered });
   const work = normWork({
     workHours: pr.workHours ?? pd.workHours, wfhDays: pr.wfhDays ?? pd.wfhDays,
     homeDuringDay: pr.homeDuringDay ?? pd.homeDuringDay, legacy: pr.workLocation,
@@ -383,9 +390,9 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     noise: normNoise(pr.noiseTolerance),
     guests: normGuests(pr.guestPolicy),
     smoking: answered ? normSmoking(pr.smoking) : undefined,
-    petsOwn: pets.own,
-    petsAccept: pets.accept,
-    petType: str(pd.petType),
+    ...petsDerived(pets),
+    petType: str(pd.petType) ?? petsDerived(pets).petType,
+    pets,
     drinking: answered ? normDrinking(pr.drinking) : undefined,
     drugsInHome: typeof pr.drugsInHome === 'boolean' ? pr.drugsInHome : undefined,
     moveIn: str(pr.moveInDate),
@@ -410,8 +417,10 @@ export function fromClientRoommate(rp: AnyRec | null | undefined): MatchProfile 
   const pdp: AnyRec = pd.preferences || {};
   const ls: AnyRec = r.lifestyle || {};
   const pr: AnyRec = r.preferences || {};
-  const petsStr = normPets(pdp.pets);
-  const petsBool = normPets(ls.pets);
+  const petsStrFacts = petFactsFromRow({ pets: pdp.pets, pet_type: pd.petType, has_pets: pdp.hasPets ?? pd.has_pets, pet_kinds: pdp.petKinds ?? pd.pet_kinds, pets_okay: pdp.petsOkay ?? pd.pets_okay, pet_allergy: pdp.petAllergy ?? pd.pet_allergy, service_animal: pdp.serviceAnimal ?? pd.service_animal });
+  const petsBoolFacts = petFactsFromRow({ pets: ls.pets });
+  // The deck-card shape carries the old text in `profileData.preferences.pets` and a boolean in `lifestyle.pets`; use the text first.
+  const petsFacts: PetFacts = petsStrFacts.has !== undefined || petsStrFacts.okay !== undefined || petsStrFacts.allergy !== undefined ? petsStrFacts : { ...petsBoolFacts, allergy: petsStrFacts.allergy, service: petsStrFacts.service };
   const work = normWork({
     workHours: pdp.workHours, wfhDays: pdp.wfhDays, homeDuringDay: pdp.homeDuringDay,
     legacy: first(pdp.workLocation, ls.workSchedule),
@@ -427,9 +436,9 @@ export function fromClientRoommate(rp: AnyRec | null | undefined): MatchProfile 
     noise: normNoise(first(pdp.noiseTolerance, ls.noiseTolerance)),
     guests: normGuests(first(pdp.guestPolicy, ls.guestPolicy)),
     smoking: normSmoking(first<unknown>(pdp.smoking, ls.smoking)),
-    petsOwn: petsStr.own ?? petsBool.own,
-    petsAccept: petsStr.accept ?? petsBool.accept,
-    petType: str(pd.petType),
+    ...petsDerived(petsFacts),
+    petType: str(pd.petType) ?? petsDerived(petsFacts).petType,
+    pets: petsFacts,
     drinking: normDrinking(pdp.drinking),
     drugsInHome: typeof pdp.drugsInHome === 'boolean' ? pdp.drugsInHome : undefined,
     moveIn: str(pr.moveInDate),

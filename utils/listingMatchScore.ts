@@ -1,5 +1,6 @@
 import { User } from '../types/models';
 import { normalizeLegacyAmenity } from '../constants/amenities';
+import { petFactsFromRow, listingPetCheck, PET_CONFLICT_CAP } from '../supabase/functions/_shared/matching/pets';
 import { blendTransit, listingPoint, transitFitForListing, type TransitPrefsLite } from './transitFit';
 
 export interface ListingMatchInput {
@@ -20,6 +21,10 @@ export interface ListingMatchInput {
   lat?: number;
   lng?: number;
   coordinates?: any;
+  /** Pets (draft 171): the listing's pet rules and the pets that live in the home. A renter's pet against "no pets" caps the score. */
+  petPolicy?: string | null;
+  homePetKinds?: string[] | null;
+  homePetsKnown?: boolean | null;
 }
 
 interface MatchScoreBreakdown {
@@ -38,18 +43,28 @@ export function calculateListingMatchScore(
   transit?: TransitPrefsLite,
 ): number {
   const breakdown = getMatchBreakdown(user, listing);
+  // Pets are a dealbreaker-level factor: the renter's pet against the listing's pet rules, or their allergy against pets living in the home.
+  // Service and support animals are never counted (they are a separate flag). Capped at 35 so a ruled-out place never ranks as a good match.
+  const pr = (user as any)?.profileData?.preferences ?? {};
+  const petCheck = listingPetCheck(
+    petFactsFromRow({ pets: pr.pets, has_pets: pr.hasPets, pet_kinds: pr.petKinds, pets_okay: pr.petsOkay, pet_allergy: pr.petAllergy, service_animal: pr.serviceAnimal }),
+    listing.petPolicy, { kinds: (listing.homePetKinds ?? null) as any, anyKnown: listing.homePetsKnown === true }, listing.amenities,
+  );
+  const petBlocked = petCheck.status === 'blocked' || petCheck.status === 'allergy_conflict';
+  if (petBlocked) breakdown.total = Math.min(breakdown.total, PET_CONFLICT_CAP);
   if (transit) {
     // Transit is up to 25 of 100 points, only for the questions the renter answered; the other factors rescale to fill the rest.
     const fit = transitFitForListing(listingPoint({ lat: listing.lat, lng: listing.lng, coordinates: listing.coordinates, neighborhood: listing.neighborhood ?? null }), transit);
     breakdown.total = blendTransit(breakdown.total, fit);
   }
+  // (the cap is re-applied on each return below)
 
   if (roommateCompatibility !== undefined && isRoommateSeekerUser(user)) {
     const blended = (breakdown.total * 0.6) + (roommateCompatibility * 0.4);
-    return Math.round(blended);
+    return Math.round(petBlocked ? Math.min(blended, PET_CONFLICT_CAP) : blended);
   }
 
-  return breakdown.total;
+  return petBlocked ? Math.min(breakdown.total, PET_CONFLICT_CAP) : breakdown.total;
 }
 
 function isRoommateSeekerUser(user: User): boolean {

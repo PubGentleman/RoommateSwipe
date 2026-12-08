@@ -116,7 +116,7 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
   }
-  const listingQuery = supabase.from("listings").select("id, host_id, title, price, rent, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates, room_type, listing_type, lease_term, pet_policy, walk_score, transit_score").eq("available", true).eq("is_active", true).gt("rooms_available", 0);
+  const listingQuery = supabase.from("listings").select("id, host_id, title, price, rent, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates, room_type, listing_type, lease_term, pet_policy, home_pet_kinds, walk_score, transit_score").eq("available", true).eq("is_active", true).gt("rooms_available", 0);
   if (listingId) listingQuery.eq("id", listingId);
   const { data: listings } = await listingQuery.limit(100);
   if (!listings || listings.length === 0) {
@@ -125,6 +125,9 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
   }
+  // Pets that live in the home through existing roommates (existing_roommates.pets = true): only the yes/no, never who.
+  const { data: homePetRows } = await supabase.from("existing_roommates").select("listing_id").in("listing_id", listings.map((l) => l.id)).eq("pets", true);
+  const homePetsByListing = new Set((homePetRows ?? []).map((r) => r.listing_id));
   let matchCount = 0;
   for (const group of groups) {
     const activeMemberIds = (group.group_members ?? []).filter((m) => (m.status ?? "active") === "active").map((m) => m.user_id);
@@ -160,7 +163,7 @@ serve(async (req) => {
     const { data: commuteRows } = await supabase.from("renter_commute_prefs").select("user_id, area_stations").in("user_id", memberIds);
     const memberAreas = (commuteRows ?? []).map((r) => Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []);
     // Every-member fit inputs: allow-listed stated needs only (fitNeedsFromProfile reads no personal or protected field).
-    const { data: fitRows } = await supabase.from("profiles").select("user_id, budget_max, budget_per_person_max, move_in_date, preferred_neighborhoods, pets, lease_duration, room_type").in("user_id", memberIds);
+    const { data: fitRows } = await supabase.from("profiles").select("user_id, budget_max, budget_per_person_max, move_in_date, preferred_neighborhoods, pets, pet_type, has_pets, pet_kinds, pets_okay, pet_allergy, service_animal, lease_duration, room_type").in("user_id", memberIds);
     const areaByUser = new Map((commuteRows ?? []).map((r) => [r.user_id, Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []]));
     const fitMembers = memberIds.map((id) => ({ id, needs: fitNeedsFromProfile((fitRows ?? []).find((r) => r.user_id === id) ?? null, null, "group"), area: areaByUser.get(id) ?? [] }));
     for (const listing of listings) {
@@ -169,7 +172,7 @@ serve(async (req) => {
       const nearSet = fitPt ? new Set(stationsNear(fitPt)) : null;
       const groupFit = groupApartmentFit(
         fitMembers.map((m) => ({ needs: m.needs, commute: m.area.length && nearSet ? { minutes: null, maxMinutes: null, inArea: m.area.some((x) => nearSet.has(x)) } : null })),
-        { rent: listing.rent ?? listing.price, roomType: listing.room_type, listingType: listing.listing_type, bedrooms: listing.bedrooms, availableDate: listing.available_date, neighborhood: listing.neighborhood, petPolicy: listing.pet_policy, amenities: listing.amenities, leaseTerm: listing.lease_term, walkScore: listing.walk_score, transitScore: listing.transit_score },
+        { rent: listing.rent ?? listing.price, roomType: listing.room_type, listingType: listing.listing_type, bedrooms: listing.bedrooms, availableDate: listing.available_date, neighborhood: listing.neighborhood, petPolicy: listing.pet_policy, homePetKinds: listing.home_pet_kinds, homePetsKnown: homePetsByListing.has(listing.id), amenities: listing.amenities, leaseTerm: listing.lease_term, walkScore: listing.walk_score, transitScore: listing.transit_score },
         memberIds.length,
       );
       // Members-only table (draft 137, no host policy): hosts can read group_listing_matches, so the fit is NOT put there.
@@ -184,6 +187,12 @@ serve(async (req) => {
       }
       const { data: existing } = await supabase.from("group_listing_matches").select("id, unlock_status").eq("group_id", group.id).eq("listing_id", listing.id).single();
       if (existing?.unlock_status === "unlocked") continue;
+      // Pets (Dec 7 2026): one member's pet must work with every member and with this listing; otherwise it is not suggested
+      // (score capped at 35, below the 70 line) and a stale, still-locked suggestion is removed. Service and support animals never count.
+      if (groupFit.petConflict) {
+        if (existing) await supabase.from("group_listing_matches").delete().eq("id", existing.id);
+        continue;
+      }
       const combinedBudgetMax = memberProfiles.reduce(
         (sum, m) => sum + (m.apartmentPrefs?.budgetPerPersonMax ?? 0),
         0
