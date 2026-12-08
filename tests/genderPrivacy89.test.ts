@@ -20,23 +20,24 @@ const walk = (d: string, out: string[] = []): string[] => {
 
 const PREF = /\b(household_gender_preference|gender_filter_opt_in)\b/;
 
-describe('draft 89: users.gender and the roommate gender-preference columns are private to clients', () => {
-  it('no shared column list names gender or the preference columns', () => {
+describe('draft 89 (+ draft 90: users.gender readable by signed-in users again): the roommate gender-preference columns are private to clients', () => {
+  it('no shared column list names the preference columns; users.gender is public again (draft 90), gender_self_description is not', () => {
     for (const s of [USER_PUBLIC_SELECT, PROFILE_PUBLIC_SELECT, USER_WITH_PROFILE_PUBLIC_SELECT, PROFILE_HOST_VIEW_SELECT, USER_WITH_PROFILE_HOST_VIEW_SELECT]) {
-      expect(s).not.toMatch(/\bgender\b/);
+      expect(s).not.toMatch(/\bgender_self_description\b/);
       expect(s).not.toMatch(PREF);
     }
+    expect(USER_PUBLIC_SELECT).toMatch(/\bgender\b/);
     expect(PROFILE_PRIVATE_COLUMNS as readonly string[]).toEqual(expect.arrayContaining(['household_gender_preference', 'gender_filter_opt_in']));
   });
 
-  it('no app file selects users.gender or the preference columns from the table (direct, template, embedded); own values use the get_my_* RPCs', () => {
+  it('no app file selects the preference columns from the table (direct, template, embedded); own values use the get_my_* RPCs', () => {
     const files = ['screens', 'components', 'services', 'utils', 'contexts', 'hooks', 'navigation', 'lib'].flatMap((d) => walk(d));
     const offenders: string[] = [];
     for (const f of files) {
       const src = read(f);
       const selects = [...src.matchAll(/\.select\(\s*([`'"])([\s\S]*?)\1/g)].map((m) => m[2]);
       const embeds = [...src.matchAll(/(?:users|profiles)(?:!\w+)?\(([^)]*)\)/g)].map((m) => m[1]);
-      if ([...selects, ...embeds].some((s) => /\bgender\b/.test(s) || PREF.test(s))) offenders.push(f);
+      if ([...selects, ...embeds].some((s) => PREF.test(s))) offenders.push(f);
     }
     expect(offenders).toEqual([]);
   });

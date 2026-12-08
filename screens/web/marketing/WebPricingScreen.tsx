@@ -96,7 +96,7 @@ export default function WebPricingScreen() {
           <Eyebrow>Pricing</Eyebrow>
           <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Rhome is free to use for renters and hosts. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Hosts and agents can start free with 1 listing. Renters can buy profile boosts and Super Interest packs. Other renter upgrades are coming soon. Nothing is priced per match, per renter, per lease or per placement.
+            Rhome is free to use for renters and hosts. Optional paid upgrades are available. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Start free with 1 listing. Upgrade any time for more. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. Nothing is priced per match, per renter, per lease or per placement.
           </Lead>
         </View>
       </Section>
@@ -120,7 +120,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Free to use — upgrades coming" price="Free" accent={M.primaryText}
+          <PlanCard title="Renter" sub="Optional paid upgrades are available" price="Free" accent={M.primaryText}
             features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
         </View>
       </Section>

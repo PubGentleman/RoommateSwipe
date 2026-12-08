@@ -813,6 +813,8 @@ function FunnelRow({
 }: {
   label: string; value: number; maxValue: number; color: string; isEstimated?: boolean;
 }) {
+  // Phone check Dec 7 2026: `theme` was used below without being in scope (ReferenceError crash on the Analytics screen).
+  const { theme } = useTheme();
   const pct = maxValue > 0 ? Math.max((value / maxValue) * 100, value > 0 ? 4 : 0) : 0;
   return (
     <View style={{ marginBottom: Spacing.sm }}>

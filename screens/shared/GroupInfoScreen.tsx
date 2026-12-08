@@ -967,7 +967,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
                   <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 4 }}>
-                    Optional paid upgrades are coming; they are not available to purchase yet.
+                    Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
                   </ThemedText>
                 </Pressable>
               )
@@ -1480,7 +1480,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             <View style={[styles.lockedSuggestions, { borderColor: theme.border }]}>
               <Feather name="lock" size={18} color="#ff6b5b" />
               <ThemedText style={styles.lockedText}>
-                Optional paid upgrades are coming; they are not available to purchase yet.
+                Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
               </ThemedText>
               <Pressable onPress={() => navigation.navigate('Plans' as never)} accessibilityLabel="Upgrade plan" accessibilityRole="button">
                 <ThemedText style={styles.lockedUpgradeText}>Upgrade</ThemedText>

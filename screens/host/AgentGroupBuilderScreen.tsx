@@ -248,8 +248,8 @@ export const AgentGroupBuilderScreen = () => {
       try {
         const { data: supaListings } = await supabase
           .from('listings')
-          .select('id, title, rent, bedrooms, bathrooms, city, neighborhood, address, photos, amenities, created_by, available_date, coordinates, is_active, is_paused, is_rented')
-          .eq('created_by', user.id)
+          .select('id, title, rent, bedrooms, bathrooms, city, neighborhood, address, photos, amenities, created_by:host_id, available_date, coordinates, is_active, is_paused, is_rented')
+          .eq('host_id', user.id)
           .eq('is_active', true)
           .eq('is_rented', false);
 

@@ -31,7 +31,9 @@ const HOST_LISTING_FILES: string[] = [
 ].filter((f) => fs.existsSync(path.join(root, f)));
 // The only gender-looking code allowed in those files: the host card builder explicitly blanks it.
 // ...and the prompt line that forbids the AI from using it.
-const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /Never use or infer age, gender, occupation/];
+// Draft 90 (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender"): the host browse-renters screen DISPLAYS the gender a renter chose
+// to share (Female/Male label only). Only that display helper is allowed there; preferences, filters and listing gender stay forbidden.
+const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /import \{ genderDisplayLabel \} from '[^']*genderFieldCopy';/, /genderLabel: genderDisplayLabel\(u\.gender\),/, /r\.genderLabel/, /selected\.genderLabel/, /Never use or infer age, gender, occupation/];
 
 describe('gender never reaches whole-unit listings or host decks (source scan)', () => {
   it('scans a non-trivial set of host/listing files', () => {

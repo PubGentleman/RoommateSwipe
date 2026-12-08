@@ -15,11 +15,10 @@ const walk = (d: string, out: string[] = []): string[] => {
 };
 
 describe('draft 37: users.gender is private, so no client selects it (see fixes/37_users_gender_private.sql)', () => {
-  it('lib/publicColumns lists gender as private, not public', () => {
-    expect(USER_PUBLIC_COLUMNS as readonly string[]).not.toContain('gender');
-    expect(USER_PRIVATE_COLUMNS as readonly string[]).toContain('gender');
-    expect(USER_PUBLIC_SELECT).not.toMatch(/\bgender\b/);
-    expect(USER_WITH_PROFILE_PUBLIC_SELECT).not.toMatch(/\bgender\b/);
+  it('draft 90: lib/publicColumns lists gender as public again (signed-in users), and gender_self_description stays private', () => {
+    expect(USER_PUBLIC_COLUMNS as readonly string[]).toContain('gender');
+    expect(USER_PRIVATE_COLUMNS as readonly string[]).not.toContain('gender');
+    expect(USER_PRIVATE_COLUMNS as readonly string[]).toContain('gender_self_description');
   });
 
   it('no app file selects the gender column of users (direct, embedded or joined): other people\'s or your own', () => {

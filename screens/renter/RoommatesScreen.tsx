@@ -81,6 +81,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { displayNameOf } from '../../utils/displayName';
+import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
@@ -503,6 +504,7 @@ export const RoommatesScreen = () => {
             // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
             whatIDo: whatIDoLine(p),
+            genderLabel: genderDisplayLabel(p.gender),
             moveInDate: p.profile?.move_in_date,
             verified: p.profile?.verified || false,
             instagram_verified: p.profile?.instagram_verified || false,
@@ -1959,7 +1961,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Optional paid upgrades are coming; they are not available to purchase yet.
+            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2104,6 +2106,9 @@ export const RoommatesScreen = () => {
               <ThemedText style={styles.cardJob} numberOfLines={1}>
                 {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
               </ThemedText>
+              {(currentProfile as any).genderLabel ? (
+                <ThemedText style={styles.cardJob} numberOfLines={1}>{(currentProfile as any).genderLabel}</ThemedText>
+              ) : null}
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
               </ThemedText>
@@ -2552,7 +2557,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Optional paid upgrades are coming; they are not available to purchase yet. You can also try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2625,7 +2630,7 @@ export const RoommatesScreen = () => {
                     }}
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Upgrades coming
+                      Optional upgrades
                     </ThemedText>
                   </Pressable>
                 </>
@@ -2638,7 +2643,7 @@ export const RoommatesScreen = () => {
                   }}
                 >
                   <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                    Upgrades coming
+                    Optional upgrades
                   </ThemedText>
                 </Pressable>
               )}
@@ -2670,7 +2675,7 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                Upgrades coming
+                Optional upgrades
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {canSuperLike().message}
@@ -2882,6 +2887,11 @@ export const RoommatesScreen = () => {
                       {currentProfile.zodiacSign ? (
                         <View style={styles.pdZodiacPill}>
                           <Text style={styles.pdZodiacText}>{currentProfile.zodiacSign}</Text>
+                        </View>
+                      ) : null}
+                      {(currentProfile as any).genderLabel ? (
+                        <View style={styles.pdZodiacPill}>
+                          <Text style={styles.pdZodiacText}>{(currentProfile as any).genderLabel}</Text>
                         </View>
                       ) : null}
                     </View>

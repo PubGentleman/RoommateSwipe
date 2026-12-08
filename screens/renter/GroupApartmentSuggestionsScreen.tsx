@@ -311,7 +311,7 @@ export default function GroupApartmentSuggestionsScreen() {
             <PlanBadgeInline plan="Elite" locked />
           </View>
           <ThemedText style={[styles.conflictText, { color: theme.surface3 }]}>
-            Optional paid upgrades are coming; they are not available to purchase yet.
+            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
         </Animated.View>
       );

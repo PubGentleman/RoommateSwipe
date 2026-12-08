@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
 import { displayNameOf } from '../../utils/displayName';
+import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
 type RoommateCard = {
   id: string;
@@ -36,6 +37,8 @@ type RoommateCard = {
   why: string[];
   /** Only when the person chose to show their self-selected sign. */
   zodiac?: string;
+  /** Another person's gender, shown only when they shared Female/Male (Legal labels). */
+  genderLabel?: 'Female' | 'Male' | null;
   tags: string[];
   verified: boolean;
   /** Paid profile boost active — the deck moves these forward, so they carry a visible "Boosted" label. */
@@ -99,6 +102,7 @@ function mapToCard(p: any): RoommateCard {
     lookingFor,
     why,
     zodiac,
+    genderLabel: genderDisplayLabel(p.gender),
     tags,
     verified,
     // Same predicate discoverService uses to rotate boosted profiles to the front of the deck.
@@ -521,6 +525,7 @@ export default function WebRoommatesScreen() {
                         {c.work ? <Text style={s.occText} numberOfLines={1}>{c.work}</Text> : null}
                         {c.whatIDo ? <Text style={s.occText} numberOfLines={1}>What I do: {c.whatIDo}</Text> : null}
                         {c.zodiac ? <Text style={s.occText} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
+                        {c.genderLabel ? <Text style={s.occText} numberOfLines={1} testID="deck-gender">{c.genderLabel}</Text> : null}
                         {c.bio ? <Text style={s.bioText} numberOfLines={2}>{c.bio}</Text> : null}
                         {c.lookingFor ? (
                           <Text style={s.lookingForText} numberOfLines={1}>

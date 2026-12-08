@@ -89,7 +89,7 @@ export default function WebPaymentScreen() {
   const onPay = async () => {
     if (!user) { notify('Please log in to continue'); return; }
     const def = canonicalPlan(plan);
-    if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Optional paid upgrades are coming; they are not available to purchase yet.'); return; }
+    if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'); return; }
     if (def.monthlyCents == null) { notify('This plan is a custom contract. Please contact us.'); return; }
     if (!def.monthlyCents) { notify('This plan is free. There is nothing to pay.'); return; }
     if (Platform.OS !== 'web') { notify('Web checkout is web-only.'); return; }

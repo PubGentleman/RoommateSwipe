@@ -487,11 +487,11 @@ export const MyInterestsScreen = () => {
               <Text style={styles.upgradeSubtitle}>
                 {receivedInterests.length > 0
                   ? `${receivedInterests.length} ${receivedInterests.length === 1 ? 'person has' : 'people have'} sent you interest cards`
-                  : 'Optional paid upgrades are coming; they are not available to purchase yet.'}
+                  : 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'}
               </Text>
               <Pressable style={styles.upgradeBtn} onPress={handleUpgradePress}>
                 <Feather name="zap" size={16} color={theme.text} />
-                <Text style={styles.upgradeBtnText}>Upgrades coming</Text>
+                <Text style={styles.upgradeBtnText}>Optional upgrades</Text>
               </Pressable>
             </View>
           </View>

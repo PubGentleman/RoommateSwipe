@@ -600,13 +600,14 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     const groupId = conversationId.replace('group-', '');
     supabase
       .from('groups')
-      .select('listing_id, listings ( id, title, address, city, state, rent, photos, status )')
+      // Phone check Dec 7 2026: two FKs link groups to listings (PGRST201) and listings has no `status`; name the FK and derive status.
+      .select('listing_id, listings!groups_listing_id_fkey ( id, title, address, city, state, rent, photos, is_active, is_rented )')
       .eq('id', groupId)
       .maybeSingle()
       .then(({ data }) => {
         if (data?.listing_id && data?.listings) {
           const listing = Array.isArray(data.listings) ? data.listings[0] : data.listings;
-          if (listing) { setLinkedListing(listing); return; }
+          if (listing) { setLinkedListing({ ...listing, status: listing.is_rented ? 'rented' : (listing.is_active === false ? 'inactive' : 'active') }); return; }
         }
         setLinkedListing(null);
       });
@@ -616,18 +617,20 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     try {
       const { data, error } = await supabase
         .from('group_members')
-        .select('user_id, role, is_admin, users ( id, name, profile_picture, role, avatar_url )')
-        .eq('group_id', groupId);
+        // Phone check Dec 7 2026: group_members has two FKs to users (PGRST201), no is_admin column, and users has no name/profile_picture.
+        .select('user_id, role, status, users!group_members_user_id_fkey ( id, display_name, first_name, role, avatar_url )')
+        .eq('group_id', groupId)
+        .eq('status', 'active');
       if (!error && data && data.length > 0) {
         const members = data.map((m: any) => {
           const u = Array.isArray(m.users) ? m.users[0] : m.users;
           return {
             id: m.user_id,
-            name: u?.name || 'Member',
-            photo: u?.profile_picture || u?.avatar_url || null,
+            name: displayNameOf(u, 'Member'),
+            photo: u?.avatar_url || null,
             role: u?.role || 'renter',
             groupRole: m.role,
-            is_admin: m.is_admin || m.role === 'admin',
+            is_admin: m.role === 'admin',
           };
         });
         setGroupMembers(members);
@@ -2788,7 +2791,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         >
           <Feather name="zap" size={18} color={theme.primary} />
           <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: Spacing.sm, flex: 1 }]}>
-            Optional paid upgrades are coming; they are not available to purchase yet.
+            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
           <Feather name="chevron-right" size={18} color={theme.textSecondary} />
         </Pressable>
@@ -3516,7 +3519,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: 24 }]}>
               {userPlan === 'basic'
                 ? 'Basic users can have 3 active chats at once. Close a chat to start a new one, or upgrade.'
-                : `You've reached your 10 active chat limit. Optional paid upgrades are coming; they are not available to purchase yet.`}
+                : `You've reached your 10 active chat limit. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`}
             </ThemedText>
             <Pressable
               style={{ backgroundColor: theme.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginBottom: 12 }}
@@ -3524,11 +3527,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 setShowChatLimitModal(false);
                 (navigation as any).navigate('Plans');
               }}
-              accessibilityLabel="Upgrades coming"
+              accessibilityLabel="Optional upgrades"
               accessibilityRole="button"
             >
               <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                'Upgrades coming'
+                Optional upgrades
               </ThemedText>
             </Pressable>
             <Pressable
