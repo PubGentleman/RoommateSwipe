@@ -36,7 +36,7 @@ export function AIGroupInviteScreen() {
       if (isSupabaseConfigured) {
         const { data } = await supabase
           .from('groups')
-          .select(`*, group_members(user_id, users(id, display_name, avatar_url, profile:profiles(photos, cleanliness, sleep_schedule)))`)
+          .select(`*, group_members(user_id, users!group_members_user_id_fkey(id, display_name, avatar_url, profile:profiles(photos, cleanliness, sleep_schedule)))`)
           .eq('id', groupId)
           .single();
 
@@ -135,7 +135,7 @@ export function AIGroupInviteScreen() {
           if (!memberIds.includes(user.id)) {
             grp.members = [...memberIds, user.id];
             groups[grpIndex] = grp;
-            await StorageService.saveGroups(groups);
+            await StorageService.setGroups(groups);
           }
         }
       }

@@ -97,7 +97,7 @@ export function GroupPropertySearchModal({ visible, currentListingId, memberCoun
       const { data, error } = await supabase
         .from('listings')
         .select('city')
-        .eq('status', 'available');
+        .eq('is_active', true).eq('is_rented', false);
       if (!error && data && data.length > 0) {
         const unique = [...new Set(data.map((r: any) => r.city))].sort();
         setCities(unique.slice(0, 20));
@@ -127,7 +127,7 @@ export function GroupPropertySearchModal({ visible, currentListingId, memberCoun
       let initReq = supabase
         .from('listings')
         .select('id, title, address, city, state, rent, bedrooms, photos, transit_info')
-        .eq('status', 'available')
+        .eq('is_active', true).eq('is_rented', false)
         .order('created_at', { ascending: false })
         .limit(30);
       if (minBedrooms >= 4) {
@@ -234,7 +234,7 @@ export function GroupPropertySearchModal({ visible, currentListingId, memberCoun
       let req = supabase
         .from('listings')
         .select('id, title, address, city, state, rent, bedrooms, photos, transit_info')
-        .eq('status', 'available')
+        .eq('is_active', true).eq('is_rented', false)
         .order('created_at', { ascending: false })
         .limit(30);
 

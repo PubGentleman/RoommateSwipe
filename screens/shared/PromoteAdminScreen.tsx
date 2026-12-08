@@ -26,8 +26,9 @@ export function PromoteAdminScreen({ navigation, route }: any) {
   useEffect(() => {
     supabase
       .from('group_members')
-      .select('user_id, role, users ( id, name, photos )')
+      .select('user_id, role, users!group_members_user_id_fkey ( id, display_name, first_name, avatar_url )')
       .eq('group_id', groupId)
+      .eq('status', 'active')
       .neq('user_id', user?.id || '')
       .then(({ data }) => {
         setMembers(data || []);
@@ -90,15 +91,15 @@ export function PromoteAdminScreen({ navigation, route }: any) {
                 backgroundColor: selected === item.user_id ? theme.primary + '15' : theme.card,
               }]}
             >
-              {item.users?.photos?.[0] ? (
-                <Image source={{ uri: item.users.photos[0] }} style={styles.avatar} />
+              {item.users?.avatar_url ? (
+                <Image source={{ uri: item.users.avatar_url }} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatarPlaceholder, { backgroundColor: theme.primary + '30' }]}>
                   <Feather name="user" size={20} color={theme.primary} />
                 </View>
               )}
               <ThemedText style={[Typography.body, { flex: 1, marginLeft: Spacing.sm, fontWeight: '600' }]}>
-                {item.users?.name || 'Member'}
+                {item.users?.display_name || item.users?.first_name || 'Member'}
               </ThemedText>
               {selected === item.user_id ? (
                 <Feather name="check-circle" size={20} color={theme.primary} />

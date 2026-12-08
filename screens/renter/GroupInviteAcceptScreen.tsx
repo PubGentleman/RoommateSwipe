@@ -16,7 +16,6 @@ import {
   getGroupMembers,
   joinGroupByCode,
 } from '../../services/preformedGroupService';
-import { acceptGroupInvite, declineGroupInvite } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { PreformedGroup, PreformedGroupMember } from '../../types/models';
 import { RhomeLogo } from '../../components/RhomeLogo';
@@ -64,14 +63,17 @@ export default function GroupInviteAcceptScreen() {
     try {
       const { data: inv } = await supabase
         .from('group_invites')
-        .select('*, preformed_groups(id, name, group_size, status, invite_code, group_lead_id, city)')
+        // Phone check Dec 7 2026: group_invites links to groups (not preformed_groups), so the old embed always failed.
+        .select('*, groups!group_invites_group_id_fkey(id, name, max_members, city, created_by)')
         .eq('invite_code', inviteCode)
         .eq('status', 'pending')
-        .single();
+        .maybeSingle();
 
-      if (inv?.preformed_groups) {
+      if (inv?.groups) {
         setEmailInvite(inv);
-        const pg = inv.preformed_groups as any;
+        const g0 = inv.groups as any;
+        // Shape the groups row like the preformed group this screen renders.
+        const pg = { ...g0, group_lead_id: g0.created_by, group_size: g0.max_members, invite_code: inviteCode };
         setGroup(pg);
         const m = await getGroupMembers(pg.id);
         setMembers(m);
@@ -90,7 +92,9 @@ export default function GroupInviteAcceptScreen() {
 
     try {
       if (emailInvite) {
-        await acceptGroupInvite(emailInvite.invite_code, user.id);
+        // group_invites rows are accepted through the server (respond_to_group_invite); the old call passed the code as a user id.
+        const { respondToInvite } = await import('../../services/groupService');
+        await respondToInvite(user.id, emailInvite.id, 'accepted');
       } else {
         const result = await joinGroupByCode(user.id, inviteCode, (() => { const n = ownNameParts(user as any); return computeDisplayName(n.first, n.last, user.name) || 'Member'; })());
         if (!result.success) {
@@ -114,9 +118,10 @@ export default function GroupInviteAcceptScreen() {
   };
 
   const handleDecline = async () => {
-    if (emailInvite?.invite_code) {
+    if (emailInvite?.id && user) {
       try {
-        await declineGroupInvite(emailInvite.invite_code);
+        const { respondToInvite } = await import('../../services/groupService');
+        await respondToInvite(user.id, emailInvite.id, 'declined');
       } catch {}
     }
     navigation.goBack();

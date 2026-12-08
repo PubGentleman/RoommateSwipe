@@ -177,7 +177,7 @@ export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
         };
 
         const existingGroups = await StorageService.getGroups();
-        await StorageService.saveGroups([...existingGroups, newGroup]);
+        await StorageService.setGroups([...existingGroups, newGroup] as any);
 
         onAccepted?.(newGroup.id);
         navigation.navigate('Groups', {

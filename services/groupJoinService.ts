@@ -22,11 +22,14 @@ export async function getOpenGroups(
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('city, budget, apartment_search_type')
+    .select('budget_min, budget_max, apartment_search_type')
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
+  // Phone check Dec 7 2026: profiles has no city or budget column; the city lives on users.
+  const { data: me } = await supabase.from('users').select('city').eq('id', userId).maybeSingle();
+  void profile;
 
-  const userCity = filters?.city || profile?.city;
+  const userCity = filters?.city || me?.city;
 
   let piQuery = supabase
     .from('pi_auto_groups')
@@ -55,7 +58,7 @@ export async function getOpenGroups(
     const { data: allUsers } = allMemberIds.size > 0
       ? await supabase
           .from('users')
-          .select('id, name, photos, age, occupation')
+          .select('id, display_name, first_name, avatar_url, age, occupation')
           .in('id', Array.from(allMemberIds))
       : { data: [] };
 
@@ -73,9 +76,9 @@ export async function getOpenGroups(
           const u = userMap.get(m.user_id);
           return {
             user_id: m.user_id,
-            name: u?.name || 'Member',
+            name: u?.display_name || u?.first_name || 'Member',
             age: u?.age,
-            photo: u?.photos?.[0],
+            photo: u?.avatar_url || undefined,
             occupation: u?.occupation,
           };
         }),
@@ -176,7 +179,7 @@ export async function getOpenGroups(
         group_members(
           user_id,
           role,
-          user:users!user_id(id, display_name, avatar_url, age, occupation)
+          user:users!group_members_user_id_fkey(id, display_name, avatar_url, age, occupation)
         )
       `)
       .eq('agent_assembled', true)
@@ -310,7 +313,7 @@ export async function getGroupRequests(
   const requesterIds = data.map(r => r.requester_id);
   const { data: users } = await supabase
     .from('users')
-    .select('id, name, photos, age, occupation, bio')
+    .select('id, display_name, first_name, avatar_url, age, occupation, bio')
     .in('id', requesterIds);
 
   const userMap = new Map((users || []).map(u => [u.id, u]));
@@ -483,15 +486,14 @@ async function finalizeApproval(request: GroupJoinRequest): Promise<void> {
 async function finalizePreformedApproval(request: GroupJoinRequest): Promise<void> {
   const { data: requester } = await supabase
     .from('users')
-    .select('name')
+    .select('display_name, first_name')
     .eq('id', request.requester_id)
-    .single();
+    .maybeSingle();
 
   await supabase.from('preformed_group_members').insert({
     preformed_group_id: request.preformed_group_id,
     user_id: request.requester_id,
-    name: requester?.name || 'Member',
-    role: 'member',
+    name: requester?.display_name || requester?.first_name || 'Member',
     status: 'joined',
   });
 

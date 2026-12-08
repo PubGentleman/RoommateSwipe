@@ -50,9 +50,9 @@ export function GroupInviteScreen({ navigation, route }: any) {
 
   useEffect(() => {
     if (!discoverableLoaded) {
-      supabase.from('groups').select('discoverable').eq('id', groupId).maybeSingle()
+      supabase.from('groups').select('is_discoverable').eq('id', groupId).maybeSingle()
         .then(({ data }) => {
-          setDiscoverable(data?.discoverable === true);
+          setDiscoverable(data?.is_discoverable === true);
           setDiscoverableLoaded(true);
         });
     }

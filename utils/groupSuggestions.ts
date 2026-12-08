@@ -31,9 +31,9 @@ export async function getSuggestedGroupMembers(
 
   const { data: invited } = await supabase
     .from('group_invites')
-    .select('invited_user_id')
+    .select('invitee_id')
     .eq('group_id', groupId);
-  const invitedIds = (invited ?? []).map((i: any) => i.invited_user_id);
+  const invitedIds = (invited ?? []).map((i: any) => i.invitee_id);
   const excludeIds = [...memberIds, ...invitedIds, currentUserId];
 
   const { data: candidates } = await supabase

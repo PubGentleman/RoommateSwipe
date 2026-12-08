@@ -686,16 +686,17 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 }[]> {
   if (!userId) return [];
 
+  // Phone check Dec 7 2026: conversations has no participant_ids; people you've matched with come from matches (user_id_1 / user_id_2).
   const { data: conversations } = await supabase
-    .from('conversations')
-    .select('participant_ids')
-    .contains('participant_ids', [userId]);
+    .from('matches')
+    .select('user_id_1, user_id_2')
+    .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`);
 
   if (!conversations?.length) return [];
 
   const userIds = [...new Set(
-    conversations.flatMap((c: any) => c.participant_ids)
-  )].filter(id => id !== userId);
+    conversations.flatMap((c: any) => [c.user_id_1, c.user_id_2])
+  )].filter(id => id && id !== userId);
 
   if (!userIds.length) return [];
 
@@ -883,7 +884,7 @@ export async function getRentersInterestedInListing(userId: string, listingId: s
     .from('interest_cards')
     .select(`
       created_at,
-      renter:users!renter_id ( id, display_name, avatar_url )
+      renter:users!interest_cards_sender_id_fkey ( id, display_name, first_name, avatar_url )
     `)
     .eq('listing_id', listingId)
     .order('created_at', { ascending: false });
@@ -1217,16 +1218,23 @@ export async function getGroupShortlist(groupId: string): Promise<GroupShortlist
   try {
     const { data: likes, error } = await supabase
       .from('group_listing_likes')
-      .select('listing_id, user_id, user:users(id, display_name, avatar_url)')
+      .select('listing_id, user_id')
       .eq('group_id', groupId);
     if (error) throw error;
+    // Phone check Dec 7 2026: group_listing_likes has no FK to users, so the embed failed; load the likers separately.
+    const likerIds = [...new Set((likes || []).map((l: any) => l.user_id).filter(Boolean))];
+    const { data: likerRows } = likerIds.length
+      ? await supabase.from('users').select('id, display_name, first_name, avatar_url').in('id', likerIds)
+      : { data: [] as any[] };
+    const likerMap = new Map((likerRows || []).map((u: any) => [u.id, u]));
+    for (const l of (likes || []) as any[]) l.user = likerMap.get(l.user_id) || null;
 
     const byListing: Record<string, { users: { user_id: string; name: string; avatar_url: string | null }[] }> = {};
     for (const like of (likes || [])) {
       if (!byListing[like.listing_id]) {
         byListing[like.listing_id] = { users: [] };
       }
-      const userRef = like.user as SupabaseUserRef | null;
+      const userRef = (like as any).user as SupabaseUserRef | null;
       byListing[like.listing_id].users.push({
         user_id: like.user_id,
         name: displayNameOf(userRef, 'Unknown'),
@@ -1360,13 +1368,20 @@ export async function getGroupTours(groupId: string) {
       .select(`
         *,
         rsvps:group_tour_rsvps(user_id, status, responded_at),
-        creator:users!created_by(display_name, avatar_url),
         listing:listings(id, title, address, city, photos)
       `)
       .eq('group_id', groupId)
       .order('tour_date', { ascending: true });
     if (error) throw error;
-    if (data && data.length > 0) return data;
+    if (data && data.length > 0) {
+      // Phone check Dec 7 2026: group_tour_events.created_by has no FK to users (the embed failed); attach the creator separately.
+      const creatorIds = [...new Set(data.map((t: any) => t.created_by).filter(Boolean))];
+      const { data: creators } = creatorIds.length
+        ? await supabase.from('users').select('id, display_name, avatar_url').in('id', creatorIds)
+        : { data: [] as any[] };
+      const cMap = new Map((creators || []).map((u: any) => [u.id, u]));
+      return data.map((t: any) => ({ ...t, creator: cMap.get(t.created_by) || null }));
+    }
   } catch (e) {
     console.warn('[getGroupTours] Supabase query failed, checking local storage');
   }
