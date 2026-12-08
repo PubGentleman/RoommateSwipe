@@ -334,7 +334,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 </View>
                 <View style={styles.lockedMessage}>
                   <Feather name="lock" size={16} color={ACCENT} />
-                  <ThemedText style={styles.lockedMessageText}>Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</ThemedText>
+                  <ThemedText style={styles.lockedMessageText}>Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</ThemedText>
                 </View>
               </Pressable>
             ) : (

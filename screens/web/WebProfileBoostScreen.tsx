@@ -8,7 +8,12 @@ import {
 } from '../../services/profileBoostService';
 import {
   PROFILE_BOOST_TIERS, PROFILE_BOOST_COPY, SUPER_INTEREST_PACKS, formatUsd,
+  RENTER_DAY_PASS, RENTER_DAY_PASS_INCLUDES, MESSAGE_CREDIT_PACKS, MESSAGE_CREDIT_SUMMARY, ONE_TIME_CHARGE_LABEL,
+  renterDayPassEnabled, messageCreditsEnabled,
 } from '../../supabase/functions/_shared/renterMonetization.ts';
+import {
+  createDayPassCheckout, createMessageCreditCheckout, getMyRenterAddons, passTimeLeftLabel, type RenterAddons,
+} from '../../services/renterAddonsService';
 import { BOOST_TYPES, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import {
   createSuperInterestPackCheckout, getMySuperInterestBalance, superInterestBalanceLabel, type SuperInterestBalance,
@@ -32,12 +37,16 @@ export default function WebProfileBoostScreen() {
   const [mine, setMine] = useState<MyProfileBoost | null>(null);
   const [si, setSi] = useState<SuperInterestBalance | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [addons, setAddons] = useState<RenterAddons | null>(null);
+  const passLive = renterDayPassEnabled();
+  const creditsLive = messageCreditsEnabled();
 
   const load = useCallback(async () => {
     if (!user?.id || !isRenter) return;
-    const [b, s] = await Promise.all([getMyProfileBoost(), getMySuperInterestBalance()]);
+    const [b, s, a] = await Promise.all([getMyProfileBoost(), getMySuperInterestBalance(), getMyRenterAddons()]);
     setMine(b);
     setSi(s);
+    setAddons(a);
   }, [user?.id, isRenter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -48,7 +57,7 @@ export default function WebProfileBoostScreen() {
     if (!boostLive) { notify('Profile boosts are coming soon.'); return; }
     if (native) { notify(NATIVE_BUY_NOTE); return; }
     const tier = PROFILE_BOOST_TIERS[pick];
-    const ok = await confirmAction(`Buy a ${tier.durationText} profile boost for ${formatUsd(tier.cents)}? You'll be redirected to Stripe.`);
+    const ok = await confirmAction(`Buy a ${tier.durationText} profile boost for ${formatUsd(tier.cents)}? ${ONE_TIME_CHARGE_LABEL}. You'll be redirected to Stripe.`);
     if (!ok) return;
     setBusy('boost');
     try {
@@ -67,12 +76,49 @@ export default function WebProfileBoostScreen() {
     if (!siLive) { notify('Super Interests are coming soon.'); return; }
     if (native) { notify(NATIVE_BUY_NOTE); return; }
     const pack = SUPER_INTEREST_PACKS[packId];
-    const ok = await confirmAction(`Buy ${pack.stripeName} for ${formatUsd(pack.cents)}? You'll be redirected to Stripe.`);
+    const ok = await confirmAction(`Buy ${pack.stripeName} for ${formatUsd(pack.cents)}? ${ONE_TIME_CHARGE_LABEL}. You'll be redirected to Stripe.`);
     if (!ok) return;
     setBusy(packId);
     try {
       const url = await createSuperInterestPackCheckout(packId,
         `${origin}/payment/success?kind=super_interest_pack&packId=${encodeURIComponent(packId)}`,
+        `${origin}/profile/boost?canceled=1`);
+      window.location.href = url;
+    } catch (e: any) {
+      notify(`Could not start checkout: ${e?.message || 'unknown error'}`);
+      setBusy(null);
+    }
+  };
+
+  const buyPass = async () => {
+    if (!user?.id || busy) return;
+    if (!passLive) { notify('The 24-Hour Pass is not on sale right now.'); return; }
+    if (native) { notify(NATIVE_BUY_NOTE); return; }
+    const ok = await confirmAction(
+      `Buy the ${RENTER_DAY_PASS.stripeName} for ${formatUsd(RENTER_DAY_PASS.cents)}?\n\nIncludes, for ${RENTER_DAY_PASS.hours} hours from purchase:\n- ${RENTER_DAY_PASS_INCLUDES.join('\n- ')}\n\n${ONE_TIME_CHARGE_LABEL}. You'll be redirected to Stripe.`,
+    );
+    if (!ok) return;
+    setBusy('pass');
+    try {
+      const url = await createDayPassCheckout(`${origin}/payment/success?kind=day_pass`, `${origin}/profile/boost?canceled=1`);
+      window.location.href = url;
+    } catch (e: any) {
+      notify(`Could not start checkout: ${e?.message || 'unknown error'}`);
+      setBusy(null);
+    }
+  };
+
+  const buyCredits = async (packId: string) => {
+    if (!user?.id || busy) return;
+    if (!creditsLive) { notify('Message credits are not on sale right now.'); return; }
+    if (native) { notify(NATIVE_BUY_NOTE); return; }
+    const pack = MESSAGE_CREDIT_PACKS[packId];
+    const ok = await confirmAction(`Buy ${pack.stripeName} for ${formatUsd(pack.cents)}?\n\n${MESSAGE_CREDIT_SUMMARY}\n\n${ONE_TIME_CHARGE_LABEL}. You'll be redirected to Stripe.`);
+    if (!ok) return;
+    setBusy(packId);
+    try {
+      const url = await createMessageCreditCheckout(packId,
+        `${origin}/payment/success?kind=message_credit&packId=${encodeURIComponent(packId)}`,
         `${origin}/profile/boost?canceled=1`);
       window.location.href = url;
     } catch (e: any) {
@@ -131,7 +177,7 @@ export default function WebProfileBoostScreen() {
               <Sub style={{ marginTop: 6 }}>
                 Every renter gets 1 free Super Interest per week. Plus includes 5 per month; Elite is unlimited.
               </Sub>
-              {si ? <Sub style={{ marginTop: 6 }}>You have: {superInterestBalanceLabel(si)}</Sub> : null}
+              {si ? <Sub style={{ marginTop: 6 }}>You have: {superInterestBalanceLabel(si)}{addons?.passActive && addons.passSuperInterestsLeft > 0 ? ` + ${addons.passSuperInterestsLeft} from your 24-Hour Pass` : ''}</Sub> : null}
               <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 14 }}>
                 {Object.values(SUPER_INTEREST_PACKS).map((p) => (
                   <View key={p.id} style={s.pack}>
@@ -145,6 +191,52 @@ export default function WebProfileBoostScreen() {
                   </View>
                 ))}
               </View>
+              <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
+            </Card>
+
+            <Card style={{ marginTop: 28 }}>
+              <View testID="day-pass-card" />
+              <H3>{RENTER_DAY_PASS.stripeName} · {formatUsd(RENTER_DAY_PASS.cents)}</H3>
+              <Sub style={{ marginTop: 6 }}>For {RENTER_DAY_PASS.hours} hours from purchase you get:</Sub>
+              {RENTER_DAY_PASS_INCLUDES.map((line) => (
+                <View key={line} style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                  <Feather name="check" size={14} color={C.success} style={{ marginTop: 3 }} />
+                  <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>{line}</Text>
+                </View>
+              ))}
+              <Sub style={{ marginTop: 6, fontSize: 12 }}>Block and report rules still apply. A pass bought while one is active adds another {RENTER_DAY_PASS.hours} hours.</Sub>
+              {addons?.passActive ? (
+                <Sub style={{ marginTop: 10, color: C.ink }} testID="day-pass-status">
+                  Your pass: {passTimeLeftLabel(addons.passSecondsLeft)} · {addons.passSuperInterestsLeft} Super Interests · {addons.passConversationsLeft} new conversations left
+                </Sub>
+              ) : null}
+              {passLive && !native ? (
+                <Button label={busy === 'pass' ? 'Opening checkout…' : `Get the 24-Hour Pass · ${formatUsd(RENTER_DAY_PASS.cents)}`} full onPress={buyPass} disabled={!!busy} style={{ marginTop: 14 }} />
+              ) : (
+                <Button label={passLive ? 'Buy on rhomeapp.io' : 'Not on sale right now'} full disabled onPress={() => {}} style={{ marginTop: 14 }} />
+              )}
+              <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>{ONE_TIME_CHARGE_LABEL}</Text>
+            </Card>
+
+            <Card style={{ marginTop: 28 }}>
+              <View testID="message-credits-card" />
+              <H3>Message credits</H3>
+              <Sub style={{ marginTop: 6 }}>{MESSAGE_CREDIT_SUMMARY}</Sub>
+              {addons ? <Sub style={{ marginTop: 6 }} testID="message-credit-balance">You have: {addons.messageCredits} message credit{addons.messageCredits === 1 ? '' : 's'}</Sub> : null}
+              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 14 }}>
+                {Object.values(MESSAGE_CREDIT_PACKS).map((p) => (
+                  <View key={p.id} style={s.pack}>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{p.stripeName}</Text>
+                    <Text style={{ fontSize: 24, fontWeight: '900', color: C.ink, marginTop: 8 }}>{formatUsd(p.cents)}</Text>
+                    {creditsLive && !native ? (
+                      <Button label={busy === p.id ? 'Opening…' : 'Buy'} size="sm" onPress={() => buyCredits(p.id)} disabled={!!busy} style={{ marginTop: 10 }} />
+                    ) : (
+                      <Button label={creditsLive ? 'Buy on rhomeapp.io' : 'Not on sale right now'} size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
+                    )}
+                  </View>
+                ))}
+              </View>
+              <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
             </Card>
           </>
         )}

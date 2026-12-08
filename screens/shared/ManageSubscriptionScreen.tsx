@@ -61,7 +61,7 @@ export const ManageSubscriptionScreen = () => {
         <View style={styles.emptyWrap}>
           <Feather name="credit-card" size={40} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No active subscription</Text>
-          <Text style={styles.emptySub}>You are on the free plan. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
+          <Text style={styles.emptySub}>You are on the free plan. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
         </View>
       </View>
     );

@@ -4,8 +4,9 @@ import { PLANS } from '../_shared/pricing.ts';
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType, type BoostType } from '../_shared/boosts.ts';
 import {
   PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, renterProfileBoostEnabled, superInterestEnabled,
+  RENTER_DAY_PASS, RENTER_DAY_PASS_SUMMARY, MESSAGE_CREDIT_PACKS, MESSAGE_CREDIT_SUMMARY,
 } from '../_shared/renterMonetization.ts';
-import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase } from '../_shared/billing.ts';
+import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase, canonicalRenterPurchaseType } from '../_shared/billing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 
@@ -82,10 +83,11 @@ Deno.serve(async (req) => {
     if (authError || !user || !user.email) return jsonError('Unauthorized', 401);
 
     const body = await req.json();
-    const purchaseType = String(body.purchaseType || 'subscription');
-    const renterOneOff = refuseRenterOneOffPurchase(purchaseType);
+    const rawPurchaseType = String(body.purchaseType || 'subscription');
+    const renterOneOff = refuseRenterOneOffPurchase(rawPurchaseType);
     if (renterOneOff) return jsonError(renterOneOff.message, renterOneOff.status);
-    if (!['subscription', 'boost', 'boost_pack', 'profile_boost', 'super_interest_pack'].includes(purchaseType)) {
+    const purchaseType = canonicalRenterPurchaseType(rawPurchaseType);
+    if (!['subscription', 'boost', 'boost_pack', 'profile_boost', 'super_interest_pack', 'undo_pass', 'message_credit'].includes(purchaseType)) {
       return jsonError('Unsupported purchase type', 400);
     }
     const successUrl = String(body.successUrl || '');
@@ -164,7 +166,60 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Boosts are host-only (any host plan, free included). Renter payments stay off.
+    // 24-Hour Pass (Errol, Dec 7 2026 9:02 PM ET). Renter accounts only. One-time payment; price from the catalog only.
+    // What the pass grants is applied by the webhook through grant_renter_day_pass (draft 98) from private.renter_addon_config.
+    if (purchaseType === 'undo_pass') {
+      const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
+      if (roleErr || role !== 'renter') return jsonError('The 24-Hour Pass is for renter accounts.', 403);
+      const pass = RENTER_DAY_PASS;
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [{
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: pass.cents,
+            product_data: { name: pass.stripeName, description: RENTER_DAY_PASS_SUMMARY.slice(0, 480), metadata: { pass_id: pass.id } },
+          },
+        } as any],
+        payment_intent_data: { metadata: { type: 'day_pass_purchase', pass_id: pass.id, supabase_user_id: user.id } },
+        metadata: { type: 'day_pass_purchase', pass_id: pass.id, supabase_user_id: user.id },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+      return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // Message credits (Errol, Dec 7 2026 9:02 PM ET). Renter accounts only. One-time packs from the catalog.
+    if (purchaseType === 'message_credit') {
+      const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
+      if (roleErr || role !== 'renter') return jsonError('Message credits are for renter accounts.', 403);
+      const packId = String(body.packId || 'mc_1');
+      const pack = Object.prototype.hasOwnProperty.call(MESSAGE_CREDIT_PACKS, packId) ? MESSAGE_CREDIT_PACKS[packId] : undefined;
+      if (!pack) return jsonError(`Unknown packId: ${packId}`);
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: user.email,
+        line_items: [{
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: pack.cents,
+            product_data: { name: pack.stripeName, description: MESSAGE_CREDIT_SUMMARY, metadata: { pack_id: pack.id, quantity: String(pack.quantity) } },
+          },
+        } as any],
+        payment_intent_data: { metadata: { type: 'message_credit_purchase', pack_id: pack.id, quantity: String(pack.quantity), supabase_user_id: user.id } },
+        metadata: { type: 'message_credit_purchase', pack_id: pack.id, quantity: String(pack.quantity), supabase_user_id: user.id },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+      return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // Boosts are host-only (any host plan, free included).
     if (purchaseType === 'boost' || purchaseType === 'boost_pack') {
       const { data: isHost, error: roleErr } = await supabase.rpc('is_host_account');
       if (roleErr || isHost !== true) return jsonError('Listing boosts are for host accounts.', 403);

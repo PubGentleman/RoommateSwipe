@@ -2788,7 +2788,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         >
           <Feather name="zap" size={18} color={theme.primary} />
           <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: Spacing.sm, flex: 1 }]}>
-            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
+            Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
           <Feather name="chevron-right" size={18} color={theme.textSecondary} />
         </Pressable>
@@ -3516,7 +3516,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: 24 }]}>
               {userPlan === 'basic'
                 ? 'Basic users can have 3 active chats at once. Close a chat to start a new one, or upgrade.'
-                : `You've reached your 10 active chat limit. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`}
+                : `You've reached your 10 active chat limit. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`}
             </ThemedText>
             <Pressable
               style={{ backgroundColor: theme.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginBottom: 12 }}

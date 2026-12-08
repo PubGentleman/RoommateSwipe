@@ -112,7 +112,7 @@ export async function sendAIMessage(
     const fallback =
       serverMsg ||
       (isLimit
-        ? "You've hit today's question limit. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also come back tomorrow."
+        ? "You've hit today's question limit. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also come back tomorrow."
         : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.");
     if (onChunk) {
       onChunk(fallback);

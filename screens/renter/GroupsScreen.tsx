@@ -573,7 +573,7 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseUndoPass = async () => {
-    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are bought at rhomeapp.io (Stripe). Button disabled and unwired.
     return;
   };
 
@@ -650,7 +650,7 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseMessageCredit = async () => {
-    // Renter payments stay off until Errol says go. Do not charge, grant a credit, or send the message.
+    // No in-app checkout: message credits are bought at rhomeapp.io. Do not charge, grant a credit, or send the message.
     return;
   };
 
@@ -1754,13 +1754,13 @@ export const GroupsScreen = () => {
               
               <View style={[styles.priceCard, { backgroundColor: theme.backgroundDefault, borderColor: theme.border, marginBottom: Spacing.lg }]}>
                 <ThemedText style={[Typography.h3, { marginBottom: Spacing.xs }]}>
-                  24-Hour Undo Pass
+                  24-Hour Pass
                 </ThemedText>
                 <ThemedText style={[Typography.h1, { color: theme.warning, marginBottom: Spacing.xs }]}>
-                  $1.99
+                  $2.99
                 </ThemedText>
                 <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                  Undo swipes for 24 hours
+                  One-time charge, not a subscription
                 </ThemedText>
               </View>
               
@@ -1768,13 +1768,13 @@ export const GroupsScreen = () => {
                 <View style={styles.vipFeatureItem}>
                   <Feather name="check-circle" size={20} color={theme.success} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Take back your last swipe
+                    Unlimited undos for 24 hours
                   </ThemedText>
                 </View>
                 <View style={styles.vipFeatureItem}>
                   <Feather name="check-circle" size={20} color={theme.success} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    24-hour unlimited undo access
+                    5 Super Interests and up to 20 new conversations without matching
                   </ThemedText>
                 </View>
               </View>
@@ -1786,10 +1786,10 @@ export const GroupsScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Coming soon"
+                accessibilityLabel="Buy at rhomeapp.io"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Coming soon
+                  Buy at rhomeapp.io
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -2120,18 +2120,18 @@ export const GroupsScreen = () => {
                 Send Direct Message
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-                Plus members can send messages without matching. Choose an option below to message this group creator.
+                Message this group creator without matching first, with a message credit or a 24-Hour Pass.
               </ThemedText>
               
               <View style={[styles.priceCard, { backgroundColor: theme.backgroundDefault, borderColor: theme.border, marginBottom: Spacing.lg }]}>
                 <ThemedText style={[Typography.h3, { marginBottom: Spacing.xs }]}>
-                  One-Time Message
+                  Message credits
                 </ThemedText>
                 <ThemedText style={[Typography.h1, { color: theme.primary, marginBottom: Spacing.xs }]}>
-                  $0.99
+                  From $0.99
                 </ThemedText>
                 <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                  Send a single message to this person
+                  1 credit opens 1 new conversation. Credits don't expire. One-time charge, not a subscription
                 </ThemedText>
               </View>
               
@@ -2157,10 +2157,10 @@ export const GroupsScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Coming soon"
+                accessibilityLabel="Buy at rhomeapp.io"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Coming soon
+                  Buy at rhomeapp.io
                 </ThemedText>
               </Pressable>
               <Pressable

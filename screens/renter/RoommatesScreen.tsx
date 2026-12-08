@@ -1685,7 +1685,7 @@ export const RoommatesScreen = () => {
   
 
   const handlePurchaseUndoPass = async () => {
-    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are bought at rhomeapp.io (Stripe). Button disabled and unwired.
     return;
   };
 
@@ -1959,7 +1959,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
+            Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2552,7 +2552,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2575,13 +2575,13 @@ export const RoommatesScreen = () => {
                 <>
                   <View style={[styles.priceCard, { backgroundColor: theme.backgroundDefault, borderColor: theme.border, marginBottom: Spacing.lg }]}>
                     <ThemedText style={[Typography.h3, { marginBottom: Spacing.xs }]}>
-                      24-Hour Undo Pass
+                      24-Hour Pass
                     </ThemedText>
                     <ThemedText style={[Typography.h1, { color: theme.warning, marginBottom: Spacing.xs }]}>
-                      $1.99
+                      $2.99
                     </ThemedText>
                     <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                      Undo swipes for 24 hours
+                      One-time charge, not a subscription
                     </ThemedText>
                   </View>
                   
@@ -2589,13 +2589,13 @@ export const RoommatesScreen = () => {
                     <View style={styles.vipFeatureItem}>
                       <Feather name="check-circle" size={20} color={theme.success} />
                       <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                        Take back your last swipe
+                        Unlimited undos for 24 hours
                       </ThemedText>
                     </View>
                     <View style={styles.vipFeatureItem}>
                       <Feather name="check-circle" size={20} color={theme.success} />
                       <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                        24-hour unlimited undo access
+                        5 Super Interests and up to 20 new conversations without matching
                       </ThemedText>
                     </View>
                   </View>
@@ -2611,10 +2611,10 @@ export const RoommatesScreen = () => {
                     disabled
                     accessibilityState={{ disabled: true }}
                     accessibilityRole="button"
-                    accessibilityLabel="Coming soon"
+                    accessibilityLabel="Buy at rhomeapp.io"
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Coming soon
+                      Buy at rhomeapp.io
                     </ThemedText>
                   </Pressable>
                   <Pressable

@@ -4,7 +4,10 @@ import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction, promptAction } from './_actions';
+import { supabase } from '../../lib/supabase';
+import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddonsService';
+import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
@@ -128,7 +131,38 @@ export default function WebRoommateDetailScreen() {
     catch (e: any) { notify(e?.message || 'Could not send Super Interest.'); }
     finally { setBusy(false); }
   };
-  const onMessage = () => { try { navigation.navigate('WebMessages' as any, userId ? { participantId: userId } : undefined); } catch { /* no-op */ } };
+  const openMessages = (params?: Record<string, string>) => { try { navigation.navigate('WebMessages' as any, params); } catch { /* no-op */ } };
+  // Message button. Already connected -> open the thread. Otherwise (renters) a message request, paid on the server with a
+  // 24-Hour Pass conversation or 1 message credit (send_message_request, draft 98). Hosts are messaged from their listing.
+  const onMessage = async () => {
+    if (!userId) { openMessages(); return; }
+    if (!me || busy || (me as any)?.role !== 'renter') { openMessages({ participantId: userId }); return; }
+    const { data: existing } = await supabase
+      .from('matches')
+      .select('id')
+      .or(`and(user_id_1.eq.${me.id},user_id_2.eq.${userId}),and(user_id_1.eq.${userId},user_id_2.eq.${me.id})`)
+      .limit(1);
+    if (existing && existing.length > 0) { openMessages({ matchId: String(existing[0].id), participantId: userId }); return; }
+    const addons = await getMyRenterAddons();
+    const name = displayNameOf(target?.user) || 'this person';
+    if (!addons || (addons.passConversationsLeft <= 0 && addons.messageCredits <= 0)) {
+      const go = confirmAction(`You haven't matched with ${name} yet. To message them first, use a message credit or a 24-Hour Pass.\n\n${MESSAGE_CREDIT_SUMMARY}\n\nSee prices?`);
+      if (go) { try { navigation.navigate('WebProfileBoost' as any); } catch { /* no-op */ } }
+      return;
+    }
+    const cost = addons.passConversationsLeft > 0
+      ? `This uses 1 of your 24-Hour Pass conversations (${addons.passConversationsLeft} left).`
+      : `This uses 1 message credit (${addons.messageCredits} left).`;
+    const text = promptAction(`Message ${name}. You haven't matched yet. ${cost} They can reply; you can send more once they do.`);
+    if (text == null || !text.trim()) return;
+    setBusy(true);
+    try {
+      const r = await sendMessageRequest(userId, text);
+      if (r.ok) { notify('Message sent.'); openMessages({ matchId: r.matchId, participantId: userId }); return; }
+      if (r.code === 'already_connected') { openMessages({ participantId: userId }); return; }
+      notify(r.message);
+    } finally { setBusy(false); }
+  };
 
   if (loading) {
     return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;

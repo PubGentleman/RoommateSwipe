@@ -8,7 +8,8 @@
  *   is the only mapping between the two.
  * - Stripe customer ids live on public.subscriptions.stripe_customer_id (not client-readable).
  */
-import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY, type PlanDef, type PlanId } from './pricing.ts';
+import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId } from './pricing.ts';
+import { renterDayPassEnabled, messageCreditsEnabled } from './renterMonetization.ts';
 
 export type BillingCycle = 'monthly' | '3month' | 'annual';
 export const BILLING_CYCLES: BillingCycle[] = ['monthly', '3month', 'annual'];
@@ -81,22 +82,34 @@ export class PurchaseError extends Error {
   constructor(message: string, status = 400) { super(message); this.status = status; }
 }
 
-/** A-la-carte renter SKUs (undo pass, Super Interest, message credit). Not for sale until Errol says go. */
-export const RENTER_ONE_OFF_PURCHASE_TYPES: readonly string[] = [
-  'undo_pass', 'undo', '24hr_pass', '24h_pass', '24_hour_undo_pass',
-  'super_interest', 'super_interests',
-  'message_credit', 'message_pack', 'chat_pack',
-];
+/** Renter a-la-carte purchase-type names (aliases). Live types: 'undo_pass' (24-Hour Pass) and 'message_credit'. */
+export const DAY_PASS_PURCHASE_TYPES: readonly string[] = ['undo_pass', 'undo', '24hr_pass', '24h_pass', '24_hour_undo_pass', 'day_pass'];
+export const MESSAGE_CREDIT_PURCHASE_TYPES: readonly string[] = ['message_credit', 'message_credits', 'message_pack', 'chat_pack'];
+/** Old single Super Interest SKU: replaced by super_interest_pack (draft 75). Always refused. */
+export const LEGACY_SUPER_INTEREST_TYPES: readonly string[] = ['super_interest', 'super_interests'];
+export const RENTER_ONE_OFF_PURCHASE_TYPES: readonly string[] = [...DAY_PASS_PURCHASE_TYPES, ...LEGACY_SUPER_INTEREST_TYPES, ...MESSAGE_CREDIT_PURCHASE_TYPES];
+
+const norm = (type: string | null | undefined) => String(type ?? '').trim().toLowerCase();
 
 export function isRenterOneOffPurchaseType(type: string | null | undefined): boolean {
-  return RENTER_ONE_OFF_PURCHASE_TYPES.includes(String(type ?? '').trim().toLowerCase());
+  return RENTER_ONE_OFF_PURCHASE_TYPES.includes(norm(type));
 }
 
-/** 403 if this is a renter one-off and renter payments are off; otherwise null. */
+/** Canonical purchase type for create-checkout-session: 'undo_pass' | 'message_credit' | the input unchanged. */
+export function canonicalRenterPurchaseType(type: string | null | undefined): string {
+  const t = norm(type);
+  if (DAY_PASS_PURCHASE_TYPES.includes(t)) return 'undo_pass';
+  if (MESSAGE_CREDIT_PURCHASE_TYPES.includes(t)) return 'message_credit';
+  return String(type ?? '');
+}
+
+/** 403 for a renter a-la-carte type that is not on sale (switched off, or the retired single Super Interest); otherwise null. */
 export function refuseRenterOneOffPurchase(type: string | null | undefined): PurchaseError | null {
-  if (RENTER_PAYMENTS_ENABLED) return null;
-  if (!isRenterOneOffPurchaseType(type)) return null;
-  return new PurchaseError(RENTER_UPGRADES_COMING_COPY, 403);
+  const t = norm(type);
+  if (LEGACY_SUPER_INTEREST_TYPES.includes(t)) return new PurchaseError('Buy Super Interest packs under Boost your profile.', 403);
+  if (DAY_PASS_PURCHASE_TYPES.includes(t)) return renterDayPassEnabled() ? null : new PurchaseError('The 24-Hour Pass is not on sale right now.', 403);
+  if (MESSAGE_CREDIT_PURCHASE_TYPES.includes(t)) return messageCreditsEnabled() ? null : new PurchaseError('Message credits are not on sale right now.', 403);
+  return null;
 }
 
 /**
@@ -108,7 +121,7 @@ export async function resolvePurchase(admin: any, userId: string, body: any): Pr
   const rawPlan = String(body?.plan ?? '').trim().toLowerCase();
   const def = (PLANS as Record<string, PlanDef>)[rawPlan] ?? (rawPlan in LEGACY_PLAN_MAP ? PLANS[resolvePlanId(rawPlan)] : undefined);
   if (!rawPlan || !def) throw new PurchaseError('Unsupported plan');
-  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.');
+  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.');
   if (def.contractOnly) throw new PurchaseError('This plan is a custom contract. Please contact us.');
   const cycle = String(body?.billingCycle ?? 'monthly') as BillingCycle;
   if (!(BILLING_CYCLES as string[]).includes(cycle)) throw new PurchaseError(`Unsupported billing cycle: ${cycle}`);

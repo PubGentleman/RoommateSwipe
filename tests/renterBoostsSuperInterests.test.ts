@@ -71,14 +71,16 @@ describe('feature flags: renter profile boosts and Super Interests ON, others OF
     expect(superInterestEnabled('FALSE')).toBe(false);
     expect(superInterestEnabled('0')).toBe(true);
   });
-  it('checkout allows profile_boost and super_interest_pack; the 24hr pass and message credits are still refused', () => {
+  it('checkout allows profile_boost, super_interest_pack, the 24-Hour Pass and message credits; legacy super_interest is refused', () => {
     const co = read('supabase/functions/create-checkout-session/index.ts');
-    expect(co).toContain("['subscription', 'boost', 'boost_pack', 'profile_boost', 'super_interest_pack']");
-    expect(co.indexOf('refuseRenterOneOffPurchase(purchaseType)')).toBeLessThan(co.indexOf("if (purchaseType === 'profile_boost')"));
+    expect(co).toContain("'undo_pass'");
+    expect(co).toContain("'message_credit'");
+    expect(co.indexOf('refuseRenterOneOffPurchase(')).toBeLessThan(co.indexOf("if (purchaseType === 'profile_boost')"));
     for (const t of ['24hr_pass', '24h_pass', 'message_credit', 'message_pack', 'super_interest', 'super_interests', 'undo_pass']) {
       expect(RENTER_ONE_OFF_PURCHASE_TYPES).toContain(t);
-      expect(refuseRenterOneOffPurchase(t)?.status).toBe(403);
     }
+    for (const t of ['super_interest', 'super_interests']) expect(refuseRenterOneOffPurchase(t)?.status).toBe(403);
+    for (const t of ['24hr_pass', '24h_pass', 'undo_pass', 'message_credit', 'message_pack']) expect(refuseRenterOneOffPurchase(t)).toBeNull();
     expect(refuseRenterOneOffPurchase('profile_boost')).toBeNull();
     expect(refuseRenterOneOffPurchase('super_interest_pack')).toBeNull();
   });

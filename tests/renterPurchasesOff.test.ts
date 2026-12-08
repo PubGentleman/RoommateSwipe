@@ -13,14 +13,15 @@ const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 const FIXES = '/home/box/shared/roommateswipe/fixes';
 
 describe('renter payments stay off', () => {
-  it('the flag is off and one-off types are refused with 403', () => {
-    expect(RENTER_PAYMENTS_ENABLED).toBe(false);
-    for (const typ of ['undo_pass', 'super_interest', 'message_credit', '24hr_pass']) {
+  it('legacy one-off super_interest is refused with 403; the 24-Hour Pass and message credits are on sale (Errol, Dec 7 9:02 PM ET)', () => {
+    expect(RENTER_PAYMENTS_ENABLED).toBe(false); // legacy native in-app flag, unrelated to the Stripe web checkout
+    expect(RENTER_UPGRADES_COMING_COPY).toBeTruthy();
+    for (const typ of ['super_interest', 'super_interests']) {
       const e = refuseRenterOneOffPurchase(typ);
       expect(e).toBeInstanceOf(PurchaseError);
       expect(e!.status).toBe(403);
-      expect(e!.message).toBe(RENTER_UPGRADES_COMING_COPY);
     }
+    for (const typ of ['undo_pass', 'message_credit', '24hr_pass']) expect(refuseRenterOneOffPurchase(typ)).toBeNull();
     expect(refuseRenterOneOffPurchase('boost')).toBeNull();
     expect(refuseRenterOneOffPurchase('subscription')).toBeNull();
     expect(isRenterOneOffPurchaseType('BOOST')).toBe(false);
@@ -44,7 +45,7 @@ describe('renter payments stay off', () => {
     expect(superFn).not.toContain('superInterestsRemaining');
   });
 
-  it('purchase buttons say Coming soon, are disabled, and are not wired to handlers', () => {
+  it('native purchase buttons are disabled and not wired to handlers', () => {
     const banned: Record<string, string[]> = {
       'screens/renter/RoommatesScreen.tsx': ['Get 24hr Pass - $1.99', '3 Super Interests for $1.99', 'Or $0.99 each'],
       'screens/renter/GroupsScreen.tsx': ['Get 24hr Pass - $1.99', 'Send Message - $0.99'],
@@ -53,7 +54,7 @@ describe('renter payments stay off', () => {
     for (const [f, phrases] of Object.entries(banned)) {
       const s = read(f);
       for (const b of phrases) expect(s, `${f} still has: ${b}`).not.toContain(b);
-      expect(s, f).toContain('Coming soon');
+      expect(s, f).toMatch(/Coming soon|Buy at rhomeapp\.io/);
       expect(s, f).toMatch(/disabled\s*\n\s*accessibilityState=\{\{ disabled: true \}\}/);
     }
 
