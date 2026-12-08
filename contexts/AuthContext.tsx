@@ -2019,7 +2019,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rewindsUsed = 0;
       }
 
-      const limit = 1;
+      // Dec 7 2026 (Errol 9:29 PM ET): Basic renters get 3 free undos a day (server: private.renter_addon_config.basic_daily_undos).
+      const limit = 3;
       const remaining = Math.max(0, limit - rewindsUsed);
 
       if (remaining > 0) {
@@ -2044,7 +2045,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canRewind: false, 
         remaining: 0, 
         limit,
-        message: 'Daily rewind used (1/1). Optional paid upgrades are coming; they are not available to purchase yet.'
+        message: 'Daily rewinds used (3/3). Optional paid upgrades are coming; they are not available to purchase yet.'
       };
     }
 
@@ -2112,7 +2113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rewindsUsed = 0;
       }
 
-      if (rewindsUsed < 1) {
+      if (rewindsUsed < 3) { // Basic: 3 free undos a day (Errol, Dec 7 2026 9:29 PM ET)
         const updatedUser: User = {
           ...user,
           rewindData: {
