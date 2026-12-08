@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
@@ -355,6 +356,7 @@ export default function WebMessagesScreen() {
           ))}
         </View>
 
+        <RenterInvitesPanel compact />
         <ScrollView style={{ flex: 1 }}>
           {convLoading ? (
             <View style={{ padding: 32, alignItems: 'center' }}>

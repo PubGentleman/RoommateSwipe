@@ -6,6 +6,7 @@ import { C, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSentInterestCards } from '../../services/discoverService';
 import { displayNameOf } from '../../utils/displayName';
+import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 
 const GRADIENTS: Array<[string, string]> = [
   ['#FF6B6B', '#FFA500'],
@@ -60,6 +61,7 @@ function firstHood(p?: any): string | null {
 }
 
 export default function WebInterestedUsersScreen() {
+  const hostInvites = useHostInvites();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('all');
@@ -325,6 +327,7 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
             <Feather name="message-circle" size={14} color="#fff" />
             <Text style={[s.btnActText, { color: '#fff' }]}>{matched ? 'Chat' : 'Message'}</Text>
           </Pressable>
+          <InviteToApplyButton renterId={r.id} renterName={displayNameOf(r, 'Renter')} defaultListingId={c.listing_id ?? null} host={hostInvites} compact />
         </View>
       </View>
 

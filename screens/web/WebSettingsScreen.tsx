@@ -1,4 +1,6 @@
 import React from 'react';
+import { getMyInvitePreference, setMyInvitePreference } from '../../services/inviteToApplyService';
+import { INVITE_NOT_LIVE_TEXT } from '../../utils/inviteToApply';
 import { isProfileBoostLive } from '../../services/profileBoostService';
 import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
 import { AppearancePicker } from '../../components/AppearancePicker';
@@ -68,6 +70,20 @@ export default function WebSettingsScreen() {
   const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
   React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
   const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
+  const [invitePref, setInvitePref] = React.useState<{ available: boolean; allow: boolean }>({ available: false, allow: true });
+  React.useEffect(() => {
+    if (user?.role !== 'renter') return;
+    getMyInvitePreference().then(setInvitePref).catch(() => undefined);
+  }, [user?.role]);
+  const flipInvitePref = async () => {
+    if (!invitePref.available) { notify(INVITE_NOT_LIVE_TEXT); return; }
+    const next = !invitePref.allow;
+    setInvitePref({ available: true, allow: next });
+    try { await setMyInvitePreference(next); } catch (e: any) {
+      setInvitePref({ available: true, allow: !next });
+      notify(e?.message || 'Could not save this setting.');
+    }
+  };
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
   const email = user?.email || '';
@@ -225,6 +241,15 @@ export default function WebSettingsScreen() {
           <Row title="Show profile in search" action={<Toggle on={t.showInSearch} onPress={() => flip('showInSearch')} />} />
           <Row title="Show online status" action={<Toggle on={t.showOnline} onPress={() => flip('showOnline')} />} />
           <Row title="Read receipts" action={<Toggle on={t.readReceipts} onPress={() => flip('readReceipts')} />} />
+          {isRenter ? (
+            <Row
+              title="Invites to apply from hosts"
+              subtitle={invitePref.available
+                ? 'Let hosts on a paid plan invite you to apply to their listings. You can decline any invite silently.'
+                : 'Invite to apply is not switched on yet.'}
+              action={<Toggle on={invitePref.allow} onPress={flipInvitePref} />}
+            />
+          ) : null}
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>
 
