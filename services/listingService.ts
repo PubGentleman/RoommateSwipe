@@ -187,6 +187,12 @@ export function mergeBoostedFirst(boosted: any[], page: any[], now: number = Dat
   return orderBoostedFirst(out, (r) => isListingBoostActive(r, now));
 }
 
+/**
+ * Columns a signed-out visitor may read (draft 98, Dec 7 2026): every listings column except preferred_tenant_gender, which is
+ * readable by signed-in users only. anon has no table-wide SELECT, so a signed-out select('*') is refused with 42501.
+ */
+export const LISTING_ANON_COLUMNS = 'id,title,description,rent,bedrooms,bathrooms,address,city,state,neighborhood,room_type,amenities,photos,available_date,is_active,is_paused,is_rented,coordinates,created_at,updated_at,property_type,sqft,neighborhood_briefing,neighborhood_briefing_at,walk_score,transit_score,assigned_agent_id,listing_type,host_badge,published_at,unit_number,lease_term,pet_policy,parking_type,mls_number,auto_hidden,auto_hidden_reason,host_id,zip_code,host_lives_in,existing_roommates_count,rooms_available,price,available,boost_active,boost_expires_at,boost_duration,boost_used_freeboost,boost_includes_featured_badge,boost_badge_label,transit_info,walk_score_label,transit_score_label,host_name,host_profile_id,existing_roommates,rented_date,requires_background_check,average_rating,not_publicly_assisted_attested_at,not_publicly_assisted_attestation_version,hidden_by_account_deletion';
+
 export async function getListing(id: string) {
   const { data, error } = await supabase
     .from('listings')
@@ -194,6 +200,12 @@ export async function getListing(id: string) {
     .eq('id', id)
     .single();
 
+  if (error && (error as any).code === '42501') {
+    // Signed out (shared listing link): read the public columns only.
+    const retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).single();
+    if (retry.error) throw retry.error;
+    return retry.data as any;
+  }
   if (error) throw error;
   return data;
 }
