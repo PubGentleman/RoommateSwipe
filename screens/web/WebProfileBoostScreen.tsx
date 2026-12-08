@@ -4,14 +4,14 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  createProfileBoostCheckout, getMyProfileBoost, isProfileBoostLive, NATIVE_BUY_NOTE, type MyProfileBoost,
+  createProfileBoostCheckout, getMyProfileBoost, isProfileBoostLive, isSuperInterestLive, NATIVE_BUY_NOTE, type MyProfileBoost,
 } from '../../services/profileBoostService';
 import {
   PROFILE_BOOST_TIERS, PROFILE_BOOST_COPY, SUPER_INTEREST_PACKS, formatUsd,
 } from '../../supabase/functions/_shared/renterMonetization.ts';
 import { BOOST_TYPES, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import {
-  createSuperInterestPackCheckout, getMySuperInterestBalance, isSuperInterestLive, superInterestBalanceLabel, type SuperInterestBalance,
+  createSuperInterestPackCheckout, getMySuperInterestBalance, superInterestBalanceLabel, type SuperInterestBalance,
 } from '../../services/superInterestCreditsService';
 import { C, R, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';

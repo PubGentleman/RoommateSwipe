@@ -204,3 +204,26 @@ describe('migration drafts ship with rollbacks and always-aborting tests', () =>
     expect(src).toContain("body.dryRun === false && Deno.env.get('PURGE_ENABLED') === 'true'");
   });
 });
+
+// Live check Dec 7 2026: /profile/boost crashed ("isSuperInterestLive is not a function") because the screen imported it
+// from the wrong module. Every named import in the screen must exist in the module it is imported from.
+describe('WebProfileBoostScreen imports resolve', () => {
+  it('each named service import is exported by that service', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const root = path.resolve(__dirname, '..');
+    const src = fs.readFileSync(path.join(root, 'screens/web/WebProfileBoostScreen.tsx'), 'utf8');
+    const re = /import\s*\{([^}]+)\}\s*from\s*'\.\.\/\.\.\/services\/([^']+)'/g;
+    let m: RegExpExecArray | null; let checked = 0;
+    while ((m = re.exec(src))) {
+      const mod = fs.readFileSync(path.join(root, 'services', `${m[2]}.ts`), 'utf8');
+      for (const raw of m[1].split(',')) {
+        const name = raw.trim().replace(/^type\s+/, '');
+        if (!name) continue;
+        expect(mod, `${name} from services/${m[2]}`).toMatch(new RegExp(`export\\s+(async\\s+)?(function|const|type|interface)\\s+${name}\\b`));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+});
