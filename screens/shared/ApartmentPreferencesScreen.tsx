@@ -1,3 +1,5 @@
+import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -62,6 +64,7 @@ export default function ApartmentPreferencesScreen() {
     pd.budgetMax ?? pd.budget ?? 2000
   );
   const [selectedTrains, setSelectedTrains] = useState<string[]>([]);
+  const commute = useCommuteDraft();
   const [hasCar, setHasCar] = useState(false);
   const [isWfh, setIsWfh] = useState(
     prefs.workLocation === 'wfh_fulltime'
@@ -146,6 +149,10 @@ export default function ApartmentPreferencesScreen() {
         zip_code: zipCode || undefined,
         ...(piIdealText.trim().length > 0 ? { ideal_roommate_text: piIdealText.trim() } : {}),
       } as Record<string, unknown>);
+      // Optional private commute answers (work/study place, max commute, max walk). Never shown to others or sent to AI.
+      const commuteErr = await commute.saveCommute().catch(() => null);
+      resetMyTransitCache();
+      if (commuteErr) Alert.alert('Commute not saved', commuteErr);
     } catch (e) {
       console.warn('[ApartmentPrefs] Supabase sync failed:', e);
     }
@@ -297,6 +304,11 @@ export default function ApartmentPreferencesScreen() {
             </Pressable>
           );
         })}
+      </View>
+
+      <View style={{ marginTop: Spacing.lg }}>
+        <TransitInputs lines={selectedTrains} onLines={setSelectedTrains} hideLines draft={commute}
+          theme={{ ink: theme.text, ink2: theme.textSecondary, line: (theme as any).border || '#DDD', primary: CORAL, primaryLight: theme.card, bg: (theme as any).background || theme.card }} />
       </View>
 
       <View style={{ marginTop: Spacing.lg }}>

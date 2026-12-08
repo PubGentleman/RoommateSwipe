@@ -41,6 +41,8 @@ import { fetchAreaInfo, formatNearestAmenity, AreaInfo, NearbyAmenity } from '..
 import { getZodiacSymbol } from '../../utils/zodiacUtils';
 import { getBoostRotationIndex } from '../../utils/boostRotation';
 import { getTransitLinesForListing, parseTransitStop } from '../../utils/transitLineParser';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
 import { initImpressionTracking, stopImpressionTracking, trackImpression, flushImpressions } from '../../services/boostImpressionService';
 import { getAgentsWithCriticalStatus } from '../../services/responseTrackingService';
 import { shouldShowMatchScore, getHostBadgeLabel, getHostBadgeColor, getHostBadgeIcon } from '../../utils/hostTypeUtils';
@@ -145,6 +147,8 @@ export const ExploreScreen = () => {
   const styles = createStyles(theme);
   const webStyles = createWebStyles(theme);
   const { user, canSendInterest, canSendSuperInterest, canViewListing, useListingView, blockUser: blockUserLocal } = useAuth();
+  // The renter's own preferred lines + private work/study place (never shown to others, never sent to AI): for "About X min to work" on cards and the fit score.
+  const myTransit = useMyTransit();
   const navigation = useNavigation();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -963,6 +967,7 @@ export const ExploreScreen = () => {
       hostResponseRate: (property as any).hostResponseRate,
       daysListed,
       photoCount: (property as any).images?.length || property.photos?.length || 0,
+      coordinates: (property as any).coordinates,
     };
   };
 
@@ -1272,8 +1277,8 @@ export const ExploreScreen = () => {
           roommateCompB = profileB ? calculateCompatibility(user, profileB) : undefined;
         }
 
-        const scoreA = calculateListingMatchScore(user, listingA, roommateCompA);
-        const scoreB = calculateListingMatchScore(user, listingB, roommateCompB);
+        const scoreA = calculateListingMatchScore(user, listingA, roommateCompA, myTransit.any ? myTransit : undefined);
+        const scoreB = calculateListingMatchScore(user, listingB, roommateCompB, myTransit.any ? myTransit : undefined);
         return scoreB - scoreA;
       }
 
@@ -1821,14 +1826,16 @@ export const ExploreScreen = () => {
             if (allLines.length === 0) return null;
             const displayLines = allLines.slice(0, 8);
             const extraCount = allLines.length - displayLines.length;
-            const closestStop = item.transitInfo?.stops?.[0];
+            const tc = transitForCard({ coordinates: (item as any).coordinates, neighborhood: item.neighborhood, transitInfo: item.transitInfo }, myTransit);
+            const closestStop = tc.view?.stop;
             return (
+              <View style={{ gap: 3 }}>
               <View style={styles.transitRow}>
                 <Feather name="navigation" size={11} color={theme.textSecondary} />
                 {displayLines.map((line) => (
                   <View
                     key={line.line}
-                    style={[styles.transitLineBadge, { backgroundColor: line.color }]}
+                    style={[styles.transitLineBadge, { backgroundColor: line.color }, myTransit.preferredLines.includes(line.line) ? { borderWidth: 2, borderColor: '#ff6b5b' } : null]}
                   >
                     <Text style={[styles.transitLineText, { color: line.textColor }]}>
                       {line.line}
@@ -1839,12 +1846,16 @@ export const ExploreScreen = () => {
                   <Text style={styles.transitExtraText}>+{extraCount}</Text>
                 ) : null}
                 {closestStop ? (
-                  <Text style={styles.transitDistanceText}>
-                    {(closestStop.distanceMiles ?? (closestStop as any).distanceMi ?? 0) < 0.1
-                      ? '< 0.1 mi'
-                      : `${closestStop.distanceMiles ?? (closestStop as any).distanceMi ?? 0} mi`}
+                  <Text style={styles.transitDistanceText} numberOfLines={1}>
+                    {closestStop.name} · {closestStop.walkMin} min walk
                   </Text>
                 ) : null}
+              </View>
+              {tc.commuteMin ? (
+                <Text style={styles.transitDistanceText} accessibilityLabel="Estimated commute to your work or school">
+                  About {Math.round(tc.commuteMin)} min to work{tc.commuteApprox ? ' (area estimate)' : ''}
+                </Text>
+              ) : null}
               </View>
             );
           })()}
@@ -4077,7 +4088,6 @@ export const ExploreScreen = () => {
           address={`${selectedProperty.address}, ${selectedProperty.city}, ${selectedProperty.state}`}
           neighborhood={selectedProperty.neighborhood}
           areaInfo={areaInfo}
-          commuteAddress={user?.commute_address}
         />
       ) : null}
       <Modal

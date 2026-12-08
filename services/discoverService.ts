@@ -31,6 +31,8 @@ import {
   recyclablePasses,
   optInExtrasFromRows,
 } from '../utils/matchingCore';
+import { neighborhoodsForStations } from '../utils/stationNeighborhoods';
+import { fetchCommuteOverlap, type CommutePair } from './commuteOverlapService';
 import { logMatchSignal, getPreferenceModel, refreshPreferenceModel } from './matchLearningService';
 import { getCachedDeckRanking, generateDeckReranking } from './piMatchingService';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlanLimits';
@@ -149,6 +151,8 @@ export function buildDeckFromRows(params: {
    * 'unavailable' (RPC failed) fails closed: nobody who opted in, and nobody if the viewer opted in, can be shown.
    */
   genderAllowedIds?: ReadonlySet<string> | 'unavailable';
+  /** Overlap with the viewer's private commute area, from the roommate_commute_overlap RPC (never a work location). */
+  commuteOverlap?: ReadonlyMap<string, CommutePair>;
 }): { deck: any[]; hiddenUnknownGender: number } {
   const { viewer, filters } = params;
   const now = params.now ?? new Date();
@@ -185,7 +189,7 @@ export function buildDeckFromRows(params: {
     viewer,
     candidates: rows.map((r) => ({
       item: r,
-      profile: fromDbRow(r),
+      profile: withCommutePair(fromDbRow(r), params.commuteOverlap?.get(String(r.id))),
       recency: getRecencyMultiplier(r.last_active_at),
       extras: optInExtrasFromRows(r, null, now),
     })),
@@ -216,8 +220,13 @@ export function buildDeckFromRows(params: {
   return { deck, hiddenUnknownGender };
 }
 
+function withCommutePair<T extends { commutePair?: CommutePair }>(p: T, pair?: CommutePair): T {
+  return pair ? { ...p, commutePair: pair } : p;
+}
+
 const deckGeo = {
   neighborhoodDistanceMiles: (a: string[], b: string[]) => getClosestNeighborhoodDistance(a, b)?.distance ?? null,
+  stationNeighborhoods: neighborhoodsForStations,
 };
 
 /**
@@ -232,7 +241,8 @@ export async function scoreRoommatePair(viewerId: string, otherUserRow: any, oth
     getWeightProfile(viewerId).catch(() => null),
   ]);
   const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
-  return scoreMatch(fromDbRow(vu || { id: viewerId }, vp), fromDbRow(otherUserRow, otherProfileRow), { multipliers, geo: deckGeo });
+  const overlap = await fetchCommuteOverlap([String(otherUserRow?.id ?? '')]);
+  return scoreMatch(fromDbRow(vu || { id: viewerId }, vp), withCommutePair(fromDbRow(otherUserRow, otherProfileRow), overlap.get(String(otherUserRow?.id ?? ''))), { multipliers, geo: deckGeo });
 }
 
 /** Offline-trained ranker JSON, if one has been approved for production. None ships by default. */
@@ -333,8 +343,9 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const genderFilter = GENDER_PREFERENCES_ENABLED && deckRows.length > 0
     ? await filterRoommateCandidateIds(deckRows.map((r) => r.id), { viewerPref: explicitPref ?? null })
     : null;
+  const commuteOverlap = deckRows.length > 0 ? await fetchCommuteOverlap(deckRows.map((r) => String(r.id))) : undefined;
   const built = buildDeckFromRows({
-    viewerId: userId, viewer, viewerGender, rows: deckRows, filters, deckFilters,
+    viewerId: userId, commuteOverlap, viewer, viewerGender, rows: deckRows, filters, deckFilters,
     signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
     genderAllowedIds: genderFilter ? (genderFilter.ok ? genderFilter.allowed : 'unavailable') : undefined,
   });

@@ -22,24 +22,30 @@ export const CATEGORIES = [
   'work',
   'expenses',
   'interests',
+  'transit',
+  'commuteArea',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** Base weights. MUST sum to 100 (enforced by a unit test). */
 export const BASE_WEIGHTS: Record<Category, number> = {
-  location: 18,
-  budget: 14,
-  sleep: 12,
-  cleanliness: 12,
+  location: 15,
+  budget: 11,
+  sleep: 10,
+  cleanliness: 10,
   smoking: 8,
-  guests: 6,
-  noise: 6,
-  moveIn: 6,
+  guests: 5,
+  noise: 5,
+  moveIn: 5,
   pets: 5,
-  habits: 7,
+  habits: 5,
   work: 3,
   expenses: 2,
   interests: 1,
+  // Commute (Errol, Dec 7 2026: "transportation should be a big part of the matching"): 15 of 100 in total.
+  // Each part counts only when BOTH people answered it; unanswered is neutral (the other categories rescale over what is known).
+  commuteArea: 10, // neighborhoods that work for both commutes (overlap of the station sets within each person's max commute)
+  transit: 5,      // shared preferred train lines
 };
 
 /**

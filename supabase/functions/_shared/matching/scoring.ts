@@ -2,11 +2,14 @@ import { BASE_WEIGHTS, CATEGORIES, type Category, DECK } from './config.ts';
 import type { MatchProfile, QuizKey } from './profile.ts';
 import { findDealbreaker, type DealbreakerHit } from './dealbreakers.ts';
 import { mentionsProtectedCharacteristic } from './fairHousing.ts';
+import { trainsSim, commuteAreaSim } from './transit.ts';
 
 /** Optional geo helpers injected by the caller (client has utils/locationData). */
 export interface GeoHelpers {
   neighborhoodDistanceMiles?: (a: string[], b: string[]) => number | null;
   zipDistanceMiles?: (a: string, b: string) => number | null;
+  /** Station indices -> the neighborhood names they sit in, most relevant first (client has the locations; the shared module does not). */
+  stationNeighborhoods?: (stations: number[], max: number) => string[];
 }
 
 export interface CategoryResult {
@@ -248,6 +251,8 @@ const SIM_FNS: Record<Category, (a: MatchProfile, b: MatchProfile, geo?: GeoHelp
   work: workSim,
   expenses: expensesSim,
   interests: interestsSim,
+  transit: (a, b) => trainsSim(a.trains, b.trains),
+  commuteArea: (a, b, geo) => commuteAreaSim(a, b, geo?.stationNeighborhoods),
 };
 
 /** Apply multipliers to base weights and renormalize to sum to 100. */

@@ -1,3 +1,5 @@
+import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { uploadProfilePhoto } from '../../services/profileService';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -521,7 +523,7 @@ export const ProfileQuestionnaireScreen = () => {
   const [noiseTolerance, setNoiseTolerance] = useState<'prefer_quiet' | 'normal_noise' | 'loud_environments' | undefined>(user?.profileData?.preferences?.noiseTolerance);
   const [smoking, setSmoking] = useState<'yes' | 'no' | 'only_outside' | undefined>(user?.profileData?.preferences?.smoking);
   const [workLocation, setWorkLocation] = useState<'wfh_fulltime' | 'hybrid' | 'office_fulltime' | 'irregular' | undefined>(user?.profileData?.preferences?.workLocation);
-  const [commuteAddress, setCommuteAddress] = useState(user?.commute_address || '');
+  const commute = useCommuteDraft();
   const [roommateRelationship, setRoommateRelationship] = useState<'respectful_coliving' | 'occasional_hangouts' | 'prefer_friends' | 'minimal_interaction' | undefined>(user?.profileData?.preferences?.roommateRelationship);
   const [pets, setPets] = useState<'have_pets' | 'open_to_pets' | 'no_pets' | undefined>(user?.profileData?.preferences?.pets);
   const [interests, setInterests] = useState<string[]>(
@@ -766,6 +768,13 @@ export const ProfileQuestionnaireScreen = () => {
     }
   };
 
+  // Profile save plus the optional private commute answers (own table, owner-only; never shown to others or sent to AI).
+  const saveAll = async () => {
+    await updateUser(buildProfileData());
+    await commute.saveCommute().catch(() => null);
+    resetMyTransitCache();
+  };
+
   const buildProfileData = () => {
     const birthdayStorageFormat = birthday.trim() || user?.birthday;
     return {
@@ -788,7 +797,6 @@ export const ProfileQuestionnaireScreen = () => {
       desired_bedroom_count: desiredBedroomCount,
       ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
       pi_auto_match_enabled: piAutoMatchEnabled,
-      commute_address: commuteAddress.trim() || undefined,
       profileData: {
         ...user?.profileData,
         bio: bio.trim() || undefined,
@@ -845,7 +853,7 @@ export const ProfileQuestionnaireScreen = () => {
       try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
 
       try {
-        await updateUser(buildProfileData());
+        await saveAll();
       } catch (e) {
         console.warn('[ProfileQuestionnaire] Step save failed:', e);
       }
@@ -908,7 +916,7 @@ export const ProfileQuestionnaireScreen = () => {
     }, 30000);
 
     try {
-      await updateUser(buildProfileData());
+      await saveAll();
     } catch (e) {
       console.warn('[ProfileQuestionnaire] updateUser failed:', e);
       clearTimeout(safetyTimeout);
@@ -1440,20 +1448,8 @@ export const ProfileQuestionnaireScreen = () => {
               <>
                 <View style={{ height: 16 }} />
                 <View style={{ backgroundColor: theme.borderFaint, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.surface2 }}>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: theme.text, marginBottom: 6 }}>
-                    Where do you work or go to school?
-                  </Text>
-                  <Text style={{ fontSize: 11, color: theme.textFaint, marginBottom: 8, lineHeight: 16 }}>
-                    We use this to find you apartments with the shortest commute to your job or school. Pi can also tell you exactly how long it would take to get there, including which trains and buses you would need.
-                  </Text>
-                  <TextInput
-                    style={{ backgroundColor: theme.surface2, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.surface3 }}
-                    placeholder="e.g., 350 5th Ave, New York"
-                    placeholderTextColor={theme.textFaint}
-                    value={commuteAddress}
-                    onChangeText={setCommuteAddress}
-                    returnKeyType="done"
-                  />
+                  <TransitInputs lines={[]} onLines={() => {}} hideLines draft={commute}
+                    theme={{ ink: theme.text, ink2: theme.textFaint, line: theme.surface3, primary: '#FF6B5B', primaryLight: theme.surface2, bg: theme.surface2 }} />
                 </View>
               </>
             ) : null}
@@ -1823,7 +1819,7 @@ export const ProfileQuestionnaireScreen = () => {
                 setDirection('forward');
                 setCurrentFilteredIndex(prev => Math.min(prev + 1, stepsToShow.length - 1));
                 try {
-                  await updateUser(buildProfileData());
+                  await saveAll();
                 } catch (e) {
                   console.warn('[ProfileQuestionnaire] Skip save failed:', e);
                 }
