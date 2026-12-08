@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -27,6 +27,7 @@ export default function WebGroupsScreen() {
   const [discover, setDiscover] = useState<GroupRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,7 +38,7 @@ export default function WebGroupsScreen() {
       ]), 10000, 'groups');
       setMyGroups(mine || []);
       const myIds = new Set((mine || []).map((g: any) => g.id));
-      setDiscover((all || []).filter((g: any) => !myIds.has(g.id)));
+      setDiscover((all || []).filter((g: any) => !myIds.has(g.id) && !g.is_member));
     } catch (e: any) {
       notify(e?.message || 'Could not load groups');
     } finally {
@@ -47,7 +48,7 @@ export default function WebGroupsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const filteredDiscover = useMemo(() => {
+  const tabDiscover = useMemo(() => {
     if (groupTab === 'open') {
       return discover.filter((g: any) => {
         return (g.member_count ?? 0) < (g.max_members || 4);
@@ -55,6 +56,11 @@ export default function WebGroupsScreen() {
     }
     return discover;
   }, [discover, groupTab]);
+  const q = query.trim().toLowerCase();
+  const filteredDiscover = useMemo(
+    () => (q ? tabDiscover.filter((g: any) => [g.name, g.city, g.state].filter(Boolean).join(' ').toLowerCase().includes(q)) : tabDiscover),
+    [tabDiscover, q],
+  );
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
@@ -141,9 +147,21 @@ export default function WebGroupsScreen() {
             ))}
           </View>
         </View>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search groups by name or city"
+          placeholderTextColor={C.ink3}
+          accessibilityLabel="Search groups"
+          style={s.search}
+        />
         {filteredDiscover.length === 0 ? (
           <Card style={{ padding: 32, alignItems: 'center' }}>
-            <Sub>No public groups yet — be the first to create one in your city.</Sub>
+            <Sub>{q && tabDiscover.length > 0
+              ? `No groups match "${query.trim()}". Try another name or city.`
+              : groupTab === 'open' && discover.length > 0
+                ? 'Every public group is full right now. Check the All tab, or create your own group.'
+                : 'No public groups yet — be the first to create one in your city.'}</Sub>
           </Card>
         ) : (
           <View style={s.suggestRow}>
@@ -151,12 +169,17 @@ export default function WebGroupsScreen() {
               <DiscoverCard
                 key={g.id}
                 group={g}
-                onAction={() => onJoin(g)}
-                actionLabel={joining === g.id ? 'Joining…' : 'Join group'}
+                onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) { try { navigation.navigate('WebGroupInfo' as any, { id: g.id }); } catch { /* no-op */ } } else onJoin(g); }}
+                actionLabel={(g.member_count ?? 0) >= (g.max_members || 4) ? 'Full · View' : joining === g.id ? 'Joining…' : 'Join group'}
               />
             ))}
           </View>
         )}
+        {filteredDiscover.length > 6 ? (
+          <View style={{ alignItems: 'center', marginTop: 8 }}>
+            <Button label={`See all open groups (${filteredDiscover.length})`} variant="outline" onPress={() => { try { navigation.navigate('WebOpenGroups' as any); } catch { /* no-op */ } }} />
+          </View>
+        ) : null}
       </ScrollView>
     </WebPage>
   );
@@ -261,6 +284,7 @@ function Row({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string
 }
 
 const s = StyleSheet.create({
+  search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   membersRow: {

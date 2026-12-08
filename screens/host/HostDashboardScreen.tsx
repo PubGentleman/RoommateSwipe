@@ -23,7 +23,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
-import { updateGroup } from '../../services/groupService';
+import { updateGroup, acceptInquiry, declineInquiry } from '../../services/groupService';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { HostPlanBadge } from '../../components/HostPlanBadge';
@@ -475,7 +475,7 @@ export const HostDashboardScreen = () => {
 
     if (card.groupId) {
       try {
-        await updateGroup(card.groupId, { address_revealed: true, inquiry_status: 'accepted' });
+        await acceptInquiry(card.groupId); // respond_to_inquiry RPC
       } catch (e) { console.warn('[HostDashboard] Failed to update group on accept:', e); }
     }
 
@@ -557,7 +557,7 @@ export const HostDashboardScreen = () => {
 
     if (card.groupId) {
       try {
-        await updateGroup(card.groupId, { inquiry_status: 'declined' });
+        await declineInquiry(card.groupId); // respond_to_inquiry RPC
       } catch (e) { console.warn('[HostDashboard] Failed to update group on decline:', e); }
       await StorageService.updateConversation(`inquiry-conv-${card.groupId}`, {
         inquiryStatus: 'declined',

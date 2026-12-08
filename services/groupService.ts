@@ -110,6 +110,8 @@ export interface OpenGroupSummary {
   move_in_date: string | null;
   max_members: number;
   member_count: number;
+  /** draft 90: true when the caller is an active member (older servers omit it) */
+  is_member?: boolean;
 }
 
 export async function getOpenGroupsPublic(city?: string): Promise<OpenGroupSummary[]> {
@@ -147,9 +149,20 @@ export async function getGroupDetails(userId: string, groupId: string) {
       listing:listings!groups_listing_id_fkey(id, title, address, city, state, rent, bedrooms, photos, is_active)
     `)
     .eq('id', groupId)
-    .single();
+    .maybeSingle();
 
-  if (error) throw error;
+  const isInsider = !!data && (
+    (data.members || []).some((m: any) => m.user_id === userId && m.status === 'active')
+    || data.host_id === userId || data.created_by_agent === userId
+  );
+  if (error || !data || !isInsider) {
+    // Groups Dec 7 2026 (B-3): someone who is not in the group sees only the public preview of an OPEN group
+    // (name, city, budget, counts; no member list, no description) from get_open_group_public.
+    const preview = await getOpenGroupPublic(groupId);
+    if (preview) return preview;
+    if (error) throw error;
+    if (!data) throw new Error('Group not found');
+  }
 
   const members = (data.members || [])
     .filter((m: any) => m.status === 'active')
@@ -192,7 +205,71 @@ export async function getGroupDetails(userId: string, groupId: string) {
     minBudget: data.budget_min || null,
     targetNeighborhood: data.city || null,
     createdAt: data.created_at,
+    isPreview: false,
+    isMember: (data.members || []).some((m: any) => m.user_id === userId && m.status === 'active'),
   };
+}
+
+/** True when PostgREST says the function does not exist yet (server change not applied). */
+export function isMissingRpc(error: any): boolean {
+  const code = String(error?.code || '');
+  return code === 'PGRST202' || code === '42883' || /could not find the function/i.test(String(error?.message || ''));
+}
+
+/** B-3 (draft 90): public preview of an OPEN group for someone who is not a member (no member ids, no description). Null when
+ *  the group is private, archived, blocked for the caller, or not found. */
+export async function getOpenGroupPublic(groupId: string) {
+  const { data, error } = await supabase.rpc('get_open_group_public', { p_group_id: groupId });
+  if (error || !data || typeof data !== 'object') return null;
+  const g: any = data;
+  return {
+    id: g.id as string,
+    name: (g.name as string) || 'Untitled group',
+    description: '',
+    type: 'roommate' as const,
+    adminId: null as string | null,
+    members: [] as any[],
+    memberCount: Number(g.member_count) || 0,
+    memberLimit: Number(g.max_members) || 4,
+    linkedListing: null as any,
+    discoverable: true,
+    visibleToHosts: true,
+    minBudget: (g.budget_min as number) || null,
+    targetNeighborhood: (g.city as string) || null,
+    createdAt: null as string | null,
+    isPreview: true,
+    isMember: !!g.is_member,
+  };
+}
+
+export interface ListingGroupSummary { id: string; name: string; members: number; max: number; city?: string; is_member: boolean; is_discoverable: boolean }
+
+/** B-3 (draft 90): groups linked to a listing that the caller may see (open ones, plus their own / hosted), counts only. */
+export async function listListingGroups(listingId: string): Promise<ListingGroupSummary[]> {
+  const { data, error } = await supabase.rpc('list_listing_groups', { p_listing_id: listingId });
+  if (error && isMissingRpc(error)) {
+    // Server change not applied yet: the direct read the app used before (open groups for this listing).
+    const { data: rows, error: e2 } = await supabase
+      .from('groups')
+      .select('id, name, city, max_members, is_discoverable, group_members ( count )')
+      .eq('listing_id', listingId)
+      .eq('is_discoverable', true);
+    if (e2 || !rows) return [];
+    return (rows as any[]).map((g) => ({
+      id: g.id, name: g.name || 'Untitled group', members: g.group_members?.[0]?.count || 0, max: Number(g.max_members) || 4,
+      city: g.city || undefined, is_member: false, is_discoverable: true,
+    }));
+  }
+  if (error || !Array.isArray(data)) return [];
+  return (data as any[]).map((g) => ({
+    id: g.id,
+    name: g.name || 'Untitled group',
+    members: Number(g.member_count) || 0,
+    max: Number(g.max_members) || 4,
+    city: g.city || undefined,
+    is_member: !!g.is_member,
+    is_discoverable: !!g.is_discoverable,
+  }));
 }
 
 export async function getMyGroups(userId: string, type?: GroupType) {
@@ -884,19 +961,9 @@ export async function getDiscoverableGroupsForListing(listingId: string): Promis
   name: string;
   memberCount: number;
 }[]> {
-  const { data, error } = await supabase
-    .from('groups')
-    .select('id, name, group_members ( count )')
-    .eq('listing_id', listingId)
-    .eq('is_discoverable', true);
-
-  if (error) return [];
-
-  return (data || []).map((g: any) => ({
-    id: g.id,
-    name: g.name,
-    memberCount: g.group_members?.[0]?.count || 0,
-  }));
+  // B-3 (draft 90): through list_listing_groups (no direct reads of other people's groups / member rows).
+  const rows = await listListingGroups(listingId);
+  return rows.filter((g) => g.is_discoverable).map((g) => ({ id: g.id, name: g.name, memberCount: g.members }));
 }
 
 export async function requestToJoinGroup(userId: string, groupId: string): Promise<void> {

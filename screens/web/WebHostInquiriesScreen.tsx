@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from '../../services/discoverService';
-import { updateGroup } from '../../services/groupService';
+import { acceptInquiry, declineInquiry } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
@@ -143,7 +143,7 @@ export default function WebHostInquiriesScreen() {
       try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
       if (i.groupId) {
         try {
-          await updateGroup(i.groupId, { address_revealed: true, inquiry_status: 'accepted' });
+          await acceptInquiry(i.groupId); // respond_to_inquiry RPC (direct UPDATE by the host matches 0 rows since draft 87)
         } catch (err: any) {
           console.warn('[WebHostInquiries] group accept sync failed', err?.message || err);
         }
@@ -166,7 +166,7 @@ export default function WebHostInquiriesScreen() {
       try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
       if (i.groupId) {
         try {
-          await updateGroup(i.groupId, { inquiry_status: 'declined' });
+          await declineInquiry(i.groupId);
         } catch (err: any) {
           console.warn('[WebHostInquiries] group decline sync failed', err?.message || err);
         }

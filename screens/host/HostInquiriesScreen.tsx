@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getReceivedInterestCards, acceptInterestCard, rejectInterestCard } from '../../services/discoverService';
-import { updateGroup } from '../../services/groupService';
+import { updateGroup, acceptInquiry, declineInquiry } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
@@ -143,10 +143,7 @@ export const HostInquiriesScreen = () => {
 
     if (card.groupId) {
       try {
-        await updateGroup(card.groupId, {
-          address_revealed: true,
-          inquiry_status: 'accepted',
-        });
+        await acceptInquiry(card.groupId); // respond_to_inquiry RPC
       } catch {
         console.warn('[HostInquiriesScreen] Failed to update group address reveal');
       }
@@ -278,9 +275,7 @@ export const HostInquiriesScreen = () => {
 
     if (card.groupId) {
       try {
-        await updateGroup(card.groupId, {
-          inquiry_status: 'declined',
-        });
+        await declineInquiry(card.groupId); // respond_to_inquiry RPC
       } catch {
         console.warn('[HostInquiriesScreen] Failed to update group decline status');
       }

@@ -12,7 +12,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { Group, RoommateProfile, GroupType } from '../../types/models';
 import { StorageService } from '../../utils/storage';
-import { getGroups as getGroupsFromSupabase, getMyGroups as getMyGroupsFromSupabase, getMyInquiryGroups as getMyInquiryGroupsFromSupabase, joinGroup as joinGroupSupabase, leaveGroup as leaveGroupSupabase, archiveGroup as archiveGroupSupabase, getMemberLimit, getMyPendingInvites, getMyPendingCompanyInvites, respondToInvite, updateGroup as updateGroupSupabase } from '../../services/groupService';
+import { getGroups as getGroupsFromSupabase, getMyGroups as getMyGroupsFromSupabase, getMyInquiryGroups as getMyInquiryGroupsFromSupabase, joinGroup as joinGroupSupabase, leaveGroup as leaveGroupSupabase, removeMember as removeMemberSupabase, archiveGroup as archiveGroupSupabase, getMemberLimit, getMyPendingInvites, getMyPendingCompanyInvites, respondToInvite, updateGroup as updateGroupSupabase } from '../../services/groupService';
 import { getMyListings } from '../../services/listingService';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -743,9 +743,9 @@ export const GroupsScreen = () => {
     if (confirmed) {
       try {
         await leaveGroupSupabase(user.id, group.id);
-      } catch (supabaseError) {
-        console.warn('[GroupsScreen] Supabase leaveGroup failed, falling back:', supabaseError);
-        await StorageService.leaveGroup(group.id, user.id);
+      } catch (supabaseError: any) {
+        // DRAFT (groups e2e): do not pretend to leave locally when the server refused.
+        await showAlert({ title: 'Could not leave group', message: supabaseError?.message || 'Try again.', variant: 'warning' });
       }
       loadGroups();
     }
@@ -759,7 +759,12 @@ export const GroupsScreen = () => {
       variant: 'danger',
     });
     if (confirmed) {
-      await StorageService.removeMemberFromGroup(groupId, memberId);
+      try {
+        // DRAFT (groups e2e): real server-side removal (was local-only storage).
+        await removeMemberSupabase(user!.id, groupId, memberId);
+      } catch (e: any) {
+        await showAlert({ title: 'Could not remove member', message: e?.message || 'Try again.', variant: 'warning' });
+      }
       loadGroups();
     }
   };

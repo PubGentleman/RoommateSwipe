@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode } from '../../services/groupService';
+import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup } from '../../services/groupService';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
@@ -147,6 +147,57 @@ export default function WebGroupInfoScreen() {
           <Feather name="users" size={28} color={C.ink3} />
           <Text style={{ color: C.ink, fontWeight: '700', fontSize: 16 }}>Group not found</Text>
         </View>
+      </WebPage>
+    );
+  }
+
+  if (details.isPreview) {
+    // B-3: not a member of this open group: public preview only (no member list, no description), with a Join button.
+    const pc = details.memberCount ?? 0;
+    const pl = details.memberLimit ?? pc;
+    const onJoin = async () => {
+      if (!groupId || !user) return;
+      setBusy(true);
+      try {
+        await joinGroup(user.id, groupId);
+        notify(`You joined ${details.name}`);
+        await load();
+      } catch (e: any) {
+        notify(e?.message || 'Could not join this group');
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <WebPage>
+        <ScrollView
+          style={{ flex: 1, backgroundColor: C.bg2 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
+        >
+          <Pressable onPress={back} style={s.back}>
+            <Text style={{ color: C.ink2, fontSize: 14 }}>← Back</Text>
+          </Pressable>
+          <View style={s.card} testID="group-preview">
+            <Text style={s.groupTitle}>{details.name}</Text>
+            <View style={s.metaRow}>
+              <View style={s.meta}><Feather name="users" size={13} color={C.ink2} /><Text style={s.metaText}>{pc}/{pl} members</Text></View>
+              {details.targetNeighborhood ? (
+                <View style={s.meta}><Feather name="map-pin" size={13} color={C.ink2} /><Text style={s.metaText}>{details.targetNeighborhood}</Text></View>
+              ) : null}
+              {details.minBudget ? (
+                <View style={s.meta}><Feather name="dollar-sign" size={13} color={C.ink2} /><Text style={s.metaText}>${details.minBudget.toLocaleString()}+/mo</Text></View>
+              ) : null}
+            </View>
+            <Text style={[s.groupSubtitle, { marginTop: 12 }]}>This is an open group. Join to see who is in it and to chat.</Text>
+            <Pressable
+              onPress={onJoin}
+              disabled={busy || pc >= pl}
+              style={{ marginTop: 16, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', opacity: busy || pc >= pl ? 0.6 : 1 }}
+            >
+              <Text style={{ color: '#fff', fontWeight: '700' }}>{pc >= pl ? 'Group is full' : busy ? 'Joining…' : 'Join group'}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </WebPage>
     );
   }

@@ -5,8 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
-import { joinGroup } from '../../services/groupService';
+import { joinGroup, listListingGroups } from '../../services/groupService';
 
 type Group = {
   id: string;
@@ -30,25 +29,10 @@ export default function WebListingGroupsScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('groups')
-        .select('id, name, max_members, city, is_archived, listing_id, members:group_members(user_id, status)')
-        .order('created_at', { ascending: false });
-      if (listingId) query = query.eq('listing_id', listingId);
-      const { data } = await query;
-      const rows: Group[] = (data || [])
-        .filter((g: any) => !g.is_archived)
-        .map((g: any) => {
-          const active = (g.members || []).filter((m: any) => m.status === 'active');
-          return {
-            id: g.id,
-            name: g.name || 'Untitled group',
-            members: active.length,
-            max: g.max_members || 4,
-            city: g.city,
-            is_member: !!user && active.some((m: any) => m.user_id === user.id),
-          };
-        });
+      // B-3: counts only, through list_listing_groups (open groups for this listing plus your own).
+      const rows: Group[] = listingId
+        ? (await listListingGroups(listingId)).map((g) => ({ id: g.id, name: g.name, members: g.members, max: g.max, city: g.city, is_member: g.is_member }))
+        : [];
       setGroups(rows);
     } catch (e: any) {
       notify(e?.message || 'Could not load groups');
