@@ -10,6 +10,8 @@ const WEB_PATHS: Record<string, RenterIntentUpdates> = {
   with_partner: { apartment_search_type: 'with_partner', listing_type_preference: 'room' },
   solo: { apartment_search_type: 'solo', listing_type_preference: 'room' },
   entire_apartment: { apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment' },
+  // "I'm not sure yet" (Errol, Dec 2 2026): a real, saved choice (no new value): roommate matching stays available and listings are not narrowed.
+  not_sure: { apartment_search_type: 'with_roommates', listing_type_preference: 'any' },
 };
 
 export function intentUpdatesForWebPath(id: string): RenterIntentUpdates {

@@ -1,4 +1,5 @@
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
+import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -126,7 +127,7 @@ interface AuthContextType {
   refreshSession: (session: any) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -507,21 +508,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             else Object.assign(userData, patch);
           }
           if (!profileResult.data) {
-            const { error: profErr } = await supabase.from('profiles').upsert(
-              {
-                user_id: session.user.id,
-                budget_min: 0,
-                budget_max: 0,
-                cleanliness: 3,
-                noise_tolerance: 3,
-                sleep_schedule: 'flexible',
-                smoking: 'no',
-                pets: 'no_pets',
-                drinking: 'sometimes',
-                guests: 'sometimes',
-              },
-              { onConflict: 'user_id', ignoreDuplicates: true },
-            );
+            const { error: profErr } = await upsertStarterProfile(session.user.id);
             if (profErr) console.warn('[Auth] Could not create starter profile for social sign-in:', profErr.message);
             else profileResult = await fetchMyProfileRow();
           }
@@ -1033,21 +1020,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (data.user) {
       try {
-        await supabase.from('profiles').upsert(
-          {
-            user_id: data.user.id,
-            budget_min: 0,
-            budget_max: 0,
-            cleanliness: 3,
-            noise_tolerance: 3,
-            sleep_schedule: 'flexible',
-            smoking: 'no',
-            pets: 'no_pets',
-            drinking: 'sometimes',
-            guests: 'sometimes',
-          },
-          { onConflict: 'user_id', ignoreDuplicates: true }
-        );
+        const { error: starterErr } = await upsertStarterProfile(data.user.id);
+        if (starterErr) console.warn('Failed to create initial profile row:', starterErr);
       } catch (profileErr) {
         console.warn('Failed to create initial profile row:', profileErr);
       }

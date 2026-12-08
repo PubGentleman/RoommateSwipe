@@ -71,7 +71,7 @@ export function MarketingShell({
       <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
-            <WebBrandLogo height={38} onPress={() => go('WebHome')} />
+            <WebBrandLogo height={38} />
             <View style={s.navLinks}>
               {NAV_ITEMS.map((it) => (
                 <NavLink

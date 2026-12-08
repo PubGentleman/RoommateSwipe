@@ -1,6 +1,14 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebProfileQuestionnaireScreen from '../web/WebProfileQuestionnaireScreen';
+import WebFirstProfileWizardScreen from '../web/WebFirstProfileWizardScreen';
+import { useAuth as useAuthForWebEntry } from '../../contexts/AuthContext';
+import { shouldUseFirstProfileWizard } from '../../utils/firstProfileWizard';
+
+function WebProfileEntry() {
+  const { user } = useAuthForWebEntry();
+  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <WebProfileQuestionnaireScreen />;
+}
 import {
   View,
   StyleSheet,
@@ -365,7 +373,8 @@ function MilestoneToast({ text }: { text: string }) {
 }
 
 export const ProfileQuestionnaireScreen = () => {
-  if (Platform.OS === 'web') return <WebProfileQuestionnaireScreen />;
+  // Web: a renter's FIRST profile uses the one-question-per-screen wizard; later edits (and hosts) keep the Edit profile screen.
+  if (Platform.OS === 'web') return <WebProfileEntry />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser, completeOnboardingStep, logout, abandonSignup } = useAuth();
@@ -565,7 +574,8 @@ export const ProfileQuestionnaireScreen = () => {
   const isStepValid = React.useMemo(() => {
     switch (currentStepId) {
       case 'photos': return photos.length > 0;
-      case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || (birthday.trim().length > 0 && !!gender));
+      // Gender is optional (constants/genderFieldCopy.ts): it must never grey out Continue. Birthday stays required.
+      case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || birthday.trim().length > 0);
       case 'budgetLocation': return !!budget && parseInt(budget) >= 100 && !!selectedCity;
       case 'dealbreakers': return true;
       case 'houseRules': return !!sleepSchedule && !!cleanliness && !!smoking && !!pets;

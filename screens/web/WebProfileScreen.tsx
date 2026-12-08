@@ -176,8 +176,8 @@ function WebRenterProfile() {
                   </Text>
                 </Pressable>
               </View>
-              {photos.length > 0 && photos.length < 3 ? (
-                <Sub style={{ marginTop: 10 }}>Upload at least 3 photos to save your gallery.</Sub>
+              {photos.length === 0 ? (
+                <Sub style={{ marginTop: 10 }}>Add a photo so people can see who they'd be living with.</Sub>
               ) : null}
             </Card>
 

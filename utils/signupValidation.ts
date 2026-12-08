@@ -50,12 +50,54 @@ export function birthdayProblem(birthdayIso: string, today: Date = new Date()): 
   return null;
 }
 
-export interface SignupInput { fullName: string; email: string; password: string; birthday: string }
+export interface SignupInput { firstName: string; lastName: string; email: string; password: string; birthday: string }
 
 /** Returns the first problem as a short user-facing message, or null when the form is valid. */
 export function validateSignup(i: SignupInput, today: Date = new Date()): string | null {
-  if (!i.fullName.trim()) return 'Enter your name';
+  const names = nameFieldErrors(i.firstName, i.lastName);
+  if (names.firstName) return names.firstName;
+  if (names.lastName) return names.lastName;
   if (!i.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email.trim())) return 'Enter a valid email address';
   if (i.password.length < 8) return 'Password must be at least 8 characters';
   return birthdayProblem(i.birthday, today);
+}
+
+/* ---------------- separate first / last name (Errol, Dec 7 2026: "we need first and last name bar") ---------------- */
+
+/** Sensible per-part cap. The database trigger (draft 07) also cuts each part at 80, so this stays safely below it. */
+export const NAME_PART_MAX_CHARS = 50;
+
+export const cleanNamePart = (v: string | null | undefined): string => (v || '').replace(/\s+/g, ' ').trim();
+
+/** The stored full-name column stays filled as "First Last" so everything downstream (display name, slug, older builds) keeps working. */
+export function joinNameParts(first: string, last: string): string {
+  return [cleanNamePart(first), cleanNamePart(last)].filter(Boolean).join(' ');
+}
+
+export interface NameParts { firstName: string; lastName: string }
+
+/**
+ * Prefill for the two name boxes from what is stored: use the stored first/last when either exists, otherwise split the stored full name
+ * (first word = first name, the rest = last name). Google's given_name / family_name are already copied into first/last by AuthContext.
+ */
+export function namePartsFromStored(stored: { first?: string | null; last?: string | null; full?: string | null } | null | undefined): NameParts {
+  const first = cleanNamePart(stored?.first);
+  const last = cleanNamePart(stored?.last);
+  if (first || last) return { firstName: first, lastName: last };
+  const split = splitFullName(stored?.full || '');
+  return { firstName: split.first, lastName: split.last };
+}
+
+export type NameFieldErrors = { firstName?: string; lastName?: string };
+
+/** Both parts are required, trimmed and capped. Returns one message per invalid field (empty object = valid). */
+export function nameFieldErrors(first: string, last: string): NameFieldErrors {
+  const errors: NameFieldErrors = {};
+  const f = cleanNamePart(first);
+  const l = cleanNamePart(last);
+  if (!f) errors.firstName = 'Enter your first name';
+  else if (f.length > NAME_PART_MAX_CHARS) errors.firstName = `First name must be ${NAME_PART_MAX_CHARS} characters or fewer`;
+  if (!l) errors.lastName = 'Enter your last name';
+  else if (l.length > NAME_PART_MAX_CHARS) errors.lastName = `Last name must be ${NAME_PART_MAX_CHARS} characters or fewer`;
+  return errors;
 }

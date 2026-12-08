@@ -54,9 +54,10 @@ describe('sign-up form', () => {
     expect(latestAdultBirthday(today)).toBe('2008-12-02');
   });
   it('rejects bad input with a short message', () => {
-    const ok = { fullName: 'Jane Doe', email: 'jane@example.com', password: 'longenough', birthday: '1995-05-05' };
+    const ok = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', password: 'longenough', birthday: '1995-05-05' };
     expect(validateSignup(ok, today)).toBeNull();
-    expect(validateSignup({ ...ok, fullName: ' ' }, today)).toMatch(/name/i);
+    expect(validateSignup({ ...ok, firstName: ' ' }, today)).toMatch(/first name/i);
+    expect(validateSignup({ ...ok, lastName: ' ' }, today)).toMatch(/last name/i);
     expect(validateSignup({ ...ok, email: 'nope' }, today)).toMatch(/email/i);
     expect(validateSignup({ ...ok, password: 'short' }, today)).toMatch(/8/);
     expect(validateSignup({ ...ok, birthday: '' }, today)).toMatch(/birth/i);
@@ -69,7 +70,7 @@ describe('sign-up form', () => {
     expect(src).toContain('narrow ? null');
     expect(src).toContain('validateSignup');
     expect(src).toContain("'aria-label': 'Date of birth'");
-    expect(src).toMatch(/register\(email\.trim\(\), password, nm\.full/);
+    expect(src).toContain('register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim())');
     expect(src).not.toMatch(/split\('@'\)\[0\]/);
   });
   it('draft migration 07 exists with rollback and keeps 18+ server-side', () => {

@@ -9,7 +9,7 @@ import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { AA } from '../../constants/a11yColors';
-import { splitFullName, validateSignup, latestAdultBirthday } from '../../utils/signupValidation';
+import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -29,7 +29,9 @@ export default function WebSignUpScreen() {
   const { register } = useAuth();
   const { width } = useWindowDimensions();
   const narrow = width < 820; // phone / small tablet: one column, no side panel
-  const [fullName, setFullName] = React.useState('');
+  const [firstName, setFirstName] = React.useState('');
+  const [lastName, setLastName] = React.useState('');
+  const [nameErrors, setNameErrors] = React.useState<NameFieldErrors>({});
   const [birthday, setBirthday] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -38,15 +40,23 @@ export default function WebSignUpScreen() {
   const [busy, setBusy] = React.useState(false);
 
   const onContinue = async () => {
-    const problem = validateSignup({ fullName, email, password, birthday });
-    if (problem) { notify(problem); return; }
+    const fieldErrors = nameFieldErrors(firstName, lastName);
+    setNameErrors(fieldErrors);
+    const problem = validateSignup({ firstName, lastName, email, password, birthday });
+    if (problem) {
+      // Name problems are shown inline under each name box; the other problems keep the existing notice.
+      if (!fieldErrors.firstName && !fieldErrors.lastName) notify(problem);
+      return;
+    }
     setBusy(true);
     try {
       const isHost = role === 'host' || role === 'agent' || role === 'company';
       const userRole = isHost ? 'host' : 'renter';
       const hostType = role === 'host' ? 'individual' : role === 'agent' ? 'agent' : role === 'company' ? 'company' : null;
-      const nm = splitFullName(fullName);
-      await register(email.trim(), password, nm.full, userRole as any, hostType as any, undefined, nm.first, nm.last || undefined, birthday.trim());
+      // Separate first / last boxes (Errol, Dec 7 2026). The full-name value stays "First Last" so nothing downstream breaks.
+      const first = cleanNamePart(firstName);
+      const last = cleanNamePart(lastName);
+      await register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim());
       if (role === 'host') {
         try { navigation.navigate('WebHostOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'agent') {
@@ -80,9 +90,39 @@ export default function WebSignUpScreen() {
             <Text style={s.lead}>Step 1 of 4: Let's start with the basics</Text>
 
             <View style={{ gap: 14, marginBottom: 24 }}>
-              <View>
-                <Text style={s.lbl}>Full name</Text>
-                <TextInput value={fullName} onChangeText={setFullName} placeholder="Jane Doe" placeholderTextColor={C.ink3} autoCapitalize="words" autoComplete="name" accessibilityLabel="Full name" style={s.input} />
+              <View style={[s.nameRow, narrow && { flexDirection: 'column' }]}>
+                <View style={s.nameCol}>
+                  <Text style={s.lbl}>First name</Text>
+                  <TextInput
+                    value={firstName}
+                    onChangeText={(v) => { setFirstName(v); if (nameErrors.firstName) setNameErrors((e) => ({ ...e, firstName: undefined })); }}
+                    placeholder="Jane"
+                    placeholderTextColor={C.ink3}
+                    autoCapitalize="words"
+                    autoComplete="given-name"
+                    accessibilityLabel="First name"
+                    maxLength={NAME_PART_MAX_CHARS}
+                    aria-invalid={!!nameErrors.firstName}
+                    style={[s.input, nameErrors.firstName ? s.inputError : null]}
+                  />
+                  {nameErrors.firstName ? <Text style={s.err} accessibilityRole="alert">{nameErrors.firstName}</Text> : null}
+                </View>
+                <View style={s.nameCol}>
+                  <Text style={s.lbl}>Last name</Text>
+                  <TextInput
+                    value={lastName}
+                    onChangeText={(v) => { setLastName(v); if (nameErrors.lastName) setNameErrors((e) => ({ ...e, lastName: undefined })); }}
+                    placeholder="Doe"
+                    placeholderTextColor={C.ink3}
+                    autoCapitalize="words"
+                    autoComplete="family-name"
+                    accessibilityLabel="Last name"
+                    maxLength={NAME_PART_MAX_CHARS}
+                    aria-invalid={!!nameErrors.lastName}
+                    style={[s.input, nameErrors.lastName ? s.inputError : null]}
+                  />
+                  {nameErrors.lastName ? <Text style={s.err} accessibilityRole="alert">{nameErrors.lastName}</Text> : null}
+                </View>
               </View>
               <View>
                 <Text style={s.lbl}>Email address</Text>
@@ -188,6 +228,10 @@ const s = StyleSheet.create({
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
   input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  nameRow: { flexDirection: 'row', gap: 12 },
+  nameCol: { flex: 1, minWidth: 0 },
+  inputError: { borderColor: '#DC2626' },
+  err: { fontSize: 12, color: '#B91C1C', marginTop: 6 },
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   roleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 28 },

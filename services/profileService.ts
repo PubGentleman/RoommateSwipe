@@ -7,6 +7,7 @@ import {
 import { withGenderOptIn } from '../utils/genderPreferenceOptIn';
 import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProfileRow } from '../lib/publicColumns';
 import { withRetry } from '../utils/retry';
+import { MIN_PROFILE_PHOTOS } from '../utils/firstProfileWizard';
 import { createErrorHandler, logError } from '../utils/errorLogger';
 
 export interface ProfileData {
@@ -49,6 +50,8 @@ export interface ProfileData {
 
 export interface UserData {
   full_name?: string;
+  first_name?: string;
+  last_name?: string;
   avatar_url?: string;
   bio?: string;
   age?: number;
@@ -106,8 +109,9 @@ export async function updateUser(userId: string, updates: UserData) {
 export async function updateProfile(userId: string, updates: ProfileData) {
   if (!userId) throw new Error('Not authenticated');
 
-  if (updates.photos && Array.isArray(updates.photos) && updates.photos.length < 3) {
-    throw new Error('At least 3 photos are required to save your profile');
+  // At least ONE photo (Errol, Dec 2 2026; was 3, which silently dropped 1-2 uploaded photos on save).
+  if (updates.photos && Array.isArray(updates.photos) && updates.photos.length < MIN_PROFILE_PHOTOS) {
+    throw new Error('Add at least one photo to save your profile');
   }
 
   const { data: result, error } = await withRetry(() =>

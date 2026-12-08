@@ -61,7 +61,7 @@ describe('birthdayProblem / web onboarding', () => {
     expect(birthdayProblem('', TODAY)).toMatch(/date of birth/);
     expect(birthdayProblem('2001-02-31', TODAY)).toMatch(/real date/);
   });
-  it('validateSignup reuses it', () => expect(validateSignup({ fullName: 'A B', email: 'a@b.co', password: 'longenough', birthday: '2012-01-01' }, TODAY)).toMatch(/at least 18/));
+  it('validateSignup reuses it', () => expect(validateSignup({ firstName: 'A', lastName: 'B', email: 'a@b.co', password: 'longenough', birthday: '2012-01-01' }, TODAY)).toMatch(/at least 18/));
   it('web questionnaire must be filled to finish onboarding', () => {
     const ok = { fullName: 'Jane Doe', birthday: '1998-01-01', gender: 'female', bio: 'x'.repeat(20) };
     expect(webOnboardingProblem(ok)).toBeNull();

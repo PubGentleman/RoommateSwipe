@@ -1,0 +1,222 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
+import { C } from './_shell';
+import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
+import { getMyProfile, updateProfile, updateUser, uploadProfilePhoto } from '../../services/profileService';
+import { supabase } from '../../lib/supabase';
+import { PrivateRNImage } from '../../components/PrivateImage';
+import { normalizeSelfGender } from '../../utils/matchingCore';
+import { navigationRef } from '../../navigation/navigationRef';
+import { navigateWhenReady } from '../../utils/navigateWhenReady';
+import { nextStepAfterProfile } from '../../utils/onboardingGate';
+import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
+import {
+  WIZARD_STEPS, PAYOFF_INDEX, EMPTY_DRAFT, MAX_PROFILE_PHOTOS, ONBOARDING_AREA_COUNTS_ENABLED,
+  canContinue, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor,
+  type WizardDraft, type WizardStepId, type AreaCounts,
+} from '../../utils/firstProfileWizard';
+import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
+
+/**
+ * First-time renter profile on web (Errol, Dec 2 2026). Shown by ProfileQuestionnaireScreen while users.onboarding_step = 'profile' and role = renter,
+ * after the birthday gate and the "What are you looking for?" gate. Every Continue saves that one answer (save-and-resume): closing the tab and signing
+ * in again re-opens on the first unanswered must-have. Only existing columns are written:
+ *   photo  -> profiles.photos (and users.avatar_url when it is empty)      name -> users first + last name columns, full name kept as "First Last"
+ *   gender -> users.gender (optional; Skip stores nothing chosen)           bio  -> users.bio
+ *   areas  -> profiles.preferred_neighborhoods (+ users.city 'New York' when empty; NYC beta)
+ * Finishing marks onboarding complete. The optional boost tour is the existing roommate / place preference flow (unchanged gender-preference confirm).
+ */
+const isHttp = (v: unknown): v is string => typeof v === 'string' && /^https?:\/\//i.test(v);
+
+export default function WebFirstProfileWizardScreen() {
+  const { user, completeOnboardingStep } = useAuth();
+  const { width } = useWindowDimensions();
+  const [loading, setLoading] = useState(true);
+  const [draft, setDraft] = useState<WizardDraft>(EMPTY_DRAFT);
+  const [index, setIndex] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [milestone, setMilestone] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
+  const [city, setCity] = useState('');
+  const [searchType, setSearchType] = useState<string | null>(null);
+  const [counts, setCounts] = useState<AreaCounts | null>(null);
+  const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
+  const [nameTouched, setNameTouched] = useState({ first: false, last: false });
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const milestoneTimer = useRef<any>(null);
+  const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!user?.id) { setLoading(false); return; }
+      try {
+        const me: any = await getMyProfile(user.id);
+        const u = me?.user || {};
+        const p = me?.profile || {};
+        const g = normalizeSelfGender(u.gender);
+        // Prefill the two name boxes from the stored first/last; older rows with only a full name are split (first word / rest).
+        const names = namePartsFromStored({ first: u.first_name, last: u.last_name, full: u.full_name });
+        const loaded: WizardDraft = {
+          photos: Array.isArray(p.photos) ? p.photos.filter(isHttp).slice(0, MAX_PROFILE_PHOTOS) : [],
+          fullName: joinNameParts(names.firstName, names.lastName) || u.full_name || '',
+          firstName: names.firstName,
+          lastName: names.lastName,
+          gender: g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined,
+          bio: u.bio || '',
+          areas: sanitizeAreas(p.preferred_neighborhoods),
+        };
+        if (!alive) return;
+        setDraft(loaded);
+        setIndex(resumeIndex(loaded));
+        setAvatarUrl(isHttp(u.avatar_url) ? u.avatar_url : null);
+        // Offer the provider photo (Google) only when it is not already one of their photos.
+        setGooglePhoto(isHttp(u.avatar_url) && !loaded.photos.includes(u.avatar_url) && !loaded.photos.length ? u.avatar_url : null);
+        setCity(u.city || '');
+        setSearchType(p.apartment_search_type || u.apartment_search_type || (user as any)?.profileData?.apartment_search_type || null);
+      } catch (e: any) {
+        if (alive) setError(e?.message || 'Could not load your profile. Check your connection and refresh.');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  // Payoff counts: server-side, bucketed, only once draft 68 is applied and the flag is flipped. Otherwise the static honest message.
+  useEffect(() => {
+    if (index !== PAYOFF_INDEX || !ONBOARDING_AREA_COUNTS_ENABLED || !draft.areas.length) return;
+    let alive = true;
+    (supabase as any).rpc('onboarding_area_counts', { p_areas: draft.areas })
+      .then((r: any) => { if (alive && !r?.error) setCounts(parseAreaCounts(r?.data)); })
+      .catch(() => { /* static message stays */ });
+    return () => { alive = false; };
+  }, [index, draft.areas]);
+
+  useEffect(() => () => clearTimeout(milestoneTimer.current), []);
+
+  const onChange = useCallback((patch: Partial<WizardDraft>) => { setError(null); setDraft((d) => ({ ...d, ...patch })); }, []);
+
+  const saveStep = async (id: WizardStepId, d: WizardDraft) => {
+    if (!user?.id) throw new Error('Please sign in again.');
+    switch (id) {
+      case 'photo':
+        await updateProfile(user.id, { photos: d.photos });
+        if (!avatarUrl && d.photos[0]) { await updateUser(user.id, { avatar_url: d.photos[0] }); setAvatarUrl(d.photos[0]); }
+        return;
+      case 'name': {
+        const first = cleanNamePart(d.firstName);
+        const last = cleanNamePart(d.lastName);
+        await updateUser(user.id, { first_name: first, last_name: last, full_name: joinNameParts(first, last) });
+        return;
+      }
+      case 'gender':
+        await updateUser(user.id, { gender: (d.gender ?? null) as any });
+        return;
+      case 'bio':
+        await updateUser(user.id, { bio: d.bio.trim() });
+        return;
+      case 'areas':
+        await updateProfile(user.id, { preferred_neighborhoods: d.areas });
+        if (!city.trim()) { await updateUser(user.id, { city: 'New York' }); setCity('New York'); }
+        return;
+    }
+  };
+
+  const advance = async (d: WizardDraft) => {
+    const step = WIZARD_STEPS[index];
+    if (!step || !canContinue(step.id, d) || saving) return;
+    setSaving(true); setError(null);
+    try {
+      await saveStep(step.id, d);
+      const m = milestoneAfter(step.id, d);
+      setMilestone(m);
+      clearTimeout(milestoneTimer.current);
+      if (m) milestoneTimer.current = setTimeout(() => setMilestone(null), 3500);
+      setIndex(index + 1);
+    } catch (e: any) {
+      setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onNext = () => advance(draft);
+  const onSkip = () => { const d = { ...draft, gender: undefined }; setDraft(d); advance(d); };
+  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); setIndex(index - 1); } };
+
+  const addPhotoFromUri = async (uri: string, name: string) => {
+    if (!user?.id) return;
+    setUploading(true); setError(null);
+    try {
+      const url = await uploadProfilePhoto(user.id, uri, name);
+      setDraft((d) => (d.photos.length >= MAX_PROFILE_PHOTOS ? d : { ...d, photos: [...d.photos, url] }));
+      return true;
+    } catch (e: any) {
+      setError(e?.message || 'Upload failed. Try another photo.');
+      return false;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const onPick = () => {
+    if (Platform.OS !== 'web') { notify('Photo upload is available on web here'); return; }
+    fileRef.current?.click();
+  };
+  const onFile = async (e: any) => {
+    const file: File | undefined = e?.target?.files?.[0];
+    if (fileRef.current) fileRef.current.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Please pick an image file.'); return; }
+    const objectUrl = URL.createObjectURL(file);
+    try { await addPhotoFromUri(objectUrl, file.name.replace(/[^a-zA-Z0-9._-]/g, '_')); } finally { URL.revokeObjectURL(objectUrl); }
+  };
+  const onUseGoogle = async () => {
+    if (!googlePhoto) return;
+    // Copied into the user's own profile-photos folder (the Google URL itself is never stored as a gallery photo).
+    const ok = await addPhotoFromUri(googlePhoto, 'google-photo.jpg');
+    if (ok) setGooglePhoto(null);
+    else setError("Couldn't copy your Google photo. Upload one instead.");
+  };
+  const onRemove = (url: string) => setDraft((d) => ({ ...d, photos: d.photos.filter((p) => p !== url) }));
+
+  const finish = async (target: 'explore' | 'boost') => {
+    if (finishing || !user) return;
+    setFinishing(target);
+    try {
+      await completeOnboardingStep(nextStepAfterProfile(user));
+      if (target === 'boost') {
+        const ok = await navigateWhenReady(navigationRef as any, boostRouteFor(searchType));
+        if (!ok) notify('Your profile is saved.');
+      }
+    } catch (e: any) {
+      setError(e?.message || "Couldn't finish. Try again.");
+      setFinishing(null);
+    }
+  };
+
+  if (loading) {
+    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 }}><ActivityIndicator color={C.primary} /></View>;
+  }
+
+  const lines = payoffLines(counts, draft.areas);
+  return (
+    <>
+      {Platform.OS === 'web' ? React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', onChange: onFile, style: { display: 'none' } }) : null}
+      <FirstProfileWizardView
+        index={index} draft={draft} onChange={onChange} onNext={onNext} onBack={onBack} onSkip={onSkip}
+        saving={saving} error={error} milestone={milestone}
+        photo={{ uploading, onPick, onRemove, googlePhoto, onUseGoogle }}
+        payoff={{ ...lines, onExplore: () => finish('explore'), onBoost: () => finish('boost'), finishing,
+          boostLabel: boostRouteFor(searchType) === 'WebPlaceSeekerOnboarding' ? 'Set your place preferences' : 'Improve my matches' }}
+        Img={PrivateRNImage} width={width} reduceMotion={reduceMotion}
+        nameTouched={nameTouched} onNameBlur={(which) => setNameTouched((t) => ({ ...t, [which]: true }))}
+      />
+    </>
+  );
+}

@@ -56,7 +56,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
       {/* NAV */}
       <View style={[styles.navWrap, Platform.OS === 'web' ? ({ position: 'sticky' } as any) : null, { top: 0 }]}>
         <View style={[styles.nav, isMobile && styles.navMobile]}>
-          <WebBrandLogo height={38} onPress={onLogin} />
+          <WebBrandLogo height={38} />
           {!isMobile && (
             <View style={styles.navLinks}>
               <Pressable onPress={onLogin}><Text style={styles.navLink}>How it works</Text></Pressable>
@@ -117,7 +117,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
               <View style={styles.phoneFrame}>
                 <View style={styles.phoneScreen}>
                   <View style={styles.phoneHeader}>
-                    <WebBrandLogo height={24} />
+                    <WebBrandLogo height={24} linkHome={false} />
                     <Feather name="bell" size={18} color={C.yellow} />
                   </View>
                   <View style={styles.notifCard}>

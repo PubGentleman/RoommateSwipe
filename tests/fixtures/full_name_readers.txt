@@ -15,6 +15,7 @@ screens/shared/DownloadDataScreen.tsx
 screens/shared/ProfileScreen.tsx
 screens/web/WebAIAssistantScreen.tsx
 screens/web/WebChatScreen.tsx
+screens/web/WebFirstProfileWizardScreen.tsx
 screens/web/WebHostOnboardingScreen.tsx
 screens/web/WebMessagesScreen.tsx
 screens/web/WebMyListingsScreen.tsx

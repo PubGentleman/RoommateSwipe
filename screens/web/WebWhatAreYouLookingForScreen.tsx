@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-n
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
+import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const PATHS = [
   { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment voting', 'Compatibility insights'], color: '#FF6B6B', gradient: ['#FF6B6B', '#FFA500'] },
@@ -10,6 +11,7 @@ const PATHS = [
   { id: 'with_partner', icon: '💑', emoji: '💕', label: "I'm searching with my partner", desc: 'Looking for a place for two — or to add one more roommate.', features: ['Couple profile', 'Joint preferences', 'Optional 3rd roommate'], color: '#A855F7', gradient: ['#A855F7', '#FF6B6B'] },
   { id: 'solo', icon: '🛏️', emoji: '✨', label: 'Solo room or studio', desc: 'Just looking for a private room or a studio of your own.', features: ['Curated listings', 'No roommate matching', 'Direct host messaging'], color: '#3ECF8E', gradient: ['#3ECF8E', '#4ECDC4'] },
   { id: 'entire_apartment', icon: '🏠', emoji: '🏡', label: 'Entire apartment, just for me', desc: "I'll rent the whole place — no roommates needed.", features: ['Premium listings', 'Direct host outreach', 'Full apartments only'], color: '#FFA500', gradient: ['#FFA500', '#FF6B6B'] },
+  { id: 'not_sure', icon: '🤔', emoji: '🧭', label: "I'm not sure yet", desc: 'Keep your options open. You can browse roommates and every kind of listing.', features: ['Roommate matching', 'All listing types', 'Change any time'], color: '#64748B', gradient: ['#94A3B8', '#64748B'] },
 ];
 
 /**
@@ -33,6 +35,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComple
   return (
     <View style={{ flex: 1, backgroundColor: C.bg2 }}>
     <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 60 }}>
+      <View style={{ marginBottom: 20 }} testID="intent-brand"><WebBrandLogo height={34} /></View>
       <View style={s.heroBlock}>
         <Text style={s.kicker}>WELCOME TO RHOME</Text>
         <H2 style={{ fontSize: 32, marginBottom: 12, marginTop: 8 }}>What are you looking for?</H2>
@@ -74,7 +77,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComple
             <Sub style={{ marginTop: 4 }}>Change your path anytime from Settings → Search preferences. We'll keep your existing matches and listings.</Sub>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Maybe later" variant="ghost" onPress={onComplete} />
+            {/* No skip (Errol, Dec 2 2026): every path, including "I'm not sure yet", is a saved choice. */}
             <Button label="Continue →" size="lg" onPress={onContinue} />
           </View>
         </View>
