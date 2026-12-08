@@ -84,7 +84,7 @@ const RENTER_PLANS: PlanOption[] = [
   },
 ];
 
-// Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false): only the free renter option is shown.
+// Renter payments stay off (pricing.ts RENTER_PAID_PLANS_ENABLED=false): only the free renter option is shown.
 const VISIBLE_RENTER_PLANS: PlanOption[] = RENTER_PAID_PLANS_ENABLED ? RENTER_PLANS : RENTER_PLANS.filter((p) => p.isFree);
 
 function buildHostPlans(hostType: HostType): PlanOption[] {
@@ -453,7 +453,7 @@ export const PlanSelectionScreen = () => {
         <Text style={styles.footer}>
           {isHost
             ? 'You can change your plan anytime from your profile settings.'
-            : 'Start with a 7-day free trial on Plus or Elite. Cancel anytime.'}
+            : 'Optional paid upgrades are coming; they are not available to purchase yet.'}
         </Text>
       </ScrollView>
 

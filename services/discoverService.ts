@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { fetchLiveProfileBoostUserIds } from './profileBoostService';
 import { applyBoostRotation } from '../utils/boostRotation';
 import { getRecencyMultiplier, isWithinActivityCutoff } from '../utils/activityDecay';
 import { getClosestNeighborhoodDistance } from '../utils/locationData';
@@ -302,7 +303,8 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     if (city && mode === 'normal') query = query.eq('city', city);
   }
 
-  const result = await query.limit(100);
+  // Live profile boosts in their own query, with the expiry in the query (is_active AND expires_at > now()).
+  const [result, liveBoostIds] = await Promise.all([query.limit(100), fetchLiveProfileBoostUserIds()]);
   if (result.error) throw result.error;
 
   const deckRows: any[] = result.data || [];
@@ -331,7 +333,9 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   };
 
   // Boosted profiles rotate to the front, keeping smart order inside each group.
-  const isBoosted = (p: any) => p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date());
+  // The embedded boost rows are a second check; a row only counts while it is active and unexpired.
+  const isBoosted = (p: any) => liveBoostIds.has(String(p.id))
+    || !!p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date());
   let finalDeck = mode === 'look_again'
     ? deck
     : applyBoostRotation(deck.filter(isBoosted), deck.filter((p) => !isBoosted(p)), userId);

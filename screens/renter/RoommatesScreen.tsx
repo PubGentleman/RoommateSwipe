@@ -1,4 +1,6 @@
 'use no memo';
+import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
+import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
@@ -192,7 +194,7 @@ export const RoommatesScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
-  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus } = useAuth();
+  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { refreshUnreadCount } = useNotificationContext();
@@ -1103,7 +1105,19 @@ export const RoommatesScreen = () => {
       setShowSuperInterestUpsell(true);
       return;
     }
-    await useSuperInterestCredit();
+    // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
+    // A DB trigger (draft 76) creates the recipient's notification.
+    const serverResult = await sendSuperInterestServer(currentProfile.id);
+    if (!serverResult.ok) {
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) setShowSuperInterestUpsell(true);
+      else showAlert({ title: 'Super Interest', message: serverResult.message });
+      return;
+    }
+    if (serverResult.spentFrom === 'already_sent') {
+      showAlert({ title: 'Super Interest', message: 'You already sent this person a Super Interest.' });
+      return;
+    }
+    refreshSuperInterestBalance?.();
     superInterestScale.value = withSequence(
       withTiming(1.3, { duration: 150 }),
       withTiming(1.0, { duration: 150 })
@@ -1117,20 +1131,7 @@ export const RoommatesScreen = () => {
       setShowSuperInterestConfirm(false);
       setSuperInterestGlow(false);
     }, 2000);
-    await StorageService.addNotification({
-      id: `notification_si_${Date.now()}_${Math.random()}`,
-      userId: currentProfile.id,
-      type: 'super_like',
-      title: 'You got a Super Interest!',
-      body: `${user.name || 'Someone'} really wants to connect with you`,
-      isRead: false,
-      createdAt: new Date().toISOString(),
-      data: {
-        fromUserId: user.id,
-        fromUserName: user.name,
-        fromUserPhoto: user.profilePicture,
-      },
-    });
+    // The recipient's notification is created server-side by the interest_cards trigger (draft 76).
     await StorageService.addLike(user.id, currentProfile.id, true);
     await StorageService.addSuperLike(currentProfile.id, user.id, user.name, user.profilePicture);
 
@@ -1400,7 +1401,7 @@ export const RoommatesScreen = () => {
                     disabled={processingBoost}
                   >
                     <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                     </LinearGradient>
                   </Pressable>
                   <Pressable style={styles.boostSheetDismiss} onPress={() => setShowBoostModal(false)}>
@@ -1471,7 +1472,7 @@ export const RoommatesScreen = () => {
                         disabled={processingBoost}
                       >
                         <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `Boost for $${selOpt.price.toFixed(2)}`}</Text>
+                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
                         </LinearGradient>
                       </Pressable>
                     </>
@@ -1684,19 +1685,8 @@ export const RoommatesScreen = () => {
   
 
   const handlePurchaseUndoPass = async () => {
-    setProcessingUndoPass(true);
-    const result = await purchaseUndoPass();
-    setProcessingUndoPass(false);
-    
-    if (result.success) {
-      setShowUndoUpgradeModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      if (result.message.includes('payment method')) {
-        (navigation as any).navigate('Plans');
-        setShowUndoUpgradeModal(false);
-      }
-    }
+    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    return;
   };
 
   const handleMessageClick = async () => {
@@ -1969,7 +1959,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Upgrade to Plus to see your best match today
+            Optional paid upgrades are coming; they are not available to purchase yet.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2562,7 +2552,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today! Upgrade to Elite for unlimited rewinds or try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Optional paid upgrades are coming; they are not available to purchase yet. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2617,12 +2607,14 @@ export const RoommatesScreen = () => {
               {user?.subscription?.plan !== 'plus' ? (
                 <>
                   <Pressable
-                    style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: processingUndoPass ? 0.7 : 1 }]}
-                    onPress={handlePurchaseUndoPass}
-                    disabled={processingUndoPass}
+                    style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: 0.5 }]}
+                    disabled
+                    accessibilityState={{ disabled: true }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Coming soon"
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      {processingUndoPass ? 'Processing...' : 'Get 24hr Pass - $1.99'}
+                      Coming soon
                     </ThemedText>
                   </Pressable>
                   <Pressable
@@ -2633,7 +2625,7 @@ export const RoommatesScreen = () => {
                     }}
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Upgrade to Plus
+                      Upgrades coming
                     </ThemedText>
                   </Pressable>
                 </>
@@ -2646,7 +2638,7 @@ export const RoommatesScreen = () => {
                   }}
                 >
                   <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                    Upgrade to Elite
+                    Upgrades coming
                   </ThemedText>
                 </Pressable>
               )}
@@ -2678,7 +2670,7 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                {canSuperLike().message?.includes('Upgrade to Plus') ? 'Plus Feature' : 'Elite Feature'}
+                Upgrades coming
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {canSuperLike().message}
@@ -2770,19 +2762,18 @@ export const RoommatesScreen = () => {
             </View>
             <View style={styles.vipModalActions}>
               <Pressable
-                style={[styles.vipUpgradeButton, { backgroundColor: '#4A90E2', marginBottom: Spacing.sm }]}
-                onPress={async () => {
-                  await purchaseSuperInterest();
-                  setShowSuperInterestUpsell(false);
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                }}
+                style={[styles.vipUpgradeButton, { backgroundColor: '#4A90E2', marginBottom: Spacing.sm, opacity: 0.5 }]}
+                disabled
+                accessibilityState={{ disabled: true }}
+                accessibilityRole="button"
+                accessibilityLabel="Buy on rhomeapp.io"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  3 Super Interests for $1.99
+                  Super Interest packs: {NATIVE_BUY_NOTE}
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.small, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
-                Or $0.99 each
+                Renters get 1 free Super Interest each week. Plus gets 5 free each month, and Elite is unlimited.
               </ThemedText>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#ff6b5b', marginBottom: Spacing.sm }]}

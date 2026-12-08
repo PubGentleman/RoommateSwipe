@@ -53,6 +53,7 @@ import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
 import { reorderWithPiFirst } from '../../utils/piReorder';
+import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../services/profileBoostService';
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { displayNameOf } from '../../utils/displayName';
@@ -175,6 +176,7 @@ export const BrowseRentersScreen = () => {
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false); // M3
+  const liveBoostsRef = useRef<Set<string>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
   const [listings, setListings] = useState<Property[]>([]);
   const [selectedListing, setSelectedListing] = useState<Property | null>(null);
@@ -425,6 +427,9 @@ export const BrowseRentersScreen = () => {
         );
       }
 
+      liveBoostsRef.current = await fetchLiveProfileBoostUserIds();
+      mapped = orderLiveBoostedFirst(mapped, (r) => r.id, liveBoostsRef.current);
+
       setAllProfiles(profiles);
       setRenters(mapped);
       setFilteredRenters(mapped);
@@ -673,6 +678,8 @@ export const BrowseRentersScreen = () => {
     if (HOST_PI_RANKING_ENABLED && piSortActive && piRecommendedOrder.length > 0) {
       filtered = reorderWithPiFirst(filtered, piRecommendedOrder);
     }
+    // Paid profile boost: live-boosted renters first (live ids from boosts with the expiry in the query).
+    filtered = orderLiveBoostedFirst(filtered, (r) => r.id, liveBoostsRef.current);
 
     setFilteredRenters(filtered);
   };

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { getListings } from '../../services/listingService';
 import { normalizeLegacyAmenity } from '../../constants/amenities';
 
@@ -23,6 +24,8 @@ export type WebListing = {
   petPolicy?: string | null;
   availableDate?: string | null;
   badge?: string;
+  /** Live paid/credit boost (boost_active AND boost_expires_at > now). */
+  boosted?: boolean;
   featured?: boolean;
   createdAt?: string;
   lat?: number;
@@ -115,8 +118,9 @@ export function mapToWebListing(l: any): WebListing {
     amenityIds,
     petPolicy,
     availableDate: l.available_date ?? null,
-    badge: l.is_featured ? 'Featured' : undefined,
-    featured: !!l.is_featured,
+    badge: isListingBoostActive(l) ? 'Boosted' : undefined,
+    boosted: isListingBoostActive(l),
+    featured: isListingBoostActive(l) && !!l.boost_includes_featured_badge,
     createdAt: l.created_at,
     lat: l.coordinates?.lat ?? l.coordinates?.latitude ?? l.latitude ?? undefined,
     lng: l.coordinates?.lng ?? l.coordinates?.longitude ?? l.longitude ?? undefined,

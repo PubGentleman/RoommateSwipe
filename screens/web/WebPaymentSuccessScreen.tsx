@@ -24,7 +24,7 @@ function readQueryParam(name: string): string | null {
   try { return new URL(window.location.href).searchParams.get(name); } catch { return null; }
 }
 
-type Kind = 'subscription' | 'boost' | 'boost_pack';
+type Kind = 'subscription' | 'boost' | 'boost_pack' | 'profile_boost' | 'super_interest_pack';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 30000;
@@ -75,6 +75,19 @@ export default function WebPaymentSuccessScreen() {
           const credits = (data?.boost_credits as any) || {};
           const total = (credits.quick || 0) + (credits.standard || 0) + (credits.extended || 0);
           if (total > 0) return true;
+        } else if (params.kind === 'profile_boost' || params.kind === 'super_interest_pack') {
+          const table = params.kind === 'profile_boost' ? 'profile_boost_purchases' : 'super_interest_purchases';
+          const { data } = await supabase
+            .from(table)
+            .select('id, created_at')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (data) {
+            const ts = data.created_at ? Date.parse(data.created_at as any) : 0;
+            if (ts && ts >= start - 5 * 60 * 1000) return true;
+          }
         } else if (params.kind === 'boost' && params.listingId) {
           const { data } = await supabase
             .from('boost_history')
@@ -117,7 +130,9 @@ export default function WebPaymentSuccessScreen() {
 
   const goPrimary = () => {
     try {
-      if (params.kind === 'boost_pack') {
+      if (params.kind === 'profile_boost' || params.kind === 'super_interest_pack') {
+        navigation.navigate('WebRoommates' as any);
+      } else if (params.kind === 'boost_pack') {
         navigation.navigate('WebBoostManagement' as any);
       } else if (params.kind === 'boost' && params.listingId) {
         navigation.navigate('WebHostListingDetail' as any, { listingId: params.listingId });
@@ -131,7 +146,9 @@ export default function WebPaymentSuccessScreen() {
 
   const goManage = () => {
     try {
-      if (params.kind === 'boost_pack' || params.kind === 'boost') {
+      if (params.kind === 'profile_boost' || params.kind === 'super_interest_pack') {
+        navigation.navigate('WebProfileBoost' as any);
+      } else if (params.kind === 'boost_pack' || params.kind === 'boost') {
         navigation.navigate('WebHostDashboard' as any);
       } else if (params.isHost) {
         navigation.navigate('WebHostSubscription' as any);
@@ -149,10 +166,14 @@ export default function WebPaymentSuccessScreen() {
         </View>
 
         <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' }}>
-          {params.kind === 'boost' ? 'Boost activated!' : params.kind === 'boost_pack' ? 'Boost credits added!' : 'Payment received!'}
+          {params.kind === 'profile_boost' ? 'Profile boost activated!' : params.kind === 'super_interest_pack' ? 'Super Interests added!' : params.kind === 'boost' ? 'Boost activated!' : params.kind === 'boost_pack' ? 'Boost credits added!' : 'Payment received!'}
         </Text>
         <Text style={{ fontSize: 15, color: C.ink2, lineHeight: 22, textAlign: 'center', marginBottom: 24 }}>
-          {params.kind === 'boost'
+          {params.kind === 'profile_boost'
+            ? 'Your profile is first in hosts\' decks with a "Boosted" label for the time you chose.'
+            : params.kind === 'super_interest_pack'
+            ? 'Thanks for your purchase. Your Super Interests are being added to your account.'
+            : params.kind === 'boost'
             ? 'Your listing is now featured. Renters will see it at the top of search results.'
             : params.kind === 'boost_pack'
             ? 'Thanks for your purchase. Your boost credits are being added to your account.'
@@ -187,13 +208,13 @@ export default function WebPaymentSuccessScreen() {
             onPress={goManage}
             style={{ flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: '#fff' }}
           >
-            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>{params.kind === 'boost' ? 'View dashboard' : 'Manage subscription'}</Text>
+            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>{params.kind === 'profile_boost' || params.kind === 'super_interest_pack' ? 'Boost options' : params.kind === 'boost' ? 'View dashboard' : 'Manage subscription'}</Text>
           </Pressable>
           <Pressable
             onPress={goPrimary}
             style={{ flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center', backgroundColor: C.primary }}
           >
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{params.kind === 'boost' ? 'Open listing' : params.isHost ? 'Go to dashboard' : 'Start exploring'}</Text>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{params.kind === 'boost' ? 'Open listing' : params.kind === 'profile_boost' || params.kind === 'super_interest_pack' ? 'Back to roommates' : params.isHost ? 'Go to dashboard' : 'Start exploring'}</Text>
           </Pressable>
         </View>
       </View>

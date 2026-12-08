@@ -2,6 +2,7 @@
 import { HostPlanType, HostSubscriptionData, ListingBoost, Property } from '../types/models';
 
 import { PLANS, type PlanDef, type PlanId } from '../supabase/functions/_shared/pricing.ts';
+import { BOOST_TIERS, BOOST_PACK_CATALOG, type BoostType } from '../supabase/functions/_shared/boosts.ts';
 
 type HostPlanRow = {
   label: string;
@@ -24,7 +25,7 @@ function hostRow(d: PlanDef): HostPlanRow {
   if (d.freeBoostsPerMonth > 0) included.push(`${d.freeBoostsPerMonth} free boost${d.freeBoostsPerMonth > 1 ? 's' : ''} a month`);
   const locked: string[] = [];
   if (d.groupProfileAccess === 'preview') locked.push('Full renter group profiles');
-  if (d.simultaneousBoosts === 0) locked.push('Listing boosts');
+  // Any host can buy listing boosts (Errol, Dec 7 2026); free monthly boosts stay a paid-plan perk.
   // No plan includes a "verified" badge (Legal, Nov 30 2026) — badges only reflect real checks.
   if (d.analyticsLevel === 'none') locked.push('Analytics');
   return {
@@ -53,10 +54,10 @@ export const HOST_PLANS = Object.fromEntries(
 export const BOOST_OPTIONS = [
   {
     id: 'quick' as const,
-    // Labels now match what Stripe activates (duration_hours 24 / 72 / 168). PRICING: flag for Errol.
-    duration: '24h' as const,
+    // From the shared catalog (_shared/boosts.ts): 24h $2.99 / 3 days $4.99 / 7 days $7.99 (Errol, Dec 7 2026).
+    duration: BOOST_TIERS.quick.duration,
     label: 'Quick Boost',
-    price: 2.99,
+    price: BOOST_TIERS.quick.cents / 100,
     description: 'Jump to the top of search in your city for 24 hours',
     includesFeaturedBadge: false,
     badgeLabel: null as string | null,
@@ -67,9 +68,9 @@ export const BOOST_OPTIONS = [
   },
   {
     id: 'standard' as const,
-    duration: '72h' as const,
+    duration: BOOST_TIERS.standard.duration,
     label: 'Standard Boost',
-    price: 4.99,
+    price: BOOST_TIERS.standard.cents / 100,
     description: 'Top placement, Featured badge & impression tracking for 3 days',
     includesFeaturedBadge: true,
     badgeLabel: 'Featured' as string | null,
@@ -80,9 +81,9 @@ export const BOOST_OPTIONS = [
   },
   {
     id: 'extended' as const,
-    duration: '7d' as const,
+    duration: BOOST_TIERS.extended.duration,
     label: 'Extended Boost',
-    price: 7.99,
+    price: BOOST_TIERS.extended.cents / 100,
     description: 'All Standard perks + Top Picks position & full analytics dashboard for 7 days',
     includesFeaturedBadge: true,
     badgeLabel: 'Featured' as string | null,
@@ -93,26 +94,24 @@ export const BOOST_OPTIONS = [
   },
 ];
 
-export const BOOST_PACKS = {
-  quick: [
-    { id: 'quick_1', quantity: 1, pricePerBoost: 2.99, totalPrice: 2.99, discount: 0, label: '1 Quick Boost', badge: null as string | null },
-    { id: 'quick_3', quantity: 3, pricePerBoost: 2.49, totalPrice: 7.47, discount: 17, label: '3 Quick Boosts', badge: null as string | null },
-    { id: 'quick_5', quantity: 5, pricePerBoost: 1.99, totalPrice: 9.95, discount: 33, label: '5 Quick Boosts', badge: 'Popular' as string | null },
-    { id: 'quick_10', quantity: 10, pricePerBoost: 1.49, totalPrice: 14.90, discount: 50, label: '10 Quick Boosts', badge: 'Best Value' as string | null },
-  ],
-  standard: [
-    { id: 'std_1', quantity: 1, pricePerBoost: 4.99, totalPrice: 4.99, discount: 0, label: '1 Standard Boost', badge: null as string | null },
-    { id: 'std_3', quantity: 3, pricePerBoost: 3.99, totalPrice: 11.97, discount: 20, label: '3 Standard Boosts', badge: null as string | null },
-    { id: 'std_5', quantity: 5, pricePerBoost: 3.49, totalPrice: 17.45, discount: 30, label: '5 Standard Boosts', badge: 'Popular' as string | null },
-    { id: 'std_10', quantity: 10, pricePerBoost: 2.99, totalPrice: 29.90, discount: 40, label: '10 Standard Boosts', badge: 'Best Value' as string | null },
-  ],
-  extended: [
-    { id: 'ext_1', quantity: 1, pricePerBoost: 7.99, totalPrice: 7.99, discount: 0, label: '1 Extended Boost', badge: null as string | null },
-    { id: 'ext_3', quantity: 3, pricePerBoost: 6.49, totalPrice: 19.47, discount: 19, label: '3 Extended Boosts', badge: null as string | null },
-    { id: 'ext_5', quantity: 5, pricePerBoost: 5.99, totalPrice: 29.95, discount: 25, label: '5 Extended Boosts', badge: 'Popular' as string | null },
-    { id: 'ext_10', quantity: 10, pricePerBoost: 4.99, totalPrice: 49.90, discount: 38, label: '10 Extended Boosts', badge: 'Best Value' as string | null },
-  ],
-};
+const PACK_BADGES: Record<number, string | null> = { 1: null, 3: null, 5: 'Popular', 10: 'Best Value' };
+const TIER_NAMES: Record<BoostType, string> = { quick: 'Quick', standard: 'Standard', extended: 'Extended' };
+function packsFor(t: BoostType) {
+  return Object.values(BOOST_PACK_CATALOG).filter((p) => p.boostType === t).map((p) => {
+    const single = BOOST_TIERS[t].cents * p.quantity;
+    return {
+      id: p.id, quantity: p.quantity,
+      pricePerBoost: Math.round(p.totalCents / p.quantity) / 100,
+      totalPrice: p.totalCents / 100,
+      discount: Math.round((1 - p.totalCents / single) * 100),
+      label: `${p.quantity} ${TIER_NAMES[t]} Boost${p.quantity === 1 ? '' : 's'} (${BOOST_TIERS[t].durationText} each)`,
+      badge: PACK_BADGES[p.quantity] ?? null,
+    };
+  });
+}
+
+/** Generated from the shared server catalog — the prices the server charges. */
+export const BOOST_PACKS = { quick: packsFor('quick'), standard: packsFor('standard'), extended: packsFor('extended') };
 
 export const AGENT_VERIFICATION_FEE = 9.99;
 
@@ -153,14 +152,8 @@ export function canAddListingCheck(subscription: HostSubscriptionData): { allowe
 }
 
 export function calculateBoostExpiry(duration: '6h' | '12h' | '24h' | '72h' | '7d'): string {
-  const hoursMap: Record<string, number> = {
-    '6h': 6,
-    '12h': 12,
-    '24h': 24,
-    '72h': 72,
-    '7d': 168,
-  };
-  const hours = hoursMap[duration] ?? 24;
+  const tier = Object.values(BOOST_TIERS).find((t) => t.duration === duration);
+  const hours = tier ? tier.hours : 24;
   return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
 }
 

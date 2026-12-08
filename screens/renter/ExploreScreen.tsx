@@ -1204,18 +1204,9 @@ export const ExploreScreen = () => {
       return PLACEMENT_PRIORITY[limits.listingPlacement] || 1;
     };
 
-    const isPropertyBoosted = (property: Property) => {
-      if (property.listingBoost?.isActive && new Date(property.listingBoost.expiresAt) > new Date()) {
-        return true;
-      }
-      const host = property.hostProfileId ? hostProfiles.get(property.hostProfileId) : null;
-      if (!(host as any)?.purchases?.listingBoosts) return false;
-      const now = new Date();
-      return (host as any).purchases.listingBoosts.some(
-        (boost: { propertyId: string; expiresAt: string }) =>
-          boost.propertyId === property.id && new Date(boost.expiresAt) > now
-      );
-    };
+    // Only the server-written listing columns count (mapped into listingBoost); no client-side purchase fallback.
+    const isPropertyBoosted = (property: Property) =>
+      !!(property.listingBoost?.isActive && new Date(property.listingBoost.expiresAt) > new Date());
 
     const isFeaturedBoosted = (property: Property) => {
       return isPropertyBoosted(property) && property.listingBoost?.includesFeaturedBadge === true;
@@ -1224,9 +1215,6 @@ export const ExploreScreen = () => {
     const allBoostedIds = filtered.filter(p => isPropertyBoosted(p)).map(p => p.id);
 
     filtered.sort((a, b) => {
-      if (a.featured && !b.featured) return -1;
-      if (!a.featured && b.featured) return 1;
-
       const aFeatured = isFeaturedBoosted(a);
       const bFeatured = isFeaturedBoosted(b);
       if (aFeatured && !bFeatured) return -1;
@@ -1957,7 +1945,7 @@ export const ExploreScreen = () => {
           ) : isBasic && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
-              <Text style={styles.premiumText}>Upgrade to Plus to contact host & schedule a tour</Text>
+              <Text style={styles.premiumText}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
             </View>
           ) : null}
         </View>
@@ -3144,13 +3132,13 @@ export const ExploreScreen = () => {
                                 setPaywallPlan('plus');
                                 setShowPaywall(true);
                               }}
-                              accessibilityLabel="Unlock Walk Score, upgrade to Plus"
+                              accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
                               accessibilityRole="button"
                             >
                               <Feather name="lock" size={16} color={theme.textSecondary} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
-                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrade to Plus to unlock</Text>
+                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrades coming</Text>
                               </View>
                             </Pressable>
                           );
@@ -3681,12 +3669,12 @@ export const ExploreScreen = () => {
                   setPaywallPlan('plus');
                   setShowPaywall(true);
                 }}
-                accessibilityLabel="Upgrade to Plus to message host and schedule a tour"
+                accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
                 accessibilityRole="button"
               >
                 <Feather name="lock" size={14} color="#fff" />
                 <Text style={styles.pdUpgradeBannerText}>
-                  Upgrade to Plus to message {selectedProperty.hostName || 'this host'} & schedule a tour
+                  Optional paid upgrades are coming; they are not available to purchase yet.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>

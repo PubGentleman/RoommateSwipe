@@ -311,7 +311,7 @@ export default function GroupApartmentSuggestionsScreen() {
             <PlanBadgeInline plan="Elite" locked />
           </View>
           <ThemedText style={[styles.conflictText, { color: theme.surface3 }]}>
-            Upgrade to Elite to see group preference conflicts
+            Optional paid upgrades are coming; they are not available to purchase yet.
           </ThemedText>
         </Animated.View>
       );

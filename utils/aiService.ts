@@ -112,7 +112,7 @@ export async function sendAIMessage(
     const fallback =
       serverMsg ||
       (isLimit
-        ? "You've hit today's question limit. Upgrade to Plus for more, or come back tomorrow."
+        ? "You've hit today's question limit. Optional paid upgrades are coming; they are not available to purchase yet. You can also come back tomorrow."
         : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.");
     if (onChunk) {
       onChunk(fallback);

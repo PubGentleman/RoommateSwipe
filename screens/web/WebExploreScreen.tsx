@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDime
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
+import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   readStoredJson,
@@ -235,7 +236,7 @@ export default function WebExploreScreen() {
   const filteredListings = useMemo(() => {
     let list = listings;
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
-    if (tab === 'foryou') list = list.filter((l) => l.featured);
+    // For You shows every listing with live boosts first (was: only is_featured, a column that doesn't exist).
     const q = search.trim().toLowerCase();
     if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
     if (activeQuick.includes('Under $2k')) {
@@ -270,7 +271,7 @@ export default function WebExploreScreen() {
     if (advanced.amenities.length > 0) {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
-    return list;
+    return orderBoostedFirst(list, (l) => !!l.boosted);
   }, [listings, tab, saved, search, activeQuick, activeType, advanced]);
 
   const advancedCount = countAdvanced(advanced);
@@ -455,10 +456,10 @@ export default function WebExploreScreen() {
                     color={saved.includes(l.id) ? C.primary : C.ink2}
                   />
                 </Pressable>
-                {l.featured ? (
-                  <View style={s.verifiedBadge}>
-                    <Feather name="star" size={9} color="#3ECF8E" />
-                    <Text style={s.verifiedBadgeText}>FEATURED</Text>
+                {l.boosted ? (
+                  <View style={s.verifiedBadge} accessibilityLabel="Boosted listing">
+                    <Feather name="zap" size={9} color="#3ECF8E" />
+                    <Text style={s.verifiedBadgeText}>BOOSTED</Text>
                   </View>
                 ) : null}
               </View>

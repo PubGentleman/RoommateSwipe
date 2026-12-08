@@ -8,7 +8,7 @@ import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import type { Session } from '@supabase/supabase-js';
-import { activateBoost as boostServiceActivateBoost, deactivateExpiredBoosts } from '../services/boostService';
+import { deactivateExpiredBoosts } from '../services/boostService';
 import { getAgentPlanLimits, getAgentListingLimitMessage, type AgentPlan } from '../constants/planLimits';
 import { identifyUser as rcIdentifyUser, logoutRevenueCat as rcLogout } from '../lib/revenueCat';
 import { setSentryUser, clearSentryUser } from '../lib/sentry';
@@ -19,11 +19,14 @@ import { navigationRef } from '../navigation/navigationRef';
 import { showUserNotice, PROFILE_SAVE_FAILED_TEXT, ACCOUNT_LOAD_FAILED_TEXT } from '../lib/userNotice';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
+import { getMySuperInterestBalance, type SuperInterestBalance } from '../services/superInterestCreditsService';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
+import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabase/functions/_shared/pricing.ts';
+
 function betaPlan(plan: string): string {
   if (BETA_MODE) return 'elite';
   return plan;
@@ -96,6 +99,8 @@ interface AuthContextType {
   purchaseListingBoost: (propertyId: string) => Promise<{ success: boolean; message: string }>;
   purchaseHostVerification: () => Promise<{ success: boolean; message: string }>;
   purchaseSuperInterest: () => Promise<{ success: boolean; message: string }>;
+  superInterestServerBalance: SuperInterestBalance | null;
+  refreshSuperInterestBalance: () => Promise<SuperInterestBalance | null>;
   completeOnboardingStep: (step: 'profile' | 'hostType' | 'plan' | 'complete') => Promise<void>;
   cancelHostSubscriptionAtPeriodEnd: () => Promise<void>;
   reactivateHostSubscription: () => Promise<void>;
@@ -1806,61 +1811,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { canBoost: false };
   };
 
-  const activateBoost = async (durationHoursParam?: number): Promise<{ success: boolean; message: string }> => {
-    if (!user) {
-      return { success: false, message: 'Not logged in' };
-    }
-
-    const isHostMode = !!user.hostType && (user.activeMode === 'host' || user.hostType === 'agent' || user.hostType === 'company');
-    const hostPlan = user.hostSubscription?.plan || 'free';
-    const renterPlan = user.subscription?.plan || 'basic';
-    const plan = isHostMode ? hostPlan : renterPlan;
-    const defaultDuration = isHostMode
-      ? (plan.includes('business') || plan.includes('enterprise') ? 48 : plan.includes('pro') ? 24 : plan.includes('starter') ? 12 : 6)
-      : (renterPlan === 'elite' ? 24 : renterPlan === 'plus' ? 12 : 6);
-    const durationHours = durationHoursParam || defaultDuration;
-
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
-
-    const boostData = {
-      ...(user.boostData || { boostsUsed: 0, boostDurationHours: durationHours as 6 | 12 | 24 | 48 }),
-      isBoosted: true,
-      boostExpiresAt: expiresAt,
-      lastBoostActivatedAt: now.toISOString(),
-      boostDurationHours: durationHours as 6 | 12 | 24 | 48,
-      boostsUsed: (user.boostData?.boostsUsed || 0) + 1,
-      lastBoostDate: now,
-    };
-
-    const isFreeBoost = (plan === 'plus' || plan === 'elite') && durationHours === defaultDuration;
-    if (plan === 'plus' && isFreeBoost) {
-      const nextFree = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-      boostData.nextFreeBoostAvailableAt = nextFree.toISOString();
-    }
-
-    const updatedUser: User = { ...user, boostData };
-
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-    setUser(updatedUser);
-
-    try {
-      await boostServiceActivateBoost(user.id, durationHours);
-      console.log('[Auth] Boost synced to Supabase');
-    } catch (err) {
-      console.log('[Auth] Supabase boost sync failed, local state updated:', err);
-    }
-
-    return { success: true, message: `Boost activated! Your profile will be prioritized for ${durationHours} hours.` };
+  // Profile (renter) boosts are OFF (Errol, Dec 7 2026: renter payments stay off, no renter boost purchase).
+  // These used to mark the profile boosted locally and insert into public.boosts without any payment;
+  // client writes to public.boosts are revoked by draft 73. Listing boosts for hosts live in listingBoostService.
+  const PROFILE_BOOSTS_OFF = { success: false, message: 'Profile boosts are coming soon.' } as const;
+  const activateBoost = async (_durationHoursParam?: number): Promise<{ success: boolean; message: string }> => {
+    if (!user) return { success: false, message: 'Not logged in' };
+    return { ...PROFILE_BOOSTS_OFF };
   };
 
-  const purchaseBoost = async (price: number = 4.99, durationHours: number = 12): Promise<{ success: boolean; message: string }> => {
-    if (!user) {
-      return { success: false, message: 'Not logged in' };
-    }
-
-    return activateBoost(durationHours);
+  const purchaseBoost = async (_price?: number, _durationHours?: number): Promise<{ success: boolean; message: string }> => {
+    if (!user) return { success: false, message: 'Not logged in' };
+    return { ...PROFILE_BOOSTS_OFF };
   };
 
   const checkAndUpdateBoostStatus = async () => {
@@ -1869,7 +1831,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user.boostData?.isBoosted && user.boostData.boostExpiresAt) {
       if (new Date().getTime() >= new Date(user.boostData.boostExpiresAt).getTime()) {
         const plan = user.subscription?.plan || 'basic';
-        let notifBody = 'Boost again starting at $2.99 to stay at the top';
+        let notifBody = 'Your profile boost has ended.';
         if (plan === 'plus') {
           const nextFree = user.boostData.nextFreeBoostAvailableAt;
           notifBody = nextFree
@@ -1913,6 +1875,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const purchaseUndoPass = async (): Promise<{ success: boolean; message: string }> => {
+    if (!RENTER_PAYMENTS_ENABLED) {
+      return { success: false, message: RENTER_UPGRADES_COMING_COPY };
+    }
     if (!user) {
       return { success: false, message: 'Not logged in' };
     }
@@ -1996,7 +1961,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       current,
       reason: userPlan === 'basic'
         ? 'Basic users can have 3 active chats at once. Close a chat to start a new one.'
-        : `You've reached your active chat limit (${current}/${limit}). Upgrade to Elite for unlimited chats!`,
+        : `You've reached your active chat limit (${current}/${limit}). Optional paid upgrades are coming; they are not available to purchase yet.`,
     };
   };
 
@@ -2062,7 +2027,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           canRewind: false, 
           remaining: 0, 
           limit,
-          message: 'Daily rewind limit reached (5/5). Upgrade to Elite for unlimited rewinds or wait until tomorrow!'
+          message: 'Daily rewind limit reached (5/5). Optional paid upgrades are coming; they are not available to purchase yet. You can also wait until tomorrow.'
         };
       }
     }
@@ -2104,7 +2069,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canRewind: false, 
         remaining: 0, 
         limit,
-        message: 'Daily rewind used (1/1). Watch an ad, purchase a 24h undo pass, or upgrade to Plus (5 rewinds/day)!'
+        message: 'Daily rewind used (1/1). Optional paid upgrades are coming; they are not available to purchase yet.'
       };
     }
 
@@ -2260,7 +2225,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canSuperLike: false, 
       remaining: 0, 
       limit,
-      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. ${userPlan === 'basic' ? 'Watch an ad, upgrade to Plus for 3/day, or Elite for unlimited!' : 'Upgrade to Elite for unlimited!'}` 
+      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. Optional paid upgrades are coming; they are not available to purchase yet.` 
     };
   };
 
@@ -2472,7 +2437,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canView: false,
       remaining: 0,
       limit,
-      message: `You've reached your daily listing view limit (${limit}/${limit}). Upgrade to Plus for unlimited views!`,
+      message: `You've reached your daily listing view limit (${limit}/${limit}). Optional paid upgrades are coming; they are not available to purchase yet.`,
     };
   };
 
@@ -2527,95 +2492,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const remaining = Math.max(0, DAILY_LIMIT - todayCards.length);
     if (remaining <= 0) {
-      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Upgrade to Plus or Elite for unlimited interests.' };
+      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Optional paid upgrades are coming; they are not available to purchase yet.' };
     }
 
     return { canSend: true, remaining };
   };
 
-  const resetSuperInterestMonthly = (): { usedThisMonth: number; lastResetDate: string } => {
-    if (!user) return { usedThisMonth: 0, lastResetDate: new Date().toISOString() };
-    const data = user.superInterestData;
-    const now = new Date();
-    if (data?.lastResetDate) {
-      const lastReset = new Date(data.lastResetDate);
-      if (lastReset.getMonth() !== now.getMonth() || lastReset.getFullYear() !== now.getFullYear()) {
-        return { usedThisMonth: 0, lastResetDate: now.toISOString() };
-      }
-      return { usedThisMonth: data.usedThisMonth, lastResetDate: data.lastResetDate };
-    }
-    return { usedThisMonth: 0, lastResetDate: now.toISOString() };
-  };
+  // Super Interests: the balance lives on the server (draft 75 super_interest_balances, read via get_my_super_interest_balance).
+  // Renters get 1 free per week, Plus 5 free per month, Elite unlimited; bought packs are paid credits.
+  // These helpers only mirror the server for display. Sending always goes through send_super_interest.
+  const [superInterestServerBalance, setSuperInterestServerBalance] = useState<SuperInterestBalance | null>(null);
+  const refreshSuperInterestBalance = useCallback(async (): Promise<SuperInterestBalance | null> => {
+    if (!user?.id) { setSuperInterestServerBalance(null); return null; }
+    const b = await getMySuperInterestBalance();
+    setSuperInterestServerBalance(b);
+    return b;
+  }, [user?.id]);
+  useEffect(() => { refreshSuperInterestBalance(); }, [refreshSuperInterestBalance]);
+
+  const serverSuperInterestRemaining = (b: SuperInterestBalance): number =>
+    b.unlimited ? 999 : (b.freeRemaining ?? 0) + b.paidCredits;
 
   const canSendSuperInterest = (): { canSend: boolean; remaining: number; reason?: string } => {
     if (!user) return { canSend: false, remaining: 0, reason: 'Not logged in' };
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    if (plan === 'elite') {
-      return { canSend: true, remaining: 999 };
+    const b = superInterestServerBalance;
+    if (!b) {
+      // Balance not loaded (or drafts not applied yet): let the server decide when the renter sends.
+      return { canSend: true, remaining: 0 };
     }
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const remaining = Math.max(0, 5 - monthData.usedThisMonth);
-      const purchased = user.purchases?.superInterestsRemaining || 0;
-      const total = remaining + purchased;
-      if (total <= 0) return { canSend: false, remaining: 0, reason: 'No Super Interests remaining this month. Buy more for $0.99 each.' };
-      return { canSend: true, remaining: total };
+    const remaining = serverSuperInterestRemaining(b);
+    if (remaining <= 0) {
+      return { canSend: false, remaining: 0, reason: 'No Super Interests left. Buy a Super Interest pack or upgrade to Plus.' };
     }
-    const purchased = user.purchases?.superInterestsRemaining || 0;
-    if (purchased <= 0) return { canSend: false, remaining: 0, reason: 'Buy Super Interests for $0.99 each or upgrade to Plus for 5 free per month.' };
-    return { canSend: true, remaining: purchased };
+    return { canSend: true, remaining };
   };
 
   const getSuperInterestCount = (): number => {
-    if (!user) return 0;
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    if (plan === 'elite') return 999;
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const freeRemaining = Math.max(0, 5 - monthData.usedThisMonth);
-      return freeRemaining + (user.purchases?.superInterestsRemaining || 0);
-    }
-    return user.purchases?.superInterestsRemaining || 0;
+    if (!user || !superInterestServerBalance) return 0;
+    return serverSuperInterestRemaining(superInterestServerBalance);
   };
 
+  /**
+   * @deprecated Super Interest credits are spent by the server when a Super Interest is sent
+   * (send_super_interest). This no longer changes any stored balance; it only refreshes the server balance.
+   */
   const useSuperInterestCredit = async (): Promise<void> => {
-    if (!user) return;
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    const prevTotal = user.superInterestData?.totalSent || 0;
-    if (plan === 'elite') {
-      const updated = {
-        ...user,
-        superInterestData: { ...user.superInterestData, usedThisMonth: user.superInterestData?.usedThisMonth || 0, lastResetDate: user.superInterestData?.lastResetDate || new Date().toISOString(), totalSent: prevTotal + 1 },
-      };
-      await StorageService.setCurrentUser(updated);
-      await StorageService.addOrUpdateUser(updated);
-      setUser(updated);
-      return;
-    }
-    if (plan === 'plus') {
-      const monthData = resetSuperInterestMonthly();
-      const freeRemaining = Math.max(0, 5 - monthData.usedThisMonth);
-      if (freeRemaining > 0) {
-        const updated = {
-          ...user,
-          superInterestData: { usedThisMonth: monthData.usedThisMonth + 1, lastResetDate: monthData.lastResetDate, totalSent: prevTotal + 1 },
-        };
-        await StorageService.setCurrentUser(updated);
-        await StorageService.addOrUpdateUser(updated);
-        setUser(updated);
-        return;
-      }
-    }
-    const current = user.purchases?.superInterestsRemaining || 0;
-    if (current <= 0) return;
-    const updated = {
-      ...user,
-      purchases: { ...user.purchases, superInterestsRemaining: current - 1 },
-      superInterestData: { ...user.superInterestData, usedThisMonth: user.superInterestData?.usedThisMonth || 0, lastResetDate: user.superInterestData?.lastResetDate || new Date().toISOString(), totalSent: prevTotal + 1 },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
+    await refreshSuperInterestBalance();
   };
 
   const canSendColdMessage = async (): Promise<{ canSend: boolean; remaining: number; reason?: string }> => {
@@ -2691,7 +2613,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 10 daily Pi questions. Upgrade to Plus for unlimited access, or check back tomorrow!",
+        message: "You've used your 10 daily Pi questions. Optional paid upgrades are coming; they are not available to purchase yet. You can also check back tomorrow.",
       };
     }
 
@@ -2721,7 +2643,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 3 daily compatibility checks. Upgrade to Plus for unlimited Pi matching!",
+        message: "You've used your 3 daily compatibility checks. Optional paid upgrades are coming; they are not available to purchase yet.",
       };
     }
 
@@ -2912,23 +2834,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(updated);
   };
 
-  const purchaseListingBoost = async (propertyId: string): Promise<{ success: boolean; message: string }> => {
+  // Listing boosts are bought from a listing's Boost screen (Stripe Checkout on the web, credits via the
+  // activate_listing_boost RPC). This used to "boost" locally (half a day) with no payment.
+  const purchaseListingBoost = async (_propertyId: string): Promise<{ success: boolean; message: string }> => {
     if (!user) return { success: false, message: 'Not logged in' };
-    const expiresAtDate = new Date();
-    expiresAtDate.setHours(expiresAtDate.getHours() + 12);
-    const expiresAt = expiresAtDate.toISOString();
-    const currentBoosts = user.purchases?.listingBoosts || [];
-    const updated = {
-      ...user,
-      purchases: {
-        ...user.purchases,
-        listingBoosts: [...currentBoosts, { propertyId, expiresAt: expiresAt.toISOString() }],
-      },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
-    return { success: true, message: 'Listing boosted for 12 hours!' };
+    return { success: false, message: "Open the listing's Boost screen to boost it." };
   };
 
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {
@@ -2949,17 +2859,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: 'Purchase complete! Now complete ID verification to activate your Host Verification Badge.' };
   };
 
+  /**
+   * Buying Super Interests happens through Stripe Checkout on the web (WebProfileBoost: Super Interest packs,
+   * purchaseType 'super_interest_pack'). Credits are added by the Stripe webhook on the server. This browser-storage
+   * purchase is removed.
+   */
   const purchaseSuperInterest = async (): Promise<{ success: boolean; message: string }> => {
-    if (!user) return { success: false, message: 'Not logged in' };
-    const current = user.purchases?.superInterestsRemaining || 0;
-    const updated = {
-      ...user,
-      purchases: { ...user.purchases, superInterestsRemaining: current + 1 },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
-    return { success: true, message: 'Super Interest purchased!' };
+    return { success: false, message: 'Buy Super Interest packs at rhomeapp.io under Boost your profile.' };
   };
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
@@ -3233,6 +3139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     upgradeHostPlan, downgradeHostPlan, getHostPlan,
     canAddListing, canRespondToInquiry, useInquiryResponse,
     purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest,
+    superInterestServerBalance, refreshSuperInterestBalance,
     completeOnboardingStep, cancelHostSubscriptionAtPeriodEnd,
     reactivateHostSubscription, softDeleteAccount, recoverDeletedAccount,
     updateLastActive, activeMode: effectiveMode, canSwitchMode, isFirstTimeHost,

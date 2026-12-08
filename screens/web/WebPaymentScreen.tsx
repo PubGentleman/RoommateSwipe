@@ -8,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PLANS, resolvePlanId, OWNER_ATTESTATION_TEXT, type PlanDef } from '../../supabase/functions/_shared/pricing.ts';
 import { createCheckoutSession, CheckoutBillingCycle, CheckoutPlanType } from '../../services/paymentService';
 
-// Prices come from the single source of truth (pricing.ts). Renters are free: no renter checkout.
+// Prices come from the single source of truth (pricing.ts). Renter payments stay off: no renter checkout.
 function canonicalPlan(plan: string): PlanDef | null {
   const raw = (plan || '').trim().toLowerCase();
   if (!raw) return null;
@@ -89,7 +89,7 @@ export default function WebPaymentScreen() {
   const onPay = async () => {
     if (!user) { notify('Please log in to continue'); return; }
     const def = canonicalPlan(plan);
-    if (!def || def.accountType === 'renter') { notify('Rhome is free for renters. There is nothing to pay.'); return; }
+    if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Optional paid upgrades are coming; they are not available to purchase yet.'); return; }
     if (def.monthlyCents == null) { notify('This plan is a custom contract. Please contact us.'); return; }
     if (!def.monthlyCents) { notify('This plan is free. There is nothing to pay.'); return; }
     if (Platform.OS !== 'web') { notify('Web checkout is web-only.'); return; }

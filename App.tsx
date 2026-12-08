@@ -140,6 +140,7 @@ function ThemedNavigation() {
             WebListingPerformance: 'host/listings/:id/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
             WebBoostPacks: 'host/boosts/packs',
+            WebProfileBoost: 'profile/boost',
             WebDownloadData: 'account/download-data',
             WebHostOnboarding: 'host/onboarding',
             WebPaymentSuccess: 'payment/success',

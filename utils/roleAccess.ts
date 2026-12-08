@@ -166,7 +166,7 @@ const RENTER_ROUTES = names(`
   WebRoommates WebGroups WebMyGroup WebNewGroup WebGroupSetup WebRoommateDetail WebRoommateOnboarding
   WebPlaceSeekerOnboarding WebApartmentPreferences WebSavedListings WebSavedSearches WebWhoLikedMe WebMatchesList
   WebMyInterests WebOpenGroups WebRequestJoinGroup WebJoinRequests WebGroupInvite WebInviteRoommates WebApartmentGroup
-  WebGroupApartmentSuggestions WebMatchPriorities
+  WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost
 `);
 
 /** Agent-only and company-only screens (onboarding screens stay open: the account is not typed yet). */

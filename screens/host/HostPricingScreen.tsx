@@ -21,6 +21,7 @@ import {
 import { BUNDLE_LABELS } from '../../utils/entitlements';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
+import { BOOST_TIERS, formatCents } from '../../supabase/functions/_shared/boosts.ts';
 const ACCENT = '#FF6B6B';
 
 const GOLD = '#ffd700';
@@ -31,8 +32,9 @@ const ONE_TIME_PURCHASES = [
   {
     id: 'boost',
     name: 'Listing Boost',
-    desc: '12 hours of boosted visibility — appear at the top of results in your city',
-    price: '$4.99',
+    // Catalog: 24 hours $2.99 / 3 days $4.99 / 7 days $7.99 (Errol, Dec 7 2026). In-app checkout isn't built: Coming soon.
+    desc: `${BOOST_TIERS.quick.durationText}, ${BOOST_TIERS.standard.durationText} or ${BOOST_TIERS.extended.durationText} at the top of renter search`,
+    price: `from ${formatCents(BOOST_TIERS.quick.cents)}`,
     btnLabel: 'Boost',
     icon: 'trending-up' as const,
     iconColor: '#ff7b6b',
@@ -65,7 +67,7 @@ export const HostPricingScreen = () => {
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { user, getHostPlan, upgradeHostPlan, downgradeHostPlan, purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest, isFirstTimeHost, completeHostOnboarding } = useAuth();
+  const { user, getHostPlan, upgradeHostPlan, downgradeHostPlan, isFirstTimeHost, completeHostOnboarding } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { processPayment } = useStripePayment();
   const { restore } = useRevenueCat();
@@ -168,35 +170,9 @@ export const HostPricingScreen = () => {
     }
   };
 
-  const handlePurchase = async (id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (id === 'boost') {
-      const confirmed = await confirm({ title: 'Listing Boost', message: 'Boost a listing for $4.99 (12 hours)?', confirmText: 'Purchase', variant: 'info' });
-      if (confirmed) {
-        purchaseListingBoost('');
-        await showAlert({ title: 'Purchased', message: 'Listing Boost activated for 12 hours!', variant: 'success' });
-      }
-    } else if (id === 'verify') {
-      const confirmed = await confirm({ title: 'Host Verification', message: 'Get verified for $9.99 (one-time)? You will need to complete ID verification to activate your badge.', confirmText: 'Purchase', variant: 'info' });
-      if (confirmed) {
-        const result = await purchaseHostVerification();
-        if (result.success) {
-          const goVerify = await confirm({ title: 'Payment Successful', message: 'Complete your ID verification to activate the Host Verification Badge.', confirmText: 'Verify Now', cancelText: 'Later', variant: 'success' });
-          if (goVerify) {
-            navigation.navigate('Profile', { screen: 'Verification', params: { fromHostPurchase: true } });
-          }
-        } else {
-          await showAlert({ title: 'Notice', message: result.message, variant: 'info' });
-        }
-      }
-    } else if (id === 'super') {
-      const confirmed = await confirm({ title: 'Super Interest', message: 'Purchase Super Interest for $0.99?', confirmText: 'Purchase', variant: 'info' });
-      if (confirmed) {
-        purchaseSuperInterest();
-        await showAlert({ title: 'Purchased', message: 'Super Interest ready to use!', variant: 'success' });
-      }
-    }
-  };
+  // One-time purchases have no in-app checkout yet, so every row is a disabled "Coming soon" button.
+  // (Before Dec 7 2026 the boost and verification rows "purchased" without taking any payment.)
+  // Hosts can buy listing boosts on the web (Stripe Checkout) from a listing's Boost button.
 
   const getCTAStyle = (plan: HostPlanTier) => {
     if (plan.isContactSales) return 'primary';
@@ -371,10 +347,15 @@ export const HostPricingScreen = () => {
               </View>
               <View style={styles.oneshotPriceCol}>
                 <Text style={styles.oneshotAmount}>{item.price}</Text>
-                <Pressable onPress={() => handlePurchase(item.id)}>
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.oneshotBuy}>
-                    <Text style={styles.oneshotBuyText}>{item.btnLabel}</Text>
-                  </LinearGradient>
+                <Pressable
+                  disabled
+                  accessibilityState={{ disabled: true }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.name}: coming soon`}
+                >
+                  <View style={[styles.oneshotBuy, { opacity: 0.5 }]}>
+                    <Text style={styles.oneshotBuyText}>Coming soon</Text>
+                  </View>
                 </Pressable>
               </View>
             </View>

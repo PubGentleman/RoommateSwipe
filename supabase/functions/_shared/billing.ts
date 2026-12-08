@@ -8,7 +8,7 @@
  *   is the only mapping between the two.
  * - Stripe customer ids live on public.subscriptions.stripe_customer_id (not client-readable).
  */
-import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId } from './pricing.ts';
+import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY, type PlanDef, type PlanId } from './pricing.ts';
 
 export type BillingCycle = 'monthly' | '3month' | 'annual';
 export const BILLING_CYCLES: BillingCycle[] = ['monthly', '3month', 'annual'];
@@ -81,6 +81,24 @@ export class PurchaseError extends Error {
   constructor(message: string, status = 400) { super(message); this.status = status; }
 }
 
+/** A-la-carte renter SKUs (undo pass, Super Interest, message credit). Not for sale until Errol says go. */
+export const RENTER_ONE_OFF_PURCHASE_TYPES: readonly string[] = [
+  'undo_pass', 'undo', '24hr_pass', '24h_pass', '24_hour_undo_pass',
+  'super_interest', 'super_interests',
+  'message_credit', 'message_pack', 'chat_pack',
+];
+
+export function isRenterOneOffPurchaseType(type: string | null | undefined): boolean {
+  return RENTER_ONE_OFF_PURCHASE_TYPES.includes(String(type ?? '').trim().toLowerCase());
+}
+
+/** 403 if this is a renter one-off and renter payments are off; otherwise null. */
+export function refuseRenterOneOffPurchase(type: string | null | undefined): PurchaseError | null {
+  if (RENTER_PAYMENTS_ENABLED) return null;
+  if (!isRenterOneOffPurchaseType(type)) return null;
+  return new PurchaseError(RENTER_UPGRADES_COMING_COPY, 403);
+}
+
 /**
  * Resolve what the caller is allowed to buy. `body.plan` is only a NAME; it must be a paid, non-contract
  * catalog plan that matches the caller's account type. Client-supplied planType/priceId/amount are ignored.
@@ -90,7 +108,7 @@ export async function resolvePurchase(admin: any, userId: string, body: any): Pr
   const rawPlan = String(body?.plan ?? '').trim().toLowerCase();
   const def = (PLANS as Record<string, PlanDef>)[rawPlan] ?? (rawPlan in LEGACY_PLAN_MAP ? PLANS[resolvePlanId(rawPlan)] : undefined);
   if (!rawPlan || !def) throw new PurchaseError('Unsupported plan');
-  if (def.accountType === 'renter') throw new PurchaseError('Renters are free — there is nothing to buy.');
+  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Optional paid upgrades are coming; they are not available to purchase yet.');
   if (def.contractOnly) throw new PurchaseError('This plan is a custom contract. Please contact us.');
   const cycle = String(body?.billingCycle ?? 'monthly') as BillingCycle;
   if (!(BILLING_CYCLES as string[]).includes(cycle)) throw new PurchaseError(`Unsupported billing cycle: ${cycle}`);

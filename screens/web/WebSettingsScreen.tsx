@@ -1,4 +1,5 @@
 import React from 'react';
+import { isProfileBoostLive } from '../../services/profileBoostService';
 import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { useNavigation } from '@react-navigation/native';
@@ -191,6 +192,19 @@ export default function WebSettingsScreen() {
           </Card>
         ) : null}
 
+        {/* Renter profile boost + Super Interests (Errol, Dec 7 2026) */}
+        {isRenter ? (
+          <Card style={{ marginBottom: 18 }}>
+            <H3 style={{ marginBottom: 8 }}>Boosts & Super Interests</H3>
+            <Row
+              title="Boost your profile"
+              subtitle={isProfileBoostLive() ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : 'Profile boosts are coming soon.'}
+              action={<Button label={isProfileBoostLive() ? 'See options' : 'Coming soon'} variant="outline" size="sm" disabled={!isProfileBoostLive()} onPress={() => go('WebProfileBoost')} />}
+              last
+            />
+          </Card>
+        ) : null}
+
         {/* Notifications */}
         <Card style={{ marginBottom: 18 }}>
           <AppearancePicker />
@@ -221,12 +235,12 @@ export default function WebSettingsScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter (free)</Text>
-                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free for renters</Sub>
+                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free to use</Sub>
               </View>
               <Badge variant="success">Active</Badge>
             </View>
             <Sub style={{ fontSize: 13, color: C.ink2, marginTop: 12, lineHeight: 20 }}>
-              Unlimited matches, priority support, and advanced filters
+              Core matching and messaging are included. Profile boosts and Super Interest packs are available. Other renter upgrades are coming soon.
             </Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
               <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebPlans')} style={{ flex: 1 }} />

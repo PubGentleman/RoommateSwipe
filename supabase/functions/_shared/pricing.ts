@@ -3,7 +3,7 @@
  * Nov 30 2026 ~5:59 PM ET; /home/box/shared/roommateswipe/pricing-suggestion.md §1.2, §2, §6).
  * Flat monthly plans with a monthly claim allowance — nothing priced per claim, per group,
  * per renter or per lease (Legal Addendum B §B6). Annual = 2 months free (10 × monthly).
- * Renters are always free. FILES ONLY: no live Stripe/RevenueCat products are created.
+ * Renter payments stay off: optional paid renter upgrades are not for sale yet. FILES ONLY: no live Stripe/RevenueCat products are created.
  */
 export type AccountType = 'renter' | 'host' | 'agent' | 'company';
 export type PlanId =
@@ -75,12 +75,12 @@ export const PLANS: Record<PlanId, PlanDef> = {
   host_starter: def('host_starter', 'host', { ...NONE, label: 'Host Starter', monthlyCents: 2499, claimsPerMonth: 5, activeGroups: 3, listings: 5, seats: 1, outreachPerDay: 3, outreachPerHour: 2, piCallsPerMonth: 30, aiChatPerDay: 20, shortlist: 0, freeBoostsPerMonth: 1, freeBoostHours: 24, simultaneousBoosts: 1, groupProfileAccess: 'full', listingPosition: 'priority', verifiedBadge: true, features: ['5 listings', '1 free boost a month'] }),
   host_pro: def('host_pro', 'host', { ...NONE, label: 'Host Pro', monthlyCents: 5499, claimsPerMonth: 15, activeGroups: 5, listings: -1, seats: 1, outreachPerDay: 5, outreachPerHour: 2, piCallsPerMonth: 100, aiChatPerDay: 100, shortlist: 0, freeBoostsPerMonth: 1, freeBoostHours: 24, simultaneousBoosts: 3, groupProfileAccess: 'full', listingPosition: 'top', analyticsLevel: 'advanced', verifiedBadge: true, features: ['Unlimited listings', '1 free boost a month'] }),
   host_business: def('host_business', 'host', { ...NONE, label: 'Host Business', monthlyCents: 10999, claimsPerMonth: 40, activeGroups: 10, listings: -1, seats: 1, outreachPerDay: 10, outreachPerHour: 3, piCallsPerMonth: 200, aiChatPerDay: 200, shortlist: 0, freeBoostsPerMonth: 2, freeBoostHours: 24, simultaneousBoosts: 10, groupProfileAccess: 'full', listingPosition: 'featured', analyticsLevel: 'advanced', branding: true, dedicatedSupport: true, verifiedBadge: true, features: ['40 claims a month (fair use)', '2 free boosts a month'] }),
-  renter_free: def('renter_free', 'renter', { ...NONE, label: 'Renter (free)', monthlyCents: 0, claimsPerMonth: 0, activeGroups: 0, listings: 0, seats: 1, outreachPerDay: 0, outreachPerHour: 0, piCallsPerMonth: 0, aiChatPerDay: 5, shortlist: 0, freeBoostsPerMonth: 0, freeBoostHours: null, simultaneousBoosts: 0, features: ['Free for renters'] }),
+  renter_free: def('renter_free', 'renter', { ...NONE, label: 'Renter (free)', monthlyCents: 0, claimsPerMonth: 0, activeGroups: 0, listings: 0, seats: 1, outreachPerDay: 0, outreachPerHour: 0, piCallsPerMonth: 0, aiChatPerDay: 5, shortlist: 0, freeBoostsPerMonth: 0, freeBoostHours: null, simultaneousBoosts: 0, features: ['Free to use', 'Optional paid upgrades are coming; they are not available to purchase yet'] }),
 };
 
 /**
  * Renter Pi per-day caps (pi-rerank-deck, pi-match-insight, pi-parse-preferences, ai-match-assistant).
- * Renters are free; legacy 'plus'/'elite' rows (beta grants, no money) keep their old caps until
+ * Renter payments stay off; legacy 'plus'/'elite' rows (beta grants, no money) keep their old caps until
  * they lapse. One copy here instead of four in the Edge Functions.
  */
 export const RENTER_PI_PER_DAY: Record<string, number> = { free: 5, basic: 5, renter_free: 5, plus: 50, elite: 200 };
@@ -188,6 +188,25 @@ export function priceLabel(p: PlanDef, cycle: 'monthly' | 'annual' = 'monthly'):
   const s = (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
   return cycle === 'annual' ? `$${s}/yr` : `$${s}/mo`;
 }
+
+
+/**
+ * Public pricing copy (Errol, Dec 2 2026). Free version for renters and hosts, with
+ * optional paid upgrades. Renter payments stay off — do not offer a renter purchase.
+ * Never claim renters will never pay.
+ */
+export const RHOME_FREE_TO_USE_COPY =
+  "Rhome is free to use for renters and hosts. Optional paid upgrades are coming; they are not available to purchase yet for renters.";
+export const RENTER_FREE_NOW_COPY =
+  "Rhome is free to use for renters. Optional paid upgrades are coming; they are not available to purchase yet.";
+export const RENTER_UPGRADES_COMING_COPY =
+  "Optional paid upgrades are coming; they are not available to purchase yet.";
+export const RENTER_UPGRADES_COMING_SHORT = 'Upgrades coming';
+export const HOST_START_FREE_COPY =
+  'Start free with 1 listing. Upgrade any time for more.';
+
+/** Renter payments stay off until Errol says go. */
+export const RENTER_PAYMENTS_ENABLED = false;
 
 /** Wording guard for plan names, Stripe products and UI copy (§B6 #6). */
 export function forbiddenPricingWording(text: string): string | null {

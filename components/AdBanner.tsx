@@ -23,7 +23,7 @@ export const AdBanner = ({ placement, userPlan }: AdBannerProps) => {
         onPress={() => (navigation as any).navigate('Payment')}
         hitSlop={8}
       >
-        <Text style={styles.upgradeLink}>Remove Ads — Upgrade to Plus</Text>
+        <Text style={styles.upgradeLink}>Remove Ads — upgrades coming</Text>
       </Pressable>
     </View>
   );

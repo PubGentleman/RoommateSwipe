@@ -573,19 +573,8 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseUndoPass = async () => {
-    setProcessingUndoPass(true);
-    const result = await purchaseUndoPass();
-    setProcessingUndoPass(false);
-    
-    if (result.success) {
-      setShowUndoUpgradeModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      if (result.message.includes('payment method')) {
-        (navigation as any).navigate('Plans');
-        setShowUndoUpgradeModal(false);
-      }
-    }
+    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    return;
   };
 
   const handleMessageGroup = async (group: any) => {
@@ -661,34 +650,8 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseMessageCredit = async () => {
-    setProcessingMessagePurchase(true);
-    
-    // NOTE: This is a simulated payment flow for demonstration purposes.
-    // In a production app, you would need to:
-    // 1. Set up a backend API server (Express, etc.)
-    // 2. Create a Stripe payment intent for $0.99
-    // 3. Handle the payment confirmation
-    // 4. Grant the message credit upon successful payment
-    // 5. Track message credits in user data
-    
-    // Simulated payment processing (1 second delay)
-    setTimeout(async () => {
-      // In production, this would only execute after successful payment
-      const users = await StorageService.getUsers();
-      const currentUser = users.find(u => u.id === user?.id);
-      if (currentUser) {
-        // In production: increment message credits
-        // currentUser.messageCredits = (currentUser.messageCredits || 0) + 1;
-        // await StorageService.updateUser(currentUser);
-      }
-      
-      setProcessingMessagePurchase(false);
-      setShowMessageModal(false);
-      if (messageTargetUserId) {
-        await handleSendDirectMessage(messageTargetUserId);
-      }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }, 1000);
+    // Renter payments stay off until Errol says go. Do not charge, grant a credit, or send the message.
+    return;
   };
 
   const handleUpgradeForMessaging = () => {
@@ -1814,12 +1777,14 @@ export const GroupsScreen = () => {
             
             <View style={styles.vipModalActions}>
               <Pressable
-                style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: processingUndoPass ? 0.7 : 1 }]}
-                onPress={handlePurchaseUndoPass}
-                disabled={processingUndoPass}
+                style={[styles.vipModalButton, { backgroundColor: theme.warning, opacity: 0.5 }]}
+                disabled
+                accessibilityState={{ disabled: true }}
+                accessibilityRole="button"
+                accessibilityLabel="Coming soon"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  {processingUndoPass ? 'Processing...' : 'Get 24hr Pass - $1.99'}
+                  Coming soon
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -1830,7 +1795,7 @@ export const GroupsScreen = () => {
                 }}
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Upgrade to Plus
+                  Upgrades coming
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -2183,12 +2148,14 @@ export const GroupsScreen = () => {
             
             <View style={styles.vipModalActions}>
               <Pressable
-                style={[styles.vipModalButton, { backgroundColor: theme.primary, opacity: processingMessagePurchase ? 0.7 : 1 }]}
-                onPress={handlePurchaseMessageCredit}
-                disabled={processingMessagePurchase}
+                style={[styles.vipModalButton, { backgroundColor: theme.primary, opacity: 0.5 }]}
+                disabled
+                accessibilityState={{ disabled: true }}
+                accessibilityRole="button"
+                accessibilityLabel="Coming soon"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  {processingMessagePurchase ? 'Processing...' : 'Send Message - $0.99'}
+                  Coming soon
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -2196,7 +2163,7 @@ export const GroupsScreen = () => {
                 onPress={handleUpgradeForMessaging}
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Upgrade to Plus
+                  Upgrades coming
                 </ThemedText>
               </Pressable>
               <Pressable

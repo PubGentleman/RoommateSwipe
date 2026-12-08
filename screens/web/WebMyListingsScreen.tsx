@@ -130,7 +130,9 @@ export default function WebMyListingsScreen() {
 
   const hostPlan = (getHostPlan?.() as HostPlanType) || 'free';
   const planTier = hostPlan.replace(/^(agent_|company_)/, '');
-  const canFeature = planTier === 'business' || planTier === 'enterprise';
+  // There is no separate "featured" switch (no listings.is_featured column): featured placement = a live 3-day or 7-day boost.
+  const canFeature = false;
+  void planTier;
   const limitInfo = canAddListing ? canAddListing(counts.active) : { allowed: true, limit: 0 };
   const hasFiniteLimit = !!limitInfo && limitInfo.limit > 0;
   const showLimitBanner = hasFiniteLimit && counts.active >= limitInfo.limit;
@@ -195,16 +197,8 @@ export default function WebMyListingsScreen() {
     } catch (e: any) { notify(`Could not delete: ${e?.message || 'unknown error'}`); }
   };
 
-  const toggleFeatured = async (p: Property) => {
-    if (!canFeature) {
-      notify('Featured listings require the Business plan. Upgrade to feature your listings.');
-      return;
-    }
-    try {
-      await updateListing(p.id, { is_featured: !(p as any).featured }, user?.id);
-      notify((p as any).featured ? 'Removed from featured' : 'Listing featured');
-      load();
-    } catch (e: any) { notify(`Could not update: ${e?.message || 'unknown error'}`); }
+  const toggleFeatured = (_p: Property) => {
+    notify('Featured placement comes with a 3-day or 7-day boost. Tap Boost on the listing.');
   };
 
   const handleAddListing = () => {

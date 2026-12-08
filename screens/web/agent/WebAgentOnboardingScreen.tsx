@@ -9,7 +9,7 @@ import { uploadAgentLicenseDocument } from '../../../services/profileService';
 
 const BENEFITS = [
   { icon: 'users' as const, text: 'Reach renters, including ID-verified ones' },
-  { icon: 'dollar-sign' as const, text: 'No listing fees — free to post and manage' },
+  { icon: 'dollar-sign' as const, text: 'Start free with 1 listing. Upgrade any time for more.' },
   { icon: 'zap' as const, text: 'Smart AI matching connects your listings to ideal tenants' },
   { icon: 'bell' as const, text: 'Instant notifications when renters show interest' },
 ];

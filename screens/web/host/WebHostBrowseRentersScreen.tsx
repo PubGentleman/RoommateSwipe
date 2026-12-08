@@ -15,6 +15,7 @@ import {
 } from '../../../services/agentMatchmakerService';
 import { getHostRecommendations } from '../../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../../utils/piReorder';
+import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../../services/profileBoostService';
 import { HOST_PI_RANKING_ENABLED } from '../../../constants/noLicenseFlags';
 import type { Property } from '../../../types/models';
 
@@ -58,6 +59,7 @@ export default function WebHostBrowseRentersScreen() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [petsOk, setPetsOk] = useState(false);
   const [sort, setSort] = useState<typeof SORTS[number]>('Match score');
+  const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   const [piActive, setPiActive] = useState(false);
@@ -78,10 +80,11 @@ export default function WebHostBrowseRentersScreen() {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const [{ data: rawListings }, { data: rawRenters }, sids] = await Promise.all([
+      const [{ data: rawListings }, { data: rawRenters }, sids, liveIds] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
         supabase.from('users').select(USER_WITH_PROFILE_HOST_VIEW_SELECT).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
+        fetchLiveProfileBoostUserIds(),
       ]);
 
       const myListings: Property[] = (rawListings || []).map((l: any) => ({
@@ -135,6 +138,7 @@ export default function WebHostBrowseRentersScreen() {
       });
       setRenters(mapped);
       setShortlisted(new Set(sids || []));
+      setLiveBoosts(liveIds || new Set());
     } catch (e) {
       console.warn('[WebHostBrowseRenters] load error', e);
     } finally {
@@ -221,8 +225,10 @@ export default function WebHostBrowseRentersScreen() {
     }
     // Pi may only REORDER (Legal G1): suggested renters first, everyone else after, nobody removed.
     if (HOST_PI_RANKING_ENABLED && piActive && piOrder.length > 0) list = reorderWithPiFirst(list, piOrder);
+    // Paid profile boost: live-boosted renters first (expiry checked in the boosts query), with a "Boosted" label.
+    list = orderLiveBoostedFirst(list, (r) => r.id, liveBoosts);
     return list;
-  }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piOrder, sort, selectedListing]);
+  }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piOrder, sort, selectedListing, liveBoosts]);
 
   const matchPctFor = useCallback((r: AgentRenter): number => {
     if (!selectedListing) return r.compatibility ?? 60;
@@ -351,6 +357,9 @@ export default function WebHostBrowseRentersScreen() {
                     )}
                     <View pointerEvents="none" style={s.overlayContent}>
                       <Text style={s.nameText} numberOfLines={1}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                      {liveBoosts.has(r.id) ? (
+                        <View style={s.boostedPill} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
+                      ) : null}
                       <Text style={s.occText} numberOfLines={1}>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}</Text>
                       <View style={s.chipRowOverlay}>
                         {r.budgetMax ? (
@@ -397,6 +406,9 @@ export default function WebHostBrowseRentersScreen() {
                 </View>
                 <View style={{ flex: 2 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: H.ink }}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                  {liveBoosts.has(r.id) ? (
+                    <View style={[s.boostedPill, { alignSelf: 'flex-start', marginTop: 2 }]} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
+                  ) : null}
                   <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}</Small>
                 </View>
                 <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
@@ -525,4 +537,6 @@ const s = StyleSheet.create({
   statPillText: { fontSize: 12, fontWeight: '700', color: H.ink },
   tagPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
   tagPillText: { fontSize: 12, fontWeight: '600', color: H.ink2 },
+  boostedPill: { backgroundColor: 'rgba(168,85,247,0.9)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
+  boostedPillText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
 });
