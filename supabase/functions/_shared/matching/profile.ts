@@ -8,6 +8,7 @@
  */
 
 import { normTrains } from './transit.ts';
+import { isReligionRelatedTag } from './fairHousing.ts';
 
 export type Sleep = 'early' | 'late' | 'flexible' | 'irregular';
 export type Smoking = 'no' | 'outside' | 'yes';
@@ -304,7 +305,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
   const answered = num(p.budget_max) !== undefined || num(p.budget) !== undefined || num(u.budget_max) !== undefined
     || p.cleanliness != null || p.noise_tolerance != null
     || strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods).length > 0 || !!str(p.move_in_date)
-    || strArray(p.interests).length > 0 || strArray(p.dealbreakers).length > 0
+    || strArray(p.interests).some((t) => !isReligionRelatedTag(t)) || strArray(p.dealbreakers).length > 0
     || !!str(p.work_hours) || p.wfh_days != null || !!str(p.guest_policy) || normTrains(p.preferred_trains).length > 0
     // Any value that differs from the starter value was chosen by the user.
     || (str(p.sleep_schedule) !== undefined && p.sleep_schedule !== 'flexible')
@@ -356,7 +357,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
   const answered = num(pd.budget) !== undefined || num(pd.budget_max) !== undefined || num(pd.budgetMax) !== undefined || num(u.budget_max) !== undefined
     || pr.cleanliness != null || pr.noiseTolerance != null || strArray(u.preferred_neighborhoods).length > 0 || !!str(pd.neighborhood)
     || normTrains(pd.preferredTrains ?? pd.preferred_trains ?? u.required_train_lines).length > 0
-    || !!str(pr.moveInDate) || strArray(pd.interests).length > 0 || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
+    || !!str(pr.moveInDate) || strArray(pd.interests).some((t) => !isReligionRelatedTag(t)) || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
     || normGuests(pr.guestPolicy) !== undefined || !!str(pr.workHours ?? pd.workHours) || pr.wfhDays != null || pd.wfhDays != null
     || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
     || pr.smoking === true || (typeof pr.smoking === 'string' && !['no', 'false', ''].includes(pr.smoking.toLowerCase()))

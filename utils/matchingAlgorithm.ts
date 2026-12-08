@@ -1,3 +1,4 @@
+import { groupScoreWithCommute } from './groupCommuteFit';
 import { User, RoommateProfile, PiParsedPreferences } from '../types/models';
 import { getClosestNeighborhoodDistance, getZipCodeDistance } from './locationData';
 import type { MatchWeightProfile } from '../services/matchWeightService';
@@ -481,6 +482,10 @@ export function countSoftPreferenceOverlap(prefs1: PiParsedPreferences, prefs2: 
 
 export interface GroupCompatibilityResult {
   averagePairwiseScore: number;
+  /** The group number: pair average, plus commute-area overlap (10 of 100) when 2+ members set a commute (fix-everything item 7). */
+  groupScore: number;
+  commuteSimilarity: number | null;
+  commuteWarning?: string;
   minPairwiseScore: number;
   genderCompliant: boolean;
   neighborhoodOverlapBonus: number;
@@ -539,7 +544,9 @@ function memberToMatchProfile(m: User | RoommateProfile) {
 }
 
 export function calculateGroupCompatibility(
-  members: Array<User | RoommateProfile>
+  members: Array<User | RoommateProfile>,
+  /** Optional shared commute area of the group (group_commute_overlap, counts only). Adds commute-area overlap to groupScore. */
+  commute?: { membersWithCommute: number; sharedCount: number; minAreaCount?: number | null } | null,
 ): GroupCompatibilityResult {
   const pairScores: Array<{ userId1: string; userId2: string; score: number }> = [];
   const dealbreakerConflicts: string[] = [];
@@ -567,8 +574,12 @@ export function calculateGroupCompatibility(
   const avg = scores.length > 0 ? scores.reduce((s, v) => s + v, 0) / scores.length : 0;
   const min = scores.length > 0 ? Math.min(...scores) : 0;
 
+  const withCommute = groupScoreWithCommute(avg, commute);
   return {
     averagePairwiseScore: Math.round(avg),
+    groupScore: scores.length > 0 ? withCommute.score : 0,
+    commuteSimilarity: withCommute.commuteSimilarity,
+    commuteWarning: withCommute.warning,
     minPairwiseScore: Math.round(min),
     genderCompliant: checkGenderCompliance(members),
     neighborhoodOverlapBonus: calculateNeighborhoodOverlap(members),

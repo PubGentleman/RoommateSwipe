@@ -1,7 +1,7 @@
 import { BASE_WEIGHTS, CATEGORIES, type Category, DECK } from './config.ts';
 import type { MatchProfile, QuizKey } from './profile.ts';
 import { findDealbreaker, type DealbreakerHit } from './dealbreakers.ts';
-import { mentionsProtectedCharacteristic } from './fairHousing.ts';
+import { mentionsProtectedCharacteristic, isReligionRelatedTag } from './fairHousing.ts';
 import { trainsSim, commuteAreaSim } from './transit.ts';
 
 /** Optional geo helpers injected by the caller (client has utils/locationData). */
@@ -224,8 +224,9 @@ export function expensesSim(a: MatchProfile, b: MatchProfile): Sim {
 const CONFLICT_PAIRS = [['smoker', 'non_smoker'], ['pet_friendly', 'no_pets_tag'], ['early_bird', 'night_owl'], ['host_gatherings', 'rarely_guests']];
 /** Interest tags; protected-characteristic tags (e.g. religious, cultural) are dropped before scoring. */
 export function interestsSim(a: MatchProfile, b: MatchProfile): Sim {
-  const ia = a.interests.filter((t) => !mentionsProtectedCharacteristic(t.replace(/_/g, ' ')));
-  const ib = b.interests.filter((t) => !mentionsProtectedCharacteristic(t.replace(/_/g, ' ')));
+  const keep = (t: string) => !mentionsProtectedCharacteristic(t.replace(/_/g, ' ')) && !isReligionRelatedTag(t);
+  const ia = a.interests.filter(keep);
+  const ib = b.interests.filter(keep);
   if (!ia.length || !ib.length) return { s: null };
   const setA = new Set(ia);
   const overlap = ib.filter((t) => setA.has(t));

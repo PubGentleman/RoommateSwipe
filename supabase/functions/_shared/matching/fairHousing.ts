@@ -82,6 +82,21 @@ const PROTECTED_TERM_PATTERNS: RegExp[] = [
   /\b(occupation|zodiac|horoscope|astrolog\w*|aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)\b/i,
 ];
 
+/**
+ * Religion-related interest tags (Dec 7 2026, fix-everything item 9). Interest overlap is 1 of 100 points; tags that point to a
+ * religion or religious practice (incl. religious diets like halal / kosher) never count toward the score. They can still be
+ * shown when the person chose them. Kept separate from PROTECTED_TERM_PATTERNS so the AI-text check is not widened.
+ */
+const RELIGION_TAG_IDS = new Set(['halal', 'kosher', 'kosher_kitchen', 'halal_kitchen', 'religious', 'spiritual', 'faith', 'prayer']);
+const RELIGION_TAG_PATTERN = /\b(religio\w*|spiritual\w*|faith\w*|pray\w*|worship\w*|church\w*|mosque|masjid|synagogue|shul|temple|gurdwara|christian\w*|catholic|protestant|evangelical|baptist|methodist|lutheran|pentecostal|mormon|lds|orthodox|muslim|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|jain\w*|shinto|tao\w*|pagan\w*|wicca\w*|atheis\w*|agnostic\w*|bible\w*|quran|koran|torah|talmud|gospel|scripture\w*|shabbat|sabbath|ramadan|eid|lent|passover|diwali|hanukkah|chanukah|rosh hashanah|yom kippur|halal|kosher|hijab|kippah|yarmulke|imam|rabbi|pastor|priest|ministry)\b/i;
+
+export function isReligionRelatedTag(tag: string | null | undefined): boolean {
+  if (!tag) return false;
+  const t = String(tag).trim().toLowerCase();
+  if (RELIGION_TAG_IDS.has(t)) return true;
+  return RELIGION_TAG_PATTERN.test(t.replace(/[_-]+/g, ' '));
+}
+
 export function mentionsProtectedCharacteristic(text: string | null | undefined): boolean {
   if (!text) return false;
   return PROTECTED_TERM_PATTERNS.some((re) => re.test(text));
