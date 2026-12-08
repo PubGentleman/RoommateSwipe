@@ -150,6 +150,8 @@ interface PairData {
 }
 
 const Avatar = ({ renter, size = 36, borderColor }: { renter: AgentRenter; size?: number; borderColor?: string }) => {
+  // Phone check Dec 7 2026: `theme` was used below without being in scope (ReferenceError crash when a renter has no photo).
+  const { theme } = useTheme();
   const photo = renter.photos?.[0];
   const borderStyle = borderColor ? { borderWidth: 2, borderColor } : {};
   if (photo) {

@@ -1,3 +1,4 @@
+import { uploadProfilePhoto } from '../../services/profileService';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebProfileQuestionnaireScreen from '../web/WebProfileQuestionnaireScreen';
@@ -657,6 +658,16 @@ export const ProfileQuestionnaireScreen = () => {
       });
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
+        // Phone check Dec 7 2026: photos picked here used to be saved as this phone's file:// path, which no one else can
+        // load. Upload to the profile-photos bucket first and keep the public URL.
+        const addUploaded = async (localUri: string) => {
+          try {
+            const url = await uploadProfilePhoto(user!.id, localUri, asset.fileName || `photo_${Date.now()}.jpg`);
+            setPhotos(prev => [...prev, url]);
+          } catch (upErr: any) {
+            await showAlert({ title: 'Photo not uploaded', message: upErr?.message ? String(upErr.message) : 'Please try that photo again.', variant: 'warning' });
+          }
+        };
         const w = asset.width || 0;
         const h = asset.height || 0;
         const needsResize = w > 1200 || h > 1500;
@@ -668,12 +679,12 @@ export const ProfileQuestionnaireScreen = () => {
               [resizeOp],
               { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
             );
-            setPhotos(prev => [...prev, manipulated.uri]);
+            await addUploaded(manipulated.uri);
           } catch {
-            setPhotos(prev => [...prev, asset.uri]);
+            await addUploaded(asset.uri);
           }
         } else {
-          setPhotos(prev => [...prev, asset.uri]);
+          await addUploaded(asset.uri);
         }
       }
     } catch {
