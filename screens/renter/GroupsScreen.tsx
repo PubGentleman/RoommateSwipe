@@ -185,6 +185,16 @@ export const GroupsScreen = () => {
   const loadLikedGroupState = async () => {
     if (!user) return;
     try {
+      // Server likes first (group_likes), so liked / "liked you back" state survives reinstalls and other devices.
+      try {
+        const { getLikedGroups } = await import('../../services/groupService');
+        const rows = await getLikedGroups(user.id);
+        setLikedGroupIds(new Set(rows.map((r) => r.groupId)));
+        setMutualGroupIds(new Set(rows.filter((r) => r.mutualInterest).map((r) => r.groupId)));
+        return;
+      } catch {
+        // offline: fall back to the local copy below
+      }
       const userLikes = await StorageService.getGroupLikesForUser(user.id);
       setLikedGroupIds(new Set(userLikes.map((l: any) => l.group_id)));
       setMutualGroupIds(new Set(
@@ -279,9 +289,12 @@ export const GroupsScreen = () => {
           addressRevealed: g.address_revealed || false,
         });
         userGroups = (supabaseMyGroups || []).map(mapGroup);
+        // Deck: never archived or full groups (they can't be joined; draft 94 also refuses likes on full groups).
         otherGroups = (supabaseGroups || [])
           .filter((g: any) => !myGroupIds.has(g.id))
-          .map(mapGroup);
+          .filter((g: any) => !g.is_archived)
+          .map(mapGroup)
+          .filter((g: any) => (g.memberCount ?? 0) < (g.maxMembers || 4));
         setInquiryGroups((supabaseInquiryGroups || []).map(mapGroup));
       } catch (supabaseError) {
         console.warn('[GroupsScreen] Supabase failed, falling back to StorageService:', supabaseError);
@@ -472,8 +485,10 @@ export const GroupsScreen = () => {
     try {
       const { likeGroup: likeGroupSupabase } = await import('../../services/groupService');
       await likeGroupSupabase(user.id, group.id);
-    } catch {
-      await StorageService.addGroupLike(group.id, user.id);
+    } catch (e: any) {
+      // The server refuses likes on full groups or groups with a block (draft 94). Don't pretend it worked.
+      await showAlert({ title: 'Could not like this group', message: e?.message || 'Please try again.', variant: 'warning' });
+      return;
     }
 
     setLikedGroupIds(prev => new Set([...prev, group.id]));
@@ -487,17 +502,21 @@ export const GroupsScreen = () => {
     if (!user) return;
     const isMutual = mutualGroupIds.has(group.id);
     if (!isMutual) {
-      await showAlert({ title: 'Not Yet', message: 'Like this group first. If the admin likes you back, you can request to join.', variant: 'info' });
+      await showAlert({ title: 'Not Yet', message: 'Like this group first. If the admin likes you back, you can join.', variant: 'info' });
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // The admin liked you back on an open group: join it directly (join_open_group). The old "request to join" path always
+    // threw and then showed a false success message.
     try {
-      const { requestToJoinGroup } = await import('../../services/groupService');
-      await requestToJoinGroup(user.id, group.id);
-    } catch {
-      await StorageService.likeGroup(group.id, user.id);
+      const { joinGroup } = await import('../../services/groupService');
+      await joinGroup(user.id, group.id);
+    } catch (e: any) {
+      await showAlert({ title: 'Could not join', message: e?.message || 'Please try again.', variant: 'warning' });
+      return;
     }
-    await showAlert({ title: 'Request Sent', message: 'Join request sent! The admin will review it.', variant: 'success' });
+    await showAlert({ title: 'You joined!', message: `You're now in ${group.name}.`, variant: 'success' });
+    loadGroups();
   };
 
   const advanceGroupCard = () => {
@@ -1587,7 +1606,7 @@ export const GroupsScreen = () => {
             </View>
             {mutualGroupIds.has(currentGroup?.id ?? '') ? (
               <Pressable style={styles.swipeHintItem} onPress={() => currentGroup && handleRequestToJoin(currentGroup)}>
-                <Text style={[styles.dkHintText, { color: '#ff6b5b', fontWeight: '700' }]}>Request to Join</Text>
+                <Text style={[styles.dkHintText, { color: '#ff6b5b', fontWeight: '700' }]}>Join group</Text>
                 <Feather name="arrow-right" size={12} color="#ff6b5b" />
               </Pressable>
             ) : (
