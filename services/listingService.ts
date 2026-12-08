@@ -1,5 +1,6 @@
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
+import { requestListingWalkScore, updateTouchesLocation } from './listingWalkScore';
 import {
   backgroundCheckAllowed,
   findDiscriminatoryListingPhrases,
@@ -264,6 +265,7 @@ export async function createListing(userId: string, listing: ListingData) {
     throw error;
   }
   console.log('[createListing] success', { id: data?.id });
+  requestListingWalkScore(data?.id);
   return data;
 }
 
@@ -330,6 +332,8 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   const { data, error } = await query.select().single();
 
   if (error) throw error;
+  // Walk Score: refresh only when the edit touched the address/coordinates (the DB clears stale scores on address change).
+  if (updateTouchesLocation(sanitizedUpdates as Record<string, unknown>)) requestListingWalkScore(id);
   return data;
 }
 
