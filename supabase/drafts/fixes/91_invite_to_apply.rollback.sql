@@ -1,4 +1,4 @@
--- Rollback for draft 89 (Invite to apply). Removes the invites tables, RPCs, helpers, trigger and the hourly expiry job.
+-- Rollback for draft 91 (Invite to apply). Removes the invites tables, RPCs, helpers, trigger and the hourly expiry job.
 -- Existing matches created by accepted invites stay (they are normal matches). Notifications already sent stay.
 BEGIN;
 DO $$ BEGIN
@@ -8,7 +8,7 @@ DROP FUNCTION IF EXISTS public.set_my_invite_preference(boolean);
 DROP FUNCTION IF EXISTS public.get_my_invite_preference();
 DROP FUNCTION IF EXISTS public.get_my_invite_quota();
 DROP FUNCTION IF EXISTS public.list_my_invites();
-DROP FUNCTION IF EXISTS public.respond_to_invite(uuid, boolean);
+DROP FUNCTION IF EXISTS public.respond_to_host_invite(uuid, boolean);
 DROP FUNCTION IF EXISTS public.send_invite(uuid, uuid, text);
 DROP TABLE IF EXISTS public.host_invites;
 DROP TABLE IF EXISTS public.renter_invite_preferences;

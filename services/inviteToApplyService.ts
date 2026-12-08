@@ -72,7 +72,7 @@ export async function sendInvite(renterId: string, listingId: string, note?: str
 }
 
 export async function respondToInvite(inviteId: string, accept: boolean): Promise<{ status: string; matchId: string | null }> {
-  const { data, error } = await supabase.rpc('respond_to_invite', { p_invite_id: inviteId, p_accept: accept });
+  const { data, error } = await supabase.rpc('respond_to_host_invite', { p_invite_id: inviteId, p_accept: accept });
   if (error) {
     if (isMissingRpc(error)) throw new Error(INVITE_NOT_LIVE_TEXT);
     throw new Error(error.message || 'Could not answer the invite.');

@@ -15,7 +15,7 @@ const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
 describe('Invite to apply: catalog', () => {
   it('monthly caps: starter 10, pro 30, business unlimited, no plan 0 (same as draft 89)', () => {
     expect(INVITE_MONTHLY_CAPS.individual).toEqual({ none: 0, starter: 10, pro: 30, business: -1 });
-    const sql = read('supabase/drafts/fixes/89_invite_to_apply.sql');
+    const sql = read('supabase/drafts/fixes/91_invite_to_apply.sql');
     expect(sql).toContain("WHEN 'starter' THEN 10 WHEN 'pro' THEN 30 WHEN 'business' THEN -1 ELSE 0 END");
     expect(sql).toContain("America/New_York");
     expect(INVITE_NOTE_MAX).toBe(300);
@@ -71,9 +71,9 @@ describe('Invite to apply: wiring', () => {
     expect(n).toContain("host_invite_accepted: 'WebMessages'");
   });
   it('draft 89 has rollback and always-aborting test; decline is silent for hosts', () => {
-    const sql = read('supabase/drafts/fixes/89_invite_to_apply.sql');
-    expect(fs.existsSync(path.join(root, 'supabase/drafts/fixes/89_invite_to_apply.rollback.sql'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'supabase/drafts/fixes/89_invite_to_apply.test_always_aborts.sql'))).toBe(true);
+    const sql = read('supabase/drafts/fixes/91_invite_to_apply.sql');
+    expect(fs.existsSync(path.join(root, 'supabase/drafts/fixes/91_invite_to_apply.rollback.sql'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'supabase/drafts/fixes/91_invite_to_apply.test_always_aborts.sql'))).toBe(true);
     expect(sql).toContain("WHEN i.host_id = v_uid AND i.status IN ('declined', 'expired', 'pending') THEN 'sent'");
     expect(sql).toContain("interval '7 days'");
   });

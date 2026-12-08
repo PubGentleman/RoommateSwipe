@@ -1,10 +1,10 @@
--- Always-aborting live test for draft 89 (Invite to apply). Ends with RAISE EXCEPTION: nothing is kept.
--- Success = the error text starts with INVITE89_ALL_PASSED. Compose with fixlist_compose_test.py, run through execute_sql.
+-- Always-aborting live test for draft 91 (Invite to apply). Ends with RAISE EXCEPTION: nothing is kept.
+-- Success = the error text starts with INVITE91_ALL_PASSED. Compose with fixlist_compose_test.py, run through execute_sql.
 BEGIN;
 \i fixlist_test_prelude.sql
 INSERT INTO _ids VALUES ('l1', gen_random_uuid()), ('l2', gen_random_uuid()), ('l3', gen_random_uuid());
 
-\i 89_invite_to_apply.sql
+\i 91_invite_to_apply.sql
 
 -- fixtures (setup role): h = paid host (starter), listing l1 active, l2 paused, l3 owned by renter a
 UPDATE public.users SET host_plan = 'starter' WHERE id = pg_temp.uid('h');
@@ -68,7 +68,7 @@ RESET ROLE; SELECT pg_temp.as_setup();
 SELECT pg_temp.as_user('b'); SET LOCAL ROLE authenticated;
 DO $$ DECLARE v_id uuid; r jsonb; BEGIN
   SELECT id INTO v_id FROM public.list_my_invites() WHERE direction = 'received' LIMIT 1;
-  r := public.respond_to_invite(v_id, true);
+  r := public.respond_to_host_invite(v_id, true);
   PERFORM pg_temp.ok(r->>'status' = 'accepted' AND r->>'match_id' IS NOT NULL, 'A1 renter accepts: match created');
 END $$;
 RESET ROLE; SELECT pg_temp.as_setup();
@@ -79,7 +79,7 @@ SELECT pg_temp.ok(EXISTS (SELECT 1 FROM public.notifications n WHERE n.user_id =
 SELECT pg_temp.as_user('a'); SET LOCAL ROLE authenticated;
 DO $$ DECLARE v_id uuid; r jsonb; BEGIN
   SELECT id INTO v_id FROM public.list_my_invites() WHERE direction = 'received' LIMIT 1;
-  r := public.respond_to_invite(v_id, false);
+  r := public.respond_to_host_invite(v_id, false);
   PERFORM pg_temp.ok(r->>'status' = 'declined', 'D1 renter declines');
   PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.list_my_invites() WHERE direction = 'received'), 'D2 declined invite leaves the renter list');
 END $$;
@@ -133,14 +133,14 @@ DO $$ BEGIN
 END $$;
 RESET ROLE; SELECT pg_temp.as_setup();
 
-\i 89_invite_to_apply.rollback.sql
+\i 91_invite_to_apply.rollback.sql
 SELECT pg_temp.ok(to_regclass('public.host_invites') IS NULL AND to_regprocedure('public.send_invite(uuid,uuid,text)') IS NULL
   AND NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'expire-host-invites'), 'RB1 rollback removes tables, RPCs and job');
 
 DO $$ DECLARE n int; f int; msg text; BEGIN
   SELECT count(*), count(*) FILTER (WHERE NOT ok) INTO n, f FROM _t;
   SELECT string_agg(CASE WHEN ok THEN 'PASS ' ELSE 'FAIL ' END || what, E'\n' ORDER BY _t.n) INTO msg FROM _t;
-  IF f = 0 THEN RAISE EXCEPTION 'INVITE89_ALL_PASSED % checks%', n, E'\n' || msg;
-  ELSE RAISE EXCEPTION 'INVITE89_FAILED % of % %', f, n, E'\n' || msg; END IF;
+  IF f = 0 THEN RAISE EXCEPTION 'INVITE91_ALL_PASSED % checks%', n, E'\n' || msg;
+  ELSE RAISE EXCEPTION 'INVITE91_FAILED % of % %', f, n, E'\n' || msg; END IF;
 END $$;
 ROLLBACK;

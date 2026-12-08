@@ -1,4 +1,4 @@
--- Draft 89 (UNAPPLIED): "Invite to apply" for hosts (Errol approved, Dec 7 2026).
+-- Draft 91 (UNAPPLIED): "Invite to apply" for hosts (Errol approved, Dec 7 2026).
 -- A host on a paid plan invites a renter to apply to one of the host's active listings, with an optional note (max 300 chars,
 -- contact info removed). The renter gets a notification and sees the invite pinned at the top of Messages / My Interests with an
 -- "Invited" tag. Accept -> a match (chat opens). Decline -> silent: the host only ever sees "Sent". Invites expire after 7 days.
@@ -17,13 +17,13 @@
 --   private.scrub_invite_note(text)     removes emails, phone numbers, links and social handles
 --   private.expire_host_invites()       marks pending invites past expires_at as expired (cron, hourly; also done at read time)
 --   public.send_invite(renter, listing, note)           SECURITY DEFINER
---   public.respond_to_invite(invite, accept)            SECURITY DEFINER (renter only)
+--   public.respond_to_host_invite(invite, accept)            SECURITY DEFINER (renter only)
 --   public.list_my_invites()                            SECURITY DEFINER (renter: received; host: sent, declined shown as "sent")
 --   public.get_my_invite_quota()                        SECURITY DEFINER (host: plan, cap, used, remaining, active listings)
 --   public.get_my_invite_preference() / set_my_invite_preference(allow)   SECURITY DEFINER (renter opt-out)
 --   trigger host_invites_notify (AFTER INSERT / AFTER UPDATE OF status): renter notified of a new invite, host notified of an accept.
 -- No table grants to anon / authenticated: everything goes through the RPCs. Host swiping, Pi ranking, matches policies unchanged.
--- Rollback: 89_invite_to_apply.rollback.sql   Test: 89_invite_to_apply.test_always_aborts.sql
+-- Rollback: 91_invite_to_apply.rollback.sql   Test: 91_invite_to_apply.test_always_aborts.sql
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.host_invites (
@@ -203,7 +203,7 @@ REVOKE ALL ON FUNCTION public.send_invite(uuid, uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_invite(uuid, uuid, text) TO authenticated;
 
 -- ── respond ──────────────────────────────────────────────────────────────────
-CREATE OR REPLACE FUNCTION public.respond_to_invite(p_invite_id uuid, p_accept boolean)
+CREATE OR REPLACE FUNCTION public.respond_to_host_invite(p_invite_id uuid, p_accept boolean)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -253,8 +253,8 @@ BEGIN
   UPDATE public.host_invites SET status = 'accepted', responded_at = now(), match_id = v_match WHERE id = v_inv.id;
   RETURN jsonb_build_object('invite_id', v_inv.id, 'status', 'accepted', 'match_id', v_match);
 END $$;
-REVOKE ALL ON FUNCTION public.respond_to_invite(uuid, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.respond_to_invite(uuid, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.respond_to_host_invite(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.respond_to_host_invite(uuid, boolean) TO authenticated;
 
 -- ── lists ────────────────────────────────────────────────────────────────────
 -- Renter rows: pending, not expired. Host rows: everything this month-ish; declined/expired are shown as 'sent' (silent decline).
