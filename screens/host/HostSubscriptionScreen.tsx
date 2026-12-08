@@ -13,6 +13,7 @@ import { HostPlanType, HostSubscriptionData } from '../../types/models';
 import { HOST_PLANS, AGENT_VERIFICATION_FEE, subscriptionFromPlan, calculateHostMonthlyCost, isFreePlan } from '../../utils/hostPricing';
 import { PLAN_LIMITS, COMPANY_PI_LIMITS } from '../../constants/planLimits';
 import { PurchaseConfirmModal } from '../../components/modals/PurchaseConfirmModal';
+import { billedLine, configForCycle, fmtDollars, perMonth, savingsPercent } from '../../utils/hostPlanPriceDisplay';
 import { HOST_PLAN_CONFIGS, HOST_DOWNGRADE_CONFIG } from '../../constants/purchaseConfig';
 import {
   HostType,
@@ -92,9 +93,7 @@ const DEFAULT_PLAN_DISPLAY: PlanDisplayInfo[] = [
 
 function getDisplayPrice(typePlanConfig: { monthlyPrice: number; threeMonthPrice: number; annualPrice: number } | undefined, base: number, cycle: BillingCycle): number {
   if (!typePlanConfig || base === 0) return base;
-  if (cycle === '3month') return typePlanConfig.threeMonthPrice > 0 ? +(typePlanConfig.threeMonthPrice / 3).toFixed(2) : +(base * 0.9).toFixed(2);
-  if (cycle === 'annual') return typePlanConfig.annualPrice > 0 ? +(typePlanConfig.annualPrice / 12).toFixed(2) : +(base * 0.83).toFixed(2);
-  return base;
+  return perMonth(typePlanConfig, cycle);
 }
 
 export const HostSubscriptionScreen = () => {
@@ -107,14 +106,11 @@ export const HostSubscriptionScreen = () => {
   const hostType = (user?.hostType as HostType) ?? 'individual';
   const typePlans = getHostPlans(hostType);
 
+  /** '' when a billing tab saves nothing (3 months is the monthly price x 3): no "-0%" badge. */
   const getSavingsBadge = (cycle: '3month' | 'annual'): string => {
     const midPlan = typePlans.find(p => p.id === 'pro') || typePlans[1];
-    if (!midPlan) return cycle === '3month' ? '-10%' : '-17%';
-    const fullPrice = midPlan.monthlyPrice * (cycle === '3month' ? 3 : 12);
-    const actualPrice = cycle === '3month' ? midPlan.threeMonthPrice : midPlan.annualPrice;
-    if (fullPrice <= 0 || actualPrice <= 0) return cycle === '3month' ? '-10%' : '-17%';
-    const pct = Math.round(((fullPrice - actualPrice) / fullPrice) * 100);
-    return `-${pct}%`;
+    const pct = midPlan ? savingsPercent(midPlan, cycle) : 0;
+    return pct > 0 ? `-${pct}%` : '';
   };
 
   const planDisplayItems = getHostPlanDisplay(hostType);
@@ -270,13 +266,13 @@ export const HostSubscriptionScreen = () => {
         userId: user.id,
         type: 'system',
         title: 'Plan Updated',
-        body: `You're now on the ${planData.label} plan at $${price}/mo`,
+        body: `You're now on the ${planData.label} plan at $${fmtDollars(price)}/mo`,
         isRead: false,
         createdAt: new Date().toISOString(),
         data: { plan: storedPlan },
       });
       clearTimeout(safetyTimeout);
-      const successMsg = `You're now on the ${planData.label} plan at $${price}/mo!`;
+      const successMsg = `You're now on the ${planData.label} plan at $${fmtDollars(price)}/mo!`;
       await showAlert({ title: 'Plan Updated', message: successMsg, variant: 'success' });
       navigation.goBack();
     } catch (e) {
@@ -391,17 +387,13 @@ export const HostSubscriptionScreen = () => {
 
         <View style={styles.priceRow}>
           <Text style={styles.planPrice}>
-            {isContactSales ? 'Custom' : price === 0 ? '$0' : `$${price}`}
+            {isContactSales ? 'Custom' : price === 0 ? '$0' : `$${fmtDollars(price)}`}
           </Text>
           {isContactSales ? null : <Text style={styles.pricePeriod}>/mo</Text>}
         </View>
 
-        {!isContactSales && !isFreePlan(planKey as HostPlanType) && billingCycle !== 'monthly' ? (
-          <Text style={styles.billedTotal}>
-            {billingCycle === '3month'
-              ? `$${planPrice.toFixed(2)}/mo · Billed $${(price * 3).toFixed(2)} every 3 months`
-              : `$${planPrice.toFixed(2)}/mo · Billed $${(price * 12).toFixed(2)}/yr`}
-          </Text>
+        {!isContactSales && !isFreePlan(planKey as HostPlanType) && billingCycle !== 'monthly' && typePlanConfig ? (
+          <Text style={styles.billedTotal}>{billedLine(typePlanConfig, billingCycle)}</Text>
         ) : null}
 
         {isContactSales ? (
@@ -410,13 +402,6 @@ export const HostSubscriptionScreen = () => {
           <Text style={styles.noCreditCard}>No credit card required</Text>
         ) : billingCycle === 'monthly' ? (
           <Text style={styles.noCreditCard}>No overage fees</Text>
-        ) : null}
-
-        {planKey === 'business' && hostType === 'individual' ? (
-          <View style={styles.overageNote}>
-            <Feather name="zap" size={12} color={GOLD} />
-            <Text style={styles.overageNoteText}>+$5/listing/mo after 15</Text>
-          </View>
         ) : null}
 
         {!isContactSales ? (
@@ -546,7 +531,7 @@ export const HostSubscriptionScreen = () => {
           </View>
           <Text style={styles.heroTitle}>
             Find great tenants.{'\n'}
-            <Text style={{ color: ROOMDR_PURPLE }}>Pay for outcomes.</Text>
+            <Text style={{ color: ROOMDR_PURPLE }}>Flat monthly plans.</Text>
           </Text>
           <Text style={styles.heroSubtitle}>
             {HOST_TYPE_LABELS[hostType] ? `Plans for ${HOST_TYPE_LABELS[hostType]}` : 'From filling one spare room to managing a full portfolio'} - a plan built for how you operate.
@@ -569,7 +554,7 @@ export const HostSubscriptionScreen = () => {
             <Text style={[styles.billingChipText, billingCycle === '3month' ? styles.billingChipTextActive : null]}>
               3 Months
             </Text>
-            {billingCycle !== '3month' ? <View style={styles.saveBadgeInline}><Text style={styles.saveBadgeInlineText}>{getSavingsBadge('3month')}</Text></View> : null}
+            {billingCycle !== '3month' && getSavingsBadge('3month') ? <View style={styles.saveBadgeInline}><Text style={styles.saveBadgeInlineText}>{getSavingsBadge('3month')}</Text></View> : null}
           </Pressable>
           <Pressable
             onPress={() => setBillingCycle('annual')}
@@ -578,7 +563,7 @@ export const HostSubscriptionScreen = () => {
             <Text style={[styles.billingChipText, billingCycle === 'annual' ? styles.billingChipTextActive : null]}>
               Annual
             </Text>
-            {billingCycle !== 'annual' ? <View style={styles.saveBadgeInline}><Text style={styles.saveBadgeInlineText}>{getSavingsBadge('annual')}</Text></View> : null}
+            {billingCycle !== 'annual' && getSavingsBadge('annual') ? <View style={styles.saveBadgeInline}><Text style={styles.saveBadgeInlineText}>{getSavingsBadge('annual')}</Text></View> : null}
           </Pressable>
         </View>
 
@@ -690,7 +675,7 @@ export const HostSubscriptionScreen = () => {
       {selectedPlan && HOST_PLAN_CONFIGS[selectedPlan] ? (
         <PurchaseConfirmModal
           visible={!!selectedPlan}
-          config={HOST_PLAN_CONFIGS[selectedPlan]}
+          config={configForCycle(HOST_PLAN_CONFIGS[selectedPlan], typePlans.find(p => p.id === selectedPlan || p.id === selectedPlan.replace(/^(agent_|company_)/, '')) ?? { monthlyPrice: 0, threeMonthPrice: 0, annualPrice: 0 }, billingCycle)}
           currentPlan={currentPlanIsFree ? (hostType === 'agent' ? 'Agent Free' : hostType === 'company' ? 'Company Free' : 'Free') : (HOST_PLANS[hostSub.plan as HostPlanType] || HOST_PLANS[(hostSub.plan || '').replace(/^(agent_|company_)/, '') as HostPlanType])?.label ?? 'Free'}
           loading={subscribing}
           onConfirm={handleConfirmSubscription}

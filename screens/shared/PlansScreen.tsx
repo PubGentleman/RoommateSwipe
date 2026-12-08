@@ -19,6 +19,8 @@ import { RENTER_PLAN_CONFIGS } from '../../constants/purchaseConfig';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../constants/renterPlanLimits';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
+import { AppHeader } from '../../components/AppHeader';
+import { RENTER_PAID_PLANS_ENABLED, RHOME_FREE_TO_USE_COPY, RENTER_FREE_NOW_COPY } from '../../supabase/functions/_shared/pricing.ts';
 const ACCENT = '#FF6B6B';
 
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
@@ -148,7 +150,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
   },
 ];
 
-export const PlansScreen = () => {
+const LegacyRenterPlansScreen = () => {
   if (Platform.OS === 'web') return <WebPlansScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -855,3 +857,40 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 17,
   },
 });
+
+
+/**
+ * Renter "Upgrade" screen. Renter payments are off (pricing.ts RENTER_PAID_PLANS_ENABLED=false): show the free-to-use
+ * page, never the old Plus $14.99 / Elite $29.99 cards or host prices. The legacy screen stays for when payments switch on.
+ */
+const RENTER_INCLUDES = [
+  'Create a profile and get roommate matches',
+  'Message your matches',
+  'Form groups and search apartments together',
+  'Optional ID check (identity only)',
+];
+
+const RenterFreePlansScreen = () => {
+  const { theme } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <AppHeader title="Your plan" mode="back" role="renter" />
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} testID="renter-free-plans">
+        <Text style={{ fontSize: 24, fontWeight: '700', color: theme.text, marginBottom: 8 }}>Rhome is free to use</Text>
+        <Text style={{ fontSize: 15, lineHeight: 22, color: theme.textSecondary, marginBottom: 16 }}>{RHOME_FREE_TO_USE_COPY}</Text>
+        {RENTER_INCLUDES.map((line) => (
+          <View key={line} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+            <Feather name="check-circle" size={16} color={ACCENT} />
+            <Text style={{ marginLeft: 10, fontSize: 15, color: theme.text, flex: 1 }}>{line}</Text>
+          </View>
+        ))}
+        <Text style={{ fontSize: 13, lineHeight: 19, color: theme.textFaint, marginTop: 12 }}>{RENTER_FREE_NOW_COPY}</Text>
+      </ScrollView>
+    </View>
+  );
+};
+
+export const PlansScreen = () => {
+  if (Platform.OS === 'web') return <WebPlansScreen />;
+  return RENTER_PAID_PLANS_ENABLED ? <LegacyRenterPlansScreen /> : <RenterFreePlansScreen />;
+};

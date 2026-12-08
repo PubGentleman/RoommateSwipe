@@ -1,3 +1,5 @@
+import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import { updateProfile as saveProfileRow } from '../../services/profileService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { displayNameOf } from '../../utils/displayName';
@@ -107,7 +109,9 @@ export const ProfileScreen = () => {
     setDevTapTimer(setTimeout(() => setDevTapCount(0), 3000));
   };
 
-  const isHost = activeMode === 'host' || user?.role === 'host';
+  // Same rule as the tab bar (utils/roleAccess): a host account flipped to renter mode is a RENTER here. The old
+  // `|| user?.role === 'host'` sent that host's Upgrade button to the host plans (Dec 8 2026 report).
+  const isHost = isHostSide(resolveAppRole({ role: user?.role, hostType: user?.hostType, activeMode }));
   const hostPlanInfo = useMemo(() => getHostPlanDisplayInfo(user), [user?.hostSubscription?.plan, user?.hostType]);
   const getRoleLabel = () => {
     if (!user) return 'User';
@@ -859,17 +863,17 @@ export const ProfileScreen = () => {
               <Text style={styles.subPlan}>
                 {isHost
                   ? hostPlanInfo.label
-                  : (user?.subscription?.plan === 'basic' ? 'Basic' : user?.subscription?.plan === 'plus' ? 'Plus' : user?.subscription?.plan === 'elite' ? 'Elite' : 'Basic')
+                  : (!RENTER_PAID_PLANS_ENABLED ? 'Free' : user?.subscription?.plan === 'basic' ? 'Basic' : user?.subscription?.plan === 'plus' ? 'Plus' : user?.subscription?.plan === 'elite' ? 'Elite' : 'Basic')
                 }
               </Text>
               <Text style={styles.subDesc}>
                 {isHost
                   ? hostPlanInfo.description
-                  : (user?.subscription?.plan === 'basic' ? 'Upgrade to unlock unlimited matches' : 'You have full access')
+                  : (!RENTER_PAID_PLANS_ENABLED ? 'Free to use. Optional upgrades are shown before you buy.' : user?.subscription?.plan === 'basic' ? 'Upgrade to unlock unlimited matches' : 'You have full access')
                 }
               </Text>
             </View>
-            {(isHost ? hostPlanInfo.isFree : user?.subscription?.plan === 'basic') ? (
+            {(isHost ? hostPlanInfo.isFree : (RENTER_PAID_PLANS_ENABLED && user?.subscription?.plan === 'basic')) ? (
               <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
                 <LinearGradient colors={['#ff6b5b', '#e83a2a']} style={styles.upgradeBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.upgradeBtnText}>Upgrade</Text>
