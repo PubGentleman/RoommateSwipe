@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../utils/errorLogger', () => ({ createErrorHandler: () => () => {}, logError: () => {} }));
 vi.mock('../lib/sentry', () => ({}));
-import { fromDbRow, scoreMatch, normPets } from '../supabase/functions/_shared/matching/index';
+import { fromDbRow, fromClientUser, scoreMatch, normPets } from '../supabase/functions/_shared/matching/index';
 import { breakdownFromDeckMatch, getRoommateBreakdown } from '../services/compatibilityBreakdownService';
 import { calculateRenterRelevance, renterRelevancePercent } from '../services/agentMatchmakerService';
 
@@ -104,5 +104,17 @@ describe('web card', () => {
     const src = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../screens/web/WebRoommatesScreen.tsx'), 'utf8');
     expect(src).toContain('matchKnown');
     expect(src).toMatch(/c\.match > 0 && c\.matchKnown/);
+  });
+});
+
+describe('group score path (client user shape)', () => {
+  const starterUser = (id: string) => ({ id, profileData: { city: 'New York', budget: 0, preferences: { sleepSchedule: 'flexible', smoking: false, pets: 'no_pets', drinking: 'sometimes' } } });
+  it('two blank sign-up profiles are not a 100% group', () => {
+    expect(scoreMatch(fromClientUser(starterUser('a')), fromClientUser(starterUser('b'))).score).toBeLessThanOrEqual(40);
+  });
+  it('a user who answered keeps their values', () => {
+    const u = fromClientUser({ ...starterUser('a'), profileData: { ...starterUser('a').profileData, budget: 2000, preferences: { ...starterUser('a').profileData.preferences, cleanliness: 4 } } });
+    expect(u.sleep).toBe('flexible');
+    expect(u.smoking).toBe('no');
   });
 });
