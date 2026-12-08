@@ -10,6 +10,7 @@ import { View, Text, Pressable, Modal, TextInput, StyleSheet, ActivityIndicator,
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { getMyInviteQuota, listMyInvites, sendInvite, type InviteQuota } from '../services/inviteToApplyService';
+import { fetchMyUserRow } from '../lib/publicColumns';
 import {
   INVITE_NOTE_MAX, INVITE_NOT_LIVE_TEXT, INVITE_UPSELL_BODY, INVITE_UPSELL_TITLE, remainingLabel, scrubInviteNote,
 } from '../utils/inviteToApply';
@@ -24,6 +25,17 @@ export function useHostInvites() {
   const refresh = useCallback(async () => {
     try {
       const [q, list] = await Promise.all([getMyInviteQuota(), listMyInvites()]);
+      if (!q.available) {
+        // Draft 89 not applied yet: still tell a host with no plan about the upsell, from their own row (get_my_user).
+        try {
+          const { data: me } = await fetchMyUserRow();
+          const plan = String((me?.host_type === 'agent' ? me?.agent_plan : me?.host_plan) ?? 'none').toLowerCase();
+          const paid = ['starter', 'pro', 'business'].includes(plan);
+          setQuota({ ...q, paid: me?.role === 'host' && paid });
+        } catch { setQuota(q); }
+        setSent(new Set());
+        return;
+      }
       setQuota(q);
       setSent(new Set(list.rows.filter((r) => r.direction === 'sent').map((r) => `${r.otherUserId}:${r.listingId}`)));
     } catch {
@@ -119,8 +131,6 @@ export function InviteToApplySheet({
   let body: React.ReactNode;
   if (!q) {
     body = <ActivityIndicator color={C.primary} />;
-  } else if (!q.available) {
-    body = <Text style={st.body}>{INVITE_NOT_LIVE_TEXT}</Text>;
   } else if (!q.paid) {
     body = (
       <View>
@@ -132,6 +142,8 @@ export function InviteToApplySheet({
         </Pressable>
       </View>
     );
+  } else if (!q.available) {
+    body = <Text style={st.body}>{INVITE_NOT_LIVE_TEXT}</Text>;
   } else if (done) {
     body = (
       <View style={{ alignItems: 'center' }}>
@@ -196,7 +208,7 @@ export function InviteToApplySheet({
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <Pressable style={st.backdrop} onPress={onClose}>
         <Pressable style={st.card} onPress={() => undefined}>
-          {q && (!q.available) ? (
+          {q && !q.available && q.paid ? (
             <View>
               <Text style={st.title}>Invite to apply</Text>
               {body}
