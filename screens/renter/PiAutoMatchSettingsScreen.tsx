@@ -22,7 +22,7 @@ import {
   getUserAutoGroups,
   updateAutoMatchPreferences,
 } from '../../services/piAutoMatchService';
-import { supabase } from '../../lib/supabase';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { needsRoommates } from '../../utils/renterIntentUtils';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -109,11 +109,8 @@ export const PiAutoMatchSettingsScreen = () => {
         isAutoMatchEnabled(user.id),
         getAutoMatchStats(user.id),
         getUserAutoGroups(user.id),
-        supabase
-          .from('profiles')
-          .select('desired_roommate_count, desired_bedroom_count, household_gender_preference')
-          .eq('user_id', user.id)
-          .single(),
+        // Own row only, through get_my_profile(): the roommate gender preference is a private column (draft 89).
+        fetchMyProfileRow(),
       ]);
       setEnabled(isEnabled);
       setStats(matchStats);
