@@ -10,7 +10,7 @@ import Purchases, {
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-import { resolveRevenueCatKeys, revenueCatKeyForPlatform, PURCHASES_UNAVAILABLE_MESSAGE } from './revenueCatKeys';
+import { resolveRevenueCatKeys, revenueCatKeyForPlatform, usableRevenueCatKey, PURCHASES_UNAVAILABLE_MESSAGE } from './revenueCatKeys';
 
 // Static references so Expo inlines EXPO_PUBLIC_* at build time. No hardcoded fallbacks.
 const RC_KEYS = resolveRevenueCatKeys({
@@ -78,7 +78,7 @@ const RC_PRODUCT_TO_PLAN: Record<string, { plan: string; billingCycle: 'monthly'
 };
 
 function getApiKey(): string {
-  return revenueCatKeyForPlatform(RC_KEYS, Platform.OS);
+  return usableRevenueCatKey(revenueCatKeyForPlatform(RC_KEYS, Platform.OS), __DEV__);
 }
 
 let isConfigured = false;
