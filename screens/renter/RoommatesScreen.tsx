@@ -60,6 +60,7 @@ import type { ScreenContext } from '../../components/RhomeAISheet';
 import { trackSwipe, startSession, shouldShowRefinementQuestion, getQuestionsAsked } from '../../utils/refinementEngine';
 import { getNextRefinementQuestion, REFINEMENT_QUESTIONS } from '../../utils/refinementQuestions';
 import type { RefinementQuestion } from '../../utils/refinementQuestions';
+import { runUndo } from '../../utils/undoFlow';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, saveRefinementAnswer } from '../../services/discoverService';
 import { getMyGroups as getMyGroupsFromSupabase } from '../../services/groupService';
 import { recordSwipe, getAIMemory } from '../../utils/aiMemory';
@@ -940,36 +941,23 @@ export const RoommatesScreen = () => {
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     
-    await undoLastSwipeAsync(lastSwipedProfile.profile.id, lastSwipedProfile.action);
-    
-    await useRewind();
-    if (renterLimits.dailySwipes !== -1) {
-      const newCount = await decrementDailySwipeCount();
-      setDailySwipesUsed(newCount);
-    }
-    
-    setCurrentIndex(prev => prev - 1);
-    setLastSwipedProfile(null);
-  };
-
-  const undoLastSwipeAsync = async (profileId: string, action: 'like' | 'nope' | 'superlike') => {
-    try {
-      try {
-        await undoLastAction(user!.id);
-        console.log('[RoommatesScreen] Undo via Supabase successful');
-        return;
-      } catch (supabaseError) {
-        console.log('[RoommatesScreen] Supabase undo failed, falling back to StorageService:', supabaseError);
-      }
-
-      await StorageService.removeFromSwipeHistory(profileId);
-      
-      if (action === 'like' || action === 'superlike') {
-        await StorageService.removeLike(user!.id, profileId);
-        await StorageService.removeMatch(user!.id, profileId);
-      }
-    } catch (error) {
-      console.error('[RoommatesScreen] Error undoing swipe:', error);
+    // The server decides. A refusal leaves everything as it was (no local undo, no rewind spent, card stays).
+    const outcome = await runUndo({
+      serverUndo: () => undoLastAction(user!.id),
+      consumeRewind: () => useRewind(),
+      decrementSwipeCount: async () => {
+        if (renterLimits.dailySwipes !== -1) {
+          const newCount = await decrementDailySwipeCount();
+          setDailySwipesUsed(newCount);
+        }
+      },
+      stepBack: () => {
+        setCurrentIndex(prev => prev - 1);
+        setLastSwipedProfile(null);
+      },
+    });
+    if (!outcome.ok) {
+      await showAlert({ title: 'Undo not available', message: outcome.message, variant: 'warning' });
     }
   };
 
