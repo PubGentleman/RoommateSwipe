@@ -102,7 +102,7 @@ describe('M4 web roommate card', () => {
   });
   it('has Pass (sendPass), Why? panel, Like, More', () => {
     for (const id of ['pass-', 'why-', 'why-panel-', 'like-', 'more-']) expect(s).toContain(`testID={\`${id}`);
-    expect(s).toContain('sendPass(user.id, c.id, c.match)');
+    expect(s).toContain('sendPass(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null)');
   });
   it('actions are siblings of the profile button, not nested in it', () => {
     const open = s.indexOf("accessibilityLabel={`View ${c.name}'s profile");
