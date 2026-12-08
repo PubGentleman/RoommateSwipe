@@ -78,6 +78,13 @@ describe('renter payments stay off', () => {
     expect(rows).toContain('Coming soon');
     expect(rows).not.toMatch(/onPress=\{/);
     expect(host).not.toMatch(/12 hours of boosted visibility|\$4\.99 \(12 hours\)/);
+    // Dec 7 2026 fix list item 16 (Errol t399u): hosts have no super like, so the host one-time list has no Super Interest row.
+    expect(host).not.toMatch(/id: 'super'/);
+    expect(host).not.toContain("name: 'Super Interest'");
+    expect(host).not.toMatch(/Super Interest for \$0\.99/);
+    for (const f of ['screens/web/WebHostPricingScreen.tsx', 'screens/web/WebHostSubscriptionScreen.tsx']) {
+      expect(read(f), f).not.toMatch(/super ?interest|super ?like/i);
+    }
   });
 
   it('checkout and webhooks refuse or skip renter one-offs; payment-intent stays retired', () => {

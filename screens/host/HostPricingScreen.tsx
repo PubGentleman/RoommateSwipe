@@ -50,16 +50,6 @@ const ONE_TIME_PURCHASES = [
     iconColor: '#78c0ff',
     iconBg: 'rgba(100,180,255,0.1)',
   },
-  {
-    id: 'super',
-    name: 'Super Interest',
-    desc: "Jump to top of host'styles queue with a gold badge — stand out instantly",
-    price: '$0.99',
-    btnLabel: 'Send',
-    icon: 'star' as const,
-    iconColor: '#ffd700',
-    iconBg: 'rgba(255,215,0,0.1)',
-  },
 ];
 
 export const HostPricingScreen = () => {
