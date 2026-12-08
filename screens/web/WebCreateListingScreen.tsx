@@ -8,8 +8,10 @@ import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
+import { geocodeAddress } from '../../utils/transitService';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
+import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -96,6 +98,11 @@ export default function WebCreateListingScreen() {
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [mapCoords, setMapCoords] = useState<{ lat: number; lng: number } | null>(null);
 
+  // Server-side Google Places (places-proxy) suggestions, used only when this build has no browser Maps key.
+  const [addrSuggestions, setAddrSuggestions] = useState<PlaceSuggestion[]>([]);
+  const addrSeq = useRef(0);
+  const addrSkipNext = useRef(false);
+
   // Load Google Maps Places script once on web
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -177,6 +184,38 @@ export default function WebCreateListingScreen() {
     tryAttach();
     return () => { cancelled = true; };
   }, [step]);
+
+  // No browser key: ask the places-proxy Edge Function (Google key stays on the server) as the host types the street address.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || step !== 2) return;
+    if (process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY) return;
+    if (addrSkipNext.current) { addrSkipNext.current = false; return; }
+    const q = (form.address || '').trim();
+    const seq = ++addrSeq.current;
+    if (q.length < 4) { setAddrSuggestions([]); return; }
+    const t = setTimeout(() => {
+      placesAutocomplete(q).then((r) => { if (seq === addrSeq.current) setAddrSuggestions(r); }).catch(() => {});
+    }, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.address, step]);
+
+  const onPickAddrSuggestion = async (sug: PlaceSuggestion) => {
+    addrSkipNext.current = true;
+    addrSeq.current++;
+    setAddrSuggestions([]);
+    const d = await placeDetails(sug.placeId);
+    if (!d) { set('address', sug.mainText || sug.description); return; }
+    setForm((prev) => ({
+      ...prev,
+      address: d.street || sug.mainText || prev.address,
+      neighborhood: d.neighborhood || prev.neighborhood,
+      city: d.city || prev.city,
+      state: d.state || prev.state,
+      zip: d.zip || prev.zip,
+    }));
+    if (d.lat !== null && d.lng !== null) setMapCoords({ lat: d.lat, lng: d.lng });
+  };
 
   const DRAFT_KEY = 'rhome:listing:draft:v1';
   const draftRestoredRef = useRef(false);
@@ -592,8 +631,23 @@ export default function WebCreateListingScreen() {
                     placeholderTextColor={C.ink4}
                     style={[s.input, isMissing('address') && s.inputError]}
                     autoComplete="street-address"
+                    onBlur={() => {
+                      // Free OpenStreetMap geocoder (no key) so the preview map appears for a typed address that was not picked from the suggestions.
+                      if (mapCoords || !(form.address || '').trim() || !(form.city || '').trim()) return;
+                      geocodeAddress(form.address, form.city, form.state).then((pt) => { if (pt) setMapCoords((c) => c || pt); }).catch(() => {});
+                    }}
                   />
                 </Field>
+                {addrSuggestions.length > 0 ? (
+                  <View style={{ marginTop: -10, borderWidth: 1, borderColor: C.line ?? '#E5E7EB', borderRadius: 10, backgroundColor: '#fff', overflow: 'hidden' }}>
+                    {addrSuggestions.map((sug) => (
+                      <Pressable key={sug.placeId} onPress={() => onPickAddrSuggestion(sug)} accessibilityRole="button" style={{ paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F1F1F1' }}>
+                        <Text style={{ fontSize: 14, color: C.ink }}>{sug.mainText}</Text>
+                        {sug.secondaryText ? <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{sug.secondaryText}</Text> : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Neighborhood" containerStyle={{ flex: 1 }} required missing={isMissing('neighborhood')}>
                     <TextInput value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} placeholder="Crown Heights" placeholderTextColor={C.ink4} style={[s.input, isMissing('neighborhood') && s.inputError]} />
@@ -615,27 +669,42 @@ export default function WebCreateListingScreen() {
                   const query = mapCoords
                     ? `${mapCoords.lat},${mapCoords.lng}`
                     : [form.address, form.city, form.state, form.zip].filter(Boolean).join(', ');
-                  const canShow = Platform.OS === 'web' && key && query.length > 4;
-                  if (!canShow) {
+                  if (Platform.OS === 'web' && key && query.length > 4) {
+                    const src = `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(query)}&zoom=16`;
                     return (
-                      <View style={s.mapPreview}>
-                        <Feather name="map" size={48} color={C.ink4} />
-                        <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>
-                          Start typing the street address to see a map preview
-                        </Text>
+                      <View style={[s.mapPreview, { padding: 0, overflow: 'hidden' }]}>
+                        {React.createElement('iframe' as any, {
+                          src,
+                          style: { width: '100%', height: '100%', border: 0 },
+                          loading: 'lazy',
+                          referrerPolicy: 'no-referrer-when-downgrade',
+                          allowFullScreen: true,
+                        })}
                       </View>
                     );
                   }
-                  const src = `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(query)}&zoom=16`;
+                  // No browser key: free OpenStreetMap embed, once the address pick (or geocoding) gave us coordinates.
+                  if (Platform.OS === 'web' && mapCoords) {
+                    const d = 0.004;
+                    const bbox = [mapCoords.lng - d, mapCoords.lat - d / 2, mapCoords.lng + d, mapCoords.lat + d / 2].join(',');
+                    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${mapCoords.lat},${mapCoords.lng}`;
+                    return (
+                      <View style={[s.mapPreview, { padding: 0, overflow: 'hidden' }]}>
+                        {React.createElement('iframe' as any, {
+                          src,
+                          title: 'Map preview',
+                          style: { width: '100%', height: '100%', border: 0 },
+                          loading: 'lazy',
+                        })}
+                      </View>
+                    );
+                  }
                   return (
-                    <View style={[s.mapPreview, { padding: 0, overflow: 'hidden' }]}>
-                      {React.createElement('iframe' as any, {
-                        src,
-                        style: { width: '100%', height: '100%', border: 0 },
-                        loading: 'lazy',
-                        referrerPolicy: 'no-referrer-when-downgrade',
-                        allowFullScreen: true,
-                      })}
+                    <View style={s.mapPreview}>
+                      <Feather name="map" size={48} color={C.ink4} />
+                      <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>
+                        Start typing the street address to see a map preview
+                      </Text>
                     </View>
                   );
                 })()}

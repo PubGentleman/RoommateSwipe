@@ -1,3 +1,5 @@
+import { placesAutocomplete, placeDetails } from '../lib/placesProxy';
+
 export interface TransitStop {
   name: string;
   type: 'subway' | 'bus' | 'train' | 'tram' | 'ferry' | 'other';
@@ -27,6 +29,14 @@ export async function geocodeAddress(
       const lat = r ? parseFloat(r.lat) : NaN;
       const lng = r ? parseFloat(r.lon) : NaN;
       if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+    }
+  } catch { /* fall through */ }
+  // Second try: Google through the server-side places-proxy (Google key stays in Supabase secrets). Signed-in users only; returns null otherwise.
+  try {
+    const hits = await placesAutocomplete(full);
+    if (hits.length > 0) {
+      const d = await placeDetails(hits[0].placeId);
+      if (d && d.lat !== null && d.lng !== null) return { lat: d.lat, lng: d.lng };
     }
   } catch { /* fall through */ }
   if (!GOOGLE_API_KEY) return null;

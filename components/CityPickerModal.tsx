@@ -6,6 +6,7 @@ import { BorderRadius, Spacing } from '../constants/theme';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useTheme } from '@/hooks/useTheme';
+import { placesAutocomplete, PlaceSuggestion } from '../lib/placesProxy';
 
 const GOOGLE_PLACES_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
@@ -47,6 +48,9 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ label: string; city: string }[]>([]);
   const [isGeocodingZip, setIsGeocodingZip] = useState(false);
+  // Google suggestions via the server-side places-proxy (no Google key in the app). Empty when signed out or the proxy fails.
+  const [googleResults, setGoogleResults] = useState<PlaceSuggestion[]>([]);
+  const googleSeq = React.useRef(0);
 
   const handleChange = async (text: string) => {
     try {
@@ -55,7 +59,20 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
 
       if (!trimmed) {
         setResults([]);
+        setGoogleResults([]);
         return;
+      }
+
+      const seq = ++googleSeq.current;
+      if (trimmed.length >= 3) {
+        setTimeout(() => {
+          if (seq !== googleSeq.current) return;
+          placesAutocomplete(trimmed)
+            .then((g) => { if (seq === googleSeq.current) setGoogleResults(g); })
+            .catch(() => {});
+        }, 350);
+      } else {
+        setGoogleResults([]);
       }
 
       const lower = trimmed.toLowerCase();
@@ -107,6 +124,18 @@ const FallbackSearchInput: React.FC<{ onCitySelect: (city: string) => void }> = 
           <Text style={fallbackStyles.resultText}>{r.label}</Text>
         </Pressable>
       ))}
+      {googleResults
+        .filter((g) => !results.some((r) => r.label.toLowerCase() === g.description.toLowerCase()))
+        .map((g) => {
+          // The picker stores a city name: use the part after the street/neighborhood when there is one ("77 Commercial St, Brooklyn, NY, USA" -> "Brooklyn").
+          const parts = g.description.split(',').map((x) => x.trim()).filter(Boolean);
+          const city = parts.length >= 3 ? parts[parts.length - 3] : (g.mainText || parts[0] || g.description);
+          return (
+            <Pressable key={g.placeId} style={fallbackStyles.resultRow} onPress={() => onCitySelect(city)} accessibilityRole="button">
+              <Text style={fallbackStyles.resultText}>{g.description}</Text>
+            </Pressable>
+          );
+        })}
     </View>
   );
 };
