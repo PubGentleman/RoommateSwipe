@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  resolveSocialAvailability, webRedirectTo, parseOAuthError, stripOAuthErrorParams, nameFromMetadata, isAppleWebConfigured,
+  resolveSocialAvailability, webRedirectTo, parseOAuthError, stripOAuthErrorParams, nameFromMetadata, isAppleWebConfigured, isAppleWebDisabled,
 } from '../lib/socialAuthConfig';
 
 const root = path.resolve(__dirname, '..');
@@ -60,6 +60,15 @@ describe('OAuth error on the redirect URL', () => {
 });
 
 describe('nameFromMetadata', () => {
+  it('shows Apple on the web by default; only an explicit EXPO_PUBLIC_APPLE_WEB_ENABLED=false hides it', () => {
+    expect(isAppleWebDisabled(undefined)).toBe(false);
+    expect(isAppleWebDisabled('')).toBe(false);
+    expect(isAppleWebDisabled('true')).toBe(false);
+    expect(isAppleWebDisabled(' FALSE ')).toBe(true);
+    expect(isAppleWebDisabled('false')).toBe(true);
+    const svc = read('services/socialAuthService.ts');
+    expect(svc).toMatch(/appleWebConfigured: !isAppleWebDisabled\(process\.env\.EXPO_PUBLIC_APPLE_WEB_ENABLED\)/);
+  });
   it('uses Google/Facebook name fields and Apple first/last names', () => {
     expect(nameFromMetadata({ full_name: 'Ada Lovelace' })).toEqual({ fullName: 'Ada Lovelace', firstName: 'Ada', lastName: 'Lovelace' });
     expect(nameFromMetadata({ name: 'Grace Brewster Hopper' })).toEqual({ fullName: 'Grace Brewster Hopper', firstName: 'Grace', lastName: 'Brewster Hopper' });

@@ -34,6 +34,14 @@ export function isAppleWebConfigured(raw: string | undefined | null): boolean {
 }
 
 /**
+ * Apple on the web is ON by default (the Services ID is configured). Only an explicit
+ * EXPO_PUBLIC_APPLE_WEB_ENABLED=false hides the web Apple button.
+ */
+export function isAppleWebDisabled(raw: string | undefined | null): boolean {
+  return String(raw ?? '').trim().toLowerCase() === 'false';
+}
+
+/**
  * The web redirect must equal an entry in the Supabase Auth redirect allow-list exactly.
  * The allow-list holds the bare origin (no trailing slash), so send exactly the origin.
  */
