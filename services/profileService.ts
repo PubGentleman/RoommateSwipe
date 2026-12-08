@@ -35,6 +35,7 @@ export interface ProfileData {
   profile_note?: string | null;
   profile_note_updated_at?: string | null;
   preferred_neighborhoods?: string[];
+  preferred_trains?: string[];
   zip_code?: string;
   ideal_roommate_text?: string;
   pi_parsed_preferences?: Record<string, any>;

@@ -5,6 +5,7 @@ import { a11yState } from '../../../utils/a11y';
 import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../../constants/genderFieldCopy';
 import { ProfilePreviewCard } from '../../../components/web/ProfilePreviewCard';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
+import { TransitInputs, useCommuteDraft } from '../../../components/TransitInputs';
 import {
   WIZARD_STEPS, PAYOFF_INDEX, MAX_PROFILE_PHOTOS, MAX_AREAS, BIO_MAX_CHARS, NAME_PART_MAX_CHARS, BIO_STARTERS,
   areasByBorough, toggleArea, applyBioStarter, canContinue, continueHint, requiredProgress, withNameParts, type WizardDraft,
@@ -33,6 +34,8 @@ export interface FirstProfileWizardViewProps {
   /** Which name boxes the person has left (blur), so empty-box errors show inline only after they tried. */
   nameTouched?: { first: boolean; last: boolean };
   onNameBlur?: (which: 'first' | 'last') => void;
+  /** Train lines + commute (optional step). Commute draft is the same hook the questionnaire uses. */
+  transit?: { lines: string[]; onLines: (next: string[]) => void; draft: ReturnType<typeof useCommuteDraft> };
 }
 
 const enter = (reduce?: boolean): any => (reduce ? {} : {
@@ -48,7 +51,7 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
   const prog = requiredProgress(p.draft);
   const ok = step ? canContinue(step.id, p.draft) : true;
   const hint = step ? continueHint(step.id, p.draft) : null;
-  const highlight = step && step.id !== 'gender' ? step.id : null;
+  const highlight = step && step.id !== 'gender' && step.id !== 'transit' ? step.id : null;
 
   const preview = (
     <ProfilePreviewCard photo={p.draft.photos[0]} fullName={p.draft.fullName} bio={p.draft.bio} areas={p.draft.areas}
@@ -80,6 +83,7 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
                     {step!.id === 'gender' ? <GenderStep {...p} /> : null}
                     {step!.id === 'bio' ? <BioStep {...p} /> : null}
                     {step!.id === 'areas' ? <AreasStep {...p} /> : null}
+                    {step!.id === 'transit' ? <TransitStep {...p} /> : null}
                   </View>
                   {p.error ? <Text style={s.error} accessibilityRole="alert" testID="wizard-error">{p.error}</Text> : null}
                   <View style={s.footer}>
@@ -92,6 +96,11 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
                       {step!.id === 'gender' && !p.draft.gender ? (
                         <Pressable onPress={p.onSkip} disabled={p.saving} accessibilityRole="button" testID="wizard-skip" style={[s.btn, s.btnGhost]}>
                           <Text style={s.btnGhostText}>Skip</Text>
+                        </Pressable>
+                      ) : null}
+                      {step!.id === 'transit' ? (
+                        <Pressable onPress={p.onSkip} disabled={p.saving} accessibilityRole="button" testID="wizard-skip-transit" style={[s.btn, s.btnGhost]}>
+                          <Text style={s.btnGhostText}>I'm not sure yet</Text>
                         </Pressable>
                       ) : null}
                       {!(step!.id === 'gender' && !p.draft.gender) ? (
@@ -281,6 +290,21 @@ function AreasStep(p: FirstProfileWizardViewProps) {
     </View>
   );
 }
+
+function TransitStep(p: FirstProfileWizardViewProps) {
+  if (!p.transit) return null;
+  return (
+    <View style={{ gap: 12 }} testID="transit-step">
+      <TransitInputs
+        lines={p.transit.lines}
+        onLines={p.transit.onLines}
+        draft={p.transit.draft}
+        theme={{ ink: C.ink, ink2: C.ink2, line: C.line, primary: C.primary, primaryLight: C.primaryLight, bg: C.bg }}
+      />
+    </View>
+  );
+}
+
 
 function Payoff(p: FirstProfileWizardViewProps['payoff']) {
   return (

@@ -24,7 +24,7 @@ vi.mock('@expo/vector-icons', () => import('./mocks/vectorIcons'));
 
 import {
   WIZARD_STEPS, PAYOFF_INDEX, EMPTY_DRAFT, MAX_AREAS, BIO_MIN_CHARS, BIO_MAX_CHARS, NYC_AREA_OPTIONS,
-  canContinue, continueHint, requiredProgress, resumeIndex, milestoneAfter, toggleArea, sanitizeAreas, applyBioStarter,
+  canContinue, continueHint, requiredProgress, resumeIndex, milestoneAfter, toggleArea, sanitizeAreas, applyBioStarter, transitSavePlan, hasTransitAnswers,
   previewFirstName, parseAreaCounts, payoffLines, boostRouteFor, profileCompleteness, shouldUseFirstProfileWizard,
   ONBOARDING_AREA_COUNTS_ENABLED, type WizardDraft,
 } from '../utils/firstProfileWizard';
@@ -40,21 +40,26 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\
 const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 const AREA = NYC_AREA_OPTIONS[0].label;
-const FULL: WizardDraft = { photos: ['https://x.test/a.jpg'], fullName: 'Jane Doe', firstName: 'Jane', lastName: 'Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA] };
+const FULL: WizardDraft = { photos: ['https://x.test/a.jpg'], fullName: 'Jane Doe', firstName: 'Jane', lastName: 'Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA], trains: [] };
 const Img = (props: any) => React.createElement('img', { src: props?.source?.uri, alt: '' });
 const noop = () => {};
+const commuteStub: any = {
+  text: '', setText: noop, resolved: null, maxCommute: null, setMaxCommute: noop,
+  maxWalk: null, setMaxWalk: noop, loaded: true, saveCommute: async () => null,
+};
 const view = (over: Partial<FirstProfileWizardViewProps> = {}) => decode(renderToStaticMarkup(
   <FirstProfileWizardView index={0} draft={EMPTY_DRAFT} onChange={noop} onNext={noop} onBack={noop} onSkip={noop}
     saving={false} error={null} milestone={null}
     photo={{ uploading: false, onPick: noop, onRemove: noop, googlePhoto: null, onUseGoogle: noop }}
     payoff={{ ...payoffLines(null, []), onExplore: noop, onBoost: noop, finishing: null, boostLabel: 'Improve my matches' }}
+    transit={{ lines: (over.draft || EMPTY_DRAFT).trains || [], onLines: noop, draft: commuteStub }}
     Img={Img} width={1200} {...over} />,
 ));
 const stepIdx = (id: string) => WIZARD_STEPS.findIndex((s) => s.id === id);
 
 describe('step list (no birthday, no age/zodiac, no gender preference, no new fields)', () => {
-  it('is the five approved questions in order', () => expect(WIZARD_STEPS.map((s) => s.id)).toEqual(['photo', 'name', 'gender', 'bio', 'areas']));
-  it('only gender is optional', () => expect(WIZARD_STEPS.filter((s) => !s.required).map((s) => s.id)).toEqual(['gender']));
+  it('is the approved questions in order, with optional transit last', () => expect(WIZARD_STEPS.map((s) => s.id)).toEqual(['photo', 'name', 'gender', 'bio', 'areas', 'transit']));
+  it('only gender and transit are optional', () => expect(WIZARD_STEPS.filter((s) => !s.required).map((s) => s.id)).toEqual(['gender', 'transit']));
   it('never asks for birthday, zodiac, age range or a gender preference', () => {
     const src = strip(read('utils/firstProfileWizard.ts') + read('screens/web/firstProfile/FirstProfileWizardView.tsx') + read('screens/web/WebFirstProfileWizardScreen.tsx'));
     expect(src).not.toMatch(/birthday|zodiac|age_range|MatchingExtras|household_gender_preference|gateGenderPreferenceChange/i);
@@ -63,7 +68,7 @@ describe('step list (no birthday, no age/zodiac, no gender preference, no new fi
     const src = strip(read('screens/web/WebFirstProfileWizardScreen.tsx'));
     const keys = [...new Set([...src.matchAll(/update(?:User|Profile)\(user\.id, \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/([a-z_]+):/g)].map((k) => k[1])))].sort();
     // first_name / last_name are existing users columns (drafts 07/16, applied); the full-name column stays filled as "First Last".
-    expect(keys).toEqual(['avatar_url', 'bio', 'city', 'first_name', 'full_name', 'gender', 'last_name', 'photos', 'preferred_neighborhoods']);
+    expect(keys).toEqual(['avatar_url', 'bio', 'city', 'first_name', 'full_name', 'gender', 'last_name', 'photos', 'preferred_neighborhoods', 'preferred_trains']);
   });
 });
 
@@ -103,7 +108,9 @@ describe('progress, resume and milestones', () => {
   it('resumes on the first unanswered must-have, payoff when done', () => {
     expect(resumeIndex(EMPTY_DRAFT)).toBe(0);
     expect(resumeIndex({ ...FULL, bio: '' })).toBe(stepIdx('bio'));
-    expect(resumeIndex(FULL)).toBe(PAYOFF_INDEX);
+    expect(resumeIndex(FULL)).toBe(stepIdx('transit')); // required done, transit not yet answered
+    expect(resumeIndex({ ...FULL, trains: ['L'] })).toBe(PAYOFF_INDEX);
+    expect(resumeIndex(FULL, { hasCommute: true })).toBe(PAYOFF_INDEX);
   });
   it('milestones are never untrue', () => {
     expect(milestoneAfter('photo', { ...EMPTY_DRAFT, photos: ['a'] })).toMatch(/face/);
@@ -171,7 +178,7 @@ describe('payoff (honest, anonymous, bucketed)', () => {
 describe('rendered wizard', () => {
   it('photo step: upload tile, Continue disabled and the hint', () => {
     const html = view();
-    expect(html).toContain('Question 1 of 5');
+    expect(html).toContain('Question 1 of 6');
     expect(html).toContain('Upload a photo');
     expect(html).toContain('Add one photo to continue.');
     expect(html).toMatch(/data-testid="wizard-continue"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-testid="wizard-continue"/);
@@ -221,7 +228,7 @@ describe('rendered wizard', () => {
   it('errors are shown inline, not as a pop-up', () => expect(view({ error: "Couldn't save: offline" })).toContain("Couldn't save: offline"));
   it('narrow screens put a compact preview above the question', () => {
     const html = view({ width: 400 });
-    expect(html.indexOf('profile-preview-card')).toBeLessThan(html.indexOf('Question 1 of 5'));
+    expect(html.indexOf('profile-preview-card')).toBeLessThan(html.indexOf('Question 1 of 6'));
     expect(html).not.toContain('LIVE PREVIEW');
   });
 });
@@ -290,5 +297,59 @@ describe('Phase 0 fixes', () => {
     const empty = profileCompleteness({ photos: [], fullName: '', bio: '', city: '', cleanliness: null, noise: null, sleepSchedule: '', interests: [], guests: '', smoking: '', pets: '' });
     expect(empty.pct).toBe(0);
     expect(empty.missing.join(' ')).not.toMatch(/gender|birthday/i);
+  });
+});
+
+describe('optional transit step (train lines and commute)', () => {
+  it('never blocks Continue and is not a must-have', () => {
+    expect(canContinue('transit', EMPTY_DRAFT)).toBe(true);
+    expect(continueHint('transit', EMPTY_DRAFT)).toBeNull();
+    expect(requiredProgress(FULL)).toEqual({ done: 4, total: 4, pct: 100 });
+    expect(requiredProgress({ ...FULL, trains: ['L'] })).toEqual(requiredProgress(FULL));
+  });
+
+  it('save writes preferred trains and asks for the private commute save; skip writes nothing', () => {
+    const answered: WizardDraft = { ...FULL, trains: ['L', 'G'] };
+    expect(transitSavePlan('save', answered)).toEqual({ trains: ['L', 'G'], saveCommute: true });
+    expect(transitSavePlan('save', FULL)).toEqual({ trains: [], saveCommute: true });
+    expect(transitSavePlan('skip', answered)).toEqual({ saveCommute: false });
+    expect(transitSavePlan('skip', FULL).trains).toBeUndefined();
+    expect(hasTransitAnswers(FULL)).toBe(false);
+    expect(hasTransitAnswers({ ...FULL, trains: ['A'] })).toBe(true);
+    expect(hasTransitAnswers(FULL, { hasCommute: true })).toBe(true);
+  });
+
+  it('renders train/commute inputs and an I am not sure yet skip, without changing the gender Skip', () => {
+    const transit = view({ index: stepIdx('transit'), draft: FULL });
+    expect(transit).toContain('data-testid="transit-step"');
+    expect(transit).toContain('data-testid="wizard-skip-transit"');
+    expect(transit).toContain("I'm not sure yet");
+    expect(transit).toContain('Train lines you want to be near');
+    expect(transit).toContain('Where do you work or study');
+    expect(transit).toContain('Longest walk to a train');
+    expect(transit).toContain('Longest commute you want');
+    expect(transit).toContain('Private to you.');
+    expect(transit).toContain('never sent to AI');
+    const gender = view({ index: stepIdx('gender'), draft: FULL });
+    expect(gender).toContain('data-testid="wizard-skip"');
+    expect(gender).toContain('>Skip<');
+    expect(gender).not.toContain("I'm not sure yet");
+    expect(gender).not.toContain('data-testid="wizard-skip-transit"');
+  });
+
+  it('the screen save path uses the questionnaire commute helper; skip does not save', () => {
+    const src = read('screens/web/WebFirstProfileWizardScreen.tsx');
+    expect(src).toMatch(/useCommuteDraft/);
+    expect(src).toMatch(/transitSavePlan\('save', d\)/);
+    expect(src).toMatch(/updateProfile\(user\.id, \{ preferred_trains: plan\.trains \}\)/);
+    expect(src).toMatch(/commute\.saveCommute\(\)/);
+    expect(src).toMatch(/resetMyTransitCache\(\)/);
+    expect(src).toMatch(/if \(step\?\.id === 'transit'\) \{ advance\(draft, \{ skipSave: true \}\)/);
+    expect(src).toMatch(/if \(!opts\?\.skipSave\) await saveStep\(step\.id, d\)/);
+    // Gender skip still clears the choice and saves (does not use skipSave).
+    expect(src).toMatch(/const d = \{ \.\.\.draft, gender: undefined \}; setDraft\(d\); advance\(d\);/);
+    // Work address stays on the private table, never an AI payload.
+    expect(src).toMatch(/renter_commute_prefs \(draft 130\), never sent to AI/);
+    expect(src).not.toMatch(/ai-ask|openai|anthropic|ai-assistant|match-chat/i);
   });
 });

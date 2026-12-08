@@ -11,9 +11,12 @@ import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
 import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
+import { useCommuteDraft } from '../../components/TransitInputs';
+import { resetMyTransitCache } from '../../hooks/useMyTransit';
+import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import {
   WIZARD_STEPS, PAYOFF_INDEX, EMPTY_DRAFT, MAX_PROFILE_PHOTOS, ONBOARDING_AREA_COUNTS_ENABLED,
-  canContinue, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor,
+  canContinue, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor, transitSavePlan,
   type WizardDraft, type WizardStepId, type AreaCounts,
 } from '../../utils/firstProfileWizard';
 import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
@@ -25,6 +28,7 @@ import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
  *   photo  -> profiles.photos (and users.avatar_url when it is empty)      name -> users first + last name columns, full name kept as "First Last"
  *   gender -> users.gender (optional; Skip stores nothing chosen)           bio  -> users.bio
  *   areas  -> profiles.preferred_neighborhoods (+ users.city 'New York' when empty; NYC beta)
+ *   transit (optional) -> profiles.preferred_trains; commute/work place owner-only via renter_commute_prefs (draft 130), never sent to AI
  * Finishing marks onboarding complete. The optional boost tour is the existing roommate / place preference flow (unchanged gender-preference confirm).
  */
 const isHttp = (v: unknown): v is string => typeof v === 'string' && /^https?:\/\//i.test(v);
@@ -46,8 +50,10 @@ export default function WebFirstProfileWizardScreen() {
   const [counts, setCounts] = useState<AreaCounts | null>(null);
   const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
   const [nameTouched, setNameTouched] = useState({ first: false, last: false });
+  const commute = useCommuteDraft();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const milestoneTimer = useRef<any>(null);
+  const didResume = useRef(false);
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
@@ -69,9 +75,11 @@ export default function WebFirstProfileWizardScreen() {
           gender: g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined,
           bio: u.bio || '',
           areas: sanitizeAreas(p.preferred_neighborhoods),
+          trains: normTrains(p.preferred_trains),
         };
         if (!alive) return;
         setDraft(loaded);
+        // Final resume index waits until the private commute row has loaded (see effect below).
         setIndex(resumeIndex(loaded));
         setAvatarUrl(isHttp(u.avatar_url) ? u.avatar_url : null);
         // Offer the provider photo (Google) only when it is not already one of their photos.
@@ -86,6 +94,14 @@ export default function WebFirstProfileWizardScreen() {
     })();
     return () => { alive = false; };
   }, [user?.id]);
+
+  // Resume after both the profile and the private commute row are in, so we don't skip the transit step or flash the payoff.
+  useEffect(() => {
+    if (loading || !commute.loaded || didResume.current) return;
+    didResume.current = true;
+    const hasCommute = !!(commute.text.trim() || commute.maxCommute != null || commute.maxWalk != null);
+    setIndex(resumeIndex(draft, { hasCommute }));
+  }, [loading, commute.loaded]);
 
   // Payoff counts: server-side, bucketed, only once draft 68 is applied and the flag is flipped. Otherwise the static honest message.
   useEffect(() => {
@@ -124,15 +140,26 @@ export default function WebFirstProfileWizardScreen() {
         await updateProfile(user.id, { preferred_neighborhoods: d.areas });
         if (!city.trim()) { await updateUser(user.id, { city: 'New York' }); setCity('New York'); }
         return;
+      case 'transit': {
+        const plan = transitSavePlan('save', d);
+        if (plan.trains) await updateProfile(user.id, { preferred_trains: plan.trains });
+        if (plan.saveCommute) {
+          // Same owner-only save as the questionnaire (draft 130). The typed work address is never stored; it is never sent to AI.
+          const commuteErr = await commute.saveCommute().catch(() => 'We could not save your commute right now.');
+          resetMyTransitCache();
+          if (commuteErr) throw new Error(commuteErr);
+        }
+        return;
+      }
     }
   };
 
-  const advance = async (d: WizardDraft) => {
+  const advance = async (d: WizardDraft, opts?: { skipSave?: boolean }) => {
     const step = WIZARD_STEPS[index];
     if (!step || !canContinue(step.id, d) || saving) return;
     setSaving(true); setError(null);
     try {
-      await saveStep(step.id, d);
+      if (!opts?.skipSave) await saveStep(step.id, d);
       const m = milestoneAfter(step.id, d);
       setMilestone(m);
       clearTimeout(milestoneTimer.current);
@@ -146,7 +173,12 @@ export default function WebFirstProfileWizardScreen() {
   };
 
   const onNext = () => advance(draft);
-  const onSkip = () => { const d = { ...draft, gender: undefined }; setDraft(d); advance(d); };
+  const onSkip = () => {
+    const step = WIZARD_STEPS[index];
+    if (step?.id === 'transit') { advance(draft, { skipSave: true }); return; }
+    // Gender skip is unchanged: clear the choice and save that (nothing chosen).
+    const d = { ...draft, gender: undefined }; setDraft(d); advance(d);
+  };
   const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); setIndex(index - 1); } };
 
   const addPhotoFromUri = async (uri: string, name: string) => {
@@ -216,6 +248,7 @@ export default function WebFirstProfileWizardScreen() {
           boostLabel: boostRouteFor(searchType) === 'WebPlaceSeekerOnboarding' ? 'Set your place preferences' : 'Improve my matches' }}
         Img={PrivateRNImage} width={width} reduceMotion={reduceMotion}
         nameTouched={nameTouched} onNameBlur={(which) => setNameTouched((t) => ({ ...t, [which]: true }))}
+        transit={{ lines: draft.trains, onLines: (trains) => onChange({ trains }), draft: commute }}
       />
     </>
   );
