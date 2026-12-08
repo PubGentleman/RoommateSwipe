@@ -22,6 +22,7 @@ import type { Property } from '../../../types/models';
 
 import { USER_WITH_PROFILE_HOST_VIEW_SELECT } from '../../../lib/publicColumns';
 import { displayNameOf } from '../../../utils/displayName';
+import { InviteToApplyButton, useHostInvites } from '../../../components/InviteToApplySheet';
 import { genderDisplayLabel } from '../../../constants/genderFieldCopy';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
@@ -69,6 +70,7 @@ export default function WebHostBrowseRentersScreen() {
   const [piLoading, setPiLoading] = useState(false);
 
   const [selected, setSelected] = useState<AgentRenter | null>(null);
+  const hostInvites = useHostInvites();
 
   const selectedListing = useMemo<Property | null>(
     () => listings.find(l => l.id === selectedListingId) || null,
@@ -388,6 +390,9 @@ export default function WebHostBrowseRentersScreen() {
                     <Btn label="Profile" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setSelected(r)} />
                     <Btn label="Message" size="sm" style={{ flex: 1 }} onPress={() => onMessage(r)} />
                   </View>
+                  <View style={{ marginTop: 6 }}>
+                    <InviteToApplyButton renterId={r.id} renterName={r.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} compact />
+                  </View>
                   <Btn
                     label={isShort ? 'Shortlisted ✓' : 'Shortlist'}
                     variant={isShort ? 'primary' : 'ghost'}
@@ -423,6 +428,7 @@ export default function WebHostBrowseRentersScreen() {
                 <Btn label="Profile" variant="outline" size="sm" onPress={() => setSelected(r)} />
                 <Btn label={isShort ? '✓ Shortlist' : 'Shortlist'} variant={isShort ? 'primary' : 'outline'} size="sm" onPress={() => onShortlist(r)} />
                 <Btn label="Message" size="sm" onPress={() => onMessage(r)} />
+                <InviteToApplyButton renterId={r.id} renterName={r.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} compact />
               </View>
             );
           })}
@@ -464,6 +470,9 @@ export default function WebHostBrowseRentersScreen() {
                       </View>
                     </View>
                   ) : null}
+                  <View style={{ marginTop: 10 }}>
+                    <InviteToApplyButton renterId={selected.id} renterName={selected.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} />
+                  </View>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 24 }}>
                     <Btn label="Message" style={{ flex: 1 }} onPress={() => { onMessage(selected); setSelected(null); }} />
                     <Btn

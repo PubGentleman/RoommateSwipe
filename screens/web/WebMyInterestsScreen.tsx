@@ -1,4 +1,5 @@
 import React from 'react';
+import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { C, R, Card, Badge, Button, Avatar, H2, Sub, WebPage } from './_shell';
@@ -133,6 +134,7 @@ export default function WebMyInterestsScreen() {
         <H2>My Interests</H2>
         <Sub style={{ marginTop: 6, marginBottom: 20 }}>People who liked you and people you liked</Sub>
 
+        <RenterInvitesPanel />
         <View style={s.tabs}>
           {(['received', 'sent'] as Tab[]).map((t) => (
             <Pressable key={t} onPress={() => setTab(t)} style={[s.tab, tab === t && s.tabActive]}>

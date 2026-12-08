@@ -153,6 +153,9 @@ import WebNotificationsScreen from '../screens/web/WebNotificationsScreen';
 import WebMoveInCheckInScreen from '../screens/web/WebMoveInCheckInScreen';
 import WebMoveInSuccessScreen from '../screens/web/WebMoveInSuccessScreen';
 import WebOpenGroupsScreen from '../screens/web/WebOpenGroupsScreen';
+import WebGroupSwipeScreen from '../screens/web/WebGroupSwipeScreen';
+import WebHostShowingsScreen from '../screens/web/host/WebHostShowingsScreen';
+import WebHostInviteGroupsScreen from '../screens/web/host/WebHostInviteGroupsScreen';
 import WebPaymentScreen from '../screens/web/WebPaymentScreen';
 import WebPiAutoMatchSettingsScreen from '../screens/web/WebPiAutoMatchSettingsScreen';
 import WebPrivacyPolicyScreen from '../screens/web/WebPrivacyPolicyScreen';
@@ -514,6 +517,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNotificationPreferences" component={signedOutScreen('WebNotificationPreferences', WebNotificationPreferencesScreen)} />
             <Stack.Screen name="WebNotifications" component={signedOutScreen('WebNotifications', WebNotificationsScreen)} />
             <Stack.Screen name="WebOpenGroups" component={signedOutScreen('WebOpenGroups', WebOpenGroupsScreen)} />
+            <Stack.Screen name="WebGroupSwipe" component={signedOutScreen('WebGroupSwipe', WebGroupSwipeScreen)} />
+            <Stack.Screen name="WebHostShowings" component={signedOutScreen('WebHostShowings', WebHostShowingsScreen)} />
+            <Stack.Screen name="WebHostInviteGroups" component={signedOutScreen('WebHostInviteGroups', WebHostInviteGroupsScreen)} />
             <Stack.Screen name="WebPayment" component={signedOutScreen('WebPayment', WebPaymentScreen)} />
             <Stack.Screen name="WebPiAutoMatchSettings" component={signedOutScreen('WebPiAutoMatchSettings', WebPiAutoMatchSettingsScreen)} />
             <Stack.Screen name="WebPrivacyPolicy" component={signedOutScreen('WebPrivacyPolicy', WebPrivacyPolicyScreen)} />
@@ -749,6 +755,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNotificationPreferences" component={WebNotificationPreferencesScreen} />
             <Stack.Screen name="WebNotifications" component={WebNotificationsScreen} />
             <Stack.Screen name="WebOpenGroups" component={roleScreen('WebOpenGroups', WebOpenGroupsScreen)} />
+            <Stack.Screen name="WebGroupSwipe" component={roleScreen('WebGroupSwipe', WebGroupSwipeScreen)} />
+            <Stack.Screen name="WebHostShowings" component={roleScreen('WebHostShowings', WebHostShowingsScreen)} />
+            <Stack.Screen name="WebHostInviteGroups" component={roleScreen('WebHostInviteGroups', WebHostInviteGroupsScreen)} />
             <Stack.Screen name="WebPayment" component={WebPaymentScreen} />
             <Stack.Screen name="WebPiAutoMatchSettings" component={WebPiAutoMatchSettingsScreen} />
             <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />

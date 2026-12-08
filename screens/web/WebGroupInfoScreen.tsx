@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import WebGroupExtras from '../../components/WebGroupExtras';
 import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup } from '../../services/groupService';
 
 const RED = '#EF4444';
@@ -230,6 +231,8 @@ export default function WebGroupInfoScreen() {
             ) : null}
           </View>
         </View>
+
+        {details.type !== 'listing_inquiry' ? <WebGroupExtras groupId={details.id} isAdmin={isAdmin} /> : null}
 
         {/* Health */}
         <View style={[s.card, { padding: 16, marginBottom: 16 }]}>
