@@ -12,7 +12,9 @@ import {
   getActivePlanFromEntitlements,
   getActiveEntitlements,
   RC_ENTITLEMENTS,
+  isRevenueCatConfigured,
 } from '../lib/revenueCat';
+import { PURCHASES_UNAVAILABLE_MESSAGE } from '../lib/revenueCatKeys';
 import type { PurchasesOffering, PurchasesPackage, CustomerInfo } from 'react-native-purchases';
 import { BETA_MODE } from '../constants/betaConfig';
 
@@ -92,6 +94,10 @@ export const RevenueCatProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   ): Promise<{ success: boolean; error?: string }> => {
     if (Platform.OS === 'web') {
       return { success: false, error: 'In-app purchases not available on web' };
+    }
+    if (!isRevenueCatConfigured()) {
+      // No RevenueCat key in this build: say so plainly instead of "plans are loading" forever.
+      return { success: false, error: PURCHASES_UNAVAILABLE_MESSAGE };
     }
     const offeringMap: Record<string, PurchasesOffering | null> = {
       renter: renterOffering,

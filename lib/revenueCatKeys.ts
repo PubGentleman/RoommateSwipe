@@ -27,3 +27,6 @@ export function revenueCatKeyForPlatform(keys: { ios: string; android: string },
   if (os === 'android') return keys.android;
   return '';
 }
+
+/** Shown on paid screens when RevenueCat could not start (no key in this build, Expo Go, or the SDK failed to configure). Never a crash. */
+export const PURCHASES_UNAVAILABLE_MESSAGE = 'Purchases are not available in this version of the app right now. Please try again later.';

@@ -10,7 +10,7 @@ import Purchases, {
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-import { resolveRevenueCatKeys, revenueCatKeyForPlatform } from './revenueCatKeys';
+import { resolveRevenueCatKeys, revenueCatKeyForPlatform, PURCHASES_UNAVAILABLE_MESSAGE } from './revenueCatKeys';
 
 // Static references so Expo inlines EXPO_PUBLIC_* at build time. No hardcoded fallbacks.
 const RC_KEYS = resolveRevenueCatKeys({
@@ -82,6 +82,9 @@ function getApiKey(): string {
 }
 
 let isConfigured = false;
+
+/** False when there is no key in this build (or Expo Go / web): paid screens show "not available" instead of failing later. */
+export const isRevenueCatConfigured = (): boolean => isConfigured;
 
 export async function initRevenueCat(userId?: string): Promise<void> {
   if (Platform.OS === 'web') return;
@@ -169,7 +172,7 @@ function getProductIdentifier(plan: string, billingCycle: 'monthly' | '3month' |
 
 export async function purchasePackage(pkg: PurchasesPackage): Promise<{ success: boolean; customerInfo?: CustomerInfo; error?: string }> {
   if (Platform.OS === 'web' || !isConfigured) {
-    return { success: false, error: 'In-app purchases not available on web' };
+    return { success: false, error: Platform.OS === 'web' ? 'In-app purchases not available on web' : PURCHASES_UNAVAILABLE_MESSAGE };
   }
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
@@ -184,7 +187,7 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<{ success:
 
 export async function restorePurchases(): Promise<{ success: boolean; customerInfo?: CustomerInfo; error?: string }> {
   if (Platform.OS === 'web' || !isConfigured) {
-    return { success: false, error: 'Not available on web' };
+    return { success: false, error: Platform.OS === 'web' ? 'Not available on web' : PURCHASES_UNAVAILABLE_MESSAGE };
   }
   try {
     const customerInfo = await Purchases.restorePurchases();
