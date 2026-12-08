@@ -69,7 +69,7 @@ import { AIInsightBanner } from '../../components/AIInsightBanner';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { markQuestionAsked } from '../../utils/refinementEngine';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { getBestMatchToday } from '../../utils/bestMatchToday';
+import { getBestMatchToday, bestMatchFromDeck } from '../../utils/bestMatchToday';
 import { AIGroupSuggestionCard } from '../../components/AIGroupSuggestionCard';
 import { InstagramBadge } from '../../components/InstagramBadge';
 import { WhyThisMatchModal } from '../../components/WhyThisMatchModal';
@@ -499,7 +499,11 @@ export const RoommatesScreen = () => {
             photos: p.avatar_url ? [p.avatar_url] : p.profile?.photos || [],
             preferences: p.profile?.preferences || { location: '', moveInDate: '', bedrooms: 1 },
             lifestyle: p.profile?.lifestyle || { cleanliness: 3, socialLevel: 3, workSchedule: 'regular', pets: false, smoking: false },
-            compatibility: p.profile?.compatibility,
+            // The deck item carries its own score (getSwipeDeck: p.compatibility / p._match). It was read from p.profile.compatibility, which
+            // never exists, so every card fell through to calculateCompatibility on placeholder lifestyle defaults (a blank profile showed 88%,
+            // a near-identical one 79%) and the deck was re-sorted by that number.
+            compatibility: p.compatibility ?? p._match?.score,
+            _deckRow: p,
             // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
             whatIDo: whatIDoLine(p),
@@ -559,7 +563,7 @@ export const RoommatesScreen = () => {
       }
       
       const profilesWithCompatibility = allProfiles.map(profile => {
-        const compatibility = profile.compatibility || (user ? calculateCompatibility(user, profile) : 50);
+        const compatibility = profile.compatibility ?? (user ? calculateCompatibility(user, profile) : 50);
         return {
           ...profile,
           compatibility,
@@ -588,10 +592,19 @@ export const RoommatesScreen = () => {
       const boostedForTop = boosted.slice(0, topSlots);
       const boostedRemainder = boosted.slice(topSlots);
 
-      const sortedProfiles = [...boostedForTop, ...boostedRemainder, ...normal];
+      // Deck from the server: keep its order (ranked, boosts rotated, exploration slots). Re-sorting by the displayed % undid all of that.
+      const sortedProfiles = usedSupabase ? filteredProfiles : [...boostedForTop, ...boostedRemainder, ...normal];
       
       sortedProfiles.forEach(p => validateProfileDataConsistency(p));
       setProfiles(sortedProfiles);
+      if (usedSupabase) {
+        // "Best match today" used to read match_scores, a table nothing fills (2 rows ever), so the card never appeared.
+        const best = bestMatchFromDeck(sortedProfiles.map((p: any) => p._deckRow).filter(Boolean));
+        if (best) {
+          setBestMatch((prev) => prev ?? best);
+          setHighlightedProfileId((prev) => prev ?? best.profile.id);
+        }
+      }
       setCurrentIndex(0);
       prefetchNextImages(sortedProfiles, 0);
     } catch (error) {
@@ -1033,7 +1046,7 @@ export const RoommatesScreen = () => {
           if (matchedProfile) {
             setMatchedProfileData({
               profile: matchedProfile,
-              compatibility: matchedProfile.compatibility || 50,
+              compatibility: matchedProfile.compatibility ?? 50,
             });
           }
 
@@ -1144,7 +1157,7 @@ export const RoommatesScreen = () => {
       propertyId: '',
       propertyTitle: currentProfile.name,
       hostId: currentProfile.id,
-      compatibility: currentProfile.compatibility || 50,
+      compatibility: currentProfile.compatibility ?? 50,
       moveInDate: '',
       budgetRange: '',
       lifestyleTags: [],
@@ -1199,7 +1212,7 @@ export const RoommatesScreen = () => {
         matchType: 'super_interest',
       };
       await StorageService.addMatch(match);
-      setMatchedProfileData({ profile: currentProfile, compatibility: currentProfile.compatibility || 50 });
+      setMatchedProfileData({ profile: currentProfile, compatibility: currentProfile.compatibility ?? 50 });
       await StorageService.addNotification({
         id: `notification_match_${Date.now()}_${Math.random()}`,
         userId: user.id,
@@ -2138,7 +2151,7 @@ export const RoommatesScreen = () => {
                 ) : null}
                 <View style={styles.tagMatch}>
                   <Feather name="heart" size={12} color="#ff8070" />
-                  <ThemedText style={styles.tagMatchText}>{currentProfile.compatibility || 50}% Match</ThemedText>
+                  <ThemedText style={styles.tagMatchText}>{currentProfile.compatibility ?? 50}% Match</ThemedText>
                 </View>
                 {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
                   <View style={styles.piPickBadge}>
@@ -2820,7 +2833,7 @@ export const RoommatesScreen = () => {
               : currentProfile.photos
                 ? [currentProfile.photos]
                 : [];
-            const matchScore = currentProfile.compatibility || 50;
+            const matchScore = currentProfile.compatibility ?? 50;
             const detailedScore = user ? calculateDetailedCompatibility(user, currentProfile) : null;
             const verifyLevel = getVerificationLevel(currentProfile.verification);
 
@@ -3469,7 +3482,7 @@ export const RoommatesScreen = () => {
           visible={showWhyModal}
           profileId={currentProfile.id}
           profileName={currentProfile.name}
-          compatibilityScore={currentProfile.compatibility || 50}
+          compatibilityScore={currentProfile.compatibility ?? 50}
           onClose={() => setShowWhyModal(false)}
         />
       ) : null}
