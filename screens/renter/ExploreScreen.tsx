@@ -1,3 +1,4 @@
+import { sendListingInterest } from '../../services/listingInterestService';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -512,7 +513,7 @@ export const ExploreScreen = () => {
       const result = await Promise.race([
         supabase
           .from('users')
-          .select('id, display_name, avatar_url, host_type, company_name, agency_name, license_verified, units_managed, license_number, bio, host_avg_rating, host_review_count')
+          .select('id, display_name, avatar_url, host_type, company_name, agency_name, license_verified, license_number, bio, host_avg_rating, host_review_count')
           .eq('role', 'host'),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
       ]);
@@ -743,25 +744,38 @@ export const ExploreScreen = () => {
         isSuperInterest,
         createdAt: new Date().toISOString(),
       };
-      try {
-        await supabase.from('interest_cards').insert({
-          id: interestId,
-          renter_id: user.id,
-          host_id: effectiveHostId,
-          property_id: selectedProperty.id,
-          property_title: selectedProperty.title,
-          compatibility_score: compatibility,
-          budget_range: budgetRange,
-          move_in_date: moveIn,
-          lifestyle_tags: tags.length > 0 ? tags : ['Flexible'],
-          personal_note: note,
-          status: 'pending',
-          is_super_interest: isSuperInterest,
-          created_at: new Date().toISOString(),
+      // Phone check Dec 7 2026: send the interest to the server (the host's Inquiries read interest_cards). It used to be
+      // kept only on this phone, with an insert that always failed.
+      const sent = await sendListingInterest({
+        renterId: user.id,
+        hostId: effectiveHostId,
+        listingId: selectedProperty.id,
+        listingTitle: selectedProperty.title,
+        note,
+        compatibilityScore: compatibility,
+        budgetRange,
+        moveInDate: moveIn,
+        lifestyleTags: tags.length > 0 ? tags : ['Flexible'],
+        superInterest: isSuperInterest,
+      });
+      if (!sent.ok) {
+        await showAlert({
+          title: sent.outOfCredits ? 'No Super Interests left' : 'Could not send',
+          message: sent.message,
+          variant: 'warning',
         });
-      } catch (supaErr) {
-        console.warn('Supabase interest insert failed, using StorageService fallback:', supaErr);
+        return;
       }
+      interestRecord.id = sent.cardId;
+      supabase.functions.invoke('send-push-notification', {
+        body: {
+          userId: effectiveHostId,
+          type: 'interest_received',
+          title: isSuperInterest ? 'Super Interest!' : 'New interest in your listing',
+          body: 'Open Rhome to see who is interested',
+          data: { listingId: selectedProperty.id },
+        },
+      }).catch(() => {});
       await StorageService.addInterestCard(interestRecord);
       trackInterestSent({
         id: selectedProperty.id,

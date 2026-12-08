@@ -38,7 +38,7 @@ export const DownloadDataScreen = () => {
         return supabase.from('groups').select('*').in('id', ids);
       }),
       supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
-      supabase.from('listings').select('*').eq('created_by', userId),
+      supabase.from('listings').select('*').eq('host_id', userId),
       supabase.from('interest_cards').select('*').or(`sender_id.eq.${userId},recipient_id.eq.${userId}`),
     ];
 

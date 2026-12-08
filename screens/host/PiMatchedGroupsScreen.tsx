@@ -119,7 +119,7 @@ export const PiMatchedGroupsScreen = () => {
         const { data: supaListings } = await supabase
           .from('listings')
           .select('*')
-          .eq('created_by', user.id)
+          .eq('host_id', user.id)
           .eq('is_active', true)
           .eq('is_rented', false);
         if (supaListings && supaListings.length > 0) {
@@ -128,7 +128,7 @@ export const PiMatchedGroupsScreen = () => {
             bedrooms: l.bedrooms, bathrooms: l.bathrooms, city: l.city,
             neighborhood: l.neighborhood, address: l.address,
             photos: l.photos || [], amenities: l.amenities || [],
-            available: l.is_active, hostId: l.created_by,
+            available: l.is_active, hostId: l.host_id,
           } as Property));
         } else {
           const props = await StorageService.getProperties();

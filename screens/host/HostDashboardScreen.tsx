@@ -221,17 +221,19 @@ export const HostDashboardScreen = () => {
 
     let unreadMessages = 0;
     try {
-      const { data: userGroups } = await supabase
-        .from('group_members')
-        .select('group_id')
-        .eq('user_id', user.id);
-      const groupIds = userGroups?.map(g => g.group_id) || [];
+      // Phone check Dec 7 2026: messages has no group_id, so this count always failed. Count unread direct messages in
+      // the host's own conversations (matches) instead.
+      const { data: myMatches } = await supabase
+        .from('matches')
+        .select('id')
+        .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`);
+      const matchIds = (myMatches || []).map((m: any) => m.id);
 
-      if (groupIds.length > 0) {
+      if (matchIds.length > 0) {
         const { count: unreadCount } = await supabase
           .from('messages')
           .select('id', { count: 'exact', head: true })
-          .in('group_id', groupIds)
+          .in('match_id', matchIds)
           .eq('read', false)
           .neq('sender_id', user.id);
         unreadMessages = unreadCount || 0;
@@ -361,7 +363,7 @@ export const HostDashboardScreen = () => {
           : listings.map(l => l.id);
         if (listingIds.length > 0) {
           const { data: reviewData } = await supabase
-            .from('reviews')
+            .from('property_reviews') // Phone check Dec 7 2026: there is no `reviews` table.
             .select('rating')
             .in('listing_id', listingIds);
           if (reviewData && reviewData.length > 0) {
