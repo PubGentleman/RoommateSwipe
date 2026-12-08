@@ -203,7 +203,7 @@ describe('Super Interest spend path is server-side', () => {
   it('native RoommatesScreen sends through the server before any local effects', () => {
     const s = read('screens/renter/RoommatesScreen.tsx');
     const h = s.slice(s.indexOf('const handleSuperInterest = async'), s.indexOf("await StorageService.addLike(user.id, currentProfile.id, true)"));
-    expect(h).toContain('await sendSuperInterestServer(currentProfile.id)');
+    expect(h).toContain('await sendSuperInterestServer(currentProfile.id');
     expect(h).not.toContain('useSuperInterestCredit()');
     expect(h).not.toContain("type: 'super_like'");
   });
