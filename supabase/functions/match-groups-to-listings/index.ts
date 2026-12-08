@@ -3,6 +3,7 @@
 // Commute uses only renter_commute_prefs.area_stations (station indices) read with the service role inside this function;
 // nothing about anyone's commute is returned, stored (only a 0-100 score and counts in score_breakdown), notified or sent to
 // any AI. This function makes no AI calls at all.
+// v26: stored matches that stop qualifying are refreshed/retired by draft 151 (see refreshStoredMatches).
 // v24 (Dec 7 2026, apartment fit) = v23 + the every-member apartment fit from utils/apartmentFit.ts (each member's own share of
 // the rent vs their own budget, move-in, size, own commute area), for every listing the group is checked against. The group's
 // number is the LOWEST member's fit. Only that aggregate number, a yes/no and a reason that names nobody are stored, in
@@ -58,6 +59,23 @@ var NEIGHBORHOOD_TRAINS = {
   "Financial District": ["2", "3", "4", "5", "A", "C", "J", "Z"]
 };
 var MATCH_THRESHOLD = 70;
+
+// v26 (Dec 7 2026, stale group matches): after this run, re-score the EXISTING stored matches in scope with
+// public.refresh_group_listing_matches (draft 151, service role only). Rows that fell below 70 or are no longer eligible are
+// updated and marked match_state = 'retired' (kept for history, hidden from suggestions/hosts unless unlocked). It never inserts
+// a match and never notifies. DB triggers (draft 151) do the same on membership / prefs / commute / listing / user changes.
+async function refreshStoredMatches(supabase: any, groupId: any, listingId: any) {
+  const g = typeof groupId === "string" && groupId ? groupId : null;
+  const l = typeof listingId === "string" && listingId ? listingId : null;
+  if (!g && !l) return null;
+  try {
+    const { data, error } = await supabase.rpc("refresh_group_listing_matches", { p_group_id: g, p_listing_id: l });
+    if (error) return null; // draft 151 not applied: behave like v25
+    return typeof data === "number" ? data : null;
+  } catch {
+    return null;
+  }
+}
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -111,7 +129,8 @@ serve(async (req) => {
   if (groupId) groupQuery.eq("id", groupId);
   const { data: groups } = await groupQuery.limit(50);
   if (!groups || groups.length === 0) {
-    return new Response(JSON.stringify({ matched: 0 }), {
+    const refreshed = await refreshStoredMatches(supabase, groupId, listingId);
+    return new Response(JSON.stringify({ matched: 0, refreshed }), {
       status: 200,
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
@@ -120,7 +139,8 @@ serve(async (req) => {
   if (listingId) listingQuery.eq("id", listingId);
   const { data: listings } = await listingQuery.limit(100);
   if (!listings || listings.length === 0) {
-    return new Response(JSON.stringify({ matched: 0 }), {
+    const refreshed = await refreshStoredMatches(supabase, groupId, listingId);
+    return new Response(JSON.stringify({ matched: 0, refreshed }), {
       status: 200,
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
@@ -239,7 +259,8 @@ serve(async (req) => {
       }
     }
   }
-  return new Response(JSON.stringify({ matched: matchCount }), {
+  const refreshed = await refreshStoredMatches(supabase, groupId, listingId);
+  return new Response(JSON.stringify({ matched: matchCount, refreshed }), {
     headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
   });
 });
