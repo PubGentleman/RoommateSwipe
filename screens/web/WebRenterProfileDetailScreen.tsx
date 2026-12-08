@@ -7,6 +7,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { displayNameOf } from '../../utils/displayName';
+import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -81,6 +82,8 @@ export default function WebRenterProfileDetailScreen() {
             <Sub>
               {/* Host-facing: no age or occupation (Legal 6:59 PM ET review §2). */}{[profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}
             </Sub>
+            {/* Gender the renter chose to share (Female/Male); nothing for blank or Prefer not to say (draft 90, Errol 8:16 PM ET). */}
+            {genderDisplayLabel(user?.gender) ? <Sub testID="renter-detail-gender">{genderDisplayLabel(user?.gender)}</Sub> : null}
             {tags.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
                 {tags.slice(0, 6).map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}

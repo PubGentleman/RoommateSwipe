@@ -53,3 +53,15 @@ export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-r
 export function nextGenderValue(current: string | undefined | null, tapped: GenderFieldValue): GenderFieldValue | undefined {
   return current === tapped ? undefined : tapped;
 }
+
+/**
+ * Label to SHOW another person's gender on their card/profile (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender").
+ * Legal's labels: woman -> "Female", man -> "Male". Blank, "Prefer not to say" and anything else -> null (show nothing).
+ * Only for display. Never pass the result (or the raw value) into an AI payload.
+ */
+export function genderDisplayLabel(value: unknown): 'Female' | 'Male' | null {
+  const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (v === 'woman' || v === 'female') return 'Female';
+  if (v === 'man' || v === 'male') return 'Male';
+  return null;
+}

@@ -81,6 +81,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { displayNameOf } from '../../utils/displayName';
+import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
@@ -503,6 +504,7 @@ export const RoommatesScreen = () => {
             // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
             whatIDo: whatIDoLine(p),
+            genderLabel: genderDisplayLabel(p.gender),
             moveInDate: p.profile?.move_in_date,
             verified: p.profile?.verified || false,
             instagram_verified: p.profile?.instagram_verified || false,
@@ -2104,6 +2106,9 @@ export const RoommatesScreen = () => {
               <ThemedText style={styles.cardJob} numberOfLines={1}>
                 {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
               </ThemedText>
+              {(currentProfile as any).genderLabel ? (
+                <ThemedText style={styles.cardJob} numberOfLines={1}>{(currentProfile as any).genderLabel}</ThemedText>
+              ) : null}
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
               </ThemedText>
@@ -2882,6 +2887,11 @@ export const RoommatesScreen = () => {
                       {currentProfile.zodiacSign ? (
                         <View style={styles.pdZodiacPill}>
                           <Text style={styles.pdZodiacText}>{currentProfile.zodiacSign}</Text>
+                        </View>
+                      ) : null}
+                      {(currentProfile as any).genderLabel ? (
+                        <View style={styles.pdZodiacPill}>
+                          <Text style={styles.pdZodiacText}>{(currentProfile as any).genderLabel}</Text>
                         </View>
                       ) : null}
                     </View>
