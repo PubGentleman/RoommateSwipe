@@ -54,37 +54,10 @@ serve(async (req) => {
 
     if (updateError) throw updateError;
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('personality_answers')
-      .eq('id', user.id)
-      .single();
-
-    const currentAnswers = profile?.personality_answers || {};
-
-    const answerKey = `daily_${question?.question_category}_${new Date().toISOString().split('T')[0]}`;
-    const updatedAnswers = {
-      ...currentAnswers,
-      [answerKey]: {
-        question: question?.question_text,
-        answer: selectedValue,
-        date: new Date().toISOString(),
-      },
-    };
-
-    await supabase
-      .from('profiles')
-      .update({ personality_answers: updatedAnswers })
-      .eq('id', user.id);
-
-    await supabase
-      .from('user_ai_memory')
-      .insert({
-        user_id: user.id,
-        memory_text: `Daily question answered: "${question?.question_text}" -> User chose: "${selectedValue}"`,
-        memory_type: 'daily_question',
-      })
-      .select();
+    // Dec 7 2026 (fix-everything item 4): the answer is stored on daily_questions (above) and nowhere else.
+    // Removed: (a) the user_ai_memory insert: prod has no memory_text / memory_type columns, so it failed on every answer,
+    // and a free-text copy of the answer is not needed (data minimisation); (b) the profiles.personality_answers merge:
+    // that column does not exist in prod either (the select/update were silent no-ops).
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

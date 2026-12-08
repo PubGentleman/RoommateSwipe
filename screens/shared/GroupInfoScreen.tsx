@@ -33,6 +33,7 @@ import {
   getGroupLikers,
   adminLikeBack,
   dismissGroupLiker,
+  groupSupportsInviteCode,
 } from '../../services/groupService';
 import * as Clipboard from 'expo-clipboard';
 import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
@@ -353,8 +354,10 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   }
 
   useEffect(() => {
+    // Inquiry groups (listing_inquiry) have no admin or invite link: the RPC only answers 400 there.
+    if (!group || !groupSupportsInviteCode(group)) return;
     loadInviteCode();
-  }, [groupId]);
+  }, [groupId, group?.type]);
 
   async function handleCopyCode() {
     try {

@@ -838,6 +838,11 @@ function generateInviteCode(): string {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+/** Inquiry groups (listing_inquiry, e.g. made from a host's group invite) have no admin and no invite link; never ask the server. */
+export function groupSupportsInviteCode(group: { type?: string | null } | null | undefined): boolean {
+  return !!group && group.type !== 'listing_inquiry';
+}
+
 async function manageInviteCode(groupId: string, action: 'get' | 'regenerate' | 'disable'): Promise<{ code: string | null; enabled: boolean }> {
   const { data, error } = await supabase.rpc('manage_group_invite_code', { p_group_id: groupId, p_action: action });
   if (error) throw new Error(error.message);

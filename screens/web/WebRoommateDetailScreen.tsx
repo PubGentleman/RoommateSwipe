@@ -108,7 +108,7 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown));
+      await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
       notify('Interest sent!');
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
@@ -117,7 +117,7 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      await sendPass(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown));
+      await sendPass(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
       navigation.goBack();
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }

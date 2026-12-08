@@ -6,7 +6,7 @@ import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import WebGroupExtras from '../../components/WebGroupExtras';
-import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup } from '../../services/groupService';
+import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode } from '../../services/groupService';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
@@ -67,7 +67,7 @@ export default function WebGroupInfoScreen() {
       const d = await getGroupDetails(user.id, groupId);
       setDetails(d);
       setDiscoverable(!!d.discoverable && d.visibleToHosts !== false);
-      if (d.adminId === user.id) {
+      if (d.adminId === user.id && groupSupportsInviteCode(d)) {
         try { setInviteCode(await getInviteCode(groupId)); } catch (e: any) { console.warn('[WebGroupInfo] invite code failed', e?.message || e); }
       }
     } catch (e: any) {
