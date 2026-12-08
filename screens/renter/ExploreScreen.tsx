@@ -1835,7 +1835,7 @@ export const ExploreScreen = () => {
                 {displayLines.map((line) => (
                   <View
                     key={line.line}
-                    style={[styles.transitLineBadge, { backgroundColor: line.color }, myTransit.preferredLines.includes(line.line) ? { borderWidth: 2, borderColor: '#ff6b5b' } : null]}
+                    style={[styles.transitLineBadge, { backgroundColor: line.color }, (myTransit.preferredLines || []).includes(line.line) ? { borderWidth: 2, borderColor: '#ff6b5b' } : null]}
                   >
                     <Text style={[styles.transitLineText, { color: line.textColor }]}>
                       {line.line}
