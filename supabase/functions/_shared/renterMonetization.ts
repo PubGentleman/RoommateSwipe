@@ -83,5 +83,5 @@ export const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Copy for renter upgrade mentions once profile boosts / Super Interests are live. */
 export const RENTER_UPGRADES_LIVE_COPY =
-  'Rhome is free to use for renters. Profile boosts and Super Interests are available. Other renter upgrades are coming soon.';
+  'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
 export const RENTER_UPGRADES_LIVE_SHORT = 'Profile boosts available';

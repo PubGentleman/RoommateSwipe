@@ -10,14 +10,14 @@ const GENERAL: QA[] = [
   { accent: M.secondary, q: 'Is Rhome available in my city?', a: 'Rhome is in early preview. Which cities are supported is TBD; we\'ll update this page as we open new areas.' },
   { accent: M.info, q: 'How do I create an account?', a: 'Tap "Sign Up" and create an account with your email. Then fill out your profile with your lifestyle preferences, budget, move-in date and a short bio. You can optionally confirm your identity with an ID check later.' },
   { accent: M.success, q: 'What does Rhome check? How do ID checks work?', a: 'Members can choose to complete an ID check, which confirms identity only. It is not a background, criminal or credit check, and Rhome does not run background checks. Badges show what was checked, not that a person is safe. Use your own judgment, meet in a public place first, never send money or sensitive information before you have seen a place in person, and report anything concerning in the app.' },
-  { accent: M.warning, q: 'Does Rhome cost anything?', a: 'Rhome is free to use for renters and hosts. Hosts, agents and companies can choose a flat monthly plan; see the Pricing page for current prices. Hosts and agents can start free with 1 listing. Renters can buy profile boosts and Super Interest packs. Other renter upgrades are coming soon. There are no per-match, per-lease or placement fees.' },
+  { accent: M.warning, q: 'Does Rhome cost anything?', a: 'Rhome is free to use for renters and hosts. Optional paid upgrades are available. Hosts, agents and companies can choose a flat monthly plan; see the Pricing page for current prices. Start free with 1 listing. Upgrade any time for more. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. There are no per-match, per-lease or placement fees.' },
 ];
 
 const MATCHING: QA[] = [
   { accent: M.primary, q: 'How does the matching algorithm work?', a: 'Our AI algorithm analyzes your profile, preferences, swiping behavior, and messages to learn what you\'re looking for. It then matches you with people who have complementary lifestyles, budgets, and values. The more you use Rhome, the smarter the recommendations get.' },
   { accent: M.secondary, q: 'What does it mean when two people match?', a: 'A match happens when you like someone and they like you back. Once you match, you can start messaging immediately. This is your chance to get to know them, ask questions about their lifestyle, and see if you want to move forward together.' },
   { accent: M.info, q: 'I keep swiping but getting no matches. What should I do?', a: 'Check your profile! Make sure your photos are clear and recent, your bio is filled out, and your preferences are realistic. Widening your budget range, neighborhoods or move-in timeline can also help.' },
-  { accent: M.success, q: 'Can I see who liked me?', a: 'Use the "Who liked me" tab. Which renter features are included during the preview is TBD and may change. Optional paid upgrades are coming; they are not available to purchase yet.' },
+  { accent: M.success, q: 'Can I see who liked me?', a: 'Use the "Who liked me" tab. Which renter features are included during the preview is TBD and may change. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' },
   { accent: M.warning, q: 'What does the "Boost" feature do?', a: 'Boosts are optional fixed-price purchases for hosts that raise a listing\'s position in search for a set time. See the Pricing page for current options. A boost is never tied to a match, lease or rental.' },
 ];
 
@@ -30,7 +30,7 @@ const GROUPS: QA[] = [
 ];
 
 const PRICING: QA[] = [
-  { accent: M.primary, q: 'Do renters pay?', a: 'Rhome is free to use for renters. Renters can buy profile boosts and Super Interest packs. Other renter upgrades are coming soon.' },
+  { accent: M.primary, q: 'Do renters pay?', a: 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' },
   { accent: M.secondary, q: 'How do host, agent and company plans work?', a: 'Flat monthly subscriptions with a monthly allowance (listings, group requests and similar). If you need more, you can upgrade or add a fixed-price top-up where available. Nothing is priced per match, per renter, per lease or per placement. See the Pricing page for current prices.' },
   { accent: M.info, q: 'Can I cancel anytime?', a: 'Cancellation and refund terms are TBD and will be in the final Terms of Service.' },
   { accent: M.warning, q: 'What payment methods do you accept?', a: 'Card payments are processed by Stripe on the web; in-app purchases on iOS/Android go through the app stores (via RevenueCat). Exact options: TBD.' },

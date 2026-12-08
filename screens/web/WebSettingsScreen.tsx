@@ -240,7 +240,7 @@ export default function WebSettingsScreen() {
               <Badge variant="success">Active</Badge>
             </View>
             <Sub style={{ fontSize: 13, color: C.ink2, marginTop: 12, lineHeight: 20 }}>
-              Core matching and messaging are included. Profile boosts and Super Interest packs are available. Other renter upgrades are coming soon.
+              Core matching and messaging are included. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
             </Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
               <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebPlans')} style={{ flex: 1 }} />

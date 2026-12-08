@@ -108,7 +108,7 @@ export async function resolvePurchase(admin: any, userId: string, body: any): Pr
   const rawPlan = String(body?.plan ?? '').trim().toLowerCase();
   const def = (PLANS as Record<string, PlanDef>)[rawPlan] ?? (rawPlan in LEGACY_PLAN_MAP ? PLANS[resolvePlanId(rawPlan)] : undefined);
   if (!rawPlan || !def) throw new PurchaseError('Unsupported plan');
-  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Optional paid upgrades are coming; they are not available to purchase yet.');
+  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.');
   if (def.contractOnly) throw new PurchaseError('This plan is a custom contract. Please contact us.');
   const cycle = String(body?.billingCycle ?? 'monthly') as BillingCycle;
   if (!(BILLING_CYCLES as string[]).includes(cycle)) throw new PurchaseError(`Unsupported billing cycle: ${cycle}`);

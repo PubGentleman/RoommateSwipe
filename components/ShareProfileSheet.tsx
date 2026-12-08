@@ -67,7 +67,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareCard = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Upgrades coming', message: 'Optional paid upgrades are coming; they are not available to purchase yet.' });
+      await showAlert({ title: Optional upgrades, message: 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' });
       return;
     }
     try {
@@ -132,7 +132,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareResume = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Upgrades coming', message: 'Optional paid upgrades are coming; they are not available to purchase yet.' });
+      await showAlert({ title: Optional upgrades, message: 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' });
       return;
     }
     try {

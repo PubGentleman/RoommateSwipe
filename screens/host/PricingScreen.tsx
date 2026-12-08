@@ -38,7 +38,7 @@ export function PricingScreen({ accountType, currentPlanId, onChoose }: PricingS
     return (
       <View style={s.page} testID="pricing-renter-free">
         <Text style={s.h1}>Rhome is free to use for renters</Text>
-        <Text style={s.sub}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
+        <Text style={s.sub}>Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
       </View>
     );
   }

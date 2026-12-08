@@ -1945,7 +1945,7 @@ export const ExploreScreen = () => {
           ) : isBasic && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
-              <Text style={styles.premiumText}>Optional paid upgrades are coming; they are not available to purchase yet.</Text>
+              <Text style={styles.premiumText}>Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
             </View>
           ) : null}
         </View>
@@ -3132,13 +3132,13 @@ export const ExploreScreen = () => {
                                 setPaywallPlan('plus');
                                 setShowPaywall(true);
                               }}
-                              accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
+                              accessibilityLabel="Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
                               accessibilityRole="button"
                             >
                               <Feather name="lock" size={16} color={theme.textSecondary} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
-                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Upgrades coming</Text>
+                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Optional upgrades</Text>
                               </View>
                             </Pressable>
                           );
@@ -3669,12 +3669,12 @@ export const ExploreScreen = () => {
                   setPaywallPlan('plus');
                   setShowPaywall(true);
                 }}
-                accessibilityLabel="Optional paid upgrades are coming; they are not available to purchase yet"
+                accessibilityLabel="Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
                 accessibilityRole="button"
               >
                 <Feather name="lock" size={14} color="#fff" />
                 <Text style={styles.pdUpgradeBannerText}>
-                  Optional paid upgrades are coming; they are not available to purchase yet.
+                  Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>

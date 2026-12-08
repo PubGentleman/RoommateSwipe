@@ -1,0 +1,78 @@
+/** Legal pricing wording, Dec 7 2026. Renter Super Interests and boosts are live. */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { RHOME_FREE_TO_USE_COPY, RENTER_FREE_NOW_COPY, HOST_START_FREE_COPY } from '../supabase/functions/_shared/pricing.ts';
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
+
+const CORE = 'Rhome is free to use for renters and hosts. Optional paid upgrades are available.';
+const RENTER = 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+const HOST = 'Start free with 1 listing. Upgrade any time for more.';
+
+const PUBLIC = [
+  'screens/web/marketing/WebFAQScreen.tsx',
+  'screens/web/marketing/WebPricingScreen.tsx',
+  'screens/web/WebTermsOfServiceScreen.tsx',
+  'web/support.html',
+  'static-pages/support.html',
+  'support.html',
+];
+
+describe('Legal pricing wording (Dec 7 2026)', () => {
+  it('shared constants are the exact Legal lines', () => {
+    expect(RHOME_FREE_TO_USE_COPY).toBe(CORE);
+    expect(RENTER_FREE_NOW_COPY).toBe(RENTER);
+    expect(HOST_START_FREE_COPY).toBe(HOST);
+  });
+
+  it('public pages carry the core line and the renter line', () => {
+    for (const f of PUBLIC) {
+      const s = read(f);
+      expect(s, f).toContain(CORE);
+      expect(s, f).toContain(RENTER);
+    }
+  });
+
+  it('no visible not-available / never-pay / always-free claim', () => {
+    const files = [
+      ...PUBLIC,
+      'screens/web/WebPlansScreen.tsx',
+      'screens/web/WebSettingsScreen.tsx',
+      'screens/host/PricingScreen.tsx',
+      'screens/shared/PlanSelectionScreen.tsx',
+      'supabase/functions/_shared/pricing.ts',
+    ];
+    for (const f of files) {
+      const s = read(f);
+      expect(s, f).not.toMatch(/not available to purchase yet/i);
+      expect(s, f).not.toMatch(/renters never pay/i);
+      expect(s, f).not.toMatch(/always free/i);
+      expect(s, f).not.toContain('Other renter upgrades are coming soon');
+    }
+  });
+
+  it('renter 24hr pass and message-credit buttons stay disabled Coming soon', () => {
+    for (const f of ['screens/renter/RoommatesScreen.tsx', 'screens/renter/GroupsScreen.tsx']) {
+      const s = read(f);
+      expect(s).toContain('Coming soon');
+      expect(s).not.toContain('Get 24hr Pass - $1.99');
+      expect(s).not.toContain('Send Message - $0.99');
+    }
+  });
+
+  it('renter plan-selection footer has no 7-day free trial', () => {
+    const s = read('screens/shared/PlanSelectionScreen.tsx');
+    expect(s).not.toMatch(/7-day free trial/i);
+    expect(s).toContain(RENTER);
+  });
+
+  it('web profile boost and Super Interest checkout show the price before Stripe', () => {
+    const s = read('screens/web/WebProfileBoostScreen.tsx');
+    expect(s).toContain('formatUsd(tier.cents)');
+    expect(s).toContain('formatUsd(pack.cents)');
+    expect(s).toContain("You'll be redirected to Stripe.");
+    expect(s).toContain('One-time charge, not a subscription');
+  });
+});

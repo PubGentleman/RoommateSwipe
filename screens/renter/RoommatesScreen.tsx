@@ -1959,7 +1959,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Optional paid upgrades are coming; they are not available to purchase yet.
+            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2552,7 +2552,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Optional paid upgrades are coming; they are not available to purchase yet. You can also try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2625,7 +2625,7 @@ export const RoommatesScreen = () => {
                     }}
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Upgrades coming
+                      Optional upgrades
                     </ThemedText>
                   </Pressable>
                 </>
@@ -2638,7 +2638,7 @@ export const RoommatesScreen = () => {
                   }}
                 >
                   <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                    Upgrades coming
+                    Optional upgrades
                   </ThemedText>
                 </Pressable>
               )}
@@ -2670,7 +2670,7 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                Upgrades coming
+                Optional upgrades
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {canSuperLike().message}

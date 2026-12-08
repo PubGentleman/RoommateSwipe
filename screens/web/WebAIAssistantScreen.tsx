@@ -166,7 +166,7 @@ export default function WebAIAssistantScreen() {
                 body:
                   errBody ||
                   (isLimit
-                    ? "You've hit today's free question limit. Optional paid upgrades are coming; they are not available to purchase yet. You can also come back tomorrow."
+                    ? "You've hit today's free question limit. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also come back tomorrow."
                     : "I'm having a bit of trouble connecting right now. Try sending your message again in a moment."),
                 pending: false,
               }
@@ -311,7 +311,7 @@ export default function WebAIAssistantScreen() {
         {error === 'limit' ? (
           <View style={s.errorBar}>
             <Text style={{ color: C.primaryDark, fontWeight: '700', fontSize: 13 }}>
-              Daily limit reached. Optional paid upgrades are coming; they are not available to purchase yet.
+              Daily limit reached. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
             </Text>
           </View>
         ) : null}

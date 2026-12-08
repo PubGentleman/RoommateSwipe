@@ -28,7 +28,7 @@ const SECTIONS = [
   },
   {
     title: 'Plans and payments',
-    body: 'Rhome is free to use for renters and hosts. Host, agent and company plans are flat subscriptions with optional fixed-price extras; nothing is priced per match, per lease or per placement. Renters can buy profile boosts and Super Interest packs. Other renter upgrades are coming soon. Billing is handled by Stripe (web) or the app stores. Cancellation and refund terms: TBD.',
+    body: 'Rhome is free to use for renters and hosts. Optional paid upgrades are available. Host, agent and company plans are flat subscriptions with optional fixed-price extras; nothing is priced per match, per lease or per placement. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. Billing is handled by Stripe (web) or the app stores. Cancellation and refund terms: TBD.',
   },
   {
     title: 'No guarantees',

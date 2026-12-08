@@ -82,7 +82,7 @@ export const WhoLikedMeScreen = () => {
           >
             <Feather name="lock" size={16} color={theme.text} />
             <ThemedText style={styles.upgradeBannerText}>
-              Optional paid upgrades are coming; they are not available to purchase yet.
+              Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
             </ThemedText>
             <Feather name="chevron-right" size={16} color={theme.text} />
           </LinearGradient>
