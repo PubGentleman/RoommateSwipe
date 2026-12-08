@@ -126,7 +126,8 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      const r = await sendSuperInterest(me.id, userId);
+      // The % shown in the badge (only rendered when breakdown exists), stored on the Super Interest card (draft 136).
+      const r = await sendSuperInterest(me.id, userId, breakdown ? breakdown.overallScore : null);
       notify(r.spentFrom === 'already_sent' ? 'You already sent this person a Super Interest.' : 'Super interest sent!');
     }
     catch (e: any) { notify(e?.message || 'Could not send Super Interest.'); }

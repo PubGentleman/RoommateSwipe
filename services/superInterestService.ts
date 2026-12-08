@@ -6,9 +6,9 @@ import { sendSuperInterestServer } from './superInterestCreditsService';
  * credit atomically and inserts the card; a DB trigger (draft 76) creates the recipient's notification.
  * Nothing here writes interest_cards, notifications or usage_tracking from the client.
  */
-export async function sendSuperInterest(userId: string, recipientId: string) {
+export async function sendSuperInterest(userId: string, recipientId: string, score?: number | null) {
   if (!userId) throw new Error('Not authenticated');
-  const res = await sendSuperInterestServer(recipientId);
+  const res = await sendSuperInterestServer(recipientId, score);
   if (!res.ok) {
     throw new Error(res.outOfCredits ? 'No Super Interests left. Buy more at Boost your profile.' : res.message);
   }

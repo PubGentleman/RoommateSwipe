@@ -6,6 +6,14 @@
  */
 import { supabase } from '../lib/supabase';
 import { SUPER_INTEREST_PACKS, superInterestEnabled } from '../supabase/functions/_shared/renterMonetization.ts';
+// Same rule as discoverService.storableDeckScore (draft 131): integer 0..100, else not sent.
+function storableDeckScore(score: unknown): number | undefined {
+  const n = typeof score === 'number' ? score : typeof score === 'string' && score.trim() !== '' ? Number(score) : NaN;
+  if (!Number.isFinite(n)) return undefined;
+  const r = Math.round(n);
+  return r >= 0 && r <= 100 ? r : undefined;
+}
+const isMissingRpc = (e: any) => e?.code === 'PGRST202' || /Could not find the function|does not exist/i.test(String(e?.message || ''));
 
 export type SuperInterestBalance = {
   plan: 'basic' | 'plus' | 'elite' | string;
@@ -32,9 +40,16 @@ export type SendSuperInterestResult =
   | { ok: true; cardId: string; spentFrom: string; freeRemaining: number | null; paidCredits: number; unlimited: boolean }
   | { ok: false; outOfCredits: boolean; message: string };
 
-export async function sendSuperInterestServer(recipientId: string): Promise<SendSuperInterestResult> {
+/** score = the % the card showed (0-100); null/undefined = unknown ("New") -> nothing stored unless the replaced card had one. */
+export async function sendSuperInterestServer(recipientId: string, score?: number | null): Promise<SendSuperInterestResult> {
   if (!superInterestEnabled()) return { ok: false, outOfCredits: false, message: 'Super Interests are coming soon.' };
-  const { data, error } = await supabase.rpc('send_super_interest', { p_recipient_id: recipientId });
+  const args: Record<string, unknown> = { p_recipient_id: recipientId };
+  const p_score = storableDeckScore(score);
+  if (p_score !== undefined) args.p_score = p_score; // draft 136
+  let { data, error } = await supabase.rpc('send_super_interest', args);
+  if (error && p_score !== undefined && isMissingRpc(error)) {
+    ({ data, error } = await supabase.rpc('send_super_interest', { p_recipient_id: recipientId })); // server without draft 136
+  }
   if (error) return { ok: false, outOfCredits: (error as any).code === 'P0001', message: error.message || 'Could not send Super Interest.' };
   const r = Array.isArray(data) ? data[0] : data;
   if (!r?.interest_card_id) return { ok: false, outOfCredits: false, message: 'Could not send Super Interest.' };

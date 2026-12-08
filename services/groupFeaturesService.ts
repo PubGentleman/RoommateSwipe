@@ -60,6 +60,10 @@ export type SuggestedListing = {
   matchScore: number | null;
   budgetScore: number | null;
   transitFit: number | null;
+  /** match-groups-to-listings v23: share of members (with a commute) whose commute area covers this listing, 0-100; null when commute not counted. */
+  commuteScore?: number | null;
+  worksForEveryone?: boolean | null;
+  membersWithCommute?: number | null;
   transitInfo?: any;
   coordinates?: any;
   source: 'match' | 'fit';
@@ -90,6 +94,9 @@ function toSuggested(l: any, m?: any): SuggestedListing {
     matchScore: m?.match_score ?? null,
     budgetScore: typeof sb.budgetScore === 'number' ? sb.budgetScore : null,
     transitFit: typeof sb.transitScore === 'number' ? sb.transitScore : null,
+    commuteScore: typeof sb.commuteScore === 'number' ? sb.commuteScore : null,
+    worksForEveryone: typeof sb.worksForEveryone === 'boolean' ? sb.worksForEveryone : null,
+    membersWithCommute: typeof sb.membersWithCommute === 'number' ? sb.membersWithCommute : null,
     transitInfo: l.transit_info ?? undefined,
     coordinates: l.coordinates ?? undefined,
     source: m ? 'match' : 'fit',

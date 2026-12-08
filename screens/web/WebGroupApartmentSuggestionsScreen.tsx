@@ -121,7 +121,10 @@ export default function WebGroupApartmentSuggestionsScreen() {
   // Group commute: with two or more members' commutes set, a listing within an 8 minute walk of a station that works for everyone is flagged and moved up.
   // Only the shared station set comes back from the database; nobody's work location or minutes are shared.
   const commuteActive = !!groupCommute && groupCommute.membersWithCommute >= 2;
+  // Prefer what the server stored with the score (v23 score_breakdown.worksForEveryone: the listing is in every member's
+  // commute area). Older rows without it fall back to the client check on the group's shared stations.
   const fitsEveryone = (l: SuggestedListing): boolean => {
+    if (typeof l.worksForEveryone === 'boolean') return l.worksForEveryone && (l.membersWithCommute ?? 2) >= 2;
     if (!commuteActive || !groupCommute) return false;
     const pt = listingPoint({ coordinates: l.coordinates, neighborhood: l.neighborhood ?? null });
     if (!pt || pt.approx) return false;
@@ -150,8 +153,10 @@ export default function WebGroupApartmentSuggestionsScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {l.availableDate ? <Badge variant="info">Available {new Date(l.availableDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Badge> : null}
           {l.budgetScore != null ? <Badge variant="neutral">Budget fit {l.budgetScore}</Badge> : null}
-          {l.transitFit != null ? <Badge variant="neutral">Commute fit {l.transitFit}</Badge> : null}
-          {fitsEveryone(l) ? <Badge variant="success">Works for everyone's commute</Badge> : null}
+          {l.transitFit != null ? <Badge variant="neutral">Transit fit {l.transitFit}</Badge> : null}
+          {l.commuteScore != null ? <Badge variant={fitsEveryone(l) ? 'success' : 'neutral'}>Commute area {l.commuteScore}</Badge> : null}
+          {fitsEveryone(l) ? <Badge variant="success">Works for everyone's commute</Badge>
+            : l.commuteScore != null && l.commuteScore > 0 ? <Badge variant="neutral">In some members' commute areas</Badge> : null}
           {l.amenities.slice(0, 3).map((a) => <Badge key={a} variant="default">{a}</Badge>)}
         </View>
         {(() => { const t = transitForCard({ coordinates: l.coordinates, neighborhood: l.neighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
