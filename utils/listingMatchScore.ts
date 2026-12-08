@@ -1,5 +1,6 @@
 import { User } from '../types/models';
 import { normalizeLegacyAmenity } from '../constants/amenities';
+import { blendTransit, listingPoint, transitFitForListing, type TransitPrefsLite } from './transitFit';
 
 export interface ListingMatchInput {
   price: number;
@@ -15,6 +16,10 @@ export interface ListingMatchInput {
   hostResponseRate?: number;
   daysListed?: number;
   photoCount?: number;
+  /** For the transit part of the fit (25 of 100 when the renter set transit answers; see utils/transitFit.ts). */
+  lat?: number;
+  lng?: number;
+  coordinates?: any;
 }
 
 interface MatchScoreBreakdown {
@@ -29,9 +34,15 @@ interface MatchScoreBreakdown {
 export function calculateListingMatchScore(
   user: User,
   listing: ListingMatchInput,
-  roommateCompatibility?: number
+  roommateCompatibility?: number,
+  transit?: TransitPrefsLite,
 ): number {
   const breakdown = getMatchBreakdown(user, listing);
+  if (transit) {
+    // Transit is up to 25 of 100 points, only for the questions the renter answered; the other factors rescale to fill the rest.
+    const fit = transitFitForListing(listingPoint({ lat: listing.lat, lng: listing.lng, coordinates: listing.coordinates, neighborhood: listing.neighborhood ?? null }), transit);
+    breakdown.total = blendTransit(breakdown.total, fit);
+  }
 
   if (roommateCompatibility !== undefined && isRoommateSeekerUser(user)) {
     const blended = (breakdown.total * 0.6) + (roommateCompatibility * 0.4);

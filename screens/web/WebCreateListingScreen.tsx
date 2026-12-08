@@ -7,6 +7,8 @@ import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { geocodeAddress } from '../../utils/transitService';
+import { transitInfoFromPoint } from '../../utils/transitFit';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
@@ -382,6 +384,21 @@ export default function WebCreateListingScreen() {
     is_active: active,
   });
 
+  // Coordinates and transit lines for the listing. The web form used to save neither (the map position was only for the preview), so web listings had
+  // no train lines on cards. Free sources only: the Places pick if there was one, else OpenStreetMap; lines come from the MTA GTFS station list.
+  const buildPayloadWithLocation = async (active: boolean) => {
+    const payload: any = buildPayload(active);
+    try {
+      const pt = mapCoords || await geocodeAddress(form.address, form.city, form.state);
+      if (pt) {
+        payload.coordinates = { lat: pt.lat, lng: pt.lng };
+        const info = transitInfoFromPoint(pt);
+        if (info) payload.transit_info = info;
+      }
+    } catch { /* the listing still saves without them */ }
+    return payload;
+  };
+
   const onSaveDraft = async () => {
     if (!user) { notify('Please log in to save a draft'); return; }
     if (!form.title.trim()) {
@@ -395,10 +412,10 @@ export default function WebCreateListingScreen() {
     setPublishing(true);
     try {
       if (isEdit && editingId) {
-        await updateListing(editingId, buildPayload(false), user.id);
+        await updateListing(editingId, await buildPayloadWithLocation(false), user.id);
         notify('Changes saved');
       } else {
-        const created = await createListing(user.id, buildPayload(false));
+        const created = await createListing(user.id, await buildPayloadWithLocation(false));
         notify('Draft saved to My Listings');
         clearLocalDraft();
         if (!created?.id) return;
@@ -447,8 +464,8 @@ export default function WebCreateListingScreen() {
     setPublishing(true);
     try {
       const listing = isEdit && editingId
-        ? await updateListing(editingId, buildPayload(true), user.id)
-        : await createListing(user.id, buildPayload(true));
+        ? await updateListing(editingId, await buildPayloadWithLocation(true), user.id)
+        : await createListing(user.id, await buildPayloadWithLocation(true));
       notify(isEdit ? 'Listing updated' : 'Listing published');
       if (!isEdit) clearLocalDraft();
       try {

@@ -1,3 +1,4 @@
+import { getTransitLinesForListing } from '../utils/transitLineParser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Property, RoommateProfile, AgentGroupInvite, AgentGroupCompletion } from '../types/models';
 import { calculateCompatibility } from '../utils/matchingAlgorithm';
@@ -52,6 +53,8 @@ export interface AgentRenter {
   noiseTolerance?: number;
   workLocation?: string;
   commuteAddress?: string;
+  /** Public preferred train lines (not the private work location; hosts never see that). */
+  preferredTrains?: string[];
   lastActiveAt?: string;
   desiredBedrooms?: number;
   locationFlexible?: boolean;
@@ -1104,6 +1107,15 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
     score += 3;
   }
 
+  // Transportation: up to +15 when the listing is on a line the renter asked for (public preference only; their work location is private and never used here).
+  if (renter.preferredTrains?.length) {
+    const want = new Set(renter.preferredTrains.map((t) => String(t).toUpperCase()));
+    const have = getTransitLinesForListing(listing.transitInfo, listing.neighborhood || undefined).map((l) => String(l.line).toUpperCase());
+    const shared = have.filter((l) => want.has(l));
+    if (shared.length >= 2) score += 15;
+    else if (shared.length === 1) score += 12;
+  }
+
   const commuteTarget = renter.commuteAddress?.toLowerCase() || '';
   const bio = renter.bio?.toLowerCase() || '';
   const workInfo = `${commuteTarget} ${bio}`;
@@ -1456,6 +1468,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     noiseTolerance: p?.noise_tolerance,
     workLocation: p?.work_location,
     commuteAddress: undefined, // commute address is private (self-only); never exposed to hosts/agents
+    preferredTrains: Array.isArray(p?.preferred_trains) ? p.preferred_trains : undefined,
     lastActiveAt: user.last_active_at,
   };
 }

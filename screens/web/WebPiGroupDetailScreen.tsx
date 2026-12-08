@@ -125,7 +125,12 @@ function MemberCard({ m, idx }: { m: PreformedGroupMember; idx: number }) {
   );
 }
 
+import WebTransitRow from '../../components/web/WebTransitRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
+
 export default function WebPiGroupDetailScreen() {
+  const myTransit = useMyTransit();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
@@ -275,6 +280,7 @@ export default function WebPiGroupDetailScreen() {
                 <Text style={s.listingTitle}>{featuredListing.title}</Text>
                 <Text style={s.listingMeta}>{featuredListing.address}</Text>
                 <Text style={s.listingMeta}>{featuredListing.bedrooms} bed · {featuredListing.bathrooms} bath</Text>
+                {(() => { const fl: any = featuredListing; const t = transitForCard({ coordinates: fl.coordinates, neighborhood: fl.neighborhood, transitInfo: fl.transit_info ?? fl.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} />; })()}
                 <Text style={s.listingPrice}>${(featuredListing as any).price?.toLocaleString() || (featuredListing as any).rent?.toLocaleString() || '—'}/mo</Text>
               </View>
             </View>

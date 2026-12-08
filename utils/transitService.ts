@@ -6,23 +6,38 @@ export interface TransitStop {
 
 const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
+/**
+ * Free geocoder first (OpenStreetMap Nominatim, no key). Before Dec 7 2026 this only called Google and returned null when the key was not in the
+ * build, so listings saved without coordinates and the transit lookup never ran. Google stays as a last resort only when a key is configured.
+ */
 export async function geocodeAddress(
   address: string,
   city: string,
   state: string
 ): Promise<{ lat: number; lng: number } | null> {
+  const full = [address, city, state].map((x) => (x || '').trim()).filter(Boolean).join(', ');
+  if (!full) return null;
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(full)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      const r = Array.isArray(rows) ? rows[0] : null;
+      const lat = r ? parseFloat(r.lat) : NaN;
+      const lng = r ? parseFloat(r.lon) : NaN;
+      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+    }
+  } catch { /* fall through */ }
   if (!GOOGLE_API_KEY) return null;
-
-  const fullAddress = encodeURIComponent(`${address}, ${city}, ${state}`);
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${fullAddress}&key=${GOOGLE_API_KEY}`;
-
-  const res = await fetch(url);
-  const data = await res.json();
-
-  if (data.status === 'OK' && data.results.length > 0) {
-    const loc = data.results[0].geometry.location;
-    return { lat: loc.lat, lng: loc.lng };
-  }
+  try {
+    const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(full)}&key=${GOOGLE_API_KEY}`);
+    const data = await res.json();
+    if (data.status === 'OK' && data.results.length > 0) {
+      const loc = data.results[0].geometry.location;
+      return { lat: loc.lat, lng: loc.lng };
+    }
+  } catch { /* none */ }
   return null;
 }
 

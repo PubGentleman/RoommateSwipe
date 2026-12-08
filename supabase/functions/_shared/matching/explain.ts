@@ -20,10 +20,14 @@ export function whyYouMatch(result: MatchResult, max = 3): WhyYouMatch {
     return { reasons: [], concern: `Conflicts with a dealbreaker (${DEALBREAKER_LABELS[result.dealbreaker.id]})` };
   }
   const known = result.categories.filter((c) => c.similarity !== null && c.detail);
-  const strengths = known
+  const ranked = known
     .filter((c) => (c.similarity ?? 0) >= MIN_STRENGTH)
-    .sort((a, b) => b.points - a.points || b.weight - a.weight)
-    .slice(0, max)
+    .sort((a, b) => b.points - a.points || b.weight - a.weight);
+  const top = ranked.slice(0, max);
+  // Transportation is a big part of the match: always show the best commute/train reason, even when three other reasons outrank it.
+  const transit = ranked.find((c) => c.category === 'commuteArea') ?? ranked.find((c) => c.category === 'transit');
+  if (transit && !top.includes(transit) && top.length >= max) top[top.length - 1] = transit;
+  const strengths = top
     .map((c) => c.detail!)
     .filter((t) => !mentionsProtectedCharacteristic(t));
   const weak = known
@@ -38,7 +42,7 @@ export function whyYouMatch(result: MatchResult, max = 3): WhyYouMatch {
 export const CATEGORY_LABELS: Record<Category, string> = {
   location: 'Location', budget: 'Budget', sleep: 'Sleep schedule', cleanliness: 'Cleanliness',
   smoking: 'Smoking', guests: 'Guests', noise: 'Noise', moveIn: 'Move-in timing', pets: 'Pets',
-  habits: 'Household habits', work: 'Work hours & WFH days', expenses: 'Shared expenses', interests: 'Interests',
+  habits: 'Household habits', work: 'Work hours & WFH days', expenses: 'Shared expenses', interests: 'Interests', transit: 'Train lines', commuteArea: 'Commute areas',
 };
 
 // ---------------------------------------------------------------------------

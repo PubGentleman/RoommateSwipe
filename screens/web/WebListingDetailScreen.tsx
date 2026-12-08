@@ -12,6 +12,9 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportListing } from '../../services/moderationService';
+import WebTransitRow from '../../components/web/WebTransitRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -48,6 +51,7 @@ export default function WebListingDetailScreen() {
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
   const { isSaved, toggle } = useSavedListings();
+  const myTransit = useMyTransit();
 
   useEffect(() => {
     let cancelled = false;
@@ -192,17 +196,27 @@ export default function WebListingDetailScreen() {
             </Card>
           ) : null}
 
-          {property.transitInfo?.stops?.length ? (
-            <Card style={{ padding: 20, marginTop: 16 }}>
-              <H3 style={{ marginBottom: 12 }}>Nearby transit</H3>
-              {property.transitInfo.stops.slice(0, 5).map((s, i) => (
-                <View key={i} style={st.stop}>
-                  <Text style={{ fontWeight: '600', color: C.ink }}>{s.name}</Text>
-                  <Sub>{s.walkMinutes ? `${s.walkMinutes} min walk` : ''}{s.lines?.length ? ` · ${s.lines.join(', ')}` : ''}</Sub>
-                </View>
-              ))}
-            </Card>
-          ) : null}
+          {(() => {
+            const t = transitForCard({ coordinates: (property as any).coordinates, lat: (property as any).lat, lng: (property as any).lng, neighborhood: property.neighborhood, transitInfo: property.transitInfo }, myTransit);
+            if (!t.view && !t.commuteMin && !property.transitInfo?.stops?.length) return null;
+            return (
+              <Card style={{ padding: 20, marginTop: 16 }}>
+                <H3 style={{ marginBottom: 12 }}>Getting around</H3>
+                <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
+                {t.commuteMin ? <Sub style={{ marginTop: 4 }}>Estimated by subway and walking from your private work location. Buses and exact door-to-door times are not included.</Sub> : null}
+                {property.transitInfo?.stops?.length ? (
+                  <View style={{ marginTop: 12 }}>
+                    {property.transitInfo.stops.slice(0, 5).map((s, i) => (
+                      <View key={i} style={st.stop}>
+                        <Text style={{ fontWeight: '600', color: C.ink }}>{s.name}</Text>
+                        <Sub>{s.walkMinutes ? `${s.walkMinutes} min walk` : ''}{s.lines?.length ? ` · ${s.lines.join(', ')}` : ''}</Sub>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })()}
 
           <Card style={{ padding: 20, marginTop: 16 }}>
             <H3 style={{ marginBottom: 12 }}>Reviews {property.review_count ? `(${property.review_count})` : ''}</H3>

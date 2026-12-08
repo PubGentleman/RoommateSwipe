@@ -7,6 +7,8 @@
  * scores, learned weights, or Pi payloads built from a MatchProfile.
  */
 
+import { normTrains } from './transit.ts';
+
 export type Sleep = 'early' | 'late' | 'flexible' | 'irregular';
 export type Smoking = 'no' | 'outside' | 'yes';
 export type WorkHours = 'day' | 'evening' | 'night' | 'variable';
@@ -41,6 +43,15 @@ export interface MatchProfile {
   quiz: Partial<Record<QuizKey, string>>;
   expenses?: Partial<Record<'utilities' | 'groceries' | 'internet' | 'cleaning', string>>;
   interests: string[];
+  /** Subway lines the person wants to be near (e.g. ['L','G']); undefined when not set, or when they work from home / have a car. */
+  trains?: string[];
+  /**
+   * Commute area: indices of the subway stations from which the person's (private) work location is within their max commute.
+   * Only ever present for the viewer's OWN profile. For someone else, the server returns just the overlap (`commutePair`).
+   */
+  commuteArea?: number[];
+  /** Server-computed overlap with the viewer (roommate_commute_overlap): sizes of both areas and the shared station indices. */
+  commutePair?: { own: number; their: number; shared: number[] };
   /** Canonical dealbreaker ids (see DEALBREAKER_ALIASES). */
   dealbreakers: CanonicalDealbreaker[];
   /** Top priority from the refinement quiz (cold-start seeding). */
@@ -271,6 +282,13 @@ function normPriority(v: unknown): MatchProfile['priority'] {
 // ---------------------------------------------------------------------------
 type AnyRec = Record<string, any>;
 
+function pickTrains(raw: unknown, off: boolean): string[] | undefined {
+  if (off) return undefined;
+  const t = normTrains(raw);
+  return t.length ? t : undefined;
+}
+const dbTrains = (p: Record<string, any>) => pickTrains(p.preferred_trains, p.wfh === true || p.location_flexible === true);
+
 /**
  * Supabase rows: `users` row with an embedded `profile` (profiles row), as
  * returned by discoverService (`*, profile:profiles(*)`) and
@@ -287,7 +305,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     || p.cleanliness != null || p.noise_tolerance != null
     || strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods).length > 0 || !!str(p.move_in_date)
     || strArray(p.interests).length > 0 || strArray(p.dealbreakers).length > 0
-    || !!str(p.work_hours) || p.wfh_days != null || !!str(p.guest_policy)
+    || !!str(p.work_hours) || p.wfh_days != null || !!str(p.guest_policy) || normTrains(p.preferred_trains).length > 0
     // Any value that differs from the starter value was chosen by the user.
     || (str(p.sleep_schedule) !== undefined && p.sleep_schedule !== 'flexible')
     || p.smoking === true || (typeof p.smoking === 'string' && !['no', 'false', ''].includes(p.smoking.toLowerCase()))
@@ -319,6 +337,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     quiz: canonicalQuiz(p.personality_answers, { roommate_relationship: p.roommate_relationship }),
     expenses: p.shared_expenses && typeof p.shared_expenses === 'object' ? p.shared_expenses : undefined,
     interests: strArray(p.interests),
+    trains: dbTrains(p),
     dealbreakers: canonicalDealbreakers(p.dealbreakers),
     priority: normPriority(p.personality_answers?.priorityFactor),
     photoCount: strArray(p.photos ?? u.photos).length,
@@ -336,6 +355,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
   // Same rule as fromDbRow: sign-up starter values alone are not answers (a blank profile would otherwise score 100% against another blank one).
   const answered = num(pd.budget) !== undefined || num(pd.budget_max) !== undefined || num(pd.budgetMax) !== undefined || num(u.budget_max) !== undefined
     || pr.cleanliness != null || pr.noiseTolerance != null || strArray(u.preferred_neighborhoods).length > 0 || !!str(pd.neighborhood)
+    || normTrains(pd.preferredTrains ?? pd.preferred_trains ?? u.required_train_lines).length > 0
     || !!str(pr.moveInDate) || strArray(pd.interests).length > 0 || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
     || normGuests(pr.guestPolicy) !== undefined || !!str(pr.workHours ?? pd.workHours) || pr.wfhDays != null || pd.wfhDays != null
     || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
@@ -372,6 +392,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     quiz: canonicalQuiz(pd.personalityAnswers, u.personalityAnswers, { roommateRelationship: pr.roommateRelationship }),
     expenses: pr.sharedExpenses,
     interests: strArray(pd.interests),
+    trains: pickTrains(pd.preferredTrains ?? pd.preferred_trains ?? u.required_train_lines, pd.wfh === true || pd.locationFlexible === true || pr.wfh === true),
     dealbreakers: canonicalDealbreakers(pd.dealbreakers ?? u.dealbreakers),
     priority: normPriority((pd.personalityAnswers || u.personalityAnswers || {}).priorityFactor),
     photoCount: strArray(u.photos).length,
@@ -415,6 +436,7 @@ export function fromClientRoommate(rp: AnyRec | null | undefined): MatchProfile 
     quiz: canonicalQuiz(r.personalityAnswers, pd.personalityAnswers, { roommateRelationship: pdp.roommateRelationship }),
     expenses: pr.sharedExpenses,
     interests: strArray(pd.interests),
+    trains: pickTrains(r.apartmentPrefs?.preferredTrains ?? pd.preferredTrains ?? pd.preferred_trains, r.apartmentPrefs?.wfh === true || r.apartmentPrefs?.locationFlexible === true),
     dealbreakers: canonicalDealbreakers(pd.dealbreakers ?? r.dealbreakers),
     priority: normPriority((r.personalityAnswers || {}).priorityFactor),
     photoCount: strArray(r.photos).length,

@@ -14,7 +14,7 @@ import {
   promptAction,
   type ExploreAdvancedFilters,
 } from './_actions';
-import { useWebListings } from './_listings';
+import { useWebListings, type WebListing } from './_listings';
 import WebGoogleMap from '../../components/web/WebGoogleMap';
 import { useSavedListings } from './hooks/useSavedListings';
 import {
@@ -24,6 +24,10 @@ import {
   type SavedSearchFilters,
 } from '../../services/savedSearchService';
 import { ownNameParts } from '../../utils/displayName';
+import WebTransitRow from '../../components/web/WebTransitRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
+import { exploreLocationLabel } from '../../utils/exploreLocationLabel';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -117,6 +121,7 @@ export default function WebExploreScreen() {
   const [mapZoom, setMapZoom] = useState(3);
   const { listings, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
+  const myTransit = useMyTransit();
   const ownName = ownNameParts(user);
   const initials = (ownName.first[0] || 'U').toUpperCase() + (ownName.last[0] || '').toUpperCase();
 
@@ -233,8 +238,21 @@ export default function WebExploreScreen() {
     return chips;
   }, [advanced]);
 
+  // "Under N min commute" only appears for renters who told us where they work/study (private; the destination never leaves their device).
+  const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
+  const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
   const filteredListings = useMemo(() => {
     let list = listings;
+    const cardOf = (l: WebListing) => transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
+    if (commuteLabel && activeQuick.includes(commuteLabel)) {
+      // Drops only listings we can say are over the limit; a listing without a location is not hidden.
+      list = list.filter((l) => { const m = cardOf(l).commuteMin; return m == null || m <= (myTransit.maxCommuteMin as number); });
+    }
+    if (tab === 'foryou' && myTransit.any) {
+      // Transit is up to 25 of the 100 points of fit, only for what the renter answered; stable sort keeps the existing order for ties.
+      const share = (l: WebListing) => { const f = cardOf(l).fit; return f.maxPoints ? f.earned / f.maxPoints : 0.5; };
+      list = [...list].sort((a, b) => share(b) - share(a));
+    }
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
     // For You shows every listing with live boosts first (was: only is_featured, a column that doesn't exist).
     const q = search.trim().toLowerCase();
@@ -272,7 +290,7 @@ export default function WebExploreScreen() {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -314,7 +332,7 @@ export default function WebExploreScreen() {
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
               <Feather name="map-pin" size={12} color={C.primary} />
-              <Text style={s.locText}>Brooklyn, NY</Text>
+              <Text style={s.locText}>{exploreLocationLabel(search, user)}</Text>
             </View>
             <Text style={s.title}>Explore</Text>
           </View>
@@ -350,7 +368,7 @@ export default function WebExploreScreen() {
             </Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            {QUICK_FILTERS.map((f) => (
+            {quickFilters.map((f) => (
               <Chip key={f} active={activeQuick.includes(f)} onPress={() => toggleQuick(f)}>{f}</Chip>
             ))}
             <Chip dashed onPress={openFilters}>+ Add</Chip>
@@ -469,6 +487,7 @@ export default function WebExploreScreen() {
                 </View>
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
+                {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
               </View>
             </Pressable>
           ))}

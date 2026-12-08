@@ -91,6 +91,9 @@ export interface MatchScore {
     lifestyle: number;
     personality: number;
     piPreference: number;
+    /** Shared train lines / commute (Dec 7 2026). */
+    transit: number;
+    commuteArea: number;
   };
   reasons: {
     strengths: string[];
@@ -118,6 +121,8 @@ export const CATEGORY_TO_LEGACY_KEY: Record<Category, keyof MatchScore['breakdow
   work: 'workLocation',
   expenses: 'sharedExpenses',
   interests: 'lifestyle',
+  transit: 'transit',
+  commuteArea: 'commuteArea',
 };
 
 const clientGeo: GeoHelpers = {
@@ -129,7 +134,7 @@ function toMatchScore(result: MatchResult): MatchScore {
   const breakdown: MatchScore['breakdown'] = {
     location: 0, budget: 0, sleepSchedule: 0, cleanliness: 0, smoking: 0,
     moveInTimeline: 0, workLocation: 0, guestPolicy: 0, noiseTolerance: 0, pets: 0,
-    roommateRelationship: 0, sharedExpenses: 0, lifestyle: 0, personality: 0, piPreference: 0,
+    roommateRelationship: 0, sharedExpenses: 0, lifestyle: 0, personality: 0, piPreference: 0, transit: 0, commuteArea: 0,
   };
   for (const c of result.categories) breakdown[CATEGORY_TO_LEGACY_KEY[c.category]] = c.points;
   const why = whyYouMatch(result);

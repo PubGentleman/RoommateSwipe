@@ -57,12 +57,14 @@ export type SuggestedListing = {
   matchScore: number | null;
   budgetScore: number | null;
   transitFit: number | null;
+  transitInfo?: any;
+  coordinates?: any;
   source: 'match' | 'fit';
 };
 export type VoteValue = 'yes' | 'maybe' | 'no';
 export type VoteTally = { yes: number; maybe: number; no: number; mine: VoteValue | null };
 
-const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, rooms_available, photos, available_date, transit_score, walk_score, amenities, is_active, is_rented, is_paused';
+const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, rooms_available, photos, available_date, transit_score, walk_score, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
 
 function toSuggested(l: any, m?: any): SuggestedListing {
   const sb = m?.score_breakdown || {};
@@ -82,6 +84,8 @@ function toSuggested(l: any, m?: any): SuggestedListing {
     matchScore: m?.match_score ?? null,
     budgetScore: typeof sb.budgetScore === 'number' ? sb.budgetScore : null,
     transitFit: typeof sb.transitScore === 'number' ? sb.transitScore : null,
+    transitInfo: l.transit_info ?? undefined,
+    coordinates: l.coordinates ?? undefined,
     source: m ? 'match' : 'fit',
   };
 }

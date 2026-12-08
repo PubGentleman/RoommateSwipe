@@ -36,6 +36,9 @@ type RoommateCard = {
   lookingFor: string;
   /** Deterministic "why you match" reasons from the scorer (no invented traits). */
   why: string[];
+  /** Their public preferred train lines, and the scorer's commute/lines reason (area names only; nobody's work place is ever included). */
+  trains: string[];
+  transitWhy?: string;
   /** Only when the person chose to show their self-selected sign. */
   zodiac?: string;
   /** Another person's gender, shown only when they shared Female/Male (Legal labels). */
@@ -67,6 +70,9 @@ export function workLine(profile: any): string {
   return parts.join(' · ');
 }
 
+import SubwayLineBadge from '../../components/SubwayLineBadge';
+import { normTrains } from '../../supabase/functions/_shared/matching/transit';
+
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
   const name = (displayNameOf(p, '') || p.name || 'Roommate').split(' ')[0];
@@ -85,6 +91,8 @@ function mapToCard(p: any): RoommateCard {
     ...(p._match?.why?.reasons ?? []),
     ...(p._match?.optInReasons ?? []),
   ].filter((r: unknown): r is string => typeof r === 'string' && !!r);
+  const trains = normTrains(profile.preferred_trains ?? p.preferred_trains);
+  const transitWhy = why.find((r) => /\bride\b|work for both of your commutes|commutes/i.test(r)) ?? (typeof p._match?.why?.concern === 'string' && /commutes/i.test(p._match.why.concern) ? p._match.why.concern : undefined);
   const zodiac = profile.zodiac_show_opt_in && profile.zodiac_sign_selected ? String(profile.zodiac_sign_selected) : undefined;
   return {
     id: p.id,
@@ -105,6 +113,8 @@ function mapToCard(p: any): RoommateCard {
     bio,
     lookingFor,
     why,
+    trains,
+    transitWhy,
     zodiac,
     genderLabel: genderDisplayLabel(p.gender),
     tags,
@@ -563,7 +573,13 @@ export default function WebRoommatesScreen() {
                           ) : null}
                         </View>
 
-                        {c.why[0] ? (
+                        {c.trains.length > 0 || c.transitWhy ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }} accessibilityLabel="Commute and train lines">
+                            {c.trains.slice(0, 6).map((l) => <SubwayLineBadge key={l} line={l} size="sm" />)}
+                            {c.transitWhy ? <Text style={s.sharedTraitText} numberOfLines={2}>{c.transitWhy}</Text> : null}
+                          </View>
+                        ) : null}
+                        {c.why[0] && c.why[0] !== c.transitWhy ? (
                           <View style={s.sharedTrait}>
                             <Text style={s.sharedTraitSpark}>★</Text>
                             <Text style={s.sharedTraitText} numberOfLines={1}>{c.why[0]}</Text>

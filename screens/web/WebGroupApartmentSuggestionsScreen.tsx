@@ -23,14 +23,22 @@ type GroupInfo = { id: string; name: string; city: string | null; budget_min: nu
 
 function money(n: number | null | undefined) { return n == null ? '—' : `$${Number(n).toLocaleString('en-US')}`; }
 
+import WebTransitRow from '../../components/web/WebTransitRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard, listingPoint } from '../../utils/transitFit';
+import { nearestStations } from '../../utils/subwayCommute';
+import { fetchGroupCommuteOverlap, type GroupCommute } from '../../services/commuteOverlapService';
+
 export default function WebGroupApartmentSuggestionsScreen() {
   const { user } = useAuth();
+  const myTransit = useMyTransit();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const groupId: string | undefined = route.params?.id || route.params?.groupId;
   const [group, setGroup] = useState<GroupInfo | null>(null);
   const [notMember, setNotMember] = useState(false);
   const [items, setItems] = useState<SuggestedListing[]>([]);
+  const [groupCommute, setGroupCommute] = useState<GroupCommute | null>(null);
   const [votes, setVotes] = useState<Record<string, VoteTally>>({});
   const [showings, setShowings] = useState<{ available: boolean; rows: GroupShowing[] }>({ available: true, rows: [] });
   const [loading, setLoading] = useState(true);
@@ -47,6 +55,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
       const { data: mem } = await supabase.from('group_members').select('user_id, status').eq('group_id', groupId);
       const active = (mem || []).filter((m: any) => m.status === 'active');
       if (!active.some((m: any) => m.user_id === user.id)) { setNotMember(true); return; }
+      fetchGroupCommuteOverlap(groupId).then(setGroupCommute);
       const { data: g } = await supabase.from('groups').select('id, name, city, budget_min, budget_max').eq('id', groupId).maybeSingle();
       if (!g) { setNotMember(true); return; }
       const info: GroupInfo = { ...(g as any), member_count: active.length };
@@ -108,6 +117,18 @@ export default function WebGroupApartmentSuggestionsScreen() {
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('WebGroups' as any));
   const minDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
+  // Group commute: with two or more members' commutes set, a listing within an 8 minute walk of a station that works for everyone is flagged and moved up.
+  // Only the shared station set comes back from the database; nobody's work location or minutes are shared.
+  const commuteActive = !!groupCommute && groupCommute.membersWithCommute >= 2;
+  const fitsEveryone = (l: SuggestedListing): boolean => {
+    if (!commuteActive || !groupCommute) return false;
+    const pt = listingPoint({ coordinates: l.coordinates, neighborhood: l.neighborhood ?? null });
+    if (!pt || pt.approx) return false;
+    const shared = new Set(groupCommute.shared);
+    return nearestStations(pt, 6, 0.4).some((st) => shared.has(st.index));
+  };
+  const byCommute = (arr: SuggestedListing[]) => (commuteActive ? [...arr].sort((a, b) => Number(fitsEveryone(b)) - Number(fitsEveryone(a))) : arr);
+
   const renderCard = (l: SuggestedListing) => {
     const t = votes[l.id] || { yes: 0, maybe: 0, no: 0, mine: null };
     const per = l.rent && group?.member_count ? Math.round(l.rent / Math.max(1, Math.min(group.member_count, l.bedrooms || group.member_count))) : null;
@@ -131,8 +152,10 @@ export default function WebGroupApartmentSuggestionsScreen() {
           {l.walkScore != null ? <Badge variant="neutral">Walk {l.walkScore}</Badge> : null}
           {l.budgetScore != null ? <Badge variant="neutral">Budget fit {l.budgetScore}</Badge> : null}
           {l.transitFit != null ? <Badge variant="neutral">Commute fit {l.transitFit}</Badge> : null}
+          {fitsEveryone(l) ? <Badge variant="success">Works for everyone's commute</Badge> : null}
           {l.amenities.slice(0, 3).map((a) => <Badge key={a} variant="default">{a}</Badge>)}
         </View>
+        {(() => { const t = transitForCard({ coordinates: l.coordinates, neighborhood: l.neighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
         <View style={s.voteRow}>
           {(['yes', 'maybe', 'no'] as VoteValue[]).map((v) => (
             <Pressable key={v} accessibilityRole="button" accessibilityLabel={`Vote ${v} on ${l.title}`} onPress={() => vote(l.id, v)}
@@ -215,9 +238,9 @@ export default function WebGroupApartmentSuggestionsScreen() {
             <Text style={s.section}>Matched for your group ({matched.length})</Text>
             {matched.length === 0 ? (
               <Text style={s.sub}>No matches yet. Matches need at least 2 members with apartment preferences filled in. Tap Refresh matches after everyone has set theirs.</Text>
-            ) : matched.map(renderCard)}
+            ) : byCommute(matched).map(renderCard)}
             <Text style={s.section}>More places that fit your size and budget ({fits.length})</Text>
-            {fits.length === 0 ? <Text style={s.sub}>No other live listings fit right now.</Text> : fits.map(renderCard)}
+            {fits.length === 0 ? <Text style={s.sub}>No other live listings fit right now.</Text> : byCommute(fits).map(renderCard)}
           </>
         )}
       </ScrollView>

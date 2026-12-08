@@ -3,6 +3,9 @@ import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { WebPage, C, R, Card, Button, H1, H2, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateProfile } from '../../services/profileService';
+import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { normTrains } from '../../supabase/functions/_shared/matching/transit';
+import { resetMyTransitCache } from '../../hooks/useMyTransit';
 
 const ROOM_TYPES = ['private_room', 'shared_room', 'studio', 'one_bedroom', 'two_bedroom_plus'];
 const LEASE = ['month_to_month', '6_months', '12_months', 'flexible'];
@@ -45,6 +48,8 @@ export default function WebApartmentPreferencesScreen() {
   const [bedroomCount, setBedroomCount] = useState('1');
   const [privateBath, setPrivateBath] = useState(false);
   const [petsOk, setPetsOk] = useState(false);
+  const [trains, setTrains] = useState<string[]>([]);
+  const commute = useCommuteDraft();
 
   useEffect(() => {
     (async () => {
@@ -62,6 +67,7 @@ export default function WebApartmentPreferencesScreen() {
         if (p.desired_bedroom_count) setBedroomCount(String(p.desired_bedroom_count));
         if (p.private_bathroom) setPrivateBath(true);
         if (p.pets && p.pets !== 'none') setPetsOk(true);
+        setTrains(normTrains(p.preferred_trains));
       } catch { /* noop */ }
       setLoading(false);
     })();
@@ -82,7 +88,11 @@ export default function WebApartmentPreferencesScreen() {
         desired_bedroom_count: parseInt(bedroomCount, 10) || 1,
         private_bathroom: privateBath,
         pets: petsOk ? 'ok' : 'none',
-      });
+        preferred_trains: trains,
+      } as any);
+      const err = await commute.saveCommute();
+      resetMyTransitCache();
+      if (err) { alert(err); setSaving(false); return; }
       alert('Preferences saved');
     } catch (e: any) { alert(e?.message); }
     setSaving(false);
@@ -164,6 +174,11 @@ export default function WebApartmentPreferencesScreen() {
           <Field label="Preferred neighborhoods (comma separated)">
             <TextInput style={inputStyle} value={neighborhoods} onChangeText={setNeighborhoods} placeholder="Williamsburg, Bushwick, LES" />
           </Field>
+        </Card>
+
+        <Card style={{ gap: 12 }}>
+          <H2>Commute & trains</H2>
+          <TransitInputs lines={trains} onLines={setTrains} draft={commute} theme={{ ink: C.ink, ink2: C.ink2, line: C.line, primary: C.primary, primaryLight: C.primaryLight, bg: C.bg }} />
         </Card>
 
         <Button label={saving ? 'Saving…' : 'Save preferences'} onPress={onSave} disabled={saving} />

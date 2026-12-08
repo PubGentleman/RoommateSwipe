@@ -37,6 +37,8 @@ export interface BreakdownInsight {
 
 export const FACTOR_META: Record<string, { label: string; icon: string }> = {
   location: { label: 'Location', icon: 'map-pin' },
+  transit: { label: 'Train lines', icon: 'navigation' },
+  commuteArea: { label: 'Commute areas', icon: 'map' },
   budget: { label: 'Budget', icon: 'dollar-sign' },
   sleepSchedule: { label: 'Sleep Schedule', icon: 'moon' },
   cleanliness: { label: 'Cleanliness', icon: 'droplet' },
@@ -78,7 +80,7 @@ function getOverallColor(score: number): string {
 const DECK_TO_FACTOR: Record<string, string> = {
   location: 'location', budget: 'budget', sleep: 'sleepSchedule', cleanliness: 'cleanliness', smoking: 'smoking',
   guests: 'guestPolicy', noise: 'noiseTolerance', moveIn: 'moveInTimeline', pets: 'pets', habits: 'personality',
-  work: 'workLocation', expenses: 'sharedExpenses', interests: 'lifestyle',
+  work: 'workLocation', expenses: 'sharedExpenses', interests: 'lifestyle', transit: 'transit', commuteArea: 'commuteArea',
 };
 
 /** Rebuild the breakdown from the deck's own result, so the total, the bars and the card chip are one number. */
@@ -285,6 +287,8 @@ function generateFactorDetail(
 function getStrengthText(key: string): string {
   const map: Record<string, string> = {
     location: 'Interested in the same neighborhoods',
+    transit: 'You ride the same train lines',
+    commuteArea: 'Places that work for both of your commutes',
     budget: 'Budgets are well-aligned',
     sleepSchedule: 'Compatible sleep schedules',
     cleanliness: 'Same cleanliness standards',
@@ -303,6 +307,8 @@ function getStrengthText(key: string): string {
 function getFrictionText(key: string): string {
   const map: Record<string, string> = {
     location: 'Want to live in different areas',
+    transit: 'You ride different train lines',
+    commuteArea: 'Your commutes may not overlap',
     budget: 'Significant budget difference',
     sleepSchedule: 'Very different sleep schedules',
     cleanliness: 'Different cleanliness expectations',

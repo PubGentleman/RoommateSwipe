@@ -5,11 +5,15 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, WebPage } from './_shell';
 import { useWebListings } from './_listings';
 import { useSavedListings } from './hooks/useSavedListings';
+import WebTransitRow from '../../components/web/WebTransitRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
 
 export default function WebSavedListingsScreen() {
   const nav = useNavigation<any>();
   const { listings, state, error, reload } = useWebListings();
   const { saved, toggle, reload: reloadSaved } = useSavedListings();
+  const myTransit = useMyTransit();
 
   useFocusEffect(useCallback(() => { reloadSaved(); }, [reloadSaved]));
 
@@ -85,6 +89,7 @@ export default function WebSavedListingsScreen() {
                 </View>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2, marginTop: 4 }}>{l.neighborhood}</Text>
                 <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{l.meta}</Text>
+                {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
               </View>
             </Pressable>
           ))}
