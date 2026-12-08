@@ -1664,8 +1664,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await supabase
               .from('profiles')
               .update({
+                // Phone check Dec 7 2026: the live profiles table has no profile_note_updated_at, so sending it made every note save fail.
                 profile_note: noteValue,
-                profile_note_updated_at: noteValue ? new Date().toISOString() : null,
               })
               .eq('user_id', user.id);
           } catch (err) {

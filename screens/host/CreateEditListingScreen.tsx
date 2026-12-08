@@ -547,9 +547,10 @@ export const CreateEditListingScreen = () => {
       const { uploadListingPhoto } = await import('../../services/listingService');
       const uploadedUrl = await uploadListingPhoto(user!.id, asset.uri, asset.fileName || `photo_${Date.now()}.jpg`);
       setPhotos(prev => [...prev, uploadedUrl]);
-    } catch (err) {
-      console.warn('Photo upload failed, using local URI:', err);
-      setPhotos(prev => [...prev, asset.uri]);
+    } catch (err: any) {
+      // Phone check Dec 7 2026: a phone-only file:// path used to be saved into the listing, which nobody else can load.
+      console.warn('Photo upload failed:', err);
+      await showAlert({ title: 'Photo not uploaded', message: err?.message ? String(err.message) : 'Please try that photo again.', variant: 'warning' });
     } finally {
       setUploadingPhoto(false);
     }
@@ -731,33 +732,12 @@ export const CreateEditListingScreen = () => {
           const created = await createListingSupa(user!.id, supaData);
           createdListingId = created?.id || null;
         }
-      } catch {
-        const property: Property = {
-          id: propertyId || `prop_${Date.now()}`,
-          title: title.trim(),
-          description: fullDescription,
-          price: price,
-          bedrooms,
-          bathrooms,
-          sqft: Number(sqft) || 0,
-          propertyType,
-          roomType,
-          city: city.trim(),
-          state: state.trim(),
-          neighborhood: neighborhood.trim() || undefined,
-          zip_code: zipCode.trim() || undefined,
-          address: address.trim(),
-          availableDate: resolvedAvailableDate,
-          amenities: selectedAmenities,
-          photos: photos,
-          available: !availableDate || new Date(availableDate).setHours(0,0,0,0) <= new Date().setHours(0,0,0,0),
-          hostId: user?.id || '',
-          hostName: user?.name || '',
-          hostProfileId: user?.id,
-          coordinates: savedCoords,
-          transitInfo,
-        };
-        await StorageService.addOrUpdateProperty(property);
+      } catch (saveErr: any) {
+        // Phone check Dec 7 2026: a failed server save used to be stored on this phone only and still said
+        // "Listing Posted!", so renters never saw it. Tell the host the real reason and keep the form open.
+        const reason = saveErr?.message ? String(saveErr.message) : 'The server did not accept the listing.';
+        await showAlert({ title: isEditing ? 'Not saved' : 'Not posted', message: `${reason} Please check the details and try again.`, variant: 'warning' });
+        return;
       }
       if (!isEditing) {
         if (existingRoommatesCount > 0 && createdListingId) {

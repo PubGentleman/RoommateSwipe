@@ -260,17 +260,19 @@ export const BrowseRentersScreen = () => {
       let myListings: Property[] = [];
 
       if (isSupabaseConfigured && !shouldLoadMockData()) {
+        // Phone check Dec 7 2026: profiles has no `bio` or `no_pets_allergy` column; asking for them made the whole
+        // query fail (42703), so Browse renters was always empty on the phone. Own listings are keyed by host_id (not created_by).
         let query = supabase
           .from('users')
           .select(`
             id, display_name, avatar_url, city, last_active_at, bio, accept_agent_offers, adult_verified,
             profile:profiles(
               budget_max, budget_min, move_in_date, room_type, cleanliness,
-              sleep_schedule, smoking, pets, interests, photos, bio,
+              sleep_schedule, smoking, pets, interests, photos,
               preferred_trains, budget_per_person_min, budget_per_person_max,
               desired_bedrooms, location_flexible, wfh, apartment_prefs_complete,
               preferred_neighborhoods, zip_code,
-              guest_policy, noise_tolerance, work_location, no_pets_allergy,
+              guest_policy, noise_tolerance, work_location,
               work_hours, wfh_days, home_during_day
             )
           `)
@@ -367,7 +369,7 @@ export const BrowseRentersScreen = () => {
         const { data: supaListings } = await supabase
           .from('listings')
           .select('*')
-          .eq('created_by', user?.id || '')
+          .eq('host_id', user?.id || '')
           .eq('is_active', true)
           .eq('is_rented', false)
           .eq('is_paused', false);

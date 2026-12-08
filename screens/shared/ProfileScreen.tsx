@@ -1,3 +1,5 @@
+import { updateProfile as saveProfileRow } from '../../services/profileService';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { displayNameOf } from '../../utils/displayName';
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -211,11 +213,8 @@ export const ProfileScreen = () => {
           const { supabase } = await import('../../lib/supabase');
 
           const [searchPauseResult, pendingCards, aff] = await Promise.all([
-            supabase
-              .from('users')
-              .select('search_paused, search_paused_at')
-              .eq('id', userId)
-              .single(),
+            // Phone check Dec 7 2026: search_paused lives on profiles (not users); read your own row through get_my_profile.
+            fetchMyProfileRow(),
             !isHost ? StorageService.getInterestCardsForRenter(userId).catch(() => []) : Promise.resolve([]),
             getAffiliateForUser(userId).catch(createErrorHandler('ProfileScreen', 'getAffiliateForUser')),
           ]);
@@ -301,6 +300,8 @@ export const ProfileScreen = () => {
     setSearchPausedAt(pausedAt);
 
     try {
+      // Phone check Dec 7 2026: the pause used to stay on this phone only; save it on profiles like the web does.
+      await saveProfileRow(user!.id, { search_paused: true, search_paused_at: pausedAt } as any);
       await updateUser({ search_paused: true, search_paused_at: pausedAt });
     } catch (_e) {
       setSearchPaused(false);
@@ -314,6 +315,7 @@ export const ProfileScreen = () => {
     setSearchPausedAt(null);
 
     try {
+      await saveProfileRow(user!.id, { search_paused: false, search_paused_at: null } as any);
       await updateUser({ search_paused: false, search_paused_at: null });
     } catch (_e) {
       setSearchPaused(true);
