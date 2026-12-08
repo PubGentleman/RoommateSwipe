@@ -10,6 +10,7 @@ import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
+import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
@@ -65,6 +66,7 @@ export default function WebHostInquiriesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const reqIdRef = useRef(0);
+  const hostInvites = useHostInvites();
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
@@ -320,6 +322,7 @@ export default function WebHostInquiriesScreen() {
                     <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
                   </View>
                   <View style={{ gap: 6, minWidth: 110 }}>
+                    <InviteToApplyButton renterId={i.senderId} renterName={i.senderName} defaultListingId={i.listingId ?? null} host={hostInvites} compact />
                     {!accepted && !passed ? (
                       <>
                         <Button label={busyId === i.id ? '…' : 'Accept'} size="sm" onPress={() => onAccept(i)} />
