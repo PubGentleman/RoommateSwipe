@@ -546,7 +546,7 @@ export async function checkHostReviewEligibility(
     const { data: hostListings } = await supabase
       .from('listings')
       .select('id')
-      .eq('created_by', hostId);
+      .eq('host_id', hostId);
 
     if (hostListings && hostListings.length > 0) {
       const listingIds = hostListings.map(l => l.id);
@@ -1033,7 +1033,7 @@ export async function getEligibleHostsToReview(
     if (allListingIds.length > 0) {
       const { data: listings } = await supabase
         .from('listings')
-        .select('id, title, created_by')
+        .select('id, title, created_by:host_id')
         .in('id', allListingIds);
       listingById = new Map(
         (listings || []).map((l: any) => [l.id, { title: l.title, created_by: l.created_by }])

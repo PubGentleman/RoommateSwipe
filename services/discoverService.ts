@@ -304,7 +304,12 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   }
 
   // Live profile boosts in their own query, with the expiry in the query (is_active AND expires_at > now()).
-  const [result, liveBoostIds] = await Promise.all([query.limit(100), fetchLiveProfileBoostUserIds()]);
+  // Phone check Dec 7 2026: without an order the 100 rows were arbitrary; most are inactive (>30 days, dropped below by
+  // isWithinActivityCutoff), so the deck came back empty even with active renters in the city. Newest activity first.
+  const [result, liveBoostIds] = await Promise.all([
+    query.order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
+    fetchLiveProfileBoostUserIds(),
+  ]);
   if (result.error) throw result.error;
 
   const deckRows: any[] = result.data || [];

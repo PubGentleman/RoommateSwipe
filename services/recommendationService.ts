@@ -271,7 +271,8 @@ export async function getForYouListings(
     }));
 
     await supabase.from('user_recommendations').delete().eq('user_id', userId);
-    await supabase.from('user_recommendations').insert(cacheRows).catch(createErrorHandler('recommendationService', 'cacheRecommendations'));
+    // Phone check Dec 7 2026: a Postgrest builder has no .catch (TypeError that threw away the computed recommendations).
+    await Promise.resolve(supabase.from('user_recommendations').insert(cacheRows)).catch(createErrorHandler('recommendationService', 'cacheRecommendations'));
   }
 
   return topResults;
