@@ -1111,7 +1111,9 @@ export const RoommatesScreen = () => {
     }
     // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
     // A DB trigger (draft 76) creates the recipient's notification.
-    const serverResult = await sendSuperInterestServer(currentProfile.id);
+    // The % the card showed (same as likes/passes), stored on the Super Interest card (draft 136).
+    const shownSuperScore = (currentProfile as any)?.compatibility;
+    const serverResult = await sendSuperInterestServer(currentProfile.id, typeof shownSuperScore === 'number' ? shownSuperScore : null);
     if (!serverResult.ok) {
       if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) setShowSuperInterestUpsell(true);
       else showAlert({ title: 'Super Interest', message: serverResult.message });
