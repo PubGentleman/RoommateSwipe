@@ -134,7 +134,7 @@ export default function WebRoommateDetailScreen() {
   };
   const openMessages = (params?: Record<string, string>) => { try { navigation.navigate('WebMessages' as any, params); } catch { /* no-op */ } };
   // Message button. Already connected -> open the thread. Otherwise (renters) a message request, paid on the server with a
-  // 24-Hour Pass conversation or 1 message credit (send_message_request, draft 99). Hosts are messaged from their listing.
+  // 24-Hour Pass conversation or 1 message credit (send_message_request, draft 98). Hosts are messaged from their listing.
   const onMessage = async () => {
     if (!userId) { openMessages(); return; }
     if (!me || busy || (me as any)?.role !== 'renter') { openMessages({ participantId: userId }); return; }

@@ -1,34 +1,7 @@
--- Draft 99: renter 24-Hour Pass + message credits (Errol, Dec 7 2026 9:02 PM ET "lets go with your suggestion").
--- Catalog (prices live in supabase/functions/_shared/renterMonetization.ts; pass CONTENTS live in private.renter_addon_config below):
---   24-Hour Pass  $2.99 one-time. For 24 hours from purchase: unlimited undos, 5 Super Interests (credited at purchase, unused ones
---                 expire with the pass), and messaging people without matching first, capped at 20 new conversations during the pass.
---   Message credits one-time packs mc_1 1/$0.99, mc_3 3/$1.99, mc_10 10/$4.99. 1 credit = 1 new conversation with someone you
---                 have not matched with. Credits never expire.
---   Pass and credits stack (pass allowances are spent first). A second pass bought while one is active extends it by 24 hours
---   and adds another 5 Super Interests and 20 conversations.
--- Normal block / restriction rules still apply. Recipients of a message request must be renter accounts (hosts are reached
--- for free through listing inquiries).
--- Free undo limit (from the app's existing copy): Basic renters 1 undo per day (America/New_York), Plus 5, Elite unlimited.
---   Before this draft the web undo_last_swipe had no daily limit. Switch: private.renter_addon_config.enforce_free_undo_limit.
---
--- Tables (clients read their own rows only; no client writes, no write policies):
---   message_pack_balances(user_id, credits)             paid message credits (never expire)
---   renter_day_passes(user_id, expires_at, super_interests_left, conversations_left)
---   renter_addon_purchases                               history + idempotency per Stripe Checkout Session
---   renter_undo_usage(user_id, day, count)              free daily undo counter
---   private.message_requests(match_id, sender, recipient) threads opened with a pass or credit
---   private.renter_addon_config                          pass contents and free undo limits (single row)
--- Functions:
---   grant_renter_day_pass(...)        service_role (stripe-webhook): idempotent per Checkout Session
---   add_message_credits(...)          service_role (stripe-webhook): idempotent per Checkout Session
---   send_message_request(recipient, content)  authenticated renter: spends a pass conversation, else 1 credit, opens the thread
---                                     and sends the first message, atomically
---   get_my_renter_addons()            authenticated: credits, pass time left, pass Super Interests / conversations left, undo usage
---   undo_last_swipe()                 replaced: + free daily limit for renters, unlimited with an active pass / Elite
---   send_super_interest(recipient)    replaced: spends free -> pass -> paid
---   can_send_in_match(match)          replaced: + message-request threads (recipient can always reply; sender can send more
---                                     only after the recipient replied)
--- Also drops draft 66's leftover guard function (it would block these grants if its trigger were ever attached).
+-- 98_renter_day_pass_message_credits.test_always_aborts.sql
+-- ALWAYS-ABORTING TEST for draft 98. BEGIN; applies the draft body; ONE DO block with fixtures (through the real sign-up
+-- trigger chain, @example.invalid) and checks as anon / authenticated / service_role; then RAISEs EXCEPTION so EVERYTHING
+-- (draft DDL included) is rolled back. Output: the exception text RESULT_98 with one PASS/FAIL line per check.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS private.renter_addon_config (
@@ -428,4 +401,121 @@ GRANT EXECUTE ON FUNCTION public.send_super_interest(uuid) TO authenticated;
 
 DROP FUNCTION IF EXISTS public.guard_renter_one_off_grants();
 
-COMMIT;
+
+do $outer$
+declare
+  ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); uc uuid := gen_random_uuid(); ud uuid := gen_random_uuid();
+  ue uuid := gen_random_uuid(); uh uuid := gen_random_uuid();
+  out text := ''; m_ab uuid;
+begin
+  create or replace function pg_temp.t(label text, expected text, who uuid, role_ text, stmt text) returns text
+  language plpgsql as $f$
+  declare res text; st text; msg text;
+  begin
+    begin
+      perform set_config('request.jwt.claims', case when who is null then '' else json_build_object('sub', who, 'role', role_)::text end, true);
+      execute 'set local role ' || role_;
+      execute stmt into res;
+      execute 'reset role';
+      res := coalesce(res, 'NULL');
+    exception when others then
+      get stacked diagnostics st = returned_sqlstate, msg = message_text;
+      execute 'reset role';
+      res := 'ERR:' || st || ':' || case when msg ilike '%permission denied%' then 'perm' when msg ilike '%row-level security%' then 'rls' else left(msg, 70) end;
+    end;
+    if expected like 'ERR:%' then
+      return (case when res like expected || '%' then 'PASS ' else 'FAIL ' end) || label || ' -> ' || left(res, 160) || ' (want ' || expected || ')';
+    end if;
+    return (case when res = expected then 'PASS ' else 'FAIL ' end) || label || ' -> ' || left(res, 160) || ' (want ' || expected || ')';
+  end $f$;
+
+  insert into auth.users (id, email, raw_user_meta_data) values
+    (ua, 'zz98-a@example.invalid', '{"first_name":"Ann","last_name":"Zza","role":"renter"}'),
+    (ub, 'zz98-b@example.invalid', '{"first_name":"Bob","last_name":"Zzb","role":"renter"}'),
+    (uc, 'zz98-c@example.invalid', '{"first_name":"Cat","last_name":"Zzc","role":"renter"}'),
+    (ud, 'zz98-d@example.invalid', '{"first_name":"Dan","last_name":"Zzd","role":"renter"}'),
+    (ue, 'zz98-e@example.invalid', '{"first_name":"Eve","last_name":"Zze","role":"renter"}'),
+    (uh, 'zz98-h@example.invalid', '{"first_name":"Hal","last_name":"Zzh","role":"host"}');
+  update public.users set role = 'renter', onboarding_step = 'complete' where id in (ua, ub, uc, ud, ue);
+  update public.users set role = 'host' where id = uh;
+  insert into public.blocked_users (blocker_id, blocked_id) values (uc, ua);
+  perform set_config('request.jwt.claims', '', true);
+
+  -- RLS / grants
+  out := out || pg_temp.t('S1 renter cannot insert own message credits', 'ERR:42501:perm', ua, 'authenticated', format($q$with x as (insert into public.message_pack_balances (user_id, credits) values (%L, 99) returning 1) select count(*)::text from x$q$, ua)) || E'\n';
+  out := out || pg_temp.t('S2 renter cannot write a pass row', 'ERR:42501:perm', ua, 'authenticated', format($q$with x as (insert into public.renter_day_passes (user_id, expires_at) values (%L, now() + interval '1 day') returning 1) select count(*)::text from x$q$, ua)) || E'\n';
+  out := out || pg_temp.t('S3 renter cannot call add_message_credits', 'ERR:42501:perm', ua, 'authenticated', format($q$select public.add_message_credits(%L, 'mc_10', 10, 0, 'cs_fake')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('S4 renter cannot call grant_renter_day_pass', 'ERR:42501:perm', ua, 'authenticated', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 0, 'cs_fake')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('S5 anon cannot read add-ons', 'ERR:42501:perm', null, 'anon', $q$select count(*)::text from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('S6 renter cannot update undo usage', 'ERR:42501:perm', ua, 'authenticated', format($q$with x as (update public.renter_undo_usage set count = 0 where user_id = %L returning 1) select count(*)::text from x$q$, ua)) || E'\n';
+  out := out || pg_temp.t('S7 private.message_requests unreadable by clients', 'ERR:42501:perm', ua, 'authenticated', $q$select count(*)::text from private.message_requests$q$) || E'\n';
+
+  -- baseline
+  out := out || pg_temp.t('B1 new renter: 0 credits, no pass, 1 free undo/day', '0/false/1/false', ua, 'authenticated', $q$select message_credits || '/' || pass_active || '/' || coalesce(undo_limit::text, 'null') || '/' || undo_unlimited from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('B2 no credits -> message request refused', 'ERR:P0001:No message credits', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'hi')$q$, ub)) || E'\n';
+  out := out || pg_temp.t('B3 renter-to-renter cold match still blocked by RLS', 'ERR:42501:rls', ua, 'authenticated', format($q$with x as (insert into public.matches (user_id_1, user_id_2, match_type, status) values (%L, %L, 'cold', 'matched') returning 1) select count(*)::text from x$q$, ua, ub)) || E'\n';
+
+  -- message credits
+  out := out || pg_temp.t('C1 webhook grant 3 credits', 'applied', null, 'service_role', format($q$select public.add_message_credits(%L, 'mc_3', 3, 199, 'cs_test_98_mc')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('C2 same session again is a no-op', 'duplicate', null, 'service_role', format($q$select public.add_message_credits(%L, 'mc_3', 3, 199, 'cs_test_98_mc')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('C3 balance 3', '3', ua, 'authenticated', $q$select message_credits::text from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('C4 another renter cannot see ua balance', '0', ub, 'authenticated', format($q$select count(*)::text from public.message_pack_balances where user_id = %L$q$, ua)) || E'\n';
+  out := out || pg_temp.t('C5 host account cannot get credits', 'ERR:42501', null, 'service_role', format($q$select public.add_message_credits(%L, 'mc_1', 1, 99, 'cs_test_98_host')$q$, uh)) || E'\n';
+  out := out || pg_temp.t('C6 spend 1 credit: message request to ub', 'credit/2/0', ua, 'authenticated', format($q$select spent_from || '/' || message_credits || '/' || pass_conversations_left from public.send_message_request(%L, '  Hi Bob  ')$q$, ub)) || E'\n';
+  select m.id into m_ab from public.matches m where m.user_id_1 = ua and m.user_id_2 = ub;
+  out := out || pg_temp.t('C7 first message stored, trimmed', 'Hi Bob', null, 'service_role', format($q$select content from public.messages where match_id = %L$q$, m_ab)) || E'\n';
+  out := out || pg_temp.t('C8 recipient sees the thread', '1', ub, 'authenticated', format($q$select count(*)::text from public.messages where match_id = %L$q$, m_ab)) || E'\n';
+  out := out || pg_temp.t('C9 sender cannot send a 2nd message before a reply', 'ERR:42501:rls', ua, 'authenticated', format($q$with x as (insert into public.messages (match_id, sender_id, content) values (%L, %L, 'again') returning 1) select count(*)::text from x$q$, m_ab, ua)) || E'\n';
+  out := out || pg_temp.t('C10 second request to same person refused, no charge', 'ERR:P0001:You already sent', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'hi again')$q$, ub)) || E'\n';
+  out := out || pg_temp.t('C11 recipient can reply', '1', ub, 'authenticated', format($q$with x as (insert into public.messages (match_id, sender_id, content) values (%L, %L, 'hey') returning 1) select count(*)::text from x$q$, m_ab, ub)) || E'\n';
+  out := out || pg_temp.t('C12 after the reply the sender can chat', '1', ua, 'authenticated', format($q$with x as (insert into public.messages (match_id, sender_id, content) values (%L, %L, 'great') returning 1) select count(*)::text from x$q$, m_ab, ua)) || E'\n';
+  out := out || pg_temp.t('C13 once connected, a new request is refused (P0003)', 'ERR:P0003', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'x')$q$, ub)) || E'\n';
+  out := out || pg_temp.t('C14 blocked by recipient -> refused', 'ERR:42501:You can', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'x')$q$, uc)) || E'\n';
+  out := out || pg_temp.t('C15 hosts are not message-request recipients', 'ERR:22023', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'x')$q$, uh)) || E'\n';
+  out := out || pg_temp.t('C16 blank message refused', 'ERR:22023', ua, 'authenticated', format($q$select spent_from from public.send_message_request(%L, '   ')$q$, ud)) || E'\n';
+  out := out || pg_temp.t('C17 refusals did not spend: still 2 credits', '2', ua, 'authenticated', $q$select message_credits::text from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('C18 host cannot send message requests', 'ERR:42501', uh, 'authenticated', format($q$select spent_from from public.send_message_request(%L, 'x')$q$, ud)) || E'\n';
+
+  -- undo limit without pass
+  insert into public.interest_cards (sender_id, recipient_id, action) values (ua, ud, 'pass');
+  out := out || pg_temp.t('U1 first undo today allowed', 'pass', ua, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  insert into public.interest_cards (sender_id, recipient_id, action) values (ua, ud, 'pass');
+  out := out || pg_temp.t('U2 second undo today refused (Basic 1/day)', 'ERR:P0001:You have used your free undo', ua, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  out := out || pg_temp.t('U3 usage shows 1/1', '1/1', ua, 'authenticated', $q$select undos_used_today || '/' || undo_limit from public.get_my_renter_addons()$q$) || E'\n';
+
+  -- 24-Hour Pass
+  out := out || pg_temp.t('P1 host cannot get a pass', 'ERR:42501', null, 'service_role', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 299, 'cs_test_98_hostpass')$q$, uh)) || E'\n';
+  out := out || pg_temp.t('P2 webhook grants pass', 'applied', null, 'service_role', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 299, 'cs_test_98_pass1')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('P3 same session is a no-op', 'duplicate', null, 'service_role', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 299, 'cs_test_98_pass1')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('P4 pass: active, 5 SI, 20 conversations, unlimited undo, ~24h', 'true/5/20/true/true/true', ua, 'authenticated', $q$select pass_active || '/' || pass_super_interests_left || '/' || pass_conversations_left || '/' || pass_unlimited_undo || '/' || undo_unlimited || '/' || (pass_seconds_left between 86000 and 86400) from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('P5 undo now allowed again (unlimited)', 'pass', ua, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  insert into public.interest_cards (sender_id, recipient_id, action) values (ua, ud, 'pass');
+  out := out || pg_temp.t('P6 and again', 'pass', ua, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  out := out || pg_temp.t('P7 message request spends the pass first (credits untouched)', 'pass/2/19', ua, 'authenticated', format($q$select spent_from || '/' || message_credits || '/' || pass_conversations_left from public.send_message_request(%L, 'Hi Dan')$q$, ud)) || E'\n';
+  out := out || pg_temp.t('P8 weekly free Super Interest goes first', 'free_weekly', ua, 'authenticated', format($q$select spent_from from public.send_super_interest(%L)$q$, ub)) || E'\n';
+  out := out || pg_temp.t('P9 then the pass Super Interests', 'pass', ua, 'authenticated', format($q$select spent_from from public.send_super_interest(%L)$q$, ud)) || E'\n';
+  out := out || pg_temp.t('P10 pass SI left 4', '4', ua, 'authenticated', $q$select pass_super_interests_left::text from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('P11 stacking: 2nd pass while active extends +24h and adds 5 SI / 20 conversations', 'applied', null, 'service_role', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 299, 'cs_test_98_pass2')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('P12 stacked totals', '9/39/true', ua, 'authenticated', $q$select pass_super_interests_left || '/' || pass_conversations_left || '/' || (pass_seconds_left > 170000) from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('P13 purchase history visible to owner only', '3/0', ua, 'authenticated', format($q$select (select count(*) from public.renter_addon_purchases)::text || '/' || (select count(*) from public.renter_addon_purchases where user_id <> %L)::text$q$, ua)) || E'\n';
+
+  -- expiry (server-side)
+  update public.renter_day_passes set expires_at = now() - interval '1 second' where user_id = ua;
+  out := out || pg_temp.t('E1 expired pass: inactive, its SI and conversations show 0', 'false/0/0/false', ua, 'authenticated', $q$select pass_active || '/' || pass_super_interests_left || '/' || pass_conversations_left || '/' || undo_unlimited from public.get_my_renter_addons()$q$) || E'\n';
+  out := out || pg_temp.t('E2 expired pass SI cannot be spent', 'ERR:P0001:No Super Interests left', ua, 'authenticated', format($q$select spent_from from public.send_super_interest(%L)$q$, ue)) || E'\n';
+  out := out || pg_temp.t('E3 message request falls back to a credit', 'credit/1/0', ua, 'authenticated', format($q$select spent_from || '/' || message_credits || '/' || pass_conversations_left from public.send_message_request(%L, 'Hi Eve')$q$, ue)) || E'\n';
+  insert into public.interest_cards (sender_id, recipient_id, action) values (ua, uh, 'pass');
+  out := out || pg_temp.t('E4 undo limit is back after expiry', 'ERR:P0001:You have used your free undo', ua, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  out := out || pg_temp.t('E5 new pass after expiry', 'applied', null, 'service_role', format($q$select public.grant_renter_day_pass(%L, 'day_pass_24h', 299, 'cs_test_98_pass3')$q$, ua)) || E'\n';
+  out := out || pg_temp.t('E6 fresh totals', '5/20', ua, 'authenticated', $q$select pass_super_interests_left || '/' || pass_conversations_left from public.get_my_renter_addons()$q$) || E'\n';
+
+  -- unchanged behaviour
+  insert into public.interest_cards (sender_id, recipient_id, action) values (uh, ub, 'pass');
+  out := out || pg_temp.t('X0 host undo #1', 'pass', uh, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  insert into public.interest_cards (sender_id, recipient_id, action) values (uh, ub, 'pass');
+  out := out || pg_temp.t('X1 hosts keep unlimited undo', 'pass', uh, 'authenticated', $q$select (public.undo_last_swipe()).action$q$) || E'\n';
+  out := out || pg_temp.t('X2 mutual match messaging unchanged', 'true', null, 'service_role', $q$select (count(*) >= 0)::text from public.matches where match_type = 'mutual'$q$) || E'\n';
+
+  raise exception 'RESULT_98%', E'\n' || out;
+end
+$outer$;

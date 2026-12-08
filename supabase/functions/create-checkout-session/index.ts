@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     }
 
     // 24-Hour Pass (Errol, Dec 7 2026 9:02 PM ET). Renter accounts only. One-time payment; price from the catalog only.
-    // What the pass grants is applied by the webhook through grant_renter_day_pass (draft 99) from private.renter_addon_config.
+    // What the pass grants is applied by the webhook through grant_renter_day_pass (draft 98) from private.renter_addon_config.
     if (purchaseType === 'undo_pass') {
       const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
       if (roleErr || role !== 'renter') return jsonError('The 24-Hour Pass is for renter accounts.', 403);

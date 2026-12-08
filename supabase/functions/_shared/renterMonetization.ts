@@ -103,7 +103,7 @@ export function messageCreditsEnabled(envValue?: string | null): boolean {
  * 24-Hour Pass (Errol, Dec 7 2026 9:02 PM ET). One-time, $2.99. For 24 hours from purchase: unlimited undos,
  * 5 Super Interests credited at purchase (unused ones expire with the pass), and messaging people you haven't matched
  * with, up to 20 new conversations during the pass. A pass bought while one is active adds 24 hours, 5 Super Interests
- * and 20 conversations. The CONTENTS are enforced by the database from private.renter_addon_config (draft 99); keep
+ * and 20 conversations. The CONTENTS are enforced by the database from private.renter_addon_config (draft 98); keep
  * these numbers equal to that row. The price is charged from here.
  */
 export const RENTER_DAY_PASS = {
