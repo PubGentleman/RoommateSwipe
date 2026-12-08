@@ -25,6 +25,7 @@ import {
 } from '../../services/savedSearchService';
 import { ownNameParts } from '../../utils/displayName';
 import WebTransitRow from '../../components/web/WebTransitRow';
+import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 import { exploreLocationLabel } from '../../utils/exploreLocationLabel';
@@ -488,6 +489,7 @@ export default function WebExploreScreen() {
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
                 {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
+                <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
               </View>
             </Pressable>
           ))}

@@ -1,4 +1,5 @@
 import React from 'react';
+import WebWalkScoreRow from '../../../components/web/WebWalkScoreRow';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { PrivateRNImage as Image } from '../../../components/PrivateImage';
 import { Feather } from '@expo/vector-icons';
@@ -43,13 +44,6 @@ function listedAgo(p: Property): string {
   return `Listed ${days}d ago`;
 }
 
-function walkScoreColor(s: number): string {
-  if (s >= 90) return '#22C55E';
-  if (s >= 70) return '#84CC16';
-  if (s >= 50) return '#F59E0B';
-  return '#EF4444';
-}
-
 export interface ListingCardProps {
   p: Property;
   views: number;
@@ -91,7 +85,6 @@ export function ListingCard({
   });
 
   const ws = (p as any).walkScore as number | undefined;
-  const wsLabel = (p as any).walkScoreLabel as string | undefined;
 
   return (
     <View style={s.card}>
@@ -156,13 +149,12 @@ export function ListingCard({
           </View>
         ) : null}
 
-        {ws != null ? (
-          <View style={s.walkRow}>
-            <View style={[s.walkScore, { borderColor: walkScoreColor(ws) }]}>
-              <Text style={[s.walkScoreText, { color: walkScoreColor(ws) }]}>{ws}</Text>
-            </View>
-            <Text style={s.walkLabel}>{wsLabel || 'Walk Score'}</Text>
-          </View>
+        {(ws != null || (p as any).transitScore != null) ? (
+          <WebWalkScoreRow
+            walkScore={ws ?? null}
+            transitScore={(p as any).transitScore ?? null}
+            meta={(p as any).walkScoreMeta}
+          />
         ) : null}
 
         <Pressable

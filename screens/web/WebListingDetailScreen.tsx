@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportListing } from '../../services/moderationService';
 import WebTransitRow from '../../components/web/WebTransitRow';
+import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 
@@ -185,14 +186,16 @@ export default function WebListingDetailScreen() {
           {(property.walkScore != null || property.transitScore != null) ? (
             <Card style={{ padding: 20, marginTop: 16 }}>
               <H3 style={{ marginBottom: 12 }}>Neighborhood scores</H3>
-              <View style={{ flexDirection: 'row', gap: 24 }}>
-                {property.walkScore != null ? (
-                  <View><Text style={st.scoreNum}>{property.walkScore}</Text><Sub>Walk · {property.walkScoreLabel || ''}</Sub></View>
-                ) : null}
-                {property.transitScore != null ? (
-                  <View><Text style={st.scoreNum}>{property.transitScore}</Text><Sub>Transit · {property.transitScoreLabel || ''}</Sub></View>
-                ) : null}
-              </View>
+              <WebWalkScoreRow
+                size="detail"
+                walkScore={property.walkScore}
+                walkScoreLabel={property.walkScoreLabel}
+                transitScore={property.transitScore}
+                transitScoreLabel={property.transitScoreLabel}
+                meta={(property as any).walkScoreMeta}
+                ink={C.ink}
+                muted={C.ink3}
+              />
             </Card>
           ) : null}
 

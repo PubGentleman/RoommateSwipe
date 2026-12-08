@@ -33,6 +33,12 @@ export type WebListing = {
   /** Saved transit_info from the listing (stops, lines) and the neighborhood, for the transit row on cards. */
   transitInfo?: any;
   transitNeighborhood?: string | null;
+  /** Walk Score(R) / Transit Score(R) saved by listing-walkscore, with Walk Score's attribution links. */
+  walkScore?: number | null;
+  walkScoreLabel?: string | null;
+  transitScore?: number | null;
+  transitScoreLabel?: string | null;
+  walkScoreMeta?: any;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -129,6 +135,11 @@ export function mapToWebListing(l: any): WebListing {
     lng: l.coordinates?.lng ?? l.coordinates?.longitude ?? l.longitude ?? undefined,
     transitInfo: l.transit_info ?? undefined,
     transitNeighborhood: l.neighborhood ?? null,
+    walkScore: l.walk_score ?? null,
+    walkScoreLabel: l.walk_score_label ?? null,
+    transitScore: l.transit_score ?? null,
+    transitScoreLabel: l.transit_score_label ?? null,
+    walkScoreMeta: l.walkscore_meta ?? null,
   };
 }
 

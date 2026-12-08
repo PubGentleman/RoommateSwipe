@@ -6,6 +6,7 @@ import { Btn } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { supabase } from '../../lib/supabase';
+import { requestListingWalkScore } from '../../services/listingWalkScore';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 const C = {
@@ -168,10 +169,12 @@ export default function WebHostOnboardingScreen() {
       if (listingId) {
         const { error: e } = await supabase.from('listings').update(payload).eq('id', listingId).eq('host_id', user.id);
         if (e) throw e;
+        requestListingWalkScore(listingId);
       } else {
         const { data, error: e } = await supabase.from('listings').insert(payload).select('id').single();
         if (e) throw e;
         if (data?.id) setListingId(data.id);
+        requestListingWalkScore(data?.id);
       }
       return true;
     }

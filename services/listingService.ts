@@ -1,5 +1,6 @@
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
+import { requestListingWalkScore, updateTouchesLocation } from './listingWalkScore';
 import {
   backgroundCheckAllowed,
   findDiscriminatoryListingPhrases,
@@ -119,6 +120,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     walkScoreLabel: l.walk_score_label ?? undefined,
     transitScore: l.transit_score ?? undefined,
     transitScoreLabel: l.transit_score_label ?? undefined,
+    walkScoreMeta: l.walkscore_meta ?? undefined,
     average_rating: l.average_rating ?? null,
     review_count: l.review_count ?? 0,
     assigned_agent_id: l.assigned_agent_id ?? undefined,
@@ -191,7 +193,7 @@ export function mergeBoostedFirst(boosted: any[], page: any[], now: number = Dat
  * Columns a signed-out visitor may read (draft 98, Dec 7 2026): every listings column except preferred_tenant_gender, which is
  * readable by signed-in users only. anon has no table-wide SELECT, so a signed-out select('*') is refused with 42501.
  */
-export const LISTING_ANON_COLUMNS = 'id,title,description,rent,bedrooms,bathrooms,address,city,state,neighborhood,room_type,amenities,photos,available_date,is_active,is_paused,is_rented,coordinates,created_at,updated_at,property_type,sqft,neighborhood_briefing,neighborhood_briefing_at,walk_score,transit_score,assigned_agent_id,listing_type,host_badge,published_at,unit_number,lease_term,pet_policy,parking_type,mls_number,auto_hidden,auto_hidden_reason,host_id,zip_code,host_lives_in,existing_roommates_count,rooms_available,price,available,boost_active,boost_expires_at,boost_duration,boost_used_freeboost,boost_includes_featured_badge,boost_badge_label,transit_info,walk_score_label,transit_score_label,host_name,host_profile_id,existing_roommates,rented_date,requires_background_check,average_rating,not_publicly_assisted_attested_at,not_publicly_assisted_attestation_version,hidden_by_account_deletion';
+export const LISTING_ANON_COLUMNS = 'id,title,description,rent,bedrooms,bathrooms,address,city,state,neighborhood,room_type,amenities,photos,available_date,is_active,is_paused,is_rented,coordinates,created_at,updated_at,property_type,sqft,neighborhood_briefing,neighborhood_briefing_at,walk_score,transit_score,assigned_agent_id,listing_type,host_badge,published_at,unit_number,lease_term,pet_policy,parking_type,mls_number,auto_hidden,auto_hidden_reason,host_id,zip_code,host_lives_in,existing_roommates_count,rooms_available,price,available,boost_active,boost_expires_at,boost_duration,boost_used_freeboost,boost_includes_featured_badge,boost_badge_label,transit_info,walk_score_label,transit_score_label,host_name,host_profile_id,existing_roommates,rented_date,requires_background_check,average_rating,not_publicly_assisted_attested_at,not_publicly_assisted_attestation_version,hidden_by_account_deletion,walkscore_meta';
 
 export async function getListing(id: string) {
   const { data, error } = await supabase
@@ -276,6 +278,7 @@ export async function createListing(userId: string, listing: ListingData) {
     throw error;
   }
   console.log('[createListing] success', { id: data?.id });
+  requestListingWalkScore(data?.id);
   return data;
 }
 
@@ -342,6 +345,8 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   const { data, error } = await query.select().single();
 
   if (error) throw error;
+  // Walk Score: refresh only when the edit touched the address/coordinates (the DB clears stale scores on address change).
+  if (updateTouchesLocation(sanitizedUpdates as Record<string, unknown>)) requestListingWalkScore(id);
   return data;
 }
 
