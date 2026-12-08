@@ -1,4 +1,4 @@
--- Draft 131 (Dec 7 2026): Walk Score / Transit Score cache on listings, for the non-AI edge function listing-walkscore.
+-- Draft 135 (Dec 7 2026; renumbered from 131, which collided with draft131_store_compatibility_scores): Walk Score / Transit Score cache on listings, for the non-AI edge function listing-walkscore.
 -- Adds listings.walkscore_meta (jsonb): { cacheKey, fetchedAt, attemptedAt, status, wsLink, logoUrl, helpLink }.
 --   cacheKey   = normalized address|city|state|zip|lat|lng the score was fetched for (cache: no re-fetch while unchanged)
 --   wsLink     = Walk Score's address-specific page (required link for each displayed score)
@@ -9,7 +9,7 @@
 --   * when the address, city, state, zip or coordinates change, clears the scores and meta so stale scores are never shown;
 --   * otherwise, anon/authenticated clients cannot set or change the scores or meta (only the edge function, service role, writes them).
 -- No bike column exists on listings, so Bike Score is not saved.
--- Rollback: 131_listing_walkscore_cache.rollback.sql
+-- Rollback: 135_listing_walkscore_cache.rollback.sql
 
 ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS walkscore_meta jsonb;
 

@@ -166,7 +166,7 @@ export interface Property {
   walkScoreLabel?: string;
   transitScore?: number;
   transitScoreLabel?: string;
-  /** Walk Score attribution/cache from listing-walkscore (draft 131): wsLink, logoUrl, helpLink. */
+  /** Walk Score attribution/cache from listing-walkscore (draft 135): wsLink, logoUrl, helpLink. */
   walkScoreMeta?: { wsLink?: string | null; logoUrl?: string | null; helpLink?: string | null } | null;
   createdAt?: string;
   listingBoost?: ListingBoost;

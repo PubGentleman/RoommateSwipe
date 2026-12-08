@@ -14,7 +14,7 @@ const greenpoint = {
   coordinates: { lat: 40.737956, lng: -73.956932 },
 };
 
-describe('listing-walkscore cache (draft 131)', () => {
+describe('listing-walkscore cache (draft 135)', () => {
   it('cache key ignores case, punctuation and spacing, and rounds coordinates to ~1 m', () => {
     const a = walkScoreCacheKey(greenpoint);
     const b = walkScoreCacheKey({ ...greenpoint, address: ' 77  commercial street. ', coordinates: { lat: 40.7379561, lng: -73.9569321 } });
