@@ -1,0 +1,313 @@
+/**
+ * Apartment fit (Dec 7 2026, Errol's "yes" at 11:09 PM ET): how well ONE listing fits what ONE renter told us they need.
+ *
+ * Pure and deterministic: no network, no AI, no imports. The same file runs on the web, on the phone and inside the
+ * match-groups-to-listings edge function (Deno), so every surface computes the same number.
+ *
+ * Privacy / fair housing (hard rules):
+ * - Inputs are ONLY the renter's stated needs (budget, move-in date, preferred areas, own commute minutes, pets they have,
+ *   room type / bedrooms wanted, lease length, renter type) and the listing's facts (rent, type, bedrooms, available date,
+ *   neighborhood, pet policy, lease term, Walk Score / Transit Score).
+ * - No personal or protected trait is ever read: `fitNeedsFromProfile` copies an allow-list of fields, so gender, age,
+ *   religion, race, zodiac, photos, names, bios etc. can't reach the scorer even if the caller passes a whole profile row.
+ * - The result is computed on the renter's own device from their own data and is never stored or sent anywhere, so hosts
+ *   and other renters can't see it. The group version stores only the group's aggregate number and a yes/no flag.
+ */
+
+export type RenterKind = 'room' | 'whole' | 'group' | 'any';
+export type ListingKind = 'room' | 'whole';
+
+export interface FitNeeds {
+  kind: RenterKind;
+  /** Max monthly rent the renter can pay for their own share (room / group) or for the whole unit (whole). */
+  budgetMax: number | null;
+  /** YYYY-MM-DD */
+  moveInDate: string | null;
+  preferredAreas: string[];
+  /** 'private' | 'shared' wanted (room renters). */
+  roomType: 'private' | 'shared' | null;
+  /** Bedrooms needed (whole-apartment renters). */
+  bedroomsNeeded: number | null;
+  /** People renting together (group renters, incl. the renter). */
+  groupSize: number | null;
+  hasDogs: boolean;
+  hasCats: boolean;
+  /** Months of lease the renter wants (1 = month to month). */
+  leaseMonths: number | null;
+}
+
+export interface FitListing {
+  rent: number | null;
+  /** listings.room_type ('entire' | 'private' | 'shared' | ...) */
+  roomType?: string | null;
+  /** listings.listing_type ('room' | 'entire_apartment') */
+  listingType?: string | null;
+  bedrooms?: number | null;
+  availableDate?: string | null;
+  neighborhood?: string | null;
+  petPolicy?: string | null;
+  amenities?: string[] | null;
+  leaseTerm?: string | null;
+  walkScore?: number | null;
+  transitScore?: number | null;
+}
+
+/** The renter's own commute to this listing, computed by the caller from their private commute prefs (never stored). */
+export interface FitCommute {
+  minutes: number | null;
+  maxMinutes: number | null;
+  approx?: boolean;
+  /** Group scoring: the listing is (true) / isn't (false) inside this member's commute area (station overlap, no minutes). */
+  inArea?: boolean | null;
+}
+
+export type FitFactor = 'budget' | 'moveIn' | 'commute' | 'area' | 'size' | 'pets' | 'lease' | 'walkTransit';
+
+/** Points out of 100 when every factor is known; missing factors are skipped and the rest re-weighted. */
+export const FIT_WEIGHTS: Record<FitFactor, number> = {
+  budget: 30, moveIn: 15, commute: 20, area: 10, size: 10, pets: 5, lease: 5, walkTransit: 5,
+};
+
+export interface FitPart { factor: FitFactor; score: number; text: string; bad: boolean }
+
+export type FitResult =
+  | { status: 'ok'; score: number; reason: string; parts: FitPart[]; listingKind: ListingKind }
+  | { status: 'need_data'; prompt: string; missing: Array<'budget' | 'moveIn'> }
+  | { status: 'type_mismatch'; reason: string; listingKind: ListingKind };
+
+const WHOLE_ROOM_TYPES = ['entire', 'entire_unit', 'entire_apartment', 'entire_place', 'entire place', 'apartment', 'whole', 'studio'];
+const ROOM_ROOM_TYPES = ['private', 'private_room', 'room', 'shared', 'shared_room'];
+
+/** Whole unit vs room. room_type wins (it is what the web and phone forms both write); listing_type is the fallback. */
+export function listingKindOf(l: Pick<FitListing, 'roomType' | 'listingType'>): ListingKind {
+  const rt = String(l.roomType ?? '').trim().toLowerCase();
+  if (WHOLE_ROOM_TYPES.includes(rt)) return 'whole';
+  if (ROOM_ROOM_TYPES.includes(rt)) return 'room';
+  const lt = String(l.listingType ?? '').trim().toLowerCase();
+  if (lt === 'entire_apartment' || lt === 'entire') return 'whole';
+  if (lt) return 'room';
+  return 'whole';
+}
+
+const toNum = (v: any): number | null => {
+  const n = typeof v === 'string' ? Number(v.replace(/[^0-9.]/g, '')) : Number(v);
+  return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null;
+};
+const toDate = (v: any): string | null => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+
+const LEASE_MONTHS: Record<string, number> = {
+  month_to_month: 1, '1_month': 1, '3_months': 3, '6_months': 6, '1_year': 12, '12_months': 12, '2_years': 24, '24_months': 24,
+};
+
+/**
+ * The renter type from the intent fields (profiles/users.apartment_search_type + listing_type_preference):
+ * entire_apartment -> whole; have_group -> group; a 'room' preference -> room; 'any' (or nothing) -> any.
+ */
+export function renterKindOf(searchType?: string | null, listingPref?: string | null): RenterKind {
+  if (searchType === 'have_group') return 'group';
+  if (searchType === 'entire_apartment' || listingPref === 'entire_apartment') return 'whole';
+  if (listingPref === 'room') return 'room';
+  return 'any';
+}
+
+/**
+ * Allow-listed copy of the renter's stated needs. Takes the renter's OWN profile row (get_my_profile) and optionally their
+ * own users row; reads only the keys named here.
+ */
+export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: RenterKind): FitNeeds {
+  const p = profile ?? {};
+  const u = userRow ?? {};
+  const kind = forceKind ?? renterKindOf(p.apartment_search_type ?? u.apartment_search_type ?? null, p.listing_type_preference ?? u.listing_type_preference ?? null);
+  const perPerson = toNum(p.budget_per_person_max);
+  const budgetMax = kind === 'group' ? (perPerson ?? toNum(p.budget_max)) : (toNum(p.budget_max) ?? perPerson);
+  const areasRaw = Array.isArray(p.preferred_neighborhoods) && p.preferred_neighborhoods.length ? p.preferred_neighborhoods
+    : Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : [];
+  const rt = String(p.room_type ?? '').toLowerCase();
+  const roomType = rt.includes('private') ? 'private' : rt.includes('shared') ? 'shared' : null;
+  const bedroomsNeeded = toNum(p.desired_bedrooms) ?? toNum(p.desired_bedroom_count) ?? toNum(u.preferred_bedrooms);
+  const roommates = Number(p.desired_roommate_count);
+  const groupSize = kind === 'group' && Number.isFinite(roommates) && roommates > 0 ? roommates + 1 : null;
+  const pets = String(p.pets ?? '').toLowerCase();
+  return {
+    kind,
+    budgetMax,
+    moveInDate: toDate(p.move_in_date),
+    preferredAreas: areasRaw.filter((a: any) => typeof a === 'string' && a.trim()).map((a: string) => a.trim()),
+    roomType,
+    bedroomsNeeded,
+    groupSize,
+    hasDogs: pets === 'has_dogs' || pets === 'has_both',
+    hasCats: pets === 'has_cats' || pets === 'has_both',
+    leaseMonths: LEASE_MONTHS[String(p.lease_duration ?? '')] ?? null,
+  };
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+function petsAllowed(l: FitListing, dogs: boolean, cats: boolean): boolean | null {
+  const pol = String(l.petPolicy ?? '').toLowerCase();
+  const amenityPetFriendly = (l.amenities ?? []).some((a) => /pet/i.test(String(a)) && !/no.?pet/i.test(String(a)));
+  if (pol === 'all_pets' || pol === 'cats_and_dogs' || pol === 'allowed') return true;
+  if (pol === 'cats_only') return dogs ? false : true;
+  if (pol === 'dogs_only') return cats ? false : true;
+  if (pol === 'no_pets') return amenityPetFriendly ? null : false; // the form defaults to no_pets; a pet-friendly amenity makes it unknown
+  return amenityPetFriendly ? true : null;
+}
+
+/** Score one listing for one renter. `commute` is optional (only when the renter set a commute and we have a point). */
+export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?: FitCommute | null): FitResult {
+  const listingKind = listingKindOf(listing);
+  // Type rules only apply when the listing says what it is (a row without room_type/listing_type is scored, not rejected).
+  const typeKnown = !!String(listing.roomType ?? '').trim() || !!String(listing.listingType ?? '').trim();
+  if (typeKnown && needs.kind === 'room' && listingKind === 'whole') return { status: 'type_mismatch', reason: 'Not a room listing', listingKind };
+  if (typeKnown && (needs.kind === 'whole' || needs.kind === 'group') && listingKind === 'room') return { status: 'type_mismatch', reason: 'Not a whole-apartment listing', listingKind };
+
+  const missing: Array<'budget' | 'moveIn'> = [];
+  if (!needs.budgetMax) missing.push('budget');
+  if (!needs.moveInDate) missing.push('moveIn');
+  if (missing.length) {
+    const what = missing.length === 2 ? 'your budget and move-in date' : missing[0] === 'budget' ? 'your budget' : 'your move-in date';
+    return { status: 'need_data', prompt: `Add ${what} to see fit`, missing };
+  }
+
+  const parts: FitPart[] = [];
+  const add = (factor: FitFactor, score: number, text: string) => parts.push({ factor, score: Math.max(0, Math.min(1, score)), text, bad: score < 0.6 });
+
+  // Budget: room -> the room's rent; whole -> total rent; group -> rent split by the group (one share each).
+  const rent = toNum(listing.rent);
+  let overBy = 0;
+  if (rent && needs.budgetMax) {
+    const people = needs.kind === 'group' ? (needs.groupSize ?? toNum(listing.bedrooms) ?? 1) : 1;
+    const cost = rent / people;
+    overBy = (cost - needs.budgetMax) / needs.budgetMax;
+    const label = needs.kind === 'group' ? 'Your share' : '';
+    if (overBy <= 0) add('budget', 1, label ? `${label} ${money(cost)}, in budget` : 'In budget');
+    else {
+      const s = overBy <= 0.05 ? 0.7 : overBy <= 0.1 ? 0.45 : overBy <= 0.2 ? 0.2 : 0;
+      add('budget', s, `${money(cost - needs.budgetMax)} over budget`);
+    }
+  }
+
+  // Move-in: available on or before the renter's date is a full match.
+  const avail = toDate(listing.availableDate);
+  if (avail && needs.moveInDate) {
+    const late = daysBetween(needs.moveInDate, avail);
+    if (late <= 0) add('moveIn', 1, 'Ready by your move-in');
+    else {
+      const s = late <= 14 ? 0.7 : late <= 30 ? 0.4 : late <= 60 ? 0.15 : 0;
+      const wk = Math.round(late / 7);
+      add('moveIn', s, late < 7 ? `Available ${late} day${late === 1 ? '' : 's'} after your move-in` : `Available ${wk} week${wk === 1 ? '' : 's'} after your move-in`);
+    }
+  }
+
+  // Commute (the renter's own, private).
+  if (commute && typeof commute.inArea === 'boolean') {
+    add('commute', commute.inArea ? 1 : 0, commute.inArea ? 'In commute area' : 'Outside commute area');
+  } else if (commute && commute.minutes != null && commute.maxMinutes) {
+    const m = Math.round(commute.minutes);
+    const t = `${commute.approx ? '~' : ''}${m} min commute`;
+    if (m <= commute.maxMinutes) add('commute', 1, t);
+    else add('commute', m <= commute.maxMinutes * 1.25 ? 0.5 : 0, `${t}, over your ${commute.maxMinutes}`);
+  }
+
+  // Preferred areas the renter picked.
+  if (needs.preferredAreas.length && listing.neighborhood) {
+    const n = norm(listing.neighborhood);
+    const hit = n && needs.preferredAreas.some((a) => { const x = norm(a); return !!x && (n.includes(x) || x.includes(n)); });
+    add('area', hit ? 1 : 0, hit ? `In ${listing.neighborhood}` : 'Outside your areas');
+  }
+
+  // Size: room type for room renters, bedrooms for whole-apartment renters and groups.
+  const beds = listing.bedrooms == null ? null : Number(listing.bedrooms);
+  if (listingKind === 'room' && needs.roomType) {
+    const rt = String(listing.roomType ?? '').toLowerCase();
+    const lt = rt.includes('shared') ? 'shared' : rt.includes('private') || rt === 'room' ? 'private' : null;
+    if (lt) {
+      if (lt === needs.roomType) add('size', 1, lt === 'private' ? 'Private room' : 'Shared room');
+      else if (needs.roomType === 'private') add('size', 0, 'Shared room');
+      else add('size', 0.8, 'Private room');
+    }
+  } else if (listingKind === 'whole' && beds != null && Number.isFinite(beds)) {
+    const need = needs.kind === 'group' ? needs.groupSize : needs.bedroomsNeeded;
+    if (need) {
+      const have = Math.max(beds, beds === 0 ? 0 : 1);
+      if (have >= need) add('size', 1, needs.kind === 'group' ? `Fits ${need}` : `${beds === 0 ? 'Studio' : `${beds} BR`} as needed`);
+      else if (needs.kind !== 'group' && have === need - 1) add('size', 0.4, `${beds === 0 ? 'Studio' : `${beds} BR`}, you need ${need}`);
+      else add('size', 0, needs.kind === 'group' ? `Too small for ${need}` : `${beds === 0 ? 'Studio' : `${beds} BR`}, you need ${need}`);
+    }
+  }
+
+  // Pets: only when the renter has a pet.
+  if (needs.hasDogs || needs.hasCats) {
+    const ok = petsAllowed(listing, needs.hasDogs, needs.hasCats);
+    if (ok === true) add('pets', 1, 'Pets OK');
+    else if (ok === false) add('pets', 0, 'No pets');
+  }
+
+  // Lease length: a lease no longer than the renter wants is a match.
+  const leaseL = LEASE_MONTHS[String(listing.leaseTerm ?? '')];
+  if (needs.leaseMonths && leaseL) {
+    if (leaseL <= needs.leaseMonths || (needs.leaseMonths >= 12 && leaseL <= 24)) add('lease', 1, leaseL === 1 ? 'Month to month' : `${leaseL}-month lease`);
+    else add('lease', 0.3, `${leaseL}-month lease`);
+  }
+
+  // Walk Score / Transit Score (listing fact, cached by listing-walkscore).
+  const ws = listing.walkScore == null ? NaN : Number(listing.walkScore), ts = listing.transitScore == null ? NaN : Number(listing.transitScore);
+  const best = Math.max(Number.isFinite(ws) ? ws : -1, Number.isFinite(ts) ? ts : -1);
+  if (best >= 0) add('walkTransit', best / 100, Number.isFinite(ts) && (!Number.isFinite(ws) || ts >= ws) ? `Transit ${ts}` : `Walk ${ws}`);
+
+  let wSum = 0, earned = 0;
+  for (const p of parts) { wSum += FIT_WEIGHTS[p.factor]; earned += FIT_WEIGHTS[p.factor] * p.score; }
+  let score = wSum ? Math.round((earned / wSum) * 100) : 0;
+  // A place that's clearly unaffordable, or misses on two or more needs, never shows as a strong fit.
+  if (overBy > 0.1) score = Math.min(score, 59);
+  const hardMisses = parts.filter((p) => p.score === 0 && p.factor !== 'walkTransit').length;
+  if (hardMisses >= 2) score = Math.min(score, 49);
+  return { status: 'ok', score, reason: fitReason(parts), parts, listingKind };
+}
+
+const PRIORITY_BAD: FitFactor[] = ['budget', 'commute', 'moveIn', 'size', 'pets', 'area', 'lease', 'walkTransit'];
+const PRIORITY_GOOD: FitFactor[] = ['budget', 'commute', 'pets', 'size', 'area', 'moveIn', 'lease', 'walkTransit'];
+
+/** 1-3 short parts: misses first (most important first), then the strongest matches. */
+export function fitReason(parts: FitPart[]): string {
+  const by = (list: FitFactor[]) => (a: FitPart, b: FitPart) => list.indexOf(a.factor) - list.indexOf(b.factor);
+  const bad = parts.filter((p) => p.bad && p.factor !== 'walkTransit').sort(by(PRIORITY_BAD));
+  const good = parts.filter((p) => !p.bad && p.score >= 0.8).sort(by(PRIORITY_GOOD));
+  return [...bad, ...good].slice(0, 3).map((p) => p.text).join(' · ');
+}
+
+/**
+ * Group fit (every-member rule): each member's own fit on the same whole unit, using their share of the rent and their own
+ * commute. The group's number is the LOWEST member's fit, so a place only shows high when it works for everyone. Members who
+ * gave no budget/move-in are skipped; with fewer than 2 scored members there is no group fit.
+ */
+export interface GroupFitResult {
+  score: number | null;
+  worksForEveryone: boolean;
+  membersScored: number;
+  reason: string;
+}
+
+export function groupApartmentFit(
+  members: Array<{ needs: FitNeeds; commute?: FitCommute | null }>,
+  listing: FitListing,
+  groupSize: number,
+): GroupFitResult {
+  if (listingKindOf(listing) !== 'whole') return { score: null, worksForEveryone: false, membersScored: 0, reason: 'Not a whole-apartment listing' };
+  const results = members.map((m) => scoreApartmentFit({ ...m.needs, kind: 'group', groupSize }, listing, m.commute));
+  const ok = results.filter((r): r is Extract<FitResult, { status: 'ok' }> => r.status === 'ok');
+  if (ok.length < 2) return { score: null, worksForEveryone: false, membersScored: ok.length, reason: 'Not enough member details yet' };
+  const min = Math.min(...ok.map((r) => r.score));
+  const failing = ok.filter((r) => r.parts.some((p) => (p.factor === 'budget' || p.factor === 'commute' || p.factor === 'size') && p.bad));
+  const worksForEveryone = failing.length === 0 && ok.length === members.length;
+  const overBudget = ok.some((r) => r.parts.some((p) => p.factor === 'budget' && p.bad));
+  const longCommute = ok.some((r) => r.parts.some((p) => p.factor === 'commute' && p.bad));
+  const tooSmall = ok.some((r) => r.parts.some((p) => p.factor === 'size' && p.bad));
+  const reason = worksForEveryone ? 'Works for everyone'
+    : [overBudget ? 'Over budget for someone' : '', longCommute ? 'Long commute for someone' : '', tooSmall ? `Too small for ${groupSize}` : '']
+      .filter(Boolean).join(' · ') || 'Some members not scored yet';
+  return { score: min, worksForEveryone, membersScored: ok.length, reason };
+}

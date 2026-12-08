@@ -166,6 +166,11 @@ export interface Property {
   walkScoreLabel?: string;
   transitScore?: number;
   transitScoreLabel?: string;
+  /** Raw listing facts for the renter's apartment fit (utils/apartmentFit.ts). */
+  roomTypeRaw?: string | null;
+  bedroomsNum?: number | null;
+  petPolicy?: string | null;
+  leaseTerm?: string | null;
   createdAt?: string;
   listingBoost?: ListingBoost;
   transitInfo?: {

@@ -10,11 +10,14 @@ import { StorageService } from '../../utils/storage';
 import { Property } from '../../types/models';
 import { Image } from 'expo-image';
 import { Spacing } from '../../constants/theme';
+import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 export default function SavedListingsScreen() {
   if (Platform.OS === 'web') return <WebSavedListingsScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const myFit = useMyApartmentFit();
   const { user } = useAuth();
   const [listings, setListings] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +66,7 @@ export default function SavedListingsScreen() {
           <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>
             {item.title || 'Listing'}
           </Text>
+          <ApartmentFitRow result={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} />
           <View style={styles.cardDetails}>
             {item.neighborhood || item.city ? (
               <View style={styles.detailRow}>

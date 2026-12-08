@@ -1,5 +1,6 @@
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -152,6 +153,7 @@ export default function ApartmentPreferencesScreen() {
       // Optional private commute answers (work/study place, max commute, max walk). Never shown to others or sent to AI.
       const commuteErr = await commute.saveCommute().catch(() => null);
       resetMyTransitCache();
+      resetMyApartmentFitCache();
       if (commuteErr) Alert.alert('Commute not saved', commuteErr);
     } catch (e) {
       console.warn('[ApartmentPrefs] Supabase sync failed:', e);

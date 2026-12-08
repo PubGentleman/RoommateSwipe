@@ -6,6 +6,8 @@ import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicke
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThemedText } from '../../components/ThemedText';
@@ -150,6 +152,9 @@ export const ExploreScreen = () => {
   // The renter's own preferred lines + private work/study place (never shown to others, never sent to AI): for "About X min to work" on cards and the fit score.
   const myTransit = useMyTransit();
   const navigation = useNavigation();
+  // The renter's own apartment fit (computed on the device from their own needs; hosts never see it). No AI.
+  const myFit = useMyApartmentFit();
+  const openFitPrefs = useCallback(() => { try { (navigation as any).navigate('Profile', { screen: 'ApartmentPreferences' }); } catch { /* no-op */ } }, [navigation]);
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
@@ -1747,6 +1752,7 @@ export const ExploreScreen = () => {
           </View>
         </View>
         <View style={styles.cardDetails}>
+          <ApartmentFitRow result={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} onPressPrompt={openFitPrefs} />
           <View style={styles.detailsRow}>
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
@@ -1976,7 +1982,7 @@ export const ExploreScreen = () => {
         </View>
       </Pressable>
     );
-  }, [hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView]);
+  }, [hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView, myFit, openFitPrefs]);
 
   const handleLoadMoreListings = useCallback(async () => {
     if (loadingMore || !hasMoreListings || !listingsCursor) return;
@@ -2794,6 +2800,7 @@ export const ExploreScreen = () => {
                           </View>
                         ) : null}
                       </View>
+                      <ApartmentFitRow result={myFit.fitFor(selectedProperty)} ink="#FFFFFF" muted="rgba(255,255,255,0.75)" onPressPrompt={openFitPrefs} />
                       <Text style={styles.pdTitle} numberOfLines={2}>{selectedProperty.title}</Text>
                       <Text style={styles.pdLocation}>
                         <Feather name="map-pin" size={11} color={theme.textMuted} /> {formatLocation(selectedProperty)}

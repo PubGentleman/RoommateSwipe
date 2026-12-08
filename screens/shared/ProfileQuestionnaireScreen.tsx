@@ -1,5 +1,6 @@
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { uploadProfilePhoto } from '../../services/profileService';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -773,6 +774,7 @@ export const ProfileQuestionnaireScreen = () => {
     await updateUser(buildProfileData());
     await commute.saveCommute().catch(() => null);
     resetMyTransitCache();
+      resetMyApartmentFitCache();
   };
 
   const buildProfileData = () => {
