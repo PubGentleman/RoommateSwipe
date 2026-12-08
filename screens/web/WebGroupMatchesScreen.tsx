@@ -115,7 +115,8 @@ function mapRenterGroup(g: any): Group {
     .map((m: any) => displayNameOf(m, '') || m.name || (m.user_id ? `Member` : ''))
     .filter(Boolean)
     .slice(0, 4);
-  const capacity = g.max_members || members.length || 0;
+  const count = members.length || Number(g.member_count) || 0; // draft 133: open groups come with a count, not member ids
+  const capacity = g.max_members || count || 0;
   const isPreformed = g.type === 'preformed';
   const score = typeof g.avg_compatibility === 'number' ? Math.round(g.avg_compatibility) : null;
   return {
@@ -124,7 +125,7 @@ function mapRenterGroup(g: any): Group {
     ringColors: ringColorsFor(score),
     title: `${capacity || '?'} roommates · ${g.bedrooms ?? capacity ?? '?'} BR`,
     origin: isPreformed ? 'preformed' : 'renter',
-    memberNames: memberNames.length ? memberNames : Array.from({ length: members.length }, (_, i) => `M${i + 1}`),
+    memberNames: memberNames.length ? memberNames : Array.from({ length: count }, (_, i) => `M${i + 1}`),
     capacity,
     budget: fmtBudget(g.budget_min, g.budget_max),
     budgetMin: g.budget_min ?? 0,

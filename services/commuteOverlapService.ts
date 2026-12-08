@@ -20,7 +20,7 @@ export async function fetchCommuteOverlap(candidateIds: string[]): Promise<Map<s
   return out;
 }
 
-export type GroupCommute = { membersWithCommute: number; memberCount: number; shared: number[] };
+export type GroupCommute = { membersWithCommute: number; memberCount: number; shared: number[]; /** draft 134: smallest member area size (a count) */ minAreaCount?: number | null };
 
 /** Stations that work for every group member who set a commute (draft 130 RPC; members only). Nobody's destination or minutes are returned. */
 export async function fetchGroupCommuteOverlap(groupId: string): Promise<GroupCommute | null> {
@@ -28,6 +28,6 @@ export async function fetchGroupCommuteOverlap(groupId: string): Promise<GroupCo
     const { data, error } = await supabase.rpc('group_commute_overlap', { p_group_id: groupId });
     const r: any = Array.isArray(data) ? data[0] : data;
     if (error || !r) return null;
-    return { membersWithCommute: Number(r.members_with_commute) || 0, memberCount: Number(r.member_count) || 0, shared: (r.shared || []).map(Number) };
+    return { membersWithCommute: Number(r.members_with_commute) || 0, memberCount: Number(r.member_count) || 0, shared: (r.shared || []).map(Number), minAreaCount: r.min_area_count == null ? null : Number(r.min_area_count) };
   } catch { return null; }
 }
