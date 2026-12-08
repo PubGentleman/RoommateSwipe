@@ -333,7 +333,16 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
   const u: AnyRec = user || {};
   const pd: AnyRec = u.profileData || {};
   const pr: AnyRec = pd.preferences || {};
-  const pets = normPets(pr.pets);
+  // Same rule as fromDbRow: sign-up starter values alone are not answers (a blank profile would otherwise score 100% against another blank one).
+  const answered = num(pd.budget) !== undefined || num(pd.budget_max) !== undefined || num(pd.budgetMax) !== undefined || num(u.budget_max) !== undefined
+    || pr.cleanliness != null || pr.noiseTolerance != null || strArray(u.preferred_neighborhoods).length > 0 || !!str(pd.neighborhood)
+    || !!str(pr.moveInDate) || strArray(pd.interests).length > 0 || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
+    || normGuests(pr.guestPolicy) !== undefined || !!str(pr.workHours ?? pd.workHours) || pr.wfhDays != null || pd.wfhDays != null
+    || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
+    || pr.smoking === true || (typeof pr.smoking === 'string' && !['no', 'false', ''].includes(pr.smoking.toLowerCase()))
+    || (str(pr.pets) !== undefined && pr.pets !== 'no_pets')
+    || (str(pr.drinking) !== undefined && pr.drinking !== 'sometimes');
+  const pets = answered ? normPets(pr.pets) : {};
   const work = normWork({
     workHours: pr.workHours ?? pd.workHours, wfhDays: pr.wfhDays ?? pd.wfhDays,
     homeDuringDay: pr.homeDuringDay ?? pd.homeDuringDay, legacy: pr.workLocation,
@@ -348,15 +357,15 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     neighborhoods,
     zip: str(u.zip_code),
     budget: num(pd.budget) ?? num(pd.budget_max) ?? num(pd.budgetMax) ?? num(u.budget_max),
-    sleep: normSleep(pr.sleepSchedule),
+    sleep: answered ? normSleep(pr.sleepSchedule) : undefined,
     cleanliness: normCleanliness(pr.cleanliness),
     noise: normNoise(pr.noiseTolerance),
     guests: normGuests(pr.guestPolicy),
-    smoking: normSmoking(pr.smoking),
+    smoking: answered ? normSmoking(pr.smoking) : undefined,
     petsOwn: pets.own,
     petsAccept: pets.accept,
     petType: str(pd.petType),
-    drinking: normDrinking(pr.drinking),
+    drinking: answered ? normDrinking(pr.drinking) : undefined,
     drugsInHome: typeof pr.drugsInHome === 'boolean' ? pr.drugsInHome : undefined,
     moveIn: str(pr.moveInDate),
     ...work,
