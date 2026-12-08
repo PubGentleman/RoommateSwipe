@@ -213,21 +213,21 @@ export type GroupInviteRow = {
 };
 
 export async function sendGroupInvite(groupId: string, listingId: string, note?: string): Promise<{ remaining: number; monthlyLimit: number }> {
-  const { data, error } = await supabase.rpc('send_group_invite', { p_group_id: groupId, p_listing_id: listingId, p_note: note && note.trim() ? note.trim() : null });
+  const { data, error } = await supabase.rpc('send_host_group_invite', { p_group_id: groupId, p_listing_id: listingId, p_note: note && note.trim() ? note.trim() : null });
   if (error) { if (isMissingRpc(error)) throw new Error(GROUP_INVITES_NOT_LIVE_TEXT); throw new Error(error.message || 'Could not send the invite.'); }
   const d: any = data || {};
   return { remaining: Number(d.remaining ?? 0), monthlyLimit: Number(d.monthly_limit ?? 0) };
 }
 
 export async function respondToGroupInvite(inviteId: string, accept: boolean): Promise<{ status: string; inquiryGroupId: string | null }> {
-  const { data, error } = await supabase.rpc('respond_to_group_invite', { p_invite_id: inviteId, p_accept: accept });
+  const { data, error } = await supabase.rpc('respond_to_host_group_invite', { p_invite_id: inviteId, p_accept: accept });
   if (error) { if (isMissingRpc(error)) throw new Error(GROUP_INVITES_NOT_LIVE_TEXT); throw new Error(error.message || 'Could not answer the invite.'); }
   const d: any = data || {};
   return { status: String(d.status ?? ''), inquiryGroupId: d.inquiry_group_id ?? null };
 }
 
 export async function listMyGroupInvites(): Promise<{ available: boolean; rows: GroupInviteRow[] }> {
-  const { data, error } = await supabase.rpc('list_my_group_invites');
+  const { data, error } = await supabase.rpc('list_my_host_group_invites');
   if (error) { if (isMissingRpc(error)) return { available: false, rows: [] }; throw new Error(error.message); }
   return {
     available: true,
