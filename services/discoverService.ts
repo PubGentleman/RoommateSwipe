@@ -39,6 +39,7 @@ import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlan
 import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } from './matchWeightService';
 import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
+import { PREFERENCE_MODEL_ENABLED } from '../constants/preferenceModelFlag';
 
 import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
@@ -229,6 +230,12 @@ const deckGeo = {
   stationNeighborhoods: neighborhoodsForStations,
 };
 
+/** The learned preference model only when its flag is on (default OFF: null, so the deck order is unchanged). */
+export async function loadPreferenceModelIfEnabled(userId: string, enabled: boolean = PREFERENCE_MODEL_ENABLED) {
+  if (!enabled) return null;
+  return getPreferenceModel(userId).catch(() => null);
+}
+
 /**
  * The deck's own score for one pair, for screens that show a single person (profile page, breakdown sheet).
  * Same inputs and options as getSwipeDeck: public rows through fromDbRow, the viewer's slider + learned weights, the neighborhood distance helper.
@@ -237,7 +244,7 @@ const deckGeo = {
 export async function scoreRoommatePair(viewerId: string, otherUserRow: any, otherProfileRow?: any) {
   const [{ data: vu }, { data: vp }] = await Promise.all([fetchMyUserRow(), fetchMyProfileRow()]);
   const [model, weightProfile] = await Promise.all([
-    getPreferenceModel(viewerId).catch(() => null),
+    loadPreferenceModelIfEnabled(viewerId),
     getWeightProfile(viewerId).catch(() => null),
   ]);
   const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
@@ -296,7 +303,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const viewerExtras = optInExtrasFromRows(viewerUser, viewerProfile);
 
   const [model, weightProfile] = await Promise.all([
-    getPreferenceModel(userId).catch(() => null),
+    loadPreferenceModelIfEnabled(userId),
     getWeightProfile(userId).catch(() => null),
   ]);
   const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
@@ -428,13 +435,30 @@ function isMissingRpc(error: any): boolean {
  * UPDATE/DELETE rights, so a plain INSERT failed with 23505 for every profile that came back after 14 days (D1.9-D1.11).
  * record_swipe replaces an earlier PASS (the AFTER INSERT match trigger still runs) and refuses Super Interests (paid, own RPC).
  */
-export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass'): Promise<any> {
-  const { data, error } = await supabase.rpc('record_swipe', { p_recipient_id: recipientId, p_action: action });
+/** The score the card showed, as the integer 0-100 that record_swipe (draft 131) stores; anything else is sent as unknown. */
+export function storableDeckScore(score: unknown): number | undefined {
+  const n = typeof score === 'number' ? score : typeof score === 'string' && score.trim() !== '' ? Number(score) : NaN;
+  if (!Number.isFinite(n)) return undefined;
+  const r = Math.round(n);
+  return r >= 0 && r <= 100 ? r : undefined;
+}
+
+export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
+  const p_score = storableDeckScore(score);
+  const args: Record<string, unknown> = { p_recipient_id: recipientId, p_action: action };
+  if (p_score !== undefined) args.p_score = p_score; // draft 131: stored on the card, and the match keeps the mean of both cards
+  const { data, error } = await supabase.rpc('record_swipe', args);
   if (!error) return Array.isArray(data) ? data[0] ?? null : data;
   if (!isMissingRpc(error)) throw error;
+  if (p_score !== undefined) {
+    // Server without draft 131 (no p_score): retry the 2-argument call so the swipe itself never fails.
+    const retry = await supabase.rpc('record_swipe', { p_recipient_id: recipientId, p_action: action });
+    if (!retry.error) return Array.isArray(retry.data) ? retry.data[0] ?? null : retry.data;
+    if (!isMissingRpc(retry.error)) throw retry.error;
+  }
   const fallback = await supabase
     .from('interest_cards')
-    .insert({ sender_id: userId, recipient_id: recipientId, action })
+    .insert({ sender_id: userId, recipient_id: recipientId, action, ...(p_score !== undefined ? { compatibility_score: p_score } : {}) })
     .select()
     .single();
   if (fallback.error) throw fallback.error;
@@ -446,21 +470,19 @@ export async function sendLike(
   recipientId: string,
   matchScore?: number,
   matchBreakdown?: Record<string, number>,
-  matchInfo?: DeckMatchInfo
+  matchInfo?: DeckMatchInfo,
+  /** The number the card showed, to store on the card (draft 131). null = the card showed no % ("New"). Defaults to the score. */
+  storeScore?: number | null,
 ) {
   if (!userId) throw new Error('Not authenticated');
 
-  const data = await recordSwipeAction(userId, recipientId, 'like');
+  const data = await recordSwipeAction(userId, recipientId, 'like', storeScore === null ? undefined : storeScore ?? matchInfo?.score ?? matchScore);
 
   incrementUsage(userId, 'interest_cards_today').catch(createErrorHandler('discoverService', 'incrementUsage'));
 
-  withTimeout(
-    supabase.functions.invoke('calculate-match-scores', {
-    body: { userId },
-  }),
-    30000,
-    'calculate-match-scores'
-  ).catch(createErrorHandler('discoverService', 'calculateMatchScores'));
+  // Dec 7 2026: no calculate-match-scores call per like any more. It selected dropped columns (always "No profile found"),
+  // and a fixed version would fan out to pi-match-insight (paid AI) and generate-group-suggestions on every like.
+  // The card's own score is stored by record_swipe instead (draft 131).
 
   withTimeout(
     supabase.functions.invoke('send-push-notification', {
@@ -501,11 +523,13 @@ export async function sendPass(
   recipientId: string,
   matchScore?: number,
   matchBreakdown?: Record<string, number>,
-  matchInfo?: DeckMatchInfo
+  matchInfo?: DeckMatchInfo,
+  /** The number the card showed, to store on the card (draft 131). null = the card showed no % ("New"). Defaults to the score. */
+  storeScore?: number | null,
 ) {
   if (!userId) throw new Error('Not authenticated');
 
-  await recordSwipeAction(userId, recipientId, 'pass');
+  await recordSwipeAction(userId, recipientId, 'pass', storeScore === null ? undefined : storeScore ?? matchInfo?.score ?? matchScore);
 
   if (matchBreakdown && matchScore !== undefined) {
     recordSwipeWithScores(userId, recipientId, 'pass', matchScore, matchBreakdown).catch(createErrorHandler('discoverService', 'recordSwipeWithScores'));

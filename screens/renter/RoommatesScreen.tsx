@@ -965,14 +965,17 @@ export const RoommatesScreen = () => {
     try {
       let supabaseResult: any = null;
       let usedSupabase = false;
+      // The % the card showed, stored on the like/pass by record_swipe (draft 131); null when the card had no score.
+      const shownScore = (profiles.find((p) => p.id === profileId) as any)?.compatibility;
+      const storeScore = typeof shownScore === 'number' ? shownScore : null;
 
       try {
         if (action === 'like' || action === 'superlike') {
-          supabaseResult = await sendLike(user!.id, profileId);
+          supabaseResult = await sendLike(user!.id, profileId, undefined, undefined, undefined, storeScore);
           usedSupabase = true;
           console.log('[RoommatesScreen] Sent like via Supabase');
         } else {
-          await sendPass(user!.id, profileId);
+          await sendPass(user!.id, profileId, undefined, undefined, undefined, storeScore);
           usedSupabase = true;
           console.log('[RoommatesScreen] Sent pass via Supabase');
         }
