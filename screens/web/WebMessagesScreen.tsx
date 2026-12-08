@@ -19,6 +19,7 @@ import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
+import { WebSafeChatBanner } from '../../components/WebChatSafety';
 
 type Conversation = {
   matchId: string;
@@ -454,6 +455,8 @@ export default function WebMessagesScreen() {
                 ) : null}
               </View>
             </View>
+
+            <WebSafeChatBanner conversationId={activeConv.matchId} />
 
             <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
               {msgLoading ? (
