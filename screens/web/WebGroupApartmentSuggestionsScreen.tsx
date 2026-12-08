@@ -149,6 +149,15 @@ export default function WebGroupApartmentSuggestionsScreen() {
           </View>
           {l.matchScore != null ? <Badge variant="success">{l.matchScore}% match</Badge> : <Badge variant="neutral">Fits size & budget</Badge>}
         </View>
+        {/* Every-member apartment fit (v24): the lowest member's fit, so it is only high when the place works for everyone. */}
+        {l.listingKind === 'room' ? (
+          <Text style={[s.sub, { marginTop: 4 }]}>Not a whole-apartment listing</Text>
+        ) : l.groupFit != null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+            <Badge variant={l.groupFitWorksForEveryone ? 'success' : 'neutral'}>{l.groupFit}% fit{l.groupFitWorksForEveryone ? ' for everyone' : ''}</Badge>
+            {l.groupFitReason ? <Text style={[s.sub, { flexShrink: 1 }]} numberOfLines={1}>{l.groupFitReason}</Text> : null}
+          </View>
+        ) : null}
         <Text style={s.price}>{money(l.rent)}/mo{per ? ` · about ${money(per)}/person` : ''} · {l.bedrooms ?? '?'} BR{l.roomsAvailable ? ` · ${l.roomsAvailable} open` : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {l.availableDate ? <Badge variant="info">Available {new Date(l.availableDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Badge> : null}

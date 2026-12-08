@@ -39,6 +39,11 @@ export type WebListing = {
   transitScore?: number | null;
   transitScoreLabel?: string | null;
   walkScoreMeta?: any;
+  /** Raw facts for the renter's apartment fit (utils/apartmentFit.ts). */
+  roomTypeRaw?: string | null;
+  listingType?: string | null;
+  bedroomsNum?: number | null;
+  leaseTerm?: string | null;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -140,6 +145,10 @@ export function mapToWebListing(l: any): WebListing {
     transitScore: l.transit_score ?? null,
     transitScoreLabel: l.transit_score_label ?? null,
     walkScoreMeta: l.walkscore_meta ?? null,
+    roomTypeRaw: l.room_type ?? null,
+    listingType: l.listing_type ?? null,
+    bedroomsNum: l.bedrooms ?? null,
+    leaseTerm: l.lease_term ?? null,
   };
 }
 

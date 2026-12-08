@@ -4,6 +4,7 @@
  * are missing: reads return { available: false } and writes throw a clear "not switched on yet" message.
  */
 import { supabase } from '../lib/supabase';
+import { listingKindOf } from '../utils/apartmentFit';
 
 export const SHOWINGS_NOT_LIVE_TEXT = 'Booking a showing is not switched on yet. Please check back soon.';
 export const GROUP_INVITES_NOT_LIVE_TEXT = 'Inviting groups is not switched on yet. Please check back soon.';
@@ -64,6 +65,12 @@ export type SuggestedListing = {
   commuteScore?: number | null;
   worksForEveryone?: boolean | null;
   membersWithCommute?: number | null;
+  /** match-groups-to-listings v24 every-member apartment fit: the LOWEST member's fit (utils/apartmentFit.ts), null when not scored. */
+  groupFit?: number | null;
+  groupFitWorksForEveryone?: boolean | null;
+  groupFitReason?: string | null;
+  /** 'whole' | 'room' (utils/apartmentFit listingKindOf). */
+  listingKind?: 'whole' | 'room';
   transitInfo?: any;
   coordinates?: any;
   source: 'match' | 'fit';
@@ -71,7 +78,7 @@ export type SuggestedListing = {
 export type VoteValue = 'yes' | 'maybe' | 'no';
 export type VoteTally = { yes: number; maybe: number; no: number; mine: VoteValue | null };
 
-const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
+const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, room_type, listing_type, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
 
 function toSuggested(l: any, m?: any): SuggestedListing {
   const sb = m?.score_breakdown || {};
@@ -97,6 +104,10 @@ function toSuggested(l: any, m?: any): SuggestedListing {
     commuteScore: typeof sb.commuteScore === 'number' ? sb.commuteScore : null,
     worksForEveryone: typeof sb.worksForEveryone === 'boolean' ? sb.worksForEveryone : null,
     membersWithCommute: typeof sb.membersWithCommute === 'number' ? sb.membersWithCommute : null,
+    groupFit: null,
+    groupFitWorksForEveryone: null,
+    groupFitReason: null,
+    listingKind: listingKindOf({ roomType: l.room_type, listingType: l.listing_type }),
     transitInfo: l.transit_info ?? undefined,
     coordinates: l.coordinates ?? undefined,
     source: m ? 'match' : 'fit',
@@ -136,7 +147,25 @@ export async function getGroupApartmentSuggestions(group: { id: string; city?: s
     const have = new Set(out.map((s) => s.id));
     for (const l of fits || []) if (!have.has((l as any).id)) out.push(toSuggested(l));
   }
-  return out;
+  return attachGroupFit(group.id, out);
+}
+
+/** Every-member apartment fit (draft 137 group_listing_fit, written by match-groups-to-listings v24; members-only RLS). */
+export async function attachGroupFit(groupId: string, out: SuggestedListing[]): Promise<SuggestedListing[]> {
+  if (!out.length) return out;
+  try {
+    const { data, error } = await supabase.from('group_listing_fit')
+      .select('listing_id, fit_score, works_for_everyone, reason')
+      .eq('group_id', groupId).in('listing_id', out.map((x) => x.id));
+    if (error || !data) return out; // table missing (draft 137 not applied) or no access: show the v23 card unchanged
+    const byId = new Map((data as any[]).map((r) => [r.listing_id, r]));
+    return out.map((x) => {
+      const r = byId.get(x.id);
+      return r && x.listingKind !== 'room'
+        ? { ...x, groupFit: typeof r.fit_score === 'number' ? r.fit_score : null, groupFitWorksForEveryone: !!r.works_for_everyone, groupFitReason: r.reason ?? null }
+        : x;
+    });
+  } catch { return out; }
 }
 
 export async function refreshGroupMatches(groupId: string): Promise<number> {

@@ -3,7 +3,13 @@
 // Commute uses only renter_commute_prefs.area_stations (station indices) read with the service role inside this function;
 // nothing about anyone's commute is returned, stored (only a 0-100 score and counts in score_breakdown), notified or sent to
 // any AI. This function makes no AI calls at all.
-import { groupCommuteListingFit, blendGroupListingScore } from "../../../utils/groupCommuteFit.ts";
+// v24 (Dec 7 2026, apartment fit) = v23 + the every-member apartment fit from utils/apartmentFit.ts (each member's own share of
+// the rent vs their own budget, move-in, size, own commute area), for every listing the group is checked against. The group's
+// number is the LOWEST member's fit. Only that aggregate number, a yes/no and a reason that names nobody are stored, in
+// public.group_listing_fit (draft 137: readable by active group members only, never by hosts). match_score, the 70 threshold,
+// eligibility, score_breakdown and host notifications are unchanged from v23.
+import { groupCommuteListingFit, blendGroupListingScore, exactListingPoint, stationsNear } from "../../../utils/groupCommuteFit.ts";
+import { fitNeedsFromProfile, groupApartmentFit } from "../../../utils/apartmentFit.ts";
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -110,7 +116,7 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
   }
-  const listingQuery = supabase.from("listings").select("id, host_id, title, price, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates").eq("available", true).eq("is_active", true).gt("rooms_available", 0);
+  const listingQuery = supabase.from("listings").select("id, host_id, title, price, rent, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates, room_type, listing_type, lease_term, pet_policy, walk_score, transit_score").eq("available", true).eq("is_active", true).gt("rooms_available", 0);
   if (listingId) listingQuery.eq("id", listingId);
   const { data: listings } = await listingQuery.limit(100);
   if (!listings || listings.length === 0) {
@@ -153,8 +159,29 @@ serve(async (req) => {
     // Commute areas (station indices only) of active members who set a commute (draft 130 table, service role).
     const { data: commuteRows } = await supabase.from("renter_commute_prefs").select("user_id, area_stations").in("user_id", memberIds);
     const memberAreas = (commuteRows ?? []).map((r) => Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []);
+    // Every-member fit inputs: allow-listed stated needs only (fitNeedsFromProfile reads no personal or protected field).
+    const { data: fitRows } = await supabase.from("profiles").select("user_id, budget_max, budget_per_person_max, move_in_date, preferred_neighborhoods, pets, lease_duration, room_type").in("user_id", memberIds);
+    const areaByUser = new Map((commuteRows ?? []).map((r) => [r.user_id, Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []]));
+    const fitMembers = memberIds.map((id) => ({ id, needs: fitNeedsFromProfile((fitRows ?? []).find((r) => r.user_id === id) ?? null, null, "group"), area: areaByUser.get(id) ?? [] }));
     for (const listing of listings) {
       if (memberIds.includes(listing.host_id)) continue;
+      const fitPt = exactListingPoint(listing.coordinates);
+      const nearSet = fitPt ? new Set(stationsNear(fitPt)) : null;
+      const groupFit = groupApartmentFit(
+        fitMembers.map((m) => ({ needs: m.needs, commute: m.area.length && nearSet ? { minutes: null, maxMinutes: null, inArea: m.area.some((x) => nearSet.has(x)) } : null })),
+        { rent: listing.rent ?? listing.price, roomType: listing.room_type, listingType: listing.listing_type, bedrooms: listing.bedrooms, availableDate: listing.available_date, neighborhood: listing.neighborhood, petPolicy: listing.pet_policy, amenities: listing.amenities, leaseTerm: listing.lease_term, walkScore: listing.walk_score, transitScore: listing.transit_score },
+        memberIds.length,
+      );
+      // Members-only table (draft 137, no host policy): hosts can read group_listing_matches, so the fit is NOT put there.
+      if (groupFit.score != null) {
+        await supabase.from("group_listing_fit").upsert({
+          group_id: group.id, listing_id: listing.id, fit_score: groupFit.score,
+          works_for_everyone: groupFit.worksForEveryone, reason: groupFit.reason, members_scored: groupFit.membersScored,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "group_id,listing_id" });
+      } else {
+        await supabase.from("group_listing_fit").delete().eq("group_id", group.id).eq("listing_id", listing.id);
+      }
       const { data: existing } = await supabase.from("group_listing_matches").select("id, unlock_status").eq("group_id", group.id).eq("listing_id", listing.id).single();
       if (existing?.unlock_status === "unlocked") continue;
       const combinedBudgetMax = memberProfiles.reduce(

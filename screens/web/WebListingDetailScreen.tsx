@@ -16,6 +16,8 @@ import WebTransitRow from '../../components/web/WebTransitRow';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
+import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -53,6 +55,7 @@ export default function WebListingDetailScreen() {
   const [activePhoto, setActivePhoto] = useState(0);
   const { isSaved, toggle } = useSavedListings();
   const myTransit = useMyTransit();
+  const myFit = useMyApartmentFit();
 
   useEffect(() => {
     let cancelled = false;
@@ -172,6 +175,26 @@ export default function WebListingDetailScreen() {
             ) : null}
           </Card>
 
+          {(() => {
+            // The renter's own fit: computed on this device from what they told us; hosts never see it.
+            const fit = myFit.fitFor(property);
+            if (!fit) return null;
+            return (
+              <Card style={{ padding: 20, marginTop: 16 }}>
+                <H3 style={{ marginBottom: 4 }}>How it fits you</H3>
+                <ApartmentFitRow result={fit} ink={C.ink} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                {fit.status === 'ok' ? (
+                  <View style={{ marginTop: 10, gap: 4 }}>
+                    {fit.parts.map((p) => (
+                      <Text key={p.factor} style={{ fontSize: 13, color: p.bad ? C.ink3 : C.ink2 }}>{p.bad ? '✕' : '✓'} {p.text}</Text>
+                    ))}
+                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6 }}>Based only on what you told us (budget, move-in, areas, commute, pets, room or size, lease) and this listing's details. Only you can see this.</Text>
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })()}
+
           {property.amenities?.length ? (
             <Card style={{ padding: 20, marginTop: 16 }}>
               <H3 style={{ marginBottom: 12 }}>Amenities</H3>
@@ -241,6 +264,7 @@ export default function WebListingDetailScreen() {
           <Card style={{ padding: 20, position: 'sticky' as any, top: 88 }}>
             <Text style={st.price}>{fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
+            <ApartmentFitRow result={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
             <View style={{ height: 16 }} />
             <Button label="Contact host" onPress={onContact} />
             <View style={{ height: 8 }} />

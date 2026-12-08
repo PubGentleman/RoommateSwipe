@@ -6,6 +6,7 @@ import { getMyProfile, updateProfile } from '../../services/profileService';
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 
 const ROOM_TYPES = ['private_room', 'shared_room', 'studio', 'one_bedroom', 'two_bedroom_plus'];
 const LEASE = ['month_to_month', '6_months', '12_months', 'flexible'];
@@ -92,6 +93,7 @@ export default function WebApartmentPreferencesScreen() {
       } as any);
       const err = await commute.saveCommute();
       resetMyTransitCache();
+      resetMyApartmentFitCache();
       if (err) { alert(err); setSaving(false); return; }
       alert('Preferences saved');
     } catch (e: any) { alert(e?.message); }

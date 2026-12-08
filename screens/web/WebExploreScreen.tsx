@@ -29,6 +29,8 @@ import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 import { exploreLocationLabel } from '../../utils/exploreLocationLabel';
+import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -123,6 +125,7 @@ export default function WebExploreScreen() {
   const { listings, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
   const myTransit = useMyTransit();
+  const myFit = useMyApartmentFit();
   const ownName = ownNameParts(user);
   const initials = (ownName.first[0] || 'U').toUpperCase() + (ownName.last[0] || '').toUpperCase();
 
@@ -249,7 +252,11 @@ export default function WebExploreScreen() {
       // Drops only listings we can say are over the limit; a listing without a location is not hidden.
       list = list.filter((l) => { const m = cardOf(l).commuteMin; return m == null || m <= (myTransit.maxCommuteMin as number); });
     }
-    if (tab === 'foryou' && myTransit.any) {
+    if (tab === 'foryou' && myFit.enabled) {
+      // Sorted by the renter's own apartment fit (never hides a listing): scored places first, best fit first; stable for ties.
+      const key = (l: WebListing) => { const f = myFit.fitFor(l); return f?.status === 'ok' ? f.score : f?.status === 'need_data' ? -1 : -2; };
+      list = [...list].sort((a, b) => key(b) - key(a));
+    } else if (tab === 'foryou' && myTransit.any) {
       // Transit is up to 25 of the 100 points of fit, only for what the renter answered; stable sort keeps the existing order for ties.
       const share = (l: WebListing) => { const f = cardOf(l).fit; return f.maxPoints ? f.earned / f.maxPoints : 0.5; };
       list = [...list].sort((a, b) => share(b) - share(a));
@@ -291,7 +298,7 @@ export default function WebExploreScreen() {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -488,6 +495,7 @@ export default function WebExploreScreen() {
                 </View>
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
+                <ApartmentFitRow result={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
                 {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
                 <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
               </View>

@@ -168,6 +168,11 @@ export interface Property {
   transitScoreLabel?: string;
   /** Walk Score attribution/cache from listing-walkscore (draft 135): wsLink, logoUrl, helpLink. */
   walkScoreMeta?: { wsLink?: string | null; logoUrl?: string | null; helpLink?: string | null } | null;
+  /** Raw listing facts for the renter's apartment fit (utils/apartmentFit.ts). */
+  roomTypeRaw?: string | null;
+  bedroomsNum?: number | null;
+  petPolicy?: string | null;
+  leaseTerm?: string | null;
   createdAt?: string;
   listingBoost?: ListingBoost;
   transitInfo?: {
