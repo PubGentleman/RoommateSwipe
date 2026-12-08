@@ -28,6 +28,7 @@ type RoommateCard = {
   budgetMin?: number;
   budgetMax?: number;
   match: number;
+  matchKnown: boolean;
   photo?: string;
   avatarGradient: [string, string];
   bio: string;
@@ -93,6 +94,9 @@ function mapToCard(p: any): RoommateCard {
     budgetMax: max,
     // Was compatibility_score, which getSwipeDeck never set (cards always showed 0).
     match: Math.round(p._match?.score ?? p.compatibility ?? p.compatibility_score ?? 0),
+    // Under ~30% of the score's weight answered on both sides (a profile that has not filled in its lifestyle yet): the number would only
+    // say "same city", so the card says "New" instead of a percent that looks like an assessment.
+    matchKnown: typeof p._match?.confidence === 'number' ? p._match.confidence >= 0.3 : true,
     photo,
     avatarGradient: pick(AVATAR_PALETTE, p.id),
     bio,
@@ -493,7 +497,7 @@ export default function WebRoommatesScreen() {
                     <Pressable
                       onPress={() => onView(c)}
                       accessibilityRole="button"
-                      accessibilityLabel={`View ${c.name}'s profile${c.match > 0 ? `, ${c.match}% match` : ''}`}
+                      accessibilityLabel={`View ${c.name}'s profile${c.match > 0 && c.matchKnown ? `, ${c.match}% match` : ''}`}
                       style={({ hovered }: any) => [hovered ? s.cardHover : null]}
                     >
                     <View style={s.photoBox}>
@@ -541,7 +545,12 @@ export default function WebRoommatesScreen() {
                               <Text style={[s.matchChipText, { color: '#fff' }]}>Boosted</Text>
                             </View>
                           ) : null}
-                          {c.match > 0 ? (
+                          {c.match > 0 && !c.matchKnown ? (
+                            <View style={[s.matchChip, { backgroundColor: 'rgba(120,120,130,0.9)' }]} accessibilityLabel="Not enough profile answers to score yet">
+                              <Text style={[s.matchChipText, { color: '#fff' }]}>New</Text>
+                            </View>
+                          ) : null}
+                          {c.match > 0 && c.matchKnown ? (
                             <View style={[s.matchChip, { backgroundColor: tone.bg }]}>
                               <Feather name="heart" size={10} color={tone.fg} />
                               <Text style={[s.matchChipText, { color: tone.fg }]}>{c.match}% Match</Text>
