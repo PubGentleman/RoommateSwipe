@@ -8,9 +8,10 @@ import AdminUsersTab from './AdminUsersTab';
 import AdminMetricsTab from './AdminMetricsTab';
 import AdminAuditTab from './AdminAuditTab';
 import AdminReportsTab from './AdminReportsTab';
+import AdminLiveFeaturesTab from './AdminLiveFeaturesTab';
 
-type Tab = 'inbox' | 'reports' | 'users' | 'metrics' | 'audit';
-const TABS: [Tab, string][] = [['inbox', 'Inbox'], ['reports', 'Reports'], ['users', 'Users'], ['metrics', 'Metrics'], ['audit', 'Audit log']];
+type Tab = 'inbox' | 'reports' | 'live' | 'users' | 'metrics' | 'audit';
+const TABS: [Tab, string][] = [['inbox', 'Inbox'], ['reports', 'Reports'], ['live', 'Passes, groups & invites'], ['users', 'Users'], ['metrics', 'Metrics'], ['audit', 'Audit log']];
 
 /**
  * /admin (also /panel/*): the only admin surface on the web. AdminGate shows a generic 403 / sign-in screen to
@@ -38,6 +39,7 @@ export default function WebAdminConsoleScreen() {
           </View>
           {tab === 'inbox' ? <AdminInboxTab /> : null}
           {tab === 'reports' ? <AdminReportsTab /> : null}
+          {tab === 'live' ? <AdminLiveFeaturesTab /> : null}
           {tab === 'users' ? <AdminUsersTab /> : null}
           {tab === 'metrics' ? <AdminMetricsTab /> : null}
           {tab === 'audit' ? <AdminAuditTab /> : null}

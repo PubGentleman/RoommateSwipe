@@ -95,3 +95,35 @@ export const listReports = (opts: { status?: ReportStatus | 'all'; limit?: numbe
 
 export const resolveReport = (id: string, status: Exclude<ReportStatus, 'pending'>, note?: string) =>
   call<{ id: string; status: ReportStatus; resolved_at: string | null }>('admin_resolve_report', { p_report_id: id, p_status: status, p_note: note?.trim() || null });
+
+// ---- Read-only views for features that went live Dec 7, 2026 (draft 150) -------------------------------
+// None of these return commute data or street addresses.
+export type AddonItem = 'all' | 'day_pass' | 'message_credits';
+export interface AddonPurchaseRow {
+  id: string; created_at: string; user_id: string; user_name: string | null;
+  item: 'day_pass' | 'message_credits'; pack_id: string | null; quantity: number;
+  pass_hours: number | null; pass_super_interests: number | null; pass_conversations: number | null;
+  amount_cents: number; has_checkout_session: boolean;
+  pass_expires_at: string | null; super_interests_left: number | null; conversations_left: number | null; pass_active: boolean;
+}
+export interface AddonSummary { day_pass_purchases: number; message_credit_purchases: number; revenue_cents: number; active_day_passes: number }
+export const listAddonPurchases = (opts: { item?: AddonItem; limit?: number; offset?: number } = {}) =>
+  call<Paged<AddonPurchaseRow> & { summary: AddonSummary }>('admin_list_addon_purchases', { p_item: opts.item ?? 'all', p_limit: opts.limit ?? 25, p_offset: opts.offset ?? 0 });
+
+export interface AdminGroupRow {
+  id: string; created_at: string; name: string; city: string | null; state: string | null; type: string | null; host_type: string | null;
+  group_status: string | null; is_archived: boolean; is_discoverable: boolean; max_members: number | null;
+  created_by: string | null; creator_name: string | null; active_members: number; pending_members: number; report_count: number; host_invites: number;
+}
+export const listGroups = (opts: { search?: string; limit?: number; offset?: number } = {}) =>
+  call<Paged<AdminGroupRow>>('admin_list_groups', { p_search: opts.search?.trim() || null, p_limit: opts.limit ?? 25, p_offset: opts.offset ?? 0 });
+
+export type InviteKind = 'all' | 'renter' | 'group';
+export type InviteStatus = 'all' | 'pending' | 'accepted' | 'declined' | 'expired';
+export interface HostInviteRow {
+  kind: 'renter' | 'group'; id: string; created_at: string; host_id: string; host_name: string | null;
+  target_id: string | null; target_name: string | null; group_id: string | null; listing_id: string | null; listing_title: string | null;
+  status: Exclude<InviteStatus, 'all'>; expires_at: string | null; responded_at: string | null;
+}
+export const listHostInvites = (opts: { kind?: InviteKind; status?: InviteStatus; limit?: number; offset?: number } = {}) =>
+  call<Paged<HostInviteRow>>('admin_list_host_invites', { p_kind: opts.kind ?? 'all', p_status: opts.status ?? 'all', p_limit: opts.limit ?? 25, p_offset: opts.offset ?? 0 });
