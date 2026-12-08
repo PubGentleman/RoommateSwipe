@@ -23,6 +23,10 @@ const revokedByC = (draft24.match(/^revoke select \(([^)]*)\) on public\.users f
 const draft37 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/37_users_gender_private.sql'), 'utf8');
 const revokedBy37 = (draft37.match(/^revoke select \(([^)]*)\) on public\.users from anon, authenticated/m)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
+// Draft 89 (draft 37 + roommate preference columns private): revokes the two profiles preference columns from clients.
+const draft89 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/89_gender_privacy_users_and_roommate_preference.sql'), 'utf8');
+const revokedBy89Profiles = (draft89.match(/^revoke select \(([^)]*)\) on public\.profiles from anon, authenticated/m)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
 const grantList = (table: string): string[] => {
   const m = migration.match(new RegExp(`grant select \\(([^)]*)\\) on public\\.${table} to authenticated`));
   expect(m, `grant block for ${table}`).toBeTruthy();
@@ -38,7 +42,9 @@ describe('PII column privacy for users/profiles', () => {
     expect(revokedBy37).toEqual(['gender']);
     expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].filter((c) => !revokedByC.includes(c) && !revokedBy37.includes(c)).sort());
     for (const c of revokedByC) expect(USER_PUBLIC_COLUMNS as readonly string[]).not.toContain(c);
-    expect([...PROFILE_PUBLIC_COLUMNS].sort()).toEqual(grantList('profiles').sort());
+    expect(revokedBy89Profiles.sort()).toEqual(['gender_filter_opt_in', 'household_gender_preference']);
+    expect([...PROFILE_PUBLIC_COLUMNS].sort()).toEqual(grantList('profiles').filter((c) => !revokedBy89Profiles.includes(c)).sort());
+    for (const c of revokedBy89Profiles) expect(PROFILE_PRIVATE_COLUMNS as readonly string[]).toContain(c);
   });
 
   it('public and private lists never overlap', () => {

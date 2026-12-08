@@ -19,7 +19,7 @@ import {
 } from '../../services/piAutoMatchService';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { needsRoommates } from '../../utils/renterIntentUtils';
-import { supabase } from '../../lib/supabase';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 const PI_PURPLE = '#A78BFA';
 const BLUE = '#60A5FA';
@@ -127,11 +127,8 @@ export default function WebPiAutoMatchSettingsScreen() {
         isAutoMatchEnabled(user.id),
         getAutoMatchStats(user.id),
         getUserAutoGroups(user.id),
-        supabase
-          .from('profiles')
-          .select('desired_roommate_count, desired_bedroom_count, household_gender_preference')
-          .eq('user_id', user.id)
-          .single(),
+        // Own row only, through get_my_profile(): the roommate gender preference is a private column (draft 89).
+        fetchMyProfileRow(),
       ]);
       setEnabled(en);
       setStats(st);

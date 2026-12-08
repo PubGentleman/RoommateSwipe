@@ -48,19 +48,19 @@ export const PROFILE_PUBLIC_COLUMNS = [
   'private_bathroom', 'bathrooms', 'created_at', 'updated_at', 'active_mode',
   'has_completed_host_onboarding', 'apartment_search_type', 'listing_type_preference',
   'is_group_lead', 'pi_parsed_preferences', 'desired_roommate_count', 'desired_bedroom_count',
-  'household_gender_preference', 'preferred_neighborhoods', 'dealbreakers', 'max_roommates',
+  'preferred_neighborhoods', 'dealbreakers', 'max_roommates',
   'search_paused', 'search_paused_at', 'pet_type', 'guest_policy', 'zip_code',
   'desired_bedrooms', 'budget_per_person_min', 'budget_per_person_max', 'preferred_trains',
   'amenity_must_haves', 'location_flexible', 'wfh', 'apartment_prefs_complete',
   'instagram_handle', 'space_photos', 'profile_note', 'host_tier', 'cover_photo_url',
-  'work_hours', 'wfh_days', 'home_during_day', 'drugs_in_home', 'gender_filter_opt_in',
+  'work_hours', 'wfh_days', 'home_during_day', 'drugs_in_home',
   'zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in',
 ] as const;
 
 export const PROFILE_PRIVATE_COLUMNS = [
   'coordinates', 'ideal_roommate_text', 'pi_auto_match_enabled', 'pi_last_match_attempt',
   'search_paused_reason', 'safety_mode_enabled', 'age_range_opt_in', 'preferred_age_min',
-  'preferred_age_max',
+  'preferred_age_max', 'household_gender_preference', 'gender_filter_opt_in',
 ] as const;
 
 export const USER_PUBLIC_SELECT = USER_PUBLIC_COLUMNS.join(', ');
@@ -69,16 +69,18 @@ export const PROFILE_PUBLIC_SELECT = PROFILE_PUBLIC_COLUMNS.join(', ');
 export const USER_WITH_PROFILE_PUBLIC_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_PUBLIC_SELECT})`;
 
 /**
- * A renter's roommate gender preference is for roommate matching only (draft 52 applies it on the server). Hosts, agents and
- * companies never need it, so host-side queries use these lists (finding N16.8: the web host deck fetched both columns
- * for every renter although the screen never showed them).
+ * A renter's roommate gender preference (profiles.household_gender_preference, profiles.gender_filter_opt_in) is PRIVATE since draft 89
+ * (column privilege revoked from anon + authenticated, like users.gender in draft 37). Nobody can read another person's preference from the
+ * API; the roommate filter runs on the server (draft 52, SECURITY DEFINER). You read YOUR OWN preference through fetchMyProfileRow()
+ * (get_my_profile), never by selecting household_gender_preference from the table. Writes (update/insert) are unchanged.
+ * The host-view names below are kept for the host screens; they are now the same lists as the public ones.
  */
 export const RENTER_GENDER_PREFERENCE_COLUMNS = ['household_gender_preference', 'gender_filter_opt_in'] as const;
 export const PROFILE_HOST_VIEW_COLUMNS = PROFILE_PUBLIC_COLUMNS.filter(
   (c) => !(RENTER_GENDER_PREFERENCE_COLUMNS as readonly string[]).includes(c),
 );
 export const PROFILE_HOST_VIEW_SELECT = PROFILE_HOST_VIEW_COLUMNS.join(', ');
-/** `users` + embedded `profile` as a host may see a renter: public columns without the roommate gender preference. */
+/** `users` + embedded `profile` as a host may see a renter: public columns (the roommate gender preference is private). */
 export const USER_WITH_PROFILE_HOST_VIEW_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
 
 /** The signed-in user's own full public.users row (incl. email, birthday, plan fields). */
