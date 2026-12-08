@@ -44,6 +44,7 @@ describe('Groups Dec 7 2026: web group search / browse and host inquiry paths', 
     expect(s).toContain("navigate('WebGroupInfo' as any, { id: g.id })");
     expect(s).toContain('accessibilityLabel="Search open groups"');
     expect(s).toContain('g.is_member');
+    expect(code('App.tsx')).toContain("WebOpenGroups: 'groups/open'");
   });
 
   it('web /groups: search, empty states, see-all link, full groups open the preview', () => {

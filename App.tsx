@@ -137,6 +137,7 @@ function ThemedNavigation() {
             WebGroupInfo: 'group/:id/info',
             WebApartmentGroup: 'groups/apartment',
             WebNewGroup: 'groups/new',
+            WebOpenGroups: 'groups/open',
             WebListingPerformance: 'host/listings/:id/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
             WebBoostPacks: 'host/boosts/packs',
