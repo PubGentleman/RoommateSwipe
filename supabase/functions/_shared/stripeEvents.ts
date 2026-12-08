@@ -167,7 +167,7 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
     return ok({ super_interest_pack: data ?? 'applied' });
   }
 
-  // 24-Hour Pass + message credits (draft 98). Granted ONLY here, idempotent per Checkout Session; what the pass contains
+  // 24-Hour Pass + message credits (draft 99). Granted ONLY here, idempotent per Checkout Session; what the pass contains
   // comes from private.renter_addon_config in the database.
   if (meta.type === 'day_pass_purchase') {
     if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });

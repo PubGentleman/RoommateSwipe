@@ -1,5 +1,5 @@
--- Rollback for draft 98. Restores the live definitions captured Dec 7 2026 ~9:05 PM ET (md5: can_send_in_match 78c291de, send_super_interest e6866e3d, undo_last_swipe 4d23753d)
--- and drops the draft-98 objects. WARNING: drops purchased pass / credit balances; export renter_addon_purchases first if any exist.
+-- Rollback for draft 99. Restores the live definitions captured Dec 7 2026 ~9:05 PM ET (md5: can_send_in_match 78c291de, send_super_interest e6866e3d, undo_last_swipe 4d23753d)
+-- and drops the draft-99 objects. WARNING: drops purchased pass / credit balances; export renter_addon_purchases first if any exist.
 BEGIN;
 CREATE OR REPLACE FUNCTION public.can_send_in_match(p_match uuid)
  RETURNS boolean

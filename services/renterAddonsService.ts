@@ -1,5 +1,5 @@
 /**
- * 24-Hour Pass + message credits — client side (Errol, Dec 7 2026 9:02 PM ET; draft 98).
+ * 24-Hour Pass + message credits — client side (Errol, Dec 7 2026 9:02 PM ET; draft 99).
  * Balances, pass expiry and spending are server-side: get_my_renter_addons (read), send_message_request (spends a
  * pass conversation, else 1 credit, and sends the first message), undo_last_swipe (unlimited with an active pass),
  * send_super_interest (spends pass Super Interests after the free ones). Grants happen only in stripe-webhook.

@@ -1,6 +1,6 @@
 /**
  * Dec 7 2026, Errol 9:02 PM ET: 24-Hour Pass ($2.99) and message credit packs (1/$0.99, 3/$1.99, 10/$4.99) go live on web.
- * Grants only in the webhook (checkout.session.completed, idempotent by session id via draft 98 RPCs).
+ * Grants only in the webhook (checkout.session.completed, idempotent by session id via draft 99 RPCs).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
@@ -154,8 +154,8 @@ describe('client', () => {
     expect(s).toContain('sendMessageRequest(');
     expect(read('services/renterAddonsService.ts')).toContain("'send_message_request'");
   });
-  it('draft 98 files exist in the shared fixes folder', () => {
-    for (const f of ['98_renter_day_pass_message_credits.sql', '98_renter_day_pass_message_credits.rollback.sql', '98_renter_day_pass_message_credits.test_always_aborts.sql']) {
+  it('draft 99 files exist in the shared fixes folder', () => {
+    for (const f of ['99_renter_day_pass_message_credits.sql', '99_renter_day_pass_message_credits.rollback.sql', '99_renter_day_pass_message_credits.test_always_aborts.sql']) {
       expect(existsSync(path.join(ROOT, 'supabase/drafts/fixes', f)), f).toBe(true);
     }
   });
