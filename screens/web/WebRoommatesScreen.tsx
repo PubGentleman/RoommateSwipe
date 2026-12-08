@@ -12,7 +12,7 @@ import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { WebToastHost } from '../../components/WebToastHost';
 import { tokens, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
-import { getSwipeDeck, sendLike, sendPass, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
+import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
 import { displayNameOf } from '../../utils/displayName';
 
@@ -148,6 +148,9 @@ export default function WebRoommatesScreen() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set()); // passed or blocked this session
+  // Last like/pass this session, for Undo (server: undo_last_swipe, draft 80).
+  const [lastSwipe, setLastSwipe] = useState<{ card: RoommateCard; action: 'like' | 'pass' } | null>(null);
+  const [undoing, setUndoing] = useState(false);
   const [whyOpenId, setWhyOpenId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<RoommateCard | null>(null);
   const [deckMode, setDeckMode] = useState<DeckMode>('normal');
@@ -251,7 +254,7 @@ export default function WebRoommatesScreen() {
   const onPass = async (c: RoommateCard) => {
     if (!user) return;
     hide(c.id);
-    try { await sendPass(user.id, c.id, c.match); }
+    try { await sendPass(user.id, c.id, c.match); setLastSwipe({ card: c, action: 'pass' }); }
     catch (err: any) {
       setHiddenIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
       notify(err?.message || 'Could not pass');
@@ -261,10 +264,28 @@ export default function WebRoommatesScreen() {
     e?.stopPropagation?.();
     if (!user || likedIds.has(c.id)) return;
     setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
-    try { await sendLike(user.id, c.id, c.match); }
+    try { await sendLike(user.id, c.id, c.match); setLastSwipe({ card: c, action: 'like' }); }
     catch (err: any) {
       setLikedIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
       notify(err?.message || 'Could not send like');
+    }
+  };
+
+  const onUndo = async () => {
+    if (!user || !lastSwipe || undoing) return;
+    setUndoing(true);
+    try {
+      const undone = await undoLastAction(user.id);
+      const id = String(undone?.recipient_id ?? lastSwipe.card.id);
+      setHiddenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      setLikedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      setLastSwipe(null);
+      notify(lastSwipe.action === 'pass' ? `${lastSwipe.card.name} is back in your deck.` : `Like on ${lastSwipe.card.name} undone.`);
+    } catch (err: any) {
+      notify(err?.message || 'Could not undo');
+      setLastSwipe(null);
+    } finally {
+      setUndoing(false);
     }
   };
 
@@ -430,6 +451,19 @@ export default function WebRoommatesScreen() {
               ) : null}
             </View>
           </View>
+
+          {lastSwipe ? (
+            <View style={s.undoBar} testID="undo-bar">
+              <Text style={s.undoText} numberOfLines={1}>
+                {lastSwipe.action === 'pass' ? `You passed on ${lastSwipe.card.name}.` : `You liked ${lastSwipe.card.name}.`}
+              </Text>
+              <Pressable onPress={onUndo} disabled={undoing} style={[s.undoBtn, undoing && { opacity: 0.5 }]}
+                accessibilityRole="button" accessibilityLabel="Undo last swipe" testID="undo-last-swipe">
+                <Feather name="rotate-ccw" size={14} color={C.ink} />
+                <Text style={s.undoBtnText}>{undoing ? 'Undoing…' : 'Undo'}</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {cards.length === 0 ? (
             <EmptyDeckState
@@ -602,6 +636,14 @@ const s = StyleSheet.create({
   heroTitle: { fontSize: 32, fontWeight: '700', color: '#fff', marginBottom: 8, textAlign: 'center' },
   heroSub: { fontSize: 16, color: 'rgba(255,255,255,0.92)', textAlign: 'center', maxWidth: 520 },
 
+  undoBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+    paddingVertical: 10, paddingHorizontal: 14, marginBottom: 16, borderRadius: 10,
+    borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
+  },
+  undoText: { flex: 1, fontSize: 14, color: C.ink },
+  undoBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36 },
+  undoBtnText: { fontSize: 14, fontWeight: '700', color: C.ink },
   filterBarOuter: {
     backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line,
     paddingVertical: 16, paddingHorizontal: 24,

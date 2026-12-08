@@ -12,6 +12,10 @@ import {
   markMessagesAsRead,
 } from '../../services/messageService';
 import { displayNameOf } from '../../utils/displayName';
+import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { reportUser, blockUser } from '../../services/moderationService';
+import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
+import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 
 type DBMessage = {
   id: string;
@@ -68,6 +72,9 @@ export default function WebChatScreen() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
+  const inputRef = useRef<TextInput | null>(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const blockedRef = useRef(false);
   const reqIdRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -120,8 +127,10 @@ export default function WebChatScreen() {
   }, [messages.length]);
 
   const send = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || !user?.id || !matchId || sending) return;
+    if (!user?.id || !matchId || sending) return;
+    const checked = checkMessageText(draft);
+    if (!checked.ok) { if (draft.trim()) setError(checked.error); return; }
+    const text = checked.text;
     setSending(true);
     const optimistic: DBMessage = {
       id: `temp-${Date.now()}`,
@@ -146,8 +155,32 @@ export default function WebChatScreen() {
       setError(e?.message || 'Could not send message');
     } finally {
       setSending(false);
+      try { inputRef.current?.focus(); } catch { /* no-op */ }
     }
   }, [draft, user?.id, matchId, sending]);
+
+  const otherUserId = conv?.participant?.id;
+  const onReport = useCallback(async (reason: string, details?: string) => {
+    if (!user?.id || !otherUserId || !matchId) throw new Error('Open a conversation first.');
+    await reportUser(user.id, otherUserId, reason, chatReportDetails(matchId, details));
+  }, [user?.id, otherUserId, matchId]);
+  const onBlock = useCallback(async () => {
+    if (!user?.id || !otherUserId) throw new Error('Open a conversation first.');
+    try {
+      await blockUser(user.id, otherUserId);
+    } catch (e: any) {
+      if (!isAlreadyBlockedError(e)) throw e;
+    }
+    blockedRef.current = true;
+  }, [user?.id, otherUserId]);
+  const closeSafety = useCallback(() => {
+    setSafetyOpen(false);
+    // After a block the thread is closed for this person: go back to the inbox.
+    if (blockedRef.current) {
+      blockedRef.current = false;
+      try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ }
+    }
+  }, [navigation]);
 
   if (!user?.id) {
     return (
@@ -202,6 +235,13 @@ export default function WebChatScreen() {
               }}
             />
           ) : null}
+          {otherUserId ? (
+            <Button
+              label="Report or block"
+              variant="outline"
+              onPress={() => setSafetyOpen(true)}
+            />
+          ) : null}
         </View>
 
         {error ? (
@@ -236,6 +276,7 @@ export default function WebChatScreen() {
 
         <View style={s.composer}>
           <TextInput
+            ref={inputRef}
             value={draft}
             onChangeText={setDraft}
             placeholder="Type a message..."
@@ -244,8 +285,13 @@ export default function WebChatScreen() {
             onSubmitEditing={send}
             returnKeyType="send"
             blurOnSubmit={false}
-            editable={!sending}
+            maxLength={MESSAGE_MAX_LENGTH}
+            accessibilityLabel="Message"
+            testID="chat-composer-input"
           />
+          {charactersLeft(draft) !== null ? (
+            <Text style={{ fontSize: 12, color: C.ink3 }} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
+          ) : null}
           <Pressable
             style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
             onPress={send}
@@ -255,6 +301,14 @@ export default function WebChatScreen() {
           </Pressable>
         </View>
       </View>
+      <ReportBlockSheet
+        visible={safetyOpen && !!otherUserId}
+        onClose={closeSafety}
+        userName={name}
+        type="user"
+        onReport={onReport}
+        onBlock={onBlock}
+      />
     </WebPage>
   );
 }

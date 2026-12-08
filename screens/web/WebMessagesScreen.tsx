@@ -14,6 +14,10 @@ import {
   markMessagesAsRead,
 } from '../../services/messageService';
 import { displayNameOf } from '../../utils/displayName';
+import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { reportUser, blockUser } from '../../services/moderationService';
+import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
+import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 
 type Conversation = {
   matchId: string;
@@ -77,6 +81,17 @@ function formatBubbleTime(iso: string): string {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
+/**
+ * Page frame for Messages. Defined at module level on purpose: a component created inside WebMessagesScreen
+ * is a new component type on every render, so React remounted the whole page (and the composer lost focus)
+ * after every keystroke.
+ */
+function MessagesShell({ isHost, children }: { isHost: boolean; children: React.ReactNode }) {
+  return isHost
+    ? <HostShell activeKey="WebMessages" noPadding>{children}</HostShell>
+    : <WebPage>{children}</WebPage>;
+}
+
 export default function WebMessagesScreen() {
   const { user } = useAuth();
   const nav = useNavigation<any>();
@@ -100,6 +115,8 @@ export default function WebMessagesScreen() {
   const [sending, setSending] = useState(false);
 
   const scrollRef = useRef<ScrollView | null>(null);
+  const inputRef = useRef<TextInput | null>(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   const loadConversations = useCallback(async () => {
     if (!user?.id) {
@@ -241,8 +258,10 @@ export default function WebMessagesScreen() {
   );
 
   const send = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || !user?.id || !activeMatchId || sending) return;
+    if (!user?.id || !activeMatchId || sending) return;
+    const checked = checkMessageText(draft);
+    if (!checked.ok) { if (draft.trim()) notify(checked.error); return; }
+    const text = checked.text;
     setSending(true);
     const optimistic: DBMessage = {
       id: `temp-${Date.now()}`,
@@ -273,15 +292,33 @@ export default function WebMessagesScreen() {
       notify(e?.message || 'Could not send message');
     } finally {
       setSending(false);
+      try { inputRef.current?.focus(); } catch { /* no-op */ }
     }
   }, [draft, user?.id, activeMatchId, sending]);
 
-  const Shell = ({ children }: { children: React.ReactNode }) =>
-    isHost ? <HostShell activeKey="WebMessages" noPadding>{children}</HostShell> : <WebPage>{children}</WebPage>;
+  const otherUserId = activeConv?.participant?.id;
+  const otherName = displayNameOf(activeConv?.participant, 'this person');
+
+  const onReport = useCallback(async (reason: string, details?: string) => {
+    if (!user?.id || !otherUserId || !activeMatchId) throw new Error('Open a conversation first.');
+    await reportUser(user.id, otherUserId, reason, chatReportDetails(activeMatchId, details));
+  }, [user?.id, otherUserId, activeMatchId]);
+
+  const onBlock = useCallback(async () => {
+    if (!user?.id || !otherUserId) throw new Error('Open a conversation first.');
+    try {
+      await blockUser(user.id, otherUserId);
+    } catch (e: any) {
+      if (!isAlreadyBlockedError(e)) throw e;
+    }
+    const blockedMatch = activeMatchId;
+    setConversations((curr) => curr.filter((c) => c.matchId !== blockedMatch && c.participant?.id !== otherUserId));
+    setActiveMatchId(null);
+  }, [user?.id, otherUserId, activeMatchId]);
 
   if (!user?.id) {
     return (
-      <Shell>
+      <MessagesShell isHost={isHost}>
         <View style={s.guest}>
           <Text style={s.guestTitle}>Sign in to see your messages</Text>
           <Text style={s.guestSub}>Match with roommates and chat in real time.</Text>
@@ -289,12 +326,12 @@ export default function WebMessagesScreen() {
             <Text style={s.guestBtnText}>Sign in</Text>
           </Pressable>
         </View>
-      </Shell>
+      </MessagesShell>
     );
   }
 
   return (
-    <Shell>
+    <MessagesShell isHost={isHost}>
     <View style={s.layout}>
       <View style={s.list}>
         <View style={s.listHeader}>
@@ -398,9 +435,22 @@ export default function WebMessagesScreen() {
                   </Text>
                 </View>
               </View>
-              {typeof activeConv.compatibilityScore === 'number' ? (
-                <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
-              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                {typeof activeConv.compatibilityScore === 'number' ? (
+                  <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
+                ) : null}
+                {otherUserId ? (
+                  <Pressable
+                    onPress={() => setSafetyOpen(true)}
+                    style={s.safetyBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Report or block ${otherName}`}
+                    testID="chat-report-block"
+                  >
+                    <Text style={s.safetyBtnText}>Report or block</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
 
             <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
@@ -439,6 +489,7 @@ export default function WebMessagesScreen() {
 
             <View style={s.composer}>
               <TextInput
+                ref={inputRef}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder="Type a message..."
@@ -447,8 +498,13 @@ export default function WebMessagesScreen() {
                 onSubmitEditing={send}
                 returnKeyType="send"
                 blurOnSubmit={false}
-                editable={!sending}
+                maxLength={MESSAGE_MAX_LENGTH}
+                accessibilityLabel="Message"
+                testID="chat-composer-input"
               />
+              {charactersLeft(draft) !== null ? (
+                <Text style={s.counter} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
+              ) : null}
               <Pressable
                 style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
                 onPress={send}
@@ -466,7 +522,15 @@ export default function WebMessagesScreen() {
         )}
       </View>
     </View>
-    </Shell>
+    <ReportBlockSheet
+      visible={safetyOpen && !!otherUserId}
+      onClose={() => setSafetyOpen(false)}
+      userName={otherName}
+      type="user"
+      onReport={onReport}
+      onBlock={onBlock}
+    />
+    </MessagesShell>
   );
 }
 
@@ -539,4 +603,7 @@ const s = StyleSheet.create({
     ...(({ outlineStyle: 'none' } as any)),
   },
   sendBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
+  counter: { fontSize: 12, color: C.ink3, minWidth: 56, textAlign: 'right' },
+  safetyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36, justifyContent: 'center' },
+  safetyBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
 });

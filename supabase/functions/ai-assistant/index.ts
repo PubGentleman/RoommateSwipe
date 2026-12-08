@@ -383,22 +383,38 @@ async function getTopMatches(supabase: any, userId: string) {
   });
 }
 
+/** Live boost = what "featured" means now (listings.is_featured does not exist; a boost is live while boost_active and
+ *  boost_expires_at is in the future). Fix list Dec 7 2026, item 15. */
+function isLiveBoost(l: any): boolean {
+  return !!l?.boost_active && !!l?.boost_expires_at && Date.parse(l.boost_expires_at) > Date.now();
+}
+
+/** Live-boosted listings first, then the rest; at most `limit`. Adds is_featured (live boost) and type (listing_type) for the prompt. */
+function boostedFirst(rows: any[] | null | undefined, limit: number): any[] {
+  return (rows ?? [])
+    .map((l) => ({ ...l, is_featured: isLiveBoost(l), type: l.listing_type ?? l.room_type ?? null }))
+    .sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+    .slice(0, limit);
+}
+
 async function getNearbyListings(supabase: any, profile: any, userId?: string) {
   if (!profile.city) return [];
   let query = supabase
     .from('listings')
-    .select('title, price, type, neighborhood, bedrooms, bathrooms, is_featured, host_badge, host_id')
+    .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, host_badge, host_id')
     .eq('city', profile.city)
     .gte('price', profile.budget_min ?? 0)
     .lte('price', profile.budget_max ?? 999999)
     .eq('is_active', true)
-    .order('is_featured', { ascending: false })
-    .limit(5);
+    .or('is_paused.is.null,is_paused.eq.false')
+    .order('boost_active', { ascending: false, nullsFirst: false })
+    .order('boost_expires_at', { ascending: false, nullsFirst: false })
+    .limit(20);
 
   if (userId) query = query.neq('host_id', userId);
 
   const { data } = await query;
-  return data ?? [];
+  return boostedFirst(data, 5);
 }
 
 async function getConversationHistory(supabase: any, userId: string, sessionId: string) {

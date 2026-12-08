@@ -16,6 +16,7 @@ import { processReferralCommission } from '../services/affiliateService';
 import { registerForPushNotifications, removePushToken } from '../services/pushNotificationService';
 import { createErrorHandler } from '../utils/errorLogger';
 import { navigationRef } from '../navigation/navigationRef';
+import { showUserNotice, PROFILE_SAVE_FAILED_TEXT, ACCOUNT_LOAD_FAILED_TEXT } from '../lib/userNotice';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
 
@@ -128,6 +129,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [passwordRecoveryMode, setPasswordRecoveryMode] = useState(false);
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  // Latest user, for auth callbacks registered once at mount (their `user` would be stale).
+  const userRef = useRef<User | null>(null);
+  useEffect(() => { userRef.current = user; }, [user]);
   const initialLoadDoneRef = useRef(false);
 
   useEffect(() => {
@@ -421,6 +425,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       let userData = userResult.data;
 
+      // A failed READ is not a missing row. Before this fix a timeout or 5xx here fell into the "create the row" branch,
+      // the insert hit the existing row, and setUser(null) silently signed the person out (e.g. right after a profile save,
+      // which fires USER_UPDATED / TOKEN_REFRESHED). Keep the session and the current user, and say so.
+      if (!userData && userResult.error) {
+        console.warn('[Auth] Could not read the account row; keeping the current session:', userResult.error?.message || userResult.error);
+        if (userRef.current?.id === session.user.id) {
+          showUserNotice(ACCOUNT_LOAD_FAILED_TEXT);
+          setIsLoading(false);
+          return;
+        }
+        throw userResult.error;
+      }
+
       if (!userData) {
         const meta = session.user.user_metadata || {};
         const emailGuess = (session.user.email || '').split('@')[0] || 'user';
@@ -444,12 +461,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .select('id')
           .single();
         if (createErr) {
-          console.error('[Auth] Failed to create public.users row for OAuth user:', createErr);
-          setUser(null);
-          setIsLoading(false);
-          return;
+          // 23505 = the row exists after all (a race with the sign-up trigger): read it again instead of signing out.
+          const retry = createErr.code === '23505' ? await fetchMyUserRow() : null;
+          if (retry?.data) {
+            userData = retry.data;
+          } else {
+            console.error('[Auth] Failed to create public.users row for OAuth user:', createErr);
+            if (userRef.current?.id === session.user.id) {
+              showUserNotice(ACCOUNT_LOAD_FAILED_TEXT);
+            } else {
+              showUserNotice("We couldn't finish setting up your account. Please try signing in again.");
+              setUser(null);
+            }
+            setIsLoading(false);
+            return;
+          }
+        } else {
+          userData = (await fetchMyUserRow()).data ?? (created as any);
         }
-        userData = (await fetchMyUserRow()).data ?? (created as any);
         console.log('[Auth] Created public.users row for new OAuth user:', userData?.id);
       }
 
@@ -721,6 +750,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       StorageService.seedUserSpecificMockData(mappedUser.id, mappedUser.name, mappedUser.role, mappedUser.hostType).catch(createErrorHandler('AuthContext', 'seedUserSpecificMockData'));
     } catch (error) {
       console.error('Error loading user from Supabase:', error);
+      // Signed in already and this was only a refresh (e.g. after saving the profile): keep the person signed in as they are.
+      if (session?.user?.id && userRef.current?.id === session.user.id) {
+        showUserNotice(ACCOUNT_LOAD_FAILED_TEXT);
+        setIsLoading(false);
+        return;
+      }
       try {
         await StorageService.initializeWithMockData();
         const fallbackUser = await StorageService.getCurrentUser();
@@ -1505,6 +1540,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setUser(updatedUser);
 
+    // The save failed on the server: put the on-screen values back (only the fields this call changed), keep the person
+    // signed in, and tell them. Before this, the failure was only logged and the screen kept showing unsaved values.
+    const previousUser = user;
+    const revertFailedProfileSave = () => {
+      setUser((curr) => {
+        if (!curr || curr.id !== previousUser.id) return curr;
+        const restored: any = { ...curr };
+        for (const key of Object.keys(safeUpdates)) restored[key] = (previousUser as any)[key];
+        StorageService.setCurrentUser(restored).catch(createErrorHandler('AuthContext', 'revertFailedProfileSave'));
+        return restored as User;
+      });
+      showUserNotice(PROFILE_SAVE_FAILED_TEXT);
+    };
+
     setTimeout(async () => {
       try {
         const storagePromises: Promise<any>[] = [
@@ -1608,9 +1657,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           userColumns.updated_at = new Date().toISOString();
           try {
             const { error } = await supabase.from('users').update(userColumns).eq('id', user.id);
-            if (error) console.log('[Auth] Supabase user sync failed:', error.message);
+            if (error) {
+              console.log('[Auth] Supabase user sync failed:', error.message);
+              revertFailedProfileSave();
+            }
           } catch (err) {
             console.log('[Auth] Supabase user sync error:', err);
+            revertFailedProfileSave();
           }
         }
 
@@ -1653,6 +1706,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (err) {
         console.warn('[Auth] Background sync error:', err);
+        showUserNotice(PROFILE_SAVE_FAILED_TEXT);
       }
     }, 0);
   };

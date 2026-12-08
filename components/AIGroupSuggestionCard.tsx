@@ -130,43 +130,27 @@ export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
 
     try {
       if (isSupabaseConfigured) {
-        const { data: group } = await supabase
-          .from('groups')
-          .insert({
-            name: `${user.fullName?.split(' ')[0] || 'My'}'s Group`,
-            created_by: user.id,
-            status: 'active',
-          })
-          .select()
-          .single();
-
-        if (!group) throw new Error('Failed to create group');
-
-        await supabase.from('group_members').insert({
-          group_id: group.id,
-          user_id: user.id,
-          role: 'admin',
+        // Server functions only (groups-e2e C-4): create_group adds the caller as admin and enforces the limits;
+        // invite_to_group checks each invitee and sends the in-app notification.
+        const { data: created, error: createErr } = await supabase.rpc('create_group', {
+          p_name: `${user.fullName?.split(' ')[0] || 'My'}'s Group`,
+          p_description: null,
+          p_city: null,
+          p_state: null,
+          p_max_members: Math.min(Math.max(suggestion.suggested_member_ids.length + 1, 2), 6),
+          p_budget_min: null,
+          p_budget_max: null,
+          p_move_in_date: null,
+          p_photo_url: null,
+          p_is_visible_to_hosts: true,
         });
+        if (createErr || !created) throw new Error(createErr?.message || 'Failed to create group');
+        const group = (Array.isArray(created) ? created[0] : created) as { id: string; name: string };
+        if (!group?.id) throw new Error('Failed to create group');
 
-        if (suggestion.suggested_member_ids.length > 0) {
-          const invites = suggestion.suggested_member_ids.map(memberId => ({
-            group_id: group.id,
-            inviter_id: user.id,
-            invited_user_id: memberId,
-            message: `Hey! Our AI matched us based on compatibility. Want to look for a place together?`,
-          }));
-
-          await supabase.from('group_invites').insert(invites);
-
-          const notifications = suggestion.suggested_member_ids.map(memberId => ({
-            user_id: memberId,
-            type: 'group_invite',
-            title: `${user.fullName?.split(' ')[0] || 'Someone'} invited you to a group`,
-            body: `Pi matched you as compatible roommates. Tap to join the group!`,
-            data: JSON.stringify({ group_id: group.id }),
-          }));
-
-          await supabase.from('notifications').insert(notifications);
+        for (const memberId of suggestion.suggested_member_ids) {
+          const { error: invErr } = await supabase.rpc('invite_to_group', { p_group_id: group.id, p_invitee_id: memberId });
+          if (invErr) console.warn('[AIGroupSuggestion] invite failed:', invErr.message);
         }
 
         await supabase

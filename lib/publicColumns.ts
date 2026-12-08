@@ -68,6 +68,19 @@ export const PROFILE_PUBLIC_SELECT = PROFILE_PUBLIC_COLUMNS.join(', ');
 /** `users` + embedded `profile`, public columns only. Replaces the old wildcard select. */
 export const USER_WITH_PROFILE_PUBLIC_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_PUBLIC_SELECT})`;
 
+/**
+ * A renter's roommate gender preference is for roommate matching only (draft 52 applies it on the server). Hosts, agents and
+ * companies never need it, so host-side queries use these lists (finding N16.8: the web host deck fetched both columns
+ * for every renter although the screen never showed them).
+ */
+export const RENTER_GENDER_PREFERENCE_COLUMNS = ['household_gender_preference', 'gender_filter_opt_in'] as const;
+export const PROFILE_HOST_VIEW_COLUMNS = PROFILE_PUBLIC_COLUMNS.filter(
+  (c) => !(RENTER_GENDER_PREFERENCE_COLUMNS as readonly string[]).includes(c),
+);
+export const PROFILE_HOST_VIEW_SELECT = PROFILE_HOST_VIEW_COLUMNS.join(', ');
+/** `users` + embedded `profile` as a host may see a renter: public columns without the roommate gender preference. */
+export const USER_WITH_PROFILE_HOST_VIEW_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
+
 /** The signed-in user's own full public.users row (incl. email, birthday, plan fields). */
 export const fetchMyUserRow = (): Promise<{ data: any; error: any }> =>
   supabase.rpc('get_my_user').maybeSingle() as unknown as Promise<{ data: any; error: any }>;

@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { canAccessMessages, canAccessConversation } from '../utils/messagingAccess';
 import { withRetry } from '../utils/retry';
+import { checkMessageText, friendlyMessageError } from '../utils/messageLimits';
 
 import { fetchMyUserRow } from '../lib/publicColumns';
 import { displayNameOf } from '../utils/displayName';
@@ -133,8 +134,11 @@ async function checkEmailVerification() {
   }
 }
 
-export async function sendMessage(userId: string, matchId: string, content: string) {
+export async function sendMessage(userId: string, matchId: string, rawContent: string) {
   if (!userId) throw new Error('Not authenticated');
+  const checked = checkMessageText(rawContent);
+  if (!checked.ok) throw new Error(checked.error);
+  const content = checked.text;
 
   await checkEmailVerification();
   await checkMessagingPaywall(userId, matchId);
@@ -179,10 +183,11 @@ export async function sendMessage(userId: string, matchId: string, content: stri
         })
         .select()
         .single(),
-    { maxRetries: 2 }
+    // A refused message (too long / too fast) is final: do not retry it.
+    { maxRetries: 2, shouldRetry: (e: any) => !['23514', 'P0001', '42501'].includes(String(e?.code ?? '')) }
   );
 
-  if (error) throw error;
+  if (error) throw new Error(friendlyMessageError(error));
   return data;
 }
 
@@ -245,8 +250,11 @@ export async function markMessagesAsRead(userId: string, matchId: string) {
     .eq('read', false);
 }
 
-export async function sendColdMessage(userId: string, recipientId: string, content: string) {
+export async function sendColdMessage(userId: string, recipientId: string, rawContent: string) {
   if (!userId) throw new Error('Not authenticated');
+  const checked = checkMessageText(rawContent);
+  if (!checked.ok) throw new Error(checked.error);
+  const content = checked.text;
 
   await checkEmailVerification();
 
@@ -308,7 +316,7 @@ export async function sendColdMessage(userId: string, recipientId: string, conte
     .select()
     .single();
 
-  if (msgError) throw msgError;
+  if (msgError) throw new Error(friendlyMessageError(msgError));
 
   return { match, message };
 }
@@ -617,15 +625,18 @@ export async function getReactions(messageIds: string[]) {
 }
 
 export async function sendReplyMessage(
-  userId: string, matchId: string, content: string, replyToId: string
+  userId: string, matchId: string, rawContent: string, replyToId: string
 ) {
+  const checked = checkMessageText(rawContent);
+  if (!checked.ok) throw new Error(checked.error);
+  const content = checked.text;
   await checkMessagingPaywall(userId, matchId);
   const { data, error } = await supabase
     .from('messages')
     .insert({ match_id: matchId, sender_id: userId, content, reply_to_id: replyToId })
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw new Error(friendlyMessageError(error));
   return data;
 }
 

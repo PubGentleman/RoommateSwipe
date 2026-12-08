@@ -381,6 +381,30 @@ export async function getNewMatchAlert(userId: string): Promise<boolean> {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** PostgREST / Postgres "function does not exist": the server draft (80) is not applied yet, so use the old direct insert. */
+function isMissingRpc(error: any): boolean {
+  const code = String(error?.code ?? '');
+  return code === 'PGRST202' || code === '42883';
+}
+
+/**
+ * Record a like or pass through record_swipe (draft 80). The table is unique per (sender, recipient) and senders have no
+ * UPDATE/DELETE rights, so a plain INSERT failed with 23505 for every profile that came back after 14 days (D1.9-D1.11).
+ * record_swipe replaces an earlier PASS (the AFTER INSERT match trigger still runs) and refuses Super Interests (paid, own RPC).
+ */
+export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass'): Promise<any> {
+  const { data, error } = await supabase.rpc('record_swipe', { p_recipient_id: recipientId, p_action: action });
+  if (!error) return Array.isArray(data) ? data[0] ?? null : data;
+  if (!isMissingRpc(error)) throw error;
+  const fallback = await supabase
+    .from('interest_cards')
+    .insert({ sender_id: userId, recipient_id: recipientId, action })
+    .select()
+    .single();
+  if (fallback.error) throw fallback.error;
+  return fallback.data;
+}
+
 export async function sendLike(
   userId: string,
   recipientId: string,
@@ -390,13 +414,7 @@ export async function sendLike(
 ) {
   if (!userId) throw new Error('Not authenticated');
 
-  const { data, error } = await supabase
-    .from('interest_cards')
-    .insert({ sender_id: userId, recipient_id: recipientId, action: 'like' })
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await recordSwipeAction(userId, recipientId, 'like');
 
   incrementUsage(userId, 'interest_cards_today').catch(createErrorHandler('discoverService', 'incrementUsage'));
 
@@ -451,11 +469,7 @@ export async function sendPass(
 ) {
   if (!userId) throw new Error('Not authenticated');
 
-  const { error } = await supabase
-    .from('interest_cards')
-    .insert({ sender_id: userId, recipient_id: recipientId, action: 'pass' });
-
-  if (error) throw error;
+  await recordSwipeAction(userId, recipientId, 'pass');
 
   if (matchBreakdown && matchScore !== undefined) {
     recordSwipeWithScores(userId, recipientId, 'pass', matchScore, matchBreakdown).catch(createErrorHandler('discoverService', 'recordSwipeWithScores'));
@@ -476,27 +490,26 @@ function triggerWeightRecalculation(userId: string) {
   }
 }
 
+/**
+ * Undo the last like/pass through undo_last_swipe (draft 80). interest_cards has no DELETE policy, so the old client delete
+ * removed 0 rows while the app said "undone" (D4.1). The RPC deletes the caller's newest like/pass (not a Super Interest,
+ * not one that already made a match, at most UNDO_WINDOW_MINUTES old) and returns it; anything else is an error the app shows.
+ */
+export const UNDO_WINDOW_MINUTES = 30;
 export async function undoLastAction(userId: string) {
   if (!userId) throw new Error('Not authenticated');
 
-  const { data: lastCard } = await supabase
-    .from('interest_cards')
-    .select('*')
-    .eq('sender_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
+  const { data, error } = await supabase.rpc('undo_last_swipe');
+  if (error) {
+    if (isMissingRpc(error)) throw new Error('Undo is not available yet.');
+    throw new Error(error.message || 'Could not undo');
+  }
+  const undone = Array.isArray(data) ? data[0] ?? null : data;
+  if (!undone?.recipient_id) throw new Error('Nothing to undo');
 
-  if (!lastCard) throw new Error('No action to undo');
+  incrementUsage(userId, 'rewinds_today').catch(createErrorHandler('discoverService', 'incrementRewinds'));
 
-  await supabase
-    .from('interest_cards')
-    .delete()
-    .eq('id', lastCard.id);
-
-  await incrementUsage(userId, 'rewinds_today');
-
-  return lastCard;
+  return undone;
 }
 
 export async function getReceivedInterestCards(userId: string) {
@@ -527,13 +540,8 @@ export async function acceptInterestCard(userId: string, cardId: string, senderI
   // The match is created by the database, not by the browser. Recording the reverse "like" fires check_mutual_match (SECURITY
   // DEFINER), which creates the match + notifications. The old client-side upsert of `matches` needed auth.uid() = user_id_1 and
   // failed whenever the other person had the lower UUID (about half the time).
-  const { error: likeBackError } = await supabase
-    .from('interest_cards')
-    .upsert(
-      { sender_id: userId, recipient_id: senderId, action: 'like', status: 'accepted', responded_at: now },
-      { onConflict: 'sender_id,recipient_id' }
-    );
-  if (likeBackError) throw likeBackError;
+  // record_swipe (draft 80) also replaces an earlier pass of mine on this person; the old upsert hit RLS in that case (D1.11).
+  await recordSwipeAction(userId, senderId, 'like');
 
   const { data: match, error: matchError } = await supabase
     .from('matches')

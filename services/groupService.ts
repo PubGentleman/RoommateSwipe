@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { checkMessageText, friendlyMessageError, MESSAGE_MAX_LENGTH, MESSAGE_TOO_LONG_TEXT } from '../utils/messageLimits';
 import { withRetry } from '../utils/retry';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GroupType, GroupMember } from '../types/models';
@@ -425,49 +426,27 @@ export function mapGroupMember(row: any): GroupMember {
   };
 }
 
-export async function acceptInquiry(groupId: string, hostUserId: string) {
-  const { data: group } = await supabase
-    .from('groups')
-    .select('host_id, type, inquiry_status')
-    .eq('id', groupId)
-    .single();
-  if (!group || group.host_id !== hostUserId) throw new Error('Only the host can accept inquiries');
-  if (group.type !== 'listing_inquiry') throw new Error('Not an inquiry group');
-  if (group.inquiry_status !== 'pending') throw new Error('Inquiry already resolved');
-
-  const { data, error } = await supabase
-    .from('groups')
-    .update({
-      inquiry_status: 'accepted',
-      address_revealed: true,
-    })
-    .eq('id', groupId)
-    .select()
-    .single();
-  if (error) throw error;
+/** Host answers a listing inquiry. Server RPC respond_to_inquiry checks that the caller is the host (direct UPDATEs by the host
+ *  matched 0 rows, and the renter could accept for the host: groups-e2e G-03 / C-2). */
+async function respondToInquiry(groupId: string, accept: boolean) {
+  const { error } = await supabase.rpc('respond_to_inquiry', { p_group_id: groupId, p_accept: accept });
+  if (error) {
+    const msg = String(error.message || '');
+    if (msg.includes('Only the host')) throw new Error(accept ? 'Only the host can accept inquiries' : 'Only the host can decline inquiries');
+    if (msg.includes('already resolved')) throw new Error('Inquiry already resolved');
+    if (msg.includes('Not an inquiry')) throw new Error('Not an inquiry group');
+    throw new Error(msg || 'Could not answer the inquiry');
+  }
+  const { data } = await supabase.from('groups').select('*').eq('id', groupId).maybeSingle();
   return data;
 }
 
-export async function declineInquiry(groupId: string, hostUserId: string) {
-  const { data: group } = await supabase
-    .from('groups')
-    .select('host_id, type, inquiry_status')
-    .eq('id', groupId)
-    .single();
-  if (!group || group.host_id !== hostUserId) throw new Error('Only the host can decline inquiries');
-  if (group.type !== 'listing_inquiry') throw new Error('Not an inquiry group');
-  if (group.inquiry_status !== 'pending') throw new Error('Inquiry already resolved');
+export async function acceptInquiry(groupId: string, _hostUserId?: string) {
+  return respondToInquiry(groupId, true);
+}
 
-  const { data, error } = await supabase
-    .from('groups')
-    .update({
-      inquiry_status: 'declined',
-    })
-    .eq('id', groupId)
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+export async function declineInquiry(groupId: string, _hostUserId?: string) {
+  return respondToInquiry(groupId, false);
 }
 
 export async function getInquiryStatus(groupId: string): Promise<{ inquiryStatus: string; addressRevealed: boolean }> {
@@ -539,17 +518,26 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
 
 export async function sendGroupMessage(userId: string, groupId: string, content: string, messageType?: string, metadata?: any): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
+  // Same limits as the server (draft 81): 2,000 characters, no empty text, 20 a minute.
+  let text = content;
+  if (!messageType || messageType === 'text') {
+    const check = checkMessageText(content);
+    if (!check.ok) throw new Error(check.error);
+    text = check.text;
+  } else if ((content ?? '').length > MESSAGE_MAX_LENGTH) {
+    throw new Error(MESSAGE_TOO_LONG_TEXT);
+  }
 
   const row: any = {
     group_id: groupId,
     sender_id: userId,
-    content,
+    content: text,
   };
   if (messageType) row.message_type = messageType;
   if (metadata) row.metadata = metadata;
 
   const { error } = await supabase.from('group_messages').insert(row);
-  if (error) throw error;
+  if (error) throw new Error(friendlyMessageError(error));
 }
 
 export function subscribeToGroupMessages(
@@ -664,30 +652,11 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 
 export async function sendGroupInvite(userId: string, groupId: string, invitedUserId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
-
-  const { data: group } = await supabase
-    .from('groups')
-    .select('max_members')
-    .eq('id', groupId)
-    .single();
-
-  const { count } = await supabase
-    .from('group_members')
-    .select('id', { count: 'exact', head: true })
-    .eq('group_id', groupId)
-    .eq('status', 'active');
-
-  const limit = (group as any)?.max_members ?? 4;
-  if ((count || 0) >= limit) throw new Error(`This group has reached its member limit of ${limit}.`);
-
-  // RLS: only active members can invite (inviter_id must be you).
-  const { error } = await supabase.from('group_invites').insert({
-    group_id: groupId,
-    inviter_id: userId,
-    invitee_id: invitedUserId,
-    status: 'pending',
-  });
-  if (error && error.code !== '23505') throw new Error(error.message);
+  // invite_to_group (server) checks membership, a full or archived group, a deleted or paused invitee, re-invites someone
+  // who declined / left / was removed (the old direct INSERT hit the unique key and the error was swallowed: S7.8 / S4.3),
+  // and sends the in-app notification the direct insert never sent.
+  const { error } = await supabase.rpc('invite_to_group', { p_group_id: groupId, p_invitee_id: invitedUserId });
+  if (error) throw new Error(error.message || 'Could not send the invite');
 }
 
 export async function respondToInvite(

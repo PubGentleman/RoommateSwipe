@@ -96,6 +96,7 @@ const COVERED: Record<string, string> = {
 };
 const VIA_SHARED = ['send-push-notification'];   // goes through _shared/pushNotifications.ts (sendPushToUser/notifyUser)
 const EXEMPT: Record<string, string> = {
+  'purge-deleted-accounts': 'cron-only (service role / CRON_SECRET); acts on accounts deleted 30+ days ago, never sends anything to a person',
   // payments and provider webhooks: act on the account holder's own billing, never pick other users
   'stripe-webhook': 'provider event for the payer', 'topup-webhook': 'provider event for the payer', 'revenuecat-webhook': 'provider event for the payer',
   'plaid-webhook': 'provider event for the owner', 'create-checkout-session': 'caller billing', 'create-subscription': 'caller billing',

@@ -86,26 +86,25 @@ export function AIGroupInviteScreen() {
 
     try {
       if (isSupabaseConfigured) {
-        const { data: inviteRow, error: inviteErr } = await supabase
+        // Accept through the server (respond_to_group_invite checks capacity and adds the membership; direct writes are refused).
+        const { data: inviteRow } = await supabase
           .from('group_invites')
-          .update({ status: 'accepted' })
+          .select('id')
           .eq('group_id', groupId)
-          .eq('invited_user_id', user.id)
+          .eq('invitee_id', user.id)
           .eq('status', 'pending')
-          .select()
-          .single();
-
-        if (inviteErr || !inviteRow) {
+          .maybeSingle();
+        if (!inviteRow) {
           console.warn('[AIGroupInvite] No pending invite found');
           setAccepting(false);
           return;
         }
-
-        await supabase.from('group_members').upsert({
-          group_id: groupId,
-          user_id: user.id,
-          role: 'member',
-        }, { onConflict: 'group_id,user_id' });
+        const { error: acceptErr } = await supabase.rpc('respond_to_group_invite', { p_invite_id: inviteRow.id, p_accept: true });
+        if (acceptErr) {
+          console.warn('[AIGroupInvite] accept failed:', acceptErr.message);
+          setAccepting(false);
+          return;
+        }
 
         const { data: pendingInvites } = await supabase
           .from('group_invites')
@@ -165,11 +164,16 @@ export function AIGroupInviteScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     if (isSupabaseConfigured && user) {
-      await supabase
+      const { data: inviteRow } = await supabase
         .from('group_invites')
-        .update({ status: 'declined' })
+        .select('id')
         .eq('group_id', groupId)
-        .eq('invited_user_id', user.id);
+        .eq('invitee_id', user.id)
+        .eq('status', 'pending')
+        .maybeSingle();
+      if (inviteRow) {
+        await supabase.rpc('respond_to_group_invite', { p_invite_id: inviteRow.id, p_accept: false });
+      }
     }
 
     navigation.goBack();

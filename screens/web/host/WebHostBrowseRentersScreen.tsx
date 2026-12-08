@@ -18,7 +18,7 @@ import { reorderWithPiFirst } from '../../../utils/piReorder';
 import { HOST_PI_RANKING_ENABLED } from '../../../constants/noLicenseFlags';
 import type { Property } from '../../../types/models';
 
-import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../../../lib/publicColumns';
+import { USER_WITH_PROFILE_HOST_VIEW_SELECT } from '../../../lib/publicColumns';
 import { displayNameOf } from '../../../utils/displayName';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
@@ -80,7 +80,7 @@ export default function WebHostBrowseRentersScreen() {
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
-        supabase.from('users').select(USER_WITH_PROFILE_PUBLIC_SELECT).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
+        supabase.from('users').select(USER_WITH_PROFILE_HOST_VIEW_SELECT).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
       ]);
 
