@@ -49,49 +49,25 @@ export interface GroupData {
   inquiry_status?: 'pending' | 'accepted' | 'declined';
 }
 
+/**
+ * Open groups for Discover / host browse screens. Draft 133 (B-3, Dec 7 2026): non-members can no longer read groups rows or
+ * member ids directly, so this reads list_open_groups (name, city/state, budget, move-in, size, member count, type, last
+ * activity; no member ids, no description, no creator). Rows keep the old shape: `members` is empty and `member_count` holds
+ * the visible member count.
+ */
 export async function getGroups(city?: string, type?: GroupType) {
-  let query = supabase
-    .from('groups')
-    .select(`
-      *,
-      members:group_members(user_id, role, status)
-    `)
-    .order('created_at', { ascending: false });
-
-  if (city) query = query.eq('city', city);
-
-  let { data, error } = await query;
-
-  if (error && error.message?.includes('column') && error.message?.includes('type')) {
-    const fallbackQuery = supabase
-      .from('groups')
-      .select(`
-        *,
-        members:group_members(user_id, role, status)
-      `)
-      .order('created_at', { ascending: false });
-    if (city) fallbackQuery.eq('city', city);
-    const fallback = await fallbackQuery;
-    data = fallback.data;
-    error = fallback.error;
-  }
-
-  if (error) {
-    console.error('[getGroups] Query error:', error.message);
-    throw error;
-  }
-
-  let groups = data || [];
-  if (type) {
-    groups = groups.filter((g: any) => g.type === type);
-  }
-  return groups
-    .filter((g: any) => isWithinActivityCutoff(g.updated_at || g.created_at))
-    .sort((a: any, b: any) => {
-      const scoreA = getRecencyMultiplier(a.updated_at || a.created_at);
-      const scoreB = getRecencyMultiplier(b.updated_at || b.created_at);
-      return scoreB - scoreA;
-    });
+  const rows = await getOpenGroupsPublic(city);
+  return rows
+    .map((g: any) => ({
+      ...g,
+      type: (g.type as GroupType) || 'roommate',
+      members: [] as any[],
+      member_count: Number(g.member_count) || 0,
+      updated_at: g.last_activity_at ?? null,
+      created_at: g.last_activity_at ?? null,
+    }))
+    .filter((g: any) => !type || g.type === type)
+    .filter((g: any) => !g.updated_at || isWithinActivityCutoff(g.updated_at)); // the RPC already orders by latest activity
 }
 
 /**
@@ -837,6 +813,11 @@ export async function getMyPendingCompanyInvites(userId: string): Promise<{
 
 function generateInviteCode(): string {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+/** Inquiry groups (listing_inquiry, e.g. made from a host's group invite) have no admin and no invite link; never ask the server. */
+export function groupSupportsInviteCode(group: { type?: string | null } | null | undefined): boolean {
+  return !!group && group.type !== 'listing_inquiry';
 }
 
 async function manageInviteCode(groupId: string, action: 'get' | 'regenerate' | 'disable'): Promise<{ code: string | null; enabled: boolean }> {

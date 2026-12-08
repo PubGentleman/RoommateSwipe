@@ -282,7 +282,7 @@ export const GroupsScreen = () => {
           hostId: g.host_id,
           listingAddress: g.listing_address,
           isArchived: g.is_archived || false,
-          memberCount: Array.isArray(g.members) ? g.members.length : 0,
+          memberCount: Array.isArray(g.members) && g.members.length ? g.members.length : (Number(g.member_count) || 0), // draft 133: open groups carry a count, not ids
           hostName: g.host_name || 'Group',
           listingPhoto: g.listing?.photos?.[0] || undefined,
           inquiryStatus: g.inquiry_status || 'pending',
@@ -917,7 +917,7 @@ export const GroupsScreen = () => {
       .map(id => profileCache.find(p => p.id === id))
       .filter((p): p is NonNullable<typeof p> => p !== null && p !== undefined);
     const pendingCount = (group.pendingMembers || []).length;
-    const filled = group.members.length;
+    const filled = group.members.length || (group as any).memberCount || 0;
     const total = group.maxMembers || 4;
     const fillPercent = filled / total;
 
