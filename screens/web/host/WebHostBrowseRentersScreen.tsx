@@ -9,6 +9,7 @@ import { supabase } from '../../../lib/supabase';
 import {
   AgentRenter,
   calculateRenterRelevance,
+  renterRelevancePercent,
   getShortlistedRenterIds,
   addToShortlist,
   removeFromShortlist,
@@ -100,6 +101,7 @@ export default function WebHostBrowseRentersScreen() {
         amenities: l.amenities || [],
         available: !!l.is_active,
         hostId: l.host_id,
+        availableDate: l.available_date || undefined,
         latitude: l.latitude,
         longitude: l.longitude,
         listing_type: l.listing_type,
@@ -231,8 +233,9 @@ export default function WebHostBrowseRentersScreen() {
   }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piOrder, sort, selectedListing, liveBoosts]);
 
   const matchPctFor = useCallback((r: AgentRenter): number => {
-    if (!selectedListing) return r.compatibility ?? 60;
-    return Math.round(calculateRenterRelevance(r, selectedListing));
+    // No listing picked: there is nothing to compare against, so no percent (the old fallback showed 60% for everyone).
+    if (!selectedListing) return r.compatibility ?? 0;
+    return renterRelevancePercent(calculateRenterRelevance(r, selectedListing));
   }, [selectedListing]);
 
   return (
@@ -368,10 +371,12 @@ export default function WebHostBrowseRentersScreen() {
                             <Text style={s.budgetChipText}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
                           </View>
                         ) : null}
+                        {m > 0 ? (
                         <View style={[s.matchChip, { backgroundColor: tone.bg }]}>
                           <Feather name="heart" size={10} color={tone.fg} />
                           <Text style={[s.matchChipText, { color: tone.fg }]}>{m}% Match</Text>
                         </View>
+                        ) : null}
                       </View>
                     </View>
                   </View>
@@ -412,7 +417,7 @@ export default function WebHostBrowseRentersScreen() {
                   <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}</Small>
                 </View>
                 <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
-                <Badge variant="success">{m}%</Badge>
+                {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
                 <Btn label="Profile" variant="outline" size="sm" onPress={() => setSelected(r)} />
                 <Btn label={isShort ? '✓ Shortlist' : 'Shortlist'} variant={isShort ? 'primary' : 'outline'} size="sm" onPress={() => onShortlist(r)} />
                 <Btn label="Message" size="sm" onPress={() => onMessage(r)} />
@@ -437,7 +442,7 @@ export default function WebHostBrowseRentersScreen() {
                   <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
                   <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}</Sub>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                    <View style={s.statPill}><Feather name="heart" size={12} color={H.success || '#3ECF8E'} /><Text style={s.statPillText}>{matchPctFor(selected)}% Match</Text></View>
+                    {matchPctFor(selected) > 0 ? <View style={s.statPill}><Feather name="heart" size={12} color={H.success || '#3ECF8E'} /><Text style={s.statPillText}>{matchPctFor(selected)}% Match</Text></View> : null}
                     {selected.budgetMax ? <View style={s.statPill}><Feather name="dollar-sign" size={12} color={H.ink2} /><Text style={s.statPillText}>${(selected.budgetMax || 0).toLocaleString()}/mo</Text></View> : null}
                     {selected.hasPets ? <View style={s.statPill}><Feather name="heart" size={12} color={H.ink2} /><Text style={s.statPillText}>Has pets</Text></View> : null}
                   </View>

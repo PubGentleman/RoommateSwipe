@@ -2,6 +2,10 @@ import { calculateWeightedCompatibility, WeightedMatchResult } from '../utils/ma
 import { getWeightProfile } from './matchWeightService';
 import { getCachedOrGenerateInsight } from './piMatchingService';
 import { PiMatchInsight } from '../types/models';
+import { supabase } from '../lib/supabase';
+import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { scoreRoommatePair } from './discoverService';
+import type { MatchResult } from '../utils/matchingCore';
 
 export interface CompatibilityBreakdown {
   overallScore: number;
@@ -70,6 +74,44 @@ function getOverallColor(score: number): string {
   return '#ef4444';
 }
 
+/** Deck category -> the legacy factor key used by FACTOR_META and by the learned-weights score map. */
+const DECK_TO_FACTOR: Record<string, string> = {
+  location: 'location', budget: 'budget', sleep: 'sleepSchedule', cleanliness: 'cleanliness', smoking: 'smoking',
+  guests: 'guestPolicy', noise: 'noiseTolerance', moveIn: 'moveInTimeline', pets: 'pets', habits: 'personality',
+  work: 'workLocation', expenses: 'sharedExpenses', interests: 'lifestyle',
+};
+
+/** Rebuild the breakdown from the deck's own result, so the total, the bars and the card chip are one number. */
+export function breakdownFromDeckMatch(result: MatchResult, base: CompatibilityBreakdown): CompatibilityBreakdown {
+  const total = Math.round(result.score);
+  const categories: BreakdownCategory[] = [];
+  const strengths: BreakdownInsight[] = [];
+  const frictionPoints: BreakdownInsight[] = [];
+  for (const c of result.categories) {
+    if (c.similarity === null) continue; // nobody answered this on one side: no bar, never a made-up one
+    const key = DECK_TO_FACTOR[c.category] ?? c.category;
+    const meta = FACTOR_META[key];
+    if (!meta) continue;
+    const percentage = Math.round(c.similarity * 100);
+    categories.push({
+      key, label: meta.label, icon: meta.icon, score: percentage, maxScore: 100,
+      rawPoints: percentage, weightedPoints: c.points, status: getScoreStatus(percentage), detail: c.detail || '',
+    });
+    if (percentage >= 80) strengths.push({ icon: meta.icon, text: getStrengthText(key), severity: 'positive' });
+    else if (percentage <= 30 && c.weight > 2) frictionPoints.push({ icon: meta.icon, text: getFrictionText(key), severity: percentage === 0 ? 'critical' : 'warning' });
+  }
+  categories.sort((a, b) => b.weightedPoints - a.weightedPoints);
+  return {
+    ...base,
+    overallScore: total,
+    overallLabel: getOverallLabel(total),
+    overallColor: getOverallColor(total),
+    categories,
+    strengths: strengths.slice(0, 5),
+    frictionPoints: frictionPoints.slice(0, 3),
+  };
+}
+
 export async function getRoommateBreakdown(
   currentUser: any,
   roommateProfile: any,
@@ -128,7 +170,7 @@ export async function getRoommateBreakdown(
     }
   }
 
-  return {
+  const legacy: CompatibilityBreakdown = {
     overallScore: result.total,
     overallLabel: getOverallLabel(result.total),
     overallColor: getOverallColor(result.total),
@@ -137,6 +179,18 @@ export async function getRoommateBreakdown(
     frictionPoints: frictionPoints.slice(0, 3),
     aiInsight,
   };
+
+  // Use the deck's scorer for the number and the bars (see scoreRoommatePair). If the other person's public row can't be read
+  // we keep the older calculation rather than show nothing.
+  try {
+    if (roommateProfile?.id && userId && roommateProfile.id !== userId) {
+      const { data: other } = await supabase.from('users').select(USER_WITH_PROFILE_PUBLIC_SELECT).eq('id', roommateProfile.id).maybeSingle();
+      if (other) return breakdownFromDeckMatch(await scoreRoommatePair(userId, other), legacy);
+    }
+  } catch {
+    /* fall through to the older calculation */
+  }
+  return legacy;
 }
 
 function safeStr(val: any): string {

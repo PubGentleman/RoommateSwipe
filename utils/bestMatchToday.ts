@@ -64,3 +64,21 @@ export async function getBestMatchToday(userId: string): Promise<{
   } catch {}
   return result;
 }
+
+/**
+ * Best match from the deck the person is already looking at (same score as the card chip). Needs a score of 70+ and at least
+ * half of the score's weight answered on both sides; the reason is the first things the deck says you share.
+ */
+export function bestMatchFromDeck(deck: any[]): { profile: any; score: number; reason: string } | null {
+  let best: any = null;
+  for (const p of deck || []) {
+    const score = typeof p?._match?.score === 'number' ? p._match.score : p?.compatibility;
+    if (typeof score !== 'number' || !Number.isFinite(score) || score < 70) continue;
+    if (typeof p?._match?.confidence === 'number' && p._match.confidence < 0.5) continue;
+    if (!best || score > best.score) best = { p, score };
+  }
+  if (!best) return null;
+  const reasons: string[] = (best.p._match?.why?.reasons ?? []).filter((r: unknown) => typeof r === 'string' && r);
+  const reason = reasons.length >= 2 ? `${reasons[0]} · ${reasons[1]}` : reasons[0] ?? 'High compatibility across multiple factors';
+  return { profile: best.p, score: Math.round(best.score), reason };
+}

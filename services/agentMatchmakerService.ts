@@ -669,9 +669,11 @@ export function generateAISuggestions(
         lifestyleScore = tagResult.score;
       } else {
         lifestyleScore = 30;
-        if (renter.cleanliness !== undefined) {
-          if (renter.cleanliness >= 8) lifestyleScore += 20;
-          else if (renter.cleanliness >= 6) lifestyleScore += 12;
+        if (renter.cleanliness !== undefined && renter.cleanliness !== null) {
+          // stored 1..5 now; the thresholds below were written for a 1..10 scale, so 5-point values never reached them
+          const clean10 = renter.cleanliness <= 5 ? renter.cleanliness * 2 : renter.cleanliness;
+          if (clean10 >= 8) lifestyleScore += 20;
+          else if (clean10 >= 6) lifestyleScore += 12;
           else lifestyleScore += 5;
         }
         if (renter.sleepSchedule) lifestyleScore += 12;
@@ -727,7 +729,7 @@ export function generateAISuggestions(
       if (neighborhoodScore >= 100) reasons.push('preferred neighborhood');
       else if (neighborhoodScore >= 60) reasons.push('same city');
       if (moveInScore >= 85) reasons.push('move-in aligned');
-      if (renter.cleanliness !== undefined && renter.cleanliness >= 8) reasons.push('very clean');
+      if (renter.cleanliness != null && (renter.cleanliness <= 5 ? renter.cleanliness * 2 : renter.cleanliness) >= 8) reasons.push('very clean');
       if (profileScore >= 80) reasons.push('detailed profile');
       const reason = reasons.length > 0
         ? reasons.slice(0, 3).join(', ').replace(/^./, c => c.toUpperCase())
@@ -1064,6 +1066,11 @@ export function getOptimalGroupSize(listing: Property): { recommended: number; r
   return { recommended: 2, reason: 'Standard group size' };
 }
 
+/** Raw relevance points are open-ended (the parts add up past 100 for a perfect fit). Anything shown as a percent goes through this. */
+export function renterRelevancePercent(raw: number): number {
+  return Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 0;
+}
+
 export function calculateRenterRelevance(renter: AgentRenter, listing: Property): number {
   let score = 0;
   const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
@@ -1117,7 +1124,8 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
   }
 
   if (isRoomMatch) {
-    if (renter.cleanliness != null && renter.cleanliness >= 7) score += 5;
+    // cleanliness is stored 1..5 (the old >= 7 test was for a retired 1..10 scale and never fired)
+    if (renter.cleanliness != null && (renter.cleanliness > 5 ? renter.cleanliness / 2 : renter.cleanliness) >= 4) score += 5;
     if (renter.sleepSchedule) score += 3;
     if (renter.guestPolicy) score += 2;
     const smokingVal = typeof renter.smoking === 'string' ? renter.smoking : (renter.smoking ? 'yes' : 'no');

@@ -209,8 +209,9 @@ export function normSmoking(v: unknown): Smoking | undefined {
 export function normPets(v: unknown): { own?: boolean; accept?: boolean } {
   if (typeof v === 'boolean') return { own: v };
   const s = str(v);
-  if (s === 'have_pets') return { own: true, accept: true };
-  if (s === 'open_to_pets' || s === 'ok_with_pets') return { accept: true };
+  if (s === 'have_pets' || s === 'has_dogs' || s === 'has_cats' || s === 'has_pets') return { own: true, accept: true };
+  // Older saves wrote 'pet_friendly' for "fine with pets"; it was read as unknown (score 1.0 instead of a real pets answer).
+  if (s === 'open_to_pets' || s === 'ok_with_pets' || s === 'pet_friendly') return { accept: true };
   if (s === 'no_pets') return { own: false, accept: false };
   return {};
 }
@@ -279,7 +280,20 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
   const u: AnyRec = userRow || {};
   const embedded = Array.isArray(u.profile) ? u.profile[0] : u.profile;
   const p: AnyRec = profileRow || embedded || {};
-  const pets = normPets(p.pets);
+  // A profile that still only has the sign-up starter values (profileService/starterProfile: sleep 'flexible', smoking no, pets no_pets,
+  // drinking 'sometimes') and no budget, cleanliness or noise answer has not answered anything yet. Those starter values must not
+  // count as answers, or two blank profiles score 67-75% from defaults alone (phone/score check Dec 7 2026).
+  const answered = num(p.budget_max) !== undefined || num(p.budget) !== undefined || num(u.budget_max) !== undefined
+    || p.cleanliness != null || p.noise_tolerance != null
+    || strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods).length > 0 || !!str(p.move_in_date)
+    || strArray(p.interests).length > 0 || strArray(p.dealbreakers).length > 0
+    || !!str(p.work_hours) || p.wfh_days != null || !!str(p.guest_policy)
+    // Any value that differs from the starter value was chosen by the user.
+    || (str(p.sleep_schedule) !== undefined && p.sleep_schedule !== 'flexible')
+    || p.smoking === true || (typeof p.smoking === 'string' && !['no', 'false', ''].includes(p.smoking.toLowerCase()))
+    || (str(p.pets) !== undefined && p.pets !== 'no_pets')
+    || (str(p.drinking) !== undefined && p.drinking !== 'sometimes');
+  const pets = answered ? normPets(p.pets) : {};
   const work = normWork({
     workHours: p.work_hours, wfhDays: p.wfh_days, homeDuringDay: p.home_during_day,
     legacy: p.work_schedule ?? p.work_location,
@@ -290,15 +304,15 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     neighborhoods: strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods),
     zip: str(p.zip_code) ?? str(u.zip_code),
     budget: num(p.budget_max) ?? num(p.budget) ?? num(u.budget_max),
-    sleep: normSleep(p.sleep_schedule),
+    sleep: answered ? normSleep(p.sleep_schedule) : undefined,
     cleanliness: normCleanliness(p.cleanliness),
     noise: normNoise(p.noise_tolerance),
     guests: normGuests(p.guest_policy),
-    smoking: normSmoking(p.smoking),
+    smoking: answered ? normSmoking(p.smoking) : undefined,
     petsOwn: pets.own,
     petsAccept: pets.accept,
     petType: str(p.pet_type),
-    drinking: normDrinking(p.drinking),
+    drinking: answered ? normDrinking(p.drinking) : undefined,
     drugsInHome: typeof p.drugs_in_home === 'boolean' ? p.drugs_in_home : undefined,
     moveIn: str(p.move_in_date),
     ...work,
@@ -319,7 +333,16 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
   const u: AnyRec = user || {};
   const pd: AnyRec = u.profileData || {};
   const pr: AnyRec = pd.preferences || {};
-  const pets = normPets(pr.pets);
+  // Same rule as fromDbRow: sign-up starter values alone are not answers (a blank profile would otherwise score 100% against another blank one).
+  const answered = num(pd.budget) !== undefined || num(pd.budget_max) !== undefined || num(pd.budgetMax) !== undefined || num(u.budget_max) !== undefined
+    || pr.cleanliness != null || pr.noiseTolerance != null || strArray(u.preferred_neighborhoods).length > 0 || !!str(pd.neighborhood)
+    || !!str(pr.moveInDate) || strArray(pd.interests).length > 0 || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
+    || normGuests(pr.guestPolicy) !== undefined || !!str(pr.workHours ?? pd.workHours) || pr.wfhDays != null || pd.wfhDays != null
+    || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
+    || pr.smoking === true || (typeof pr.smoking === 'string' && !['no', 'false', ''].includes(pr.smoking.toLowerCase()))
+    || (str(pr.pets) !== undefined && pr.pets !== 'no_pets')
+    || (str(pr.drinking) !== undefined && pr.drinking !== 'sometimes');
+  const pets = answered ? normPets(pr.pets) : {};
   const work = normWork({
     workHours: pr.workHours ?? pd.workHours, wfhDays: pr.wfhDays ?? pd.wfhDays,
     homeDuringDay: pr.homeDuringDay ?? pd.homeDuringDay, legacy: pr.workLocation,
@@ -334,15 +357,15 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     neighborhoods,
     zip: str(u.zip_code),
     budget: num(pd.budget) ?? num(pd.budget_max) ?? num(pd.budgetMax) ?? num(u.budget_max),
-    sleep: normSleep(pr.sleepSchedule),
+    sleep: answered ? normSleep(pr.sleepSchedule) : undefined,
     cleanliness: normCleanliness(pr.cleanliness),
     noise: normNoise(pr.noiseTolerance),
     guests: normGuests(pr.guestPolicy),
-    smoking: normSmoking(pr.smoking),
+    smoking: answered ? normSmoking(pr.smoking) : undefined,
     petsOwn: pets.own,
     petsAccept: pets.accept,
     petType: str(pd.petType),
-    drinking: normDrinking(pr.drinking),
+    drinking: answered ? normDrinking(pr.drinking) : undefined,
     drugsInHome: typeof pr.drugsInHome === 'boolean' ? pr.drugsInHome : undefined,
     moveIn: str(pr.moveInDate),
     ...work,

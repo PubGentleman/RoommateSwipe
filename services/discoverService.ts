@@ -7,6 +7,7 @@ import {
   buildExclusionSet,
   rankDeck,
   fromDbRow,
+  scoreMatch,
   featureVector,
   whyYouMatch,
   applyOptInGenderPreference,
@@ -218,6 +219,21 @@ export function buildDeckFromRows(params: {
 const deckGeo = {
   neighborhoodDistanceMiles: (a: string[], b: string[]) => getClosestNeighborhoodDistance(a, b)?.distance ?? null,
 };
+
+/**
+ * The deck's own score for one pair, for screens that show a single person (profile page, breakdown sheet).
+ * Same inputs and options as getSwipeDeck: public rows through fromDbRow, the viewer's slider + learned weights, the neighborhood distance helper.
+ * Before this, those screens ran a second scorer on different inputs, so a card at 98% could open to 88%, and a blank profile to 82%.
+ */
+export async function scoreRoommatePair(viewerId: string, otherUserRow: any, otherProfileRow?: any) {
+  const [{ data: vu }, { data: vp }] = await Promise.all([fetchMyUserRow(), fetchMyProfileRow()]);
+  const [model, weightProfile] = await Promise.all([
+    getPreferenceModel(viewerId).catch(() => null),
+    getWeightProfile(viewerId).catch(() => null),
+  ]);
+  const multipliers = combineMultipliers(sliderMultipliers(weightProfile as any), model);
+  return scoreMatch(fromDbRow(vu || { id: viewerId }, vp), fromDbRow(otherUserRow, otherProfileRow), { multipliers, geo: deckGeo });
+}
 
 /** Offline-trained ranker JSON, if one has been approved for production. None ships by default. */
 let rankerModel: RankerModel | null = null;
