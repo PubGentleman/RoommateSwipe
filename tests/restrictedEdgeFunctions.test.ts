@@ -109,6 +109,7 @@ const EXEMPT: Record<string, string> = {
   'instagram-oauth': 'caller own link', 'send-app-download-link': 'caller own SMS request', 'pi-parse-preferences': 'caller own text',
   'pi-extend-deadline': 'caller (host) acts on own group; notices go through the notifications backstop', 'submit-roommate-profile': 'caller own profile',
   'verify-license': 'caller own license', 'verify-agent-license': 'caller own license',
+  'listing-walkscore': 'no user data: saves public Walk Score / Transit Score on a listing (host-only or service role), no AI, never sends anything to a person',
   // forms and marketing from people who may not have an account
   'contact-submit': 'public form', 'submit-contact-inquiry': 'public form', 'beta-waitlist-join': 'public form',
   'send-reference-request': 'emails an outside reference, not an account', 'send-team-invite': 'emails by address, caller must be a team owner',

@@ -53,6 +53,9 @@ export type SuggestedListing = {
   availableDate: string | null;
   transitScore: number | null;
   walkScore: number | null;
+  walkScoreLabel?: string | null;
+  transitScoreLabel?: string | null;
+  walkScoreMeta?: any;
   amenities: string[];
   matchScore: number | null;
   budgetScore: number | null;
@@ -64,7 +67,7 @@ export type SuggestedListing = {
 export type VoteValue = 'yes' | 'maybe' | 'no';
 export type VoteTally = { yes: number; maybe: number; no: number; mine: VoteValue | null };
 
-const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, rooms_available, photos, available_date, transit_score, walk_score, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
+const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
 
 function toSuggested(l: any, m?: any): SuggestedListing {
   const sb = m?.score_breakdown || {};
@@ -80,6 +83,9 @@ function toSuggested(l: any, m?: any): SuggestedListing {
     availableDate: l.available_date ?? null,
     transitScore: l.transit_score ?? null,
     walkScore: l.walk_score ?? null,
+    walkScoreLabel: l.walk_score_label ?? null,
+    transitScoreLabel: l.transit_score_label ?? null,
+    walkScoreMeta: l.walkscore_meta ?? null,
     amenities: Array.isArray(l.amenities) ? l.amenities : [],
     matchScore: m?.match_score ?? null,
     budgetScore: typeof sb.budgetScore === 'number' ? sb.budgetScore : null,

@@ -24,6 +24,7 @@ type GroupInfo = { id: string; name: string; city: string | null; budget_min: nu
 function money(n: number | null | undefined) { return n == null ? '—' : `$${Number(n).toLocaleString('en-US')}`; }
 
 import WebTransitRow from '../../components/web/WebTransitRow';
+import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard, listingPoint } from '../../utils/transitFit';
 import { nearestStations } from '../../utils/subwayCommute';
@@ -148,14 +149,13 @@ export default function WebGroupApartmentSuggestionsScreen() {
         <Text style={s.price}>{money(l.rent)}/mo{per ? ` · about ${money(per)}/person` : ''} · {l.bedrooms ?? '?'} BR{l.roomsAvailable ? ` · ${l.roomsAvailable} open` : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {l.availableDate ? <Badge variant="info">Available {new Date(l.availableDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Badge> : null}
-          {l.transitScore != null ? <Badge variant="neutral">Transit {l.transitScore}</Badge> : null}
-          {l.walkScore != null ? <Badge variant="neutral">Walk {l.walkScore}</Badge> : null}
           {l.budgetScore != null ? <Badge variant="neutral">Budget fit {l.budgetScore}</Badge> : null}
           {l.transitFit != null ? <Badge variant="neutral">Commute fit {l.transitFit}</Badge> : null}
           {fitsEveryone(l) ? <Badge variant="success">Works for everyone's commute</Badge> : null}
           {l.amenities.slice(0, 3).map((a) => <Badge key={a} variant="default">{a}</Badge>)}
         </View>
         {(() => { const t = transitForCard({ coordinates: l.coordinates, neighborhood: l.neighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
+        <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
         <View style={s.voteRow}>
           {(['yes', 'maybe', 'no'] as VoteValue[]).map((v) => (
             <Pressable key={v} accessibilityRole="button" accessibilityLabel={`Vote ${v} on ${l.title}`} onPress={() => vote(l.id, v)}
