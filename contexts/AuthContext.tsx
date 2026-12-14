@@ -77,9 +77,6 @@ interface AuthContextType {
   getActiveChatLimit: () => number;
   canStartNewChat: (conversationId: string) => Promise<{ canStart: boolean; limit: number; current: number; reason?: string }>;
   incrementActiveChatCount: (conversationId: string) => Promise<void>;
-  watchAdForCredit: (creditType: 'rewinds' | 'superLikes' | 'boosts' | 'messages') => Promise<{ success: boolean; message: string }>;
-  getAdCredits: () => { rewinds: number; superLikes: number; boosts: number; messages: number };
-  useAdCredit: (creditType: 'rewinds' | 'superLikes' | 'boosts' | 'messages') => Promise<boolean>;
   isBasicUser: () => boolean;
   isPlaceSeeker: () => boolean;
   canViewListing: () => { canView: boolean; remaining: number; limit: number; message?: string };
@@ -2048,10 +2045,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      if (user.adCredits && user.adCredits.rewinds > 0) {
-        return { canRewind: true, remaining: user.adCredits.rewinds, limit };
-      }
-
       return { 
         canRewind: false, 
         remaining: 0, 
@@ -2157,20 +2150,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      if (user.adCredits && user.adCredits.rewinds > 0) {
-        const updatedUser: User = {
-          ...user,
-          adCredits: {
-            ...user.adCredits,
-            rewinds: user.adCredits.rewinds - 1,
-          },
-        };
-
-        await StorageService.setCurrentUser(updatedUser);
-        await StorageService.addOrUpdateUser(updatedUser);
-        setUser(updatedUser);
-        console.log('[Auth] Ad credit rewind consumed. Remaining:', updatedUser.adCredits!.rewinds);
-      }
     }
   };
 
@@ -2202,10 +2181,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (remaining > 0) {
       return { canSuperLike: true, remaining, limit };
-    }
-
-    if (userPlan === 'basic' && user.adCredits && user.adCredits.superLikes > 0) {
-      return { canSuperLike: true, remaining: user.adCredits.superLikes, limit };
     }
 
     return { 
@@ -2256,21 +2231,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    if (userPlan === 'basic' && user.adCredits && user.adCredits.superLikes > 0) {
-      const updatedUser: User = {
-        ...user,
-        adCredits: {
-          ...user.adCredits,
-          superLikes: user.adCredits.superLikes - 1,
-        },
-      };
-
-      await StorageService.setCurrentUser(updatedUser);
-      await StorageService.addOrUpdateUser(updatedUser);
-      setUser(updatedUser);
-
-      console.log('[Auth] Ad credit super like consumed. Remaining:', updatedUser.adCredits!.superLikes);
-    }
   };
 
   const blockUserAction = async (blockedUserId: string) => {
@@ -2315,84 +2275,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user) return false;
     const searchType = user.profileData?.apartment_search_type;
     return searchType === 'solo' || searchType === 'with_partner' || searchType === 'have_group' || searchType === 'entire_apartment';
-  };
-
-  const getAdCredits = (): { rewinds: number; superLikes: number; boosts: number; messages: number } => {
-    return {
-      rewinds: user?.adCredits?.rewinds || 0,
-      superLikes: user?.adCredits?.superLikes || 0,
-      boosts: user?.adCredits?.boosts || 0,
-      messages: user?.adCredits?.messages || 0,
-    };
-  };
-
-  const watchAdForCredit = async (creditType: 'rewinds' | 'superLikes' | 'boosts' | 'messages'): Promise<{ success: boolean; message: string }> => {
-    if (!user) return { success: false, message: 'Not logged in' };
-
-    if (!isBasicUser()) {
-      return { success: false, message: 'Ad rewards are for Basic plan users only' };
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    const currentCredits = user.adCredits || { rewinds: 0, superLikes: 0, boosts: 0, messages: 0, totalAdsWatched: 0 };
-
-    const creditRewards: Record<string, number> = {
-      rewinds: 1,
-      superLikes: 1,
-      boosts: 1,
-      messages: 5,
-    };
-
-    const updatedCredits = {
-      ...currentCredits,
-      [creditType]: (currentCredits[creditType] || 0) + creditRewards[creditType],
-      totalAdsWatched: (currentCredits.totalAdsWatched || 0) + 1,
-      lastAdWatched: new Date().toISOString(),
-    };
-
-    const updatedUser: User = {
-      ...user,
-      adCredits: updatedCredits,
-    };
-
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-    setUser(updatedUser);
-
-    const creditLabels: Record<string, string> = {
-      rewinds: `${creditRewards.rewinds} Rewind`,
-      superLikes: `${creditRewards.superLikes} Super Like`,
-      boosts: `${creditRewards.boosts} Boost`,
-      messages: `${creditRewards.messages} Messages`,
-    };
-
-    console.log('[Auth] Ad credit earned:', creditType, updatedCredits);
-    return { success: true, message: `You earned ${creditLabels[creditType]}!` };
-  };
-
-  const useAdCredit = async (creditType: 'rewinds' | 'superLikes' | 'boosts' | 'messages'): Promise<boolean> => {
-    if (!user) return false;
-
-    const currentCredits = user.adCredits || { rewinds: 0, superLikes: 0, boosts: 0, messages: 0, totalAdsWatched: 0 };
-    if ((currentCredits[creditType] || 0) <= 0) return false;
-
-    const updatedCredits = {
-      ...currentCredits,
-      [creditType]: currentCredits[creditType] - 1,
-    };
-
-    const updatedUser: User = {
-      ...user,
-      adCredits: updatedCredits,
-    };
-
-    await StorageService.setCurrentUser(updatedUser);
-    await StorageService.addOrUpdateUser(updatedUser);
-    setUser(updatedUser);
-
-    console.log('[Auth] Ad credit used:', creditType, updatedCredits);
-    return true;
   };
 
   const canViewListing = (): { canView: boolean; remaining: number; limit: number; message?: string } => {
@@ -3114,7 +2996,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAndUpdateBoostStatus, purchaseBoost, purchaseUndoPass, hasActiveUndoPass,
     getActiveChatLimit, canStartNewChat, incrementActiveChatCount,
     canRewind, useRewind, canSuperLike, useSuperLike,
-    watchAdForCredit, getAdCredits, useAdCredit, isBasicUser, isPlaceSeeker,
+    isBasicUser, isPlaceSeeker,
     canViewListing, useListingView, canSendInterest, canSendSuperInterest,
     useSuperInterestCredit, canSendColdMessage, useColdMessage,
     canAskPi, incrementPiUsage, getSuperInterestCount,

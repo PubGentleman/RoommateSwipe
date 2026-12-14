@@ -32,7 +32,7 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
       }}
     >
       <LinearGradient
-        colors={[palette.coralDeep, '#A3241D']} // M1: white 'Pi' label ≥5.47:1 (was ~3.5:1 on device)
+        colors={['#7C3AED', '#5B21B6']} // CTO-63: Pi is violet everywhere (theme.pi family); white label >= 5.7:1
         style={styles.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}

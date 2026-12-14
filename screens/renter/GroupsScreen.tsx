@@ -22,7 +22,6 @@ import { getGenderSymbol, calculateCompatibility } from '../../utils/matchingAlg
 import { getCityFromNeighborhood } from '../../utils/locationData';
 import { getVerificationLevel } from '../../components/VerificationBadge';
 import { getZodiacSymbol } from '../../utils/zodiacUtils';
-import { AdBanner } from '../../components/AdBanner';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { AppHeader } from '../../components/AppHeader';

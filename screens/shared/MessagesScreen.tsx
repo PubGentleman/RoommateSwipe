@@ -1,3 +1,4 @@
+import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform } from 'react-native';
 import WebMessagesScreen from '../web/WebMessagesScreen';
@@ -102,7 +103,7 @@ export const MessagesScreen = () => {
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [inquiryGroups, setInquiryGroups] = useState<Group[]>([]);
-  const [chatFilter, setChatFilter] = useState<ChatFilterKey>('all');
+  const chatFilter = 'all' as ChatFilterKey;
   const [supportThread, setSupportThread] = useState<{ id: string; lastMessage?: string; unread?: number } | null>(null);
   const messagesTour = useTourSetup('messages', TOUR_CONTENT.messages);
 
@@ -710,9 +711,14 @@ export const MessagesScreen = () => {
 
         <View style={styles.convContent}>
           <View style={styles.convTopRow}>
-            <Text style={[styles.convName, isUnmatched && styles.convNameMuted]} numberOfLines={1}>
-              {item.participant.name}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 }}>
+              <Text style={[styles.convName, isUnmatched && styles.convNameMuted, { flexShrink: 1 }]} numberOfLines={1}>
+                {item.participant.name}
+              </Text>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, borderWidth: 1, borderColor: theme.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }} testID="chat-row-tag">
+                {chatRowTag(item)}
+              </Text>
+            </View>
             <Text style={[styles.convTime, hasUnread && styles.convTimeUnread]}>
               {formatTime(item.timestamp)}
             </Text>
@@ -1120,32 +1126,7 @@ export const MessagesScreen = () => {
         </Animated.View>
       ) : null}
 
-      <View style={styles.chatFilterWrap} ref={messagesTour.setRef('filters')} collapsable={false}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chatFilterScroll}
-        >
-          {FILTER_TABS.map((tab) => (
-            <Pressable
-              key={tab.key}
-              style={[styles.chatFilterTab, chatFilter === tab.key && styles.chatFilterTabActive]}
-              onPress={() => setChatFilter(tab.key)}
-            >
-              <Text style={[styles.chatFilterText, chatFilter === tab.key && styles.chatFilterTextActive]}>
-                {tab.label}
-              </Text>
-              {tab.count > 0 ? (
-                <View style={[styles.chatFilterBadge, chatFilter === tab.key && styles.chatFilterBadgeActive]}>
-                  <Text style={[styles.chatFilterBadgeText, chatFilter === tab.key && styles.chatFilterBadgeTextActive]}>
-                    {tab.count}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+      {/* CTO-63: one inbox. The All/People/Direct/Groups tabs are gone (Groups never matched anything); rows carry a tag and search stays. */}
 
       {searchQuery.length >= 2 ? (
         <ScrollView style={styles.searchResults} contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>

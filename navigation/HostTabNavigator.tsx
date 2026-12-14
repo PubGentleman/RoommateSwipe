@@ -284,7 +284,7 @@ type HostBarProps = BottomTabBarProps & { order?: readonly string[] };
 function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProps) {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const { unreadCount } = useNotificationContext();
+  const { unreadCount, unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -311,7 +311,9 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
           const isFocused = state.index === index;
           const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? theme.primary : theme.tabIconDefault;
-          const showBadge = (route.name === 'Profile' || route.name === 'Messages') && unreadCount > 0;
+          // CTO-63: Messages shows unread messages; Profile keeps the notification count.
+          const badgeCount = route.name === 'Messages' ? unreadMessageCount : unreadCount;
+          const showBadge = (route.name === 'Profile' || route.name === 'Messages') && badgeCount > 0;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -339,7 +341,7 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
                 {showBadge ? (
                   <View style={hostTabStyles.badge}>
                     <Text style={hostTabStyles.badgeText}>
-                      {unreadCount > 99 ? '99+' : unreadCount}
+                      {badgeCount > 99 ? '99+' : badgeCount}
                     </Text>
                   </View>
                 ) : null}

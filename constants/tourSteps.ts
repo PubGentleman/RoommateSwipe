@@ -46,12 +46,6 @@ export const TOUR_CONTENT = {
       description: 'Find any message across all your conversations.',
       position: 'below' as const,
     },
-    {
-      id: 'filters',
-      title: 'Filter Chats',
-      description: 'Switch between all chats, direct messages, and group threads.',
-      position: 'below' as const,
-    },
   ],
   hostDashboard: [
     {

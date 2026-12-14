@@ -702,3 +702,33 @@ export async function sendVoiceMessage(
   if (error) throw error;
   return data;
 }
+
+
+/**
+ * CTO-63 (Wave 1): the Messages tab badge counts unread MESSAGES (1:1 + group/inquiry threads), not notifications.
+ * 1:1: messages.read = false from the other person in my matches. Groups: group_messages from others whose read_by lacks me,
+ * in groups I belong to. Returns 0 on any error (the badge just hides).
+ */
+export async function getUnreadMessageCount(userId: string): Promise<number> {
+  if (!userId) return 0;
+  try {
+    const [{ data: matches }, { data: memberships }] = await Promise.all([
+      supabase.from('matches').select('id').or('user_id_1.eq.' + userId + ',user_id_2.eq.' + userId).limit(500),
+      supabase.from('group_members').select('group_id').eq('user_id', userId).limit(200),
+    ]);
+    const matchIds = (matches || []).map((m: any) => m.id);
+    const groupIds = (memberships || []).map((g: any) => g.group_id);
+    const [direct, group] = await Promise.all([
+      matchIds.length
+        ? supabase.from('messages').select('id', { count: 'exact', head: true }).in('match_id', matchIds).neq('sender_id', userId).eq('read', false)
+        : Promise.resolve({ count: 0 } as any),
+      groupIds.length
+        ? supabase.from('group_messages').select('id', { count: 'exact', head: true }).in('group_id', groupIds).neq('sender_id', userId)
+            .not('read_by', 'cs', '{' + userId + '}')
+        : Promise.resolve({ count: 0 } as any),
+    ]);
+    return ((direct as any)?.count || 0) + ((group as any)?.count || 0);
+  } catch {
+    return 0;
+  }
+}

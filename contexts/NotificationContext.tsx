@@ -1,3 +1,4 @@
+import { getUnreadMessageCount } from '../services/messageService';
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { StorageService } from '../utils/storage';
@@ -8,6 +9,8 @@ import { supabase } from '../lib/supabase';
 
 interface NotificationContextType {
   unreadCount: number;
+  /** CTO-63: unread chat messages (for the Messages tab badge). */
+  unreadMessageCount: number;
   refreshUnreadCount: () => Promise<void>;
   showToast: (toast: ToastNotification) => void;
   lastNotificationId: string | null;
@@ -15,6 +18,7 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType>({
   unreadCount: 0,
+  unreadMessageCount: 0,
   refreshUnreadCount: async () => {},
   showToast: () => {},
   lastNotificationId: null,
@@ -25,6 +29,7 @@ export const useNotificationContext = () => useContext(NotificationContext);
 export const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [currentToast, setCurrentToast] = useState<ToastNotification | null>(null);
   const [toastQueue, setToastQueue] = useState<ToastNotification[]>([]);
   const [lastNotificationId, setLastNotificationId] = useState<string | null>(null);
@@ -49,6 +54,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
   const refreshUnreadCount = useCallback(async () => {
     if (!user?.id) {
       setUnreadCount(0);
+      setUnreadMessageCount(0);
       return;
     }
     try {
@@ -56,6 +62,11 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
       setUnreadCount(count);
     } catch (error) {
       // silently fail
+    }
+    try {
+      setUnreadMessageCount(await getUnreadMessageCount(user.id));
+    } catch {
+      // the badge just hides
     }
   }, [user?.id]);
 
@@ -169,7 +180,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
   }, [user?.id, user?.onboardingStep]);
 
   return (
-    <NotificationContext.Provider value={useMemo(() => ({ unreadCount, refreshUnreadCount, showToast, lastNotificationId }), [unreadCount, refreshUnreadCount, showToast, lastNotificationId])}>
+    <NotificationContext.Provider value={useMemo(() => ({ unreadCount, unreadMessageCount, refreshUnreadCount, showToast, lastNotificationId }), [unreadCount, unreadMessageCount, refreshUnreadCount, showToast, lastNotificationId])}>
       {children}
       <NotificationToast notification={currentToast} onDismiss={handleDismissToast} />
     </NotificationContext.Provider>

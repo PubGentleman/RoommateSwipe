@@ -60,7 +60,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const tabStyles = createTabStyles(theme);
   const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
-  const { unreadCount } = useNotificationContext();
+  const { unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -81,9 +81,10 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? theme.primary : theme.tabIconDefault;
-          const messageBadge = route.name === 'Messages' && unreadCount > 0;
+          // CTO-63: the Messages badge is real unread messages, not notifications.
+          const messageBadge = route.name === 'Messages' && unreadMessageCount > 0;
           const showBadge = messageBadge;
-          const badgeValue = messageBadge ? unreadCount : 0;
+          const badgeValue = messageBadge ? unreadMessageCount : 0;
 
           const onPress = () => {
             const event = navigation.emit({

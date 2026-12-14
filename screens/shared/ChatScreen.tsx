@@ -33,10 +33,11 @@ import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/
 import FeatureGateModal from '../../components/FeatureGateModal';
 import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, FadeIn, FadeInDown } from 'react-native-reanimated';
-import { AdBanner } from '../../components/AdBanner';
 import { getDailyMessageCount, MESSAGING_LIMITS, getTimeUntilMidnight, incrementDailyColdMessageCount } from '../../utils/messagingUtils';
-import SmartUpgradePrompt from '../../components/SmartUpgradePrompt';
-import { getUpgradePromptData, shouldShowUpgradePrompt, type UpgradePromptData } from '../../services/upgradePromptService';
+import type { UpgradePromptData } from '../../services/upgradePromptService';
+import { SafeChatReminder } from '../../components/SafeChatReminder';
+import { useSafeChatBanner } from '../../hooks/useSafeChatBanner';
+import { detectOffPlatformRisk } from '../../utils/offPlatformCheck';
 import { calculateTrustScore } from '../../utils/trustScore';
 import { dispatchInsightTrigger } from '../../utils/insightRefresh';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -205,7 +206,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, watchAdForCredit, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
+  const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
@@ -257,6 +258,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const [meetupSuggestion, setMeetupSuggestion] = useState<any>(null);
   const [suggestionDismissed, setSuggestionDismissed] = useState(false);
   const [leakageDetected, setLeakageDetected] = useState(false);
+  const safeChat = useSafeChatBanner(conversationId);
   const [showChatActions, setShowChatActions] = useState(false);
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [counterProposalMessageId, setCounterProposalMessageId] = useState<string | null>(null);
@@ -363,7 +365,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const isConvUnlocked = canAccessConversation(user || null, conversationId);
   const canUnlock = hasFreeUnlockAvailable(user || null);
   const upgradePlan = getMessagingUpgradePlan(user || null);
-  const messagingLocked = !hasMessagingAccess && !isConvUnlocked;
+  // CTO-63: only COLD outbound is blocked. Replying to someone who wrote first is always allowed (server rule: draft 181).
+  const otherPartyHasWritten = messages.some((m) => m.senderId && m.senderId !== user?.id);
+  const messagingLocked = !hasMessagingAccess && !isConvUnlocked && !otherPartyHasWritten;
 
   const [inquiryStatus, setInquiryStatus] = useState<'pending' | 'accepted' | 'declined'>(
     inquiryGroup?.inquiryStatus || inquiryGroup?.inquiry_status || 'pending'
@@ -383,8 +387,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const renterLimits = getRenterPlanLimits(renterPlan);
   const dailyCount = user ? getDailyMessageCount(user) : 0;
   const dailyLimit = MESSAGING_LIMITS[userPlan].dailyMessages;
-  const isEliteUser = () => userPlan === 'elite';
-  const showLockedReadReceipt = !isEliteUser();
+  // CTO-63: read receipts are free for everyone (no Elite lock).
+  const showLockedReadReceipt = false;
   const userRole = user?.role || 'renter';
   const effectiveRole = userRole === 'host' ? (user?.hostType || 'host') : userRole;
   const hostPlan = getHostPlan();
@@ -954,21 +958,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   }, [editingMessageId, user?.id, editText, conversationId, isInquiryChat]);
 
   const handleStartRecording = useCallback(async () => {
-    if (userPlan === 'basic') {
-      setPaywallFeature('Voice Messages');
-      setShowPaywall(true);
-      return;
-    }
+    // CTO-63: voice messages are free for everyone.
     await startRecording();
-  }, [userPlan, startRecording]);
+  }, [startRecording]);
 
   const handleStopRecording = useCallback(async () => {
     const result = await stopRecording();
     if (result?.uri && user?.id && matchIdFromConversation) {
       try {
-        const maxDuration = userPlan === 'elite' ? 300000 : 60000;
+        const maxDuration = 300000;
         if (result.durationMs > maxDuration) {
-          await alert({ title: 'Too Long', message: `Voice messages are limited to ${userPlan === 'elite' ? '5' : '1'} minute(s).`, variant: 'warning' });
+          await alert({ title: 'Too Long', message: 'Voice messages are limited to 5 minutes.', variant: 'warning' });
           return;
         }
         const voiceMsg: Message = {
@@ -1202,41 +1202,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
   const lastAnalyzeRef = useRef<number>(0);
 
+  // CTO-63: the Anthropic analyze-chat-intent call (last 15 messages every 6 messages) is replaced by an on-device keyword check.
+  // No chat text leaves the phone for this. utils/offPlatformCheck.ts.
   const analyzeIntentAfterMessage = async () => {
-    if (isInquiryChat || conversationId.startsWith('group-')) return;
-    if (meetupSuggestion) return;
-    if (!otherUser) return;
-    if (messages.length < 6) return;
-    const now = Date.now();
-    if (now - lastAnalyzeRef.current < 5 * 60 * 1000) return;
-    if (messages.length % 6 !== 0) return;
-
-    lastAnalyzeRef.current = now;
-
-    try {
-      const sortedIds = [otherUser.id, user!.id].sort();
-      const response = await withTimeout(
-    supabase.functions.invoke('analyze-chat-intent', {
-        body: {
-          conversationId,
-          userId1: sortedIds[0],
-          userId2: sortedIds[1],
-          messages: messages.slice(-15).map(m => ({
-            content: m.text || m.content || '',
-            senderName: m.senderId === user!.id ? 'Me' : (otherUser.name || 'Them'),
-          })),
-        },
-      }),
-    30000,
-    'analyze-chat-intent'
-  );
-      if (response?.data?.leakageDetected) {
-        setLeakageDetected(true);
-      }
-      await loadMeetupSuggestion();
-    } catch (_e) {
-      console.log('Intent analysis skipped');
-    }
+    if (conversationId.startsWith('group-') && !isInquiryChat) return;
+    const recent = messages.slice(-15).map((m) => m.text || m.content || '');
+    if (detectOffPlatformRisk(recent).risky) setLeakageDetected(true);
   };
 
   const loadMessages = async () => {
@@ -1451,11 +1422,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       return;
     }
 
-    const isRenterChat = user.role !== 'host' && !isInquiryChat;
-    if (isRenterChat && !gateStatus.canMessage) {
-      setGateModal({ visible: true, feature: 'Messaging', requiredTier: 'gold' });
-      return;
-    }
+    // CTO-63: renters are free; no messaging tier gate.
 
     if (messagingLocked) {
       if (canUnlock) {
@@ -1472,36 +1439,14 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     if (isColdMessage && !coldMessageResponded) {
       const coldCheck = await canSendColdMessage();
       if (!coldCheck.canSend) {
-        const shouldUpgrade = await confirm({
-          title: 'Daily Limit Reached',
-          message: coldCheck.reason || "You've used all your messages for today. Resets at midnight.",
-          confirmText: 'Upgrade for More',
-          cancelText: 'OK',
-          variant: 'warning',
-        });
-        if (shouldUpgrade) {
-          setPaywallFeature('More Messages');
-          setShowPaywall(true);
-        }
+        await alert({ title: 'Daily limit reached', message: "You've sent today's new-conversation messages. You can send more tomorrow.", variant: 'warning' });
         return;
       }
     }
 
     if (!canSendMessage()) {
-      setUpgradePromptData(getUpgradePromptData('message_limit_reached', userPlan, {
-        used: dailyCount, limit: dailyLimit,
-      }));
       setShowDailyLimitModal(true);
       return;
-    }
-    if (dailyLimit > 0 && dailyCount >= dailyLimit * 0.8 && dailyCount < dailyLimit && !upgradePromptData) {
-      shouldShowUpgradePrompt('message_limit_approaching').then(canShow => {
-        if (canShow) {
-          setUpgradePromptData(getUpgradePromptData('message_limit_approaching', userPlan, {
-            used: dailyCount, limit: dailyLimit,
-          }));
-        }
-      });
     }
 
     const conversations = await StorageService.getConversations();
@@ -2024,8 +1969,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     }
 
     const isOwnMessage = msg.senderId === user?.id;
-    const showReadReceipt = isOwnMessage && isEliteUser();
-    const showLockedReceipt = isOwnMessage && showLockedReadReceipt;
+    const showReadReceipt = isOwnMessage;
     const isRead = msg.readAt || msg.read;
     const isHostMessage = isInquiryChat && inquiryGroup?.hostId && msg.senderId === inquiryGroup.hostId;
     const isHighlighted = msg.id === highlightedId;
@@ -2194,7 +2138,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
               style={[Typography.body, { color: isOwnMessage ? theme.text : theme.text }]}
-              onUpgradePress={() => navigation.navigate('Plans' as any)}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
@@ -2255,16 +2198,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   {isRead ? 'Read' : 'Sent'}
                 </ThemedText>
               </View>
-            ) : showLockedReceipt ? (
-              <Pressable
-                style={styles.readReceiptContainer}
-                onPress={() => { setPaywallFeature('Read Receipts'); setShowPaywall(true); }}
-                accessibilityLabel="Upgrade for read receipts"
-                accessibilityRole="button"
-              >
-                <Feather name="check" size={12} color={theme.textSecondary} />
-                <PlanBadgeInline plan="Elite" locked />
-              </Pressable>
             ) : null}
             <Text style={{ color: theme.textSecondary, fontSize: 10 }}>
               {formatTime(new Date(msg.timestamp))}
@@ -2628,11 +2561,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : (
             <>
-              {otherUser ? (
-                <Pressable onPress={() => setShowAskAbout(true)} style={styles.moreButton} accessibilityLabel="Ask AI about this person" accessibilityRole="button">
-                  <Feather name="cpu" size={20} color="#FF6B6B" />
-                </Pressable>
-              ) : null}
               <Pressable
                 onPress={() => {
                   const mid = matchIdFromConversation || conversationId;
@@ -2782,20 +2710,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         </Pressable>
       </Modal>
 
-      {!isInquiryChat && !canSeeOnlineStatus() ? (
-        <Pressable
-          style={[styles.premiumBanner, { backgroundColor: theme.backgroundSecondary }]}
-          onPress={() => setShowPaywall(true)}
-          accessibilityLabel="Upgrade to see online status"
-          accessibilityRole="button"
-        >
-          <Feather name="zap" size={18} color={theme.primary} />
-          <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: Spacing.sm, flex: 1 }]}>
-            Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
-          </ThemedText>
-          <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-        </Pressable>
-      ) : null}
+      {/* CTO-63: the renter upgrade banner is removed. Safety reminder (ported from live web c88a0e65), once per conversation, dismissible. */}
+      {safeChat.visible && !isSupportChat ? <SafeChatReminder onDismiss={safeChat.dismiss} /> : null}
 
       {!isInquiryChat && showGroupOption && otherUser ? (
         <Pressable
@@ -2908,7 +2824,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,107,107,0.1)', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md, marginHorizontal: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm }}>
           <Feather name="shield" size={16} color="#FF6B6B" />
           <ThemedText style={[Typography.caption, { color: '#FF6B6B', flex: 1 }]}>
-            Keep chatting here — your messages are private and backed up on Rhome.
+            Careful: never send money, a deposit or ID before you see the place in person. Keep chatting here so you can report problems.
           </ThemedText>
         </View>
       ) : null}
@@ -2978,7 +2894,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         />
       </View>
 
-      <AdBanner placement="chat_bottom" userPlan={userPlan} />
       {isColdMessage && !coldMessageResponded ? (
         <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.xs, backgroundColor: theme.backgroundRoot }}>
           <ThemedText style={[Typography.caption, { color: theme.textSecondary, textAlign: 'center' }]}>
@@ -3113,17 +3028,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </Text>
         </View>
       ) : null}
-      {upgradePromptData && !showDailyLimitModal ? (
-        <SmartUpgradePrompt
-          data={upgradePromptData}
-          variant="banner"
-          onUpgrade={() => {
-            setUpgradePromptData(null);
-            (navigation as any).navigate('Plans');
-          }}
-          onDismiss={() => setUpgradePromptData(null)}
-        />
-      ) : null}
       {isRecording ? (
         <Animated.View entering={FadeIn.duration(150)} style={styles.recordingOverlay}>
           <Animated.View style={[styles.recordingDot, { opacity: recordingDuration % 2 === 0 ? 1 : 0.4 }]} />
@@ -3257,23 +3161,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </>
         )}
       </View>
-      {userPlan === 'basic' && (
-        <View style={{ backgroundColor: theme.backgroundRoot, paddingBottom: 2, paddingHorizontal: 16 }}>
-          {dailyCount >= dailyLimit ? (
-            <ThemedText style={{ fontSize: 11, color: '#ef4444', textAlign: 'center' }}>
-              No messages left today — resets at midnight
-            </ThemedText>
-          ) : dailyLimit - dailyCount <= 5 ? (
-            <ThemedText style={{ fontSize: 11, color: '#ff6b5b', textAlign: 'center' }}>
-              {dailyLimit - dailyCount} messages left today
-            </ThemedText>
-          ) : (
-            <ThemedText style={{ fontSize: 11, color: theme.textFaint, textAlign: 'center' }}>
-              {dailyCount} / {dailyLimit} messages today
-            </ThemedText>
-          )}
-        </View>
-      )}
 
       <RhomeAISheet
         visible={showAISheet}
@@ -3487,21 +3374,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       <Modal visible={showDailyLimitModal} transparent animationType="fade" onRequestClose={() => setShowDailyLimitModal(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }} onPress={() => { setShowDailyLimitModal(false); setUpgradePromptData(null); }} accessibilityLabel="Close" accessibilityRole="button">
           <View onStartShouldSetResponder={() => true} accessibilityRole="none">
-            {upgradePromptData ? (
-              <SmartUpgradePrompt
-                data={upgradePromptData}
-                variant="card"
-                onUpgrade={() => {
-                  setShowDailyLimitModal(false);
-                  setUpgradePromptData(null);
-                  (navigation as any).navigate('Plans');
-                }}
-                onDismiss={() => {
-                  setShowDailyLimitModal(false);
-                  setUpgradePromptData(null);
-                }}
-              />
-            ) : null}
+            <View style={{ backgroundColor: theme.backgroundSecondary, borderRadius: 16, padding: 20 }}>
+              <ThemedText style={[Typography.h3, { marginBottom: 8 }]}>Daily limit reached</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 21 }}>You can send more messages tomorrow.</ThemedText>
+            </View>
           </View>
         </Pressable>
       </Modal>
@@ -3517,30 +3393,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               Active Chat Limit
             </ThemedText>
             <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: 24 }]}>
-              {userPlan === 'basic'
-                ? 'Basic users can have 3 active chats at once. Close a chat to start a new one, or upgrade.'
-                : `You've reached your 10 active chat limit. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`}
+              {"You've reached the active chat limit. Close a chat to start a new one."}
             </ThemedText>
-            <Pressable
-              style={{ backgroundColor: theme.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginBottom: 12 }}
-              onPress={() => {
-                setShowChatLimitModal(false);
-                (navigation as any).navigate('Plans');
-              }}
-              accessibilityLabel="Optional upgrades"
-              accessibilityRole="button"
-            >
-              <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                Optional upgrades
-              </ThemedText>
-            </Pressable>
             <Pressable
               style={{ paddingVertical: 14, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: theme.border }}
               onPress={() => setShowChatLimitModal(false)}
               accessibilityLabel="Maybe later"
               accessibilityRole="button"
             >
-              <ThemedText style={[Typography.h3, { color: theme.textSecondary }]}>Maybe Later</ThemedText>
+              <ThemedText style={[Typography.h3, { color: theme.textSecondary }]}>OK</ThemedText>
             </Pressable>
           </View>
         </View>

@@ -1,3 +1,4 @@
+import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
@@ -106,7 +107,7 @@ export default function WebMessagesScreen() {
   const [convLoading, setConvLoading] = useState(true);
   const [convError, setConvError] = useState<string | null>(null);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'all' | 'roommates' | 'hosts' | 'groups'>('all');
+  const tab = 'all' as 'all' | 'roommates' | 'hosts' | 'groups';
   const [search, setSearch] = useState('');
 
   const [messages, setMessages] = useState<DBMessage[]>([]);
@@ -347,15 +348,7 @@ export default function WebMessagesScreen() {
           />
         </View>
 
-        <View style={s.filterTabs}>
-          {(['all', 'roommates', 'hosts', 'groups'] as const).map((t) => (
-            <Pressable key={t} style={[s.filterTab, tab === t && s.filterTabActive]} onPress={() => setTab(t)}>
-              <Text style={[s.filterTabText, tab === t && s.filterTabTextActive]}>
-                {t === 'all' ? 'All' : t === 'roommates' ? 'Roommates' : t === 'hosts' ? 'Hosts' : 'Groups'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        {/* CTO-63: one inbox (no filter tabs), same as the phone; each row has a tag. */}
 
         <RenterInvitesPanel compact />
         <ScrollView style={{ flex: 1 }}>
@@ -400,7 +393,12 @@ export default function WebMessagesScreen() {
                   <Avatar initials={initialsFor(name)} size={48} gradient={grad} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                        <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink3, borderWidth: 1, borderColor: C.line, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">
+                          {chatRowTag({ id: c.matchId, isInquiryThread: !!((c as any).hostId || (c as any).isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle), isGroup: !!(c as any).groupId })}
+                        </Text>
+                      </View>
                       <Text style={[s.rowTime, c.unreadCount ? { color: C.primary, fontWeight: '700' } : null]}>
                         {formatRelativeTime(c.lastMessageAt)}
                       </Text>

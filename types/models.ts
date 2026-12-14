@@ -624,14 +624,6 @@ export interface User {
     superLikerPhoto?: string;
     superLikedAt: string;
   }>;
-  adCredits?: {
-    rewinds: number;
-    superLikes: number;
-    boosts: number;
-    messages: number;
-    totalAdsWatched: number;
-    lastAdWatched?: string;
-  };
   freeMessageUnlockUsed?: boolean;
   freeMessageUnlockConversationId?: string;
   freeMessageUnlockUsedAt?: string;
