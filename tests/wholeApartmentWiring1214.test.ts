@@ -25,7 +25,7 @@ describe('Whole-apartment wiring (CTO-55)', () => {
     expect(read('services/listingInterestService.ts')).toContain('interestErrorText(error');
     expect(read('services/apartmentInquiryService.ts')).toContain("interestErrorText(error, 'Could not send.')");
   });
-  it('server limit drafted (50 / rolling 24h, shared), not in 161 any more', () => {
+  it('server limit drafted (50 / rolling 24h, shared); 182 drops the live 20/day check from 161', () => {
     const d = read('supabase/drafts/fixes/182_hidden_interest_limit.sql');
     expect(d).toContain(">= 50");
     expect(d).toContain("interval '24 hours'");
@@ -33,7 +33,14 @@ describe('Whole-apartment wiring (CTO-55)', () => {
     expect(d).toContain('BEFORE INSERT ON public.interest_cards');
     expect(d).toContain('BEFORE INSERT ON public.apartment_inquiries');
     expect(read('supabase/drafts/fixes/182_hidden_interest_limit.rollback.sql')).toContain('DROP TRIGGER IF EXISTS interest_cards_hidden_limit');
-    expect(read('supabase/drafts/fixes/161_apartment_inquiries.sql')).not.toContain('v_recent >= 20');
+    // 161 is live (Dec 7) and stays as applied; 182 replaces send_apartment_inquiry without the inline 20/day check,
+    // and its rollback puts the live version back.
+    expect(read('supabase/drafts/fixes/161_apartment_inquiries.sql')).toContain('v_recent >= 20');
+    expect(d).toContain('CREATE OR REPLACE FUNCTION public.send_apartment_inquiry(');
+    expect(d).not.toContain('v_recent >= 20');
+    const rb = read('supabase/drafts/fixes/182_hidden_interest_limit.rollback.sql');
+    expect(rb).toContain('CREATE OR REPLACE FUNCTION public.send_apartment_inquiry(');
+    expect(rb).toContain('v_recent >= 20');
   });
   it('host inbox: best fit first (budget covers rent, then what they shared, then newest)', () => {
     const rows = [
