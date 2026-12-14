@@ -11,6 +11,8 @@ import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
+import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
@@ -215,6 +217,14 @@ export default function WebHostInquiriesScreen() {
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <H2>Inquiries</H2>
         <Sub>Renters reaching out about your listings</Sub>
+        <View style={{ marginTop: 16 }}>
+          <HostApartmentInquiries
+            p={WEB_WHOLE_PALETTE}
+            listingId={listingFilter === 'all' ? null : listingFilter}
+            confirm={(message) => Promise.resolve(confirmAction(message))}
+            onOpenChat={(matchId, otherId, otherName) => navigation.navigate('WebChat', { matchId, otherId, otherName })}
+          />
+        </View>
 
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
           {(['all', 'pending', 'accepted', 'passed'] as FilterStatus[]).map(t => (

@@ -18,6 +18,9 @@ import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
+import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
+import { isWholeUnit } from '../../utils/wholeApartment';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -100,6 +103,9 @@ export default function WebListingDetailScreen() {
     await toggle(property.id);
     notify(isSaved(property.id) ? 'Removed from saved' : 'Saved to your list');
   }, [property, isSaved, toggle]);
+
+  // CTO-55: whole-unit listings use the tour request / message sheet (draft 161).
+  const [aptSheet, setAptSheet] = useState<null | 'tour' | 'message'>(null);
 
   const onContact = useCallback(async () => {
     if (!property?.hostId) return;
@@ -266,7 +272,15 @@ export default function WebListingDetailScreen() {
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
             <ApartmentFitRow result={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
             <View style={{ height: 16 }} />
-            <Button label="Contact host" onPress={onContact} />
+            {isWholeUnit(property as any) && authUser?.id !== property.hostId ? (
+              <>
+                <Button label="Request a tour" onPress={() => (authUser ? setAptSheet('tour') : nav.navigate('Login'))} />
+                <View style={{ height: 8 }} />
+                <Button label="Message host" onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
+              </>
+            ) : (
+              <Button label="Contact host" onPress={onContact} />
+            )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
             <View style={{ height: 8 }} />
@@ -297,6 +311,17 @@ export default function WebListingDetailScreen() {
           </Card>
         </View>
       </View>
+      {aptSheet && property ? (
+        <ApartmentInquirySheet
+          visible={!!aptSheet}
+          initialKind={aptSheet}
+          listingId={property.id}
+          listingTitle={property.title}
+          p={WEB_WHOLE_PALETTE}
+          onClose={() => setAptSheet(null)}
+          onSent={(r) => { setAptSheet(null); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
+        />
+      ) : null}
       <ReportBlockSheet
         visible={reportOpen}
         onClose={() => setReportOpen(false)}

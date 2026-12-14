@@ -2339,32 +2339,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(updatedUser);
   };
 
+  // CTO-55 (Dec 14 2026): renters have no visible "I'm Interested" cap and no paid way around one. The server keeps a
+  // hidden anti-spam limit (draft 182) and the send path shows a generic line if it is ever hit.
   const canSendInterest = async (): Promise<{ canSend: boolean; remaining: number; reason?: string }> => {
     if (!user) return { canSend: false, remaining: 0, reason: 'Not logged in' };
-
-    const plan = betaPlan(user.subscription?.plan || 'basic');
-    const status = user.subscription?.status || 'active';
-
-    if ((plan === 'plus' || plan === 'elite') && status === 'active') {
-      return { canSend: true, remaining: -1 };
-    }
-
-    const DAILY_LIMIT = isPlaceSeeker() ? 15 : 5;
-    const cards = await StorageService.getInterestCardsForRenter(user.id);
-    const now = new Date();
-    const todayCards = cards.filter(card => {
-      const created = new Date(card.createdAt);
-      return created.getFullYear() === now.getFullYear() &&
-        created.getMonth() === now.getMonth() &&
-        created.getDate() === now.getDate();
-    });
-
-    const remaining = Math.max(0, DAILY_LIMIT - todayCards.length);
-    if (remaining <= 0) {
-      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' };
-    }
-
-    return { canSend: true, remaining };
+    return { canSend: true, remaining: -1 };
   };
 
   // Super Interests: the balance lives on the server (draft 75 super_interest_balances, read via get_my_super_interest_balance).

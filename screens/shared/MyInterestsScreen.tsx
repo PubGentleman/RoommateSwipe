@@ -198,7 +198,7 @@ export const MyInterestsScreen = () => {
     if (!user) return;
     const limitCheck = await canSendInterest();
     if (!limitCheck.canSend) {
-      await showAlert({ title: 'Daily Limit Reached', message: limitCheck.reason || 'Upgrade to send more interest cards.', variant: 'warning' });
+      await showAlert({ title: 'Please try again later', message: limitCheck.reason || 'Please try again later.', variant: 'warning' });
       return;
     }
     try {

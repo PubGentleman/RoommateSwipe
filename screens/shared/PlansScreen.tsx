@@ -79,7 +79,7 @@ const PLAN_FEATURES_ROOMMATE: Record<RenterPlan, { icon: string; label: string }
 const PLAN_FEATURES_PLACE: Record<RenterPlan, { icon: string; label: string }[]> = {
   free: [
     { icon: 'search', label: 'Unlimited listing views' },
-    { icon: 'heart', label: '15 interests per day' },
+    { icon: 'heart', label: 'Unlimited interests' },
     { icon: 'message-circle', label: '10 active chats' },
     { icon: 'message-square', label: '10 cold messages per month' },
     { icon: 'cpu', label: 'Pi apartment advisor (10/day)' },

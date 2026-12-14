@@ -1,6 +1,7 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MessagesScreen } from '../screens/shared/MessagesScreen';
+import MyApartmentsScreen from '../screens/renter/MyApartmentsScreen';
 import { ChatScreen } from '../screens/shared/ChatScreen';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 
@@ -18,6 +19,7 @@ import ConversationMediaScreen from '../screens/shared/ConversationMediaScreen';
 
 export type MessagesStackParamList = {
   MessagesList: { role?: 'host' | 'renter' };
+  MyApartments: undefined;
   Chat: {
     conversationId: string;
     otherUser?: RoommateProfile;
@@ -55,6 +57,7 @@ export const MessagesStackNavigator = () => {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MessagesList" component={MessagesScreen} />
       <Stack.Screen name="Chat" component={ChatScreenWithBoundary} />
+      <Stack.Screen name="MyApartments" component={MyApartmentsScreen} />
       <Stack.Screen name="CreateGroup" component={CreateGroupScreen} />
       <Stack.Screen name="GroupInvite" component={GroupInviteScreen} />
       <Stack.Screen name="PromoteAdmin" component={PromoteAdminScreen} />

@@ -3,8 +3,8 @@
 -- every step also posts a normal chat message, so the conversation stays in Messages.
 --
 -- Rhome is not a broker: no screening, no credit check, no application fee, no charge of any kind. There is no plan limit
--- here (hosts are reached for free through listing inquiries, same as web "Contact host" today); only an anti-spam cap of
--- 20 new inquiries per renter per 24 hours.
+-- here (hosts are reached for free through listing inquiries, same as web "Contact host" today). The only cap is the
+-- hidden anti-spam limit in draft 182 (Dec 14 2026: 50 per renter per rolling 24h, shared with listing interests).
 --
 -- Status: sent -> viewed (host opened it) -> replied (host wrote in the chat) -> tour_proposed (host suggested a time)
 --         -> tour_scheduled (host confirmed one of the renter's times, or the renter accepted the host's time)
@@ -155,10 +155,7 @@ BEGIN
   -- An open inquiry for this listing already: a tour request upgrades it (new times), a message is just posted in the chat.
   SELECT * INTO v_row FROM public.apartment_inquiries
    WHERE renter_id = v_uid AND listing_id = l.id AND status NOT IN ('declined', 'closed') FOR UPDATE;
-  IF v_row.id IS NULL THEN
-    SELECT count(*) INTO v_recent FROM public.apartment_inquiries WHERE renter_id = v_uid AND created_at > now() - interval '24 hours';
-    IF v_recent >= 20 THEN RAISE EXCEPTION 'You have sent 20 inquiries in the last 24 hours. Please try again tomorrow.' USING errcode = 'P0001'; END IF;
-  END IF;
+  -- Anti-spam: the hidden 50 / rolling 24h limit lives in draft 182 (BEFORE INSERT trigger, shared with listing interests).
 
   -- Find or open the renter<->host chat (one thread per pair).
   SELECT m.id, m.status INTO v_match, v_mstatus FROM public.matches m

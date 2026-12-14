@@ -173,6 +173,7 @@ import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
 import WebHostSubscriptionScreen from '../screens/web/WebHostSubscriptionScreen';
 import WebCompatibilityMatrixScreen from '../screens/web/WebCompatibilityMatrixScreen';
 import WebSavedListingsScreen from '../screens/web/WebSavedListingsScreen';
+import WebMyApartmentsScreen from '../screens/web/WebMyApartmentsScreen';
 import WebSavedSearchesScreen from '../screens/web/WebSavedSearchesScreen';
 import WebTeamManagementScreen from '../screens/web/WebTeamManagementScreen';
 import WebTermsOfServiceScreen from '../screens/web/WebTermsOfServiceScreen';
@@ -221,6 +222,7 @@ export type RootStackParamList = {
   LifestyleQuestions: undefined;
   JoinTeam: { inviteId: string };
   WebMessages: undefined;
+  WebMyApartments: undefined;
   WebProfileBoost: undefined;
 };
 
@@ -801,6 +803,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebCompatibilityMatrix" component={WebCompatibilityMatrixScreen} />
             <Stack.Screen name="WebListingDetail" component={WebListingDetailScreen} />
             <Stack.Screen name="WebSavedListings" component={roleScreen('WebSavedListings', WebSavedListingsScreen)} />
+            <Stack.Screen name="WebMyApartments" component={WebMyApartmentsScreen} />
             <Stack.Screen name="WebSavedSearches" component={roleScreen('WebSavedSearches', WebSavedSearchesScreen)} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />

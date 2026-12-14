@@ -22,15 +22,17 @@ import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
+import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
   if (Platform.OS === 'web') return <WebHostInquiriesScreen />;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user, canRespondToInquiry, useInquiryResponse, getHostPlan } = useAuth();
-  const { alert: showAlert } = useConfirm();
+  const { alert: showAlert, confirm: askConfirm } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -476,6 +478,15 @@ export const HostInquiriesScreen = () => {
             <Text style={[styles.statNum, { color: theme.textFaint }]}>{passedCount}</Text>
             <Text style={styles.statLabel}>Passed</Text>
           </View>
+        </View>
+
+        {/* CTO-55: whole-apartment tour requests and inquiries (draft 161), best fit first. */}
+        <View style={{ paddingHorizontal: 16 }}>
+          <HostApartmentInquiries
+            p={isDark ? WA_DARK : WA_LIGHT}
+            confirm={(message) => askConfirm({ title: 'Are you sure?', message, confirmText: 'Yes' })}
+            onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', { conversationId: matchId, otherUser: { id: otherId, name: otherName } })}
+          />
         </View>
 
         <View style={styles.filterWrap}>

@@ -1,10 +1,11 @@
 /**
  * Whole-apartment tour requests and inquiries (draft 161). Thin wrappers over the server functions; the server checks
- * everything (whole unit, not your own listing, blocks, 1-3 times within 60 days, one open inquiry per listing, 20/day
- * anti-spam cap). No charge of any kind, no screening, no score attached.
+ * everything (whole unit, not your own listing, blocks, 1-3 times within 60 days, one open inquiry per listing, and a
+ * hidden anti-spam limit, draft 182). No charge of any kind, no screening, no score attached.
  */
 import { supabase } from '../lib/supabase';
 import type { InquiryStatus, ShareChoice } from '../utils/wholeApartment';
+import { interestErrorText } from '../utils/interestLimit';
 
 export const INQUIRIES_NOT_LIVE_TEXT = 'Tour requests are not switched on yet. Please message the host for now.';
 
@@ -62,7 +63,7 @@ export async function sendApartmentInquiry(args: {
     p_note: args.note && args.note.trim() ? args.note.trim().slice(0, 500) : null,
     p_share: { move_in: !!args.share.move_in, household: !!args.share.household, pets: !!args.share.pets, budget: !!args.share.budget },
   });
-  if (error) { if (isMissingRpc(error)) throw new Error(INQUIRIES_NOT_LIVE_TEXT); throw new Error(error.message || 'Could not send.'); }
+  if (error) { if (isMissingRpc(error)) throw new Error(INQUIRIES_NOT_LIVE_TEXT); throw new Error(interestErrorText(error, 'Could not send.')); }
   const d: any = data || {};
   return { inquiryId: d.inquiry_id, matchId: d.match_id, status: d.status, upgraded: !!d.upgraded, isNew: !!d.new };
 }

@@ -91,6 +91,9 @@ import FeatureGateModal from '../../components/FeatureGateModal';
 import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
+import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { isWholeRenterProfile, isWholeUnit } from '../../utils/wholeApartment';
 const ACCENT = '#FF6B6B';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
@@ -146,7 +149,7 @@ const getAvatarGradient = (id: string): [string, string] => {
 import WebExploreScreen from '../web/WebExploreScreen';
 export const ExploreScreen = () => {
   if (Platform.OS === 'web') return <WebExploreScreen />;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const webStyles = createWebStyles(theme);
   const { user, canSendInterest, canSendSuperInterest, canViewListing, useListingView, blockUser: blockUserLocal } = useAuth();
@@ -194,6 +197,8 @@ export const ExploreScreen = () => {
   const [interestMap, setInterestMap] = useState<Map<string, InterestCard>>(new Map());
   const [discoverableGroups, setDiscoverableGroups] = useState<Map<string, number>>(new Map());
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
+  // CTO-55: whole-apartment renters on a whole-unit listing get the tour request / message sheet (draft 161).
+  const [aptSheetFor, setAptSheetFor] = useState<Property | null>(null);
   const [showInterestConfirmation, setShowInterestConfirmation] = useState(false);
   const [sendingInterest, setSendingInterest] = useState(false);
   const [isSuperInterest, setIsSuperInterest] = useState(false);
@@ -706,16 +711,19 @@ export const ExploreScreen = () => {
     if (property) setSelectedProperty(property);
     const result = await canSendInterest();
     if (!result.canSend) {
+      // CTO-55: no paywall for renters. Only a signed-out user lands here.
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      setPaywallFeature('Unlimited Interests');
-      setPaywallPlan('plus');
-      setShowPaywall(true);
+      await showAlert({ title: 'Please sign in again', message: result.reason || 'Please try again.', variant: 'warning' });
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (isWholeRenterProfile((user as any)?.profileData) && isWholeUnit(target as any)) {
+      setAptSheetFor(target);
+      return;
+    }
     setInterestNote('');
     setShowUnifiedInterestSheet(true);
-  }, [user, selectedProperty, canSendInterest]);
+  }, [user, selectedProperty, canSendInterest, showAlert]);
 
   const handleSendUnifiedInterest = async (note: string) => {
     if (!user || !selectedProperty) return;
@@ -2615,6 +2623,23 @@ export const ExploreScreen = () => {
         }}
         onDismiss={() => setShowPaywall(false)}
       />
+
+      {aptSheetFor ? (
+        <ApartmentInquirySheet
+          visible={!!aptSheetFor}
+          listingId={aptSheetFor.id}
+          listingTitle={aptSheetFor.title}
+          p={isDark ? WA_DARK : WA_LIGHT}
+          onClose={() => setAptSheetFor(null)}
+          onSent={async (r) => {
+            setAptSheetFor(null);
+            await showAlert({
+              title: r.kind === 'tour' ? 'Tour request sent' : 'Message sent',
+              message: 'The host will see it in their inbox. Track it in Messages, My apartments.',
+            });
+          }}
+        />
+      ) : null}
 
       <Modal
         visible={showUnifiedInterestSheet}

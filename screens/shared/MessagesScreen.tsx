@@ -21,6 +21,7 @@ import { getMyInquiryGroups } from '../../services/groupService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Group } from '../../types/models';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import CoachMarkOverlay from '../../components/CoachMark';
 import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
@@ -1095,6 +1096,12 @@ export const MessagesScreen = () => {
                 onPress={handleSearchToggle}
               />
             </View>
+            {!isHostMode && isWholeRenterProfile((user as any)?.profileData) ? (
+              <HeaderIconButton
+                icon="home"
+                onPress={() => (navigation as any).navigate('MyApartments')}
+              />
+            ) : null}
             {!isHostMode ? (
               <HeaderIconButton
                 icon="edit-2"

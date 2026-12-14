@@ -350,3 +350,21 @@ export function fmtTourTime(iso?: string | null): string {
   if (isNaN(d.getTime())) return '';
   return d.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
 }
+
+/* ---------------------------------------------------------------- host inbox order (CTO-55) --------------------- */
+/**
+ * Cheap best-fit-first order for a host's open apartment inquiries, using only what the renter chose to share:
+ * budget that covers the rent first, then budget unknown, then budget below the rent; ties go to whoever shared more,
+ * then newest. No score is shown to anyone; this only orders the list. Fuller fit (pets vs policy, move-in vs
+ * availability) is Wave 2.
+ */
+export function inquiryFitRank(r: { shared?: any; rent?: number | null }): number {
+  const s = r.shared || {};
+  const max = Number(s.budget_max); const rent = Number(r.rent);
+  const budget = max > 0 && rent > 0 ? (max >= rent ? 0 : 2) : 1;
+  const sharedCount = ['move_in_date', 'household_size', 'pets', 'budget_max'].filter((k) => s[k] != null && s[k] !== '').length;
+  return budget * 10 + (4 - sharedCount);
+}
+export function sortInquiriesBestFit<T extends { shared?: any; rent?: number | null; createdAt: string }>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => inquiryFitRank(a) - inquiryFitRank(b) || (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+}

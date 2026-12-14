@@ -11,7 +11,7 @@ import {
   listHostApartmentInquiries, markApartmentInquiriesViewed, hostRespondApartmentInquiry, type ApartmentInquiry, type HostAction,
 } from '../../services/apartmentInquiryService';
 import {
-  INQUIRY_STATUS_TONE, inquiryStatusLabel, isOpenInquiry, fmtTourTime, sharedSummaryLines, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso,
+  INQUIRY_STATUS_TONE, inquiryStatusLabel, isOpenInquiry, sortInquiriesBestFit, fmtTourTime, sharedSummaryLines, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso,
 } from '../../utils/wholeApartment';
 
 export default function HostApartmentInquiries({
@@ -48,7 +48,7 @@ export default function HostApartmentInquiries({
   useEffect(() => { load(); }, [load]);
 
   const scoped = listingId ? rows.filter((r) => r.listingId === listingId) : rows;
-  const open = scoped.filter((r) => isOpenInquiry(r.status));
+  const open = sortInquiriesBestFit(scoped.filter((r) => isOpenInquiry(r.status)));
   const past = scoped.filter((r) => !isOpenInquiry(r.status));
   useEffect(() => { onCount?.(open.length); }, [open.length]);
 

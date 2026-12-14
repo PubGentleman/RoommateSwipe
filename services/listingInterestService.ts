@@ -7,6 +7,7 @@
  */
 import { supabase } from '../lib/supabase';
 import { sendSuperInterestServer } from './superInterestCreditsService';
+import { interestErrorText } from '../utils/interestLimit';
 
 export type ListingInterestInput = {
   renterId: string;
@@ -70,5 +71,5 @@ export async function sendListingInterest(i: ListingInterestInput): Promise<List
       .maybeSingle();
     if ((existing as any)?.id) return { ok: true, cardId: String((existing as any).id), alreadySent: true };
   }
-  return { ok: false, message: (error as any)?.message || 'Could not send your interest. Please try again.' };
+  return { ok: false, message: interestErrorText(error, 'Could not send your interest. Please try again.') };
 }
