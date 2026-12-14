@@ -54,7 +54,8 @@ describe('renter payments stay off', () => {
     for (const [f, phrases] of Object.entries(banned)) {
       const s = read(f);
       for (const b of phrases) expect(s, `${f} still has: ${b}`).not.toContain(b);
-      expect(s, f).toMatch(/Coming soon|Buy at rhomeapp\.io/);
+      expect(s, f).toMatch(/Coming soon|Not available in the app yet/);
+      expect(s, f).not.toMatch(/(buy|bought) (at|on) rhomeapp\.io/i);
       expect(s, f).toMatch(/disabled\s*\n\s*accessibilityState=\{\{ disabled: true \}\}/);
     }
 

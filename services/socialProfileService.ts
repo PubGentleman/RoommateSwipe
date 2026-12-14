@@ -1,3 +1,4 @@
+import { PUBLIC_WEB_ORIGIN } from '../utils/publicLinks';
 import { supabase } from '../lib/supabase';
 import { displayNameOf } from '../utils/displayName';
 
@@ -120,7 +121,7 @@ export async function updateTagline(userId: string, tagline: string) {
 }
 
 export function getProfileShareLink(slug: string): string {
-  return `https://rhome.app/u/${slug}`;
+  return PUBLIC_WEB_ORIGIN + '/u/' + encodeURIComponent(slug);
 }
 
 export async function trackProfileShare(userId: string, via: string, platform?: string) {

@@ -1,3 +1,4 @@
+import { canonicalRoomType } from '../../utils/listingKinds';
 import { useEffect, useState, useCallback } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { getListings } from '../../services/listingService';
@@ -72,9 +73,10 @@ function formatPrice(rent: number): string {
 }
 
 function formatType(roomType?: string): WebListing['type'] {
-  const r = (roomType || '').toLowerCase();
-  if (r === 'private' || r === 'room') return 'Private Room';
-  if (r === 'shared') return 'Shared Room';
+  // Phone listings use 'shared_room' (it used to fall through to "Entire Unit").
+  const k = canonicalRoomType(roomType);
+  if (k === 'room') return 'Private Room';
+  if (k === 'shared_room') return 'Shared Room';
   return 'Entire Unit';
 }
 

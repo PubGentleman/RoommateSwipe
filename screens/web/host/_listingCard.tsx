@@ -99,7 +99,7 @@ export function ListingCard({
         <LinearGradient colors={['transparent', 'rgba(0,0,0,0.7)']} style={s.photoGradient} />
         <View style={[s.statusBadge, { backgroundColor: sColor }]}>
           <View style={s.statusDot} />
-          <Text style={s.statusBadgeText}>{statusLabel(status)}</Text>
+          <Text style={s.statusBadgeText}>{p.isDraft ? 'Draft' : statusLabel(status)}</Text>
         </View>
         <View style={s.priceOnPhoto}>
           <Text style={s.priceText}>${p.price?.toLocaleString()}<Text style={s.pricePeriod}>/mo</Text></Text>

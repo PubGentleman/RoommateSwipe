@@ -7,7 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { getCompanyAgents, getListingViewStats, getAgentStats } from '../../../services/listingService';
 
-type Listing = { id: string; address: string; neighborhood: string | null; created_at: string; rented_at?: string | null; is_active?: boolean; is_rented?: boolean; is_paused?: boolean };
+type Listing = { id: string; address: string; neighborhood: string | null; created_at: string; rented_date?: string | null; is_active?: boolean; is_rented?: boolean; is_paused?: boolean };
 type Placement = { id: string; agent_id: string; listing_id: string; completed_at: string };
 
 const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
@@ -74,10 +74,12 @@ export default function WebCompanyAnalyticsScreen() {
       const sixMonthsAgo = new Date(); sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5); sixMonthsAgo.setDate(1); sixMonthsAgo.setHours(0, 0, 0, 0);
 
       const [listingsRes, agentsList, stats] = await Promise.all([
-        supabase.from('listings').select('id, address, neighborhood, created_at, rented_at, is_active, is_rented, is_paused').eq('host_id', user.id),
+        supabase.from('listings').select('id, address, neighborhood, created_at, rented_date, is_active, is_rented, is_paused').eq('host_id', user.id),
         getCompanyAgents(user.id).catch(() => []),
         getAgentStats(user.id).catch(() => []),
       ]);
+      // It used to ignore this error (it selected a column that does not exist), so every metric showed 0.
+      if ((listingsRes as any).error) throw (listingsRes as any).error;
       const allListings = ((listingsRes.data as Listing[]) || []);
       const listingIds = allListings.map(l => l.id);
 
@@ -143,9 +145,9 @@ export default function WebCompanyAnalyticsScreen() {
   const placementsYTD = placements.length;
   // No placement/commission fee (Errol, Nov 30 2026) — the old "Commission (This Quarter)" card is gone.
   const avgTimeToFillDays = useMemo(() => {
-    const filled = listings.filter(l => l.rented_at && l.created_at);
+    const filled = listings.filter(l => l.rented_date && l.created_at);
     if (filled.length === 0) return 0;
-    const days = filled.map(l => Math.max(0, Math.floor((new Date(l.rented_at!).getTime() - new Date(l.created_at).getTime()) / 86400000)));
+    const days = filled.map(l => Math.max(0, Math.floor((new Date(l.rented_date!).getTime() - new Date(l.created_at).getTime()) / 86400000)));
     return Math.round(days.reduce((a, b) => a + b, 0) / days.length);
   }, [listings]);
   const totalViews = useMemo(() => viewsByMonth.reduce((s, m) => s + m.count, 0), [viewsByMonth]);

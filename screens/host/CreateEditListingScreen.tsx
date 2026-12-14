@@ -18,7 +18,7 @@ import { Property, HostSubscriptionData } from '../../types/models';
 import { ListingLimitModal, OverageModal } from '../../components/ListingLimitModal';
 import { US_STATES } from '../../utils/locationData';
 import { Spacing, BorderRadius } from '../../constants/theme';
-import { createListing as createListingSupa, updateListing as updateListingSupa, getListing, deleteListing as deleteListingSupa, mapListingToProperty, getCompanyAgents } from '../../services/listingService';
+import { createListing as createListingSupa, updateListing as updateListingSupa, getListing, deleteListing as deleteListingSupa, mapListingToProperty, getCompanyAgents, countActiveListings } from '../../services/listingService';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { formatDate } from '../../utils/dateUtils';
 import { geocodeAddress } from '../../utils/transitService';
@@ -120,6 +120,7 @@ export const CreateEditListingScreen = () => {
   const propertyId = route.params?.propertyId;
   const isEditing = !!propertyId;
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
+  const [serverActiveCount, setServerActiveCount] = useState<number | null>(null);
   const [existingIsPaused, setExistingIsPaused] = useState(false);
   const [existingIsRented, setExistingIsRented] = useState(false);
 
@@ -408,6 +409,8 @@ export const CreateEditListingScreen = () => {
     }
     if (user) {
       StorageService.getHostSubscription(user.id).then(sub => setHostSub(sub));
+      // Real live-listing count from the server (the device counter in hostSub was never updated, so the cap never triggered).
+      countActiveListings(user.id).then(setServerActiveCount);
       if (user.hostType === 'company') {
         getCompanyAgents(user.id).then(agents => setCompanyAgents(agents));
       }
@@ -611,11 +614,13 @@ export const CreateEditListingScreen = () => {
     }
 
     if (!isEditing) {
-      if (!hostSub) {
+      const liveCount = user?.id ? await countActiveListings(user.id) : null;
+      if (!hostSub || liveCount === null) {
         await showAlert({ title: 'Unable to verify plan', message: 'Please try again in a moment.', variant: 'warning' });
         return;
       }
-      const capResult = canAddListing(hostSub.activeListingCount || 0);
+      setServerActiveCount(liveCount);
+      const capResult = canAddListing(liveCount);
       if (!capResult.allowed) {
         setLimitMessage(capResult.reason || 'You have reached your listing limit.');
         setShowLimitModal(true);
@@ -697,7 +702,8 @@ export const CreateEditListingScreen = () => {
         neighborhood: neighborhood.trim() || undefined,
         zip_code: zipCode.trim() || undefined,
         room_type: roomType,
-        listing_type: roomType === 'entire' ? 'entire_apartment' : roomType === 'shared_room' ? 'shared_room' : 'room',
+        // The DB CHECK allows only 'room' | 'entire_apartment' ('shared_room' failed the save). listingService also derives it from room_type.
+        listing_type: roomType === 'entire' ? 'entire_apartment' : 'room',
         // R1 gate: room/shared room + host lives in + individual host + attestation.
         not_publicly_assisted_attested_at: notPubliclyAssistedAttested ? new Date().toISOString() : null,
         not_publicly_assisted_attestation_version: notPubliclyAssistedAttested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
@@ -777,16 +783,19 @@ export const CreateEditListingScreen = () => {
 
   const executeDelete = async () => {
     if (!propertyId) return;
+    // Delete on the server first; on failure tell the host and stay here (it used to swallow the error and go back).
+    try {
+      await deleteListingSupa(propertyId);
+    } catch (e: any) {
+      await showAlert({ title: 'Could not delete listing', message: e?.message || 'Please check your connection and try again.', variant: 'warning' });
+      return;
+    }
     await StorageService.notifyPropertyEvent(
       propertyId,
       'property_update',
       'Listing Removed',
       `${title.trim() || 'A listing'} is no longer available`,
     );
-    try {
-      await deleteListingSupa(propertyId);
-    } catch {
-    }
     await StorageService.deleteProperty(propertyId);
     navigation.goBack();
   };
@@ -921,8 +930,8 @@ export const CreateEditListingScreen = () => {
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: 'Must have at least 1 room available' };
     if (!isEditing) {
-      if (!hostSub) return { failedStep: undefined, message: 'Unable to verify plan. Please try again.' };
-      const capResult = canAddListing(hostSub.activeListingCount || 0);
+      if (!hostSub || serverActiveCount === null) return { failedStep: undefined, message: 'Unable to verify plan. Please try again.' };
+      const capResult = canAddListing(serverActiveCount);
       if (!capResult.allowed) {
         setLimitMessage(capResult.reason || 'You have reached your listing limit.');
         setShowLimitModal(true);

@@ -11,7 +11,7 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navig
 import { LinearGradient } from 'expo-linear-gradient';
 import { Property } from '../../types/models';
 import { StorageService } from '../../utils/storage';
-import { getListing, mapListingToProperty, updateListing } from '../../services/listingService';
+import { getListing, mapListingToProperty, updateListing, countActiveListings } from '../../services/listingService';
 import { SUBWAY_LINE_COLORS } from '../../constants/transitData';
 import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { getLinesForStop } from '../../utils/transitHelpers';
@@ -29,7 +29,18 @@ export function HostListingDetailScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
-  const { confirm } = useConfirm();
+  const { confirm, alert: showAlert } = useConfirm();
+  const { canAddListing } = useAuth();
+  // Host listings audit Wave 1 item 6: these had no try/catch (a failure was an unhandled rejection with no message).
+  const runUpdate = async (what: string, updates: Parameters<typeof updateListing>[1]): Promise<boolean> => {
+    try {
+      await updateListing(property!.id, updates);
+      return true;
+    } catch (e: any) {
+      await showAlert({ title: what, message: e?.message || 'Please check your connection and try again.', variant: 'warning' });
+      return false;
+    }
+  };
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RouteParams, 'HostListingDetail'>>();
   const insets = useSafeAreaInsets();
@@ -87,15 +98,20 @@ export function HostListingDetailScreen() {
   const handlePause = async () => {
     if (!property) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await updateListing(property.id, { is_paused: true, is_active: false });
-    loadListing();
+    if (await runUpdate('Could not pause listing', { is_paused: true, is_active: true })) loadListing();
   };
 
   const handleActivate = async () => {
     if (!property) return;
+    // Going live counts against the plan cap (item 7).
+    const live = user?.id ? await countActiveListings(user.id) : null;
+    const cap = canAddListing(live ?? 0);
+    if (live === null || !cap.allowed) {
+      await showAlert({ title: live === null ? 'Unable to verify plan' : 'Listing limit reached', message: live === null ? 'Please try again in a moment.' : (cap.reason || 'Pause another listing or upgrade your plan.'), variant: 'warning' });
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await updateListing(property.id, { is_paused: false, is_active: true });
-    loadListing();
+    if (await runUpdate('Could not activate listing', { is_paused: false, is_active: true })) loadListing();
   };
 
   const handleMarkRented = async () => {
@@ -107,8 +123,7 @@ export function HostListingDetailScreen() {
     if (!confirmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-    await updateListing(property.id, { is_rented: true, is_active: false, outreach_unlocked_at: unlockAt });
-    loadListing();
+    if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt })) loadListing();
   };
 
   if (loading) {

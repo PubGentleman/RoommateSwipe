@@ -115,7 +115,7 @@ export const RoommateResumeCard = forwardRef<View, Props>(({ profile }, ref) => 
 
       <View style={styles.footer}>
         <Text style={styles.footerBrand}>Rhome</Text>
-        <Text style={styles.footerLink}>rhome.app/u/{profile.slug}</Text>
+        <Text style={styles.footerLink}>rhomeapp.io/u/{profile.slug}</Text>
       </View>
     </View>
   );

@@ -175,7 +175,8 @@ export const ListingBoostScreen = () => {
     // In-app payment for boosts isn't built yet (no fake/mock activation any more). Checkout runs on the web.
     await showAlert({
       title: 'Coming soon in the app',
-      message: `Paid boosts (${option.label}, $${option.price.toFixed(2)}) can be bought at rhomeapp.io for now. Credits you buy there can be used here.`,
+      // No outside-purchase pointer in the iOS app (host listings audit Wave 1 item 10). Free boosts and credits still work here.
+      message: 'Paid boosts are not available in the app yet. You can use your free boosts and any boost credits on your account here.',
       variant: 'info',
     });
   };
@@ -197,7 +198,7 @@ export const ListingBoostScreen = () => {
 
   const purchaseBoostPack = async (_packId: string) => {
     // Packs are sold only through Stripe Checkout on the web; the webhook adds the credits on the server.
-    await showAlert({ title: 'Coming soon in the app', message: 'Boost packs can be bought at rhomeapp.io for now. Credits you buy there show up here.', variant: 'info' });
+    await showAlert({ title: 'Coming soon in the app', message: 'Boost packs are not available in the app yet. Any boost credits on your account show up here.', variant: 'info' });
   };
 
   if (!listing || !hostSub) return null;

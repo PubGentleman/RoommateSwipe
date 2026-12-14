@@ -592,7 +592,7 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseUndoPass = async () => {
-    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are bought at rhomeapp.io (Stripe). Button disabled and unwired.
+    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are not sold in the iOS app. Button disabled and unwired.
     return;
   };
 
@@ -669,7 +669,7 @@ export const GroupsScreen = () => {
   };
 
   const handlePurchaseMessageCredit = async () => {
-    // No in-app checkout: message credits are bought at rhomeapp.io. Do not charge, grant a credit, or send the message.
+    // No in-app checkout: message credits are not sold in the iOS app. Do not charge, grant a credit, or send the message.
     return;
   };
 
@@ -1805,10 +1805,10 @@ export const GroupsScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Buy at rhomeapp.io"
+                accessibilityLabel="Not available in the app yet"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Buy at rhomeapp.io
+                  Not available in the app yet
                 </ThemedText>
               </Pressable>
               <Pressable
@@ -2176,10 +2176,10 @@ export const GroupsScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Buy at rhomeapp.io"
+                accessibilityLabel="Not available in the app yet"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Buy at rhomeapp.io
+                  Not available in the app yet
                 </ThemedText>
               </Pressable>
               <Pressable

@@ -2848,7 +2848,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * purchase is removed.
    */
   const purchaseSuperInterest = async (): Promise<{ success: boolean; message: string }> => {
-    return { success: false, message: 'Buy Super Interest packs at rhomeapp.io under Boost your profile.' };
+    return { success: false, message: 'Super Interest packs are not available in the app yet. You still get 1 free Super Interest every week.' };
   };
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;

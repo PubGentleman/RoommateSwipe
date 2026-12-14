@@ -53,10 +53,11 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
     }
   });
 
-  it('native renter 24hr pass and message-credit buttons stay disabled (bought on rhomeapp.io) with no old prices', () => {
+  it('native renter 24hr pass and message-credit buttons stay disabled (no outside-purchase pointer on iOS, Wave 1 Dec 14) with no old prices', () => {
     for (const f of ['screens/renter/RoommatesScreen.tsx', 'screens/renter/GroupsScreen.tsx']) {
       const s = read(f);
-      expect(s).toContain('Buy at rhomeapp.io');
+      expect(s).toContain('Not available in the app yet');
+      expect(s).not.toMatch(/(buy|bought) (at|on) rhomeapp\.io/i);
       expect(s).not.toContain('24-Hour Undo Pass');
       expect(s).not.toMatch(/\$1\.99/);
       expect(s).not.toContain('Get 24hr Pass - $1.99');

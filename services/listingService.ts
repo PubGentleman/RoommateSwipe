@@ -1,3 +1,4 @@
+import { roomKindOf, leaseKindOf, listingTypeForRoomType, canonicalRoomType } from '../utils/listingKinds';
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
 import { requestListingWalkScore, updateTouchesLocation } from './listingWalkScore';
@@ -48,6 +49,15 @@ export interface ListingData {
   pet_policy?: string | null;
   /** Pets that live in the home (host / roommates): dog | cat | other. [] = none, null = not stated. */
   home_pet_kinds?: string[] | null;
+  listing_type?: string;
+  lease_term?: string | null;
+  unit_number?: string | null;
+  parking_type?: string | null;
+  mls_number?: string | null;
+  existing_roommates_count?: number;
+  host_lives_in?: boolean;
+  not_publicly_assisted_attested_at?: string | null;
+  not_publicly_assisted_attestation_version?: string | null;
   outreach_unlocked_at?: string;
   assigned_agent_id?: string;
   is_archived?: boolean;
@@ -93,9 +103,10 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     bedrooms: l.bedrooms || 1,
     bathrooms: l.bathrooms || 1,
     sqft: l.sqft || 0,
-    propertyType: l.property_type || 'lease',
-    roomType: l.room_type || 'entire',
-    listing_type: l.listing_type || (l.room_type === 'room' ? 'room' : 'entire_apartment'),
+    // One set of kinds (utils/listingKinds.ts): web 'private'/'shared' read as 'room'/'shared_room'; web building types read as 'lease'.
+    propertyType: leaseKindOf(l.property_type),
+    roomType: roomKindOf(l),
+    listing_type: listingTypeForRoomType(l.room_type ?? l.listing_type),
     city: l.city || '',
     state: l.state || '',
     neighborhood: l.neighborhood || '',
@@ -138,6 +149,8 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     // Gender never filters, ranks or labels a listing: no tenant-gender field is mapped (product rule, see tests/genderGuardrails.test.ts).
     notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
     isArchived: l.is_archived ?? false,
+    // Saved but never published (web 'Save draft'): not active, not paused, not rented, not archived.
+    isDraft: l.is_active === false && !l.is_paused && !l.is_rented && !l.is_archived,
     archivedAt: l.archived_at ?? undefined,
     listingBoost: listingBoostFromRow(l),
   };
@@ -241,6 +254,23 @@ function assertListingCopyAllowed(fields: Record<string, unknown>) {
   if (hits.length > 0) throw new ListingCopyBlockedError(hits);
 }
 
+/**
+ * Writes one set of kind values (host listings audit Wave 1 items 1, 2, 4): room_type 'room' | 'shared_room' | 'entire',
+ * listing_type derived from it ('room' | 'entire_apartment', the only values the DB CHECK allows; the phone used to send 'shared_room',
+ * which failed the save), property_type 'lease' | 'sublet' (a web building type such as 'apartment' is stored as 'lease').
+ */
+export function normalizeListingKinds(row: Record<string, any>): Record<string, any> {
+  if (row.room_type != null) {
+    const k = canonicalRoomType(row.room_type);
+    if (k) row.room_type = k;
+    row.listing_type = listingTypeForRoomType(row.room_type);
+  } else if (row.listing_type != null) {
+    row.listing_type = listingTypeForRoomType(row.listing_type);
+  }
+  if (row.property_type != null) row.property_type = leaseKindOf(row.property_type);
+  return row;
+}
+
 export async function createListing(userId: string, listing: ListingData) {
   if (!userId) throw new Error('Not authenticated');
 
@@ -257,6 +287,8 @@ export async function createListing(userId: string, listing: ListingData) {
     'not_publicly_assisted_attestation_version',
     // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
     'pet_policy', 'home_pet_kinds',
+    // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).
+    'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
   ];
   const LISTING_RULES: Record<string, { required?: boolean; maxLength?: number }> = {
     title: { required: true, maxLength: 200 },
@@ -264,6 +296,7 @@ export async function createListing(userId: string, listing: ListingData) {
     address: { maxLength: 500 },
   };
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
+  normalizeListingKinds(sanitizedListing as Record<string, any>);
   assertListingCopyAllowed(sanitizedListing);
 
   // License gate (agents/companies): verified, active license before placing a listing.
@@ -327,6 +360,8 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'not_publicly_assisted_attestation_version',
     // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
     'pet_policy', 'home_pet_kinds',
+    // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).
+    'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },
@@ -335,6 +370,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   };
   let sanitizedUpdates = validateAndSanitize(updates as unknown as Record<string, unknown>, ALLOWED_UPDATE_FIELDS, LISTING_UPDATE_RULES);
   assertListingCopyAllowed(sanitizedUpdates);
+  normalizeListingKinds(sanitizedUpdates as Record<string, any>);
   // Re-evaluate the gate against the merged row so a change to room type,
   // live-in or the attestation clears the preference (R1 "clear it automatically").
   const { data: existing } = await supabase.from('listings').select('*').eq('id', id).maybeSingle();
@@ -784,4 +820,28 @@ export async function uploadListingPhoto(userId: string, uriOrBlob: string | Blo
     .getPublicUrl(filePath);
 
   return urlData.publicUrl;
+}
+
+
+/**
+ * Real number of this host's live listings (active, not paused, rented or archived), from the server.
+ * Host listings audit Wave 1 item 7: the phone form used a device-only counter that was always 0, so the plan cap never triggered.
+ * Returns null when the count can't be read (callers then block rather than guess).
+ */
+export async function countActiveListings(hostId: string): Promise<number | null> {
+  if (!hostId) return null;
+  try {
+    const { count, error } = await supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('host_id', hostId)
+      .eq('is_active', true)
+      .eq('is_paused', false)
+      .eq('is_rented', false)
+      .or('is_archived.is.null,is_archived.eq.false');
+    if (error) return null;
+    return count ?? 0;
+  } catch {
+    return null;
+  }
 }

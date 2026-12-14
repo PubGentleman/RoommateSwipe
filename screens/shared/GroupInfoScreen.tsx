@@ -661,7 +661,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
 
   async function handleInviteViaText() {
     const name = group?.name || routeGroupName || 'my group';
-    const inviteMsg = `Join my group "${name}" on Rhome!\n\nDownload the app at rhome.com`;
+    const inviteMsg = `Join my group "${name}" on Rhome!\n\nGet Rhome at rhomeapp.io`;
     if (Platform.OS === 'web') {
       try { await Share.share({ message: inviteMsg }); } catch {}
     } else {

@@ -5,18 +5,13 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import {
   notify,
-  loadThread,
-  saveThread,
-  formatNowTime,
-  StoredMessage,
-  getRenterGroups,
-  RenterGroup,
 } from './_actions';
 import { getListing, mapListingToProperty, updateListing } from '../../services/listingService';
+import { getMyGroups, sendGroupMessage } from '../../services/groupService';
+import { publicListingUrl } from '../../utils/publicLinks';
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 
-const groupThreadKey = (groupId: string) => `web-messages-${groupId}`;
 
 type WebListingRouteParams = {
   WebHostListingDetail: { listingId?: string; propertyId?: string };
@@ -71,8 +66,15 @@ export default function WebHostListingDetailScreen() {
   const { width: winW, height: winH } = useWindowDimensions();
   const { isSaved: isSavedFn, toggle: toggleSavedAsync } = useSavedListings();
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
-  const userGroups = useMemo<RenterGroup[]>(() => getRenterGroups(), []);
+  const [userGroups, setUserGroups] = useState<{ id: string; name: string }[]>([]);
   const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
+  useEffect(() => {
+    const uid = auth?.user?.id;
+    if (!groupPickerOpen || !uid) return;
+    let cancelled = false;
+    getMyGroups(uid).then((rows: any[]) => { if (!cancelled) setUserGroups((rows || []).map((g) => ({ id: String(g.id), name: g.name || 'Group' }))); }).catch(() => { if (!cancelled) setUserGroups([]); });
+    return () => { cancelled = true; };
+  }, [groupPickerOpen, auth?.user?.id]);
   const currentUserId: string | undefined = auth?.user?.id;
   const isOwner = !!(currentUserId && property?.hostId && currentUserId === property.hostId);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -138,32 +140,32 @@ export default function WebHostListingDetailScreen() {
     toggleSavedAsync(listingId);
   }, [listingId, toggleSavedAsync]);
 
+  // Host listings audit Wave 1 item 9: this used to write only to this browser's localStorage (the group never got it) and had no link.
+  // Now it posts a real group chat message with the public listing link.
+  const [sharing, setSharing] = useState<string | null>(null);
   const shareToGroup = useCallback(
-    (group: RenterGroup) => {
-      if (!property || !listingId) return;
-      const key = groupThreadKey(group.id);
-      const existing = loadThread(key);
-      const priceText =
-        property.price && Number.isFinite(property.price)
-          ? `$${Math.round(property.price).toLocaleString()}/mo`
-          : '';
-      const locParts = [property.neighborhood, property.city].filter(Boolean);
-      const where = locParts.join(', ');
-      const lines = [
-        `Shared a listing: ${property.title || 'Untitled listing'}`,
+    async (group: { id: string; name: string }) => {
+      const uid = auth?.user?.id;
+      if (!property || !listingId || !uid || sharing) return;
+      const priceText = property.price && Number.isFinite(property.price) ? '$' + Math.round(property.price).toLocaleString() + '/mo' : '';
+      const where = [property.neighborhood, property.city].filter(Boolean).join(', ');
+      const text = [
+        'Shared a listing: ' + (property.title || 'Untitled listing'),
         [priceText, where].filter(Boolean).join(' · '),
-      ].filter(Boolean);
-      const msg: StoredMessage = {
-        id: `share-${Date.now()}`,
-        from: 'me',
-        text: lines.join('\n'),
-        when: formatNowTime(),
-      };
-      saveThread(key, [...existing, msg]);
-      setGroupPickerOpen(false);
-      notify(`Shared with ${group.name}`);
+        publicListingUrl(listingId),
+      ].filter(Boolean).join('\n');
+      setSharing(group.id);
+      try {
+        await sendGroupMessage(uid, group.id, text);
+        setGroupPickerOpen(false);
+        notify('Shared with ' + group.name);
+      } catch (e: any) {
+        notify('Could not share: ' + (e?.message || 'please try again'));
+      } finally {
+        setSharing(null);
+      }
     },
-    [property, listingId],
+    [property, listingId, auth?.user?.id, sharing],
   );
 
   const load = useCallback(async () => {
@@ -432,7 +434,7 @@ export default function WebHostListingDetailScreen() {
                       style={s.groupRow}
                       onPress={() => shareToGroup(g)}
                     >
-                      <Avatar initials={g.name.slice(0, 1).toUpperCase()} size={36} gradient={g.gradient} />
+                      <Avatar initials={g.name.slice(0, 1).toUpperCase()} size={36} gradient={['#4ECDC4', '#5B7FFF']} />
                       <Text style={{ flex: 1, fontWeight: '600', color: C.ink, fontSize: 14 }}>{g.name}</Text>
                       <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>Share</Text>
                     </Pressable>

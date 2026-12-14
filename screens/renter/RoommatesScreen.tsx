@@ -1409,7 +1409,7 @@ export const RoommatesScreen = () => {
                     disabled={processingBoost}
                   >
                     <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
+                      <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                     </LinearGradient>
                   </Pressable>
                   <Pressable style={styles.boostSheetDismiss} onPress={() => setShowBoostModal(false)}>
@@ -1480,7 +1480,7 @@ export const RoommatesScreen = () => {
                         disabled={processingBoost}
                       >
                         <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
-                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : `$${selOpt.price.toFixed(2)} · buy on rhomeapp.io`}</Text>
+                          <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                         </LinearGradient>
                       </Pressable>
                     </>
@@ -1693,7 +1693,7 @@ export const RoommatesScreen = () => {
   
 
   const handlePurchaseUndoPass = async () => {
-    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are bought at rhomeapp.io (Stripe). Button disabled and unwired.
+    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are not sold in the iOS app. Button disabled and unwired.
     return;
   };
 
@@ -2622,10 +2622,10 @@ export const RoommatesScreen = () => {
                     disabled
                     accessibilityState={{ disabled: true }}
                     accessibilityRole="button"
-                    accessibilityLabel="Buy at rhomeapp.io"
+                    accessibilityLabel="Not available in the app yet"
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Buy at rhomeapp.io
+                      Not available in the app yet
                     </ThemedText>
                   </Pressable>
                   <Pressable
@@ -2777,7 +2777,7 @@ export const RoommatesScreen = () => {
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
-                accessibilityLabel="Buy on rhomeapp.io"
+                accessibilityLabel="Not available in the app yet"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
                   Super Interest packs: {NATIVE_BUY_NOTE}

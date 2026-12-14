@@ -1,3 +1,4 @@
+import { PUBLIC_WEB_ORIGIN } from '../utils/publicLinks';
 import { supabase } from '../lib/supabase';
 import * as Linking from 'expo-linking';
 
@@ -45,7 +46,7 @@ export async function getMyReferralCode(userId: string): Promise<string> {
 }
 
 export function getReferralLink(code: string): string {
-  return `https://rhome.app/invite/${code}`;
+  return PUBLIC_WEB_ORIGIN + '/invite/' + encodeURIComponent(code);
 }
 
 export function getReferralDeepLink(code: string): string {

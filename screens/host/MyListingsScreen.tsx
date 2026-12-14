@@ -194,6 +194,19 @@ export const MyListingsScreen = () => {
   const getInquiriesForListing = (propertyId: string) =>
     inquiries.filter(c => c.propertyId === propertyId);
 
+  // Host listings audit Wave 1 item 6: server failures used to be swallowed (local-only fallback, then reload put it back).
+  const failAlert = async (what: string, e: unknown) => {
+    const msg = (e as any)?.message ? String((e as any).message) : 'Please check your connection and try again.';
+    await showAlert({ title: what, message: msg, variant: 'warning' });
+  };
+  // Making a listing live again counts against the plan cap (item 7).
+  const capAllowsGoingLive = async (): Promise<boolean> => {
+    const r = canAddListing(activeCount);
+    if (r.allowed) return true;
+    await showAlert({ title: 'Listing limit reached', message: r.reason || 'Pause or archive another listing, or upgrade your plan.', variant: 'warning' });
+    return false;
+  };
+
   const pauseListing = async (propertyId: string) => {
     if (!user) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -201,9 +214,9 @@ export const MyListingsScreen = () => {
     if (!property || property.hostId !== user.id) return;
     try {
       await updateListing(propertyId, { is_paused: true, is_active: true });
-    } catch {
-      const updated = { ...property, available: false, rentedDate: undefined };
-      await StorageService.addOrUpdateProperty(updated);
+    } catch (e) {
+      await failAlert('Could not pause listing', e);
+      return;
     }
     await StorageService.notifyPropertyEvent(
       propertyId,
@@ -227,19 +240,22 @@ export const MyListingsScreen = () => {
     try {
       const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
       await updateListing(propertyId, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt });
-    } catch {
-      await StorageService.markPropertyAsRented(propertyId);
+    } catch (e) {
+      await failAlert('Could not mark as rented', e);
+      return;
     }
     await loadData();
   };
 
   const markAsAvailable = async (propertyId: string) => {
     if (!user) return;
+    if (!(await capAllowsGoingLive())) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await updateListing(propertyId, { is_rented: false, is_paused: false, is_active: true });
-    } catch {
-      await StorageService.markPropertyAsAvailable(propertyId);
+    } catch (e) {
+      await failAlert('Could not mark as available', e);
+      return;
     }
     await loadData();
   };
@@ -257,7 +273,10 @@ export const MyListingsScreen = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await updateListing(propertyId, { is_active: false, is_paused: false, is_rented: false, is_archived: true, archived_at: new Date().toISOString() });
-    } catch {}
+    } catch (e) {
+      await failAlert('Could not archive listing', e);
+      return;
+    }
     const updated = { ...property, isArchived: true, archivedAt: new Date().toISOString(), available: false };
     await StorageService.addOrUpdateProperty(updated);
     await StorageService.notifyPropertyEvent(
@@ -272,10 +291,14 @@ export const MyListingsScreen = () => {
   const restoreListing = async (propertyId: string) => {
     const property = listings.find(p => p.id === propertyId);
     if (!property) return;
+    if (!(await capAllowsGoingLive())) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await updateListing(propertyId, { is_active: true, is_paused: false, is_rented: false, is_archived: false, archived_at: null });
-    } catch {}
+    } catch (e) {
+      await failAlert('Could not restore listing', e);
+      return;
+    }
     const updated = { ...property, isArchived: false, archivedAt: undefined, available: true, rentedDate: undefined };
     await StorageService.addOrUpdateProperty(updated);
     await loadData();
@@ -310,7 +333,10 @@ export const MyListingsScreen = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     try {
       await deleteListingSupa(propertyId);
-    } catch {}
+    } catch (e) {
+      await failAlert('Could not delete listing', e);
+      return;
+    }
     await StorageService.deleteProperty(propertyId);
     await StorageService.notifyPropertyEvent(
       propertyId,
@@ -354,7 +380,7 @@ export const MyListingsScreen = () => {
           />
           <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
             <View style={styles.statusDot} />
-            <Text style={styles.statusBadgeText}>{getStatusLabel(status)}</Text>
+            <Text style={styles.statusBadgeText}>{listing.isDraft ? 'Draft' : getStatusLabel(status)}</Text>
           </View>
           <View style={styles.priceOnPhoto}>
             <Text style={styles.priceText}>

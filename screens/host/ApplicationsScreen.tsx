@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import WebApplicationsScreen from '../web/WebApplicationsScreen';
-import { View, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Platform, Alert } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
@@ -77,8 +77,10 @@ export const ApplicationsScreen = () => {
     try {
       const supabaseStatus = status === 'approved' ? 'accepted' : 'passed';
       await updateInterestCardStatus(appId, supabaseStatus);
-    } catch (error) {
-      console.log('[Applications] Supabase status update failed, using StorageService:', error);
+    } catch (error: any) {
+      // Host listings audit Wave 1 item 6: it used to update the screen anyway, so a failed approve/reject looked done.
+      Alert.alert(status === 'approved' ? 'Could not approve' : 'Could not decline', error?.message || 'Please check your connection and try again.');
+      return;
     }
     const updated = { ...app, status };
     await StorageService.addOrUpdateApplication(updated);

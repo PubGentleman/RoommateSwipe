@@ -1,4 +1,5 @@
 import { sendListingInterest } from '../../services/listingInterestService';
+import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -1051,16 +1052,9 @@ export const ExploreScreen = () => {
     }
 
     if (listingTypeFilter.length > 0) {
-      const TYPE_MAP: Record<string, string[]> = {
-        room:   ['room', 'private_room'],
-        entire: ['entire', 'entire_unit', 'entire_apartment'],
-        sublet: ['sublet'],
-      };
-      const allowedValues = listingTypeFilter.flatMap(type => TYPE_MAP[type] ?? []);
-      filtered = filtered.filter(p => {
-        const rt = (p.roomType || p.listing_type || p.type || '').toLowerCase();
-        return allowedValues.some(v => rt === v.toLowerCase());
-      });
+      // One set of kinds (utils/listingKinds.ts): 'Shared Room' used to match nothing and web 'private' rooms were missed.
+      filtered = filtered.filter(p => listingTypeFilter.some(type =>
+        type === 'sublet' ? leaseKindOf((p as any).propertyType) === 'sublet' : roomKindOf(p as any) === type));
     }
 
     if (leaseTypeFilter.length > 0) {
@@ -1114,15 +1108,7 @@ export const ExploreScreen = () => {
     }
 
     if (filters.roomType && filters.roomType !== 'any') {
-      const TYPE_MAP_ROOM: Record<string, string[]> = {
-        room: ['room', 'private_room'],
-        entire: ['entire', 'entire_unit', 'entire_apartment'],
-      };
-      const allowed = TYPE_MAP_ROOM[filters.roomType] || [];
-      filtered = filtered.filter(p => {
-        const rt = (p.roomType || p.listing_type || p.type || '').toLowerCase();
-        return allowed.some(v => rt === v);
-      });
+      filtered = filtered.filter(p => roomKindOf(p as any) === filters.roomType);
     }
 
     if (filters.leaseType && filters.leaseType !== 'any') {

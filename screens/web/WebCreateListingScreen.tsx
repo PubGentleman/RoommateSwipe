@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -9,8 +9,9 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeAddress } from '../../utils/transitService';
 import { transitInfoFromPoint } from '../../utils/transitFit';
-import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
-import { geocodeAddress } from '../../utils/transitService';
+import { createListing, getListing, updateListing, ListingData, uploadListingPhoto, countActiveListings } from '../../services/listingService';
+import { FAIR_HOUSING_NOTICE, TENANT_HOST_235F_NOTICE, NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT, NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION } from '../../utils/matchingCore';
+import { roomKindOf, leaseKindOf, listingTypeForRoomType } from '../../utils/listingKinds';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 import { normalizePetPolicy, petPolicyToDb } from '../../supabase/functions/_shared/matching/pets';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
@@ -43,13 +44,18 @@ const AMENITIES = [
 type Form = {
   title: string;
   description: string;
-  propType: 'apartment' | 'condo' | 'house' | 'townhouse';
+  /** Lease kind (listings.property_type): same values as the phone form, so the Sublet filter works and edits don't overwrite it. */
+  propType: 'lease' | 'sublet';
   roomType: 'entire' | 'private' | 'shared';
   rent: string;
   sqft: string;
   bedrooms: string;
   bathrooms: string;
   existingRoommates: string;
+  /** R1: does the host live in this unit (rooms only; agents/companies never do). */
+  hostLivesIn: 'yes' | 'no';
+  /** R1: not-publicly-assisted attestation (live-in host renting a room). */
+  attested: boolean;
   address: string;
   neighborhood: string;
   city: string;
@@ -59,7 +65,6 @@ type Form = {
   photos: string[];
   availableDate: string;
   leaseTerm: string;
-  deposit: string;
   /** '' = not said (stored as NULL; renters with pets see "pet policy not listed"). */
   petPolicy: '' | 'none' | 'cats_only' | 'dogs_only' | 'cats_and_dogs' | 'allowed';
   /** Pets that live in the home: '' = not said, 'none', or 'yes' (then homePetKinds). */
@@ -69,12 +74,12 @@ type Form = {
 
 const INITIAL: Form = {
   title: '', description: '',
-  propType: 'apartment', roomType: 'entire',
-  rent: '', sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '',
+  propType: 'lease', roomType: 'entire',
+  rent: '', sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: 'no', attested: false,
   address: '', neighborhood: '', city: '', state: '', zip: '',
   amenities: ['In-unit laundry', 'Dishwasher'],
   photos: [],
-  availableDate: '', leaseTerm: '12 months', deposit: '',
+  availableDate: '', leaseTerm: '12 months',
   petPolicy: '', homePets: '', homePetKinds: [],
 };
 
@@ -96,8 +101,27 @@ export default function WebCreateListingScreen() {
   const route = useRoute<any>();
   const editingId: string | undefined = route?.params?.listingId || route?.params?.id;
   const isEdit = !!editingId;
-  const { user } = useAuth();
+  const { user, canAddListing } = useAuth();
+  const isProfessional = user?.hostType === 'agent' || user?.hostType === 'company';
+  // Plan listing cap (host listings audit Wave 1 item 7): checked here, so every "Create / Add listing" entry point is covered.
+  const [limitBlock, setLimitBlock] = useState<string | null>(null);
+  const checkListingLimit = async (): Promise<string | null> => {
+    if (!user?.id || !canAddListing) return null;
+    const live = await countActiveListings(user.id);
+    if (live === null) return 'We could not check your plan limit. Please try again.';
+    const r = canAddListing(live);
+    return r.allowed ? null : (r.reason || 'You have reached your plan listing limit (' + r.limit + '). Upgrade or pause a listing to add more.');
+  };
   const [step, setStep] = useState(0);
+  /** Live state of the listing being edited (so 'Save changes' never unpublishes it). */
+  const [loadedLive, setLoadedLive] = useState<{ active: boolean; paused: boolean } | null>(null);
+  useEffect(() => {
+    if (isEdit || !user?.id) return;
+    let cancelled = false;
+    checkListingLimit().then((msg) => { if (!cancelled) setLimitBlock(msg); }).catch(() => {});
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit, user?.id]);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -268,8 +292,11 @@ export default function WebCreateListingScreen() {
       try {
         const l: any = await getListing(editingId);
         if (cancelled || !l) return;
-        const rt: Form['roomType'] = (l.room_type === 'private' || l.room_type === 'shared') ? l.room_type : 'entire';
-        const pt: Form['propType'] = (['apartment', 'condo', 'house', 'townhouse'] as const).includes(l.property_type) ? l.property_type : 'apartment';
+        // Phone listings use 'room' / 'shared_room': they used to load (and save) as 'Entire unit'.
+        const kind = roomKindOf(l);
+        const rt: Form['roomType'] = kind === 'room' ? 'private' : kind === 'shared_room' ? 'shared' : 'entire';
+        const pt: Form['propType'] = leaseKindOf(l.property_type);
+        setLoadedLive({ active: l.is_active !== false, paused: !!l.is_paused });
         setForm({
           title: l.title || '',
           description: l.description || '',
@@ -279,7 +306,9 @@ export default function WebCreateListingScreen() {
           sqft: l.sqft != null ? String(l.sqft) : '',
           bedrooms: l.bedrooms != null ? String(l.bedrooms) : '',
           bathrooms: l.bathrooms != null ? String(l.bathrooms) : '',
-          existingRoommates: l.existing_roommates != null ? String(l.existing_roommates) : '',
+          hostLivesIn: l.host_lives_in ? 'yes' : 'no',
+          attested: !!l.not_publicly_assisted_attested_at,
+          existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
           neighborhood: l.neighborhood || '',
           city: l.city || '',
@@ -289,7 +318,6 @@ export default function WebCreateListingScreen() {
           photos: Array.isArray(l.photos) ? l.photos : [],
           availableDate: l.available_date ? formatDateInput(String(l.available_date).slice(0, 10).split('-').reverse().join('').replace(/^(\d{2})(\d{2})(\d{4})$/, (_m, d, mo, y) => `${mo}/${d}/${y}`)) : '',
           leaseTerm: l.lease_term || '12 months',
-          deposit: l.deposit != null ? String(l.deposit) : '',
           petPolicy: (() => { const p = normalizePetPolicy(l.pet_policy, l.amenities); return p ?? ''; })() as Form['petPolicy'],
           homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
           homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
@@ -429,7 +457,15 @@ export default function WebCreateListingScreen() {
     bathrooms: form.bathrooms ? num(form.bathrooms) : undefined,
     sqft: form.sqft ? num(form.sqft) : undefined,
     property_type: form.propType,
-    room_type: form.roomType,
+    // Canonical values shared with the phone (utils/listingKinds.ts); listing_type follows room_type.
+    room_type: form.roomType === 'private' ? 'room' : form.roomType === 'shared' ? 'shared_room' : 'entire',
+    listing_type: listingTypeForRoomType(form.roomType),
+    lease_term: form.leaseTerm.trim() || null,
+    existing_roommates_count: form.roomType === 'entire' ? 0 : Math.max(0, Math.round(num(form.existingRoommates) || 0)),
+    // R1 fields (the web form had none, so web live-in rooms could never meet the R1 conditions). listingService re-checks them.
+    host_lives_in: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes',
+    not_publicly_assisted_attested_at: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? new Date().toISOString() : null,
+    not_publicly_assisted_attestation_version: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
     address: form.address.trim() || undefined,
     neighborhood: form.neighborhood.trim() || undefined,
     city: form.city.trim() || 'TBD',
@@ -443,6 +479,15 @@ export default function WebCreateListingScreen() {
     available_date: toIsoDate(form.availableDate) || undefined,
     is_active: active,
   });
+
+  // Editing a listing: "Save changes" keeps its live state (it used to send is_active: false and hide a live listing).
+  // Publishing (or re-publishing) makes it live and clears a pause.
+  const editPayload = async (publish: boolean) => {
+    const payload: any = await buildPayloadWithLocation(publish);
+    if (publish) payload.is_paused = false;
+    else delete payload.is_active;
+    return payload;
+  };
 
   // Coordinates and transit lines for the listing. The web form used to save neither (the map position was only for the preview), so web listings had
   // no train lines on cards. Free sources only: the Places pick if there was one, else OpenStreetMap; lines come from the MTA GTFS station list.
@@ -472,8 +517,8 @@ export default function WebCreateListingScreen() {
     setPublishing(true);
     try {
       if (isEdit && editingId) {
-        await updateListing(editingId, await buildPayloadWithLocation(false), user.id);
-        notify('Changes saved');
+        await updateListing(editingId, await editPayload(false), user.id);
+        notify(loadedLive && loadedLive.active && !loadedLive.paused ? 'Changes saved. Your listing is still live.' : 'Changes saved');
       } else {
         const created = await createListing(user.id, await buildPayloadWithLocation(false));
         notify('Draft saved to My Listings');
@@ -521,10 +566,15 @@ export default function WebCreateListingScreen() {
       setStep(0);
       return;
     }
+    // Plan cap on a new listing, or on re-publishing one that is not live now.
+    if (!isEdit || !(loadedLive && loadedLive.active && !loadedLive.paused)) {
+      const capMsg = await checkListingLimit();
+      if (capMsg) { setLimitBlock(capMsg); setError(capMsg); return; }
+    }
     setPublishing(true);
     try {
       const listing = isEdit && editingId
-        ? await updateListing(editingId, await buildPayloadWithLocation(true), user.id)
+        ? await updateListing(editingId, await editPayload(true), user.id)
         : await createListing(user.id, await buildPayloadWithLocation(true));
       notify(isEdit ? 'Listing updated' : 'Listing published');
       if (!isEdit) clearLocalDraft();
@@ -548,6 +598,9 @@ export default function WebCreateListingScreen() {
           <View>
             <H2>{isEdit ? 'Edit listing' : 'Create new listing'}</H2>
             <Sub>{loadingListing ? 'Loading listing…' : `Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}</Sub>
+            {limitBlock && !isEdit ? (
+              <Text testID="listing-limit-banner" style={{ color: C.warning, fontWeight: '700', marginTop: 6, maxWidth: 520 }}>{limitBlock} You can still save a draft.</Text>
+            ) : null}
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -611,11 +664,11 @@ export default function WebCreateListingScreen() {
                 <Field label="Description" hint="Describe the space, neighborhood, and vibe">
                   <TextInput value={form.description} onChangeText={(v) => set('description', v)} placeholder="Tell renters what makes this place special..." placeholderTextColor={C.ink4} multiline numberOfLines={5} style={[s.input, { minHeight: 120, paddingTop: 12 }]} />
                 </Field>
-                <Field label="Property type">
+                <Field label="Lease type">
                   <View style={s.optionRow}>
-                    {(['apartment', 'condo', 'house', 'townhouse'] as const).map((t) => (
+                    {([['lease', 'Lease'], ['sublet', 'Sublet']] as const).map(([t, label]) => (
                       <Pressable key={t} onPress={() => set('propType', t)} style={[s.optBtn, form.propType === t && s.optBtnActive]}>
-                        <Text style={[s.optBtnText, form.propType === t && s.optBtnTextActive]}>{t.charAt(0).toUpperCase() + t.slice(1)}</Text>
+                        <Text style={[s.optBtnText, form.propType === t && s.optBtnTextActive]}>{label}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -650,9 +703,43 @@ export default function WebCreateListingScreen() {
                   <Field label="Bathrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bathrooms')}>
                     <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={[s.input, isMissing('bathrooms') && s.inputError]} keyboardType="numeric" />
                   </Field>
-                  <Field label="Existing roommates" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.existingRoommates} onChangeText={(v) => set('existingRoommates', v)} placeholder="0" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                  {form.roomType !== 'entire' ? (
+                    <Field label="Existing roommates" hint="People who already live here, not counting you" containerStyle={{ flex: 1 }}>
+                      <TextInput value={form.existingRoommates} onChangeText={(v) => set('existingRoommates', v)} placeholder="0" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
+                    </Field>
+                  ) : null}
+                </View>
+                {form.roomType !== 'entire' && !isProfessional ? (
+                  <Field label="Do you live in this unit?">
+                    <View style={s.optionRow}>
+                      {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => (
+                        <Pressable key={k} testID={'host-lives-in-' + k} onPress={() => set('hostLivesIn', k)} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
+                          <Text style={[s.optBtnText, form.hostLivesIn === k && s.optBtnTextActive]}>{label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
                   </Field>
+                ) : null}
+                {form.roomType !== 'entire' && !isProfessional && form.hostLivesIn === 'yes' ? (
+                  <Pressable testID="not-publicly-assisted-attestation" accessibilityRole="checkbox" accessibilityState={{ checked: form.attested }} onPress={() => set('attested', !form.attested)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                    <Feather name={form.attested ? 'check-square' : 'square'} size={18} color={form.attested ? C.primaryText : C.ink4} />
+                    <Text style={{ flex: 1, color: C.ink3, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
+                  </Pressable>
+                ) : null}
+                {form.propType === 'sublet' || form.roomType !== 'entire' ? (
+                  <View testID="tenant-host-235f-notice" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line }}>
+                    <Text style={{ color: C.ink3, fontSize: 13, lineHeight: 18 }}>{TENANT_HOST_235F_NOTICE}</Text>
+                  </View>
+                ) : null}
+                <View testID="fair-housing-notice" style={{ padding: 12, borderRadius: 10, backgroundColor: C.bg2 }}>
+                  <Text style={{ color: C.ink3, fontSize: 13, lineHeight: 18 }}>{FAIR_HOUSING_NOTICE.text}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+                    {FAIR_HOUSING_NOTICE.links.map((lk) => (
+                      <Pressable key={lk.url} onPress={() => Linking.openURL(lk.url)} accessibilityRole="link">
+                        <Text style={{ color: C.primaryText, fontSize: 13, textDecorationLine: 'underline' }}>{lk.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               </View>
             ) : null}
@@ -930,9 +1017,6 @@ export default function WebCreateListingScreen() {
                     <TextInput value={form.leaseTerm} onChangeText={(v) => set('leaseTerm', v)} placeholder="12 months" placeholderTextColor={C.ink4} style={s.input} />
                   </Field>
                 </View>
-                <Field label="Security deposit">
-                  <TextInput value={form.deposit} onChangeText={(v) => set('deposit', v)} placeholder="1850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
-                </Field>
               </View>
             ) : null}
 

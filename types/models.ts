@@ -198,6 +198,8 @@ export interface Property {
   /** R1: host attested the unit is not publicly assisted. */
   notPubliclyAssistedAttested?: boolean;
   isArchived?: boolean;
+  /** Saved but never published (not active, paused, rented or archived). */
+  isDraft?: boolean;
   archivedAt?: string;
 }
 

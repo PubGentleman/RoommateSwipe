@@ -1,3 +1,4 @@
+import { PUBLIC_WEB_ORIGIN } from '../utils/publicLinks';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import * as Clipboard from 'expo-clipboard';
 import { Share, Platform } from 'react-native';
@@ -76,7 +77,8 @@ export function getShareableLink(inviteToken: string): string {
   if (WEB_FORM_BASE) {
     return `${WEB_FORM_BASE}?token=${inviteToken}`;
   }
-  return `https://rhome.app/roommate-profile?token=${inviteToken}`;
+  // The old fallback was a parked domain we don't own (host listings audit Wave 1 item 9).
+  return PUBLIC_WEB_ORIGIN + '/roommate-profile?token=' + encodeURIComponent(inviteToken);
 }
 
 export async function shareRoommateLink(inviteToken: string, index: number): Promise<void> {

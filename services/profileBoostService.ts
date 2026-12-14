@@ -18,8 +18,9 @@ export function isSuperInterestLive(): boolean {
   return superInterestEnabled();
 }
 
-/** Native apps have no checkout: same "buy on rhomeapp.io" note as host boosts. */
-export const NATIVE_BUY_NOTE = 'You can buy this at rhomeapp.io for now.';
+/** Native apps have no checkout and no outside-purchase pointer (iOS 3.1.1). */
+// iOS: no text may point renters to an outside purchase (App Store 3.1.1 / 3.1.3). Renters are free (product rule).
+export const NATIVE_BUY_NOTE = 'Not available in the app yet.';
 export const isWeb = () => Platform.OS === 'web';
 
 export type MyProfileBoost = { isBoosted: boolean; expiresAt: string | null };
