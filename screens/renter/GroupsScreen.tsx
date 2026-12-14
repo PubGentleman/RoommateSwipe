@@ -1,3 +1,4 @@
+import { groupMemberCount } from '../../utils/groupCounts';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -555,10 +556,7 @@ export const GroupsScreen = () => {
   };
 
   const handleUndo = () => {
-    if (!hasActiveUndoPass()) {
-      setShowUndoUpgradeModal(true);
-      return;
-    }
+    // CTO-67: undo is free on Groups (no pass, no upgrade modal).
     
     if (!lastSwipedGroup || isAnimatingSwipe.value) return;
     
@@ -1438,7 +1436,7 @@ export const GroupsScreen = () => {
       }
 
       const compatibility = calculateGroupCompatibility(currentGroup);
-      const spotsLeft = currentGroup.maxMembers - currentGroup.members.length;
+      const spotsLeft = currentGroup.maxMembers - groupMemberCount(currentGroup);
       const memberProfiles = currentGroup.members
         .map(id => profileCache.find(p => p.id === id))
         .filter((p): p is NonNullable<typeof p> => !!p);
@@ -1486,7 +1484,7 @@ export const GroupsScreen = () => {
                 <View style={styles.dkMembersCount}>
                   <Feather name="users" size={12} color={theme.textSecondary} />
                   <Text style={styles.dkMembersCountText}>
-                    {currentGroup.members.length} of {currentGroup.maxMembers} filled
+                    {groupMemberCount(currentGroup)} of {currentGroup.maxMembers} filled
                   </Text>
                   {spotsLeft > 0 ? (
                     <View style={styles.dkSpotPill}>
@@ -1499,10 +1497,13 @@ export const GroupsScreen = () => {
                   )}
                 </View>
 
-                <View style={styles.dkMatchBadge}>
-                  <Feather name="heart" size={12} color="#ff8070" />
-                  <Text style={styles.dkMatchBadgeText}>{compatibility}% Group Match</Text>
-                </View>
+                {/* CTO-67: the % shows only when real member data is loaded (it used to show for empty groups). */}
+                {Array.isArray(currentGroup.members) && currentGroup.members.length > 0 && typeof compatibility === 'number' ? (
+                  <View style={styles.dkMatchBadge}>
+                    <Feather name="heart" size={12} color="#ff8070" />
+                    <Text style={styles.dkMatchBadgeText}>{compatibility}% Group Match</Text>
+                  </View>
+                ) : null}
 
                 <Text style={styles.dkGroupName}>{currentGroup.name}</Text>
 
@@ -1638,12 +1639,6 @@ export const GroupsScreen = () => {
         hideSeparator
         rightActions={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable
-              onPress={() => (navigation as any).getParent()?.navigate('Events', { screen: 'EventsMain' })}
-              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(108,92,231,0.15)', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Feather name="calendar" size={16} color="#6C5CE7" />
-            </Pressable>
             <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
           </View>
         }
@@ -1859,7 +1854,7 @@ export const GroupsScreen = () => {
             >
               {currentGroup ? (() => {
                 const compatibility = calculateGroupCompatibility(currentGroup);
-                const spotsLeft = currentGroup.maxMembers - currentGroup.members.length;
+                const spotsLeft = currentGroup.maxMembers - groupMemberCount(currentGroup);
                 const memberProfiles = currentGroup.members
                   .map(id => profileCache.find(p => p.id === id))
                   .filter((p): p is NonNullable<typeof p> => !!p);
@@ -1970,7 +1965,7 @@ export const GroupsScreen = () => {
                       <View style={styles.gdMembersRow}>
                         <Feather name="users" size={12} color={theme.textSecondary} />
                         <Text style={styles.gdMembersText}>
-                          {currentGroup.members.length} of {currentGroup.maxMembers} members
+                          {groupMemberCount(currentGroup)} of {currentGroup.maxMembers} members
                         </Text>
                         <View style={[
                           styles.gdSpotPill,
@@ -2105,16 +2100,7 @@ export const GroupsScreen = () => {
                 <Feather name="heart" size={20} color="#2ecc71" />
                 <Text style={styles.gdActionLikeText}>Interested</Text>
               </Pressable>
-              <Pressable
-                style={styles.gdActionMessage}
-                onPress={() => {
-                  setShowGroupDetail(false);
-                  if (currentGroup) handleMessageGroup(currentGroup);
-                }}
-              >
-                <Feather name="message-circle" size={20} color="#fff" />
-                <Text style={styles.gdActionMessageText}>Message</Text>
-              </Pressable>
+              {/* CTO-67: no cold 'Message' to a group you're not in; use Interested. */}
             </View>
 
           </View>
@@ -2298,7 +2284,7 @@ export const GroupsScreen = () => {
             memberProfiles: allGroups[currentIndex].members
               .map(id => profileCache.find(p => p.id === id))
               .filter((p): p is RoommateProfile => !!p),
-            openSpots: allGroups[currentIndex].maxMembers - allGroups[currentIndex].members.length,
+            openSpots: allGroups[currentIndex].maxMembers - groupMemberCount(allGroups[currentIndex]),
           },
         } : undefined}
       />

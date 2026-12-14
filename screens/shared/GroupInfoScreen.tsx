@@ -121,7 +121,8 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
-  const renterLimits = getRenterPlanLimits(renterPlan);
+  // CTO-67: renters are free, so group compatibility, conflicts and apartment suggestions are open to every renter.
+  const renterLimits = { ...getRenterPlanLimits(renterPlan), hasCompatibilityBreakdown: true, hasConflictDetection: true, hasAIApartmentSuggestions: true };
 
   const [group, setGroup] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +147,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const memberCount = group?.members?.length || 0;
   const memberLimit = group?.memberLimit ?? 4;
   const isRenter = user?.role === 'renter';
-  const canSeeAI = BETA_MODE || user?.plan === 'plus' || user?.plan === 'elite';
+  const canSeeAI = true; // CTO-67: renters are free
   const desiredBedrooms = group?.desiredBedrooms ?? group?.memberLimit ?? 4;
   const spotsNeeded = Math.max(0, desiredBedrooms - memberCount);
 
@@ -338,18 +339,8 @@ export function GroupInfoScreen({ route, navigation }: Props) {
       const code = await getInviteCode(groupId);
       setInviteCode(code);
     } catch {
-      const groups = await StorageService.getGroups();
-      const g = groups.find((gr: any) => gr.id === groupId);
-      if (g && (g as any).inviteCode) {
-        setInviteCode((g as any).inviteCode);
-      } else {
-        const fallback = Math.random().toString(36).substring(2, 8).toUpperCase();
-        setInviteCode(fallback);
-        if (g) {
-          (g as any).inviteCode = fallback;
-          await StorageService.setGroups(groups);
-        }
-      }
+      // CTO-67: no made-up invite code. A code that the server doesn't know would not work for anyone.
+      setInviteCode('');
     }
   }
 
@@ -391,17 +382,9 @@ export function GroupInfoScreen({ route, navigation }: Props) {
       try {
         const newCode = await regenerateInviteCode(groupId);
         setInviteCode(newCode);
-      } catch {
-        const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-        setInviteCode(newCode);
-        try {
-          const groups = await StorageService.getGroups();
-          const g = groups.find((gr: any) => gr.id === groupId);
-          if (g) {
-            (g as any).inviteCode = newCode;
-            await StorageService.setGroups(groups);
-          }
-        } catch {}
+      } catch (e: any) {
+        // CTO-67: no local made-up code; the old code stays until the server makes a new one.
+        await alert({ title: 'Could not make a new code', message: e?.message || 'Please try again.', variant: 'warning' });
       }
     }
   }

@@ -9,7 +9,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, Typography } from '../../constants/theme';
-import { createGroup as createGroupSupabase, getGroupLimit, getMemberLimit, sendGroupInvites, GroupInviteInput } from '../../services/groupService';
+import { createGroup as createGroupSupabase, getMemberLimit, sendGroupInvites, GroupInviteInput, linkListingToGroup } from '../../services/groupService';
 import { StorageService } from '../../utils/storage';
 import { requireVerification } from '../../utils/verificationGating';
 import { supabase } from '../../lib/supabase';
@@ -89,42 +89,30 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
 
     setCreating(true);
     try {
-      const userPlan = (user as any)?.subscription?.plan || 'basic';
-      const groupLimit = getGroupLimit(userPlan);
-
-      try {
-        const { count, error: countError } = await supabase
-          .from('groups')
-          .select('id', { count: 'exact', head: true })
-          .eq('created_by', user.id);
-
-        if (!countError && count !== null && count >= groupLimit) {
-          const planLabel = userPlan.charAt(0).toUpperCase() + userPlan.slice(1);
-          const shouldUpgrade = await confirm({
-            title: 'Group Limit Reached',
-            message: `Your ${planLabel} plan allows up to ${groupLimit} group${groupLimit === 1 ? '' : 's'}. Upgrade to create more.`,
-            confirmText: 'Upgrade',
-            variant: 'warning',
-          });
-          if (shouldUpgrade) (navigation as any).navigate('Plans');
-          setCreating(false);
-          return;
-        }
-      } catch {
-      }
-
+      // CTO-67: no client 1-group upgrade gate; the server's create_group allows 5 active groups and says so.
       try {
         const group = await createGroupSupabase(user!.id, {
           name: name.trim(),
           description: description.trim() || undefined,
           listing_id: selectedListingId || undefined,
+          // CTO-67: save the creator's city and budget so the group shows up in city-filtered Discover.
+          city: (user as any)?.city || user?.profileData?.city || undefined,
+          budget_min: (user?.profileData as any)?.budgetMin || undefined,
+          budget_max: (user?.profileData as any)?.budgetMax || user?.profileData?.budget || undefined,
         });
+        const problems: string[] = [];
+        if (selectedListingId) {
+          try { await linkListingToGroup(group.id, selectedListingId); }
+          catch { problems.push('The listing could not be linked. You can link it from Group info.'); }
+        }
 
         if (matchedUserId) {
           try {
             const { addMemberToGroup } = await import('../../services/groupService');
             await addMemberToGroup(group.id, matchedUserId, 'renter', { isCouple: matchedIsCouple });
-          } catch {}
+          } catch {
+            problems.push('Your match could not be added directly. Send them an invite from Group info.');
+          }
         }
 
         if (invites.length > 0) {
@@ -137,34 +125,15 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
             await sendGroupInvites(group.id, inviteInputs);
           } catch (invErr) {
             console.warn('[CreateGroupScreen] Failed to send some invites:', invErr);
+            problems.push('Some invites could not be sent.');
           }
         }
 
+        if (problems.length) await alert({ title: 'Group created', message: problems.join(' '), variant: 'warning' });
         navigation.goBack();
-      } catch (supaError) {
-        console.warn('[CreateGroupScreen] Supabase failed, using local fallback:', supaError);
-        const userPlanForLimit = (user as any)?.subscription?.plan || 'basic';
-        const localGroup = {
-          id: `group_${Date.now()}`,
-          name: name.trim(),
-          description: description.trim() || 'A group looking for roommates',
-          members: matchedUserId ? [user.id, matchedUserId] : [user.id],
-          pendingMembers: [],
-          maxMembers: getMemberLimit(userPlanForLimit, selectedListing?.bedrooms || null),
-          budget: user?.profileData?.budget || 2000,
-          preferredLocation: user?.profileData?.city || 'Your City',
-          createdAt: new Date().toISOString(),
-          createdBy: user.id,
-        };
-        await StorageService.addOrUpdateGroup(localGroup as any);
-
-        await alert({
-          title: 'Group Created!',
-          message: `${name.trim()} has been created.`,
-          confirmText: 'View Groups',
-          variant: 'success',
-        });
-        navigation.goBack();
+      } catch (supaError: any) {
+        // CTO-67: no fake local group and no fake "Group Created!". Show the server's reason (e.g. the 5-group limit).
+        await alert({ title: 'Could not create the group', message: supaError?.message || 'Please try again.', variant: 'warning' });
       }
     } catch (error) {
       console.error('Error creating group:', error);
