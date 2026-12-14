@@ -29,6 +29,7 @@ export const USER_PUBLIC_COLUMNS = [
   'profile_tagline', 'profile_stats', 'last_seen_at', 'is_online', 'notification_preferences',
   'last_active_at', 'host_type', 'zip_code', 'what_i_do', 'host_is_verified_agent',
   'agent_plan', 'identity_verified', 'adult_verified', 'brokerage_name',
+  'gender',
 ] as const;
 
 export const USER_PRIVATE_COLUMNS = [
@@ -38,7 +39,7 @@ export const USER_PRIVATE_COLUMNS = [
   'free_message_unlock_used_at', 'selfie_verified_at', 'restricted_reason', 'referral_code',
   'referral_credits', 'host_plan', 'host_listings_included', 'host_free_boosts_remaining',
   'host_agent_verification_paid', 'identity_verified_at', 'background_check_status',
-  'gender', 'gender_self_description', 'status', 'premium_until', 'email',
+  'gender_self_description', 'status', 'premium_until', 'email',
 ] as const;
 
 export const PROFILE_PUBLIC_COLUMNS = [
@@ -69,8 +70,10 @@ export const PROFILE_PUBLIC_SELECT = PROFILE_PUBLIC_COLUMNS.join(', ');
 export const USER_WITH_PROFILE_PUBLIC_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_PUBLIC_SELECT})`;
 
 /**
+ * users.gender is readable by SIGNED-IN users again since draft 90 (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender");
+ * anon still cannot read it, and gender_self_description stays private.
  * A renter's roommate gender preference (profiles.household_gender_preference, profiles.gender_filter_opt_in) is PRIVATE since draft 89
- * (column privilege revoked from anon + authenticated, like users.gender in draft 37). Nobody can read another person's preference from the
+ * (column privilege revoked from anon + authenticated). Nobody can read another person's preference from the
  * API; the roommate filter runs on the server (draft 52, SECURITY DEFINER). You read YOUR OWN preference through fetchMyProfileRow()
  * (get_my_profile), never by selecting household_gender_preference from the table. Writes (update/insert) are unchanged.
  * The host-view names below are kept for the host screens; they are now the same lists as the public ones.

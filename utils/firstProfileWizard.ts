@@ -20,7 +20,7 @@ export const BIO_MIN_CHARS = 20;
 export const BIO_MAX_CHARS = 500;
 export const MAX_AREAS = 5;
 
-export type WizardStepId = 'photo' | 'name' | 'gender' | 'bio' | 'areas';
+export type WizardStepId = 'photo' | 'name' | 'gender' | 'bio' | 'areas' | 'transit';
 
 export interface WizardStep {
   id: WizardStepId;
@@ -35,6 +35,7 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
   { id: 'gender', required: false, title: 'Gender', subtitle: 'Optional. Skip it if you like.' },
   { id: 'bio', required: true, title: 'Tell roommates about you', subtitle: 'A couple of sentences is plenty. Tap a starter to get going.' },
   { id: 'areas', required: true, title: 'Where in New York?', subtitle: `Pick up to ${MAX_AREAS} neighborhoods. Rhome is NYC-only during the beta.` },
+  { id: 'transit', required: false, title: 'Trains and commute', subtitle: "Optional. Pick the lines you want to be near and, if you like, where you work or study. You can skip this if you're not sure yet." },
 ] as const;
 
 export const PAYOFF_INDEX = WIZARD_STEPS.length; // the screen after the last question
@@ -49,9 +50,11 @@ export interface WizardDraft {
   gender?: GenderFieldValue;
   bio: string;
   areas: string[];
+  /** Preferred subway lines (profiles.preferred_trains). Commute/work place is saved separately, privately, via useCommuteDraft. */
+  trains: string[];
 }
 
-export const EMPTY_DRAFT: WizardDraft = { photos: [], fullName: '', firstName: '', lastName: '', gender: undefined, bio: '', areas: [] };
+export const EMPTY_DRAFT: WizardDraft = { photos: [], fullName: '', firstName: '', lastName: '', gender: undefined, bio: '', areas: [], trains: [] };
 
 /** NYC beta: the five boroughs only (the shared list also has two New Jersey entries, which are left out here). Labels are stored, same as native. */
 export const NYC_AREA_OPTIONS: Neighborhood[] = getNeighborhoodsForCity('New York').filter((n) => n.borough !== 'NJ');
@@ -92,6 +95,7 @@ export function stepComplete(id: WizardStepId, d: WizardDraft): boolean {
     case 'gender': return true; // optional: a skip is a complete answer
     case 'bio': return d.bio.trim().length >= BIO_MIN_CHARS;
     case 'areas': return d.areas.length >= 1;
+    case 'transit': return true; // optional: skip or any answer is a complete step
   }
 }
 
@@ -113,17 +117,34 @@ export function continueHint(id: WizardStepId, d: WizardDraft): string | null {
   }
 }
 
-/** Real progress: required answers given / required answers. Gender is excluded on purpose (skipping never lowers it). */
+/** Real progress: required answers given / required answers. Gender and transit are excluded on purpose (skipping never lowers it). */
 export function requiredProgress(d: WizardDraft): { done: number; total: number; pct: number } {
   const req = WIZARD_STEPS.filter((s) => s.required);
   const done = req.filter((s) => stepComplete(s.id, d)).length;
   return { done, total: req.length, pct: Math.round((done / req.length) * 100) };
 }
 
-/** Save-and-resume: open on the first required step that is not done yet; everything done -> the payoff screen. */
-export function resumeIndex(d: WizardDraft): number {
+/** True when the person already saved a transit answer (lines on the profile, or a private commute row). */
+export function hasTransitAnswers(d: WizardDraft, opts?: { hasCommute?: boolean }): boolean {
+  return (d.trains?.length ?? 0) > 0 || !!opts?.hasCommute;
+}
+
+/**
+ * Skip writes nothing (no empty private commute row, no clearing of trains).
+ * Save writes preferred_trains and calls the same private commute save the questionnaire uses.
+ */
+export function transitSavePlan(action: 'save' | 'skip', d: WizardDraft): { trains?: string[]; saveCommute: boolean } {
+  if (action === 'skip') return { saveCommute: false };
+  return { trains: d.trains, saveCommute: true };
+}
+
+/** Save-and-resume: first unfinished required step; if those are done but transit was never answered, open on transit; otherwise the payoff. */
+export function resumeIndex(d: WizardDraft, opts?: { hasCommute?: boolean }): number {
   const i = WIZARD_STEPS.findIndex((s) => s.required && !stepComplete(s.id, d));
-  return i === -1 ? PAYOFF_INDEX : i;
+  if (i !== -1) return i;
+  const t = WIZARD_STEPS.findIndex((s) => s.id === 'transit');
+  if (t !== -1 && !hasTransitAnswers(d, opts)) return t;
+  return PAYOFF_INDEX;
 }
 
 /** Short cheer shown after a step is saved. Based only on what is done, so it is never untrue. */

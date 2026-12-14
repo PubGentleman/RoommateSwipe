@@ -94,7 +94,7 @@ const ACCOUNT_LINKS: ProfileLink[] = [
 const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
   { title: 'Discover', links: [
     L('WebEvents', 'Events', 'calendar'), L('WebActivityFeed', 'Activity feed', 'activity'),
-    L('WebOpenGroups', 'Open groups', 'users'), L('WebApartmentGroup', 'Apartment groups', 'home'),
+    L('WebOpenGroups', 'Open groups', 'users'), L('WebGroupSwipe', 'Swipe groups', 'layers'), L('WebApartmentGroup', 'Apartment groups', 'home'),
     L('WebInviteRoommates', 'Invite roommates', 'share-2'),
   ] },
   { title: 'Matching', links: [
@@ -123,7 +123,8 @@ const HOST_PROFILE_SECTIONS: ProfileSection[] = [
   ] },
   { title: 'Renters and groups', links: [
     L('WebHostBrowseRenters', 'Browse renters', 'user'), L('WebGroupMatches', 'Group matches', 'users'),
-    L('WebGroupOutreach', 'Group outreach', 'send'),
+    L('WebGroupOutreach', 'Group outreach', 'send'), L('WebHostInviteGroups', 'Invite groups', 'user-plus'),
+    L('WebHostShowings', 'Showing requests', 'calendar'),
   ] },
   { title: 'Account', links: [...ACCOUNT_LINKS, L('WebHostPricing', 'Pricing', 'credit-card')] },
 ];
@@ -158,7 +159,7 @@ const HOST_SIDE_ROUTES = names(`
   WebHostDashboard WebHostAnalytics WebHostInquiries WebHostListingDetail WebHostReviews WebMyListings WebApplications
   WebCreateListing WebBoostManagement WebBoostPacks WebListingBoost WebListingPerformance WebComparativeInsights
   WebInquiryTrends WebRevenueOverview WebInterestedUsers WebHostBrowseRenters WebGroupMatches WebGroupOutreach
-  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail
+  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail WebHostShowings WebHostInviteGroups
 `);
 
 /** Roommate / group search tools. Hosts, agents and companies are turned away. */
@@ -166,7 +167,7 @@ const RENTER_ROUTES = names(`
   WebRoommates WebGroups WebMyGroup WebNewGroup WebGroupSetup WebRoommateDetail WebRoommateOnboarding
   WebPlaceSeekerOnboarding WebApartmentPreferences WebSavedListings WebSavedSearches WebWhoLikedMe WebMatchesList
   WebMyInterests WebOpenGroups WebRequestJoinGroup WebJoinRequests WebGroupInvite WebInviteRoommates WebApartmentGroup
-  WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost
+  WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost WebGroupSwipe
 `);
 
 /** Agent-only and company-only screens (onboarding screens stay open: the account is not typed yet). */

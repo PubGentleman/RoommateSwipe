@@ -22,6 +22,8 @@ import type { Property } from '../../../types/models';
 
 import { USER_WITH_PROFILE_HOST_VIEW_SELECT } from '../../../lib/publicColumns';
 import { displayNameOf } from '../../../utils/displayName';
+import { InviteToApplyButton, useHostInvites } from '../../../components/InviteToApplySheet';
+import { genderDisplayLabel } from '../../../constants/genderFieldCopy';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
   { label: 'Under $1.5K', min: 0, max: 1500 },
@@ -68,6 +70,7 @@ export default function WebHostBrowseRentersScreen() {
   const [piLoading, setPiLoading] = useState(false);
 
   const [selected, setSelected] = useState<AgentRenter | null>(null);
+  const hostInvites = useHostInvites();
 
   const selectedListing = useMemo<Property | null>(
     () => listings.find(l => l.id === selectedListingId) || null,
@@ -118,6 +121,7 @@ export default function WebHostBrowseRentersScreen() {
           name: displayNameOf(u, 'Unknown'),
           age: u.age || 0,
           occupation: u.occupation || '',
+          genderLabel: genderDisplayLabel(u.gender),
           photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),
           city: u.city,
           preferred_neighborhoods: p?.preferred_neighborhoods || [],
@@ -363,7 +367,7 @@ export default function WebHostBrowseRentersScreen() {
                       {liveBoosts.has(r.id) ? (
                         <View style={s.boostedPill} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                       ) : null}
-                      <Text style={s.occText} numberOfLines={1}>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}</Text>
+                      <Text style={s.occText} numberOfLines={1}>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Text>
                       <View style={s.chipRowOverlay}>
                         {r.budgetMax ? (
                           <View style={s.budgetChip}>
@@ -385,6 +389,9 @@ export default function WebHostBrowseRentersScreen() {
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     <Btn label="Profile" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setSelected(r)} />
                     <Btn label="Message" size="sm" style={{ flex: 1 }} onPress={() => onMessage(r)} />
+                  </View>
+                  <View style={{ marginTop: 6 }}>
+                    <InviteToApplyButton renterId={r.id} renterName={r.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} compact />
                   </View>
                   <Btn
                     label={isShort ? 'Shortlisted ✓' : 'Shortlist'}
@@ -414,13 +421,14 @@ export default function WebHostBrowseRentersScreen() {
                   {liveBoosts.has(r.id) ? (
                     <View style={[s.boostedPill, { alignSelf: 'flex-start', marginTop: 2 }]} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                   ) : null}
-                  <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}</Small>
+                  <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
                 </View>
                 <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
                 {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
                 <Btn label="Profile" variant="outline" size="sm" onPress={() => setSelected(r)} />
                 <Btn label={isShort ? '✓ Shortlist' : 'Shortlist'} variant={isShort ? 'primary' : 'outline'} size="sm" onPress={() => onShortlist(r)} />
                 <Btn label="Message" size="sm" onPress={() => onMessage(r)} />
+                <InviteToApplyButton renterId={r.id} renterName={r.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} compact />
               </View>
             );
           })}
@@ -440,7 +448,7 @@ export default function WebHostBrowseRentersScreen() {
                 </View>
                 <View style={{ padding: 22 }}>
                   <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
-                  <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}</Sub>
+                  <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
                     {matchPctFor(selected) > 0 ? <View style={s.statPill}><Feather name="heart" size={12} color={H.success || '#3ECF8E'} /><Text style={s.statPillText}>{matchPctFor(selected)}% Match</Text></View> : null}
                     {selected.budgetMax ? <View style={s.statPill}><Feather name="dollar-sign" size={12} color={H.ink2} /><Text style={s.statPillText}>${(selected.budgetMax || 0).toLocaleString()}/mo</Text></View> : null}
@@ -462,6 +470,9 @@ export default function WebHostBrowseRentersScreen() {
                       </View>
                     </View>
                   ) : null}
+                  <View style={{ marginTop: 10 }}>
+                    <InviteToApplyButton renterId={selected.id} renterName={selected.name} defaultListingId={selectedListingId !== 'none' ? selectedListingId : null} host={hostInvites} />
+                  </View>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 24 }}>
                     <Btn label="Message" style={{ flex: 1 }} onPress={() => { onMessage(selected); setSelected(null); }} />
                     <Btn

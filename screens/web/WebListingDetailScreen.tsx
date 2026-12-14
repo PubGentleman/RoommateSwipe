@@ -12,6 +12,12 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportListing } from '../../services/moderationService';
+import WebTransitRow from '../../components/web/WebTransitRow';
+import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { transitForCard } from '../../utils/transitFit';
+import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -48,6 +54,8 @@ export default function WebListingDetailScreen() {
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
   const { isSaved, toggle } = useSavedListings();
+  const myTransit = useMyTransit();
+  const myFit = useMyApartmentFit();
 
   useEffect(() => {
     let cancelled = false;
@@ -167,6 +175,26 @@ export default function WebListingDetailScreen() {
             ) : null}
           </Card>
 
+          {(() => {
+            // The renter's own fit: computed on this device from what they told us; hosts never see it.
+            const fit = myFit.fitFor(property);
+            if (!fit) return null;
+            return (
+              <Card style={{ padding: 20, marginTop: 16 }}>
+                <H3 style={{ marginBottom: 4 }}>How it fits you</H3>
+                <ApartmentFitRow result={fit} ink={C.ink} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                {fit.status === 'ok' ? (
+                  <View style={{ marginTop: 10, gap: 4 }}>
+                    {fit.parts.map((p) => (
+                      <Text key={p.factor} style={{ fontSize: 13, color: p.bad ? C.ink3 : C.ink2 }}>{p.bad ? '✕' : '✓'} {p.text}</Text>
+                    ))}
+                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6 }}>Based only on what you told us (budget, move-in, areas, commute, pets, room or size, lease) and this listing's details. Only you can see this.</Text>
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })()}
+
           {property.amenities?.length ? (
             <Card style={{ padding: 20, marginTop: 16 }}>
               <H3 style={{ marginBottom: 12 }}>Amenities</H3>
@@ -181,28 +209,40 @@ export default function WebListingDetailScreen() {
           {(property.walkScore != null || property.transitScore != null) ? (
             <Card style={{ padding: 20, marginTop: 16 }}>
               <H3 style={{ marginBottom: 12 }}>Neighborhood scores</H3>
-              <View style={{ flexDirection: 'row', gap: 24 }}>
-                {property.walkScore != null ? (
-                  <View><Text style={st.scoreNum}>{property.walkScore}</Text><Sub>Walk · {property.walkScoreLabel || ''}</Sub></View>
-                ) : null}
-                {property.transitScore != null ? (
-                  <View><Text style={st.scoreNum}>{property.transitScore}</Text><Sub>Transit · {property.transitScoreLabel || ''}</Sub></View>
-                ) : null}
-              </View>
+              <WebWalkScoreRow
+                size="detail"
+                walkScore={property.walkScore}
+                walkScoreLabel={property.walkScoreLabel}
+                transitScore={property.transitScore}
+                transitScoreLabel={property.transitScoreLabel}
+                meta={(property as any).walkScoreMeta}
+                ink={C.ink}
+                muted={C.ink3}
+              />
             </Card>
           ) : null}
 
-          {property.transitInfo?.stops?.length ? (
-            <Card style={{ padding: 20, marginTop: 16 }}>
-              <H3 style={{ marginBottom: 12 }}>Nearby transit</H3>
-              {property.transitInfo.stops.slice(0, 5).map((s, i) => (
-                <View key={i} style={st.stop}>
-                  <Text style={{ fontWeight: '600', color: C.ink }}>{s.name}</Text>
-                  <Sub>{s.walkMinutes ? `${s.walkMinutes} min walk` : ''}{s.lines?.length ? ` · ${s.lines.join(', ')}` : ''}</Sub>
-                </View>
-              ))}
-            </Card>
-          ) : null}
+          {(() => {
+            const t = transitForCard({ coordinates: (property as any).coordinates, lat: (property as any).lat, lng: (property as any).lng, neighborhood: property.neighborhood, transitInfo: property.transitInfo }, myTransit);
+            if (!t.view && !t.commuteMin && !property.transitInfo?.stops?.length) return null;
+            return (
+              <Card style={{ padding: 20, marginTop: 16 }}>
+                <H3 style={{ marginBottom: 12 }}>Getting around</H3>
+                <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
+                {t.commuteMin ? <Sub style={{ marginTop: 4 }}>Estimated by subway and walking from your private work location. Buses and exact door-to-door times are not included.</Sub> : null}
+                {property.transitInfo?.stops?.length ? (
+                  <View style={{ marginTop: 12 }}>
+                    {property.transitInfo.stops.slice(0, 5).map((s, i) => (
+                      <View key={i} style={st.stop}>
+                        <Text style={{ fontWeight: '600', color: C.ink }}>{s.name}</Text>
+                        <Sub>{s.walkMinutes ? `${s.walkMinutes} min walk` : ''}{s.lines?.length ? ` · ${s.lines.join(', ')}` : ''}</Sub>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })()}
 
           <Card style={{ padding: 20, marginTop: 16 }}>
             <H3 style={{ marginBottom: 12 }}>Reviews {property.review_count ? `(${property.review_count})` : ''}</H3>
@@ -224,6 +264,7 @@ export default function WebListingDetailScreen() {
           <Card style={{ padding: 20, position: 'sticky' as any, top: 88 }}>
             <Text style={st.price}>{fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
+            <ApartmentFitRow result={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
             <View style={{ height: 16 }} />
             <Button label="Contact host" onPress={onContact} />
             <View style={{ height: 8 }} />

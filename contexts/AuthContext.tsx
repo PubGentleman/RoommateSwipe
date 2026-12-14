@@ -1876,7 +1876,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.addOrUpdateUser(updatedUser);
     setUser(updatedUser);
 
-    return { success: true, message: 'Undo Pass activated! You can now undo swipes for 24 hours.' };
+    return { success: true, message: '24-Hour Pass activated! Unlimited undos for 24 hours.' };
   };
 
   const hasActiveUndoPass = (): boolean => {
@@ -1936,7 +1936,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       current,
       reason: userPlan === 'basic'
         ? 'Basic users can have 3 active chats at once. Close a chat to start a new one.'
-        : `You've reached your active chat limit (${current}/${limit}). Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`,
+        : `You've reached your active chat limit (${current}/${limit}). Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`,
     };
   };
 
@@ -2002,7 +2002,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           canRewind: false, 
           remaining: 0, 
           limit,
-          message: 'Daily rewind limit reached (5/5). Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also wait until tomorrow.'
+          message: 'Daily rewind limit reached (5/5). Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also wait until tomorrow.'
         };
       }
     }
@@ -2201,7 +2201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canSuperLike: false, 
       remaining: 0, 
       limit,
-      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.` 
+      message: `You've used all ${limit} Super Like${limit > 1 ? 's' : ''} today. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.` 
     };
   };
 
@@ -2413,7 +2413,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canView: false,
       remaining: 0,
       limit,
-      message: `You've reached your daily listing view limit (${limit}/${limit}). Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`,
+      message: `You've reached your daily listing view limit (${limit}/${limit}). Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.`,
     };
   };
 
@@ -2468,7 +2468,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const remaining = Math.max(0, DAILY_LIMIT - todayCards.length);
     if (remaining <= 0) {
-      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' };
+      return { canSend: false, remaining: 0, reason: 'Daily limit reached. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' };
     }
 
     return { canSend: true, remaining };
@@ -2589,7 +2589,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 10 daily Pi questions. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also check back tomorrow.",
+        message: "You've used your 10 daily Pi questions. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also check back tomorrow.",
       };
     }
 
@@ -2619,7 +2619,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 3 daily compatibility checks. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.",
+        message: "You've used your 3 daily compatibility checks. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.",
       };
     }
 

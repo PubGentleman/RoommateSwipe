@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 const CORE = 'Rhome is free to use for renters and hosts. Optional paid upgrades are available.';
-const RENTER = 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+const RENTER = 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
 const HOST = 'Start free with 1 listing. Upgrade any time for more.';
 
 const PUBLIC = [
@@ -53,10 +53,12 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
     }
   });
 
-  it('renter 24hr pass and message-credit buttons stay disabled Coming soon', () => {
+  it('native renter 24hr pass and message-credit buttons stay disabled (bought on rhomeapp.io) with no old prices', () => {
     for (const f of ['screens/renter/RoommatesScreen.tsx', 'screens/renter/GroupsScreen.tsx']) {
       const s = read(f);
-      expect(s).toContain('Coming soon');
+      expect(s).toContain('Buy at rhomeapp.io');
+      expect(s).not.toContain('24-Hour Undo Pass');
+      expect(s).not.toMatch(/\$1\.99/);
       expect(s).not.toContain('Get 24hr Pass - $1.99');
       expect(s).not.toContain('Send Message - $0.99');
     }

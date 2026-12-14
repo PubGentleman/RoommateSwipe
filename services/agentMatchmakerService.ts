@@ -59,6 +59,8 @@ export interface AgentRenter {
   desiredBedrooms?: number;
   locationFlexible?: boolean;
   apartmentPrefsComplete?: boolean;
+  /** Gender the renter chose to share, Legal labels (draft 90). null = blank / Prefer not to say. */
+  genderLabel?: 'Female' | 'Male' | null;
 }
 
 export interface AgentGroup {

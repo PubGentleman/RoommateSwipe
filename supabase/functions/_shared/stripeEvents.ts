@@ -7,7 +7,7 @@
  */
 import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer, isRenterOneOffPurchaseType } from './billing.ts';
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType } from './boosts.ts';
-import { PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS } from './renterMonetization.ts';
+import { PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, RENTER_DAY_PASS, MESSAGE_CREDIT_PACKS } from './renterMonetization.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
@@ -165,6 +165,50 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
       return fail('super interest credit failed');
     }
     return ok({ super_interest_pack: data ?? 'applied' });
+  }
+
+  // 24-Hour Pass + message credits (draft 98). Granted ONLY here, idempotent per Checkout Session; what the pass contains
+  // comes from private.renter_addon_config in the database.
+  if (meta.type === 'day_pass_purchase') {
+    if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
+    const userId = String(meta.supabase_user_id || '');
+    if (!UUID.test(userId)) return ok({ skipped: 'bad_user' });
+    if (String(meta.pass_id || '') !== RENTER_DAY_PASS.id) return ok({ skipped: 'unknown_pass' });
+    const { data, error } = await admin.rpc('grant_renter_day_pass', {
+      p_user_id: userId, p_pass_id: RENTER_DAY_PASS.id, p_amount_cents: session.amount_total ?? 0,
+      p_checkout_session_id: String(session.id), p_started_at: new Date(event.created * 1000).toISOString(),
+    });
+    if (error) {
+      if ((error as any).code === '42501') { console.error('day pass: not a renter account (refund manually)', { userId }); return ok({ skipped: 'not_renter' }); }
+      if ((error as any).code === 'P0002') { console.error('day pass: user gone (refund manually)', { userId }); return ok({ skipped: 'user_not_found' }); }
+      console.error('grant_renter_day_pass failed', error);
+      return fail('day pass failed');
+    }
+    return ok({ day_pass: data ?? 'applied' });
+  }
+
+  if (meta.type === 'message_credit_purchase') {
+    if (session.payment_status !== 'paid') return ok({ skipped: 'unpaid' });
+    const userId = String(meta.supabase_user_id || '');
+    const packId = String(meta.pack_id || '');
+    if (!UUID.test(userId)) return ok({ skipped: 'bad_user' });
+    const pack = Object.prototype.hasOwnProperty.call(MESSAGE_CREDIT_PACKS, packId) ? MESSAGE_CREDIT_PACKS[packId] : undefined;
+    if (!pack) return ok({ skipped: 'unknown_pack' });
+    if (Number(meta.quantity) !== pack.quantity) {
+      console.error('message credit pack metadata does not match the catalog', { packId, quantity: meta.quantity });
+      return ok({ skipped: 'pack_mismatch' });
+    }
+    const { data, error } = await admin.rpc('add_message_credits', {
+      p_user_id: userId, p_pack_id: pack.id, p_quantity: pack.quantity,
+      p_amount_cents: session.amount_total ?? 0, p_checkout_session_id: String(session.id),
+    });
+    if (error) {
+      if ((error as any).code === '42501') { console.error('message credits: not a renter account (refund manually)', { userId }); return ok({ skipped: 'not_renter' }); }
+      if ((error as any).code === 'P0002') { console.error('message credits: user gone (refund manually)', { userId }); return ok({ skipped: 'user_not_found' }); }
+      console.error('add_message_credits failed', error);
+      return fail('message credit failed');
+    }
+    return ok({ message_credits: data ?? 'applied' });
   }
 
   if (meta.type === 'boost_pack_purchase' && meta.boost_type && meta.quantity && meta.supabase_user_id) {

@@ -124,6 +124,9 @@ describe('item 8: inquiry groups have no invite code', () => {
     expect(groupSupportsInviteCode({})).toBe(true);
     expect(groupSupportsInviteCode(null)).toBe(false);
   });
+  it('the web group page checks it before calling the RPC', () => {
+    expect(fs.readFileSync('screens/web/WebGroupInfoScreen.tsx', 'utf8')).toMatch(/groupSupportsInviteCode\(d\)/);
+  });
 });
 
 describe('item 9: religion-related interest tags carry no weight', () => {
@@ -173,5 +176,10 @@ describe('item 7: group commute-area overlap', () => {
     const r = calculateGroupCompatibility([m('a'), m('b')], { membersWithCommute: 2, sharedCount: 0, minAreaCount: 10 });
     expect(r.groupScore).toBe(Math.round(r.averagePairwiseScore * 0.9 + 0.5));
     expect(calculateGroupCompatibility([m('a'), m('b')]).groupScore).toBe(calculateGroupCompatibility([m('a'), m('b')]).averagePairwiseScore);
+  });
+  it('the edge function source sends nothing to AI', () => {
+    const src = fs.readFileSync('supabase/functions/match-groups-to-listings/index.ts', 'utf8');
+    expect(src).not.toMatch(/anthropic|claude|openai|x\.ai|grok|functions\.invoke/i);
+    expect(src).toMatch(/renter_commute_prefs/);
   });
 });

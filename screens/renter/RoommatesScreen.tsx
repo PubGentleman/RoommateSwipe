@@ -82,6 +82,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { displayNameOf } from '../../utils/displayName';
+import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
@@ -508,6 +509,7 @@ export const RoommatesScreen = () => {
             // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
             whatIDo: whatIDoLine(p),
+            genderLabel: genderDisplayLabel(p.gender),
             moveInDate: p.profile?.move_in_date,
             verified: p.profile?.verified || false,
             instagram_verified: p.profile?.instagram_verified || false,
@@ -1691,7 +1693,7 @@ export const RoommatesScreen = () => {
   
 
   const handlePurchaseUndoPass = async () => {
-    // Renter payments stay off until Errol says go. The Coming soon button is disabled and unwired.
+    // The app has no in-app checkout for the 24-Hour Pass / message credits: they are bought at rhomeapp.io (Stripe). Button disabled and unwired.
     return;
   };
 
@@ -1965,7 +1967,7 @@ export const RoommatesScreen = () => {
         >
           <Feather name="zap" size={14} color="#ff6b5b" />
           <ThemedText style={styles.lockedBestMatchText}>
-            Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
+            Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2110,6 +2112,9 @@ export const RoommatesScreen = () => {
               <ThemedText style={styles.cardJob} numberOfLines={1}>
                 {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
               </ThemedText>
+              {(currentProfile as any).genderLabel ? (
+                <ThemedText style={styles.cardJob} numberOfLines={1}>{(currentProfile as any).genderLabel}</ThemedText>
+              ) : null}
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
               </ThemedText>
@@ -2558,7 +2563,7 @@ export const RoommatesScreen = () => {
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
+                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2581,13 +2586,13 @@ export const RoommatesScreen = () => {
                 <>
                   <View style={[styles.priceCard, { backgroundColor: theme.backgroundDefault, borderColor: theme.border, marginBottom: Spacing.lg }]}>
                     <ThemedText style={[Typography.h3, { marginBottom: Spacing.xs }]}>
-                      24-Hour Undo Pass
+                      24-Hour Pass
                     </ThemedText>
                     <ThemedText style={[Typography.h1, { color: theme.warning, marginBottom: Spacing.xs }]}>
-                      $1.99
+                      $2.99
                     </ThemedText>
                     <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                      Undo swipes for 24 hours
+                      One-time charge, not a subscription
                     </ThemedText>
                   </View>
                   
@@ -2595,13 +2600,13 @@ export const RoommatesScreen = () => {
                     <View style={styles.vipFeatureItem}>
                       <Feather name="check-circle" size={20} color={theme.success} />
                       <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                        Take back your last swipe
+                        Unlimited undos for 24 hours
                       </ThemedText>
                     </View>
                     <View style={styles.vipFeatureItem}>
                       <Feather name="check-circle" size={20} color={theme.success} />
                       <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                        24-hour unlimited undo access
+                        5 Super Interests and up to 20 new conversations without matching
                       </ThemedText>
                     </View>
                   </View>
@@ -2617,10 +2622,10 @@ export const RoommatesScreen = () => {
                     disabled
                     accessibilityState={{ disabled: true }}
                     accessibilityRole="button"
-                    accessibilityLabel="Coming soon"
+                    accessibilityLabel="Buy at rhomeapp.io"
                   >
                     <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Coming soon
+                      Buy at rhomeapp.io
                     </ThemedText>
                   </Pressable>
                   <Pressable
@@ -2888,6 +2893,11 @@ export const RoommatesScreen = () => {
                       {currentProfile.zodiacSign ? (
                         <View style={styles.pdZodiacPill}>
                           <Text style={styles.pdZodiacText}>{currentProfile.zodiacSign}</Text>
+                        </View>
+                      ) : null}
+                      {(currentProfile as any).genderLabel ? (
+                        <View style={styles.pdZodiacPill}>
+                          <Text style={styles.pdZodiacText}>{(currentProfile as any).genderLabel}</Text>
                         </View>
                       ) : null}
                     </View>

@@ -129,7 +129,7 @@ export const ProfileViewsScreen = () => {
         See Who Likes You
       </ThemedText>
       <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-        Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
+        Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
       </ThemedText>
       <View style={styles.featuresList}>
         <View style={styles.featureItem}>

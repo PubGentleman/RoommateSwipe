@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase';
 import {
   NO_SOCIAL_PROVIDERS,
   SOCIAL_LABELS,
-  isAppleWebConfigured,
+  isAppleWebDisabled,
   parseOAuthError,
   resolveSocialAvailability,
   stripOAuthErrorParams,
@@ -37,7 +37,10 @@ async function loadAvailability(): Promise<SocialAvailability> {
     const settings = await res.json();
     return resolveSocialAvailability(settings, {
       platform: Platform.OS,
-      appleWebConfigured: isAppleWebConfigured(process.env.EXPO_PUBLIC_APPLE_WEB_ENABLED),
+      // Apple web (Services ID com.rhome.web) is configured in Supabase and Apple accepts it with the Supabase callback
+      // (verified Dec 7 2026), so the web button shows whenever Apple is enabled server-side. Set
+      // EXPO_PUBLIC_APPLE_WEB_ENABLED=false at build time to hide it again.
+      appleWebConfigured: !isAppleWebDisabled(process.env.EXPO_PUBLIC_APPLE_WEB_ENABLED),
     });
   } finally {
     if (timer) clearTimeout(timer);

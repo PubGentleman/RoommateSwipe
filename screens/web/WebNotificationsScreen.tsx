@@ -17,6 +17,8 @@ const ICON_BY_TYPE: Record<string, keyof typeof Feather.glyphMap> = {
   like: 'thumbs-up',
   message: 'message-circle',
   group_invite: 'users',
+  host_invite: 'mail',
+  host_invite_accepted: 'check-circle',
   group_request: 'user-plus',
   listing_price_drop: 'trending-down',
   listing: 'home',
@@ -35,6 +37,8 @@ const ROUTE_BY_TYPE: Record<string, string> = {
   listing_price_drop: 'WebSavedListings',
   listing: 'WebExplore',
   tour: 'WebMessages',
+  host_invite: 'WebMessages',
+  host_invite_accepted: 'WebMessages',
 };
 
 function timeAgo(iso?: string | null): string {
@@ -99,7 +103,7 @@ export default function WebNotificationsScreen() {
     const d = (n.data || n.metadata || {}) as Record<string, any>;
     let params: Record<string, any> | undefined;
     if (route === 'WebMessages') {
-      if (d.matchId) params = { matchId: d.matchId };
+      if (d.matchId || d.match_id) params = { matchId: d.matchId || d.match_id };
       else if (d.groupId) params = { groupId: d.groupId };
       else if (d.senderId || d.fromUserId || d.participantId) params = { participantId: d.senderId || d.fromUserId || d.participantId };
     } else if (route === 'WebGroups' && d.groupId) {

@@ -4,6 +4,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Avatar, Badge, Btn, Small } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
+import { WebSafeChatBanner, WebChatReportButton, WebChatReportSheet } from '../../../components/WebChatSafety';
 import {
   getConversations,
   getMessages,
@@ -94,6 +95,7 @@ export default function WebAgentChatScreen() {
   const [sending, setSending] = useState(false);
 
   const scrollRef = useRef<ScrollView | null>(null);
+  const [reportOpen, setReportOpen] = useState(false); // scam-report / block sheet for the open chat
   const listReqRef = useRef(0);
   const msgReqRef = useRef(0);
 
@@ -320,6 +322,7 @@ export default function WebAgentChatScreen() {
                   {typeof activeConv.compatibilityScore === 'number' ? (
                     <Badge variant="success">{Math.round(activeConv.compatibilityScore)}% match</Badge>
                   ) : null}
+                  {activeConv.participant?.id ? <WebChatReportButton onPress={() => setReportOpen(true)} /> : null}
                   {activeConv.participant?.id ? (
                     <Btn
                       label="View profile"
@@ -331,6 +334,8 @@ export default function WebAgentChatScreen() {
                   ) : null}
                 </View>
               </View>
+
+              <WebSafeChatBanner conversationId={activeConv.matchId} />
 
               {msgErr ? (
                 <View style={{ padding: 10, backgroundColor: 'rgba(239,68,68,0.08)', borderBottomWidth: 1, borderBottomColor: 'rgba(239,68,68,0.3)' }}>
@@ -383,6 +388,13 @@ export default function WebAgentChatScreen() {
           )}
         </View>
       </View>
+      <WebChatReportSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        conversationId={activeConv?.matchId}
+        participantId={activeConv?.participant?.id}
+        name={activeConv?.participant?.full_name}
+      />
     </AgentShell>
   );
 }

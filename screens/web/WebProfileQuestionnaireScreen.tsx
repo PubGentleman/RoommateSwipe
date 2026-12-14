@@ -60,6 +60,10 @@ const SLEEP_OPTIONS = ['Early bird', 'Night owl', 'Flexible'];
 
 const MAX_PHOTOS = MAX_PROFILE_PHOTOS;
 
+import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { normTrains } from '../../supabase/functions/_shared/matching/transit';
+import { resetMyTransitCache } from '../../hooks/useMyTransit';
+
 export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
   const { user, completeOnboardingStep } = useAuth();
@@ -96,7 +100,8 @@ export default function WebProfileQuestionnaireScreen() {
   const [homeDuringDay, setHomeDuringDay] = useState('');
   const [genderSelfDescription, setGenderSelfDescription] = useState('');
   const [matchingExtras, setMatchingExtras] = useState<MatchingExtrasValue>(EMPTY_MATCHING_EXTRAS);
-  const [commuteAddress, setCommuteAddress] = useState('');
+  const [trains, setTrains] = useState<string[]>([]);
+  const commute = useCommuteDraft();
   const [idealRoommate, setIdealRoommate] = useState('');
 
   const load = useCallback(async () => {
@@ -129,7 +134,7 @@ export default function WebProfileQuestionnaireScreen() {
       setWfhDays(p.wfh_days !== undefined && p.wfh_days !== null ? String(p.wfh_days) : '');
       setHomeDuringDay(p.home_during_day === true ? 'yes' : p.home_during_day === false ? 'no' : '');
       setMatchingExtras(matchingExtrasFromProfile(p));
-      setCommuteAddress(p.commute_address || '');
+      setTrains(normTrains(p.preferred_trains));
       setIdealRoommate(p.ideal_roommate_text || '');
     } catch (e: any) {
       notify(e?.message || 'Could not load profile');
@@ -205,7 +210,7 @@ export default function WebProfileQuestionnaireScreen() {
         wfh_days: wfhDays !== '' ? Number(wfhDays) : undefined,
         home_during_day: homeDuringDay === '' ? undefined : homeDuringDay === 'yes',
         ...(MATCHING_FLAGS.ageZodiacOptIn ? matchingExtrasToProfileUpdates(matchingExtras) : {}),
-        commute_address: commuteAddress.trim() || undefined,
+        preferred_trains: trains,
         ideal_roommate_text: idealRoommate.trim() || undefined,
       };
       // One photo is enough (Errol, Dec 2 2026). Send the list whenever it changed and is not empty, so 1-2 uploads are no longer dropped.
@@ -215,6 +220,9 @@ export default function WebProfileQuestionnaireScreen() {
         updateUser(user.id, userUpdates),
         updateProfile(user.id, profileUpdates),
       ]);
+      const commuteErr = await commute.saveCommute().catch(() => 'We could not save your commute right now.');
+      resetMyTransitCache();
+      if (commuteErr) notify(commuteErr);
       if (photos.length >= 1) setPhotosLoaded(photos);
       if (birthday.trim() && !birthdayOnFile) setBirthdayOnFile(birthday.trim());
       notify(photos.length === 0 ? 'Saved. Add a photo so people can see who they would be living with.' : 'Profile saved');
@@ -385,17 +393,7 @@ export default function WebProfileQuestionnaireScreen() {
               <ChoiceCard label="When do you usually work?" value={workHours} onChange={setWorkHours} options={WORK_HOURS} />
               <ChoiceCard label="Work-from-home days per week" value={wfhDays} onChange={setWfhDays} options={WFH_DAYS} />
               <ChoiceCard label="Usually home during the day?" value={homeDuringDay} onChange={setHomeDuringDay} options={[{ k: 'yes', label: 'Yes' }, { k: 'no', label: 'No' }]} />
-              <View>
-                <Text style={s.label}>Commute address (work or school)</Text>
-                <TextInput
-                  value={commuteAddress}
-                  onChangeText={setCommuteAddress}
-                  placeholder="350 5th Ave, New York, NY"
-                  placeholderTextColor={C.ink4}
-                  style={s.input}
-                />
-                <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>We'll use this to show commute time on listings.</Text>
-              </View>
+              <TransitInputs lines={trains} onLines={setTrains} draft={commute} theme={{ ink: C.ink, ink2: C.ink2, line: C.line, primary: C.primary, primaryLight: C.primaryLight, bg: C.bg }} />
             </View>
           ) : null}
 

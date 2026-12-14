@@ -105,7 +105,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
   const renderLockedMessage = (feature: string) => (
     <View style={styles.lockedBox}>
       <Feather name="lock" size={14} color="#F39C12" />
-      <Text style={styles.lockedText}>Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
+      <Text style={styles.lockedText}>Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
     </View>
   );
 

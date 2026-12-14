@@ -96,7 +96,7 @@ export default function WebPricingScreen() {
           <Eyebrow>Pricing</Eyebrow>
           <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Rhome is free to use for renters and hosts. Optional paid upgrades are available. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Start free with 1 listing. Upgrade any time for more. Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. Nothing is priced per match, per renter, per lease or per placement.
+            Rhome is free to use for renters and hosts. Optional paid upgrades are available. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Start free with 1 listing. Upgrade any time for more. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. Nothing is priced per match, per renter, per lease or per placement.
           </Lead>
         </View>
       </Section>

@@ -113,7 +113,11 @@ export default function WebGroupsScreen() {
             <Text style={s.h1}>My groups</Text>
             <Sub>Browse listings and plan together</Sub>
           </View>
-          <Button label="+ Create group" onPress={onCreate} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
+            <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
+            <Button label="+ Create group" onPress={onCreate} />
+          </View>
         </View>
 
         {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} /> : (

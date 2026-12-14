@@ -453,7 +453,7 @@ export const PlanSelectionScreen = () => {
         <Text style={styles.footer}>
           {isHost
             ? 'You can change your plan anytime from your profile settings.'
-            : 'Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'}
+            : 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'}
         </Text>
       </ScrollView>
 

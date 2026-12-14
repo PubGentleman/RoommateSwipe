@@ -6,6 +6,7 @@ import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getOpenGroupsPublic, getMyGroups, joinGroup } from '../../services/groupService';
+import { filterGroups, areaOptions, sizeOptions, activeFilterCount, openSpots, parseMoney, parseDateInput, DEFAULT_GROUP_FILTERS, type GroupFilters } from '../../utils/groupBrowse';
 
 const AV_GRADIENTS: [string, string][] = [
   ['#FF6B6B', '#4ECDC4'], ['#FFA500', '#FF6B6B'],
@@ -38,6 +39,12 @@ export default function WebOpenGroupsScreen() {
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [area, setArea] = useState('');
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
+  const [moveInBy, setMoveInBy] = useState('');
+  const [size, setSize] = useState('');
+  const [minSpots, setMinSpots] = useState('1');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,12 +64,15 @@ export default function WebOpenGroupsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const open = useMemo(() => groups.filter((g) => {
-    if (myIds.has(g.id) || g.is_member) return false;
-    return (g.member_count ?? 0) < (g.max_members || 4);
-  }), [groups, myIds]);
-  const q = query.trim().toLowerCase();
-  const shown = useMemo(() => (q ? open.filter((g) => [g.name, g.city, g.state].filter(Boolean).join(' ').toLowerCase().includes(q)) : open), [open, q]);
+  const open = useMemo(() => groups.filter((g) => !(myIds.has(g.id) || g.is_member) && openSpots(g) > 0), [groups, myIds]);
+  const filters: GroupFilters = useMemo(() => ({
+    ...DEFAULT_GROUP_FILTERS,
+    q: query, area, minBudget: parseMoney(minBudget), maxBudget: parseMoney(maxBudget),
+    moveInBy: parseDateInput(moveInBy), size: size ? Number(size) : null, minOpenSpots: Number(minSpots) || 1,
+  }), [query, area, minBudget, maxBudget, moveInBy, size, minSpots]);
+  const shown = useMemo(() => filterGroups(open, filters), [open, filters]);
+  const nActive = activeFilterCount(filters);
+  const clearAll = () => { setQuery(''); setArea(''); setMinBudget(''); setMaxBudget(''); setMoveInBy(''); setSize(''); setMinSpots('1'); };
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
@@ -85,21 +95,65 @@ export default function WebOpenGroupsScreen() {
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <H2>Open groups</H2>
         <Sub>Groups accepting new members right now</Sub>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by group name or city"
-          placeholderTextColor={C.ink3}
-          accessibilityLabel="Search open groups"
-          style={s.search}
-        />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16 }}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search by group name or area"
+            placeholderTextColor={C.ink3}
+            accessibilityLabel="Search open groups"
+            style={[s.search, { flex: 1, marginTop: 0 }]}
+          />
+          <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
+        </View>
+        <View style={s.filters} accessibilityLabel="Group filters">
+          <View style={s.f}>
+            <Text style={s.fl}>Borough / area</Text>
+            <select aria-label="Filter area" value={area} onChange={(e: any) => setArea(e.target.value)} style={sel as any}>
+              <option value="">Any area</option>
+              {areaOptions(groups).map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </View>
+          <View style={s.f}>
+            <Text style={s.fl}>Budget from</Text>
+            <TextInput accessibilityLabel="Filter min budget" value={minBudget} onChangeText={setMinBudget} placeholder="$ min" placeholderTextColor={C.ink3} style={s.fi} />
+          </View>
+          <View style={s.f}>
+            <Text style={s.fl}>Budget up to</Text>
+            <TextInput accessibilityLabel="Filter max budget" value={maxBudget} onChangeText={setMaxBudget} placeholder="$ max" placeholderTextColor={C.ink3} style={s.fi} />
+          </View>
+          <View style={s.f}>
+            <Text style={s.fl}>Move in by</Text>
+            <input aria-label="Filter move in by" type="date" value={moveInBy} onChange={(e: any) => setMoveInBy(e.target.value)} style={sel as any} />
+          </View>
+          <View style={s.f}>
+            <Text style={s.fl}>Group size</Text>
+            <select aria-label="Filter group size" value={size} onChange={(e: any) => setSize(e.target.value)} style={sel as any}>
+              <option value="">Any size</option>
+              {sizeOptions(groups).map((n) => <option key={n} value={String(n)}>{n} people</option>)}
+            </select>
+          </View>
+          <View style={s.f}>
+            <Text style={s.fl}>Open spots</Text>
+            <select aria-label="Filter open spots" value={minSpots} onChange={(e: any) => setMinSpots(e.target.value)} style={sel as any}>
+              <option value="1">1+</option><option value="2">2+</option><option value="3">3+</option>
+            </select>
+          </View>
+        </View>
+        {!loading ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
+            <Text style={{ color: C.ink2, fontSize: 13 }} accessibilityLabel="Result count">{shown.length} of {open.length} open group{open.length === 1 ? '' : 's'}</Text>
+            {nActive > 0 ? <Button label={`Clear filters (${nActive})`} variant="ghost" size="sm" onPress={clearAll} /> : null}
+          </View>
+        ) : null}
 
         {loading ? (
           <View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : open.length > 0 && shown.length === 0 ? (
           <Card style={{ marginTop: 20, padding: 32, alignItems: 'center' }}>
-            <Text style={{ fontWeight: '700', color: C.ink }}>No open groups match "{query.trim()}"</Text>
-            <Sub style={{ marginTop: 4, textAlign: 'center' }}>Try another name or city.</Sub>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{query.trim() ? `No open groups match "${query.trim()}"` : 'No open groups match these filters'}</Text>
+            <Sub style={{ marginTop: 4, textAlign: 'center' }}>Try another name or area, or loosen the filters.</Sub>
+            <Button label="Clear filters" variant="outline" onPress={clearAll} style={{ marginTop: 12 }} />
           </Card>
         ) : open.length === 0 ? (
           <Card style={{ marginTop: 20, padding: 32, alignItems: 'center' }}>
@@ -126,6 +180,7 @@ export default function WebOpenGroupsScreen() {
                   </View>
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                     <Badge variant="info">Move in {fmtDate(g.move_in_date)}</Badge>
+                    <Badge variant="neutral">{openSpots(g)} open spot{openSpots(g) === 1 ? '' : 's'}</Badge>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
                     <Button label={joining === g.id ? 'Joining…' : 'Join group'} onPress={() => onJoin(g)} />
@@ -141,7 +196,12 @@ export default function WebOpenGroupsScreen() {
   );
 }
 
+const sel = { width: '100%', padding: 9, borderRadius: 10, border: '1px solid #ddd', fontSize: 14, background: 'transparent', boxSizing: 'border-box' };
 const s = StyleSheet.create({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
+  f: { width: 160, flexGrow: 1 },
+  fl: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 4 },
+  fi: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, color: C.ink },
   card: { width: '48.5%', marginBottom: 14 },
   search: { marginTop: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
 });

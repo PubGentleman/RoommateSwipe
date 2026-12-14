@@ -16,6 +16,7 @@ import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
+import { WebSafeChatBanner } from '../../components/WebChatSafety';
 
 type DBMessage = {
   id: string;
@@ -243,6 +244,8 @@ export default function WebChatScreen() {
             />
           ) : null}
         </View>
+
+        <WebSafeChatBanner conversationId={matchId} />
 
         {error ? (
           <View style={{ padding: 12, backgroundColor: '#FEF2F2', borderBottomWidth: 1, borderBottomColor: '#FCA5A5' }}>

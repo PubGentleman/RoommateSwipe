@@ -1976,7 +1976,7 @@ export const ExploreScreen = () => {
           ) : isBasic && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
-              <Text style={styles.premiumText}>Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
+              <Text style={styles.premiumText}>Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
             </View>
           ) : null}
         </View>
@@ -3164,7 +3164,7 @@ export const ExploreScreen = () => {
                                 setPaywallPlan('plus');
                                 setShowPaywall(true);
                               }}
-                              accessibilityLabel="Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
+                              accessibilityLabel="Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
                               accessibilityRole="button"
                             >
                               <Feather name="lock" size={16} color={theme.textSecondary} />
@@ -3701,12 +3701,12 @@ export const ExploreScreen = () => {
                   setPaywallPlan('plus');
                   setShowPaywall(true);
                 }}
-                accessibilityLabel="Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
+                accessibilityLabel="Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy."
                 accessibilityRole="button"
               >
                 <Feather name="lock" size={14} color="#fff" />
                 <Text style={styles.pdUpgradeBannerText}>
-                  Renters can buy optional upgrades such as Super Interests and boosts. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
+                  Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>
