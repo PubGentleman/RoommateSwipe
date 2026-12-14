@@ -475,6 +475,11 @@ export interface User {
   restrictedReason?: string;
   /** users.account_restricted from the caller's own row (get_my_user): the account is paused on the server. */
   accountRestricted?: boolean;
+  /** CTO-60 (draft 181): when the current Terms/Privacy were accepted (server time). undefined = column not in the row yet. */
+  termsAcceptedAt?: string | null;
+  termsVersion?: string | null;
+  /** Optional Pi chat-learning choice (stored only; nothing reads chats). */
+  piChatLearningOptIn?: boolean;
   zodiacSign?: ZodiacSign;
   role: 'renter' | 'host' | 'admin' | 'support';
   emailVerified?: boolean;

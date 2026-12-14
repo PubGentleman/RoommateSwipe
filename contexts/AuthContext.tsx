@@ -1,3 +1,4 @@
+import { consentFieldsFromRow } from '../utils/legalConsent';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -99,6 +100,8 @@ interface AuthContextType {
   useInquiryResponse: () => Promise<void>;
   purchaseListingBoost: (propertyId: string) => Promise<{ success: boolean; message: string }>;
   purchaseHostVerification: () => Promise<{ success: boolean; message: string }>;
+  /** CTO-60: record Terms/Privacy acceptance on the server (draft 181) and update the signed-in user. Throws on failure. */
+  acceptTerms: (version: string, piChatLearning: boolean) => Promise<void>;
   purchaseSuperInterest: () => Promise<{ success: boolean; message: string }>;
   superInterestServerBalance: SuperInterestBalance | null;
   refreshSuperInterestBalance: () => Promise<SuperInterestBalance | null>;
@@ -293,6 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       birthday: supabaseUser.birthday,
       restrictedReason: supabaseUser.restricted_reason || undefined,
       accountRestricted: supabaseUser.account_restricted === true,
+      ...consentFieldsFromRow(supabaseUser),
       zodiacSign: supabaseUser.zodiac_sign,
       subscription: {
         plan: subscription?.plan || 'basic',
@@ -2825,6 +2829,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Profile audit P0-6 (Wave 1): the paid Host Verification Badge was fake (client flag, no payment, no ID check). Not for sale.
+  const acceptTerms = async (version: string, piChatLearning: boolean): Promise<void> => {
+    if (!user) throw new Error('Not signed in');
+    const { data, error } = await (supabase as any).rpc('record_terms_acceptance', { p_version: version, p_pi_chat_learning: piChatLearning });
+    if (error) throw new Error(error.message || 'Could not save your answer.');
+    const at = typeof data === 'string' ? data : new Date().toISOString();
+    setUser((curr) => (curr && curr.id === user.id ? { ...curr, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: piChatLearning } : curr));
+  };
+
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {
     return { success: false, message: 'The host verification badge is not available.' };
   };
@@ -3108,7 +3120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     canAskPi, incrementPiUsage, getSuperInterestCount,
     upgradeHostPlan, downgradeHostPlan, getHostPlan,
     canAddListing, canRespondToInquiry, useInquiryResponse,
-    purchaseListingBoost, purchaseHostVerification, purchaseSuperInterest,
+    purchaseListingBoost, purchaseHostVerification, acceptTerms, purchaseSuperInterest,
     superInterestServerBalance, refreshSuperInterestBalance,
     completeOnboardingStep, cancelHostSubscriptionAtPeriodEnd,
     reactivateHostSubscription, softDeleteAccount, recoverDeletedAccount,

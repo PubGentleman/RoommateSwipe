@@ -1,0 +1,65 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { needsTermsConsent, consentFieldsFromRow, TERMS_VERSION, CONSENT_COPY } from '../utils/legalConsent';
+import { friendlyMessageError, HOST_NO_LISTING_TEXT } from '../utils/messageLimits';
+
+const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+
+describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
+  it('consent gate: shown when never accepted or an older version; not before draft 181 (column absent); staff exempt', () => {
+    expect(needsTermsConsent({ role: 'renter' })).toBe(false); // column not in row yet
+    expect(needsTermsConsent({ role: 'renter', termsAcceptedAt: null, termsVersion: null })).toBe(true);
+    expect(needsTermsConsent({ role: 'host', termsAcceptedAt: '2026-12-01T00:00:00Z', termsVersion: '2026-11-01' })).toBe(true);
+    expect(needsTermsConsent({ role: 'renter', termsAcceptedAt: '2026-12-14T00:00:00Z', termsVersion: TERMS_VERSION })).toBe(false);
+    expect(needsTermsConsent({ role: 'admin', termsAcceptedAt: null })).toBe(false);
+    expect(needsTermsConsent(null)).toBe(false);
+  });
+
+  it('row mapping keeps "absent" distinct from "never accepted"', () => {
+    expect(consentFieldsFromRow({ id: 'x' })).toEqual({});
+    expect(consentFieldsFromRow({ terms_accepted_at: null })).toEqual({ termsAcceptedAt: null, termsVersion: null, piChatLearningOptIn: false });
+  });
+
+  it('Pi chat learning is optional, off by default, and the copy says Pi does not read chats today', () => {
+    expect(CONSENT_COPY.piLabel).toMatch(/Optional/);
+    expect(CONSENT_COPY.piLabel).toMatch(/does not read chats today/);
+    const s = read('screens/auth/ConsentGateScreen.tsx');
+    expect(s).toContain('useState(false);\n  const [saving');
+    expect(s).toContain("acceptTerms(TERMS_VERSION, piLearning)");
+  });
+
+  it('RootNavigator shows the consent gate right after the birthday gate', () => {
+    const s = read('navigation/RootNavigator.tsx');
+    const b = s.indexOf('needsBirthday(user)) return <BirthdayGateScreen />');
+    const c = s.indexOf('if (needsTermsConsent(user))');
+    expect(b).toBeGreaterThan(0);
+    expect(c).toBeGreaterThan(b);
+    expect(c).toBeLessThan(s.indexOf('const needsRenterIntent'));
+  });
+
+  it('the server records the timestamp (draft 181 RPC uses now()) and guards the columns', () => {
+    const sql = read('supabase/drafts/fixes/181_onboarding_consent_and_host_cold_message.sql');
+    expect(sql).toContain('create or replace function public.record_terms_acceptance');
+    expect(sql).toContain('v_at timestamptz := now()');
+    expect(sql).toContain('trg_guard_consent_columns');
+    expect(sql).toContain('trg_host_cold_message before insert on public.messages');
+    expect(sql).toContain('trg_host_cold_message before insert on public.group_messages');
+    expect(read('supabase/drafts/fixes/181_onboarding_consent_and_host_cold_message.rollback.sql')).toContain('drop function if exists public.enforce_host_cold_message()');
+  });
+
+  it('native onboarding has no Skip button (short, required)', () => {
+    expect(read('screens/shared/ProfileQuestionnaireScreen.tsx')).toContain('!isLastStep && !isOnboarding ? (');
+  });
+
+  it('the host cold-message error reads clearly in the app', () => {
+    expect(friendlyMessageError({ message: 'Post a listing to message renters first.' })).toBe(HOST_NO_LISTING_TEXT);
+    expect(friendlyMessageError({ message: 'x', hint: 'host_no_listing' })).toBe(HOST_NO_LISTING_TEXT);
+  });
+
+  it('host dashboard is listing-first and never shows other hosts listings as yours', () => {
+    const s = read('screens/host/HostDashboardScreen.tsx');
+    expect(s).not.toContain('myListings.length > 0 ? myListings : allProperties');
+    expect(s).toContain("'@rhome/listing_first_shown:'");
+  });
+});

@@ -207,16 +207,27 @@ export const HostDashboardScreen = () => {
         freshListings = supaListings.map((l: any) => mapListingToProperty(l, user.name));
         setListings(freshListings);
       } else {
+        // CTO-60: never fall back to other hosts' listings; 0 means 0 (listing-first).
         const allProperties = await StorageService.getProperties();
-        const myListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
-        freshListings = myListings.length > 0 ? myListings : allProperties;
+        freshListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
         setListings(freshListings);
       }
     } catch {
       const allProperties = await StorageService.getProperties();
-      const myListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
-      freshListings = myListings.length > 0 ? myListings : allProperties;
+      freshListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
       setListings(freshListings);
+    }
+
+    // CTO-60 listing-first: an individual host with no listings goes straight to "Post your first listing" once (per account).
+    // Hosts with 0 live listings are not shown to renters and the server blocks their cold messages (draft 181).
+    if (freshListings.length === 0 && (!user.hostType || user.hostType === 'individual')) {
+      const key = '@rhome/listing_first_shown:' + user.id;
+      try {
+        if (!(await AsyncStorage.getItem(key))) {
+          await AsyncStorage.setItem(key, '1');
+          navigation.navigate('CreateEditListing');
+        }
+      } catch { /* the dashboard card below still offers it */ }
     }
 
     let unreadMessages = 0;
@@ -771,7 +782,7 @@ export const HostDashboardScreen = () => {
               Welcome to Rhome!
             </Text>
             <Text style={{ color: theme.textFaint, fontSize: 14, marginBottom: 20, lineHeight: 20 }}>
-              Create your first listing to start receiving inquiries from renters.
+              Post your first listing to start getting inquiries. Renters can't see you and you can't message renters first until you have a live listing.
             </Text>
             <Pressable
               onPress={() => navigation.navigate('CreateEditListing')}

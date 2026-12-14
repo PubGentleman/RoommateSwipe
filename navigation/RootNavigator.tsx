@@ -146,6 +146,10 @@ import BirthdayGateScreen from '../screens/auth/BirthdayGateScreen';
 import UpdateRequiredScreen from '../screens/auth/UpdateRequiredScreen';
 import { useUpdateRequired } from '../hooks/useUpdateRequired';
 import { isAccountPaused, needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
+import { needsTermsConsent } from '../utils/legalConsent';
+import ConsentGateScreen from '../screens/auth/ConsentGateScreen';
+import PrivacyPolicyScreen from '../screens/shared/PrivacyPolicyScreen';
+import TermsOfServiceScreen from '../screens/shared/TermsOfServiceScreen';
 import { ROLE_HOME_WEB, resolveAppRole } from '../utils/roleAccess';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
 import WebNotificationPreferencesScreen from '../screens/web/WebNotificationPreferencesScreen';
@@ -203,6 +207,9 @@ export type RootStackParamList = {
   NotFound: undefined;
   Main: undefined;
   OnboardingProfile: undefined;
+  ConsentGate: undefined;
+  TermsOfService: undefined;
+  PrivacyPolicy: undefined;
   OnboardingHostType: undefined;
   HostCompanySetup: undefined;
   HostAgentSetup: undefined;
@@ -569,6 +576,26 @@ const RootNavigatorInner = () => {
 
   // A paused account (server flag, read from the user's own row on every load) never reaches the app, whatever else is missing.
   if (isAccountPaused(user) || needsBirthday(user)) return <BirthdayGateScreen />;
+
+  // CTO-60: Terms/Privacy consent (server timestamp + version, draft 181) before anything else in the app.
+  if (needsTermsConsent(user)) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="ConsentGate" component={ConsentGateScreen} />
+        {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+          </>
+        )}
+      </Stack.Navigator>
+    );
+  }
 
   const needsRenterIntent = user.role === 'renter'
     && intentCheckDone

@@ -1815,7 +1815,8 @@ export const ProfileQuestionnaireScreen = () => {
             <Pressable onPress={() => navigation.goBack()} style={styles.navButton}>
               <Feather name="x" size={24} color={theme.textMuted} />
             </Pressable>
-          ) : !isLastStep ? (
+          ) : !isLastStep && !isOnboarding ? (
+            // CTO-60: onboarding is short (2-3 steps) and required, so there is no Skip while onboarding.
             <Pressable
               onPress={async () => {
                 setDirection('forward');

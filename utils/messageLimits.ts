@@ -32,9 +32,13 @@ export function charactersLeft(draft: string): number | null {
 }
 
 /** Turn a database error from a message insert into words a person can act on. */
+/** CTO-60: server rule (draft 181) - a host with 0 live listings cannot send a cold first message. */
+export const HOST_NO_LISTING_TEXT = 'Post a listing to message renters first. You can still reply to renters who message you.';
+
 export function friendlyMessageError(err: any): string {
   const code = String(err?.code ?? '');
   const msg = String(err?.message ?? '');
+  if (msg.includes('Post a listing to message renters') || String(err?.hint ?? '') === 'host_no_listing') return HOST_NO_LISTING_TEXT;
   if (msg.includes('messages_content_length')) return MESSAGE_TOO_LONG_TEXT;
   if (msg.includes('messages_text_not_blank')) return MESSAGE_EMPTY_TEXT;
   if (msg.toLowerCase().includes('too fast')) return MESSAGE_TOO_FAST_TEXT;
