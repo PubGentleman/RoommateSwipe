@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat } from '../../utils/chatRoute';
 import WebChatScreen from '../web/WebChatScreen';
 import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
@@ -202,6 +203,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   if (Platform.OS === 'web') return <WebChatScreen />;
   const { conversationId: rawConversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId, isSupportChat: routeIsSupportChat } = route.params as any;
   const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
+  // Declared up here (it was declared below hooks that already read it). Null only for conv-interest- chats, as before;
+  // typed string like the old untyped expression so call sites are unchanged.
+  const matchIdFromConversation = matchIdFromConversationId(conversationId, routeMatchId) as string;
   const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));
   const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
   const { theme } = useTheme();
@@ -476,12 +480,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     return (userPlan === 'plus' || userPlan === 'elite') && userStatus === 'active';
   };
 
-  const matchIdFromConversation = routeMatchId
-    ?? (conversationId.startsWith('conv-interest-')
-      ? null
-      : conversationId.startsWith('conv_')
-        ? conversationId.slice(5)
-        : conversationId);
   const [conversationListingId, setConversationListingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -763,12 +761,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data;
-      if (data?.matchId === conversationId || data?.groupId === inquiryGroup?.id) {
+      if (pushBelongsToChat(data as any, conversationId, matchIdFromConversation, inquiryGroup?.id)) {
         Notifications.dismissNotificationAsync(notification.request.identifier);
       }
     });
     return () => sub.remove();
-  }, [conversationId, inquiryGroup?.id]);
+  }, [conversationId, matchIdFromConversation, inquiryGroup?.id]);
 
   useEffect(() => {
     if (messages.length > 0) {

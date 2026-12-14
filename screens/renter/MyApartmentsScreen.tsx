@@ -10,6 +10,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import MyApartmentInquiries from '../../components/wholeApartment/MyApartmentInquiries';
 import { LIGHT, DARK } from '../../components/wholeApartment/ui';
+import { chatParamsForMatch } from '../../utils/chatRoute';
 
 export default function MyApartmentsScreen() {
   const navigation = useNavigation<any>();
@@ -23,7 +24,7 @@ export default function MyApartmentsScreen() {
         <MyApartmentInquiries
           p={p}
           confirm={(message) => confirm({ title: 'Are you sure?', message, confirmText: 'Yes' })}
-          onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', { conversationId: matchId, otherUser: { id: otherId, name: otherName } })}
+          onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', chatParamsForMatch(matchId, otherId, otherName))}
           onOpenListing={(listingId) => navigation.navigate('Explore', { screen: 'ExploreMain', params: { viewListingId: listingId } })}
           onExplore={() => navigation.navigate('Explore')}
         />

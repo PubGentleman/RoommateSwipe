@@ -23,6 +23,7 @@ import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
+import { chatParamsForMatch } from '../../utils/chatRoute';
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
@@ -485,7 +486,7 @@ export const HostInquiriesScreen = () => {
           <HostApartmentInquiries
             p={isDark ? WA_DARK : WA_LIGHT}
             confirm={(message) => askConfirm({ title: 'Are you sure?', message, confirmText: 'Yes' })}
-            onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', { conversationId: matchId, otherUser: { id: otherId, name: otherName } })}
+            onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', chatParamsForMatch(matchId, otherId, otherName))}
           />
         </View>
 
