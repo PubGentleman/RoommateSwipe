@@ -337,7 +337,8 @@ export const RoommatesScreen = () => {
     startSession();
   }, []);
 
-  const canSeeAIMatch = BETA_MODE || user?.plan === 'plus' || user?.plan === 'elite';
+  // CTO-65: renters are free; Pi match insights are open to everyone.
+  const canSeeAIMatch = true;
   useEffect(() => {
     if (canSeeAIMatch && user) {
       getBestMatchToday(user.id).then(result => {
@@ -878,33 +879,12 @@ export const RoommatesScreen = () => {
       return;
     }
 
-    const effectiveSwipes = dailySwipesUsed === -1 ? 0 : dailySwipesUsed;
-    if (!canSwipe(renterPlan, effectiveSwipes)) {
-      setSwipeUpgradePrompt(getUpgradePromptData('swipe_limit_reached', renterPlan, {
-        used: effectiveSwipes, limit: renterLimits.dailySwipes,
-      }));
-      setShowSwipeLimitModal(true);
-      return;
-    }
-
-    if (renterLimits.dailySwipes !== -1) {
-      const newCount = await incrementDailySwipeCount();
-      setDailySwipesUsed(newCount);
-      if (newCount >= renterLimits.dailySwipes * 0.8 && newCount < renterLimits.dailySwipes) {
-        shouldShowUpgradePrompt('swipe_limit_approaching').then(canShow => {
-          if (canShow) {
-            setSwipeUpgradePrompt(getUpgradePromptData('swipe_limit_approaching', renterPlan, {
-              used: newCount, limit: renterLimits.dailySwipes,
-            }));
-          }
-        });
-      }
-    }
+    // CTO-65: renters are free, so there is no daily swipe cap or upgrade prompt in the middle of the deck.
 
     if (action === 'superlike') {
       const superLikeCheck = canSuperLike();
       if (!superLikeCheck.canSuperLike) {
-        setShowSuperLikeUpgradeModal(true);
+        showAlert({ title: 'Super Interest', message: superLikeCheck.message || "You've used your free Super Interest. You get a new one next week." });
         return;
       }
       await useSuperLike();
@@ -935,7 +915,7 @@ export const RoommatesScreen = () => {
     const rewindCheck = canRewind();
     
     if (!rewindCheck.canRewind) {
-      setShowUndoUpgradeModal(true);
+      showAlert({ title: 'Undo', message: rewindCheck.message || "You've used today's undos. You get more tomorrow." });
       return;
     }
     
@@ -1019,21 +999,10 @@ export const RoommatesScreen = () => {
         if (usedSupabase && supabaseResult?.matchPromise) {
           supabaseMatch = await supabaseResult.matchPromise;
         }
-        const hasMatch = usedSupabase ? !!supabaseMatch : await StorageService.checkReciprocalLike(userId, profileId);
+        // CTO-65: only a real server match opens a chat (no local match_<time> ids).
+        const hasMatch = usedSupabase ? !!supabaseMatch : false;
         
         if (hasMatch) {
-          if (!usedSupabase) {
-            const match: Match = {
-              id: `match_${Date.now()}`,
-              userId1: userId,
-              userId2: profileId,
-              matchedAt: new Date().toISOString(),
-              isSuperLike,
-              superLiker: isSuperLike ? userId : undefined,
-              matchType: isSuperLike ? 'super_interest' : 'mutual',
-            };
-            await StorageService.addMatch(match);
-          }
 
           const matchedProfile = profiles.find(p => p.id === profileId);
           if (matchedProfile) {
@@ -1044,7 +1013,7 @@ export const RoommatesScreen = () => {
           }
 
           const matchedName = matchedProfile?.name || 'Someone';
-          const matchId = usedSupabase ? supabaseMatch?.id : `match_${Date.now()}`;
+          const matchId = supabaseMatch?.id;
 
           await StorageService.addNotification({
             id: `notification_match_${Date.now()}_${Math.random()}`,
@@ -1108,7 +1077,7 @@ export const RoommatesScreen = () => {
     if (!currentProfile || !user) return;
     const check = canSendSuperInterest();
     if (!check.canSend) {
-      setShowSuperInterestUpsell(true);
+      showAlert({ title: 'Super Interest', message: "You've used your free Super Interest. You get a new one next week." });
       return;
     }
     // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
@@ -1117,7 +1086,7 @@ export const RoommatesScreen = () => {
     const shownSuperScore = (currentProfile as any)?.compatibility;
     const serverResult = await sendSuperInterestServer(currentProfile.id, typeof shownSuperScore === 'number' ? shownSuperScore : null);
     if (!serverResult.ok) {
-      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) setShowSuperInterestUpsell(true);
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super Interest', message: "You've used your free Super Interest. You get a new one next week." });
       else showAlert({ title: 'Super Interest', message: serverResult.message });
       return;
     }
@@ -1143,94 +1112,8 @@ export const RoommatesScreen = () => {
     await StorageService.addLike(user.id, currentProfile.id, true);
     await StorageService.addSuperLike(currentProfile.id, user.id, user.name, user.profilePicture);
 
-    const interestCardId = `si-${Date.now()}`;
-    const superInterestCard: InterestCard = {
-      id: interestCardId,
-      renterId: user.id,
-      renterName: user.name || 'Renter',
-      renterPhoto: user.profilePicture || '',
-      propertyId: '',
-      propertyTitle: currentProfile.name,
-      hostId: currentProfile.id,
-      compatibility: currentProfile.compatibility ?? 50,
-      moveInDate: '',
-      budgetRange: '',
-      lifestyleTags: [],
-      personalNote: '',
-      status: 'pending',
-      isSuperInterest: true,
-      createdAt: new Date().toISOString(),
-    };
-    await StorageService.addInterestCard(superInterestCard);
-
-    const superConvId = `super-conv-${interestCardId}`;
-    const siSystemMessage = {
-      id: `msg-${Date.now()}`,
-      senderId: 'system',
-      text: 'You sent a Super Interest. The host will see this at the top of their inquiries.',
-      content: 'You sent a Super Interest. The host will see this at the top of their inquiries.',
-      timestamp: new Date().toISOString(),
-      read: true,
-    };
-    const superInterestConversation: Conversation = {
-      id: superConvId,
-      participant: {
-        id: currentProfile.id,
-        name: currentProfile.name,
-        photo: currentProfile.photos?.[0] || '',
-        online: false,
-      },
-      lastMessage: 'Super Interest sent — awaiting response',
-      timestamp: new Date().toISOString(),
-      unread: 0,
-      messages: [siSystemMessage],
-      isInquiryThread: true,
-      isSuperInterest: true,
-      inquiryStatus: 'pending',
-      inquiryId: interestCardId,
-      listingTitle: currentProfile.name,
-      listingPhoto: currentProfile.photos?.[0] || '',
-      hostName: currentProfile.name,
-      hostId: currentProfile.id,
-    };
-    await StorageService.addOrUpdateConversation(superInterestConversation);
-
-    const isReciprocalMatch = await StorageService.checkReciprocalLike(user.id, currentProfile.id);
-    if (isReciprocalMatch) {
-      const match: Match = {
-        id: `match_${Date.now()}`,
-        userId1: user.id,
-        userId2: currentProfile.id,
-        matchedAt: new Date().toISOString(),
-        isSuperLike: true,
-        superLiker: user.id,
-        matchType: 'super_interest',
-      };
-      await StorageService.addMatch(match);
-      setMatchedProfileData({ profile: currentProfile, compatibility: currentProfile.compatibility ?? 50 });
-      await StorageService.addNotification({
-        id: `notification_match_${Date.now()}_${Math.random()}`,
-        userId: user.id,
-        type: 'match',
-        title: 'New Match!',
-        body: `You and ${currentProfile.name} are a match!`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
-        data: { matchId: match.id, fromUserId: currentProfile.id, fromUserName: currentProfile.name, fromUserPhoto: currentProfile.photos?.[0] },
-      });
-      await StorageService.addNotification({
-        id: `notification_match_${Date.now()}_${Math.random()}_other`,
-        userId: currentProfile.id,
-        type: 'match',
-        title: 'New Match!',
-        body: `You and ${user.name || 'Someone'} are a match!`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
-        data: { matchId: match.id, fromUserId: user.id, fromUserName: user.name, fromUserPhoto: user.profilePicture },
-      });
-      setShowMatch(true);
-      await refreshUnreadCount();
-    }
+    // CTO-65: no fake local Super Interest card, conversation (a local "super conv" id) or match (match_<time>) any more. The server
+    // (send_super_interest, draft 75) stores the card; a real match and its chat come from the server when the other person likes back.
     setTimeout(() => handleSwipeAction('like'), 500);
   };
 
@@ -1668,8 +1551,7 @@ export const RoommatesScreen = () => {
           onApply={handleApplyFilters}
           currentFilters={matchFilters}
           allProfiles={unfilteredProfiles}
-          userPlan={user?.subscription?.plan || 'basic'}
-          onUpgradePress={() => { setShowFilterSheet(false); setTimeout(() => setShowPaywall(true), 300); }}
+          userPlan="free_renter"
         />
         <PaywallSheet
           visible={showPaywall}
@@ -1709,14 +1591,7 @@ export const RoommatesScreen = () => {
     } else {
       const coldCheck = await canSendColdMessage();
       if (!coldCheck.canSend) {
-        const wantsUpgrade = await confirm({
-          title: 'Daily Limit Reached',
-          message: coldCheck.reason || "You've used all your messages for today. Resets at midnight.",
-          confirmText: 'Upgrade for More',
-          cancelText: 'OK',
-          variant: 'warning',
-        });
-        if (wantsUpgrade) (navigation as any).navigate('Plans');
+        await showAlert({ title: 'Daily limit reached', message: "You've sent today's new-conversation messages. You can send more tomorrow.", variant: 'warning' });
         return;
       }
       handleSendDirectMessage(true);
@@ -1981,17 +1856,6 @@ export const RoommatesScreen = () => {
         </View>
       ) : null}
 
-      {swipeUpgradePrompt && !showSwipeLimitModal ? (
-        <SmartUpgradePrompt
-          data={swipeUpgradePrompt}
-          variant="banner"
-          onUpgrade={() => {
-            setSwipeUpgradePrompt(null);
-            (navigation as any).navigate('Plans');
-          }}
-          onDismiss={() => setSwipeUpgradePrompt(null)}
-        />
-      ) : null}
 
       <View style={styles.cardArea}>
         {pendingQuestion && questionInjectedAtIndex === currentIndex ? (
@@ -2176,8 +2040,8 @@ export const RoommatesScreen = () => {
                     setAskAboutVisible(true);
                   }}
                 >
-                  <Feather name="cpu" size={12} color="#FF6B6B" />
-                  <ThemedText style={styles.askAIPillText}>Ask AI</ThemedText>
+                  <Feather name="cpu" size={12} color="#7C3AED" />
+                  <ThemedText style={[styles.askAIPillText, { color: '#7C3AED' }]}>Ask Pi</ThemedText>
                 </Pressable>
               </View>
               {(() => {
@@ -2224,7 +2088,7 @@ export const RoommatesScreen = () => {
                   </ThemedText>
                 </View>
               ) : null}
-              {(renterPlan === 'plus' || renterPlan === 'elite') && suggestedListingForPair ? (
+              {suggestedListingForPair ? (
                 <Pressable
                   style={styles.pairListingSuggestion}
                   onPress={() => {
@@ -2268,7 +2132,7 @@ export const RoommatesScreen = () => {
                     <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
                   </View>
                 </Pressable>
-              ) : renterPlan === 'free' && suggestedListingForPair ? (
+              ) : false ? (
                 <Pressable
                   style={[styles.pairListingSuggestion, { opacity: 0.5 }]}
                   onPress={() => setShowPaywall(true)}
@@ -2353,8 +2217,7 @@ export const RoommatesScreen = () => {
         compatibility={matchedProfileData?.compatibility}
         matchedUserInstagramVerified={matchedProfileData?.profile?.instagram_verified}
         matchedUserInstagramHandle={matchedProfileData?.profile?.instagram_handle}
-        viewerHasPremium={BETA_MODE || user?.subscription?.plan === 'plus' || user?.subscription?.plan === 'elite'}
-        onUpgradePress={() => setShowPaywall(true)}
+        viewerHasPremium
         onSendMessage={async () => {
           const profile = matchedProfileData?.profile;
           setShowMatch(false);
@@ -3212,7 +3075,7 @@ export const RoommatesScreen = () => {
                   paddingBottom: 6,
                   backgroundColor: theme.background,
                 }}>
-                  {renterLimits.hasMatchBreakdown ? (
+                  {true ? ( // CTO-65: match breakdown is free for renters
                     <Pressable
                       style={{
                         flex: 1,
@@ -3287,9 +3150,9 @@ export const RoommatesScreen = () => {
                       }, 300);
                     }}
                   >
-                    <Feather name="cpu" size={14} color="#ff6b5b" />
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#ff6b5b' }}>
-                      Ask AI about {currentProfile.name?.split(' ')[0] || 'them'}
+                    <Feather name="cpu" size={14} color="#7C3AED" />
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#7C3AED' }}>
+                      Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
                     </Text>
                   </Pressable>
                 </View>
@@ -3334,14 +3197,7 @@ export const RoommatesScreen = () => {
                       } else {
                         const coldCheck = await canSendColdMessage();
                         if (!coldCheck.canSend) {
-                          const wantsUpgrade = await confirm({
-                            title: 'Daily Limit Reached',
-                            message: coldCheck.reason || "You've used all your messages for today. Resets at midnight.",
-                            confirmText: 'Upgrade for More',
-                            cancelText: 'OK',
-                            variant: 'warning',
-                          });
-                          if (wantsUpgrade) (navigation as any).navigate('Plans');
+                          await showAlert({ title: 'Daily limit reached', message: "You've sent today's new-conversation messages. You can send more tomorrow.", variant: 'warning' });
                           return;
                         }
                         setShowProfileDetail(false);

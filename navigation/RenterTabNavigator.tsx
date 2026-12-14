@@ -22,7 +22,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { needsRoommates, isPreformedGroup, isFastLane } from '../utils/renterIntentUtils';
-import { RENTER_TABS, RENTER_TAB_LABELS, visibleTabs } from '../utils/roleAccess';
+import { RENTER_TABS, RENTER_TAB_LABELS, visibleTabs, renterTabsFor } from '../utils/roleAccess';
 import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
@@ -62,6 +62,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
+  const { user: tabUser } = useAuth();
+  const tabOrder = renterTabsFor(tabUser?.profileData?.apartment_search_type);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
@@ -76,7 +78,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       )}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? 'rgba(26,26,26,0.6)' : 'rgba(242,242,247,0.85)' }]} />
       <View style={tabStyles.container}>
-        {visibleTabs(state.routes, RENTER_TABS).map((route) => {
+        {visibleTabs(state.routes, tabOrder).map((route) => {
           const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
@@ -342,7 +344,8 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
 });
 
 function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
-  const items = visibleTabs(state.routes, RENTER_TABS)
+  const { user: sideUser } = useAuth();
+  const items = visibleTabs(state.routes, renterTabsFor(sideUser?.profileData?.apartment_search_type))
     .map((route) => {
       const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
       return { key: route.name, icon: config.icon, label: config.label };

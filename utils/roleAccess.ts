@@ -55,6 +55,11 @@ export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 export const RENTER_TABS = ['Explore', 'Roommates', 'Groups', 'Messages', 'Profile'] as const;
 export const HOST_TABS = ['Listings', 'Applications', 'Messages', 'Profile'] as const;
 
+/** CTO-65 (Wave 1): whole-apartment renters don't look for roommates, so the Roommates tab is hidden for them. */
+export function renterTabsFor(searchType: string | null | undefined): readonly string[] {
+  return searchType === 'entire_apartment' ? RENTER_TABS.filter((t) => t !== 'Roommates') : RENTER_TABS;
+}
+
 /** Labels shown in the tab bars and sidebars (route name -> label). */
 export const RENTER_TAB_LABELS: Record<string, string> = {
   Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',

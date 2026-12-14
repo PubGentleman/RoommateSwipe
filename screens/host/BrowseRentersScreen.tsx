@@ -181,7 +181,8 @@ export const BrowseRentersScreen = () => {
   const [listings, setListings] = useState<Property[]>([]);
   const [selectedListing, setSelectedListing] = useState<Property | null>(null);
   const [showListingPicker, setShowListingPicker] = useState(false);
-  const [roomTypeFilter, setRoomTypeFilter] = useState<string>('entire_apartment');
+  // CTO-65: hosts see All renters by default.
+  const [roomTypeFilter, setRoomTypeFilter] = useState<string>('all');
   const [neighborhoodFilter, setNeighborhoodFilter] = useState<string>('');
   const [transitFilterSummary, setTransitFilterSummary] = useState<TransitFilterSummary | null>(null);
   const [allProfiles, setAllProfiles] = useState<RoommateProfile[]>([]);
@@ -220,6 +221,7 @@ export const BrowseRentersScreen = () => {
   const [inviteSheetVisible, setInviteSheetVisible] = useState(false);
   const [inviteSheetMembers, setInviteSheetMembers] = useState<AgentRenter[]>([]);
   const [inviteSheetGroupName, setInviteSheetGroupName] = useState('');
+  const [inviteSheetGroupId, setInviteSheetGroupId] = useState<string | null>(null);
   const [matrixViewsRemaining, setMatrixViewsRemaining] = useState<number | null>(null);
 
   const hostType = user?.hostType || (user as any)?.host_type;
@@ -593,6 +595,7 @@ export const BrowseRentersScreen = () => {
     }
 
     filtered = filtered.filter(r => {
+      if (roomTypeFilter === 'all') return true;
       if (roomTypeFilter === 'entire_apartment') {
         return r.roomType === 'entire_apartment' || r.roomType === 'entire' || r.roomType === 'apartment';
       }
@@ -820,6 +823,7 @@ export const BrowseRentersScreen = () => {
       const created = await createAgentGroup(group);
 
       if (groupNameAction === 'invite') {
+        setInviteSheetGroupId(created?.id ?? null);
         setInviteSheetGroupName(groupNameInput.trim());
         setInviteSheetMembers(eligible);
         setSelectedForGroup(new Set());
@@ -841,11 +845,16 @@ export const BrowseRentersScreen = () => {
 
   const handleInviteSheetSend = async (messages: Record<string, string>) => {
     if (!user) return;
+    // CTO-65: an invite is always for one of the host's real listings and the group that was just saved (no made-up ids).
+    if (!selectedListing || !inviteSheetGroupId) {
+      showAlert({ title: 'Pick a listing', message: 'Choose one of your listings at the top, then send the invite.' });
+      return;
+    }
     const memberIds = inviteSheetMembers.map(m => m.id);
     const firstMsg = Object.values(messages)[0] || '';
     await sendAgentInvites(
-      user.id, user.name ?? '', `ag_${Date.now()}`,
-      memberIds, selectedListing || null, firstMsg,
+      user.id, user.name ?? '', inviteSheetGroupId,
+      memberIds, selectedListing, firstMsg,
       inviteSheetMembers.map(r => ({ id: r.id, name: r.name, photo: r.photos?.[0] }))
     );
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -1389,16 +1398,16 @@ export const BrowseRentersScreen = () => {
 
       <View style={st.controlsRow}>
         <View style={st.roomToggle}>
-          {['entire_apartment', 'room'].map(type => (
+          {['all', 'entire_apartment', 'room'].map(type => (
             <Pressable
               key={type}
               onPress={() => { setRoomTypeFilter(type); setActiveFilters(new Set()); }}
               style={[st.roomToggleBtn, roomTypeFilter === type ? st.roomToggleBtnActive : null]}
               accessibilityRole="radio" {...a11yState({ selected: roomTypeFilter === type, checked: roomTypeFilter === type })}
-              accessibilityLabel={type === 'room' ? 'Looking for a room' : 'Looking for an entire apartment'}
+              accessibilityLabel={type === 'all' ? 'All renters' : type === 'room' ? 'Looking for a room' : 'Looking for an entire apartment'}
             >
               <Text style={[st.roomToggleBtnText, roomTypeFilter === type ? st.roomToggleBtnTextActive : null]}>
-                {type === 'room' ? 'Room' : 'Entire'}
+                {type === 'all' ? 'All' : type === 'room' ? 'Room' : 'Entire'}
               </Text>
             </Pressable>
           ))}
