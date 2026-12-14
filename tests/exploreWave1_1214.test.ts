@@ -1,0 +1,34 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+
+describe('Explore Wave 1 (CTO-64)', () => {
+  const s = read('screens/renter/ExploreScreen.tsx');
+  const w = read('screens/web/WebExploreScreen.tsx');
+  it('For You is cut on phone and web', () => {
+    expect(s).not.toContain('accessibilityLabel="For You"');
+    expect(w).toContain("{(['all', 'saved'] as const).map((t) => (");
+  });
+  it('Lease/Sublet chips appear once; room chips hidden for whole-apartment renters', () => {
+    const quick = s.slice(s.indexOf('const QUICK_FILTERS'), s.indexOf('const LISTING_TYPE_CHIPS'));
+    expect(quick).not.toContain("key: 'lease'");
+    expect(quick).not.toContain("key: 'sublet'");
+    expect(s).toContain('{!isEntireApartmentSeeker ? LISTING_TYPE_CHIPS.map(');
+    expect(s).toContain('leaseTypeFilter.includes(leaseKindOf((p as any).propertyType))');
+  });
+  it('Saved syncs with saved_listings (server) on load and on toggle', () => {
+    expect(s).toContain('await getSavedListingIds(user.id)');
+    expect(s).toContain('await saveListing(user.id, id);');
+    expect(s).toContain('await unsaveListing(user.id, id);');
+  });
+  it('web search placeholder only promises what search does; map honors focusListingId', () => {
+    expect(w).not.toContain('zip codes');
+    expect(w).toContain('(route.params as any)?.focusListingId');
+    expect(w).toContain('center={focusCenter}');
+  });
+  it('Ask Pi button is violet like every Pi entry', () => {
+    expect(s).toContain("backgroundColor: '#6D28D9', // CTO-64");
+  });
+});

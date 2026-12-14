@@ -1,3 +1,4 @@
+import { getSavedListingIds, saveListing, unsaveListing } from '../../services/savedListingService';
 import { sendListingInterest } from '../../services/listingInterestService';
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -97,8 +98,7 @@ const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 const QUICK_FILTERS = [
   { key: 'under2k', label: 'Under $2k', icon: 'dollar-sign' as const },
   { key: 'petFriendly', label: 'Pet Friendly', icon: 'heart' as const },
-  { key: 'lease', label: 'Lease', icon: 'file-text' as const },
-  { key: 'sublet', label: 'Sublet', icon: 'repeat' as const },
+  // CTO-64: Lease/Sublet live only in LEASE_TYPE_CHIPS (they were shown twice).
   { key: 'noFee', label: 'No Fee', icon: 'slash' as const },
   { key: 'availableNow', label: 'Available Now', icon: 'clock' as const },
 ];
@@ -498,8 +498,13 @@ export const ExploreScreen = () => {
   const loadSavedProperties = async () => {
     if (!user?.id) return;
     try {
-      const savedIds = await StorageService.getSavedProperties(user.id);
-      setSaved(new Set(savedIds));
+      // CTO-64: Saved is the server list (saved_listings, same as web) merged with anything saved on this phone before.
+      const localIds = await StorageService.getSavedProperties(user.id);
+      let serverIds: string[] = [];
+      try { serverIds = await getSavedListingIds(user.id); } catch { /* offline: local only */ }
+      const localOnly = localIds.filter((id) => !serverIds.includes(id));
+      for (const id of localOnly) { try { await saveListing(user.id, id); } catch { /* retried next load */ } }
+      setSaved(new Set([...serverIds, ...localIds]));
     } catch (err) {
       console.error('Error loading saved properties:', err);
     }
@@ -1058,10 +1063,7 @@ export const ExploreScreen = () => {
     }
 
     if (leaseTypeFilter.length > 0) {
-      filtered = filtered.filter(p => {
-        const pt = ((p as any).propertyType || '').toLowerCase();
-        return leaseTypeFilter.includes(pt);
-      });
+      filtered = filtered.filter(p => leaseTypeFilter.includes(leaseKindOf((p as any).propertyType)));
     }
 
     if (activeQuickFilters.has('under2k')) {
@@ -1503,8 +1505,10 @@ export const ExploreScreen = () => {
 
     try {
       if (wasSaved) {
+        await unsaveListing(user.id, id);
         await StorageService.unsaveProperty(user.id, id);
       } else {
+        await saveListing(user.id, id);
         await StorageService.saveProperty(user.id, id);
         const searchType = user.profileData?.apartment_search_type;
         if (searchType === 'have_group') {
@@ -2159,24 +2163,7 @@ export const ExploreScreen = () => {
               </View>
             )}
           </Pressable>
-          <Pressable
-            style={viewMode === 'forYou' ? styles.tabActive : styles.tabInactive}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setViewMode('forYou'); }}
-            accessibilityLabel="For You"
-            accessibilityRole="button"
-          >
-            {viewMode === 'forYou' ? (
-              <LinearGradient colors={['#6C5CE7', '#5a4bd6']} style={styles.tabGradient}>
-                <Feather name="zap" size={13} color="#fff" />
-                <Text style={styles.tabActiveText}>For You</Text>
-              </LinearGradient>
-            ) : (
-              <>
-                <Feather name="zap" size={13} color={theme.textSecondary} />
-                <Text style={styles.tabInactiveText}>For You</Text>
-              </>
-            )}
-          </Pressable>
+          {/* CTO-64: the For You tab is cut (it duplicated All with an upsell). */}
         </View>
 
         <ScrollView
@@ -2185,27 +2172,25 @@ export const ExploreScreen = () => {
           style={styles.filterScrollView}
           contentContainerStyle={styles.chipScrollContent}
         >
-          {isEntireApartmentSeeker ? (
-            LEASE_TYPE_CHIPS.map(t => {
-              const active = leaseTypeFilter.includes(t.key);
-              return (
-                <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityLabel={`${t.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                  <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
-                  <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-                </Pressable>
-              );
-            })
-          ) : (
-            LISTING_TYPE_CHIPS.map(t => {
-              const active = listingTypeFilter.includes(t.key);
-              return (
-                <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityLabel={`${t.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                  <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
-                  <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-                </Pressable>
-              );
-            })
-          )}
+          {/* CTO-64: room-type chips are hidden for whole-apartment renters; Lease/Sublet once, for everyone. */}
+          {!isEntireApartmentSeeker ? LISTING_TYPE_CHIPS.map(t => {
+            const active = listingTypeFilter.includes(t.key);
+            return (
+              <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityLabel={t.label + ' filter' + (active ? ', selected' : '')} accessibilityRole="button">
+                <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
+                <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
+              </Pressable>
+            );
+          }) : null}
+          {LEASE_TYPE_CHIPS.map(t => {
+            const active = leaseTypeFilter.includes(t.key);
+            return (
+              <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityLabel={t.label + ' filter' + (active ? ', selected' : '')} accessibilityRole="button">
+                <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
+                <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
           {QUICK_FILTERS.map(f => {
             const active = activeQuickFilters.has(f.key);
             return (
@@ -5879,7 +5864,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: ACCENT,
+    backgroundColor: '#6D28D9', // CTO-64: Pi is violet everywhere (was coral)
     shadowColor: ACCENT,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,

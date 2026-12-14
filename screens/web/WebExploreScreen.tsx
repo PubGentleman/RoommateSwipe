@@ -307,6 +307,14 @@ export default function WebExploreScreen() {
     [filteredListings],
   );
 
+  // CTO-64: "View on map" from a listing passes focusListingId; center the map on that listing.
+  const focusListingId: string | undefined = (route.params as any)?.focusListingId;
+  const focusCenter = useMemo(() => {
+    if (!focusListingId) return undefined;
+    const l: any = (filteredListings as any[]).find((x: any) => x.id === focusListingId);
+    return l && typeof l.lat === 'number' && typeof l.lng === 'number' ? { lat: l.lat, lng: l.lng } : undefined;
+  }, [focusListingId, filteredListings]);
+
   const realMapPins = useMemo(
     () => filteredListings
       .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
@@ -353,7 +361,7 @@ export default function WebExploreScreen() {
         <View style={s.search}>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
-              placeholder="Search neighborhoods, zip codes..."
+              placeholder="Search neighborhoods or areas"
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={setSearch}
@@ -390,7 +398,7 @@ export default function WebExploreScreen() {
 
         <View style={s.tabsRow}>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            {(['all', 'saved', 'foryou'] as const).map((t) => (
+            {(['all', 'saved'] as const).map((t) => (
               <Pressable key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
                 <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'all' ? 'All' : t === 'saved' ? 'Saved' : 'For you'}</Text>
               </Pressable>
@@ -506,7 +514,7 @@ export default function WebExploreScreen() {
 
       {showMap ? (
         <View style={s.mapPane}>
-          <WebGoogleMap pins={realMapPins} zoom={12} />
+          <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} />
         </View>
       ) : null}
     </View>
