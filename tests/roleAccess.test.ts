@@ -49,9 +49,9 @@ describe('exact navigation per role', () => {
     expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
     expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
   });
-  it('host nav is exactly My Listings, Applications, Messages, Profile', () => {
-    expect([...HOST_TABS]).toEqual(['Listings', 'Applications', 'Messages', 'Profile']);
-    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['My Listings', 'Applications', 'Messages', 'Profile']);
+  it('host bottom bar is exactly Dashboard, My Listings, Applications, Messages, Profile (web nav unchanged)', () => {
+    expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile']);
+    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['Dashboard', 'My Listings', 'Applications', 'Messages', 'Profile']);
     expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['My Listings', 'Applications', 'Messages', 'Profile']);
   });
   it('each role lands on a page that is in its own nav and that it may open', () => {
@@ -70,7 +70,7 @@ describe('exact navigation per role', () => {
   it('visibleTabs keeps only the role tabs, in the role order, and drops hidden-but-registered ones', () => {
     const routes = ['Messages', 'Events', 'Profile', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
     expect(visibleTabs(routes, RENTER_TABS).map((r) => r.name)).toEqual([...RENTER_TABS]);
-    expect(visibleTabs([{ name: 'Dashboard' }, { name: 'Listings' }, { name: 'Messages' }], HOST_TABS).map((r) => r.name)).toEqual(['Listings', 'Messages']);
+    expect(visibleTabs([{ name: 'Groups' }, { name: 'Listings' }, { name: 'Messages' }, { name: 'Dashboard' }], HOST_TABS).map((r) => r.name)).toEqual(['Dashboard', 'Listings', 'Messages']);
   });
 });
 
@@ -138,6 +138,9 @@ describe('navigators use the single role module', () => {
     expect(src).not.toMatch(/\bRoommatesScreen\b/);
     expect(src).toContain('hostType === \'agent\' || hostType === \'company\' ? undefined : HOST_TABS');
     expect(src).toContain('<Tab.Screen name="Applications" component={HostApplicationsTab} />');
+    // Dec 14 2026: Dashboard visible for individual hosts, app still opens on Listings; agent/company unchanged.
+    expect(src).toContain('      initialRouteName="Listings"');
+    expect(src).toContain('<Tab.Screen name="Dashboard" component={HostDashboardTab} />\n      <Tab.Screen name="Listings" component={HostListingsTab} />');
   });
   it('web host sidebar shows only HOST_WEB_NAV; getInitialRoute and the web shells use resolveAppRole', () => {
     const shell = read('screens/web/host/_shell.tsx');

@@ -539,13 +539,14 @@ export const HostTabNavigator = () => {
       screenOptions={HOST_SCREEN_OPTIONS}
       sceneContainerStyle={sceneStyle}
     >
-      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess). Dashboard and Groups stay registered (not in the bar) so
-          their inner screens keep working; the renter-only Roommates tab is gone from the host role. */}
+      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess): Dashboard, Listings, Applications, Messages, Profile.
+          initialRouteName stays Listings. Groups stays registered (not in the bar) so its inner screens keep working;
+          the renter-only Roommates tab is gone from the host role. */}
+      <Tab.Screen name="Dashboard" component={HostDashboardTab} />
       <Tab.Screen name="Listings" component={HostListingsTab} />
       <Tab.Screen name="Applications" component={HostApplicationsTab} />
       <Tab.Screen name="Messages" component={HostMessagesTab} />
       <Tab.Screen name="Profile" component={HostProfileTab} />
-      <Tab.Screen name="Dashboard" component={HostDashboardTab} />
       <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
       {user?.role === 'admin' ? (
         <Tab.Screen name="Admin" component={HostAdminTab} />
