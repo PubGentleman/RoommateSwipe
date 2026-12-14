@@ -108,11 +108,15 @@ describe('scores and reason line', () => {
     expect(r.reason).toBe('55 min commute, over your 40 · Available 3 weeks after your move-in · In budget');
     expect(r.score).toBeLessThan(60);
   });
-  it('pets: no_pets is a miss, but no_pets plus a pet-friendly amenity is unknown', () => {
+  it('pets: no_pets is a miss, but a pet-friendly amenity wins over the old no_pets default (draft 162)', () => {
     const miss: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets' });
     expect(miss.parts.find((p: any) => p.factor === 'pets').text).toBe('No pets');
-    const unk: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets', amenities: ['Pet-friendly'] });
-    expect(unk.parts.find((p: any) => p.factor === 'pets')).toBeUndefined();
+    const ok: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets', amenities: ['Pet-friendly'] });
+    expect(ok.parts.find((p: any) => p.factor === 'pets').text).toBe('Pets OK');
+    const other: any = scoreApartmentFit({ ...base, hasOther: true }, { ...room, petPolicy: 'cats_and_dogs' });
+    expect(other.parts.find((p: any) => p.factor === 'pets')).toBeUndefined();
+    const otherNo: any = scoreApartmentFit({ ...base, hasOther: true }, { ...room, petPolicy: 'no_pets' });
+    expect(otherNo.parts.find((p: any) => p.factor === 'pets').text).toBe('No pets');
   });
   it('areas, lease and Walk Score/Transit Score count', () => {
     const r: any = scoreApartmentFit({ ...base, preferredAreas: ['greenpoint'], leaseMonths: 6 }, { ...room, leaseTerm: '12_months', walkScore: 90, transitScore: 97 });

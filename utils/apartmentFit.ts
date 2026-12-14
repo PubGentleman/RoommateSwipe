@@ -32,6 +32,8 @@ export interface FitNeeds {
   groupSize: number | null;
   hasDogs: boolean;
   hasCats: boolean;
+  /** Another kind of pet (not a dog or cat). Optional so older callers still type-check. */
+  hasOther?: boolean;
   /** Months of lease the renter wants (1 = month to month). */
   leaseMonths: number | null;
 }
@@ -138,6 +140,7 @@ export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: Ren
     groupSize,
     hasDogs: pets === 'has_dogs' || pets === 'has_both',
     hasCats: pets === 'has_cats' || pets === 'has_both',
+    hasOther: pets === 'has_other',
     leaseMonths: LEASE_MONTHS[String(p.lease_duration ?? '')] ?? null,
   };
 }
@@ -146,13 +149,16 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
-function petsAllowed(l: FitListing, dogs: boolean, cats: boolean): boolean | null {
+function petsAllowed(l: FitListing, dogs: boolean, cats: boolean, other = false): boolean | null {
   const pol = String(l.petPolicy ?? '').toLowerCase();
   const amenityPetFriendly = (l.amenities ?? []).some((a) => /pet/i.test(String(a)) && !/no.?pet/i.test(String(a)));
-  if (pol === 'all_pets' || pol === 'cats_and_dogs' || pol === 'allowed') return true;
+  if (pol === 'all_pets' || pol === 'allowed') return true;
+  if (other) return pol === 'no_pets' && !amenityPetFriendly ? false : null; // other pets: only "all pets" is a sure yes
+  if (pol === 'cats_and_dogs') return true;
   if (pol === 'cats_only') return dogs ? false : true;
   if (pol === 'dogs_only') return cats ? false : true;
-  if (pol === 'no_pets') return amenityPetFriendly ? null : false; // the form defaults to no_pets; a pet-friendly amenity makes it unknown
+  // 'no_pets' used to be the column default (the web form never wrote it): a Pet-friendly amenity wins (draft 162, Dec 7).
+  if (pol === 'no_pets') return amenityPetFriendly ? true : false;
   return amenityPetFriendly ? true : null;
 }
 
@@ -240,8 +246,8 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   }
 
   // Pets: only when the renter has a pet.
-  if (needs.hasDogs || needs.hasCats) {
-    const ok = petsAllowed(listing, needs.hasDogs, needs.hasCats);
+  if (needs.hasDogs || needs.hasCats || needs.hasOther) {
+    const ok = petsAllowed(listing, needs.hasDogs, needs.hasCats, !!needs.hasOther && !needs.hasDogs && !needs.hasCats);
     if (ok === true) add('pets', 1, 'Pets OK');
     else if (ok === false) add('pets', 0, 'No pets');
   }
