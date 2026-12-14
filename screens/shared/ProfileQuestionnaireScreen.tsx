@@ -68,6 +68,9 @@ import { LocationPicker } from '../../components/LocationPicker';
 import { getCoordinatesFromNeighborhood } from '../../utils/locationData';
 import { BOROUGH_NEIGHBORHOODS } from '../../constants/transitData';
 import { updateProfile } from '../../services/profileService';
+import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import { AppHeader } from '../../components/AppHeader';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -379,13 +382,15 @@ function MilestoneToast({ text }: { text: string }) {
 export const ProfileQuestionnaireScreen = () => {
   // Web: a renter's FIRST profile uses the one-question-per-screen wizard; later edits (and hosts) keep the Edit profile screen.
   if (Platform.OS === 'web') return <WebProfileEntry />;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser, completeOnboardingStep, logout, abandonSignup } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
+  // Wave 1 (CTO-55): whole-apartment renters finish onboarding with the whole-apartment preferences step.
+  const [wholePrefsStep, setWholePrefsStep] = useState(false);
 
   const isOnboarding = user?.onboardingStep === 'profile';
   const searchType = user?.profileData?.apartment_search_type;
@@ -947,6 +952,7 @@ export const ProfileQuestionnaireScreen = () => {
     try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
     setIsSaving(false);
     if (user?.onboardingStep === 'profile') {
+      if (user?.role === 'renter' && isWholeRenterProfile(user?.profileData)) { setWholePrefsStep(true); return; }
       await completeOnboardingStep(nextStepAfterProfile(user));
     } else {
       navigation.goBack();
@@ -1780,6 +1786,19 @@ export const ProfileQuestionnaireScreen = () => {
     }
   };
 
+  if (wholePrefsStep && user?.id) {
+    const finishWhole = async () => { await completeOnboardingStep(nextStepAfterProfile(user)); };
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + 10 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <Text style={{ fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 4 }}>Your apartment search</Text>
+          <Text style={{ fontSize: 14, color: theme.textMuted, marginBottom: 16 }}>A few quick answers so we can show the apartments that fit</Text>
+          <WholeApartmentPrefsForm userId={user.id} p={isDark ? WA_DARK : WA_LIGHT} stepped onSaved={finishWhole} onSkip={finishWhole} />
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -1834,6 +1853,18 @@ export const ProfileQuestionnaireScreen = () => {
             </Pressable>
           ) : null}
         </View>
+        {!isOnboarding && !isMissingMode && isWholeRenterProfile(user?.profileData) ? (
+          <Pressable
+            onPress={() => (navigation as any).navigate('ApartmentPreferences')}
+            style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.border, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Apartment preferences"
+          >
+            <Feather name="home" size={16} color={theme.text} />
+            <Text style={{ flex: 1, color: theme.text, fontWeight: '600' }}>Apartment preferences</Text>
+            <Feather name="chevron-right" size={18} color={theme.textMuted} />
+          </Pressable>
+        ) : null}
         <View style={styles.progressWrap}>
           <ProgressBar currentStep={currentFilteredIndex} totalSteps={stepsToShow.length} />
         </View>

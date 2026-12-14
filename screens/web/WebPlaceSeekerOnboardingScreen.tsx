@@ -5,6 +5,9 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
 import { getNeighborhoodsByBorough } from '../../constants/neighborhoods';
 
@@ -27,7 +30,7 @@ const TIMELINES = [
 const MUST_HAVES = ['Laundry in unit', 'Dishwasher', 'Elevator', 'AC', 'Pet-friendly', 'Furnished'];
 const NICE_TO_HAVES = ['Gym', 'Doorman', 'Roof deck', 'Outdoor space', 'Parking', 'Utilities included', 'High ceilings', 'Natural light'];
 
-export default function WebPlaceSeekerOnboardingScreen() {
+function WebRoomPlaceSeekerOnboardingScreen() {
   const nav = useNavigation<any>();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -281,3 +284,22 @@ export default function WebPlaceSeekerOnboardingScreen() {
 }
 
 const fieldStyle = { padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, fontWeight: '700' as const };
+
+/** Wave 1 (CTO-55): the whole-apartment onboarding step on web is the stepped whole-apartment form. */
+export default function WebPlaceSeekerOnboardingScreen() {
+  const nav = useNavigation<any>();
+  const { user } = useAuth();
+  if (user?.id && isWholeRenterProfile(user?.profileData)) {
+    const done = () => nav.navigate('WebExplore' as any);
+    return (
+      <WebPage>
+        <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          <H1>Your apartment search</H1>
+          <Sub style={{ marginTop: 6, marginBottom: 16 }}>A few quick answers so we can show the apartments that fit</Sub>
+          <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} stepped onSaved={done} onSkip={done} />
+        </ScrollView>
+      </WebPage>
+    );
+  }
+  return <WebRoomPlaceSeekerOnboardingScreen />;
+}

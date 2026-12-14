@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { WebPage, C, R, Card, Button, H1, H2, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import { notify } from './_actions';
 import { getMyProfile, updateProfile } from '../../services/profileService';
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
@@ -36,7 +40,7 @@ function Field({ label, children }: any) {
   );
 }
 
-export default function WebApartmentPreferencesScreen() {
+function WebRoomApartmentPreferencesScreen() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -196,4 +200,21 @@ export default function WebApartmentPreferencesScreen() {
       </View>
     </WebPage>
   );
+}
+
+/** Wave 1 (CTO-55): whole-apartment renters edit their search with the whole-apartment form. */
+export default function WebApartmentPreferencesScreen() {
+  const { user } = useAuth();
+  if (user?.id && isWholeRenterProfile(user?.profileData)) {
+    return (
+      <WebPage>
+        <View style={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
+          <H1>Apartment preferences</H1>
+          <Sub style={{ marginTop: 6, marginBottom: 16 }}>What you're looking for in a whole apartment</Sub>
+          <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} onSaved={() => notify('Apartment preferences saved')} />
+        </View>
+      </WebPage>
+    );
+  }
+  return <WebRoomApartmentPreferencesScreen />;
 }

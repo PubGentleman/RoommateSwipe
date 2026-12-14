@@ -6,6 +6,9 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { useAuth } from '../../contexts/AuthContext';
 import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardingGate';
 import { birthdayProblem, latestAdultBirthday } from '../../utils/signupValidation';
@@ -19,7 +22,7 @@ import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../components/MatchingExtrasOptIn';
 
-const ALL_SECTIONS = ['Photos', 'Basics', 'About me', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
+const ALL_SECTIONS = ['Photos', 'Basics', 'About me', 'Apartment', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
 type Section = typeof ALL_SECTIONS[number];
 // Age/zodiac work is HELD: never part of first-time onboarding; shown on later edits only while the flag is on.
 const sectionsFor = (onboarding: boolean): Section[] => ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || (MATCHING_FLAGS.ageZodiacOptIn && !onboarding));
@@ -64,7 +67,9 @@ export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
   const { user, completeOnboardingStep } = useAuth();
   const isOnboarding = user?.onboardingStep === 'profile';
-  const SECTIONS = sectionsFor(isOnboarding);
+  // Wave 1 (CTO-55): 'Apartment' (whole-apartment form) only for whole-apartment renters editing their profile.
+  const isWhole = isWholeRenterProfile(user?.profileData);
+  const SECTIONS = sectionsFor(isOnboarding).filter((sec) => sec !== 'Apartment' || (isWhole && !isOnboarding));
   const [section, setSection] = useState<Section>('Photos');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -351,6 +356,12 @@ export default function WebProfileQuestionnaireScreen() {
                 style={[s.input, { height: 140, textAlignVertical: 'top', paddingTop: 12 }]}
               />
               <Text style={{ fontSize: 12, color: bio.trim().length >= 20 ? C.ink3 : '#B45309', marginTop: 6 }}>{bio.trim().length >= 20 ? `${bio.length}/500` : `At least 20 characters (${Math.max(0, 20 - bio.trim().length)} to go)`}</Text>
+            </View>
+          ) : null}
+
+          {section === 'Apartment' && user?.id ? (
+            <View style={{ marginTop: 16 }}>
+              <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} onSaved={() => notify('Apartment preferences saved')} />
             </View>
           ) : null}
 

@@ -23,6 +23,10 @@ import { ProgressBar } from '../../components/questionnaire/ProgressBar';
 import { ApartmentPreferences } from '../../types/models';
 import { StorageService } from '../../utils/storage';
 import { updateProfile } from '../../services/profileService';
+import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartmentPrefsForm';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { AppHeader } from '../../components/AppHeader';
 import {
   SUBWAY_LINES,
   OTHER_TRANSIT,
@@ -44,7 +48,7 @@ const BEDROOM_OPTIONS = [
 
 import { getRenterPreferenceAmenities } from '../../constants/amenities';
 
-export default function ApartmentPreferencesScreen() {
+function RoomApartmentPreferencesScreen() {
   const navigation = useNavigation();
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -678,3 +682,23 @@ const createStyles = (theme: any) => StyleSheet.create({
   skipBtn: { alignSelf: 'center', paddingVertical: 12 },
   skipText: { fontSize: 14, color: theme.textMuted },
 });
+
+/** Wave 1 (CTO-55): whole-apartment renters edit their search with the whole-apartment form; everyone else keeps the room flow. */
+export default function ApartmentPreferencesScreen() {
+  const { user } = useAuth();
+  if (user?.id && isWholeRenterProfile(user?.profileData)) return <WholeApartmentPrefsScreen userId={user.id} />;
+  return <RoomApartmentPreferencesScreen />;
+}
+
+function WholeApartmentPrefsScreen({ userId }: { userId: string }) {
+  const navigation = useNavigation();
+  const { theme, isDark } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <AppHeader mode="back" title="Apartment preferences" hideSeparator />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <WholeApartmentPrefsForm userId={userId} p={isDark ? WA_DARK : WA_LIGHT} onSaved={() => navigation.goBack()} />
+      </ScrollView>
+    </View>
+  );
+}
