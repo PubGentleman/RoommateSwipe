@@ -333,7 +333,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           petKinds: profile.pet_kinds ?? undefined,
           petsOkay: profile.pets_okay ?? undefined,
           petAllergy: profile.pet_allergy ?? undefined,
-          serviceAnimal: profile.service_animal ?? undefined,
+          serviceAnimal: profile.has_service_animal ?? undefined,
           petsNeedsReview: profile.pets_needs_review ?? undefined,
           drinking: profile.drinking,
           guests: profile.guests,

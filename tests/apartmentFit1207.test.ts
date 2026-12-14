@@ -108,15 +108,19 @@ describe('scores and reason line', () => {
     expect(r.reason).toBe('55 min commute, over your 40 · Available 3 weeks after your move-in · In budget');
     expect(r.score).toBeLessThan(60);
   });
-  it('pets: no_pets is a miss, but a pet-friendly amenity wins over the old no_pets default (draft 162)', () => {
+  it('pets (Dec 7 pets rules, reconciled Dec 14): no_pets rules the place out; no_pets + Pet-friendly amenity is unknown, never a guess', () => {
     const miss: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets' });
-    expect(miss.parts.find((p: any) => p.factor === 'pets').text).toBe('No pets');
-    const ok: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets', amenities: ['Pet-friendly'] });
+    expect(miss).toMatchObject({ status: 'not_a_fit', code: 'pets_policy', reason: 'Not a fit, no pets allowed' });
+    const contradiction: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'no_pets', amenities: ['Pet-friendly'] });
+    expect(contradiction.status).not.toBe('not_a_fit');
+    expect(contradiction.parts.find((p: any) => p.factor === 'pets')).toBeUndefined();
+    const ok: any = scoreApartmentFit({ ...base, hasCats: true }, { ...room, petPolicy: 'cats_and_dogs' });
     expect(ok.parts.find((p: any) => p.factor === 'pets').text).toBe('Pets OK');
     const other: any = scoreApartmentFit({ ...base, hasOther: true }, { ...room, petPolicy: 'cats_and_dogs' });
+    expect(other.status).not.toBe('not_a_fit');
     expect(other.parts.find((p: any) => p.factor === 'pets')).toBeUndefined();
     const otherNo: any = scoreApartmentFit({ ...base, hasOther: true }, { ...room, petPolicy: 'no_pets' });
-    expect(otherNo.parts.find((p: any) => p.factor === 'pets').text).toBe('No pets');
+    expect(otherNo).toMatchObject({ status: 'not_a_fit', code: 'pets_policy' });
   });
   it('areas, lease and Walk Score/Transit Score count', () => {
     const r: any = scoreApartmentFit({ ...base, preferredAreas: ['greenpoint'], leaseMonths: 6 }, { ...room, leaseTerm: '12_months', walkScore: 90, transitScore: 97 });
@@ -189,7 +193,10 @@ describe('privacy: no protected or personal field is read', () => {
       const src = fs.readFileSync(f, 'utf8');
       expect(src).not.toMatch(/fetch\(|x\.ai|openai|anthropic|grok|functions\.invoke/i);
     }
-    expect(fs.readFileSync('utils/apartmentFit.ts', 'utf8')).not.toMatch(/^import /m);
+    // Its only import is the pure, shared pets module (no network, no AI).
+    const imports = fs.readFileSync('utils/apartmentFit.ts', 'utf8').match(/^import .*$/gm) ?? [];
+    expect(imports.every((l) => /from '\.\.\/supabase\/functions\/_shared\/matching\/pets'/.test(l))).toBe(true);
+    expect(fs.readFileSync('supabase/functions/_shared/matching/pets.ts', 'utf8')).not.toMatch(/^import |fetch\(|functions\.invoke/m);
     const fn = fs.readFileSync('supabase/functions/match-groups-to-listings/index.ts', 'utf8');
     expect(fn).not.toMatch(/x\.ai|openai|anthropic|grok/i);
     // group fit goes to the members-only table, never into host-readable score_breakdown

@@ -183,7 +183,7 @@ serve(async (req) => {
     const { data: commuteRows } = await supabase.from("renter_commute_prefs").select("user_id, area_stations").in("user_id", memberIds);
     const memberAreas = (commuteRows ?? []).map((r) => Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []);
     // Every-member fit inputs: allow-listed stated needs only (fitNeedsFromProfile reads no personal or protected field).
-    const { data: fitRows } = await supabase.from("profiles").select("user_id, budget_max, budget_per_person_max, move_in_date, preferred_neighborhoods, pets, pet_type, has_pets, pet_kinds, pets_okay, pet_allergy, service_animal, lease_duration, room_type").in("user_id", memberIds);
+    const { data: fitRows } = await supabase.from("profiles").select("user_id, budget_max, budget_per_person_max, move_in_date, preferred_neighborhoods, pets, pet_type, has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal, lease_duration, room_type").in("user_id", memberIds);
     const areaByUser = new Map((commuteRows ?? []).map((r) => [r.user_id, Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []]));
     const fitMembers = memberIds.map((id) => ({ id, needs: fitNeedsFromProfile((fitRows ?? []).find((r) => r.user_id === id) ?? null, null, "group"), area: areaByUser.get(id) ?? [] }));
     for (const listing of listings) {

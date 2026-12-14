@@ -172,6 +172,8 @@ export interface Property {
   roomTypeRaw?: string | null;
   bedroomsNum?: number | null;
   petPolicy?: string | null;
+  /** listings.home_pet_kinds (draft 171): pets that live in the home. */
+  homePetKinds?: string[] | null;
   leaseTerm?: string | null;
   createdAt?: string;
   listingBoost?: ListingBoost;

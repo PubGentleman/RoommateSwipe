@@ -106,7 +106,7 @@ export function petFactsFromRow(row: Record<string, any> | null | undefined, opt
     okay,
     okaySource: newOkay ? 'explicit' : okay ? 'legacy' : undefined,
     allergy: boolFrom(r.pet_allergy ?? r.petAllergy),
-    service: boolFrom(r.service_animal ?? r.serviceAnimal),
+    service: boolFrom(r.has_service_animal ?? r.service_animal ?? r.serviceAnimal),
     needsReview: r.pets_needs_review === true || r.petsNeedsReview === true,
   };
   return facts;
@@ -269,7 +269,7 @@ export function petFieldsToSave(f: { has?: boolean | null; kinds?: PetKind[]; ok
   if (f.has !== undefined) { out.has_pets = f.has; out.pet_kinds = f.has ? (f.kinds ?? []) : []; }
   if (f.okay !== undefined) out.pets_okay = f.okay;
   if (f.allergy !== undefined) out.pet_allergy = f.allergy;
-  if (f.service !== undefined) out.service_animal = f.service;
+  if (f.service !== undefined) out.has_service_animal = f.service; // draft 160 column (one service-animal column)
   // Old builds read `pets`; write it only when the answer maps cleanly.
   if (f.has === true) out.pets = 'have_pets';
   else if (f.has === false && f.okay === 'no') out.pets = 'no_pets';

@@ -29,7 +29,7 @@ export interface ProfileData {
   pet_kinds?: string[] | null;
   pets_okay?: 'yes' | 'no' | 'depends' | null;
   pet_allergy?: boolean | null;
-  service_animal?: boolean | null;
+  has_service_animal?: boolean | null;
   pets_needs_review?: boolean;
   smoking?: boolean;
   drinking?: string;
@@ -150,7 +150,7 @@ export async function updateProfile(userId: string, updates: ProfileData) {
 
 const MATCHING_FIELDS: (keyof ProfileData)[] = [
   'budget_min', 'budget_max', 'cleanliness', 'noise_tolerance',
-  'sleep_schedule', 'pets', 'has_pets', 'pet_kinds', 'pets_okay', 'pet_allergy', 'service_animal', 'smoking', 'drinking', 'guests',
+  'sleep_schedule', 'pets', 'has_pets', 'pet_kinds', 'pets_okay', 'pet_allergy', 'has_service_animal', 'smoking', 'drinking', 'guests',
   'interests', 'preferred_neighborhoods', 'zip_code',
   'coordinates', 'ideal_roommate_text',
   'desired_roommate_count', 'desired_bedroom_count',

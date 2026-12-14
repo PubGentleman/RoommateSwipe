@@ -57,7 +57,7 @@ export function buildRoommateProfile(user: any, profile: any): RoommateProfile {
     smoking: profile?.smoking,
     pets: profile?.pets,
     hasPets: profile?.has_pets, petKinds: profile?.pet_kinds, petsOkay: profile?.pets_okay,
-    petAllergy: profile?.pet_allergy, serviceAnimal: profile?.service_animal,
+    petAllergy: profile?.pet_allergy, serviceAnimal: profile?.has_service_animal ?? profile?.service_animal,
   };
 
   return {
@@ -91,7 +91,7 @@ export function buildRoommateProfile(user: any, profile: any): RoommateProfile {
         smoking: profile?.smoking,
         pets: profile?.pets,
         hasPets: profile?.has_pets, petKinds: profile?.pet_kinds, petsOkay: profile?.pets_okay,
-        petAllergy: profile?.pet_allergy, serviceAnimal: profile?.service_animal,
+        petAllergy: profile?.pet_allergy, serviceAnimal: profile?.has_service_animal ?? profile?.service_animal,
         guestPolicy: profile?.guests,
         noiseTolerance: profile?.noise_tolerance,
       },

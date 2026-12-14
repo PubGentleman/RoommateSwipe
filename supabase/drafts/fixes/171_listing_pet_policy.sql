@@ -6,6 +6,7 @@
 --   home_pet_kinds  pets that live in the home (host or existing roommates): subset of dog, cat, other. NULL = not stated; '{}' = none.
 -- The default is dropped (new rows get NULL). Existing rows are only changed where the data contradicts itself ('no_pets' + a
 -- "pet friendly" amenity): that one row is set to NULL (unknown), never guessed. The host is asked to confirm on the next listing edit.
+-- Already done by draft 162 (live since Dec 7); kept idempotent.
 alter table public.listings alter column pet_policy drop default;
 
 alter table public.listings add column if not exists home_pet_kinds text[];
