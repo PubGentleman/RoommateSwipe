@@ -667,6 +667,15 @@ export const ExploreScreen = () => {
     }
   }, [route.params?.viewListingId, properties]);
 
+  // CTO-69: other screens open Explore on the Saved view (Profile "Saved" stat used a route that doesn't exist).
+  useEffect(() => {
+    const vm = (route.params as any)?.viewMode;
+    if (vm === 'saved' || vm === 'all') {
+      setViewMode(vm);
+      navigation.setParams({ viewMode: undefined } as any);
+    }
+  }, [(route.params as any)?.viewMode]);
+
   useEffect(() => {
     const applySavedFilters = (route.params as any)?.applySavedFilters;
     const savedSearchId = (route.params as any)?.savedSearchId;

@@ -1,13 +1,62 @@
-import React from 'react';
-import { View, Text, Pressable, TextInput } from 'react-native';
+/**
+ * CTO-69 (Dec 14 2026): the company public profile used to be a hardcoded demo company (made-up name, rating, review
+ * count, verification ticks and neighborhoods) for every company account. It now shows and saves
+ * the signed-in company's own data. Ratings and verification are not shown until there is real data behind them.
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, TextInput, ActivityIndicator } from 'react-native';
 import { notify } from '../_actions';
-import { CompanyShell, Card, Btn, Badge, H1, H3, H4, Sub, Small, Avatar, Chip, C } from './_shell';
+import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, Avatar, Chip, C } from './_shell';
+import { useAuth } from '../../../contexts/AuthContext';
 
-const SPECIALTIES = ['Brownstones', 'Walk-ups', 'Pet-friendly', 'Renovations', 'Long-term leases'];
-const NEIGHBORHOODS = ['Williamsburg', 'Park Slope', 'Bed-Stuy', 'Crown Heights', 'Greenpoint', 'Fort Greene', 'Bay Ridge', 'Clinton Hill'];
+const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20);
+const initialsOf = (s: string) => (s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('') || 'C').toUpperCase();
 
 export default function WebCompanyProfileScreen() {
-  const [bio, setBio] = React.useState('Family-owned property group managing 45 units across Brooklyn since 2012. Known for fast tour scheduling, transparent leases, and tenant-first service.');
+  const { user, updateUser } = useAuth();
+  const pd: any = (user as any)?.profileData || {};
+  const [name, setName] = useState('');
+  const [bio, setBio] = useState('');
+  const [specialties, setSpecialties] = useState('');
+  const [areas, setAreas] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setName((user as any).companyName || user.name || '');
+    setBio(pd.companyBio || '');
+    setSpecialties(Array.isArray(pd.companySpecialties) ? pd.companySpecialties.join(', ') : '');
+    setAreas(Array.isArray(pd.companyServiceAreas) ? pd.companyServiceAreas.join(', ') : '');
+  }, [user?.id]);
+
+  const specialtyList = useMemo(() => splitList(specialties), [specialties]);
+  const areaList = useMemo(() => splitList(areas), [areas]);
+
+  const save = async () => {
+    if (!user || saving) return;
+    setSaving(true);
+    try {
+      await updateUser({
+        companyName: name.trim() || undefined,
+        profileData: { ...pd, companyBio: bio.trim().slice(0, 1000), companySpecialties: specialtyList, companyServiceAreas: areaList },
+      } as any);
+      notify('Profile saved');
+    } catch (e: any) {
+      notify(e?.message || 'Could not save your profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!user) {
+    return (
+      <CompanyShell activeKey="WebCompanyProfile">
+        <View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+      </CompanyShell>
+    );
+  }
+
+  const input = { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, fontSize: 14, color: C.ink } as const;
   return (
     <CompanyShell activeKey="WebCompanyProfile">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
@@ -15,94 +64,51 @@ export default function WebCompanyProfileScreen() {
           <H1>Public Profile</H1>
           <Sub style={{ marginTop: 8 }}>How renters see your company on Rhome</Sub>
         </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Btn label="View Public Page" variant="outline" icon="↗" onPress={() => notify('Open your public page')} />
-          <Btn label="Save Changes" onPress={() => notify('Profile updated')} />
-        </View>
+        <Btn label={saving ? 'Saving…' : 'Save Changes'} onPress={save} />
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 24 }}>
-        <View style={{ flex: 2 }}>
-          <Card style={{ marginBottom: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-              <Avatar initials="EB" color={C.primary} size={64} />
-              <View style={{ flex: 1 }}>
-                <H3>Brooklyn Property Group</H3>
-                <Small>Family-owned · since 2012 · 45 units</Small>
-                <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-                  <Badge variant="success">✓ Verified</Badge>
-                  <Badge variant="primary">PRO</Badge>
-                  <Badge variant="info">Top Rated</Badge>
-                </View>
-              </View>
-              <Btn label="Change Logo" variant="ghost" size="sm" onPress={() => notify('Upload a new logo')} />
-            </View>
-
-            <H4 style={{ marginBottom: 8 }}>Bio</H4>
-            <TextInput
-              value={bio}
-              onChangeText={setBio}
-              multiline
-              style={{ minHeight: 96, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, fontSize: 14, color: C.ink, lineHeight: 20 }}
-            />
-          </Card>
-
-          <Card style={{ marginBottom: 16 }}>
-            <H3 style={{ marginBottom: 12 }}>Specialties</H3>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {SPECIALTIES.map((s) => <Chip key={s} label={s} icon="✓" />)}
-              <Pressable onPress={() => notify('Add a specialty')} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' }}>
-                <Text style={{ fontSize: 12, color: C.ink3, fontWeight: '700' }}>+ Add</Text>
-              </Pressable>
-            </View>
-          </Card>
-
-          <Card>
-            <H3 style={{ marginBottom: 12 }}>Service Areas</H3>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {NEIGHBORHOODS.map((n) => <Chip key={n} label={n} icon="📍" />)}
-            </View>
-          </Card>
+      <Card style={{ marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+          <Avatar initials={initialsOf(name || user.name || '')} color={C.primary} size={64} />
+          <View style={{ flex: 1 }}>
+            <H4 style={{ marginBottom: 6 }}>Company name</H4>
+            <TextInput value={name} onChangeText={setName} placeholder="Your company name" placeholderTextColor={C.ink4} style={input} accessibilityLabel="Company name" />
+          </View>
         </View>
+        <H4 style={{ marginBottom: 8 }}>Bio</H4>
+        <TextInput
+          value={bio}
+          onChangeText={setBio}
+          multiline
+          placeholder="Tell renters about your company"
+          placeholderTextColor={C.ink4}
+          style={[input, { minHeight: 96, lineHeight: 20 }]}
+          accessibilityLabel="Company bio"
+        />
+      </Card>
 
-        <View style={{ flex: 1 }}>
-          <Card style={{ marginBottom: 16 }}>
-            <H3 style={{ marginBottom: 14 }}>Trust & Ratings</H3>
-            <Text style={{ fontSize: 32, fontWeight: '800', color: C.ink }}>4.8 <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '500' }}>/ 5.0</Text></Text>
-            <Small>124 verified renter reviews</Small>
-            <View style={{ marginTop: 14, gap: 10 }}>
-              {[
-                { l: 'Response time', v: 'Replies in <2h', c: C.successDark },
-                { l: 'Avg. lease length', v: '14 months' },
-                { l: 'Renewal rate', v: '78%', c: C.successDark },
-                { l: 'Disputes', v: '0 last 6 months' },
-              ].map((t) => (
-                <View key={t.l} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Small>{t.l}</Small>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: t.c || C.ink }}>{t.v}</Text>
-                </View>
-              ))}
-            </View>
-          </Card>
+      <Card style={{ marginBottom: 16 }}>
+        <H3 style={{ marginBottom: 8 }}>Specialties</H3>
+        <Small style={{ marginBottom: 8 }}>Separate with commas</Small>
+        <TextInput value={specialties} onChangeText={setSpecialties} placeholder="e.g. Pet-friendly, Long-term leases" placeholderTextColor={C.ink4} style={input} accessibilityLabel="Specialties" />
+        {specialtyList.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {specialtyList.map((s) => <Chip key={s} label={s} />)}
+          </View>
+        ) : null}
+      </Card>
 
-          <Card>
-            <H3 style={{ marginBottom: 8 }}>Verification</H3>
-            <Sub style={{ marginBottom: 12 }}>Companies with full verification rank higher with Pi.</Sub>
-            {[
-              { l: 'Business license', v: true },
-              { l: 'EIN / Tax ID', v: true },
-              { l: 'Insurance certificate', v: true },
-              { l: 'Identity check', v: false },
-            ].map((v) => (
-              <View key={v.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.lineLight }}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: v.v ? C.success : C.ink4 }}>{v.v ? '✓' : '○'}</Text>
-                <Text style={{ flex: 1, fontSize: 13, color: v.v ? C.ink2 : C.ink3 }}>{v.l}</Text>
-                {!v.v ? <Btn label="Add" size="sm" variant="ghost" onPress={() => notify(`Add ${v.l}`)} /> : null}
-              </View>
-            ))}
-          </Card>
-        </View>
-      </View>
+      <Card>
+        <H3 style={{ marginBottom: 8 }}>Service areas</H3>
+        <Small style={{ marginBottom: 8 }}>New York City neighborhoods, separated with commas</Small>
+        <TextInput value={areas} onChangeText={setAreas} placeholder="e.g. Harlem, Astoria" placeholderTextColor={C.ink4} style={input} accessibilityLabel="Service areas" />
+        {areaList.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {areaList.map((n) => <Chip key={n} label={n} />)}
+          </View>
+        ) : null}
+        <Text style={{ marginTop: 12, fontSize: 12, color: C.ink3 }}>Ratings and verification appear here once they are real.</Text>
+      </Card>
     </CompanyShell>
   );
 }

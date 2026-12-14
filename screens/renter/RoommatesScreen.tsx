@@ -2585,9 +2585,8 @@ export const RoommatesScreen = () => {
                 style={[styles.vipUpgradeButton, { backgroundColor: theme.info }]}
                 onPress={() => {
                   setShowSuperLikeUpgradeModal(false);
-                  (navigation as any).navigate('Profile', { 
-                    screen: 'Subscription',
-                  });
+                  // CTO-69: 'Subscription' is not a route; Plans is where Super Interest packs are.
+                  (navigation as any).navigate('Plans');
                 }}
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>

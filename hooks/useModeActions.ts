@@ -33,7 +33,8 @@ export function useModeActions() {
   const signOut = async () => {
     try { if (typeof window !== 'undefined' && !window.confirm('Sign out of Rhome?')) return; } catch { /* no-op */ }
     try { await logout(); } catch { /* no-op */ }
-    try { navigation.navigate('WebLanding' as any); } catch { /* no-op */ }
+    // CTO-69: 'WebLanding' is not a route; the signed-out home is WebHome.
+    try { navigation.navigate('WebHome' as any); } catch { /* no-op */ }
   };
 
   return { canSwitchMode, switchTo, becomeHost, signOut };

@@ -41,7 +41,7 @@ function Toggle({ label, hint, value, onValueChange, disabled }: { label: string
 }
 
 export default function WebCompanySettingsScreen() {
-  const { user, updateUser, softDeleteAccount } = useAuth();
+  const { user, updateUser, softDeleteAccount, logout } = useAuth();
   const navigation = useNavigation<any>();
   const goPricing = () => { try { navigation.navigate('WebHostPricing'); } catch { /* no-op */ } };
   const goBilling = () => { try { navigation.navigate('WebBillingHistory'); } catch { /* no-op */ } };
@@ -124,12 +124,22 @@ export default function WebCompanySettingsScreen() {
     try {
       await softDeleteAccount();
       notify('Your account is scheduled for deletion. Sign in within 30 days to restore it.');
+      try { await logout(); } catch { /* already signed out */ }
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');
     } finally {
       setDeleting(false);
     }
-  }, [softDeleteAccount]);
+  }, [softDeleteAccount, logout, deleting]);
+
+  // CTO-69: company accounts had no way to sign out on web.
+  const [signingOut, setSigningOut] = useState(false);
+  const onSignOut = useCallback(async () => {
+    if (signingOut) return;
+    if (!confirmAction('Sign out of Rhome?')) return;
+    setSigningOut(true);
+    try { await logout(); } catch (e: any) { setSigningOut(false); notify(e?.message || 'Could not sign out'); }
+  }, [signingOut, logout]);
 
   if (!user) {
     return (
@@ -198,6 +208,11 @@ export default function WebCompanySettingsScreen() {
             <Btn label="View Invoices" variant="ghost" feather="file-text" onPress={goBilling} />
           </View>
         </View>
+      </Card>
+
+      <Card style={{ marginBottom: 16 }}>
+        <H3 style={{ marginBottom: 12 }}>Account</H3>
+        <Btn label={signingOut ? 'Signing out…' : 'Sign out'} variant="outline" feather="log-out" onPress={onSignOut} />
       </Card>
 
       <Card style={{ borderColor: C.dangerLight }}>

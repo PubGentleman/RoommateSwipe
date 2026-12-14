@@ -313,9 +313,8 @@ export const NotificationsScreen = () => {
         (navigation as any).navigate('Groups');
         break;
       case 'saved_search_match':
-        (navigation as any).navigate('Explore', {
-          screen: 'SavedSearches',
-        });
+        // CTO-69: 'SavedSearches' is not a route in the Explore stack; open Explore itself.
+        (navigation as any).navigate('Explore', { screen: 'ExploreMain' });
         break;
       default:
         break;

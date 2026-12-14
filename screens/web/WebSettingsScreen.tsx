@@ -88,6 +88,24 @@ export default function WebSettingsScreen() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
   const email = user?.email || '';
+  const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
+  const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
+
+  // CTO-69: email change was a dead "requires verification" toast. Supabase sends a confirmation link; the address
+  // changes only after it is confirmed.
+  const onEditEmail = async () => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const next = (window.prompt('New email address', email) || '').trim().toLowerCase();
+    if (!next || next === email.toLowerCase()) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) { notify('Please enter a valid email address'); return; }
+    try {
+      const { error } = await supabase.auth.updateUser({ email: next });
+      if (error) throw error;
+      notify('Check your inbox to confirm the new address. Your email changes after you confirm.');
+    } catch (e: any) {
+      notify(e?.message || 'Could not change your email');
+    }
+  };
   const own = ownNameParts(user);
   const f = own.first || 'Your';
   const l = own.last || (own.first ? '' : 'Profile');
@@ -164,7 +182,7 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Account</H3>
           <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('WebProfileQuestionnaire')} />} />
-          <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => notify('Email change requires verification')} />} />
+          <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={onEditEmail} />} />
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />} />
           <Row
             title="Password"
@@ -256,24 +274,31 @@ export default function WebSettingsScreen() {
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>
 
-        {/* Subscription */}
+        {/* Subscription (CTO-69): renters are free, so no renter plan, upsell or Cancel here. A host plan shows only if there is one. */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 14 }}>Subscription</H3>
           <View style={s.planBox}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <View>
-                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter (free)</Text>
-                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free to use</Sub>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter</Text>
+                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
               </View>
-              <Badge variant="success">Active</Badge>
+              <Badge variant="success">Free</Badge>
             </View>
-            <Sub style={{ fontSize: 13, color: C.ink2, marginTop: 12, lineHeight: 20 }}>
-              Core matching and messaging are included. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.
-            </Sub>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-              <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebPlans')} style={{ flex: 1 }} />
-              <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
-            </View>
+            {hostPaidPlan ? (
+              <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Host plan: {hostPaidPlan.charAt(0).toUpperCase() + hostPaidPlan.slice(1)}</Text>
+                  <Badge variant={hostPlanStatus === 'active' ? 'success' : 'warning'}>{hostPlanStatus === 'active' ? 'Active' : hostPlanStatus === 'cancelling' ? 'Ends at period end' : hostPlanStatus || 'Inactive'}</Badge>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                  <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebHostSubscription')} style={{ flex: 1 }} />
+                  {hostPlanStatus === 'active' ? (
+                    <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
           </View>
         </Card>
 

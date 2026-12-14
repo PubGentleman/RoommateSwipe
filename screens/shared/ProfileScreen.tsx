@@ -161,6 +161,9 @@ export const ProfileScreen = () => {
     return () => { tabPressUnsub?.(); };
   }, [navigation]);
 
+  // Switching modes must reload the stats right away (the stale guard below would skip it).
+  useEffect(() => { profileLastLoadedRef.current = 0; }, [activeMode]);
+
   useFocusEffect(
     React.useCallback(() => {
       let isMounted = true;
@@ -179,7 +182,9 @@ export const ProfileScreen = () => {
 
       const loadData = async () => {
         try {
-          if (userRole === 'host') {
+          // CTO-69: load the stats for the mode on screen. A host in renter mode used to load host stats and show
+          // empty renter stats.
+          if (isHost) {
             const [allProperties, interestCards, groups] = await Promise.all([
               StorageService.getProperties(),
               StorageService.getInterestCardsForHost(userId),
@@ -250,7 +255,7 @@ export const ProfileScreen = () => {
       loadData();
 
       return () => { isMounted = false; };
-    }, [userId, userRole, activeMode, ready])
+    }, [userId, userRole, activeMode, isHost, ready])
   );
 
   const [boostTimeLabel, setBoostTimeLabel] = useState('');
@@ -585,7 +590,7 @@ export const ProfileScreen = () => {
               <>
                 <Pressable
                   style={styles.statBox}
-                  onPress={() => navigateToSub('SavedListings')}
+                  onPress={() => navigateToSub('Explore', { screen: 'ExploreMain', params: { viewMode: 'saved' } })}
                 >
                   <Text style={[styles.statValue, styles.statCoral]}>{savedCount}</Text>
                   <Text style={styles.statLabel}>Saved</Text>

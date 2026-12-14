@@ -11,7 +11,7 @@ const DEFAULT_PREFS = {
 };
 
 export default function WebAgentSettingsScreen() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, softDeleteAccount } = useAuth();
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -94,6 +94,23 @@ export default function WebAgentSettingsScreen() {
       notify(e?.message || 'Could not sign out');
     }
   }, [signingOut, logout]);
+
+  // CTO-69: agent accounts had no way to delete their account on web.
+  const [deleting, setDeleting] = useState(false);
+  const onDelete = useCallback(async () => {
+    if (deleting) return;
+    if (!confirmAction('Delete your account? You have 30 days to restore it by signing in again.')) return;
+    setDeleting(true);
+    try {
+      await softDeleteAccount();
+      notify('Your account is scheduled for deletion. Sign in within 30 days to restore it.');
+      try { await logout(); } catch { /* already signed out */ }
+    } catch (e: any) {
+      notify(e?.message || 'Could not delete account');
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleting, softDeleteAccount, logout]);
 
   if (!user) {
     return (
@@ -222,8 +239,8 @@ export default function WebAgentSettingsScreen() {
 
           <Card>
             <H3 style={{ marginBottom: 16 }}>Account</H3>
-            <Btn label="Export my data" variant="outline" full feather="download" style={{ marginBottom: 10 }} onPress={() => notify('We\u2019ll email your data export within 24 hours.')} />
-            <Btn label={signingOut ? 'Signing out…' : 'Sign out'} variant="outline" full feather="log-out" onPress={onSignOut} />
+            <Btn label={signingOut ? 'Signing out…' : 'Sign out'} variant="outline" full feather="log-out" style={{ marginBottom: 10 }} onPress={onSignOut} />
+            <Btn label={deleting ? 'Deleting…' : 'Delete account'} variant="outline" full feather="trash-2" onPress={onDelete} />
           </Card>
         </View>
       </View>
