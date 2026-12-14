@@ -673,6 +673,13 @@ export interface User {
       workLocation?: 'wfh_fulltime' | 'hybrid' | 'office_fulltime' | 'irregular';
       roommateRelationship?: 'respectful_coliving' | 'occasional_hangouts' | 'prefer_friends' | 'minimal_interaction';
       pets?: 'have_pets' | 'open_to_pets' | 'no_pets';
+      /** Pets (draft 170): has pets, which kinds, okay living with pets, allergy, service/support animal. */
+      hasPets?: boolean;
+      petKinds?: Array<'dog' | 'cat' | 'other'>;
+      petsOkay?: 'yes' | 'no' | 'depends';
+      petAllergy?: boolean;
+      serviceAnimal?: boolean;
+      petsNeedsReview?: boolean;
       lifestyle?: Array<'active_gym' | 'homebody' | 'nightlife_social' | 'quiet_introverted' | 'creative_artistic' | 'professional_focused'>;
       moveInDate?: string;
       bedrooms?: number;

@@ -56,6 +56,8 @@ export const PROFILE_PUBLIC_COLUMNS = [
   'instagram_handle', 'space_photos', 'profile_note', 'host_tier', 'cover_photo_url',
   'work_hours', 'wfh_days', 'home_during_day', 'drugs_in_home',
   'zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in',
+  // Pets (draft 170): has pets + kinds + okay-with-pets. pet_allergy / service_animal stay private (roommate_pet_flags RPC, draft 172).
+  'has_pets', 'pet_kinds', 'pets_okay',
 ] as const;
 
 export const PROFILE_PRIVATE_COLUMNS = [

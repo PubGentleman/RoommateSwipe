@@ -973,6 +973,8 @@ export const ExploreScreen = () => {
       daysListed,
       photoCount: (property as any).images?.length || property.photos?.length || 0,
       coordinates: (property as any).coordinates,
+      petPolicy: (property as any).petPolicy ?? (property as any).pet_policy ?? null,
+      homePetKinds: (property as any).homePetKinds ?? (property as any).home_pet_kinds ?? null,
     };
   };
 

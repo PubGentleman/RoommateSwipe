@@ -12,6 +12,7 @@ import { transitInfoFromPoint } from '../../utils/transitFit';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto } from '../../services/listingService';
 import { geocodeAddress } from '../../utils/transitService';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
+import { normalizePetPolicy, petPolicyToDb } from '../../supabase/functions/_shared/matching/pets';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 
@@ -59,6 +60,11 @@ type Form = {
   availableDate: string;
   leaseTerm: string;
   deposit: string;
+  /** '' = not said (stored as NULL; renters with pets see "pet policy not listed"). */
+  petPolicy: '' | 'none' | 'cats_only' | 'dogs_only' | 'cats_and_dogs' | 'allowed';
+  /** Pets that live in the home: '' = not said, 'none', or 'yes' (then homePetKinds). */
+  homePets: '' | 'none' | 'yes';
+  homePetKinds: Array<'dog' | 'cat' | 'other'>;
 };
 
 const INITIAL: Form = {
@@ -69,7 +75,16 @@ const INITIAL: Form = {
   amenities: ['In-unit laundry', 'Dishwasher'],
   photos: [],
   availableDate: '', leaseTerm: '12 months', deposit: '',
+  petPolicy: '', homePets: '', homePetKinds: [],
 };
+
+/** Keep the "Pet-friendly" amenity in step with the policy: on when pets are allowed, off when the policy is none; untouched when not said. */
+function syncPetAmenity(amenities: string[], policy: Form['petPolicy']): string[] {
+  const rest = amenities.filter((a) => !/^pet.?friendly$/i.test(a));
+  if (policy && policy !== 'none') return [...rest, 'Pet-friendly'];
+  if (policy === 'none') return rest;
+  return amenities;
+}
 
 const num = (s: string) => {
   const n = Number(String(s).replace(/[^0-9.]/g, ''));
@@ -275,6 +290,9 @@ export default function WebCreateListingScreen() {
           availableDate: l.available_date ? formatDateInput(String(l.available_date).slice(0, 10).split('-').reverse().join('').replace(/^(\d{2})(\d{2})(\d{4})$/, (_m, d, mo, y) => `${mo}/${d}/${y}`)) : '',
           leaseTerm: l.lease_term || '12 months',
           deposit: l.deposit != null ? String(l.deposit) : '',
+          petPolicy: (() => { const p = normalizePetPolicy(l.pet_policy, l.amenities); return p ?? ''; })() as Form['petPolicy'],
+          homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
+          homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
         });
         if (l.coordinates && typeof l.coordinates === 'object') {
           const lat = l.coordinates.lat ?? l.coordinates.latitude;
@@ -417,7 +435,10 @@ export default function WebCreateListingScreen() {
     city: form.city.trim() || 'TBD',
     state: form.state.trim() || 'TBD',
     zip_code: form.zip.trim() || undefined,
-    amenities: form.amenities,
+    // Pet-friendly amenity follows the pet policy (it used to be the only pet field on this form, and pet_policy fell back to 'no_pets').
+    amenities: syncPetAmenity(form.amenities, form.petPolicy),
+    pet_policy: form.petPolicy ? petPolicyToDb(form.petPolicy) : null,
+    home_pet_kinds: form.homePets === 'none' ? [] : form.homePets === 'yes' ? form.homePetKinds : null,
     photos: form.photos,
     available_date: toIsoDate(form.availableDate) || undefined,
     is_active: active,
@@ -744,6 +765,34 @@ export default function WebCreateListingScreen() {
                       </Pressable>
                     );
                   })}
+                </View>
+                <View style={{ gap: 8 }}>
+                  <H3>Pets</H3>
+                  <Sub>Which pets can renters bring? Leave it unset if you haven't decided; renters with pets will see "pet policy not listed".</Sub>
+                  <View style={s.amenityGrid}>
+                    {([['allowed', 'Pets allowed'], ['cats_and_dogs', 'Cats and dogs'], ['cats_only', 'Cats only'], ['dogs_only', 'Dogs only'], ['none', 'No pets']] as const).map(([k, label]) => (
+                      <Pressable key={k} onPress={() => set('petPolicy', form.petPolicy === k ? '' : k)} style={[s.amenityChip, form.petPolicy === k && s.amenityChipActive]}>
+                        <Text style={[{ fontSize: 14, color: C.ink2 }, form.petPolicy === k && { color: C.primaryDark, fontWeight: '700' }]}>{label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Sub>Do pets already live in the home (you or existing roommates)?</Sub>
+                  <View style={s.amenityGrid}>
+                    {([['none', 'No pets live here'], ['yes', 'Yes']] as const).map(([k, label]) => (
+                      <Pressable key={k} onPress={() => set('homePets', form.homePets === k ? '' : k)} style={[s.amenityChip, form.homePets === k && s.amenityChipActive]}>
+                        <Text style={[{ fontSize: 14, color: C.ink2 }, form.homePets === k && { color: C.primaryDark, fontWeight: '700' }]}>{label}</Text>
+                      </Pressable>
+                    ))}
+                    {form.homePets === 'yes' ? (['dog', 'cat', 'other'] as const).map((k) => {
+                      const on = form.homePetKinds.includes(k);
+                      return (
+                        <Pressable key={k} onPress={() => set('homePetKinds', on ? form.homePetKinds.filter((x) => x !== k) : [...form.homePetKinds, k])} style={[s.amenityChip, on && s.amenityChipActive]}>
+                          <Text style={[{ fontSize: 14, color: C.ink2 }, on && { color: C.primaryDark, fontWeight: '700' }]}>{k === 'dog' ? 'Dog' : k === 'cat' ? 'Cat' : 'Other'}</Text>
+                        </Pressable>
+                      );
+                    }) : null}
+                  </View>
+                  <Sub>Service and support animals aren't pets under housing law. Renters' service and support animals are never counted against them.</Sub>
                 </View>
               </View>
             ) : null}

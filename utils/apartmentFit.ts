@@ -1,7 +1,7 @@
 /**
  * Apartment fit (Dec 7 2026, Errol's "yes" at 11:09 PM ET): how well ONE listing fits what ONE renter told us they need.
  *
- * Pure and deterministic: no network, no AI, no imports. The same file runs on the web, on the phone and inside the
+ * Pure and deterministic: no network, no AI (its only import is the pure pets module). The same file runs on the web, on the phone and inside the
  * match-groups-to-listings edge function (Deno), so every surface computes the same number.
  *
  * Privacy / fair housing (hard rules):
@@ -13,6 +13,8 @@
  * - The result is computed on the renter's own device from their own data and is never stored or sent anywhere, so hosts
  *   and other renters can't see it. The group version stores only the group's aggregate number and a yes/no flag.
  */
+
+import { petFactsFromRow, listingPetCheck, groupPetCheck, hasPet, PET_CONFLICT_GROUP_LABEL, type PetFacts, type PetKind } from '../supabase/functions/_shared/matching/pets';
 
 export type RenterKind = 'room' | 'whole' | 'group' | 'any';
 export type ListingKind = 'room' | 'whole';
@@ -34,6 +36,8 @@ export interface FitNeeds {
   hasCats: boolean;
   /** Another kind of pet (not a dog or cat). Optional so older callers still type-check. */
   hasOther?: boolean;
+  /** Full pet facts (pets they have, okay with pets, allergy, service animal). When absent, hasDogs / hasCats are used. */
+  pets?: PetFacts;
   /** Months of lease the renter wants (1 = month to month). */
   leaseMonths: number | null;
 }
@@ -48,6 +52,10 @@ export interface FitListing {
   availableDate?: string | null;
   neighborhood?: string | null;
   petPolicy?: string | null;
+  /** listings.home_pet_kinds: pets that live in the home (host / existing roommates). */
+  homePetKinds?: string[] | null;
+  /** True when existing roommates are known to have pets (existing_roommates.pets). */
+  homePetsKnown?: boolean | null;
   amenities?: string[] | null;
   leaseTerm?: string | null;
   walkScore?: number | null;
@@ -73,7 +81,9 @@ export const FIT_WEIGHTS: Record<FitFactor, number> = {
 export interface FitPart { factor: FitFactor; score: number; text: string; bad: boolean }
 
 export type FitResult =
-  | { status: 'ok'; score: number; reason: string; parts: FitPart[]; listingKind: ListingKind }
+  | { status: 'ok'; score: number; reason: string; parts: FitPart[]; listingKind: ListingKind; notes?: string[] }
+  /** The listing's pet rules rule it out for this renter: shown as "Not a fit, no pets allowed" instead of a % (never a small deduction). */
+  | { status: 'not_a_fit'; reason: string; code: 'pets_policy' | 'pets_allergy'; listingKind: ListingKind; notes?: string[] }
   | { status: 'need_data'; prompt: string; missing: Array<'budget' | 'moveIn'> }
   | { status: 'type_mismatch'; reason: string; listingKind: ListingKind };
 
@@ -129,7 +139,9 @@ export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: Ren
   const bedroomsNeeded = toNum(p.desired_bedrooms) ?? toNum(p.desired_bedroom_count) ?? toNum(u.preferred_bedrooms);
   const roommates = Number(p.desired_roommate_count);
   const groupSize = kind === 'group' && Number.isFinite(roommates) && roommates > 0 ? roommates + 1 : null;
-  const pets = String(p.pets ?? '').toLowerCase();
+  const petFacts = petFactsFromRow(p);
+  const dogs = hasPet(petFacts) && petFacts.kinds.includes('dog');
+  const cats = hasPet(petFacts) && petFacts.kinds.includes('cat');
   return {
     kind,
     budgetMax,
@@ -138,9 +150,9 @@ export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: Ren
     roomType,
     bedroomsNeeded,
     groupSize,
-    hasDogs: pets === 'has_dogs' || pets === 'has_both',
-    hasCats: pets === 'has_cats' || pets === 'has_both',
-    hasOther: pets === 'has_other',
+    hasDogs: dogs,
+    hasCats: cats,
+    pets: petFacts,
     leaseMonths: LEASE_MONTHS[String(p.lease_duration ?? '')] ?? null,
   };
 }
@@ -149,19 +161,6 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
-function petsAllowed(l: FitListing, dogs: boolean, cats: boolean, other = false): boolean | null {
-  const pol = String(l.petPolicy ?? '').toLowerCase();
-  const amenityPetFriendly = (l.amenities ?? []).some((a) => /pet/i.test(String(a)) && !/no.?pet/i.test(String(a)));
-  if (pol === 'all_pets' || pol === 'allowed') return true;
-  if (other) return pol === 'no_pets' && !amenityPetFriendly ? false : null; // other pets: only "all pets" is a sure yes
-  if (pol === 'cats_and_dogs') return true;
-  if (pol === 'cats_only') return dogs ? false : true;
-  if (pol === 'dogs_only') return cats ? false : true;
-  // 'no_pets' used to be the column default (the web form never wrote it): a Pet-friendly amenity wins (draft 162, Dec 7).
-  if (pol === 'no_pets') return amenityPetFriendly ? true : false;
-  return amenityPetFriendly ? true : null;
-}
-
 /** Score one listing for one renter. `commute` is optional (only when the renter set a commute and we have a point). */
 export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?: FitCommute | null): FitResult {
   const listingKind = listingKindOf(listing);
@@ -169,6 +168,17 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   const typeKnown = !!String(listing.roomType ?? '').trim() || !!String(listing.listingType ?? '').trim();
   if (typeKnown && needs.kind === 'room' && listingKind === 'whole') return { status: 'type_mismatch', reason: 'Not a room listing', listingKind };
   if (typeKnown && (needs.kind === 'whole' || needs.kind === 'group') && listingKind === 'room') return { status: 'type_mismatch', reason: 'Not a whole-apartment listing', listingKind };
+
+  // Pets (Dec 7 2026): the listing's pet rules (or pets living in the home vs the renter's allergy) can rule the place out.
+  // Service and support animals are never counted (they only add the housing-law note).
+  const petNeeds: PetFacts = needs.pets ?? {
+    has: needs.hasDogs || needs.hasCats || needs.hasOther ? true : undefined,
+    kinds: [...(needs.hasDogs ? ['dog' as PetKind] : []), ...(needs.hasCats ? ['cat' as PetKind] : []), ...(needs.hasOther ? ['other' as PetKind] : [])],
+  };
+  const pc = listingPetCheck(petNeeds, listing.petPolicy, { kinds: (listing.homePetKinds ?? null) as PetKind[] | null, anyKnown: listing.homePetsKnown === true }, listing.amenities);
+  if (pc.status === 'blocked' || pc.status === 'allergy_conflict') {
+    return { status: 'not_a_fit', reason: pc.text ?? 'Not a fit, pets', code: pc.status === 'blocked' ? 'pets_policy' : 'pets_allergy', listingKind, notes: pc.notes };
+  }
 
   const missing: Array<'budget' | 'moveIn'> = [];
   if (!needs.budgetMax) missing.push('budget');
@@ -245,12 +255,8 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
     }
   }
 
-  // Pets: only when the renter has a pet.
-  if (needs.hasDogs || needs.hasCats || needs.hasOther) {
-    const ok = petsAllowed(listing, needs.hasDogs, needs.hasCats, !!needs.hasOther && !needs.hasDogs && !needs.hasCats);
-    if (ok === true) add('pets', 1, 'Pets OK');
-    else if (ok === false) add('pets', 0, 'No pets');
-  }
+  // Pets: only when the renter has a pet and the policy is known to allow it (a ruled-out place returned above).
+  if (pc.status === 'ok') add('pets', 1, 'Pets OK');
 
   // Lease length: a lease no longer than the renter wants is a match.
   const leaseL = LEASE_MONTHS[String(listing.leaseTerm ?? '')];
@@ -271,7 +277,7 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   if (overBy > 0.1) score = Math.min(score, 59);
   const hardMisses = parts.filter((p) => p.score === 0 && p.factor !== 'walkTransit').length;
   if (hardMisses >= 2) score = Math.min(score, 49);
-  return { status: 'ok', score, reason: fitReason(parts), parts, listingKind };
+  return { status: 'ok', score, reason: fitReason(parts), parts, listingKind, notes: pc.notes.length ? pc.notes : undefined };
 }
 
 const PRIORITY_BAD: FitFactor[] = ['budget', 'commute', 'moveIn', 'size', 'pets', 'area', 'lease', 'walkTransit'];
@@ -295,7 +301,12 @@ export interface GroupFitResult {
   worksForEveryone: boolean;
   membersScored: number;
   reason: string;
+  /** A member's pet doesn't work with the listing, or a member's pet conflicts with another member (hard answers only). Names nobody. */
+  petConflict?: boolean;
 }
+
+/** Group score ceiling on a pet conflict (below the 40 deck / 70 suggestion lines). */
+export const GROUP_PET_CONFLICT_CAP = 35;
 
 export function groupApartmentFit(
   members: Array<{ needs: FitNeeds; commute?: FitCommute | null }>,
@@ -304,6 +315,14 @@ export function groupApartmentFit(
 ): GroupFitResult {
   if (listingKindOf(listing) !== 'whole') return { score: null, worksForEveryone: false, membersScored: 0, reason: 'Not a whole-apartment listing' };
   const results = members.map((m) => scoreApartmentFit({ ...m.needs, kind: 'group', groupSize }, listing, m.commute));
+  // Pets: one member's pet must work with every member and with the listing. The reason never names anybody.
+  const memberPets = members.map((m) => m.needs.pets).filter((x): x is PetFacts => !!x);
+  const betweenMembers = groupPetCheck(memberPets);
+  const petConflict = results.some((r) => r.status === 'not_a_fit') || (betweenMembers.conflict && betweenMembers.hard);
+  if (petConflict) {
+    const okScores = results.filter((r): r is Extract<FitResult, { status: 'ok' }> => r.status === 'ok').map((r) => r.score);
+    return { score: Math.min(GROUP_PET_CONFLICT_CAP, ...okScores), worksForEveryone: false, membersScored: okScores.length, reason: PET_CONFLICT_GROUP_LABEL, petConflict: true };
+  }
   const ok = results.filter((r): r is Extract<FitResult, { status: 'ok' }> => r.status === 'ok');
   if (ok.length < 2) return { score: null, worksForEveryone: false, membersScored: ok.length, reason: 'Not enough member details yet' };
   const min = Math.min(...ok.map((r) => r.score));

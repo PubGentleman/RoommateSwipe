@@ -1,4 +1,5 @@
 import type { CanonicalDealbreaker, MatchProfile } from './profile.ts';
+import { petFactsOfProfile } from './pets.ts';
 
 export interface DealbreakerHit {
   /** Whose dealbreaker fired. */
@@ -19,9 +20,9 @@ function violates(id: CanonicalDealbreaker, other: MatchProfile): boolean {
     case 'no_pets':
       return other.petsOwn === true;
     case 'no_cats':
-      return other.petsOwn === true && other.petType === 'cat';
+      return other.petsOwn === true && (petFactsOfProfile(other).kinds.includes('cat') || other.petType === 'cat');
     case 'no_dogs':
-      return other.petsOwn === true && other.petType === 'dog';
+      return other.petsOwn === true && (petFactsOfProfile(other).kinds.includes('dog') || other.petType === 'dog');
     case 'no_overnight_guests':
       return other.guests === 3;
     case 'no_heavy_drinking':

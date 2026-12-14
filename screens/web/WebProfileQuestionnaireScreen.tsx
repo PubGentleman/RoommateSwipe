@@ -11,6 +11,7 @@ import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardi
 import { birthdayProblem, latestAdultBirthday } from '../../utils/signupValidation';
 import { formatDate } from '../../utils/dateUtils';
 import { profileCompleteness, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
+import PetsFields, { EMPTY_PETS_FORM, petsFormComplete, petsFormFromRow, petsFormToSave, petsNeedReview, type PetsFormValue } from '../../components/PetsFields';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
 import { GENDER_FIELD, nextGenderValue } from '../../constants/genderFieldCopy';
@@ -44,11 +45,6 @@ const SMOKING_OPTIONS = [
   { k: 'no', label: 'No' },
   { k: 'only_outside', label: 'Only outside' },
   { k: 'yes', label: 'Yes' },
-];
-const PETS_OPTIONS = [
-  { k: 'have', label: 'I have pets' },
-  { k: 'open', label: 'Open to pets' },
-  { k: 'none', label: 'No pets' },
 ];
 const WORK_LOCATIONS = [
   { k: 'wfh', label: 'WFH full-time' },
@@ -93,7 +89,8 @@ export default function WebProfileQuestionnaireScreen() {
   const [interests, setInterests] = useState<string[]>([]);
   const [guests, setGuests] = useState('');
   const [smoking, setSmoking] = useState('');
-  const [pets, setPets] = useState('');
+  const [petsForm, setPetsForm] = useState<PetsFormValue>(EMPTY_PETS_FORM);
+  const [petsReview, setPetsReview] = useState(false);
   const [workLocation, setWorkLocation] = useState('');
   const [workHours, setWorkHours] = useState('');
   const [wfhDays, setWfhDays] = useState('');
@@ -128,7 +125,8 @@ export default function WebProfileQuestionnaireScreen() {
       setInterests(p.interests || []);
       setGuests(p.guests || '');
       setSmoking(p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || ''));
-      setPets(p.pets || '');
+      setPetsForm(petsFormFromRow(p));
+      setPetsReview(petsNeedReview(p));
       setWorkLocation(p.work_location || '');
       setWorkHours(p.work_hours || '');
       setWfhDays(p.wfh_days !== undefined && p.wfh_days !== null ? String(p.wfh_days) : '');
@@ -204,7 +202,8 @@ export default function WebProfileQuestionnaireScreen() {
         interests,
         guests: guests || undefined,
         smoking: smoking || undefined,
-        pets: pets || undefined,
+        // Pets (draft 170): separate facts; the old `pets` text is kept in step only when the answer maps cleanly.
+        ...petsFormToSave(petsForm),
         work_location: workLocation || undefined,
         work_hours: workHours || undefined,
         wfh_days: wfhDays !== '' ? Number(wfhDays) : undefined,
@@ -239,7 +238,7 @@ export default function WebProfileQuestionnaireScreen() {
     setInterests((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
   const completeness = profileCompleteness({
-    photos, fullName, bio, city, cleanliness, noise, sleepSchedule, interests, guests, smoking, pets,
+    photos, fullName, bio, city, cleanliness, noise, sleepSchedule, interests, guests, smoking, pets: petsFormComplete(petsForm) ? 'answered' : '',
   });
 
   if (loading) {
@@ -376,7 +375,11 @@ export default function WebProfileQuestionnaireScreen() {
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Guest policy" value={guests} onChange={setGuests} options={GUEST_OPTIONS} />
               <ChoiceCard label="Smoking" value={smoking} onChange={setSmoking} options={SMOKING_OPTIONS} />
-              <ChoiceCard label="Pets" value={pets} onChange={setPets} options={PETS_OPTIONS} />
+              <Card style={{ gap: 12 }}>
+                <H3>Pets</H3>
+                <PetsFields value={petsForm} onChange={setPetsForm} needsReview={petsReview}
+                  colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg }} />
+              </Card>
             </View>
           ) : null}
 

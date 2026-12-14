@@ -3,6 +3,7 @@ import type { MatchProfile, QuizKey } from './profile.ts';
 import { findDealbreaker, type DealbreakerHit } from './dealbreakers.ts';
 import { mentionsProtectedCharacteristic, isReligionRelatedTag } from './fairHousing.ts';
 import { trainsSim, commuteAreaSim } from './transit.ts';
+import { roommatePetCheck, hasAnyPetAnswer, petFactsOfProfile, PET_CONFLICT_CAP, PET_CONFLICT_LABEL } from './pets.ts';
 
 /** Optional geo helpers injected by the caller (client has utils/locationData). */
 export interface GeoHelpers {
@@ -33,6 +34,10 @@ export interface MatchResult {
   rankScore: number;
   dealbreaker: DealbreakerHit | null;
   categories: CategoryResult[];
+  /** Hard pet conflict (new-field answers): the score is capped at PET_CONFLICT_CAP. Never names anyone. */
+  petConflict?: { label: string; detail?: string } | null;
+  /** Information only: a pet allergy or a service/support animal is listed. Never changes a score. */
+  petNotes?: string[];
 }
 
 export type WeightMultipliers = Partial<Record<Category, number>>;
@@ -129,13 +134,21 @@ export function smokingSim(a: MatchProfile, b: MatchProfile): Sim {
   return { s, detail };
 }
 
+/**
+ * Pets (Dec 7 2026): one person's pet against the other's allergy / "not okay with pets" is a dealbreaker-level conflict.
+ * Service and support animals are information only and never counted. Compatible answers earn the category's weight.
+ */
 export function petsSim(a: MatchProfile, b: MatchProfile): Sim {
-  const known = (p: MatchProfile) => p.petsOwn !== undefined || p.petsAccept !== undefined;
-  if (!known(a) || !known(b)) return { s: null };
-  if ((a.petsOwn && b.petsAccept === false) || (b.petsOwn && a.petsAccept === false)) return { s: 0, detail: 'One of you has a pet, the other prefers a pet-free home' };
-  if (a.petsOwn && b.petsOwn) return { s: 1, detail: 'Both have pets' };
-  if (a.petsAccept === false && b.petsAccept === false) return { s: 1, detail: 'Both prefer a pet-free home' };
-  return { s: 1, detail: 'Aligned on pets' };
+  const pa = petFactsOfProfile(a), pb = petFactsOfProfile(b);
+  const known = (p: typeof pa) => hasAnyPetAnswer(p);
+  if (!known(pa) || !known(pb)) return { s: null };
+  const c = roommatePetCheck(pa, pb);
+  if (c.conflict) return { s: 0, detail: `${PET_CONFLICT_LABEL}: ${c.detail}` };
+  const ownerAny = pa.has === true || pb.has === true;
+  if (ownerAny && c.depends) return { s: 0.6, detail: 'Pets may depend on the pet (one of you answered "depends")' };
+  if (pa.has === true && pb.has === true) return { s: 1, detail: 'Both have pets' };
+  if (ownerAny) return { s: 1, detail: 'Pets are fine with both of you' };
+  return { s: 1, detail: pa.okay === 'no' && pb.okay === 'no' ? 'Both prefer a pet-free home' : 'Aligned on pets' };
 }
 
 export function moveInSim(a: MatchProfile, b: MatchProfile): Sim {
@@ -296,10 +309,18 @@ export function scoreMatch(a: MatchProfile, b: MatchProfile, opts: ScoreOptions 
   }));
   let score = knownWeight > 0 ? categories.reduce((t, c) => t + c.points, 0) : DECK.PRIOR_SCORE;
   if (dealbreaker) score = 0;
+  const pet = roommatePetCheck(petFactsOfProfile(a), petFactsOfProfile(b));
+  const petHard = pet.conflict && pet.hard;
+  if (petHard) score = Math.min(score, PET_CONFLICT_CAP);
   score = Math.round(score * 10) / 10;
   for (const c of categories) c.points = Math.round(c.points * 100) / 100;
-  const rankScore = dealbreaker ? 0 : Math.round((confidence * score + (1 - confidence) * DECK.PRIOR_SCORE) * 10) / 10;
-  return { score, confidence, rankScore, dealbreaker, categories };
+  let rankScore = dealbreaker ? 0 : Math.round((confidence * score + (1 - confidence) * DECK.PRIOR_SCORE) * 10) / 10;
+  if (petHard) rankScore = Math.min(rankScore, PET_CONFLICT_CAP);
+  return {
+    score, confidence, rankScore, dealbreaker, categories,
+    petConflict: petHard ? { label: PET_CONFLICT_LABEL, detail: pet.detail } : null,
+    petNotes: pet.notes.length ? pet.notes : undefined,
+  };
 }
 
 /** Similarity vector (only lifestyle categories) stored with learning signals. */

@@ -27,6 +27,7 @@ export function fitListingOf(l: any): FitListing {
     availableDate: l?.availableDate ?? l?.available_date ?? null,
     neighborhood: l?.transitNeighborhood ?? l?.neighborhood ?? null,
     petPolicy: l?.petPolicy ?? l?.pet_policy ?? null,
+    homePetKinds: l?.homePetKinds ?? l?.home_pet_kinds ?? null,
     amenities: Array.isArray(l?.amenityIds) ? l.amenityIds : Array.isArray(l?.amenities) ? l.amenities : null,
     leaseTerm: l?.leaseTerm ?? l?.lease_term ?? null,
     walkScore: l?.walkScore ?? l?.walk_score ?? null,

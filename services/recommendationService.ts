@@ -204,6 +204,8 @@ export async function getForYouListings(
       hostResponseRate: listing.host_response_rate,
       daysListed: listing.days_listed,
       photoCount: listing.photos?.length || 0,
+      petPolicy: listing.pet_policy ?? null,
+      homePetKinds: listing.home_pet_kinds ?? null,
     });
 
     if (behaviorProfile) {

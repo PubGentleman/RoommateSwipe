@@ -14,7 +14,7 @@ import {
   promptAction,
   type ExploreAdvancedFilters,
 } from './_actions';
-import { useWebListings, type WebListing } from './_listings';
+import { useWebListings, isPetFriendly, type WebListing } from './_listings';
 import WebGoogleMap from '../../components/web/WebGoogleMap';
 import { useSavedListings } from './hooks/useSavedListings';
 import {
@@ -269,7 +269,7 @@ export default function WebExploreScreen() {
       list = list.filter((l) => l.rent > 0 && l.rent < 2000);
     }
     if (activeQuick.includes('Pet Friendly')) {
-      list = list.filter((l) => l.amenityIds.includes('pet_friendly') || l.petPolicy === 'allowed' || l.petPolicy === 'cats_only' || l.petPolicy === 'dogs_only');
+      list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
     }
     if (activeQuick.includes('No Fee')) {
       list = list.filter((l) => l.amenityIds.includes('no_fee'));

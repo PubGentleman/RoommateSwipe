@@ -21,6 +21,8 @@ import {
   normalizeGenderPreference,
   normalizeSelfGender,
   genderPreferenceAllows,
+  PET_CONFLICT_CAP,
+  PET_CONFLICT_GROUP_LABEL,
 } from './matchingCore';
 
 /**
@@ -105,6 +107,10 @@ export interface MatchScore {
   confidence?: number;
   /** Full shared-module result (categories, dealbreaker, rankScore). */
   details?: MatchResult;
+  /** Hard pet conflict ("Pet conflict"): the total is capped at 35. Never names anyone. */
+  petConflict?: { label: string; detail?: string } | null;
+  /** Information only (pet allergy listed, service/support animal). */
+  petNotes?: string[];
 }
 
 /** New category → legacy breakdown key (consumers such as CompatibilityBreakdownSheet read these). */
@@ -152,6 +158,8 @@ function toMatchScore(result: MatchResult): MatchScore {
     },
     confidence: result.confidence,
     details: result,
+    petConflict: result.petConflict ?? null,
+    petNotes: result.petNotes,
   };
 }
 
@@ -494,6 +502,9 @@ export interface GroupCompatibilityResult {
   dealbreakerConflicts: string[];
   memberScores: Array<{ userId1: string; userId2: string; score: number }>;
   passesMinPairwiseThreshold: boolean;
+  /** A member's pet doesn't work with another member (new-field answers). The score is capped; the reason names nobody. */
+  petConflict?: boolean;
+  petConflictReason?: string;
 }
 
 function getMemberName(m: User | RoommateProfile): string {
@@ -550,6 +561,7 @@ export function calculateGroupCompatibility(
 ): GroupCompatibilityResult {
   const pairScores: Array<{ userId1: string; userId2: string; score: number }> = [];
   const dealbreakerConflicts: string[] = [];
+  let petConflict = false;
   const profiles = members.map(memberToMatchProfile);
 
   for (let i = 0; i < members.length; i++) {
@@ -560,6 +572,7 @@ export function calculateGroupCompatibility(
       const r = scoreMatch(profiles[i], profiles[j], { geo: clientGeo });
       const pairScore = Math.round(r.score);
       pairScores.push({ userId1: a.id, userId2: b.id, score: pairScore });
+      if (r.petConflict) petConflict = true;
 
       if (r.dealbreaker) {
         const why = whyYouMatch(r);
@@ -577,7 +590,7 @@ export function calculateGroupCompatibility(
   const withCommute = groupScoreWithCommute(avg, commute);
   return {
     averagePairwiseScore: Math.round(avg),
-    groupScore: scores.length > 0 ? withCommute.score : 0,
+    groupScore: scores.length > 0 ? (petConflict ? Math.min(withCommute.score, PET_CONFLICT_CAP) : withCommute.score) : 0,
     commuteSimilarity: withCommute.commuteSimilarity,
     commuteWarning: withCommute.warning,
     minPairwiseScore: Math.round(min),
@@ -588,6 +601,8 @@ export function calculateGroupCompatibility(
     dealbreakerConflicts,
     memberScores: pairScores,
     passesMinPairwiseThreshold: min > 50,
+    petConflict,
+    petConflictReason: petConflict ? PET_CONFLICT_GROUP_LABEL : undefined,
   };
 }
 

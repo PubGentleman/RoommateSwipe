@@ -7,6 +7,8 @@ export interface WhyYouMatch {
   reasons: string[];   // 2–3 strengths, from the actual breakdown
   concern?: string;    // at most one, from a high-weight low-similarity category
   confidenceNote?: string;
+  /** Information only (pet allergy listed, service/support animal). Never part of the score. */
+  notes?: string[];
 }
 
 const MIN_STRENGTH = 0.7;
@@ -35,6 +37,9 @@ export function whyYouMatch(result: MatchResult, max = 3): WhyYouMatch {
     .sort((a, b) => b.weight - a.weight)[0];
   const out: WhyYouMatch = { reasons: strengths.length ? strengths : ['Not enough shared details yet to explain this match'] };
   if (weak?.detail && !mentionsProtectedCharacteristic(weak.detail)) out.concern = weak.detail;
+  // A hard pet conflict is always the concern shown (it caps the score), and never names anyone.
+  if (result.petConflict) out.concern = `${result.petConflict.label}: ${result.petConflict.detail ?? 'one of you has a pet and the other cannot live with pets'}`;
+  if (result.petNotes?.length) out.notes = result.petNotes;
   if (result.confidence < 0.5) out.confidenceNote = 'Based on a partly completed profile';
   return out;
 }
