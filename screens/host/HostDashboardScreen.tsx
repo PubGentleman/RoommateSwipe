@@ -22,6 +22,7 @@ import { getReceivedInterestCards, acceptInterestCard, rejectInterestCard } from
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import HostPlanUsageCard from '../../components/HostPlanUsageCard';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
 import { updateGroup, acceptInquiry, declineInquiry } from '../../services/groupService';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
@@ -694,6 +695,14 @@ export const HostDashboardScreen = () => {
         onScroll={dashScrollHandler}
         scrollEventThrottle={16}
       >
+        {/* Plan usage (Dec 14 2026): real claims, free boosts, active listings and reset date. */}
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 }}>
+          <HostPlanUsageCard
+            user={user}
+            colors={{ card: theme.card, ink: theme.text, muted: theme.textMuted, line: theme.border, accent: '#7C3AED' }}
+            onOpen={(t) => navigation.navigate(t === 'claims' ? 'PiMatchedGroups' : 'BoostManagement')}
+          />
+        </View>
         {showUpgradeBanner ? (
           <View style={styles.upgradeBanner}>
             <View style={styles.upgradeBannerContent}>

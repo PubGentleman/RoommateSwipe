@@ -6,6 +6,7 @@ import { H, R, HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAvailableGroups, getClaimsUsedThisMonth } from '../../services/piAutoMatchService';
+import { claimsPill, claimsExhaustedText, isUnlimited } from '../../utils/hostPlanUsage';
 import { getGroups } from '../../services/groupService';
 // StorageService and PLAN_LIMITS no longer used here — plan resolved via getHostPlan + getAutoClaimLimits
 import {
@@ -170,7 +171,7 @@ export default function WebGroupMatchesScreen() {
   const canOutreach = canUseProactiveOutreach((agentPlan || hostPlan) as HostPlan);
 
   // No per-group/per-match fee: unlocks come from the plan's monthly allowance; past it, only a plan upgrade.
-  const allowanceLeft = freeUnlocks.total === -1 || freeUnlocks.used < freeUnlocks.total;
+  const allowanceLeft = isUnlimited(freeUnlocks.total) || freeUnlocks.used < freeUnlocks.total;
   const unlockFeeLabel = allowanceLeft ? 'Included in plan' : 'Upgrade for more';
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
@@ -295,7 +296,7 @@ export default function WebGroupMatchesScreen() {
           <View style={s.unlocksPill}>
             <Feather name="unlock" size={16} color={VIOLET} />
             <Text style={s.unlocksPillText}>
-              Plan unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{freeUnlocks.used} / {freeUnlocks.total}</Text> this month
+              Plan unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{claimsPill(freeUnlocks.used, freeUnlocks.total)}</Text>{isUnlimited(freeUnlocks.total) || freeUnlocks.total <= 0 ? '' : ' this month'}
             </Text>
           </View>
         </View>
@@ -367,6 +368,7 @@ export default function WebGroupMatchesScreen() {
               alreadySent={sentGroupIds.has(g.id)}
               unlockFeeLabel={unlockFeeLabel}
               allowanceLeft={allowanceLeft}
+              claimsTotal={freeUnlocks.total}
               canOutreach={canOutreach}
             />
           ))
@@ -507,7 +509,7 @@ function MetaStat({ icon, label, value }: { icon: any; label: string; value: str
 }
 
 function GroupCard({
-  g, onCompose, alreadySent, unlockFeeLabel, allowanceLeft, canOutreach,
+  g, onCompose, alreadySent, unlockFeeLabel, allowanceLeft, canOutreach, claimsTotal,
 }: {
   g: Group;
   onCompose: (g: Group) => void;
@@ -515,6 +517,7 @@ function GroupCard({
   unlockFeeLabel: string;
   allowanceLeft: boolean;
   canOutreach: boolean;
+  claimsTotal: number;
 }) {
   const navigation = useNavigation<any>();
   const onMessage = () => {
@@ -524,7 +527,10 @@ function GroupCard({
   };
   const onUnlock = () => {
     if (!allowanceLeft) {
-      try { navigation.navigate('WebHostPricing' as any); return; } catch { notify('Upgrade your plan for more unlocks'); return; }
+      // No paid extra unlocks: explain the reset, then offer the plans.
+      notify(claimsTotal > 0 ? claimsExhaustedText(claimsTotal) : 'Group unlocks are not on your plan. Upgrade to unlock groups.');
+      try { navigation.navigate('WebHostPricing' as any); } catch { /* no-op */ }
+      return;
     }
     onCompose(g);
   };

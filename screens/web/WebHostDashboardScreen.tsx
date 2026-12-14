@@ -7,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, Badge, StatBox, H1, H4, Sub, Small, H } from './host/_shell';
 import { getMyListings } from '../../services/listingService';
+import HostPlanUsageCard from '../../components/HostPlanUsageCard';
 import { supabase } from '../../lib/supabase';
 import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
 import { getHostReviewSummary } from '../../services/reviewService';
@@ -195,6 +196,15 @@ export default function WebHostDashboardScreen() {
         <Pressable style={s.iconBtn} onPress={() => go('WebNotifications')}>
           <Feather name="bell" size={18} color={H.ink} />
         </Pressable>
+      </View>
+
+      {/* Plan usage (Dec 14 2026): same card as the phone Dashboard. */}
+      <View style={{ marginBottom: 20 }}>
+        <HostPlanUsageCard
+          user={user}
+          colors={{ card: H.bg, ink: H.ink, muted: H.ink3, line: H.bg3, accent: '#7C3AED' }}
+          onOpen={(t) => go(t === 'claims' ? 'WebGroupMatches' : 'WebBoostManagement')}
+        />
       </View>
 
       <View style={s.kpiRow}>

@@ -20,6 +20,7 @@ import {
 } from '../../services/piAutoMatchService';
 import { supabase } from '../../lib/supabase';
 import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
+import { claimsExhaustedText } from '../../utils/hostPlanUsage';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { StorageService } from '../../utils/storage';
 import { Property } from '../../types/models';
@@ -275,33 +276,15 @@ export const PiMatchedGroupsScreen = () => {
     }
 
     if (result.error?.includes('PAID_CLAIM_REQUIRED')) {
-      const parts = result.error.split(':');
-      const priceParts = parts[1]?.split(';') || [];
-      const priceCents = parseInt(priceParts[0] || '0', 10);
-      const price = (priceCents / 100).toFixed(2);
-
-      const confirmed = await confirm({
-        title: 'Confirm Paid Claim',
-        message: `You've used all free claims this month. This claim costs $${price}. Confirm?`,
-        confirmText: `Pay $${price}`,
-        cancelText: 'Cancel',
+      // Dec 14 2026: claims are never charged one by one (PER_CLAIM_CHARGES_ENABLED = false).
+      // The monthly allowance is used up: say when it resets and offer the plans, never a per-claim charge.
+      const goPlans = await confirm({
+        title: 'Monthly claims used',
+        message: claimsExhaustedText(freeClaimsTotal),
+        confirmText: 'See plans',
+        cancelText: 'Not now',
       });
-
-      if (confirmed) {
-        const paidResult = await claimGroup(group.id, user.id, '', false, 0, true);
-        if (paidResult.success) {
-          setGroups(prev => prev.filter(g => g.id !== group.id));
-          setFilteredGroups(prev => prev.filter(g => g.id !== group.id));
-          setClaimsUsed(prev => prev + 1);
-          setClaimingId(null);
-          navigation.navigate('PiClaimedGroupDetail', { groupId: group.id });
-          return;
-        }
-        showAlert({
-          title: 'Claim Failed',
-          message: paidResult.error || 'Could not claim this group. Please try again.',
-        });
-      }
+      if (goPlans) { try { navigation.navigate('HostPricing'); } catch { /* no-op */ } }
     } else if (result.error?.includes('upgrade') || result.error?.includes('Plan does not support')) {
       showAlert({
         title: 'Upgrade Required',
@@ -588,8 +571,8 @@ export const PiMatchedGroupsScreen = () => {
             {freeRemaining === -1
               ? 'Unlimited claims on your plan'
               : freeRemaining > 0
-                ? `${claimsUsed} of ${freeClaimsTotal} claims used this month. Next claim is free.`
-                : `All ${freeClaimsTotal} free claims used. Additional claims are paid.`}
+                ? `${claimsUsed} of ${freeClaimsTotal} claims used this month.`
+                : claimsExhaustedText(freeClaimsTotal)}
           </Text>
         </View>
       ) : null}

@@ -27,6 +27,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { getAutoClaimLimits, type AgentPlan } from '../../constants/planLimits';
+import { claimsExhaustedText } from '../../utils/hostPlanUsage';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -582,7 +583,7 @@ export const HostGroupMatchesScreen = () => {
     if (!withinAllowance) {
       await showAlert({
         title: 'Monthly unlocks used',
-        message: `You've used all ${freeUnlocksTotal} group unlocks included in your plan this month. More unlocks come with a plan upgrade — there is no per-group fee.`,
+        message: claimsExhaustedText(freeUnlocksTotal) + ' There is no per-group fee.',
       });
       return;
     }
@@ -867,7 +868,7 @@ export const HostGroupMatchesScreen = () => {
               ? 'Unlimited unlocks on your plan'
               : freeRemaining > 0
                 ? `${unlocksUsed} of ${freeUnlocksTotal} unlocks used this month`
-                : `All ${freeUnlocksTotal} unlocks included in your plan are used this month. Upgrade your plan for more.`}
+                : claimsExhaustedText(freeUnlocksTotal)}
           </Text>
         </View>
       ) : null}
