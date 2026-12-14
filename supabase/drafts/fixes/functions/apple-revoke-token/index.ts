@@ -1,3 +1,4 @@
+// @ts-nocheck  Deno edge function (Deno globals and https imports); type-checked by the Supabase CLI on deploy, not the app tsc.
 // apple-revoke-token (DRAFT, NOT DEPLOYED, no keys set) — verify_jwt = true
 //
 // App Store rule 5.1.1(v): an app that offers Sign in with Apple and account deletion must revoke the user's Apple
