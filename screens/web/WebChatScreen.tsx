@@ -17,6 +17,8 @@ import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
+import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages } from '../../services/groupService';
+import { groupIdForChat } from '../../utils/chatRoute';
 
 type DBMessage = {
   id: string;
@@ -60,11 +62,17 @@ function bubbleTime(iso: string) {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
+function groupRowToDB(m: { id: string; groupId: string; senderId: string; content: string; createdAt: string; messageType?: string }): DBMessage {
+  return { id: m.id, match_id: m.groupId, sender_id: m.senderId, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text' };
+}
+
 export default function WebChatScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
   const matchId: string | undefined = route?.params?.matchId || route?.params?.conversationId;
+  // Group inquiry chats ('inquiry_<groupId>') and group chats ('group-<id>') use group_messages, same store as the phone.
+  const chatGroupId = groupIdForChat(String(route?.params?.conversationId || ''), route?.params?.inquiryGroup?.id);
 
   const [conv, setConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<DBMessage[]>([]);
@@ -85,7 +93,9 @@ export default function WebChatScreen() {
     try {
       const [convs, msgs] = await Promise.all([
         getConversations(user.id).catch(() => [] as Conversation[]),
-        getMessages(matchId, 100, 0).catch(() => [] as any[]),
+        chatGroupId
+          ? getGroupMessages(chatGroupId, { limit: 100 }).then(rows => rows.map(groupRowToDB)).catch(() => [] as any[])
+          : getMessages(matchId, 100, 0).catch(() => [] as any[]),
       ]);
       if (myReq !== reqIdRef.current) return;
       setConv((convs as Conversation[]).find(c => c.matchId === matchId) || null);
@@ -96,12 +106,26 @@ export default function WebChatScreen() {
     } finally {
       if (myReq === reqIdRef.current) setLoading(false);
     }
-  }, [user?.id, matchId]);
+  }, [user?.id, matchId, chatGroupId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   useEffect(() => {
-    if (!matchId || !user?.id) return;
+    if (!chatGroupId || !user?.id) return;
+    const sub = subscribeToGroupMessages(chatGroupId, (incoming) => {
+      const row = groupRowToDB(incoming);
+      setMessages(curr => {
+        if (curr.some(m => m.id === row.id)) return curr;
+        const tempIdx = curr.findIndex(m => m.id.startsWith('temp-') && m.sender_id === row.sender_id && m.content === row.content);
+        if (tempIdx >= 0) { const next = curr.slice(); next[tempIdx] = row; return next; }
+        return [...curr, row];
+      });
+    });
+    return () => { try { sub.unsubscribe(); } catch { /* no-op */ } };
+  }, [chatGroupId, user?.id]);
+
+  useEffect(() => {
+    if (!matchId || !user?.id || chatGroupId) return;
     markMessagesAsRead(user.id, matchId).catch(() => { /* no-op */ });
     const cleanup = subscribeToMessages(matchId, (incoming: any) => {
       setMessages(curr => {
@@ -119,7 +143,7 @@ export default function WebChatScreen() {
       }
     });
     return () => { try { (cleanup as any)?.(); } catch { /* no-op */ } };
-  }, [matchId, user?.id]);
+  }, [matchId, user?.id, chatGroupId]);
 
   useEffect(() => {
     if (messages.length > 0 && scrollRef.current) {
@@ -143,6 +167,11 @@ export default function WebChatScreen() {
     setMessages(curr => [...curr, optimistic]);
     setDraft('');
     try {
+      if (chatGroupId) {
+        // group_messages insert returns nothing; the realtime echo (or the next load) swaps in the saved row.
+        await sendGroupMessage(user.id, chatGroupId, text);
+        return;
+      }
       const saved = (await sendMessage(user.id, matchId, text)) as DBMessage;
       setMessages(curr => {
         const hasReal = curr.some(m => m.id === saved.id);
@@ -158,7 +187,7 @@ export default function WebChatScreen() {
       setSending(false);
       try { inputRef.current?.focus(); } catch { /* no-op */ }
     }
-  }, [draft, user?.id, matchId, sending]);
+  }, [draft, user?.id, matchId, chatGroupId, sending]);
 
   const otherUserId = conv?.participant?.id;
   const onReport = useCallback(async (reason: string, details?: string) => {

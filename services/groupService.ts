@@ -537,6 +537,8 @@ export interface GroupMessage {
   senderPhoto?: string;
   content: string;
   createdAt: string;
+  messageType?: string;
+  metadata?: any;
 }
 
 export async function getGroupMessages(groupId: string, options?: { limit?: number; beforeCursor?: string }): Promise<GroupMessage[]> {
@@ -544,7 +546,7 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
   let query = supabase
     .from('group_messages')
     .select(`
-      id, group_id, sender_id, content, created_at,
+      id, group_id, sender_id, content, created_at, message_type, metadata,
       users ( display_name, avatar_url )
     `)
     .eq('group_id', groupId)
@@ -566,6 +568,8 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
     senderPhoto: msg.users?.avatar_url,
     content: msg.content,
     createdAt: msg.created_at,
+    messageType: msg.message_type || 'text',
+    metadata: msg.metadata || undefined,
   }));
 }
 
@@ -618,6 +622,8 @@ export function subscribeToGroupMessages(
           senderPhoto: senderData?.avatar_url,
           content: msg.content,
           createdAt: msg.created_at,
+          messageType: (msg as any).message_type || 'text',
+          metadata: (msg as any).metadata || undefined,
         });
       }
     )

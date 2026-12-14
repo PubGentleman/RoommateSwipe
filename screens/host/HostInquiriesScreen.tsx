@@ -23,7 +23,7 @@ import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
-import { chatParamsForMatch } from '../../utils/chatRoute';
+import { chatParamsForMatch, acceptedInterestChatParams } from '../../utils/chatRoute';
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
@@ -419,19 +419,15 @@ export const HostInquiriesScreen = () => {
           ) : (
             <Pressable
               style={styles.actionMessage}
-              onPress={() => {
-                const convId = `conv-interest-${card.id}`;
-                navigation.navigate('Chat', {
-                  conversationId: convId,
-                  inquiryGroup: {
-                    id: card.id,
-                    listingId: card.propertyId || '',
-                    listingAddress: card.propertyTitle || '',
-                    hostId: user?.id || '',
-                    inquiryStatus: card.status || 'accepted',
-                    addressRevealed: true,
-                  },
-                });
+              onPress={async () => {
+                // Group interests open the inquiry group chat (group id, not the interest card id); 1:1 interests open
+                // the match created on accept.
+                let matchId: string | undefined;
+                try {
+                  const convs = await StorageService.getConversations();
+                  matchId = convs.find(c => c.id === `conv-interest-${card.id}`)?.matchId;
+                } catch { /* no local thread */ }
+                navigation.navigate('Chat', acceptedInterestChatParams(card, user?.id || '', matchId) as any);
               }}
             >
               <Feather name="message-circle" size={16} color={theme.text} />

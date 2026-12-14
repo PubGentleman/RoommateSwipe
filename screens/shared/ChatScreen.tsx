@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat } from '../../utils/chatRoute';
+import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
 import WebChatScreen from '../web/WebChatScreen';
 import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
@@ -207,6 +207,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   // typed string like the old untyped expression so call sites are unchanged.
   const matchIdFromConversation = matchIdFromConversationId(conversationId, routeMatchId) as string;
   const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));
+  // One store per chat: group and inquiry chats read and write group_messages (text, photos, files); others use messages.
+  const chatGroupId = groupIdForChat(conversationId, inquiryGroup?.id);
   const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -315,11 +317,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     if (loadingOlder || !hasOlderMessages || !messagesCursor) return;
     setLoadingOlder(true);
     try {
-      const isGroupChatLoad = conversationId.startsWith('group-');
+      const isGroupChatLoad = !!chatGroupId;
       let olderMsgs: Message[] = [];
 
       if (isGroupChatLoad) {
-        const groupId = conversationId.replace('group-', '');
+        const groupId = chatGroupId as string;
         const groupMsgs = await getGroupMessages(groupId, { limit: MESSAGES_PAGE_SIZE, beforeCursor: messagesCursor });
         olderMsgs = groupMsgs.map((msg: any) => ({
           id: msg.id,
@@ -328,6 +330,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           text: msg.content,
           content: msg.content,
           timestamp: msg.createdAt,
+          message_type: msg.messageType || 'text',
+          metadata: msg.metadata || undefined,
           read: true,
         }));
       } else {
@@ -363,7 +367,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     } finally {
       setLoadingOlder(false);
     }
-  }, [loadingOlder, hasOlderMessages, messagesCursor, conversationId, matchIdFromConversation, messages]);
+  }, [loadingOlder, hasOlderMessages, messagesCursor, conversationId, chatGroupId, matchIdFromConversation, messages]);
 
   const hasMessagingAccess = canAccessMessages(user || null);
   const isConvUnlocked = canAccessConversation(user || null, conversationId);
@@ -663,8 +667,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   };
 
   useEffect(() => {
-    if (!conversationId.startsWith('group-')) return;
-    const groupId = conversationId.replace('group-', '');
+    if (!chatGroupId) return;
+    const groupId = chatGroupId;
     const subscription = subscribeToGroupMessages(groupId, (newMsg: any) => {
       if (!isMountedRef.current) return;
       if (newMsg.senderId !== user?.id) {
@@ -675,6 +679,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           text: newMsg.content,
           content: newMsg.content,
           timestamp: newMsg.createdAt,
+          message_type: newMsg.messageType || 'text',
+          metadata: newMsg.metadata || undefined,
           read: true,
         } as any;
         setMessages(prev => {
@@ -687,10 +693,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       }
     });
     return () => { subscription.unsubscribe(); };
-  }, [conversationId, user?.id]);
+  }, [conversationId, chatGroupId, user?.id]);
 
   useEffect(() => {
-    if (!matchIdFromConversation || conversationId.startsWith('group-') || conversationId.startsWith('conv-interest-')) return;
+    if (!matchIdFromConversation || chatGroupId || conversationId.startsWith('group-') || conversationId.startsWith('conv-interest-')) return;
     const unsubscribe = subscribeToMessages(matchIdFromConversation, (newMsg: any) => {
       if (!isMountedRef.current) return;
       const isOwnMsg = newMsg.sender_id === user?.id && !newMsg.is_system_message;
@@ -761,12 +767,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data;
-      if (pushBelongsToChat(data as any, conversationId, matchIdFromConversation, inquiryGroup?.id)) {
+      if (pushBelongsToChat(data as any, conversationId, matchIdFromConversation, chatGroupId)) {
         Notifications.dismissNotificationAsync(notification.request.identifier);
       }
     });
     return () => sub.remove();
-  }, [conversationId, matchIdFromConversation, inquiryGroup?.id]);
+  }, [conversationId, matchIdFromConversation, chatGroupId]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -980,6 +986,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           metadata: { voice_url: result.uri, duration_ms: result.durationMs },
         };
         setMessages(prev => [...prev, voiceMsg]);
+        if (chatGroupId) throw new Error('Voice notes are not available in group chats yet');
         await sendVoiceMessage(user.id, matchIdFromConversation, result.uri, result.durationMs);
       } catch (err) {
         console.error('Voice send failed:', err);
@@ -1056,8 +1063,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         setUploadProgress(p => ({ ...p, sent: 1 }));
         if (uploadCancelledRef.current) return;
         const imgMeta = attachmentMeta(attachment);
-        if (isInquiryChat) {
-          const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
+        if (chatGroupId) {
+          const groupId = chatGroupId;
           await sendGroupMessage(user!.id, groupId, 'Sent a photo', 'image', imgMeta);
         } else {
           await sendStructuredMessage(user!.id, matchIdOrGroupId, 'image', imgMeta, 'Sent a photo');
@@ -1074,8 +1081,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           setUploadProgress(p => ({ ...p, sent: i + 1 }));
         }
         if (uploadCancelledRef.current) return;
-        if (isInquiryChat) {
-          const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
+        if (chatGroupId) {
+          const groupId = chatGroupId;
           await sendGroupMessage(user!.id, groupId, `Sent ${total} photos`, 'images', { images: uploaded });
         } else {
           await sendStructuredMessage(user!.id, matchIdOrGroupId, 'images', { images: uploaded }, `Sent ${total} photos`);
@@ -1104,8 +1111,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       setUploadProgress(p => ({ ...p, sent: 1 }));
       const matchIdOrGroupId = matchIdFromConversation || conversationId;
       const photoMeta = attachmentMeta(attachment);
-      if (isInquiryChat) {
-        const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
+      if (chatGroupId) {
+        const groupId = chatGroupId;
         await sendGroupMessage(user!.id, groupId, 'Sent a photo', 'image', photoMeta);
       } else {
         await sendStructuredMessage(user!.id, matchIdOrGroupId, 'image', photoMeta, 'Sent a photo');
@@ -1132,8 +1139,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       );
       const matchIdOrGroupId = matchIdFromConversation || conversationId;
       const fileMeta = attachmentMeta(attachment);
-      if (isInquiryChat) {
-        const groupId = inquiryGroup?.id || conversationId.replace('inquiry_', '');
+      if (chatGroupId) {
+        const groupId = chatGroupId;
         await sendGroupMessage(user!.id, groupId, `Sent a file: ${attachment.filename}`, 'file', fileMeta);
       } else {
         await sendStructuredMessage(user!.id, matchIdOrGroupId, 'file', fileMeta, `Sent a file: ${attachment.filename}`);
@@ -1212,12 +1219,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     let supabaseMessages: Message[] = [];
     let loadedFromSupabase = false;
 
-    const isGroupChatLoad = conversationId.startsWith('group-');
+    const isGroupChatLoad = !!chatGroupId;
 
     try {
       setMessageLoadError(false);
       if (isGroupChatLoad) {
-        const groupId = conversationId.replace('group-', '');
+        const groupId = chatGroupId as string;
         const groupMsgs = await getGroupMessages(groupId);
         if (groupMsgs && groupMsgs.length > 0) {
           supabaseMessages = groupMsgs.map((msg: any) => ({
@@ -1227,6 +1234,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             text: msg.content,
             content: msg.content,
             timestamp: msg.createdAt,
+            message_type: msg.messageType || 'text',
+            metadata: msg.metadata || undefined,
             read: true,
           }));
           loadedFromSupabase = true;
@@ -1495,11 +1504,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
     let newMessage: Message;
     let sentViaSupabase = false;
-    const isGroupSend = conversationId.startsWith('group-');
+    const isGroupSend = !!chatGroupId;
 
     try {
       if (isGroupSend) {
-        const groupId = conversationId.replace('group-', '');
+        const groupId = chatGroupId as string;
         if (mentionedUserIds.length > 0 || replyToMessage) {
           await sendGroupMessageWithMentions(user!.id, groupId, inputText.trim(), mentionedUserIds, replyToMessage?.id);
         } else {

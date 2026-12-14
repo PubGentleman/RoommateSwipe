@@ -35,6 +35,6 @@ describe('phone inquiry -> chat path (match id handling)', () => {
     expect(read('screens/host/HostInquiriesScreen.tsx')).toContain("navigation.navigate('Chat', chatParamsForMatch(matchId, otherId, otherName))");
     const c = read('screens/shared/ChatScreen.tsx');
     expect(c).toContain('matchIdFromConversationId(conversationId, routeMatchId)');
-    expect(c).toContain('pushBelongsToChat(data as any, conversationId, matchIdFromConversation, inquiryGroup?.id)');
+    expect(c).toContain('pushBelongsToChat(data as any, conversationId, matchIdFromConversation, chatGroupId)');
   });
 });
