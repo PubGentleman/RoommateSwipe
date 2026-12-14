@@ -2824,22 +2824,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: false, message: "Open the listing's Boost screen to boost it." };
   };
 
+  // Profile audit P0-6 (Wave 1): the paid Host Verification Badge was fake (client flag, no payment, no ID check). Not for sale.
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {
-    if (!user) return { success: false, message: 'Not logged in' };
-    if (user.purchases?.hostVerificationBadge) {
-      return { success: false, message: 'You already have the verification badge.' };
-    }
-    if (user.purchases?.hostVerificationPaid) {
-      return { success: false, message: 'You have already purchased verification. Complete ID verification to activate your badge.' };
-    }
-    const updated = {
-      ...user,
-      purchases: { ...user.purchases, hostVerificationPaid: true },
-    };
-    await StorageService.setCurrentUser(updated);
-    await StorageService.addOrUpdateUser(updated);
-    setUser(updated);
-    return { success: true, message: 'Purchase complete! Now complete ID verification to activate your Host Verification Badge.' };
+    return { success: false, message: 'The host verification badge is not available.' };
   };
 
   /**

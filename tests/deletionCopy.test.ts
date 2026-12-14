@@ -31,8 +31,8 @@ describe('deletion wording (text only, Legal Dec 2 2026)', () => {
   it('the five screens read their wording from the constants file, not inline', () => {
     expect(read('screens/web/WebSettingsScreen.tsx')).toContain('DELETION_COPY.confirmMessage');
     expect(read('screens/web/WebPrivacySecurityScreen.tsx')).toContain('DELETION_COPY.confirmMessage');
-    expect(read('screens/shared/PrivacySecurityScreen.tsx')).toContain('DELETION_COPY.modalBody');
-    expect(read('screens/shared/ProfileScreen.tsx')).toContain('DELETION_COPY.confirmMessage');
+    expect(read('screens/shared/PrivacySecurityScreen.tsx')).toContain("deleteConfirmText(Platform.OS, 'modalBody')");
+    expect(read('screens/shared/ProfileScreen.tsx')).toContain("deleteConfirmText(Platform.OS, 'confirmMessage')");
     expect(read('screens/web/WebPrivacyPolicyScreen.tsx')).toContain('deletionPolicyParagraph()');
   });
 

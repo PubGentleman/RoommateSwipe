@@ -48,3 +48,27 @@ export function deletionPolicyParagraph(url: string | null = DELETION_REQUEST_UR
     : '';
   return `${first}${ask} When you delete your account we deactivate it and ${STOP_SHOWING}, but we keep your information for now. If you sign in within 30 days, we restore it. ${KEPT}${NO_DATE_CLAUSE}`;
 }
+
+/**
+ * Wave 1 (Dec 14 2026), Legal's reply to CTO (AI research, not attorney-reviewed): 30-day grace period, then an automatic hard purge.
+ * ACCOUNT_PURGE_LIVE stays false until draft 84 is applied, the purge-deleted-accounts function is deployed and armed (PURGE_ENABLED=true,
+ * body dryRun:false) and its first real run is checked. Legal's hard rule: the "permanently delete" wording below ships ONLY then;
+ * until then the DELETION_COPY wording above ("We keep your information for now") stays.
+ */
+export const ACCOUNT_PURGE_LIVE = false;
+
+/** Legal's Apple 5.1.1(v) wording, for when the purge is live (not shown while ACCOUNT_PURGE_LIVE is false). */
+export const DELETION_COPY_PURGE_LIVE = {
+  title: 'Delete your account?',
+  body: 'Your account and listings will be deactivated and hidden right away. If you do not sign back in within 30 days, we will permanently delete your account and profile data. We keep only minimal records needed for billing, tax, fraud prevention, safety (including ban records), and legal compliance.',
+} as const;
+
+/** Shown on iOS now (true today, independent of the purge): deleting does not cancel an Apple subscription. Never blocks deletion. */
+export const APPLE_SUBSCRIPTION_NOTICE = 'Deleting your account does not cancel subscriptions billed through Apple. Cancel your subscription in your Apple Account settings to avoid future charges.';
+export const APPLE_MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
+
+/** Delete-confirm text for this platform: the current wording (or Legal's purge wording once live), plus the Apple notice on iOS. */
+export function deleteConfirmText(platformOS: string, which: 'confirmMessage' | 'modalBody' = 'confirmMessage'): string {
+  const base = ACCOUNT_PURGE_LIVE ? DELETION_COPY_PURGE_LIVE.body : DELETION_COPY[which];
+  return platformOS === 'ios' ? base + '\n\n' + APPLE_SUBSCRIPTION_NOTICE : base;
+}

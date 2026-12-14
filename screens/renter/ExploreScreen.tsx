@@ -1889,7 +1889,7 @@ export const ExploreScreen = () => {
                       <Feather name="clock" size={10} color="#F59E0B" />
                       <Text style={[styles.verifiedHostText, { color: '#F59E0B' }]}>Pending</Text>
                     </View>
-                  ) : hostUser?.purchases?.hostVerificationBadge === true || hostUser?.verifiedBusiness || ((hostUser as any)?.hostSubscription?.plan && (hostUser as any).hostSubscription.plan !== 'free' && (hostUser as any).hostSubscription.plan !== 'none') || (hostUser?.hostPlan && hostUser.hostPlan !== 'free' && hostUser.hostPlan !== 'none') ? (
+                  ) : hostUser?.verifiedBusiness || ((hostUser as any)?.hostSubscription?.plan && (hostUser as any).hostSubscription.plan !== 'free' && (hostUser as any).hostSubscription.plan !== 'none') || (hostUser?.hostPlan && hostUser.hostPlan !== 'free' && hostUser.hostPlan !== 'none') ? (
                     <View style={styles.verifiedHostBadge}>
                       <Feather name="shield" size={10} color="#3ECF8E" />
                       <Text style={styles.verifiedHostText}>Verified</Text>
@@ -3082,7 +3082,7 @@ export const ExploreScreen = () => {
                         </View>
                       ) : null}
 
-                      {detailHostUser?.verifiedBusiness || detailHostUser?.purchases?.hostVerificationBadge || ((detailHostUser as any)?.hostSubscription?.plan && (detailHostUser as any).hostSubscription.plan !== 'free' && (detailHostUser as any).hostSubscription.plan !== 'none') || (detailHostUser?.hostPlan && detailHostUser.hostPlan !== 'free' && detailHostUser.hostPlan !== 'none') ? (
+                      {detailHostUser?.verifiedBusiness || ((detailHostUser as any)?.hostSubscription?.plan && (detailHostUser as any).hostSubscription.plan !== 'free' && (detailHostUser as any).hostSubscription.plan !== 'none') || (detailHostUser?.hostPlan && detailHostUser.hostPlan !== 'free' && detailHostUser.hostPlan !== 'none') ? (
                         <View style={styles.pdChipRow}>
                           <View style={styles.pdVerifiedChip}>
                             <Feather name="check-circle" size={11} color="#22C55E" />

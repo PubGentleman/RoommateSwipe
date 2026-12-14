@@ -8,32 +8,21 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { HostShell } from './host/_shell';
-import { notify, confirmAction, readStoredJson, writeStoredJson } from './_actions';
+import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
 
-type Toggles = {
-  pushNotifs: boolean;
-  emailUpdates: boolean;
-  matchAlerts: boolean;
-  groupActivity: boolean;
-  hostMessages: boolean;
-  showInSearch: boolean;
-  showOnline: boolean;
-  readReceipts: boolean;
-};
-
-const INITIAL: Toggles = {
-  pushNotifs: true,
-  emailUpdates: true,
-  matchAlerts: true,
-  groupActivity: true,
-  hostMessages: true,
-  showInSearch: true,
-  showOnline: false,
-  readReceipts: true,
-};
+// Profile audit (Wave 1): these toggles used to live only in this browser (localStorage) and nothing read them.
+// Notifications now read/write the same server field as the phone (users.notification_preferences). The fake privacy toggles
+// (show in search, online status, read receipts) are removed: nothing enforced them.
+type NotifKey = 'matches' | 'messages' | 'groupUpdates';
+const NOTIF_ROWS: { key: NotifKey; title: string }[] = [
+  { key: 'matches', title: 'New matches' },
+  { key: 'messages', title: 'Messages' },
+  { key: 'groupUpdates', title: 'Group activity' },
+];
+const NOTIF_DEFAULTS = { matches: true, superLikes: true, messages: true, groupInvites: true, groupUpdates: true, propertyUpdates: true, boostReminders: true, systemAlerts: true };
 
 function Toggle({ on, onPress }: { on: boolean; onPress: () => void }) {
   return (
@@ -67,9 +56,21 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
-  const [t, setT] = React.useState<Toggles>(() => readStoredJson<Toggles>('settings.toggles', INITIAL));
-  React.useEffect(() => { writeStoredJson('settings.toggles', t); }, [t]);
-  const flip = (k: keyof Toggles) => setT((prev) => ({ ...prev, [k]: !prev[k] }));
+  const notifPrefs = { ...NOTIF_DEFAULTS, ...(user?.notificationPreferences || {}) };
+  const [savingNotif, setSavingNotif] = React.useState<NotifKey | null>(null);
+  const flipNotif = async (k: NotifKey) => {
+    if (savingNotif) return;
+    setSavingNotif(k);
+    const next = { ...notifPrefs, [k]: !notifPrefs[k] };
+    if (k === 'groupUpdates') next.groupInvites = next.groupUpdates;
+    try {
+      await updateUser({ notificationPreferences: next });
+    } catch (e: any) {
+      notify(e?.message || 'Could not save this setting.');
+    } finally {
+      setSavingNotif(null);
+    }
+  };
   const [invitePref, setInvitePref] = React.useState<{ available: boolean; allow: boolean }>({ available: false, allow: true });
   React.useEffect(() => {
     if (user?.role !== 'renter') return;
@@ -92,10 +93,17 @@ export default function WebSettingsScreen() {
   const l = own.last || (own.first ? '' : 'Profile');
   const fullName = (l ? `${f} ${l}` : f).trim();
 
-  const onLogoutAll = () => {
-    if (confirmAction('Log out of all devices?')) {
-      try { logout(); } catch { /* no-op */ }
+  // It used to log out only this browser. scope 'global' revokes every session (phone and web), then this browser signs out.
+  const onLogoutAll = async () => {
+    if (!confirmAction('Log out of all devices?')) return;
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'global' });
+      if (error) { notify(error.message || 'Could not log out of other devices.'); return; }
+    } catch (e: any) {
+      notify(e?.message || 'Could not log out of other devices.');
+      return;
     }
+    try { await logout(); } catch { /* no-op */ }
   };
   const onDelete = async () => {
     if (!(await confirmAction(DELETION_COPY.confirmMessage))) return;
@@ -228,19 +236,14 @@ export default function WebSettingsScreen() {
 
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Notifications</H3>
-          <Row title="Push notifications" action={<Toggle on={t.pushNotifs} onPress={() => flip('pushNotifs')} />} />
-          <Row title="Email updates" action={<Toggle on={t.emailUpdates} onPress={() => flip('emailUpdates')} />} />
-          <Row title="Match alerts" action={<Toggle on={t.matchAlerts} onPress={() => flip('matchAlerts')} />} />
-          <Row title="Group activity" action={<Toggle on={t.groupActivity} onPress={() => flip('groupActivity')} />} />
-          <Row title="Host messages" action={<Toggle on={t.hostMessages} onPress={() => flip('hostMessages')} />} last />
+          {NOTIF_ROWS.map((r, i) => (
+            <Row key={r.key} title={r.title} action={<Toggle on={!!notifPrefs[r.key]} onPress={() => flipNotif(r.key)} />} last={i === NOTIF_ROWS.length - 1} />
+          ))}
         </Card>
 
         {/* Privacy */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Privacy</H3>
-          <Row title="Show profile in search" action={<Toggle on={t.showInSearch} onPress={() => flip('showInSearch')} />} />
-          <Row title="Show online status" action={<Toggle on={t.showOnline} onPress={() => flip('showOnline')} />} />
-          <Row title="Read receipts" action={<Toggle on={t.readReceipts} onPress={() => flip('readReceipts')} />} />
           {isRenter ? (
             <Row
               title="Invites to apply from hosts"

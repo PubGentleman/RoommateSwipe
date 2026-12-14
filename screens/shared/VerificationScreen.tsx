@@ -53,27 +53,7 @@ export function VerificationScreen({ navigation, route }: Props) {
     user?.createdAt
   ), [verification, user?.background_check_status, user?.createdAt]);
 
-  const hostVerificationPaid = user?.purchases?.hostVerificationPaid === true;
-  const hostVerificationBadge = user?.purchases?.hostVerificationBadge === true;
   const govIdVerified = verification?.government_id?.verified === true;
-
-  const handleCompleteHostVerification = async () => {
-    if (!govIdVerified) {
-      await showAlert({ title: 'ID Required', message: 'You must complete Government ID verification before activating your Host Verification Badge.', variant: 'warning' });
-      return;
-    }
-    setHostIdUploading(true);
-    setTimeout(async () => {
-      await updateUser({
-        purchases: {
-          ...user?.purchases,
-          hostVerificationBadge: true,
-        },
-      });
-      setHostIdUploading(false);
-      await showAlert({ title: 'Host Verified', message: 'Your Host Verification Badge is now active! Renters will see you as a verified host.', variant: 'success' });
-    }, 1500);
-  };
 
   const handleSendPhoneCode = async () => {
     if (phoneNumber.length < 10) {
@@ -602,63 +582,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           )}
         </View>
 
-        {(hostVerificationPaid || hostVerificationBadge || fromHostPurchase) ? (
-          <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: hostVerificationBadge ? '#2563EB' : '#78c0ff', borderWidth: 1.5 }]}>
-            <View style={styles.verificationHeader}>
-              <View style={[styles.verificationIcon, { backgroundColor: hostVerificationBadge ? '#2563EB20' : 'rgba(100,180,255,0.1)' }]}>
-                <Feather name="shield" size={22} color={hostVerificationBadge ? '#2563EB' : '#78c0ff'} />
-              </View>
-              <View style={{ flex: 1, marginLeft: Spacing.md }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Host Verification</ThemedText>
-                  <View style={[styles.eliteBadge, { backgroundColor: 'rgba(100,180,255,0.1)' }]}>
-                    <Feather name="award" size={10} color="#78c0ff" />
-                    <ThemedText style={[Typography.small, { color: '#78c0ff', fontWeight: '700', marginLeft: 4, fontSize: 10 }]}>$9.99</ThemedText>
-                  </View>
-                </View>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                  {hostVerificationBadge
-                    ? 'Your Host Verification Badge is active'
-                    : 'Complete government ID verification to activate your badge'}
-                </ThemedText>
-              </View>
-              {hostVerificationBadge ? (
-                <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                  <Feather name="check" size={14} color="#2563EB" />
-                  <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Active</ThemedText>
-                </View>
-              ) : null}
-            </View>
-            {!hostVerificationBadge ? (
-              <View style={styles.verificationAction}>
-                {!govIdVerified ? (
-                  <View style={{ gap: Spacing.sm }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-                      <Feather name="alert-circle" size={16} color="#F59E0B" />
-                      <ThemedText style={[Typography.small, { color: '#F59E0B', fontWeight: '600' }]}>
-                        Government ID verification required first
-                      </ThemedText>
-                    </View>
-                    <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                      Please complete the Government ID section above before activating your Host Verification Badge.
-                    </ThemedText>
-                  </View>
-                ) : (
-                  <Pressable
-                    style={[styles.actionButton, { backgroundColor: '#2563EB', opacity: hostIdUploading ? 0.6 : 1 }]}
-                    onPress={handleCompleteHostVerification}
-                    disabled={hostIdUploading}
-                  >
-                    <Feather name="shield" size={16} color={theme.text} style={{ marginRight: Spacing.xs }} />
-                    <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
-                      {hostIdUploading ? 'Activating Badge...' : 'Activate Host Verification Badge'}
-                    </ThemedText>
-                  </Pressable>
-                )}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+        {/* Profile audit P0-6 (Wave 1): the paid "Host Verification Badge" was fake (a 1.5s timer set a client flag, no payment, no ID check). Removed; Legal: a badge only for a real ID check. */}
 
         <View style={[styles.infoCard, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
           <Feather name="info" size={18} color={theme.textSecondary} />

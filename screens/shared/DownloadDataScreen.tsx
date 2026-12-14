@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import WebDownloadDataScreen from '../web/WebDownloadDataScreen';
-import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Platform, Linking } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
@@ -11,6 +11,7 @@ import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import type { Conversation, Message, Match, Group, Property, Notification } from '../../types/models';
 import { supabase } from '../../lib/supabase';
+import { invokeEdge } from '../../lib/invokeEdge';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../../lib/publicColumns';
 export const DownloadDataScreen = () => {
@@ -87,95 +88,24 @@ export const DownloadDataScreen = () => {
     };
   };
 
+  // Profile audit P1-3 (Wave 1): this used to build JSON in memory and say "In a production app, this would be downloaded".
+  // Now it uses the same server export as the web (request-data-export, then a signed link from get-data-export-link).
   const handleDownloadData = async () => {
+    if (!user?.id || isGenerating) return;
     setIsGenerating(true);
-    
     try {
-      let exportData: any;
-
-      try {
-        const supabaseData = await fetchFromSupabase();
-        if (supabaseData && supabaseData.user) {
-          exportData = {
-            exportDate: new Date().toISOString(),
-            userData: {
-              id: supabaseData.user.id,
-              email: supabaseData.user.email,
-              name: supabaseData.user.full_name,
-              role: supabaseData.user.role,
-            },
-            profile: supabaseData.profile || {},
-            matches: supabaseData.matches,
-            messages: supabaseData.messages,
-            groups: supabaseData.groups,
-            notifications: supabaseData.notifications,
-            listings: supabaseData.listings,
-            interestCards: supabaseData.interestCards,
-            ...(supabaseData.agentData ? { agentData: supabaseData.agentData } : {}),
-          };
-        }
-      } catch (supabaseError) {
-        console.log('[DownloadData] Supabase fetch failed, falling back to StorageService:', supabaseError);
-      }
-
-      if (!exportData) {
-        const [conversations, matches, groups, properties, notifications] = await Promise.all([
-          StorageService.getConversations(),
-          StorageService.getMatches(),
-          StorageService.getGroups(),
-          StorageService.getProperties(),
-          StorageService.getNotifications(user?.id || ''),
-        ]);
-
-        exportData = {
-          exportDate: new Date().toISOString(),
-          userData: {
-            id: user?.id,
-            email: user?.email,
-            name: user?.name,
-            role: user?.role,
-            subscription: user?.subscription,
-            profileData: user?.profileData,
-            boostData: user?.boostData,
-            rewindData: user?.rewindData,
-          },
-          conversations: conversations || [],
-          matches: matches?.filter((m: Match) => 
-            m.userId1 === user?.id || m.userId2 === user?.id
-          ) || [],
-          groups: groups || [],
-          properties: properties?.filter((p: Property) => 
-            p.hostId === user?.id
-          ) || [],
-          notifications: notifications?.filter((n: Notification) => 
-            n.userId === user?.id
-          ) || [],
-        };
-      }
-
-      const dataString = JSON.stringify(exportData, null, 2);
-      const itemCounts = {
-        conversations: exportData.conversations?.length || 0,
-        matches: exportData.matches?.length || 0,
-        groups: exportData.groups?.length || 0,
-        properties: exportData.properties?.length || exportData.listings?.length || 0,
-        notifications: exportData.notifications?.length || 0,
-      };
-      
-      await showAlert({
-        title: 'Data Export Ready',
-        message: `Your data has been prepared (${Math.round(dataString.length / 1024)}KB). In a production app, this would be downloaded as a JSON file.\n\nIncludes:\n• Profile information\n• Matches (${itemCounts.matches})\n• Groups (${itemCounts.groups})\n• Properties (${itemCounts.properties})\n• Notifications (${itemCounts.notifications})`,
-        variant: 'success',
-      });
-      
-      console.log('[DownloadData] Export prepared:', {
-        size: dataString.length,
-        ...itemCounts,
-      });
-      
-    } catch (error) {
-      console.error('[DownloadData] Error:', error);
-      await showAlert({ title: 'Error', message: 'Failed to generate data export. Please try again.', variant: 'warning' });
+      const req = await invokeEdge<any>('request-data-export', {});
+      const requestId: string | undefined = req?.requestId;
+      if (!requestId) throw new Error('The export did not start. Please try again.');
+      const link = await invokeEdge<any>('get-data-export-link', { requestId });
+      const url: string | undefined = link?.url;
+      if (!url) throw new Error('Could not get the download link. Please try again.');
+      const partial = req?.status === 'partial' ? ' Some large data sets were shortened.' : '';
+      await showAlert({ title: 'Your data is ready', message: 'We will open your JSON file now. The link expires soon, so save it.' + partial, variant: 'success' });
+      await Linking.openURL(url);
+    } catch (error: any) {
+      console.warn('[DownloadData] export failed', error?.message || error);
+      await showAlert({ title: 'Could not export your data', message: error?.message || 'Please try again.', variant: 'warning' });
     } finally {
       setIsGenerating(false);
     }

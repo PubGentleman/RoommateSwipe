@@ -51,7 +51,7 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamLi
 const AnimatedScrollView = Animated.ScrollView;
 
 import WebProfileScreen from '../web/WebProfileScreen';
-import { DELETION_COPY } from '../../constants/deletionCopy';
+import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 export const ProfileScreen = () => {
   if (Platform.OS === 'web') return <WebProfileScreen />;
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
@@ -701,7 +701,8 @@ export const ProfileScreen = () => {
                 </View>
               ) : null}
               <View style={styles.rpBadgeRow}>
-                {(user?.purchases?.hostVerificationBadge || user?.isVerified) ? (
+                {/* Server-verified only (the client-set hostVerificationBadge flag was fake). */}
+                {user?.isVerified ? (
                   <View style={styles.rpVerifiedBadge}>
                     <Feather name="shield" size={10} color="#3ECF8E" />
                     <Text style={styles.rpVerifiedText}>Verified</Text>
@@ -1361,7 +1362,7 @@ export const ProfileScreen = () => {
             onPress={async () => {
               const ok = await confirm({
                 title: 'Delete Account',
-                message: DELETION_COPY.confirmMessage,
+                message: deleteConfirmText(Platform.OS, 'confirmMessage'),
                 confirmText: 'Delete My Account',
                 cancelText: 'Cancel',
                 variant: 'danger',

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, TextInput, Switch, Modal } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Switch, Modal, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,14 +13,14 @@ import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
-import { DELETION_COPY } from '../../constants/deletionCopy';
+import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
 
 export const PrivacySecurityScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  const { user, logout, updateUser, softDeleteAccount, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
+  const { user, logout, updateUser, softDeleteAccount, resetPassword, activeMode, canSwitchMode, isFirstTimeHost } = useAuth();
   const { alert: showAlert } = useConfirm();
   const navigation = useNavigation<PrivacySecurityScreenNavigationProp>();
   
@@ -29,10 +29,6 @@ export const PrivacySecurityScreen = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
-  const [profileVisible, setProfileVisible] = useState(true);
-  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
-  const [showLastActive, setShowLastActive] = useState(false);
-  const [twoFactorAuth, setTwoFactorAuth] = useState(false);
   
   const [acceptAgentOffers, setAcceptAgentOffers] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -41,10 +37,6 @@ export const PrivacySecurityScreen = () => {
 
   useEffect(() => {
     if (user?.privacySettings) {
-      setProfileVisible(user.privacySettings.profileVisible ?? true);
-      setShowOnlineStatus(user.privacySettings.showOnlineStatus ?? true);
-      setShowLastActive(user.privacySettings.showLastActive ?? false);
-      setTwoFactorAuth(user.privacySettings.twoFactorEnabled ?? false);
     }
     setAcceptAgentOffers(user?.acceptAgentOffers ?? true);
   }, [user]);
@@ -98,60 +90,63 @@ export const PrivacySecurityScreen = () => {
     }
   };
 
-  const updatePrivacySettings = async (settings: Partial<NonNullable<typeof user.privacySettings>>) => {
-    if (!user) return;
-
-    const updatedSettings = {
-      profileVisible: settings.profileVisible ?? profileVisible,
-      showOnlineStatus: settings.showOnlineStatus ?? showOnlineStatus,
-      showLastActive: settings.showLastActive ?? showLastActive,
-      twoFactorEnabled: settings.twoFactorEnabled ?? twoFactorAuth,
-    };
-
-    await updateUser({
-      privacySettings: updatedSettings,
-    });
-  };
-
+  // Profile audit P0-2 (Wave 1): this used to show a success modal without changing anything (the password was dropped by updateUser).
+  // Now: re-check the current password with Supabase, then supabase.auth.updateUser. Real errors are shown.
+  const [passwordBusy, setPasswordBusy] = useState(false);
   const handleChangePassword = async () => {
-    if (!user) return;
-
-    if (!newPassword || !confirmPassword) {
+    if (!user || passwordBusy) return;
+    if (!currentPassword || !newPassword || !confirmPassword) {
       setPasswordError('Please fill in all password fields');
       return;
     }
-
-    if (user.password) {
-      if (!currentPassword) {
-        setPasswordError('Please enter your current password');
-        return;
-      }
-      if (currentPassword !== user.password) {
-        setPasswordError('Current password is incorrect');
-        return;
-      }
-    }
-
     if (newPassword.length < 8) {
       setPasswordError('New password must be at least 8 characters');
       return;
     }
-
     if (newPassword !== confirmPassword) {
       setPasswordError('New passwords do not match');
       return;
     }
+    if (!user.email) {
+      setPasswordError('Your account has no email address. Use "Email me a reset link" instead.');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const { error: reauthError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+      if (reauthError) {
+        setPasswordError('Current password is incorrect. If you signed up with Apple or Google, use "Email me a reset link".');
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setPasswordError(error.message || 'Could not update your password. Please try again.');
+        return;
+      }
+      setPasswordError('');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPasswordSection(false);
+      setShowPasswordSuccessModal(true);
+    } catch (e: any) {
+      setPasswordError(e?.message || 'Could not update your password. Please try again.');
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
 
-    await updateUser({
-      password: newPassword,
-    });
-
-    setPasswordError('');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setShowPasswordSection(false);
-    setShowPasswordSuccessModal(true);
+  const handleSendResetEmail = async () => {
+    if (!user?.email) {
+      await showAlert({ title: 'No email on file', message: 'Contact support@rhomeapp.io to reset your password.', variant: 'warning' });
+      return;
+    }
+    try {
+      await resetPassword(user.email);
+      await showAlert({ title: 'Check your email', message: 'We sent a password reset link to ' + user.email + '.', variant: 'info' });
+    } catch (e: any) {
+      await showAlert({ title: 'Could not send reset email', message: e?.message || 'Please try again.', variant: 'warning' });
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -306,25 +301,20 @@ export const PrivacySecurityScreen = () => {
               autoCapitalize="none"
             />
             <Pressable
-              style={[styles.changePasswordButton, { backgroundColor: theme.primary }]}
+              style={[styles.changePasswordButton, { backgroundColor: theme.primary, opacity: passwordBusy ? 0.6 : 1 }]}
               onPress={handleChangePassword}
+              disabled={passwordBusy}
             >
               <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
-                Update Password
+                {passwordBusy ? 'Updating...' : 'Update Password'}
               </ThemedText>
+            </Pressable>
+            <Pressable testID="send-password-reset" onPress={handleSendResetEmail} style={{ paddingVertical: Spacing.sm, alignItems: 'center' }}>
+              <ThemedText style={[Typography.small, { color: theme.primary, fontWeight: '600' }]}>Email me a reset link instead</ThemedText>
             </Pressable>
           </View>
         )}
 
-        <SwitchItem
-          icon="shield"
-          label="Two-Factor Authentication"
-          value={twoFactorAuth}
-          onValueChange={async (value: boolean) => {
-            setTwoFactorAuth(value);
-            await updatePrivacySettings({ twoFactorEnabled: value });
-          }}
-        />
       </View>
 
       <View style={styles.section}>
@@ -332,36 +322,6 @@ export const PrivacySecurityScreen = () => {
           Privacy Settings
         </ThemedText>
         
-        <SwitchItem
-          icon="eye"
-          label="Profile Visible to Others"
-          value={profileVisible}
-          onValueChange={async (value: boolean) => {
-            setProfileVisible(value);
-            await updatePrivacySettings({ profileVisible: value });
-          }}
-        />
-
-        <SwitchItem
-          icon="circle"
-          label="Show Online Status"
-          value={showOnlineStatus}
-          onValueChange={async (value: boolean) => {
-            setShowOnlineStatus(value);
-            await updatePrivacySettings({ showOnlineStatus: value });
-          }}
-        />
-
-        <SwitchItem
-          icon="clock"
-          label="Show Last Active Time"
-          value={showLastActive}
-          onValueChange={async (value: boolean) => {
-            setShowLastActive(value);
-            await updatePrivacySettings({ showLastActive: value });
-          }}
-        />
-
         {user?.role === 'renter' ? (
           <View style={[styles.agentOffersRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={styles.agentOffersInfo}>
@@ -470,7 +430,7 @@ export const PrivacySecurityScreen = () => {
                 Deactivate Account
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-                {DELETION_COPY.modalBody}
+                {deleteConfirmText(Platform.OS, 'modalBody')}
               </ThemedText>
               
               <View style={styles.modalButtons}>
