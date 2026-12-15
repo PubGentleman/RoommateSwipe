@@ -106,6 +106,7 @@ import {
   isAtExistingRoommatesCap,
   existingRoommatesCapHint,
 } from '../../utils/listingOccupancy';
+import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -407,7 +408,7 @@ export const CreateEditListingScreen = () => {
     ];
 
     if (!isProfessionalHost) {
-      base.push({ key: 'living', title: 'Who lives here?', subtitle: 'This helps renters know about the living arrangement' });
+      base.push({ key: 'living', title: 'Who lives here now?', subtitle: 'This tells us how many rooms are open to rent' });
     }
 
     base.push(
@@ -646,7 +647,7 @@ export const CreateEditListingScreen = () => {
 
     const roomsAvailableCheck = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     if (roomsAvailableCheck < 1) {
-      await showAlert({ title: 'Invalid Configuration', message: 'Your listing must have at least 1 room available for renters. Adjust bedrooms or existing roommates.', variant: 'warning' });
+      await showAlert({ title: 'No room to rent', message: roomFlowError({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Your listing must have at least 1 room open for renters.', variant: 'warning' });
       return;
     }
 
@@ -942,7 +943,7 @@ export const CreateEditListingScreen = () => {
         if (isProfessionalHost && (roomType === 'room' || roomType === 'shared_room')) {
           const ra = bedrooms - existingRoommatesCount;
           if (ra < 1) {
-            await showAlert({ title: 'Invalid', message: 'Must have at least 1 room available', variant: 'warning' });
+            await showAlert({ title: 'No room to rent', message: roomFlowError({ bedrooms, hostLivesIn: false, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open', variant: 'warning' });
             return false;
           }
         }
@@ -951,7 +952,7 @@ export const CreateEditListingScreen = () => {
       case 'living': {
         const ra = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
         if (ra < 1) {
-          await showAlert({ title: 'Invalid', message: 'Must have at least 1 room available for renters', variant: 'warning' });
+          await showAlert({ title: 'No room to rent', message: roomFlowError({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open for renters', variant: 'warning' });
           return false;
         }
         return true;
@@ -1039,7 +1040,7 @@ export const CreateEditListingScreen = () => {
     if (!city.trim()) return { failedStep: 'location', message: 'Please enter a city' };
     if (isCompanyHost && !assignedAgentId) return { failedStep: 'agent', message: 'Please assign an agent' };
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
-    if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: 'Must have at least 1 room available' };
+    if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: roomFlowError({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open' };
     if (!isEditing) {
       if (!hostSub || serverActiveCount === null) return { failedStep: undefined, message: 'Unable to verify plan. Please try again.' };
       const capResult = canAddListing(serverActiveCount);
@@ -1157,14 +1158,24 @@ export const CreateEditListingScreen = () => {
   );
   };
 
-  const renderRoomsAvailableIndicator = () => {
-    const roomsAvailable = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
+  /** Live "who lives here" summary + inline no-open-room error (same formula as listings.rooms_available). */
+  const renderRoomsAvailableIndicator = (professional = false) => {
+    const input = { bedrooms, hostLivesIn: professional ? false : hostLivesIn, existingRoommates: existingRoommatesCount };
+    const summary = roomFlowSummary(input);
+    const err = roomFlowError(input);
+    const rentNote = reviewRentNote(input, price, { entire: roomType === 'entire' });
     return (
-      <View style={wiz.roomsAvailPill}>
-        <Feather name="key" size={16} color={theme.primary} />
-        <Text style={wiz.roomsAvailText}>
-          {roomsAvailable} room{roomsAvailable !== 1 ? 's' : ''} available to fill
-        </Text>
+      <View testID="rooms-summary" style={[wiz.roomsAvailPill, { alignItems: 'flex-start' }, err ? { backgroundColor: 'rgba(239,68,68,0.10)' } : null]} accessibilityLiveRegion="polite">
+        <View style={{ marginTop: 1 }}><Feather name={err ? 'alert-circle' : 'users'} size={16} color={err ? '#ef4444' : theme.primary} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={[wiz.roomsAvailText, err ? { color: '#ef4444' } : null]}>{summary}</Text>
+          {err ? <Text testID="rooms-error" style={{ fontSize: 14, lineHeight: 18, color: '#ef4444', marginTop: 2 }}>{err}</Text> : null}
+          {!err && rentNote && price > 0 ? (
+            <Text testID="rooms-rent-note" style={{ fontSize: 14, lineHeight: 18, color: theme.textMuted, marginTop: 2 }}>
+              Rent {formatMoney(price)}/mo · {rentNote}
+            </Text>
+          ) : null}
+        </View>
       </View>
     );
   };
@@ -1524,20 +1535,31 @@ export const CreateEditListingScreen = () => {
 
   const renderPricingStep = () => {
     const rentCheck = checkRent(price, originalRentRef.current);
+    // Rent label follows what matching does with the stored rent (total for the open rooms, split per room).
+    const rentInfo = rentLabelFor(
+      { bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount },
+      price || null,
+      { entire: roomType === 'entire' },
+    );
     return (
     <View>
       <View style={styles.fieldContainer}>
-        <Text style={styles.label}>Monthly Rent</Text>
+        <Text style={styles.label}>{rentInfo.label}</Text>
         <MoneyField
           testID="listing-rent"
           value={price || null}
           onChange={(n) => setPrice(n ?? 0)}
           placeholder="1,850"
           suffix="/mo"
-          accessibilityLabel="Monthly rent"
+          accessibilityLabel={rentInfo.label}
           error={price && !rentCheck.ok ? rentCheck.message : null}
-          hint="Type the exact monthly rent ($200 to $50,000)."
+          hint={rentInfo.openRooms && rentInfo.openRooms > 1
+            ? `Enter the total for all ${rentInfo.openRooms} open rooms ($200 to $50,000).`
+            : rentInfo.openRooms === 1 ? 'Type the monthly rent for this room ($200 to $50,000).' : 'Type the exact monthly rent ($200 to $50,000).'}
         />
+        {rentInfo.perRoomHint ? (
+          <Text testID="rent-per-room" style={{ fontSize: 14, color: theme.text, fontWeight: '600', marginTop: 6 }}>{rentInfo.perRoomHint}</Text>
+        ) : null}
       </View>
 
       <View style={styles.fieldContainer}>
@@ -1575,8 +1597,8 @@ export const CreateEditListingScreen = () => {
             <View style={wiz.dividerLine} />
           </View>
           {renderStepper(
-            'Current Occupants',
-            'How many people currently live in this unit?',
+            'People living here now',
+            'How many people live here now?',
             existingRoommatesCount,
             () => setExistingRoommatesCount(prev => prevExistingRoommates(prev)),
             () => setExistingRoommatesCount(prev => nextExistingRoommates(prev, bedrooms, false, true)),
@@ -1586,7 +1608,7 @@ export const CreateEditListingScreen = () => {
               capHint: existingRoommatesCapHint(bedrooms, false, true, BEDROOM_OPTIONS[BEDROOM_OPTIONS.length - 1]),
             },
           )}
-          {renderRoomsAvailableIndicator()}
+          {renderRoomsAvailableIndicator(true)}
         </>
       ) : null}
     </View>
@@ -1611,7 +1633,7 @@ export const CreateEditListingScreen = () => {
 
   const renderLivingStep = () => (
     <View>
-      <Text style={wiz.stepLabel}>Do you live in this unit?</Text>
+      <Text style={wiz.stepLabel}>Do you live here?</Text>
       {renderSelectionCard('check', 'Yes, I live here', 'I currently live in this space', hostLivesIn, () => {
         setHostLivesIn(true);
         setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, true));
@@ -1623,8 +1645,8 @@ export const CreateEditListingScreen = () => {
 
       <View style={{ height: 24 }} />
       {renderStepper(
-        'Existing Roommates',
-        'How many people already live here (not counting yourself)?',
+        othersLiveHereLabel(hostLivesIn),
+        hostLivesIn ? 'Only count people other than you.' : 'Count everyone who lives here now.',
         existingRoommatesCount,
         () => setExistingRoommatesCount(prev => prevExistingRoommates(prev)),
         () => setExistingRoommatesCount(prev => nextExistingRoommates(prev, bedrooms, hostLivesIn)),
@@ -1963,14 +1985,13 @@ export const CreateEditListingScreen = () => {
           <Text style={wiz.reviewEditLink}>Edit</Text>
         </Pressable>
       </View>
-      {lines.map((line, i) => (
+      {lines.filter((line) => !!line).map((line, i) => (
         <Text key={i} style={wiz.reviewSectionText}>{line}</Text>
       ))}
     </View>
   );
 
   const renderReviewStep = () => {
-    const roomsAvailable = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     return (
       <View>
         <View style={wiz.reviewCard}>
@@ -2033,13 +2054,20 @@ export const CreateEditListingScreen = () => {
         ])}
         {renderReviewSection('Pricing', 'pricing', [
           `Rent: ${formatMoney(price)}/mo`,
+          reviewRentNote({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }, price, { entire: roomType === 'entire' }) ?? '',
           depositLabel(deposit) ?? 'Deposit: not set',
           `${bedrooms} bed \u00B7 ${bathrooms} bath${sqft ? ` \u00B7 ${sqft} sqft` : ''}`,
         ])}
-        {!isProfessionalHost ? renderReviewSection('Living Situation', 'living', [
-          `Host lives in: ${hostLivesIn ? 'Yes' : 'No'}`,
-          `Existing roommates: ${existingRoommatesCount}`,
-          `Rooms available: ${roomsAvailable}`,
+        {!isProfessionalHost ? renderReviewSection('Who lives here now?', 'living', [
+          `Do you live here? ${hostLivesIn ? 'Yes' : 'No'}`,
+          `${othersLiveHereLabel(hostLivesIn)} ${existingRoommatesCount}`,
+          roomFlowSummary({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',
+          roomFlowError({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',
+        ]) : null}
+        {isProfessionalHost && (roomType === 'room' || roomType === 'shared_room') ? renderReviewSection('Who lives here now?', 'pricing', [
+          `People living here now: ${existingRoommatesCount}`,
+          roomFlowSummary({ bedrooms, hostLivesIn: false, existingRoommates: existingRoommatesCount }) ?? '',
+          roomFlowError({ bedrooms, hostLivesIn: false, existingRoommates: existingRoommatesCount }) ?? '',
         ]) : null}
         {renderReviewSection('Photos', 'photos', [
           `${photos.length} photo${photos.length !== 1 ? 's' : ''} uploaded`,
