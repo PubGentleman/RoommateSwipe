@@ -2,7 +2,8 @@ type ValidationRule = {
   maxLength?: number;
   pattern?: RegExp;
   required?: boolean;
-  allowedValues?: string[];
+  /** Compared as text, so numeric lists such as [2, 3, 4] accept the number 4 as well as '4'. */
+  allowedValues?: ReadonlyArray<string | number>;
 };
 
 type SchemaRules = Record<string, ValidationRule>;
@@ -33,7 +34,7 @@ export function validateAndSanitize<T extends Record<string, unknown>>(
         if (rule.pattern && typeof value === 'string' && !rule.pattern.test(value)) {
           throw new Error(`${field} has invalid format`);
         }
-        if (rule.allowedValues && !rule.allowedValues.includes(String(value))) {
+        if (rule.allowedValues && !rule.allowedValues.some((v) => String(v) === String(value))) {
           throw new Error(`${field} has invalid value`);
         }
       }

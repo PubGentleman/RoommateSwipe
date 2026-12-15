@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { createGroup, GroupData } from '../../services/groupService';
+import { createGroup, friendlyGroupCreateError, GroupData } from '../../services/groupService';
 
 const VIBES = ['Quiet', 'Social', 'Creative', 'LGBTQ+', 'Pet-friendly', 'Foodie', 'Fitness'];
 
@@ -53,7 +53,7 @@ export default function WebGroupSetupScreen() {
       if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
-      setError(e?.message || 'Could not create group. Please try again.');
+      setError(friendlyGroupCreateError(e));
     } finally {
       setSaving(false);
     }

@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { createGroup, GroupData } from '../../services/groupService';
+import { createGroup, friendlyGroupCreateError, GroupData } from '../../services/groupService';
 
 const PINK = '#EC4899';
 
@@ -47,7 +47,7 @@ export default function WebNewGroupScreen() {
       if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
-      setError(e?.message || 'Could not create group');
+      setError(friendlyGroupCreateError(e));
     } finally {
       setSaving(false);
     }
