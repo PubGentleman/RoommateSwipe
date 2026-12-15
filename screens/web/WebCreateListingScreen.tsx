@@ -323,7 +323,8 @@ export default function WebCreateListingScreen() {
     // fixes-1215b: a non-NYC pick is refused right away (city/state/ZIP are not filled in).
     const nycErr = nycAddressError({ city: d.city, state: d.state, zip: d.zip });
     if (nycErr) {
-      set('address', d.street || sug.mainText || '');
+      // Keep the street the host typed, and clear city/ZIP so a stale NYC ZIP can't pass with a non-NYC street.
+      setForm((prev) => ({ ...prev, address: d.street || sug.mainText || prev.address, city: '', zip: '' }));
       setError(`${sug.description}: ${nycErr}`);
       setMissingFields(['city', 'state', 'zip']);
       return;
