@@ -166,6 +166,9 @@ export default function WebCreateListingScreen() {
   const publishedRef = useRef(false);
   // Values loaded when editing, so unchanged legacy rents/deposits are kept as they are.
   const loadedRentRef = useRef<number | null>(null);
+  /** Edit mode: JSON of the form as loaded, to detect unsaved changes on Cancel. */
+  const editBaselineRef = useRef<string | null>(null);
+  const editLoadedRef = useRef(false);
   const loadedDepositRef = useRef<DepositValue | null>(null);
   const loadedHouseRulesRef = useRef<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -333,6 +336,12 @@ export default function WebCreateListingScreen() {
     } catch { /* ignore */ }
   }, [form, step, isEdit]);
 
+  // Capture the loaded listing as the edit baseline (after the loaded form has been committed to state).
+  useEffect(() => {
+    if (!isEdit || loadingListing || !editLoadedRef.current || editBaselineRef.current != null) return;
+    editBaselineRef.current = JSON.stringify(form);
+  }, [isEdit, loadingListing, form]);
+
   // Load listing for edit mode
   useEffect(() => {
     if (!isEdit || !editingId) return;
@@ -377,6 +386,7 @@ export default function WebCreateListingScreen() {
           homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
           homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
         });
+        editLoadedRef.current = true;
         if (l.coordinates && typeof l.coordinates === 'object') {
           const lat = l.coordinates.lat ?? l.coordinates.latitude;
           const lng = l.coordinates.lng ?? l.coordinates.longitude;
@@ -716,6 +726,12 @@ export default function WebCreateListingScreen() {
                 variant="outline"
                 onPress={() => {
                   if (isEdit) {
+                    // Same protection as Create's Discard: ask before throwing away unsaved edits.
+                    const dirty = editBaselineRef.current != null && editBaselineRef.current !== JSON.stringify(form);
+                    if (dirty && Platform.OS === 'web') {
+                      const ok = (window as any).confirm?.('Discard your changes? Your edits to this listing have not been saved.');
+                      if (!ok) return;
+                    }
                     try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
                     return;
                   }

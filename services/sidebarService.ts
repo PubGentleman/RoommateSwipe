@@ -84,3 +84,15 @@ export async function fetchEmailVerified(): Promise<boolean | null> {
     return !!data.user.email_confirmed_at;
   } catch { return null; }
 }
+
+/**
+ * Last "This week" values per host, kept across sidebar remounts (each web page mounts its own sidebar),
+ * so navigation doesn't flash the loading placeholder or dashes. Memory only.
+ */
+const hostWeekCache = new Map<string, HostWeekData>();
+export function peekHostWeekCache(userId: string | undefined | null): HostWeekData | null {
+  return (userId && hostWeekCache.get(userId)) || null;
+}
+export function rememberHostWeek(userId: string | undefined | null, data: HostWeekData): void {
+  if (userId) hostWeekCache.set(userId, data);
+}

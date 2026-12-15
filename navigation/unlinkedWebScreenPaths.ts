@@ -1,0 +1,42 @@
+/**
+ * Signed-in web screens that have no custom URL in App.tsx linking config. React Navigation writes their URL as the
+ * screen name (e.g. /WebMyListings), but incoming URLs only match configured paths, so a reload or typed link hit the
+ * NotFound "*" route and showed "Page not found". Mapping each to its own name makes those URLs reload correctly.
+ */
+export const UNLINKED_WEB_SCREEN_PATHS = {
+  WebActivityFeed: 'WebActivityFeed',
+  WebApplications: 'WebApplications',
+  WebBackgroundCheck: 'WebBackgroundCheck',
+  WebBlockedUsers: 'WebBlockedUsers',
+  WebBoostManagement: 'WebBoostManagement',
+  WebBrowseRenterGroups: 'WebBrowseRenterGroups',
+  WebChat: 'WebChat',
+  WebCreateListing: 'WebCreateListing',
+  WebForgotPassword: 'WebForgotPassword',
+  WebGroupSetup: 'WebGroupSetup',
+  WebHostAnalytics: 'WebHostAnalytics',
+  WebHostDashboard: 'WebHostDashboard',
+  WebHostInquiries: 'WebHostInquiries',
+  WebHostPublicProfile: 'WebHostPublicProfile',
+  WebInterestedUsers: 'WebInterestedUsers',
+  WebInviteFriends: 'WebInviteFriends',
+  WebMatchPriorities: 'WebMatchPriorities',
+  WebMatchesList: 'WebMatchesList',
+  WebMyApartments: 'WebMyApartments',
+  WebMyGroup: 'WebMyGroup',
+  WebMyListings: 'WebMyListings',
+  WebMyReports: 'WebMyReports',
+  WebNotificationPreferences: 'WebNotificationPreferences',
+  WebNotifications: 'WebNotifications',
+  WebProfileQuestionnaire: 'WebProfileQuestionnaire',
+  WebProfileViews: 'WebProfileViews',
+  WebPropertyReviews: 'WebPropertyReviews',
+  WebRedeemPromo: 'WebRedeemPromo',
+  WebRenterProfileDetail: 'WebRenterProfileDetail',
+  WebSavedListings: 'WebSavedListings',
+  WebSavedSearches: 'WebSavedSearches',
+  WebTeamManagement: 'WebTeamManagement',
+  WebVerificationPending: 'WebVerificationPending',
+  WebWhoLikedMe: 'WebWhoLikedMe',
+  WebWriteTestimonial: 'WebWriteTestimonial',
+} as const;
