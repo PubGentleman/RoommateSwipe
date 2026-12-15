@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase';
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { updateListing } from './listingService';
 import { HOST_ROOMMATE_PROFILE_ENABLED } from '../constants/hostRoommateFlag';
+import { LIVE_IN_HOST_MATCHING_ENABLED } from '../constants/liveInHostFlag';
+import { roommateSwitchAllowedForSearch } from '../supabase/functions/_shared/liveInHost';
 import { isHostSide, resolveAppRole } from '../utils/roleAccess';
 import {
   roommateProfileMissingSteps, shouldShowHostLivesInTip, liveListingIds, isNotAppliedYetError, type RoommateProfileStep,
@@ -48,6 +50,8 @@ export async function loadHostRoommateState(userId: string, enabled: boolean = H
   // get_my_user returns the whole own row; without the column the migration is not applied yet, so the switch stays hidden.
   if (!Object.prototype.hasOwnProperty.call(row, 'roommate_profile_visible')) return EMPTY_HOST_ROOMMATE_STATE;
   if (row.role !== 'host') return EMPTY_HOST_ROOMMATE_STATE;
+  // "What are you looking for?" = a whole apartment (draft 192): no roommate-profile switch.
+  if (LIVE_IN_HOST_MATCHING_ENABLED && !roommateSwitchAllowedForSearch(row.host_renter_search)) return EMPTY_HOST_ROOMMATE_STATE;
   const listings: HostOwnListing[] = (l.data as HostOwnListing[] | null) || [];
   return {
     available: true,

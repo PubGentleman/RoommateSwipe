@@ -23,6 +23,7 @@ import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
+import { HostRenterScorePill } from '../../components/HostMatchScore';
 import { chatParamsForMatch, acceptedInterestChatParams } from '../../utils/chatRoute';
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 
@@ -404,6 +405,8 @@ export const HostInquiriesScreen = () => {
             <Text style={styles.inquiryListing} numberOfLines={1}>{card.propertyTitle}</Text>
           </View>
           <Text style={styles.inquiryTime}>{formatTimeAgo(card.createdAt)}</Text>
+          {/* Live-in listing: how you'd live together (renders nothing otherwise or while the switch is off). */}
+          <HostRenterScorePill listingId={card.propertyId || null} renterId={card.renterId} compact />
         </View>
 
         <View style={styles.inquiryActions}>

@@ -45,6 +45,8 @@ export type WebListing = {
   walkScoreMeta?: any;
   /** Raw facts for the renter's apartment fit (utils/apartmentFit.ts). */
   roomTypeRaw?: string | null;
+  /** The host lives in the unit (listings.host_lives_in): drives the live-in "You & the host" score. */
+  hostLivesIn?: boolean | null;
   listingType?: string | null;
   bedroomsNum?: number | null;
   leaseTerm?: string | null;
@@ -161,6 +163,7 @@ export function mapToWebListing(l: any): WebListing {
     transitScoreLabel: l.transit_score_label ?? null,
     walkScoreMeta: l.walkscore_meta ?? null,
     roomTypeRaw: l.room_type ?? null,
+    hostLivesIn: l.host_lives_in ?? null,
     listingType: l.listing_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     leaseTerm: l.lease_term ?? null,

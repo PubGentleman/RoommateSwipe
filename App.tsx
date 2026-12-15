@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { AppState, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
+import HostRenterSearchPrompt from "./components/HostRenterSearchPrompt";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider as RNKeyboardProvider } from "react-native-keyboard-controller";
 import { Platform } from "react-native";
@@ -278,6 +279,8 @@ function ThemedNavigation() {
     >
       <RootNavigator />
       <ResponseTracker />
+      {/* "What are you looking for?" the first time a host opens renter mode (renders nothing while LIVE_IN_HOST_MATCHING_ENABLED is off). */}
+      <HostRenterSearchPrompt />
     </NavigationContainer>
   );
 }

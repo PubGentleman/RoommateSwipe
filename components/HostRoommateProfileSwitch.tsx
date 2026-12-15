@@ -16,6 +16,7 @@ import {
   loadHostRoommateState, setMyRoommateProfileVisible, shouldRenderHostRoommateSwitch, pauseMyLiveListings, pendingKey, EMPTY_HOST_ROOMMATE_STATE, type HostRoommateState,
 } from '../services/hostRoommateService';
 import { HOST_LIVES_IN_TIP, type RoommateProfileStep } from '../supabase/functions/_shared/hostRoommate';
+import { useHostRenterSearchLocal } from '../services/liveInHostService';
 
 const STEP_LABEL: Record<RoommateProfileStep, string> = {
   photo: 'a photo',
@@ -35,8 +36,11 @@ type Props = {
 export default function HostRoommateProfileSwitch(props: Props) {
   const { user, activeMode } = useAuth() as any;
   const who = user ? { ...user, activeMode: activeMode ?? user.activeMode } : null;
+  // A host who said they want a whole apartment gets no roommate switch (live-in host matching; the server check is in loadHostRoommateState).
+  const search = useHostRenterSearchLocal(user ? String((user as any).id) : null);
   if (!shouldRenderHostRoommateSwitch(who)) return null;
-  return <HostRoommateProfileSwitchInner {...props} userId={String((user as any).id)} />;
+  if (search === 'whole_apartment') return null;
+  return <HostRoommateProfileSwitchInner key={search ?? 'unset'} {...props} userId={String((user as any).id)} />;
 }
 
 function HostRoommateProfileSwitchInner({ userId, initialState, style }: Props & { userId: string }) {

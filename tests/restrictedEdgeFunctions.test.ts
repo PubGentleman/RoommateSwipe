@@ -93,6 +93,7 @@ const COVERED: Record<string, string> = {
   'ai-match-assistant': 'does not surface restricted targets',
   'send-group-invite': 'refuses when sender or invitee is restricted',
   'movein-checkin': 'no automated notice to restricted renters',
+  'livein-host-score': 'refuses a restricted caller; restricted hosts / renters get no score and no learning signal',
 };
 const VIA_SHARED = ['send-push-notification'];   // goes through _shared/pushNotifications.ts (sendPushToUser/notifyUser)
 const EXEMPT: Record<string, string> = {

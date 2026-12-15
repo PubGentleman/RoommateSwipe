@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { recordLiveInSignal } from './liveInScoreService';
 
 export async function getSavedListingIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
@@ -18,6 +19,8 @@ export async function saveListing(userId: string, listingId: string): Promise<vo
       { onConflict: 'user_id,listing_id', ignoreDuplicates: true }
     );
   if (error) throw error;
+  // Live-in listing whose host score was shown: counts for roommate learning only after the breakdown was opened (server decides).
+  recordLiveInSignal({ event: 'renter_save', listingId }).catch(() => undefined);
 }
 
 export async function unsaveListing(userId: string, listingId: string): Promise<void> {

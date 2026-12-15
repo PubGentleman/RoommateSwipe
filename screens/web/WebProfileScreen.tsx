@@ -10,6 +10,7 @@ import { whatIDoLine } from '../../utils/matchingCore';
 import { useProfileMedia } from '../../hooks/useProfileMedia';
 import { ProfileMenu } from './_profileMenu';
 import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitch';
+import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { ownNameParts } from '../../utils/displayName';
@@ -183,6 +184,7 @@ function WebRenterProfile() {
             </Card>
 
             {/* Host in renter mode only (renders nothing otherwise). */}
+            <HostRenterSearchSetting />
             <HostRoommateProfileSwitch />
 
             <ProfileMenu />

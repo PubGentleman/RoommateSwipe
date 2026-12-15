@@ -36,6 +36,7 @@ import { fetchCommuteOverlap, type CommutePair } from './commuteOverlapService';
 import { fetchPetFlags, type PetFlags } from './petFlagsService';
 import { petFactsOfProfile } from '../supabase/functions/_shared/matching/pets';
 import { logMatchSignal, getPreferenceModel, refreshPreferenceModel } from './matchLearningService';
+import { recordLiveInSignal } from './liveInScoreService';
 import { getCachedDeckRanking, generateDeckReranking } from './piMatchingService';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlanLimits';
 import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } from './matchWeightService';
@@ -653,6 +654,9 @@ export async function acceptInterestCard(userId: string, cardId: string, senderI
     'send-push-notification'
   ).catch(createErrorHandler('discoverService', 'sendMatchNotification'));
 
+  // Live-in host learning (no-op while LIVE_IN_HOST_MATCHING_ENABLED is off; the server ignores cards that are not about a live-in listing).
+  recordLiveInSignal({ event: 'host_accept', cardId }).catch(() => undefined);
+
   return { match };
 }
 
@@ -667,6 +671,7 @@ export async function rejectInterestCard(userId: string, cardId: string) {
     .eq('id', cardId);
 
   if (error) throw error;
+  recordLiveInSignal({ event: 'host_decline', cardId }).catch(() => undefined);
 }
 
 async function incrementUsage(userId: string, field: string) {

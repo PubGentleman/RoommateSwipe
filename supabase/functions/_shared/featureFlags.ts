@@ -33,3 +33,13 @@ export const GENDER_PREFERENCES_ENABLED = true;
  * The app can also be turned on per build with EXPO_PUBLIC_HOST_ROOMMATE_PROFILE_ENABLED=true (constants/hostRoommateFlag.ts).
  */
 export const HOST_ROOMMATE_PROFILE_ENABLED = false;
+
+/**
+ * Live-in host matching (Errol, Dec 14-15 2026): "What are you looking for?" for hosts in renter mode, the "About you" step for
+ * live-in hosts, the "You & the host" / "You & them" score and learning from live-in reactions. Default FALSE until draft 192
+ * (users.host_renter_search, profiles.host_about_you_at + RPCs) is applied and the livein-host-score Edge Function is deployed.
+ * While false nothing is shown, nothing is called and nothing touches the new columns. Turn on together with
+ * HOST_ROOMMATE_PROFILE_ENABLED (the "room with roommates" answer leads to that switch).
+ * Build override: EXPO_PUBLIC_LIVE_IN_HOST_MATCHING_ENABLED=true; Edge Function override: env LIVE_IN_HOST_MATCHING_ENABLED=true.
+ */
+export const LIVE_IN_HOST_MATCHING_ENABLED = false;

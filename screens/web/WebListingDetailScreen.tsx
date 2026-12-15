@@ -19,6 +19,7 @@ import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { FitWithHostRow } from '../../components/HostMatchScore';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { isWholeUnit } from '../../utils/wholeApartment';
@@ -195,7 +196,7 @@ export default function WebListingDetailScreen() {
             return (
               <Card style={{ padding: 20, marginTop: 16 }}>
                 <H3 style={{ marginBottom: 4 }}>How it fits you</H3>
-                <ApartmentFitRow result={fit} ink={C.ink} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                <FitWithHostRow listing={property} fit={fit} ink={C.ink} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
                 {fit.status === 'ok' ? (
                   <View style={{ marginTop: 10, gap: 4 }}>
                     {fit.parts.map((p) => (
@@ -277,7 +278,7 @@ export default function WebListingDetailScreen() {
           <Card style={{ padding: 20, position: 'sticky' as any, top: 88 }}>
             <Text style={st.price}>{fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
-            <ApartmentFitRow result={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
+            <FitWithHostRow listing={property} fit={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
             <View style={{ height: 16 }} />
             {isWholeUnit(property as any) && authUser?.id !== property.hostId ? (
               <>
