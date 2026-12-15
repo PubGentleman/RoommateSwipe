@@ -131,6 +131,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
               onChange={setRent}
               options={RENT_OPTIONS}
               height={120}
+              sheetTitle="Monthly Rent"
             />
           </View>
           <View style={styles.moneyField}>
@@ -141,6 +142,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
               onChange={setDeposit}
               options={DEPOSIT_OPTIONS}
               height={120}
+              sheetTitle="Security Deposit"
             />
           </View>
         </View>
