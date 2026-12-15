@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
@@ -143,6 +144,9 @@ export default function WebCreateListingScreen() {
   }, [isEdit, user?.id]);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
+  // Double-tap guard + 'already published' lock (Dec 14 2026).
+  const publishLockRef = useRef(false);
+  const publishedRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingListing, setLoadingListing] = useState(isEdit);
 
@@ -554,6 +558,16 @@ export default function WebCreateListingScreen() {
   };
 
   const onContinue = async () => {
+    if (publishLockRef.current || publishedRef.current) return;
+    publishLockRef.current = true;
+    try {
+      await onContinueInner();
+    } finally {
+      publishLockRef.current = false;
+    }
+  };
+
+  const onContinueInner = async () => {
     const { error: stepError, missing } = validateStep(step);
     if (stepError) {
       setError(stepError);
@@ -613,14 +627,20 @@ export default function WebCreateListingScreen() {
       const listing = isEdit && editingId
         ? await updateListing(editingId, await editPayload(true), user.id)
         : await createListing(user.id, await buildPayloadWithLocation(true));
+      // Saved on the server from here on: nothing below may show a publish error or keep Review open.
+      publishedRef.current = !isEdit || publishedRef.current;
       notify(isEdit ? 'Listing updated' : 'Listing published');
       if (!isEdit) clearLocalDraft();
+      setReturnToReview(false);
       try {
-        const id = (listing as any)?.id || editingId;
-        if (id) navigation.navigate('WebHostListingDetail' as any, { id, listingId: id });
-        else navigation.navigate('WebHostDashboard' as any);
-      } catch { /* no-op */ }
+        const id = (listing as any)?.id || editingId || null;
+        leaveListingWizardAfterPublish(navigation, { listingId: id });
+      } catch { /* the listing is published; navigation trouble must not look like a failure */ }
     } catch (e: any) {
+      if (publishedRef.current) {
+        console.warn('[CreateListing] post-publish step failed (listing is published)', e);
+        return;
+      }
       console.warn('[CreateListing] publish failed', e);
       setError(e?.message || (isEdit ? 'Could not update listing. Please try again.' : 'Could not publish listing. Please try again.'));
     } finally {
@@ -1123,6 +1143,7 @@ export default function WebCreateListingScreen() {
               <Button
                 label={publishing ? 'Publishing…' : step === STEPS.length - 1 ? 'Publish listing' : returnToReview ? 'Save & return to review' : 'Continue →'}
                 onPress={onContinue}
+                disabled={publishing}
               />
             </View>
             {publishing ? <View style={{ marginTop: 12, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : null}

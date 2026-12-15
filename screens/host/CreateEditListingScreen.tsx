@@ -7,6 +7,7 @@ import { Feather } from '../../components/VectorIcons';
 import WebCreateListingScreen from '../web/WebCreateListingScreen';
 import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from '../../components/PricePicker';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -357,6 +358,10 @@ export const CreateEditListingScreen = () => {
   const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Double-tap guard (a ref blocks a second tap before React re-renders) and 'already published' lock.
+  const saveLockRef = useRef(false);
+  const publishedRef = useRef(false);
+  const [published, setPublished] = useState(false);
   const [assignedAgentId, setAssignedAgentId] = useState<string>('');
   const [companyAgents, setCompanyAgents] = useState<{ id: string; full_name: string }[]>([]);
   const [unitNumber, setUnitNumber] = useState('');
@@ -586,6 +591,17 @@ export const CreateEditListingScreen = () => {
   };
 
   const handleSave = async () => {
+    // Ignore repeat taps while a publish is running, and any tap after it already published.
+    if (saveLockRef.current || publishedRef.current) return;
+    saveLockRef.current = true;
+    try {
+      await handleSaveInner();
+    } finally {
+      saveLockRef.current = false;
+    }
+  };
+
+  const handleSaveInner = async () => {
     const verificationCheck = checkVerificationGate(user, 'create_listing');
     if (!verificationCheck.allowed) {
       await showAlert({
@@ -758,21 +774,27 @@ export const CreateEditListingScreen = () => {
         return;
       }
       if (!isEditing) {
+        // The listing is live from here on. Nothing after the insert (navigation, the confirmation)
+        // may turn this into an error or leave the host on Review.
+        publishedRef.current = true;
+        setPublished(true);
+        setReturnToReview(false);
+        setReviewReturnNote(null);
         if (existingRoommatesCount > 0 && createdListingId) {
-          await showAlert({ title: 'Listing Posted!', message: 'Now let\'s set up profile links for your existing roommates.', variant: 'success' });
-          navigation.navigate('InviteExistingRoommates' as any, {
-            listingId: createdListingId,
-            count: existingRoommatesCount,
-            listingAddress: address.trim(),
-          });
-        } else {
-          await showAlert({ title: 'Listing Posted!', message: 'Your listing is now live. You can manage it from the Listings tab.', variant: 'success' });
-          const parentNav = navigation.getParent();
-          if (parentNav) {
-            parentNav.navigate('Listings');
-          } else {
-            navigation.goBack();
+          try {
+            // replace: Back from the roommate setup must not return to the published Review step.
+            (navigation as any).replace('InviteExistingRoommates', {
+              listingId: createdListingId,
+              count: existingRoommatesCount,
+              listingAddress: address.trim(),
+            });
+          } catch {
+            leaveListingWizardAfterPublish(navigation, { listingId: createdListingId });
           }
+          showAlert({ title: 'Listing Posted!', message: 'Now let\'s set up profile links for your existing roommates.', variant: 'success' }).catch(() => {});
+        } else {
+          leaveListingWizardAfterPublish(navigation, { listingId: createdListingId });
+          showAlert({ title: 'Listing Posted!', message: 'Your listing is now live. You can manage it from the Listings tab.', variant: 'success' }).catch(() => {});
         }
       } else {
         if (propertyId) {
@@ -787,6 +809,11 @@ export const CreateEditListingScreen = () => {
         navigation.goBack();
       }
     } catch (error) {
+      if (publishedRef.current) {
+        // Saved already; just make sure the host leaves Review.
+        leaveListingWizardAfterPublish(navigation, {});
+        return;
+      }
       await showAlert({ title: 'Error', message: 'Failed to save listing', variant: 'warning' });
     } finally {
       setSaving(false);
@@ -2114,10 +2141,10 @@ export const CreateEditListingScreen = () => {
           style={[
             wiz.nextBtn,
             isLastStep && wiz.publishBtn,
-            { opacity: saving ? 0.6 : 1 },
+            { opacity: saving || published ? 0.6 : 1 },
           ]}
           onPress={handleNext}
-          disabled={saving}
+          disabled={saving || published}
           accessibilityRole="button" {...a11yState({ disabled: saving, busy: saving })}
         >
           {saving ? (
