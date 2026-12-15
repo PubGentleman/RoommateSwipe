@@ -96,3 +96,175 @@ export function peekHostWeekCache(userId: string | undefined | null): HostWeekDa
 export function rememberHostWeek(userId: string | undefined | null, data: HostWeekData): void {
   if (userId) hostWeekCache.set(userId, data);
 }
+
+/* -------------------------------------------------------------------------------------------------------------
+ * Renter "This week" (Dec 15 2026). Read-only, RLS-safe reads of rows the renter can already see:
+ *  - matches the renter is part of (policy "Users can view own matches")
+ *  - interest_cards sent to / by the renter (policy "Users can view received interest cards": sender or recipient)
+ *  - listing_inquiry groups the renter belongs to + their group_messages (members only)
+ *  - messages in the renter's own 1:1 threads
+ *  - list_my_apartment_inquiries() (draft 161; missing RPC = no whole-apartment inquiries)
+ * Each source fails on its own; a stat is null only when every source it needs failed.
+ */
+import {
+  countHostReplies, countLikedYou, countNewRoommateMatches, weekAgoIso,
+  type ApartmentInquiryLike, type ColdHostThread, type HostThreadMessage, type InquiryThread, type SentInterestCard, type ThreadMessage,
+} from '../utils/sidebarStats';
+
+export interface RenterWeekData {
+  newMatches: number | null;
+  likedYou: number | null;
+  unreadMessages: number | null;
+  hostReplies: number | null;
+}
+
+const HOST_ROLES = new Set(['host', 'agent', 'company']);
+
+async function renterNewMatches(userId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('matches')
+    .select('id, match_type, status, created_at, is_support_thread')
+    .eq('status', 'matched')
+    .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
+    .gte('created_at', weekAgoIso())
+    .limit(500);
+  if (error) throw error;
+  return countNewRoommateMatches(data as any[]);
+}
+
+async function renterLikedYou(userId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('interest_cards')
+    .select('id, action')
+    .eq('recipient_id', userId)
+    .in('action', ['like', 'super_interest'])
+    .limit(1000);
+  if (error) throw error;
+  return countLikedYou(data as any[]);
+}
+
+async function hostRepliesFromCards(userId: string): Promise<{ sentCards: SentInterestCard[]; hostRecipientIds: string[] }> {
+  const { data, error } = await supabase
+    .from('interest_cards')
+    .select('id, recipient_id, listing_id, status, action, responded_at')
+    .eq('sender_id', userId)
+    .in('action', ['like', 'super_interest'])
+    .limit(500);
+  if (error) throw error;
+  const sentCards = (data || []) as SentInterestCard[];
+  // Cards without a listing may still be "I'm Interested" to a host; check the recipient's role (public column).
+  const ids = Array.from(new Set(sentCards.filter((c) => !c.listing_id && c.recipient_id).map((c) => c.recipient_id as string)));
+  let hostRecipientIds: string[] = [];
+  if (ids.length) {
+    const { data: users } = await supabase.from('users').select('id, role').in('id', ids);
+    hostRecipientIds = (users || []).filter((u: any) => HOST_ROLES.has(String(u.role))).map((u: any) => u.id);
+  }
+  return { sentCards, hostRecipientIds };
+}
+
+async function hostRepliesFromInquiryGroups(userId: string): Promise<{ inquiryThreads: InquiryThread[]; groupMessages: HostThreadMessage[] }> {
+  const { data: memberships, error: mErr } = await supabase
+    .from('group_members')
+    .select('group_id')
+    .eq('user_id', userId)
+    .limit(200);
+  if (mErr) throw mErr;
+  const ids = (memberships || []).map((m: any) => m.group_id).filter(Boolean);
+  if (!ids.length) return { inquiryThreads: [], groupMessages: [] };
+  const { data: groups, error: gErr } = await supabase
+    .from('groups')
+    .select('id, host_id, listing_id')
+    .in('id', ids)
+    .eq('type', 'listing_inquiry');
+  if (gErr) throw gErr;
+  const inquiryThreads = ((groups || []) as any[]).filter((g) => g.host_id && g.host_id !== userId) as InquiryThread[];
+  if (!inquiryThreads.length) return { inquiryThreads: [], groupMessages: [] };
+  const { data: msgs, error: msgErr } = await supabase
+    .from('group_messages')
+    .select('group_id, sender_id, created_at')
+    .in('group_id', inquiryThreads.map((g) => g.id))
+    .gte('created_at', weekAgoIso())
+    .limit(2000);
+  if (msgErr) throw msgErr;
+  return { inquiryThreads, groupMessages: (msgs || []) as HostThreadMessage[] };
+}
+
+async function hostRepliesFromColdThreads(userId: string): Promise<{ coldThreads: ColdHostThread[]; coldMessages: ThreadMessage[] }> {
+  const { data, error } = await supabase
+    .from('matches')
+    .select('id, user_id_1, user_id_2, listing_id')
+    .eq('match_type', 'cold')
+    .not('listing_id', 'is', null)
+    .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
+    .limit(200);
+  if (error) throw error;
+  const coldThreads: ColdHostThread[] = ((data || []) as any[]).map((m) => ({
+    id: m.id, hostId: m.user_id_1 === userId ? m.user_id_2 : m.user_id_1, listingId: m.listing_id,
+  }));
+  if (!coldThreads.length) return { coldThreads, coldMessages: [] };
+  const { data: msgs, error: msgErr } = await supabase
+    .from('messages')
+    .select('match_id, sender_id, created_at')
+    .in('match_id', coldThreads.map((t) => t.id))
+    .gte('created_at', weekAgoIso())
+    .limit(2000);
+  if (msgErr) throw msgErr;
+  return { coldThreads, coldMessages: (msgs || []) as ThreadMessage[] };
+}
+
+async function hostRepliesFromApartmentInquiries(): Promise<ApartmentInquiryLike[]> {
+  const { data, error } = await supabase.rpc('list_my_apartment_inquiries');
+  if (error) {
+    if ((error as any).code === 'PGRST202' || (error as any).code === '42883') return [];
+    throw error;
+  }
+  return (Array.isArray(data) ? data : []) as ApartmentInquiryLike[];
+}
+
+export async function renterHostReplies(userId: string): Promise<number | null> {
+  const [cards, groups, cold, apt] = await Promise.all([
+    orNull(hostRepliesFromCards(userId)),
+    orNull(hostRepliesFromInquiryGroups(userId)),
+    orNull(hostRepliesFromColdThreads(userId)),
+    orNull(hostRepliesFromApartmentInquiries()),
+  ]);
+  if (!cards && !groups && !cold && !apt) return null;
+  return countHostReplies({
+    sentCards: cards?.sentCards ?? [],
+    hostRecipientIds: cards?.hostRecipientIds ?? [],
+    inquiryThreads: groups?.inquiryThreads ?? [],
+    groupMessages: groups?.groupMessages ?? [],
+    coldThreads: cold?.coldThreads ?? [],
+    coldMessages: cold?.coldMessages ?? [],
+    apartmentInquiries: apt ?? [],
+  });
+}
+
+export async function loadRenterWeek(userId: string): Promise<RenterWeekData> {
+  if (!userId) return { newMatches: null, likedYou: null, unreadMessages: null, hostReplies: null };
+  const [newMatches, likedYou, unreadMessages, hostReplies] = await Promise.all([
+    orNull(renterNewMatches(userId)),
+    orNull(renterLikedYou(userId)),
+    loadRenterUnread(userId),
+    orNull(renterHostReplies(userId)),
+  ]);
+  return { newMatches, likedYou, unreadMessages, hostReplies };
+}
+
+/** Same no-flash cache as the host box, per renter. Memory only. */
+const renterWeekCache = new Map<string, RenterWeekData>();
+export function peekRenterWeekCache(userId: string | undefined | null): RenterWeekData | null {
+  return (userId && renterWeekCache.get(userId)) || null;
+}
+export function rememberRenterWeek(userId: string | undefined | null, data: RenterWeekData): void {
+  if (userId) renterWeekCache.set(userId, data);
+}
+
+/**
+ * Liked-you gating hook. The renter paywall lives on branch renter-plans-1214/1215 (services/renterPaywallService
+ * getRenterAccess -> my_renter_access). Until that is merged this branch has no paywall, so nothing is locked. Once merged,
+ * point this at getRenterAccess(userId); the count stays visible either way, only the destination page gates names.
+ */
+export async function loadLikedYouLocked(_userId: string | undefined | null): Promise<boolean> {
+  return false;
+}
