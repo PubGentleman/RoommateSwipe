@@ -23,6 +23,7 @@ import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 import { normalizePetPolicy, petPolicyToDb } from '../../supabase/functions/_shared/matching/pets';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
+import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -166,6 +167,9 @@ export default function WebCreateListingScreen() {
   const publishedRef = useRef(false);
   // Values loaded when editing, so unchanged legacy rents/deposits are kept as they are.
   const loadedRentRef = useRef<number | null>(null);
+  /** Edit mode: JSON of the form as loaded, to detect unsaved changes on Cancel. */
+  const editBaselineRef = useRef<string | null>(null);
+  const editLoadedRef = useRef(false);
   const loadedDepositRef = useRef<DepositValue | null>(null);
   const loadedHouseRulesRef = useRef<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -333,6 +337,12 @@ export default function WebCreateListingScreen() {
     } catch { /* ignore */ }
   }, [form, step, isEdit]);
 
+  // Capture the loaded listing as the edit baseline (after the loaded form has been committed to state).
+  useEffect(() => {
+    if (!isEdit || loadingListing || !editLoadedRef.current || editBaselineRef.current != null) return;
+    editBaselineRef.current = JSON.stringify(form);
+  }, [isEdit, loadingListing, form]);
+
   // Load listing for edit mode
   useEffect(() => {
     if (!isEdit || !editingId) return;
@@ -377,6 +387,7 @@ export default function WebCreateListingScreen() {
           homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
           homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
         });
+        editLoadedRef.current = true;
         if (l.coordinates && typeof l.coordinates === 'object') {
           const lat = l.coordinates.lat ?? l.coordinates.latitude;
           const lng = l.coordinates.lng ?? l.coordinates.longitude;
@@ -476,7 +487,25 @@ export default function WebCreateListingScreen() {
     }
   };
 
+  // "Who lives here now?" (room-flow wording fix). Entire units and professional hosts follow the existing save rules:
+  // entire -> host_lives_in false, existing_roommates_count 0; professional -> host_lives_in false.
+  const isEntireUnit = form.roomType === 'entire';
+  const askWhoLives = !isEntireUnit;
+  const askHostLives = !isEntireUnit && !isProfessional;
+  const effHostLivesIn = askHostLives && form.hostLivesIn === 'yes';
+  const roomFlowInput = {
+    bedrooms: form.bedrooms,
+    hostLivesIn: effHostLivesIn,
+    existingRoommates: isEntireUnit ? 0 : Math.max(0, Math.round(num(form.existingRoommates) || 0)),
+  };
+  const roomsSummary = askWhoLives ? roomFlowSummary(roomFlowInput) : null;
+  const roomsError = askWhoLives ? roomFlowError(roomFlowInput) : null;
+  const rentInfo = rentLabelFor(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
+  const reviewRent = reviewRentNote(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
+
   const validateStep = (s: number): { error: string | null; missing: string[] } => {
+    // On Review, still catch a no-open-room setup (e.g. loaded from an older listing) before publishing.
+    if (s === 6 && roomsError) return { error: roomsError, missing: ['roomsOpen'] };
     const missing: string[] = [];
     if (s === 0) {
       if (!form.title.trim()) missing.push('title');
@@ -486,6 +515,8 @@ export default function WebCreateListingScreen() {
       if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, num(form.rent), loadedDepositRef.current).ok) missing.push('deposit');
       if (!form.bedrooms.trim() || num(form.bedrooms) < 0) missing.push('bedrooms');
       if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
+      // "Who lives here now?": block when no room would be open (same formula as listings.rooms_available).
+      if (roomsError) missing.push('roomsOpen');
     } else if (s === 2) {
       if (!form.address.trim()) missing.push('address');
       if (!form.neighborhood.trim()) missing.push('neighborhood');
@@ -499,7 +530,7 @@ export default function WebCreateListingScreen() {
     }
     if (missing.length === 0) return { error: null, missing };
     const labels: Record<string, string> = {
-      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms',
+      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")',
       address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
       photos: 'at least one photo', availableDate: 'available date',
     };
@@ -716,6 +747,12 @@ export default function WebCreateListingScreen() {
                 variant="outline"
                 onPress={() => {
                   if (isEdit) {
+                    // Same protection as Create's Discard: ask before throwing away unsaved edits.
+                    const dirty = editBaselineRef.current != null && editBaselineRef.current !== JSON.stringify(form);
+                    if (dirty && Platform.OS === 'web') {
+                      const ok = (window as any).confirm?.('Discard your changes? Your edits to this listing have not been saved.');
+                      if (!ok) return;
+                    }
                     try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
                     return;
                   }
@@ -798,16 +835,77 @@ export default function WebCreateListingScreen() {
               <View style={{ gap: 18 }}>
                 <H3>Details</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Monthly rent" containerStyle={{ flex: 1 }} required missing={isMissing('rent')}>
+                  <Field label="Bedrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bedrooms')}>
+                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', v)} placeholder="2" placeholderTextColor={C.ink4} style={[s.input, isMissing('bedrooms') && s.inputError]} keyboardType="numeric" />
+                  </Field>
+                  <Field label="Bathrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bathrooms')}>
+                    <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={[s.input, isMissing('bathrooms') && s.inputError]} keyboardType="numeric" />
+                  </Field>
+                </View>
+                {askWhoLives ? (
+                  <View testID="web-who-lives-here" style={{ gap: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: roomsError ? C.error : C.line }}>
+                    <View>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>Who lives here now?</Text>
+                      <Text style={[s.hint, { marginTop: 2, marginBottom: 0 }]}>We use this to work out how many rooms are open to rent.</Text>
+                    </View>
+                    {askHostLives ? (
+                      <Field label="Do you live here?">
+                        <View style={s.optionRow}>
+                          {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => (
+                            <Pressable key={k} testID={'host-lives-in-' + k} accessibilityRole="radio" accessibilityState={{ checked: form.hostLivesIn === k }} onPress={() => set('hostLivesIn', k)} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
+                              <Text style={[s.optBtnText, form.hostLivesIn === k && s.optBtnTextActive]}>{label}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </Field>
+                    ) : null}
+                    <Field label={othersLiveHereLabel(effHostLivesIn, isProfessional)} hint={effHostLivesIn ? 'Only count people other than you.' : undefined}>
+                      <TextInput
+                        testID="web-others-live-here"
+                        value={form.existingRoommates}
+                        onChangeText={(v) => set('existingRoommates', v.replace(/[^0-9]/g, ''))}
+                        placeholder="0"
+                        placeholderTextColor={C.ink4}
+                        style={[s.input, { maxWidth: 140 }, roomsError ? s.inputError : null]}
+                        keyboardType="numeric"
+                        accessibilityLabel={othersLiveHereLabel(effHostLivesIn, isProfessional)}
+                      />
+                    </Field>
+                    {askHostLives && form.hostLivesIn === 'yes' ? (
+                      <Pressable testID="not-publicly-assisted-attestation" accessibilityRole="checkbox" accessibilityState={{ checked: form.attested }} onPress={() => set('attested', !form.attested)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                        <Feather name={form.attested ? 'check-square' : 'square'} size={18} color={form.attested ? C.primaryText : C.ink4} />
+                        <Text style={{ flex: 1, color: C.ink3, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
+                      </Pressable>
+                    ) : null}
+                    {roomsSummary ? (
+                      <View testID="web-rooms-summary" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10, backgroundColor: roomsError ? 'rgba(239,68,68,0.08)' : C.bg2 }}>
+                        <Feather name={roomsError ? 'alert-circle' : 'users'} size={16} color={roomsError ? C.error : C.primaryText} style={{ marginTop: 1 }} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
+                          {roomsError ? <Text testID="web-rooms-error" style={{ fontSize: 13, lineHeight: 18, color: C.error, marginTop: 2 }}>{roomsError}</Text> : null}
+                        </View>
+                      </View>
+                    ) : (
+                      <Text style={{ fontSize: 13, color: C.ink3 }}>Enter the number of bedrooms to see how many rooms are open.</Text>
+                    )}
+                  </View>
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <Field label={rentInfo.label} containerStyle={{ flex: 1 }} required missing={isMissing('rent')}>
                     <MoneyField
                       testID="web-listing-rent"
                       value={form.rent ? num(form.rent) : null}
                       onChange={(n) => set('rent', n == null ? '' : String(n))}
                       placeholder="1,850"
                       suffix="/mo"
-                      accessibilityLabel="Monthly rent"
+                      accessibilityLabel={rentInfo.label}
                       error={isMissing('rentRange') ? 'Monthly rent must be between $200 and $50,000.' : null}
                     />
+                    {rentInfo.perRoomHint ? (
+                      <Text testID="web-rent-per-room" style={{ fontSize: 13, color: C.ink2, marginTop: 6, fontWeight: '600' }}>{rentInfo.perRoomHint}</Text>
+                    ) : rentInfo.openRooms && rentInfo.openRooms > 1 ? (
+                      <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Enter the total for all {rentInfo.openRooms} open rooms. Renters each pay about 1/{rentInfo.openRooms} of it.</Text>
+                    ) : null}
                   </Field>
                   <Field label="Square feet" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.sqft} onChangeText={(v) => set('sqft', v)} placeholder="850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
@@ -821,36 +919,6 @@ export default function WebCreateListingScreen() {
                     original={loadedDepositRef.current}
                   />
                 </View>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label="Bedrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bedrooms')}>
-                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', v)} placeholder="2" placeholderTextColor={C.ink4} style={[s.input, isMissing('bedrooms') && s.inputError]} keyboardType="numeric" />
-                  </Field>
-                  <Field label="Bathrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bathrooms')}>
-                    <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={[s.input, isMissing('bathrooms') && s.inputError]} keyboardType="numeric" />
-                  </Field>
-                  {form.roomType !== 'entire' ? (
-                    <Field label="Existing roommates" hint="People who already live here, not counting you" containerStyle={{ flex: 1 }}>
-                      <TextInput value={form.existingRoommates} onChangeText={(v) => set('existingRoommates', v)} placeholder="0" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
-                    </Field>
-                  ) : null}
-                </View>
-                {form.roomType !== 'entire' && !isProfessional ? (
-                  <Field label="Do you live in this unit?">
-                    <View style={s.optionRow}>
-                      {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => (
-                        <Pressable key={k} testID={'host-lives-in-' + k} onPress={() => set('hostLivesIn', k)} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
-                          <Text style={[s.optBtnText, form.hostLivesIn === k && s.optBtnTextActive]}>{label}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </Field>
-                ) : null}
-                {form.roomType !== 'entire' && !isProfessional && form.hostLivesIn === 'yes' ? (
-                  <Pressable testID="not-publicly-assisted-attestation" accessibilityRole="checkbox" accessibilityState={{ checked: form.attested }} onPress={() => set('attested', !form.attested)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                    <Feather name={form.attested ? 'check-square' : 'square'} size={18} color={form.attested ? C.primaryText : C.ink4} />
-                    <Text style={{ flex: 1, color: C.ink3, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
-                  </Pressable>
-                ) : null}
                 {form.propType === 'sublet' || form.roomType !== 'entire' ? (
                   <View testID="tenant-host-235f-notice" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line }}>
                     <Text style={{ color: C.ink3, fontSize: 13, lineHeight: 18 }}>{TENANT_HOST_235F_NOTICE}</Text>
@@ -1174,6 +1242,7 @@ export default function WebCreateListingScreen() {
                   )}
                   <View style={{ padding: 18 }}>
                     <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>${num(form.rent).toLocaleString()}/mo</Text>
+                    {reviewRent ? <Text testID="web-review-rent-note" style={{ fontSize: 13, color: C.ink2, marginTop: 2 }}>{reviewRent}</Text> : null}
                     <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
                       {[form.address, form.neighborhood, form.city, form.state].filter(Boolean).join(' · ') || 'Address pending'}
                     </Text>
@@ -1185,6 +1254,21 @@ export default function WebCreateListingScreen() {
                     </View>
                   </View>
                 </View>
+                {askWhoLives && roomsSummary ? (
+                  <View testID="web-review-rooms-summary" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: roomsError ? C.error : C.line, gap: 4 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Who lives here now?</Text>
+                      <Pressable onPress={() => editFromReview(1)} accessibilityRole="button" accessibilityLabel="Edit who lives here now">
+                        <Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text>
+                      </Pressable>
+                    </View>
+                    <Text style={{ fontSize: 14, color: C.ink2 }}>
+                      {askHostLives ? `Do you live here? ${form.hostLivesIn === 'yes' ? 'Yes' : 'No'} · ` : ''}{othersLiveHereLabel(effHostLivesIn, isProfessional)} {Math.max(0, Math.round(num(form.existingRoommates) || 0))}
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
+                    {roomsError ? <Text style={{ fontSize: 13, color: C.error }}>{roomsError}</Text> : null}
+                  </View>
+                ) : null}
                 <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, gap: 8 }} testID="web-review-edit-links">
                   {STEPS.slice(0, REVIEW_STEP).map((label, i) => (
                     <Pressable

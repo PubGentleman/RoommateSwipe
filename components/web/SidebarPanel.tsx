@@ -22,7 +22,7 @@ import { ownNameParts } from '../../utils/displayName';
 import { setupChecklist, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
-import { loadHostWeek, loadRenterUnread, countAllListings, fetchEmailVerified, type HostWeekData } from '../../services/sidebarService';
+import { loadHostWeek, loadRenterUnread, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
@@ -136,8 +136,11 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   // WebSettings is registered on the root web stack, so it opens from both the web pages and the web tab bars.
   const openSettings = () => go('WebSettings');
 
-  const [week, setWeek] = useState<HostWeekData | null>(null);
-  const [weekLoading, setWeekLoading] = useState(true);
+  // The sidebar remounts on every page change; start from the last values loaded for this user so
+  // "This week" doesn't flash placeholders/dashes. The placeholder is only for the very first load.
+  const cachedWeek = peekHostWeekCache(user?.id);
+  const [week, setWeek] = useState<HostWeekData | null>(cachedWeek);
+  const [weekLoading, setWeekLoading] = useState(!cachedWeek);
   const [renterUnread, setRenterUnread] = useState<number | null>(null);
   const [listingCount, setListingCount] = useState<number | null>(null);
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
@@ -153,7 +156,15 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     fetchEmailVerified().then((v) => { if (alive) setEmailVerified(v); });
     if (isHost) {
       setWeekLoading(true);
-      loadHostWeek(user).then((d) => { if (alive) { setWeek(d); setWeekLoading(false); } }).catch(() => { if (alive) setWeekLoading(false); });
+      loadHostWeek(user).then((d) => {
+        if (!alive) return;
+        // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
+        const prev = peekHostWeekCache(user.id);
+        const merged: HostWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as HostWeekData) : d;
+        rememberHostWeek(user.id, merged);
+        setWeek(merged);
+        setWeekLoading(false);
+      }).catch(() => { if (alive) setWeekLoading(false); });
       countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
     } else if (isRenter) {
       loadRenterUnread(user.id).then((n) => { if (alive) setRenterUnread(n); });

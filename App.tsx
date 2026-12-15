@@ -18,6 +18,7 @@ import * as Sentry from "@sentry/react-native";
 import { initSentry } from "./lib/sentry";
 
 import { RootNavigator } from "./navigation/RootNavigator";
+import { UNLINKED_WEB_SCREEN_PATHS } from "./navigation/unlinkedWebScreenPaths";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
@@ -218,12 +219,52 @@ function ThemedNavigation() {
             WebCompanyOnboarding: 'company/onboarding',
             WebCompanyProfile: 'company/profile',
             Login: 'login',
+            // Web pages whose URL is the screen name (no custom path above). Without these, reloading or opening
+            // e.g. /WebMyListings or /WebCreateListing fell through to the NotFound '*' page ("Page not found").
+            ...UNLINKED_WEB_SCREEN_PATHS,
             // Anything that matches no route above: real 404 page instead of the home page.
             ...(Platform.OS === 'web' ? { NotFound: '*' } : {}),
+            // Phone-width web uses the native tab navigators, whose URLs look like /Listings/MyListings,
+            // /Dashboard/DashboardMain, /Messages/MessagesList, /Profile/ProfileMain, /Roommates/RoommatesList.
             Main: {
               screens: {
+                Listings: {
+                  screens: {
+                    MyListings: 'Listings/MyListings',
+                    CreateEditListing: 'Listings/CreateEditListing',
+                    HostListingDetail: 'Listings/HostListingDetail',
+                  },
+                },
+                Dashboard: {
+                  screens: {
+                    DashboardMain: 'Dashboard/DashboardMain',
+                    MyListings: 'Dashboard/MyListings',
+                  },
+                },
+                Applications: 'Applications',
+                Messages: {
+                  screens: {
+                    MessagesList: 'Messages/MessagesList',
+                  },
+                },
+                Profile: {
+                  screens: {
+                    ProfileMain: 'Profile/ProfileMain',
+                  },
+                },
+                Explore: {
+                  screens: {
+                    ExploreMain: 'Explore/ExploreMain',
+                  },
+                },
+                Roommates: {
+                  screens: {
+                    RoommatesList: 'Roommates/RoommatesList',
+                  },
+                },
                 Groups: {
                   screens: {
+                    GroupsList: 'GroupsList',
                     GroupInviteAccept: 'join/:inviteCode',
                     PiGroupInvite: 'pi-group-invite/:groupId',
                     PiReplacementVote: 'pi-replacement-vote/:groupId',
