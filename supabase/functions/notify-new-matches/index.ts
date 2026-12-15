@@ -10,6 +10,10 @@ import { notifyUser } from '../_shared/pushNotifications.ts';
 import { verifyCronAuth, jsonResponse, errorResponse } from '../_shared/pi-utils.ts';
 import { fromDbRow, newFitsForAlert, alertDue } from '../_shared/matching/index.ts';
 import { excludeRestricted, isRestrictedUser } from '../_shared/restricted.ts';
+import { HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
+import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
+// Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
+const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 
 const PROFILE_COLUMNS = 'user_id, budget_min, budget_max, budget, move_in_date, preferred_neighborhoods, sleep_schedule, cleanliness, noise_tolerance, guest_policy, smoking, pets, pet_type, dealbreakers, work_hours, wfh_days, home_during_day, drinking, drugs_in_home, interests, personality_answers, preferences';
 
@@ -31,7 +35,7 @@ Deno.serve(async (req) => {
     if (!me || await isRestrictedUser(supabase, a.user_id)) continue;   // a paused account gets no alerts (residual 3)
     const city = a.city ?? me.city;
 
-    let q = excludeRestricted(supabase.from('users').select('id, city, role').eq('role', 'renter').gte('created_at', since).neq('id', a.user_id).limit(300));   // paused people are never 'new people who fit'
+    let q = excludeRestricted(applyRoommateCandidateRoles(supabase.from('users').select('id, city, role'), HOST_RM_ON).gte('created_at', since).neq('id', a.user_id).limit(300));   // paused people are never 'new people who fit'
     if (city) q = q.eq('city', city);
     const { data: newUsers } = await q;
     if (!newUsers?.length) continue;

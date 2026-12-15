@@ -12,6 +12,10 @@ import {
 import { restrictedIdSet } from '../_shared/restricted.ts';
 import { unpaidRenterIdSet } from '../_shared/renterPaywallServer.ts';
 import { GENDER_PREFERENCES_ENABLED } from '../_shared/featureFlags.ts';
+import { GENDER_PREFERENCES_ENABLED, HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
+import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
+// Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
+const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
@@ -259,11 +263,10 @@ serve(async (req) => {
 
     const inGroupSet = new Set((existingMembers || []).map((m: any) => m.user_id));
 
-    const { data: users } = await supabase
+    const { data: users } = await applyRoommateCandidateRoles(supabase
       .from('users')
       .select('*')
-      .in('id', profileUserIds)
-      .eq('role', 'renter');
+      .in('id', profileUserIds), HOST_RM_ON);
 
     const userMap = new Map<string, any>((users || []).map((u: any) => [u.id, u]));
 

@@ -24,6 +24,7 @@ import { normalizePetPolicy, petPolicyToDb } from '../../supabase/functions/_sha
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
+import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -493,6 +494,12 @@ export default function WebCreateListingScreen() {
   const askWhoLives = !isEntireUnit;
   const askHostLives = !isEntireUnit && !isProfessional;
   const effHostLivesIn = askHostLives && form.hostLivesIn === 'yes';
+  // Live-in host "About you" (LIVE_IN_HOST_MATCHING_ENABLED): same matching questions renters answer, saved to the host's own profile.
+  const aboutYou = useLiveInAboutYou(effHostLivesIn);
+  const saveAboutYou = async () => {
+    if (!user || !effHostLivesIn || !aboutYou.enabled) return;
+    try { await aboutYou.save(user.id); } catch (e: any) { notify('Listing saved. About you could not be saved: ' + (e?.message || 'please try again from Edit listing.')); }
+  };
   const roomFlowInput = {
     bedrooms: form.bedrooms,
     hostLivesIn: effHostLivesIn,
@@ -614,9 +621,11 @@ export default function WebCreateListingScreen() {
     try {
       if (isEdit && editingId) {
         await updateListing(editingId, await editPayload(false), user.id);
+        await saveAboutYou();
         notify(loadedLive && loadedLive.active && !loadedLive.paused ? 'Changes saved. Your listing is still live.' : 'Changes saved');
       } else {
         const created = await createListing(user.id, await buildPayloadWithLocation(false));
+        await saveAboutYou();
         notify('Draft saved to My Listings');
         clearLocalDraft();
         if (!created?.id) return;
@@ -702,6 +711,7 @@ export default function WebCreateListingScreen() {
         : await createListing(user.id, await buildPayloadWithLocation(true));
       // Saved on the server from here on: nothing below may show a publish error or keep Review open.
       publishedRef.current = !isEdit || publishedRef.current;
+      await saveAboutYou();
       notify(isEdit ? 'Listing updated' : 'Listing published');
       if (!isEdit) {
         clearLocalDraft();
@@ -876,6 +886,9 @@ export default function WebCreateListingScreen() {
                         <Feather name={form.attested ? 'check-square' : 'square'} size={18} color={form.attested ? C.primaryText : C.ink4} />
                         <Text style={{ flex: 1, color: C.ink3, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
                       </Pressable>
+                    ) : null}
+                    {effHostLivesIn && aboutYou.enabled ? (
+                      <LiveInHostAboutYou value={aboutYou.answers} onChange={aboutYou.setAnswers} userId={user?.id ?? null} colors={{ ink: C.ink, muted: C.ink3, line: C.line, accent: C.primaryText }} />
                     ) : null}
                     {roomsSummary ? (
                       <View testID="web-rooms-summary" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10, backgroundColor: roomsError ? 'rgba(239,68,68,0.08)' : C.bg2 }}>

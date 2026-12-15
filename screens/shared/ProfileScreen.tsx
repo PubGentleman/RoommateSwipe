@@ -40,6 +40,8 @@ import { isDev } from '../../utils/envUtils';
 import * as Linking from 'expo-linking';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
+import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitch';
+import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { getAffiliateForUser } from '../../services/affiliateService';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { getHostPlanDisplayInfo, resolveEffectiveHostPlan, isFreeTier } from '../../utils/planResolver';
@@ -665,6 +667,10 @@ export const ProfileScreen = () => {
               </View>
             </TouchableOpacity>
           )}
+
+        {/* Host in renter mode: "Show my roommate profile" (renders nothing for renters or while the feature switch is off). */}
+        {!isHost ? <HostRenterSearchSetting style={{ marginHorizontal: 16, marginBottom: 12 }} /> : null}
+        {!isHost ? <HostRoommateProfileSwitch style={{ marginHorizontal: 16, marginBottom: 16 }} /> : null}
 
         {!isHost ? (
           <View style={styles.renterProfileCard}>

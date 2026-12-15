@@ -9,6 +9,8 @@ import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shel
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useProfileMedia } from '../../hooks/useProfileMedia';
 import { ProfileMenu } from './_profileMenu';
+import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitch';
+import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { ownNameParts } from '../../utils/displayName';
@@ -180,6 +182,10 @@ function WebRenterProfile() {
                 <Sub style={{ marginTop: 10 }}>Add a photo so people can see who they'd be living with.</Sub>
               ) : null}
             </Card>
+
+            {/* Host in renter mode only (renders nothing otherwise). */}
+            <HostRenterSearchSetting />
+            <HostRoommateProfileSwitch />
 
             <ProfileMenu />
           </View>

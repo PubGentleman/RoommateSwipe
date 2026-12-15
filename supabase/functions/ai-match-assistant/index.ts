@@ -56,7 +56,7 @@ serve(async (req) => {
     ]);
     const isAgent = plan.startsWith('agent_');
     const topMatches = isAgent ? [] : await getTopMatches(supabase, user.id);
-    const nearbyListings = await getNearbyListings(supabase, profile);
+    const nearbyListings = await getNearbyListings(supabase, profile, user.id);
     const history = await getConversationHistory(supabase, user.id, sessionId);
 
     const neighborhoodContext = await getNeighborhoodContext(supabase, message, profile, listing_context);
@@ -326,9 +326,10 @@ function boostedFirst(rows: any[] | null | undefined, limit: number): any[] {
     .slice(0, limit);
 }
 
-async function getNearbyListings(supabase: any, profile: any) {
+async function getNearbyListings(supabase: any, profile: any, userId?: string) {
   if (!profile.city) return [];
-  const { data } = await supabase
+  // Pi never suggests the caller's own listing(s) (a host in renter mode with a roommate profile, draft 191).
+  let query = supabase
     .from('listings')
     .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, description')
     .eq('city', profile.city)
@@ -339,6 +340,8 @@ async function getNearbyListings(supabase: any, profile: any) {
     .order('boost_active', { ascending: false, nullsFirst: false })
     .order('boost_expires_at', { ascending: false, nullsFirst: false })
     .limit(20);
+  if (userId) query = query.neq('host_id', userId);
+  const { data } = await query;
   return boostedFirst(data, 5);
 }
 

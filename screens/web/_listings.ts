@@ -45,6 +45,8 @@ export type WebListing = {
   walkScoreMeta?: any;
   /** Raw facts for the renter's apartment fit (utils/apartmentFit.ts). */
   roomTypeRaw?: string | null;
+  /** The host lives in the unit (listings.host_lives_in): drives the live-in "You & the host" score. */
+  hostLivesIn?: boolean | null;
   listingType?: string | null;
   bedroomsNum?: number | null;
   leaseTerm?: string | null;
@@ -161,6 +163,7 @@ export function mapToWebListing(l: any): WebListing {
     transitScoreLabel: l.transit_score_label ?? null,
     walkScoreMeta: l.walkscore_meta ?? null,
     roomTypeRaw: l.room_type ?? null,
+    hostLivesIn: l.host_lives_in ?? null,
     listingType: l.listing_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     leaseTerm: l.lease_term ?? null,
@@ -169,7 +172,9 @@ export function mapToWebListing(l: any): WebListing {
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
-export function useWebListings() {
+/** excludeHostId: the viewer, so a host in renter mode never sees their own listing(s) in Explore (draft 191). */
+export function useWebListings(opts?: { excludeHostId?: string | null }) {
+  const excludeHostId = opts?.excludeHostId ?? null;
   const [listings, setListings] = useState<WebListing[]>([]);
   const [state, setState] = useState<LoadState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +184,7 @@ export function useWebListings() {
     setError(null);
     try {
       const result = await Promise.race([
-        getListings({ pageSize: 50 }),
+        getListings({ pageSize: 50, excludeHostId }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 10000)
         ),
@@ -190,7 +195,7 @@ export function useWebListings() {
       setError(e?.message || 'Could not load listings');
       setState('error');
     }
-  }, []);
+  }, [excludeHostId]);
 
   useEffect(() => {
     load();

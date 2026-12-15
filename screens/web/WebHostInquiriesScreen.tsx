@@ -12,6 +12,7 @@ import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
+import { HostRenterScorePill } from '../../components/HostMatchScore';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 type Status = 'pending' | 'accepted' | 'passed';
@@ -330,6 +331,7 @@ export default function WebHostInquiriesScreen() {
                       <Text style={{ fontSize: 12, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
                     </Pressable>
                     <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
+                    <HostRenterScorePill listingId={i.listingId ?? null} renterId={i.senderId} compact />
                   </View>
                   <View style={{ gap: 6, minWidth: 110 }}>
                     <InviteToApplyButton renterId={i.senderId} renterName={i.senderName} defaultListingId={i.listingId ?? null} host={hostInvites} compact />

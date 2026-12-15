@@ -149,7 +149,8 @@ export async function getForYouListings(
       const results = cached
         .map(c => {
           const listing = listings.find((l: any) => l.id === c.listing_id);
-          if (!listing) return null;
+          // Never recommend the viewer's own listing (hosts in renter mode, draft 191).
+          if (!listing || (listing as any).host_id === userId) return null;
           return {
             listing: listing as Property,
             score: c.score,
@@ -186,6 +187,7 @@ export async function getForYouListings(
 
   for (const listing of listings) {
     if (excludeIds.has(listing.id)) continue;
+    if ((listing as any).host_id === userId) continue; // own listing (hosts in renter mode, draft 191)
 
     const reasons: RecommendationReason[] = [];
     let behaviorBonus = 0;

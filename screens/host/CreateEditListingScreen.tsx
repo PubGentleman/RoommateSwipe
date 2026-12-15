@@ -107,6 +107,7 @@ import {
   existingRoommatesCapHint,
 } from '../../utils/listingOccupancy';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
+import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -381,6 +382,9 @@ export const CreateEditListingScreen = () => {
   const isCompanyHost = user?.hostType === 'company';
   const isAgent = user?.hostType === 'agent';
   const isProfessionalHost = isCompanyHost || isAgent;
+  // Live-in host "About you" (LIVE_IN_HOST_MATCHING_ENABLED): a room in a unit the host lives in, individual hosts only.
+  const liveInHost = hostLivesIn && !isProfessionalHost && (roomType === 'room' || roomType === 'shared_room');
+  const aboutYou = useLiveInAboutYou(liveInHost);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showOverageModal, setShowOverageModal] = useState(false);
   const [limitMessage, setLimitMessage] = useState('');
@@ -780,6 +784,12 @@ export const CreateEditListingScreen = () => {
         const reason = friendlyListingSaveError(saveErr) || (saveErr?.message ? String(saveErr.message) : 'The server did not accept the listing.');
         await showAlert({ title: isEditing ? 'Not saved' : 'Not posted', message: `${reason} Please check the details and try again.`, variant: 'warning' });
         return;
+      }
+      // The listing saved: now the live-in host's About you answers (their own profile). A failure here never undoes the listing.
+      if (liveInHost && aboutYou.enabled && user?.id) {
+        try { await aboutYou.save(user.id); } catch (e: any) {
+          showAlert({ title: 'About you not saved', message: (e?.message || 'Please try again.') + ' Your listing was saved; you can update About you from Edit listing.', variant: 'warning' }).catch(() => {});
+        }
       }
       if (!isEditing) {
         // The listing is live from here on. Nothing after the insert (navigation, the confirmation)
@@ -1674,6 +1684,10 @@ export const CreateEditListingScreen = () => {
           <Feather name={notPubliclyAssistedAttested ? 'check-square' : 'square'} size={18} color={notPubliclyAssistedAttested ? '#ff6b5b' : theme.textFaint} />
           <Text style={{ flex: 1, color: theme.textMuted, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
         </Pressable>
+      ) : null}
+
+      {liveInHost && aboutYou.enabled ? (
+        <LiveInHostAboutYou value={aboutYou.answers} onChange={aboutYou.setAnswers} userId={user?.id ?? null} colors={{ ink: theme.text, muted: theme.textMuted, line: theme.surface2 }} />
       ) : null}
 
       {renderFairHousingNotice()}

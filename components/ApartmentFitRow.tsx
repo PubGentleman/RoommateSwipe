@@ -13,21 +13,23 @@ export function fitColor(score: number): string {
 }
 
 export default function ApartmentFitRow({
-  result, ink = '#E8E8E8', muted = '#9AA0A6', compact = false, onPressPrompt,
+  result, ink = '#E8E8E8', muted = '#9AA0A6', compact = false, onPressPrompt, labelPrefix,
 }: {
   result: FitResult | null | undefined;
   ink?: string;
   muted?: string;
   compact?: boolean;
   onPressPrompt?: () => void;
+  /** "Apartment fit" when shown next to the live-in host score ("Apartment fit 90%" instead of "90% fit"). */
+  labelPrefix?: string;
 }) {
   if (!result) return null;
   if (result.status === 'ok') {
     const c = fitColor(result.score);
     return (
-      <View style={[s.row, compact && { marginTop: 4 }]} accessibilityLabel={`${result.score}% fit. ${result.reason}`}>
+      <View style={[s.row, compact && { marginTop: 4 }]} accessibilityLabel={labelPrefix ? `${labelPrefix} ${result.score}%. ${result.reason}` : `${result.score}% fit. ${result.reason}`}>
         <View style={[s.pill, { borderColor: c + '66', backgroundColor: c + '1F' }]}>
-          <Text style={[s.pillText, { color: c }]}>{result.score}% fit</Text>
+          <Text style={[s.pillText, { color: c }]}>{labelPrefix ? `${labelPrefix} ${result.score}%` : `${result.score}% fit`}</Text>
         </View>
         {result.reason ? <Text style={[s.reason, { color: ink }]} numberOfLines={compact ? 1 : 2}>{result.reason}</Text> : null}
       </View>

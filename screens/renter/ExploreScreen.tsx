@@ -10,7 +10,7 @@ import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicke
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { FitWithHostRow } from '../../components/HostMatchScore';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -391,7 +391,7 @@ export const ExploreScreen = () => {
       let usedSupabase = false;
       try {
         const result = await Promise.race([
-          getListings({ ...(activeCity ? { city: activeCity } : {}), cursor: cursor || undefined, pageSize: LISTINGS_PAGE_SIZE }),
+          getListings({ ...(activeCity ? { city: activeCity } : {}), cursor: cursor || undefined, pageSize: LISTINGS_PAGE_SIZE, excludeHostId: user?.id }),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
         ]);
         if (result && result.data && result.data.length > 0) {
@@ -1765,7 +1765,7 @@ export const ExploreScreen = () => {
           </View>
         </View>
         <View style={styles.cardDetails}>
-          <ApartmentFitRow result={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} onPressPrompt={openFitPrefs} />
+          <FitWithHostRow listing={item} fit={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} onPressPrompt={openFitPrefs} />
           <View style={styles.detailsRow}>
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
@@ -2814,7 +2814,7 @@ export const ExploreScreen = () => {
                           </View>
                         ) : null}
                       </View>
-                      <ApartmentFitRow result={myFit.fitFor(selectedProperty)} ink="#FFFFFF" muted="rgba(255,255,255,0.75)" onPressPrompt={openFitPrefs} />
+                      <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} ink="#FFFFFF" muted="rgba(255,255,255,0.75)" onPressPrompt={openFitPrefs} />
                       <Text style={styles.pdTitle} numberOfLines={2}>{selectedProperty.title}</Text>
                       <Text style={styles.pdLocation}>
                         <Feather name="map-pin" size={11} color={theme.textMuted} /> {formatLocation(selectedProperty)}

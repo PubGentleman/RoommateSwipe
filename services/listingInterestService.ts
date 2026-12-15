@@ -8,6 +8,7 @@
 import { supabase } from '../lib/supabase';
 import { sendSuperInterestServer } from './superInterestCreditsService';
 import { interestErrorText } from '../utils/interestLimit';
+import { recordLiveInSignal } from './liveInScoreService';
 
 export type ListingInterestInput = {
   renterId: string;
@@ -51,6 +52,7 @@ export async function sendListingInterest(i: ListingInterestInput): Promise<List
   if (i.superInterest) {
     const r = await sendSuperInterestServer(i.hostId);
     if (!r.ok) return { ok: false, message: r.message, outOfCredits: r.outOfCredits };
+    if (r.spentFrom !== 'already_sent') recordLiveInSignal({ event: 'renter_interest', listingId: i.listingId }).catch(() => undefined);
     return { ok: true, cardId: r.cardId, alreadySent: r.spentFrom === 'already_sent' };
   }
 
@@ -59,7 +61,11 @@ export async function sendListingInterest(i: ListingInterestInput): Promise<List
     .insert(buildListingInterestRow(i))
     .select('id')
     .single();
-  if (!error && (data as any)?.id) return { ok: true, cardId: String((data as any).id) };
+  if (!error && (data as any)?.id) {
+    // Live-in listing whose host score was shown: a lifestyle signal only if the renter opened the breakdown (server decides).
+    recordLiveInSignal({ event: 'renter_interest', listingId: i.listingId }).catch(() => undefined);
+    return { ok: true, cardId: String((data as any).id) };
+  }
 
   if ((error as any)?.code === '23505') {
     // One card per renter -> host pair: you already sent this host an interest.

@@ -516,6 +516,8 @@ const RoommatesScreenInner = () => {
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
             whatIDo: whatIDoLine(p),
             genderLabel: genderDisplayLabel(p.gender),
+            // Host who opted into roommate matching (draft 191): "Also hosting" tag on the card.
+            alsoHosting: p.also_hosting === true,
             moveInDate: p.profile?.move_in_date,
             verified: p.profile?.verified || false,
             instagram_verified: p.profile?.instagram_verified || false,
@@ -1988,6 +1990,12 @@ const RoommatesScreenInner = () => {
               </ThemedText>
               {(currentProfile as any).genderLabel ? (
                 <ThemedText style={styles.cardJob} numberOfLines={1}>{(currentProfile as any).genderLabel}</ThemedText>
+              ) : null}
+              {(currentProfile as any).alsoHosting ? (
+                <View style={styles.alsoHostingTag} accessibilityLabel="Also hosting a place" testID="deck-also-hosting">
+                  <Feather name="home" size={10} color="#fff" />
+                  <Text style={styles.alsoHostingText}>Also hosting</Text>
+                </View>
               ) : null}
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
@@ -3683,6 +3691,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
+  alsoHostingTag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, backgroundColor: 'rgba(123,94,167,0.92)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginTop: 4 },
+  alsoHostingText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   cardJob: {
     fontSize: 13,
     fontWeight: '600',

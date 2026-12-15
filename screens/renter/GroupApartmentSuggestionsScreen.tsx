@@ -23,6 +23,7 @@ import { trackImpression } from '../../services/boostImpressionService';
 
 import { USER_PUBLIC_SELECT } from '../../lib/publicColumns';
 import { displayNameOf } from '../../utils/displayName';
+import { excludeOwnListings } from '../../supabase/functions/_shared/hostRoommate';
 const CORAL = '#ff6b5b';
 export default function GroupApartmentSuggestionsScreen() {
   const navigation = useNavigation();
@@ -147,7 +148,8 @@ export default function GroupApartmentSuggestionsScreen() {
       .select('*')
       .eq('is_active', true);
 
-    const allListings = (listingsData || []).map((l: any) => mapListingToProperty(l));
+    // Never suggest a listing owned by anyone in the group (a host member with a roommate profile, draft 191).
+    const allListings = excludeOwnListings((listingsData || []) as any[], memberIds as string[]).map((l: any) => mapListingToProperty(l));
     const scored = allListings
       .filter((l: Property) => l.available && l.id !== highlightListingId)
       .map((l: Property) => scoreListing(l, memberProfiles))

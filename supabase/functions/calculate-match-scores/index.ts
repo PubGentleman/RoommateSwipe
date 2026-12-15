@@ -2,6 +2,10 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { fromDbRow, scoreMatch, featureVector, MATCHING_MODEL_VERSION } from '../_shared/matching/index.ts';
 import { excludeRestricted, isRestrictedUser } from '../_shared/restricted.ts';
+import { HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
+import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
+// Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
+const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,10 +115,9 @@ serve(async (req: Request) => {
     );
     const safeExcludeIds = [userId, ...recentPartnerIds].filter((id) => UUID_REGEX.test(id));
 
-    let candidateQuery = excludeRestricted(supabase
+    let candidateQuery = excludeRestricted(applyRoommateCandidateRoles(supabase
       .from('users')
-      .select(`id, city, profile:profiles(${PROFILE_COLUMNS})`)
-      .eq('role', 'renter')
+      .select(`id, city, profile:profiles(${PROFILE_COLUMNS})`), HOST_RM_ON)
       .eq('onboarding_step', 'complete'));
 
     if (safeExcludeIds.length > 0) {

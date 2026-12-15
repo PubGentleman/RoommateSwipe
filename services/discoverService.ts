@@ -36,6 +36,7 @@ import { fetchCommuteOverlap, type CommutePair } from './commuteOverlapService';
 import { fetchPetFlags, type PetFlags } from './petFlagsService';
 import { petFactsOfProfile } from '../supabase/functions/_shared/matching/pets';
 import { logMatchSignal, getPreferenceModel, refreshPreferenceModel } from './matchLearningService';
+import { recordLiveInSignal } from './liveInScoreService';
 import { getCachedDeckRanking, generateDeckReranking } from './piMatchingService';
 import { RENTER_PLAN_LIMITS, normalizeRenterPlan } from '../constants/renterPlanLimits';
 import { getWeightProfile, recordSwipeWithScores, recalculateLearnedWeights } from './matchWeightService';
@@ -51,6 +52,8 @@ import { fetchPriorityIds, handleUndoRefusal } from './renterEliteService';
 import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
 import { isRenterSwipeLimitError, promotePriority } from '../supabase/functions/_shared/renterPaywall.ts';
 import { requestRenterPaywall } from '../utils/renterPaywallEvents';
+import { HOST_ROOMMATE_PROFILE_ENABLED } from '../constants/hostRoommateFlag';
+import { applyRoommateCandidateRoles, isAlsoHosting } from '../supabase/functions/_shared/hostRoommate';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -219,6 +222,8 @@ export function buildDeckFromRows(params: {
 
   const deck = ranked.map((r) => ({
     ...r.item,
+    // Small "Also hosting" tag on the card for a host who opted into roommate matching.
+    also_hosting: isAlsoHosting(r.item),
     compatibility: Math.round(r.match.score),
     _match: {
       score: r.match.score,
@@ -337,13 +342,14 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   const normalExclude = buildExclusionSet({ userId, blockedIds: blocked, swipes, matchedIds, stage: 'normal' });
   const recyclable = recyclablePasses({ swipes, excludedIds: [userId, ...blocked, ...matchedIds] });
 
-  let query = supabase
+  // Renters, plus hosts who turned on "Show my roommate profile" (users.roommate_profile_visible, draft 191). Server-side filter,
+  // so turning it off removes a host from every deck on the next load. Old role = 'renter' query while the switch is off.
+  let query = applyRoommateCandidateRoles(supabase
     .from('users')
     .select(`
       ${USER_WITH_PROFILE_PUBLIC_SELECT},
       boost:boosts(is_active, expires_at)
-    `)
-    .eq('role', 'renter')
+    `), HOST_ROOMMATE_PROFILE_ENABLED)
     .eq('onboarding_step', 'complete');
 
   if (mode === 'look_again') {
@@ -676,6 +682,9 @@ export async function acceptInterestCard(userId: string, cardId: string, senderI
     'send-push-notification'
   ).catch(createErrorHandler('discoverService', 'sendMatchNotification'));
 
+  // Live-in host learning (no-op while LIVE_IN_HOST_MATCHING_ENABLED is off; the server ignores cards that are not about a live-in listing).
+  recordLiveInSignal({ event: 'host_accept', cardId }).catch(() => undefined);
+
   return { match };
 }
 
@@ -690,6 +699,7 @@ export async function rejectInterestCard(userId: string, cardId: string) {
     .eq('id', cardId);
 
   if (error) throw error;
+  recordLiveInSignal({ event: 'host_decline', cardId }).catch(() => undefined);
 }
 
 async function incrementUsage(userId: string, field: string) {
