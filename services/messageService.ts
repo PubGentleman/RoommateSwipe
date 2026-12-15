@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { fillAvatarFallbacks } from './avatarFallback';
 import { canAccessMessages, canAccessConversation } from '../utils/messagingAccess';
 import { withRetry } from '../utils/retry';
 import { checkMessageText, friendlyMessageError } from '../utils/messageLimits';
@@ -84,6 +85,8 @@ export async function getConversations(userId: string) {
   for (const row of (unreadResult.data || [])) {
     unreadByMatch.set(row.match_id, (unreadByMatch.get(row.match_id) || 0) + 1);
   }
+
+  await fillAvatarFallbacks(matches.map((m: any) => (m.user_id_1 === userId ? m.user2 : m.user1)));
 
   const conversationData = matches.map((match: any) => {
     const otherUser = match.user_id_1 === userId ? match.user2 : match.user1;
@@ -419,6 +422,8 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
         unreadByGroup.set(msg.group_id, (unreadByGroup.get(msg.group_id) || 0) + 1);
       }
     }
+
+    await fillAvatarFallbacks(inquiryGroups.map((g: any) => g.members?.[0]?.users));
 
     const results = inquiryGroups.map((group: any) => {
       const lastMsg = lastMsgByGroup.get(group.id);

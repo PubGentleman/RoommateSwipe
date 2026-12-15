@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import WebHostPublicProfileScreen from '../web/WebHostPublicProfileScreen';
 import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, Modal, Linking, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { pickAvatar } from '../../utils/avatar';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -107,7 +108,7 @@ export const HostPublicProfileScreen = () => {
       ? (profile?.name?.split(' ')[0] || hostName.split(' ')[0])
       : (profile?.name || hostName);
 
-  const profilePhoto = profile?.avatar_url || profile?.profile_image_url || profile?.profile_picture;
+  const profilePhoto = pickAvatar(profile?.avatar_url || profile?.profile_image_url || profile?.profile_picture, profile?.photos);
   const companyLogo = profile?.company_logo_url;
   const avatarImage = hostType === 'company' ? (companyLogo || profilePhoto) : profilePhoto;
   const avatarGradient = getAvatarGradient(hostId);

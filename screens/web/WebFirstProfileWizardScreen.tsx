@@ -122,7 +122,7 @@ export default function WebFirstProfileWizardScreen() {
     switch (id) {
       case 'photo':
         await updateProfile(user.id, { photos: d.photos });
-        if (!avatarUrl && d.photos[0]) { await updateUser(user.id, { avatar_url: d.photos[0] }); setAvatarUrl(d.photos[0]); }
+        if (d.photos[0]) setAvatarUrl(d.photos[0]); // updateProfile keeps users.avatar_url in sync with photos[0]
         return;
       case 'name': {
         const first = cleanNamePart(d.firstName);

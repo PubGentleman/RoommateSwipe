@@ -1,4 +1,5 @@
 import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
+import { avatarForPhotos } from '../utils/avatar';
 import { supabase } from '../lib/supabase';
 import {
   PROFILE_PHOTOS_BUCKET, LICENSE_DOCUMENTS_BUCKET, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES,
@@ -129,6 +130,13 @@ export async function updateProfile(userId: string, updates: ProfileData) {
   if (error) {
     logError(error, { service: 'profileService', method: 'saveProfile' });
     throw error;
+  }
+
+  // Keep users.avatar_url (host profile, chat, headers) in sync with the main profile photo (Dec 14 2026).
+  const syncedAvatar = Array.isArray(updates.photos) ? avatarForPhotos(updates.photos) : undefined;
+  if (syncedAvatar) {
+    const { error: avErr } = await supabase.from('users').update({ avatar_url: syncedAvatar }).eq('id', userId);
+    if (avErr) logError(avErr, { service: 'profileService', method: 'syncAvatarUrl' });
   }
 
   if (

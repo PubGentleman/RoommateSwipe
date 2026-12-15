@@ -1,4 +1,5 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
+import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -288,7 +289,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastName: supabaseUser.last_name || undefined,
       role: supabaseUser.role || 'renter',
       onboardingStep: supabaseUser.onboarding_step || 'profile',
-      profilePicture: supabaseUser.avatar_url,
+      profilePicture: pickAvatar(supabaseUser.avatar_url, profile?.photos) || undefined,
       age: supabaseUser.age,
       birthday: supabaseUser.birthday,
       restrictedReason: supabaseUser.restricted_reason || undefined,
@@ -1600,6 +1601,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.notificationPreferences !== undefined) supabaseFields.notification_preferences = updates.notificationPreferences;
         if (updates.name !== undefined) supabaseFields.full_name = updates.name;
         if (updates.profilePicture !== undefined) supabaseFields.avatar_url = updates.profilePicture;
+        else if (updates.photos !== undefined && avatarForPhotos(updates.photos)) supabaseFields.avatar_url = avatarForPhotos(updates.photos);
         if (updates.profileData?.bio !== undefined) supabaseFields.bio = updates.profileData.bio;
         if (updates.profileData?.occupation !== undefined) supabaseFields.occupation = updates.profileData.occupation;
         if (updates.profileData?.location !== undefined) supabaseFields.location = updates.profileData.location;

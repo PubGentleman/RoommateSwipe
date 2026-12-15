@@ -8,6 +8,9 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { PrivateImage as Image } from '../../components/PrivateImage';
+import { pickAvatar } from '../../utils/avatar';
+import EmailSettingsSheet from '../../components/EmailSettingsSheet';
+import { emailRowSubtitle } from '../../utils/emailSettings';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import * as Haptics from 'expo-haptics';
@@ -112,6 +115,9 @@ export const ProfileScreen = () => {
   // Same rule as the tab bar (utils/roleAccess): a host account flipped to renter mode is a RENTER here. The old
   // `|| user?.role === 'host'` sent that host's Upgrade button to the host plans (Dec 8 2026 report).
   const isHost = isHostSide(resolveAppRole({ role: user?.role, hostType: user?.hostType, activeMode }));
+  // Main photo for host and renter: avatar_url, else the first loadable profile photo (file:// paths never load).
+  const [emailSheetOpen, setEmailSheetOpen] = useState(false);
+  const headerPhoto = pickAvatar(user?.profilePicture || (user as any)?.avatar_url, user?.photos);
   const hostPlanInfo = useMemo(() => getHostPlanDisplayInfo(user), [user?.hostSubscription?.plan, user?.hostType]);
   const getRoleLabel = () => {
     if (!user) return 'User';
@@ -495,8 +501,8 @@ export const ProfileScreen = () => {
         <View style={styles.profileHeader}>
           <View style={styles.avatarRing}>
             <View style={styles.avatarWrap}>
-              {(user?.photos?.[0] || user?.profilePicture) ? (
-                <RNImage source={{ uri: user?.photos?.[0] || user?.profilePicture }} style={styles.avatarImage} />
+              {headerPhoto ? (
+                <Image source={{ uri: headerPhoto }} style={styles.avatarImage} contentFit="cover" />
               ) : (
                 <LinearGradient colors={['#667eea', '#764ba2']} style={styles.avatarCircle} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.avatarInitial}>{userInitial}</Text>
@@ -664,8 +670,8 @@ export const ProfileScreen = () => {
           <View style={styles.renterProfileCard}>
             <View style={styles.rpPhotoGrid}>
               <Pressable style={styles.rpMainPhoto} onPress={() => navigateToSub('ProfileQuestionnaire')}>
-                {(user?.photos?.[0] || user?.profilePicture || user?.avatar_url) ? (
-                  <Image source={{ uri: user?.photos?.[0] || user?.profilePicture || user?.avatar_url }} style={styles.rpMainPhotoImg} contentFit="cover" />
+                {headerPhoto ? (
+                  <Image source={{ uri: headerPhoto }} style={styles.rpMainPhotoImg} contentFit="cover" />
                 ) : (
                   <LinearGradient colors={['#ff6b5b', '#ff8e53']} style={styles.rpMainPhotoImg}>
                     <Text style={styles.rpMainPhotoInitial}>
@@ -1231,15 +1237,8 @@ export const ProfileScreen = () => {
               iconBgColor={user?.emailVerified ? 'rgba(34,197,94,0.12)' : 'rgba(255,107,91,0.12)'}
               iconBorderColor={user?.emailVerified ? 'rgba(34,197,94,0.18)' : 'rgba(255,107,91,0.18)'}
               title="Email Verification"
-              subtitle={user?.emailVerified ? 'Verified' : 'Not verified - some features are locked'}
-              onPress={async () => {
-                if (!user?.emailVerified) {
-                  try {
-                    const { supabase } = await import('../../lib/supabase');
-                    await supabase.auth.resend({ type: 'signup', email: user?.email ?? '' });
-                  } catch {}
-                }
-              }}
+              subtitle={emailRowSubtitle(user?.email, !!user?.emailVerified)}
+              onPress={() => setEmailSheetOpen(true)}
             />
             <SettingsItem
               iconName="lock"
@@ -1574,6 +1573,12 @@ export const ProfileScreen = () => {
       </Modal>
 
 
+      <EmailSettingsSheet
+        visible={emailSheetOpen}
+        onClose={() => setEmailSheetOpen(false)}
+        fallbackEmail={user?.email}
+        colors={{ bg: theme.backgroundRoot || theme.background, card: theme.card, ink: theme.text, muted: theme.textSecondary, line: theme.border, accent: '#ff6b5b', good: '#22c55e', bad: '#ef4444' }}
+      />
       <ShareProfileSheet
         visible={showShareSheet}
         onClose={() => setShowShareSheet(false)}
@@ -1581,7 +1586,7 @@ export const ProfileScreen = () => {
           slug: profileStats?.profile_slug || user?.id || '',
           name: user?.name || user?.full_name || '',
           tagline: profileStats?.profile_tagline,
-          photo: user?.avatar_url || '',
+          photo: headerPhoto || '',
           bio: user?.profileData?.bio,
           neighborhood: user?.profileData?.neighborhood,
           city: user?.city,

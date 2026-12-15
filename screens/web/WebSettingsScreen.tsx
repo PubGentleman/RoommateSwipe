@@ -10,6 +10,8 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
+import EmailSettingsSheet from '../../components/EmailSettingsSheet';
+import { emailRowSubtitle } from '../../utils/emailSettings';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
 
@@ -91,21 +93,9 @@ export default function WebSettingsScreen() {
   const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
   const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
 
-  // CTO-69: email change was a dead "requires verification" toast. Supabase sends a confirmation link; the address
-  // changes only after it is confirmed.
-  const onEditEmail = async () => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const next = (window.prompt('New email address', email) || '').trim().toLowerCase();
-    if (!next || next === email.toLowerCase()) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) { notify('Please enter a valid email address'); return; }
-    try {
-      const { error } = await supabase.auth.updateUser({ email: next });
-      if (error) throw error;
-      notify('Check your inbox to confirm the new address. Your email changes after you confirm.');
-    } catch (e: any) {
-      notify(e?.message || 'Could not change your email');
-    }
-  };
+  // Email row opens the same email flow as the phone (status, resend with cooldown, change via updateUser).
+  const [emailSheetOpen, setEmailSheetOpen] = React.useState(false);
+  const emailVerified = !!(user as any)?.emailVerified;
   const own = ownNameParts(user);
   const f = own.first || 'Your';
   const l = own.last || (own.first ? '' : 'Profile');
@@ -182,7 +172,9 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Account</H3>
           <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('WebProfileQuestionnaire')} />} />
-          <Row title="Email" subtitle={email} action={<Button label="Edit" variant="ghost" size="sm" onPress={onEditEmail} />} />
+          <Row title="Email" subtitle={emailRowSubtitle(email, emailVerified)} action={<Button label="Manage" variant="ghost" size="sm" onPress={() => setEmailSheetOpen(true)} />} />
+          <EmailSettingsSheet visible={emailSheetOpen} onClose={() => setEmailSheetOpen(false)} fallbackEmail={email}
+            colors={{ bg: C.bg, card: C.bg2, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />} />
           <Row
             title="Password"

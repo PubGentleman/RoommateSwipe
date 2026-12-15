@@ -68,7 +68,8 @@ describe('step list (no birthday, no age/zodiac, no gender preference, no new fi
     const src = strip(read('screens/web/WebFirstProfileWizardScreen.tsx'));
     const keys = [...new Set([...src.matchAll(/update(?:User|Profile)\(user\.id, \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/([a-z_]+):/g)].map((k) => k[1])))].sort();
     // first_name / last_name are existing users columns (drafts 07/16, applied); the full-name column stays filled as "First Last".
-    expect(keys).toEqual(['avatar_url', 'bio', 'city', 'first_name', 'full_name', 'gender', 'last_name', 'photos', 'preferred_neighborhoods', 'preferred_trains']);
+    // avatar_url is no longer written here: updateProfile keeps it in sync with photos[0] (Dec 14 2026).
+    expect(keys).toEqual(['bio', 'city', 'first_name', 'full_name', 'gender', 'last_name', 'photos', 'preferred_neighborhoods', 'preferred_trains']);
   });
 });
 

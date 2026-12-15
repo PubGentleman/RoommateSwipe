@@ -29,7 +29,9 @@ describe('Profile remainder (CTO-69)', () => {
   it('web email edit is real (Supabase confirmation link)', () => {
     const s = read('screens/web/WebSettingsScreen.tsx');
     expect(s).not.toContain("notify('Email change requires verification')");
-    expect(s).toContain('supabase.auth.updateUser({ email: next })');
+    // Dec 14 2026: the Email row opens the shared EmailSettingsSheet, which calls updateUser({ email }).
+    expect(s).toContain('<EmailSettingsSheet');
+    expect(read('components/EmailSettingsSheet.tsx')).toContain('supabase.auth.updateUser({ email: normalizeEmail(next) })');
   });
   it('dead routes fixed', () => {
     expect(read('screens/shared/ProfileScreen.tsx')).not.toContain("navigateToSub('SavedListings')");

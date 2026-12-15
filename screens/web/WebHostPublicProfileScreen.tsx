@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Card, Avatar, Badge, Button, H3, Sub, WebPage } from './_shell';
+import { PrivateRNImage } from '../../components/PrivateImage';
+import { pickAvatar } from '../../utils/avatar';
 import { getUserProfile } from '../../services/profileService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { displayNameOf } from '../../utils/displayName';
@@ -67,6 +69,7 @@ export default function WebHostPublicProfileScreen() {
   useEffect(() => { load(); }, [load]);
 
   const name = displayNameOf(user, '') || user?.name || 'Host';
+  const hostPhoto = pickAvatar(user?.avatar_url, profile?.photos);
   const verified = !!(user?.is_verified || user?.verified || profile?.verified);
   const isSelect = !!(user?.is_select || user?.host_badge === 'select' || profile?.host_badge === 'select');
   const city = profile?.city || user?.city || '';
@@ -91,7 +94,9 @@ export default function WebHostPublicProfileScreen() {
         ) : (
           <>
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 24 }}>
-              <Avatar initials={initialsOf(name)} size={88} gradient={GRADIENTS[0]} />
+              {hostPhoto ? (
+                <PrivateRNImage source={{ uri: hostPhoto }} style={{ width: 88, height: 88, borderRadius: 44 }} accessibilityLabel={name + ' profile photo'} />
+              ) : <Avatar initials={initialsOf(name)} size={88} gradient={GRADIENTS[0]} />}
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{name}</Text>
