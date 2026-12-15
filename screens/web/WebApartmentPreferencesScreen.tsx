@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { WebPage, C, R, Card, Button, H1, H2, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
@@ -128,18 +130,12 @@ function WebRoomApartmentPreferencesScreen() {
 
         <Card style={{ gap: 20 }}>
           <H2>Budget & timing</H2>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Field label="Min ($/mo)">
-                <TextInput style={inputStyle} value={budgetMin} onChangeText={setBudgetMin} placeholder="1500" keyboardType="numeric" />
-              </Field>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label="Max ($/mo)">
-                <TextInput style={inputStyle} value={budgetMax} onChangeText={setBudgetMax} placeholder="2500" keyboardType="numeric" />
-              </Field>
-            </View>
-          </View>
+          <BudgetRangeSlider
+                minValue={budgetMin.trim() ? Number(budgetMin.replace(/[^0-9]/g, '')) || 0 : 0}
+                maxValue={budgetMax.trim() ? (Number(budgetMax.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+                onMinChange={(v) => setBudgetMin(String(v))}
+                onMaxChange={(v) => setBudgetMax(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+              />
           <Field label="Move-in date">
             <TextInput style={inputStyle} value={moveIn} onChangeText={setMoveIn} placeholder="YYYY-MM-DD" />
           </Field>

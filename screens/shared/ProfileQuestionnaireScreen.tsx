@@ -1,4 +1,6 @@
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { uploadProfilePhoto } from '../../services/profileService';
@@ -585,7 +587,7 @@ export const ProfileQuestionnaireScreen = () => {
       case 'photos': return photos.length > 0;
       // Gender is optional (constants/genderFieldCopy.ts): it must never grey out Continue. Birthday stays required.
       case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || birthday.trim().length > 0);
-      case 'budgetLocation': return !!budget && parseInt(budget) >= 100 && !!selectedCity;
+      case 'budgetLocation': return (!budget.trim() || parseInt(budget) >= 100 || parseInt(budget) >= BUDGET_NO_LIMIT) && !!selectedCity;
       case 'dealbreakers': return true;
       case 'houseRules': return !!sleepSchedule && !!cleanliness && !!smoking && !!pets;
       case 'lifestyle': return true;
@@ -728,11 +730,13 @@ export const ProfileQuestionnaireScreen = () => {
       case 'budgetLocation': {
         const budgetMaxNum = parseInt(budget) || 0;
         const budgetMinNum = parseInt(budgetMin) || 0;
-        if (budgetMaxNum < 100) {
+        // Empty Max (or the no-limit value 10001) means "no limit" on the budget slider: allowed.
+        const maxIsNoLimit = !budget.trim() || budgetMaxNum >= BUDGET_NO_LIMIT;
+        if (!maxIsNoLimit && budgetMaxNum < 100) {
           await showAlert({ title: 'Required', message: 'Please set a maximum budget of at least $100', variant: 'warning' });
           return false;
         }
-        if (budgetMinNum > budgetMaxNum) {
+        if (!maxIsNoLimit && budgetMinNum > budgetMaxNum) {
           await showAlert({ title: 'Budget Range', message: 'Minimum budget cannot be higher than maximum', variant: 'warning' });
           return false;
         }
@@ -1207,50 +1211,12 @@ export const ProfileQuestionnaireScreen = () => {
         return (
           <View style={styles.stepInner}>
             <Text style={styles.questionText}>Monthly rent budget</Text>
-            <View style={styles.budgetBar}>
-              <LinearGradient
-                colors={['#27AE60', '#F1C40F', '#E67E22', '#E74C3C']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.budgetGradient}
-              />
-            </View>
-            <View style={styles.budgetRangeRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.budgetRangeLabel}>Min</Text>
-                <View style={styles.budgetInputRow}>
-                  <Text style={styles.budgetPrefix}>$</Text>
-                  <TextInput
-                    style={styles.budgetRangeInput}
-                    placeholder="1,000"
-                    placeholderTextColor={theme.surface3}
-                    keyboardType="numeric"
-                    value={budgetMin}
-                    onChangeText={setBudgetMin}
-                  />
-                </View>
-              </View>
-              <Text style={styles.budgetRangeSeparator}>to</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.budgetRangeLabel}>Max</Text>
-                <View style={styles.budgetInputRow}>
-                  <Text style={styles.budgetPrefix}>$</Text>
-                  <TextInput
-                    style={styles.budgetRangeInput}
-                    placeholder="2,500"
-                    placeholderTextColor={theme.surface3}
-                    keyboardType="numeric"
-                    value={budget}
-                    onChangeText={setBudget}
-                  />
-                </View>
-              </View>
-            </View>
-            {budget ? (
-              <Text style={styles.budgetZoneLabel}>
-                {parseInt(budget) <= 1500 ? 'Budget-friendly' : parseInt(budget) <= 2500 ? 'Mid-range' : parseInt(budget) <= 3500 ? 'Premium' : 'Luxury'}
-              </Text>
-            ) : null}
+            <BudgetRangeSlider
+              minValue={budgetMin.trim() ? parseInt(budgetMin.replace(/[^0-9]/g, ''), 10) || 0 : 0}
+              maxValue={budget.trim() ? (parseInt(budget.replace(/[^0-9]/g, ''), 10) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+              onMinChange={(v) => setBudgetMin(String(v))}
+              onMaxChange={(v) => setBudget(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+            />
 
             <Text style={[styles.questionText, { marginTop: 24 }]}>Where are you looking?</Text>
             <LocationPicker

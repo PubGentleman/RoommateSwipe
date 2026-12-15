@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { DepositLine } from '../../components/DepositRow';
+import { stripDepositLines } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView, ActivityIndicator, Modal, useWindowDimensions, PanResponder, Animated } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -381,7 +383,8 @@ export default function WebHostListingDetailScreen() {
         {property.description ? (
           <Card style={{ marginBottom: 20 }}>
             <H3 style={{ marginBottom: 12 }}>About this place</H3>
-            <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{property.description}</Text>
+            <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{stripDepositLines(property.description)}</Text>
+            <DepositLine property={property} color={C.ink2} />
           </Card>
         ) : null}
 

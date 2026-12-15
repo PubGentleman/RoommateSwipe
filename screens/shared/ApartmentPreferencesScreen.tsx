@@ -33,7 +33,7 @@ import {
   SUBWAY_LINE_COLORS,
   BOROUGH_NEIGHBORHOODS,
 } from '../../constants/transitData';
-import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicker';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 
 const TOTAL_STEPS = 7;
 const CORAL = '#ff6b5b';
@@ -240,7 +240,7 @@ function RoomApartmentPreferencesScreen() {
       <ThemedText style={styles.stepHint}>
         This is your share, not the total rent
       </ThemedText>
-      <PricePickerPair
+      <BudgetRangeSlider
         minValue={budgetMin}
         maxValue={budgetMax}
         onMinChange={setBudgetMin}

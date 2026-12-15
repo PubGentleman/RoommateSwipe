@@ -1,4 +1,6 @@
 import React, { useState, useCallback } from 'react';
+import { depositLabelForProperty } from '../../components/DepositRow';
+import { stripDepositLines } from '../../utils/money';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
 import { View, Text, Pressable, StyleSheet, ScrollView, Dimensions, ActivityIndicator, Platform, Modal } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -271,11 +273,11 @@ export function HostListingDetailScreen() {
           </View>
         </View>
 
-        {property.description ? (
+        {stripDepositLines(property.description) ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>About this listing</Text>
             <Text style={[styles.descriptionText, { color: theme.textSecondary }]}>
-              {property.description}
+              {stripDepositLines(property.description)}
             </Text>
           </View>
         ) : null}
@@ -360,8 +362,8 @@ export function HostListingDetailScreen() {
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Details</Text>
           <View style={{ gap: 8 }}>
             <DetailRow icon="file-text" label="Listing Type" value={property.propertyType === 'sublet' ? 'Sublet' : 'Lease'} theme={theme} />
-            {property.securityDeposit ? (
-              <DetailRow icon="dollar-sign" label="Security Deposit" value={`$${property.securityDeposit.toLocaleString()}`} theme={theme} />
+            {depositLabelForProperty(property) ? (
+              <DetailRow icon="dollar-sign" label="Security Deposit" value={depositLabelForProperty(property)!.replace(/^Deposit: /, '')} theme={theme} />
             ) : null}
             {property.availableDate ? (
               <DetailRow icon="calendar" label="Available Date" value={new Date(property.availableDate).toLocaleDateString()} theme={theme} />

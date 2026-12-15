@@ -14,7 +14,7 @@ import { supabase } from '../../../lib/supabase';
 import { BOROUGH_NEIGHBORHOODS } from '../../../constants/transitData';
 import { getRenterPreferenceAmenities } from '../../../constants/amenities';
 import OnboardingHeader from '../../../components/OnboardingHeader';
-import { PricePickerPair } from '../../../components/PricePicker';
+import { BudgetRangeSlider } from '../../../components/BudgetRangeSlider';
 
 const TOTAL_STEPS = 3;
 
@@ -164,7 +164,7 @@ export default function PlaceSeekerOnboardingScreen() {
   const renderBudgetAndNeighborhoodsStep = () => (
     <View>
       <SectionLabel text="Monthly Budget" />
-      <PricePickerPair
+      <BudgetRangeSlider
         minValue={budgetMin}
         maxValue={budgetMax}
         onMinChange={setBudgetMin}

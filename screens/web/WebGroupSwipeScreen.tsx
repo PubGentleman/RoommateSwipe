@@ -7,6 +7,8 @@
  *   join-request button (which always failed but still showed a success alert) is not copied.
  * Deck = open groups (list_open_groups) I am not in, not full, not already liked, not skipped — with the same filters as search.
  */
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, TextInput } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -154,9 +156,15 @@ export default function WebGroupSwipeScreen() {
               {areaOptions(rows).map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 220 }} accessibilityLabel="Deck max budget">
             <Text style={s.label}>My max budget</Text>
-            <TextInput accessibilityLabel="Deck max budget" value={maxBudget} onChangeText={setMaxBudget} placeholder="$ per month" placeholderTextColor={C.ink3} style={s.input} />
+            <BudgetRangeSlider
+              hideMin
+              showDisplay={false}
+              minValue={0}
+              maxValue={maxBudget.trim() ? (Number(maxBudget.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+              onMaxChange={(v) => setMaxBudget(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+            />
           </View>
         </View>
 

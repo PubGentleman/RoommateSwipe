@@ -1,4 +1,6 @@
 import { getSavedListingIds, saveListing, unsaveListing } from '../../services/savedListingService';
+import { DepositLine } from '../../components/DepositRow';
+import { stripDepositLines } from '../../utils/money';
 import { sendListingInterest } from '../../services/listingInterestService';
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -3133,10 +3135,12 @@ export const ExploreScreen = () => {
                       </Pressable>
                     ) : null}
 
-                    {selectedProperty.description ? (
+                    <DepositLine property={selectedProperty} color={theme.textSecondary} style={{ marginHorizontal: 4 }} />
+
+                    {stripDepositLines(selectedProperty.description) ? (
                       <View style={styles.pdSection}>
                         <Text style={styles.pdSectionTitle}>About</Text>
-                        <Text style={styles.pdDescriptionText}>{selectedProperty.description}</Text>
+                        <Text style={styles.pdDescriptionText}>{stripDepositLines(selectedProperty.description)}</Text>
                       </View>
                     ) : null}
 

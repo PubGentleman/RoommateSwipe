@@ -5,14 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedText } from './ThemedText';
 import { Spacing, BorderRadius } from '../constants/theme';
 import { dispatchInsightTrigger } from '../utils/insightRefresh';
-import {
-  PricePickerPair,
-  STANDARD_MIN_OPTIONS,
-  STANDARD_MAX_OPTIONS,
-  STANDARD_MAX_VALUE,
-  formatPriceDisplay,
-  normalizeToOption,
-} from './PricePicker';
+import { STANDARD_MAX_VALUE, formatPriceDisplay } from './PricePicker';
+import { BudgetRangeSlider } from './BudgetRangeSlider';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
 
@@ -128,14 +122,9 @@ export const loadSavedFilters = async (): Promise<MatchFilters> => {
     const saved = await AsyncStorage.getItem(FILTERS_KEY);
     if (saved) {
       const parsed = { ...DEFAULT_FILTERS, ...JSON.parse(saved) };
-      parsed.budgetMin = normalizeToOption(parsed.budgetMin, STANDARD_MIN_OPTIONS);
-      parsed.budgetMax = parsed.budgetMax > BUDGET_MAX
-        ? STANDARD_MAX_VALUE
-        : normalizeToOption(parsed.budgetMax, STANDARD_MAX_OPTIONS);
-      if (parsed.budgetMax <= parsed.budgetMin) {
-        const nextMax = STANDARD_MAX_OPTIONS.find(o => o.value > parsed.budgetMin);
-        parsed.budgetMax = nextMax ? nextMax.value : STANDARD_MAX_VALUE;
-      }
+      // Keep saved budgets exactly as saved (no rounding to old picker steps).
+      if (typeof parsed.budgetMin !== 'number' || !Number.isFinite(parsed.budgetMin)) parsed.budgetMin = DEFAULT_FILTERS.budgetMin;
+      if (typeof parsed.budgetMax !== 'number' || !Number.isFinite(parsed.budgetMax)) parsed.budgetMax = DEFAULT_FILTERS.budgetMax;
       return parsed;
     }
   } catch {}
@@ -264,7 +253,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
 
           <View style={styles.section}>
             <SectionLabel icon="dollar-sign" title="Budget Range" />
-            <PricePickerPair
+            <BudgetRangeSlider
               minValue={filters.budgetMin}
               maxValue={filters.budgetMax}
               onMinChange={handleMinChange}

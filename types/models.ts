@@ -201,6 +201,10 @@ export interface Property {
   /** Saved but never published (not active, paused, rented or archived). */
   isDraft?: boolean;
   archivedAt?: string;
+  /** Security deposit mode (draft 186 columns or legacy description lines): none | required | amount, null = not said. */
+  depositMode?: 'none' | 'required' | 'amount' | null;
+  /** Security deposit amount when depositMode is 'amount'. */
+  securityDeposit?: number;
 }
 
 export interface PropertyFilter {
