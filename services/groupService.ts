@@ -311,12 +311,20 @@ export async function createGroup(userId: string, group: GroupData) {
     'move_in_date', 'photo_url', 'type', 'listing_id', 'host_id', 'listing_address',
     'is_archived', 'is_visible_to_hosts', 'address_revealed', 'inquiry_status',
   ];
-  const GROUP_RULES: Record<string, { required?: boolean; maxLength?: number; allowedValues?: string[] }> = {
+  const GROUP_RULES: Record<string, { required?: boolean; maxLength?: number; allowedValues?: ReadonlyArray<string | number> }> = {
     name: { required: true, maxLength: 100 },
     description: { maxLength: 500 },
     max_members: { allowedValues: [2, 3, 4, 5, 6] },
   };
-  const g: any = validateAndSanitize(group as unknown as Record<string, unknown>, ALLOWED_GROUP_FIELDS, GROUP_RULES);
+  // max_members can arrive as text from a form field ("4"); send the server a real number.
+  const input: Record<string, unknown> = { ...(group as unknown as Record<string, unknown>) };
+  if (typeof input.max_members === 'string' && /^\s*\d+\s*$/.test(input.max_members)) input.max_members = Number(input.max_members);
+  let g: any;
+  try {
+    g = validateAndSanitize(input, ALLOWED_GROUP_FIELDS, GROUP_RULES);
+  } catch (e: any) {
+    throw new Error(friendlyGroupCreateError(e));
+  }
 
   // Server-side RPC creates the group and the creator's admin membership in one transaction.
   const { data, error } = await supabase.rpc('create_group', {
@@ -331,8 +339,34 @@ export async function createGroup(userId: string, group: GroupData) {
     p_photo_url: g.photo_url ?? null,
     p_is_visible_to_hosts: g.is_visible_to_hosts ?? true,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyGroupCreateError(error));
   return data as any;
+}
+
+export const GROUP_CREATE_FALLBACK_ERROR = "We couldn't create your group. Please try again.";
+
+/**
+ * Turns a createGroup failure into a sentence a renter can act on. Server messages that are already plain
+ * (e.g. "You can have up to 5 active groups.") pass through; field/validation codes, database errors and
+ * network failures become friendly text.
+ */
+export function friendlyGroupCreateError(e: any): string {
+  const raw = String(e?.message ?? '').trim();
+  const code = String(e?.code ?? '');
+  if (/^max_members has invalid value$/i.test(raw)) return 'Choose a group size between 2 and 6 people.';
+  if (/^name is required$/i.test(raw)) return 'Please enter a group name.';
+  if (/^name has invalid/i.test(raw)) return 'Please check the group name.';
+  if (/^[a-z_]+ (has invalid value|has invalid format|is required)$/i.test(raw)) return 'Please check the group details and try again.';
+  if (code === '28000' || /^not authenticated$/i.test(raw)) return 'Please sign in again to create a group.';
+  if (/network|fetch|timeout|timed out|offline|connection/i.test(raw) || e instanceof TypeError) {
+    return "We couldn't reach the server. Check your connection and try again.";
+  }
+  if (!raw) return GROUP_CREATE_FALLBACK_ERROR;
+  // Raw database / PostgREST / internal errors: never show them as-is.
+  if (code.startsWith('PGRST') || /^(\d{5}|42|22)/.test(code) || /violates|constraint|permission denied|row-level|schema cache|duplicate key|syntax|JWT|column|relation/i.test(raw)) {
+    return GROUP_CREATE_FALLBACK_ERROR;
+  }
+  return raw;
 }
 
 /**

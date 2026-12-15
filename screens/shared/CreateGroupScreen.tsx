@@ -9,7 +9,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Spacing, Typography } from '../../constants/theme';
-import { createGroup as createGroupSupabase, getMemberLimit, sendGroupInvites, GroupInviteInput, linkListingToGroup } from '../../services/groupService';
+import { createGroup as createGroupSupabase, friendlyGroupCreateError, getMemberLimit, sendGroupInvites, GroupInviteInput, linkListingToGroup } from '../../services/groupService';
 import { StorageService } from '../../utils/storage';
 import { requireVerification } from '../../utils/verificationGating';
 import { supabase } from '../../lib/supabase';
@@ -133,7 +133,7 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         navigation.goBack();
       } catch (supaError: any) {
         // CTO-67: no fake local group and no fake "Group Created!". Show the server's reason (e.g. the 5-group limit).
-        await alert({ title: 'Could not create the group', message: supaError?.message || 'Please try again.', variant: 'warning' });
+        await alert({ title: 'Could not create the group', message: friendlyGroupCreateError(supaError), variant: 'warning' });
       }
     } catch (error) {
       console.error('Error creating group:', error);
