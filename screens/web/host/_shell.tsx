@@ -1,12 +1,12 @@
+// The host sidebar (logo image: WebBrandLogo, plus the new panel) is rendered by components/web/SidebarPanel SidebarFrame.
 import React from 'react';
 import { AA } from '../../../constants/a11yColors';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 import { HOST_WEB_NAV } from '../../../utils/roleAccess';
-import { WebBrandLogo } from '../../../components/WebBrandLogo';
+import { SidebarFrame, useSidebarInsets } from '../../../components/web/SidebarPanel';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -42,61 +42,17 @@ const NAV_ICONS: Record<string, IconName> = {
 const NAV: { key: string; icon: IconName; label: string }[] =
   HOST_WEB_NAV.map((it) => ({ key: it.key, icon: NAV_ICONS[it.key], label: it.label }));
 
-const SIDEBAR_W = 240;
-
-function Row({ icon, label, active, onPress }: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
-  const [hover, setHover] = React.useState(false);
-  const bg = active ? H.primaryLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
-  const color = active ? H.primaryDark : H.ink2;
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[ss.row, { backgroundColor: bg }]}
-      {...(Platform.OS === 'web'
-        ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any)
-        : {})}
-    >
-      <Feather name={icon} size={16} color={color} style={ss.rowIcon} />
-      <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
-    </Pressable>
-  );
-}
 
 export function HostSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const { user } = useAuth();
-  const active = activeKey || route.name;
-  const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
-  const hostPlan = String((user as any)?.hostPlan || (user as any)?.host_plan || 'free').toLowerCase();
-  const showUpgrade = hostPlan === 'free' || hostPlan === 'none' || hostPlan === 'starter';
+  const items = NAV.filter((it) => navKeyEnabled(it.key)).map((it) => ({ key: it.key, icon: it.icon, label: it.label }));
   return (
-    <View style={ss.sidebar}>
-      <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
-        <View style={ss.logoRow}>
-          <WebBrandLogo height={34} />
-        </View>
-        <View style={ss.modeBadge}>
-          <View style={ss.modeDot} />
-          <Text style={ss.modeText}>Host Mode</Text>
-        </View>
-        <View style={{ gap: 2 }}>
-          {NAV.filter((it) => navKeyEnabled(it.key)).map((it) => (
-            <Row key={it.key} icon={it.icon} label={it.label} active={active === it.key} onPress={() => go(it.key)} />
-          ))}
-        </View>
-        <View style={{ flex: 1 }} />
-        {showUpgrade ? (
-          <View style={ss.upgradeCard}>
-            <Text style={ss.upgradeTitle}>Upgrade your plan</Text>
-            <Text style={ss.upgradeBody}>Unlock outreach, analytics & boosts</Text>
-            <Pressable onPress={() => go('WebHostPricing')} style={ss.upgradeBtn}>
-              <Text style={ss.upgradeBtnText}>Upgrade</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </ScrollView>
-    </View>
+    <SidebarFrame
+      items={items}
+      activeKey={activeKey || route.name}
+      onSelect={(key) => { try { navigation.navigate(key as any); } catch { /* no-op */ } }}
+    />
   );
 }
 
@@ -112,15 +68,16 @@ export function HostShell({
   hideSidebarBelow?: number;
 }) {
   const { width: winW } = useWindowDimensions();
+  const insets = useSidebarInsets();
   const showSidebar = Platform.OS === 'web' && !(hideSidebarBelow && winW < hideSidebarBelow);
-  const offset = showSidebar ? SIDEBAR_W : 0;
+  const offset = showSidebar ? insets.paddingLeft : 0;
   const content = (
     <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: 32 }]}>
       {children}
     </View>
   );
   return (
-    <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || H.bg2 }}>
+    <View style={{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, backgroundColor: bg || H.bg2 }}>
       {showSidebar ? <HostSidebar activeKey={activeKey} /> : null}
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{content}</ScrollView>
@@ -206,31 +163,3 @@ export const H3 = ({ children, style }: any) => <Text style={[{ fontSize: 16, fo
 export const H4 = ({ children, style }: any) => <Text style={[{ fontSize: 15, fontWeight: '700', color: H.ink }, style]}>{children}</Text>;
 export const Sub = ({ children, style }: any) => <Text style={[{ fontSize: 14, color: H.ink3 }, style]}>{children}</Text>;
 export const Small = ({ children, style }: any) => <Text style={[{ fontSize: 12, color: H.ink3 }, style]}>{children}</Text>;
-
-const ss = StyleSheet.create({
-  sidebar: {
-    position: 'fixed' as any, top: 0, left: 0, bottom: 0, width: SIDEBAR_W,
-    backgroundColor: H.bg, borderRightWidth: 1, borderRightColor: H.line, zIndex: 200,
-  },
-  inner: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 24, minHeight: '100%' as any },
-  logoRow: { paddingHorizontal: 8, paddingBottom: 16 },
-  logoText: { fontSize: 26, fontWeight: '800', color: H.ink, letterSpacing: -0.8 },
-  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, marginBottom: 20 },
-  modeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: H.success },
-  modeText: { fontSize: 12, fontWeight: '700', color: H.success },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
-  rowIcon: { width: 22 },
-  rowLabel: { fontSize: 14, flex: 1 },
-  sectionLabel: { paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 },
-  sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: H.ink4 },
-  upgradeCard: {
-    marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: H.primaryLight,
-  },
-  upgradeTitle: { fontSize: 14, fontWeight: '800', color: H.primaryDark },
-  upgradeBody: { fontSize: 12, color: H.ink2, marginTop: 4, lineHeight: 16 },
-  upgradeBtn: {
-    marginTop: 12, paddingVertical: 10, borderRadius: 10,
-    backgroundColor: H.primary, alignItems: 'center', justifyContent: 'center',
-  },
-  upgradeBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-});

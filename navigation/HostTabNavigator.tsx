@@ -11,6 +11,7 @@ import { TabBarVisibilityProvider, useTabBarVisibility } from '../contexts/TabBa
 import { VerificationBanner } from '../components/VerificationBanner';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
+import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
@@ -483,7 +484,8 @@ export const HostTabNavigator = () => {
 
   if (hostType === 'agent') {
     return (
-      <TabBarVisibilityProvider>
+      <TabSidebarProvider active={isDesktop}>
+    <TabBarVisibilityProvider>
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
@@ -502,12 +504,14 @@ export const HostTabNavigator = () => {
         ) : null}
       </Tab.Navigator>
       </TabBarVisibilityProvider>
+    </TabSidebarProvider>
     );
   }
 
   if (hostType === 'company') {
     return (
-      <TabBarVisibilityProvider>
+      <TabSidebarProvider active={isDesktop}>
+    <TabBarVisibilityProvider>
       <VerificationBanner />
       <Tab.Navigator
         initialRouteName="Dashboard"
@@ -526,10 +530,12 @@ export const HostTabNavigator = () => {
         ) : null}
       </Tab.Navigator>
       </TabBarVisibilityProvider>
+    </TabSidebarProvider>
     );
   }
 
   return (
+    <TabSidebarProvider active={isDesktop}>
     <TabBarVisibilityProvider>
     <VerificationBanner />
     <Tab.Navigator
@@ -553,5 +559,6 @@ export const HostTabNavigator = () => {
       ) : null}
     </Tab.Navigator>
     </TabBarVisibilityProvider>
+    </TabSidebarProvider>
   );
 };
