@@ -60,7 +60,7 @@ describe('Chat Tier A (CTO-63, Wave 1)', () => {
   it('one inbox with row tags; badge is real unread messages', () => {
     const m = read('screens/shared/MessagesScreen.tsx');
     expect(m).not.toContain('FILTER_TABS.map');
-    expect(m).toContain('chatRowTag(item)');
+    expect(m).toContain('chatRowTag(item as any, isHostMode)');   // fixes-1215b: hosts see "Renter"
     expect(chatRowTag({ id: 'inquiry_1' })).toBe('Host');
     expect(chatRowTag({ id: 'group-9' })).toBe('Group');
     expect(chatRowTag({ id: 'm1', participant: { role: 'renter' } })).toBe('Roommate');

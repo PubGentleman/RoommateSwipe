@@ -7,6 +7,7 @@ import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getGroupMembers, leaveGroup } from '../../services/groupService';
 import { displayNameOf } from '../../utils/displayName';
+import { groupInfoParams } from '../../utils/groupAdmin';
 
 const GRADS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
@@ -167,7 +168,7 @@ export default function WebMyGroupScreen() {
             <H3>Group settings</H3>
             <Sub style={{ marginTop: 6 }}>Manage members, invites, and visibility.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, { groupId: group.id })} />
+              <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, groupInfoParams(group.id))} />
               <Button label={leaving ? 'Leaving…' : 'Leave group'} variant="outline" onPress={onLeave} disabled={leaving} />
             </View>
           </Card>

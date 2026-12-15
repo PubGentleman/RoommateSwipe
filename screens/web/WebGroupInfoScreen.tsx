@@ -8,7 +8,8 @@ import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import WebGroupExtras from '../../components/WebGroupExtras';
-import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode } from '../../services/groupService';
+import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode, removeMember, listGroupBans, unbanGroupMember } from '../../services/groupService';
+import { cleanRouteId, canManageMember } from '../../utils/groupAdmin';
 
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
@@ -52,7 +53,8 @@ export default function WebGroupInfoScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
-  const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
+  // fixes-1215b: a link built without an id ("/group/undefined/info?groupId=…") must fall back to the real groupId.
+  const groupId: string | undefined = cleanRouteId(route?.params?.id) || cleanRouteId(route?.params?.groupId);
 
   const [details, setDetails] = useState<Details | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,6 +62,8 @@ export default function WebGroupInfoScreen() {
   const [busy, setBusy] = useState(false);
   const verificationStatuses = useVerificationStatuses(useMemo(() => (details?.members ?? []).map((m: any) => m.id), [details]));
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [bans, setBans] = useState<{ userId: string; name: string; bannedAt: string | null }[]>([]);
+  const [memberBusy, setMemberBusy] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -70,8 +74,13 @@ export default function WebGroupInfoScreen() {
       const d = await getGroupDetails(user.id, groupId);
       setDetails(d);
       setDiscoverable(!!d.discoverable && d.visibleToHosts !== false);
-      if (d.adminId === user.id && groupSupportsInviteCode(d)) {
+      const meAdmin = d.adminId === user.id || (d.members || []).some((m: any) => m.id === user.id && m.isAdmin);
+      if (meAdmin && groupSupportsInviteCode(d)) {
         try { setInviteCode(await getInviteCode(groupId)); } catch (e: any) { console.warn('[WebGroupInfo] invite code failed', e?.message || e); }
+        try { setBans(await listGroupBans(groupId)); } catch (e: any) { console.warn('[WebGroupInfo] removed list failed', e?.message || e); setBans([]); }
+      } else {
+        setInviteCode(null);
+        setBans([]);
       }
     } catch (e: any) {
       notify(e?.message || 'Could not load group');
@@ -84,8 +93,38 @@ export default function WebGroupInfoScreen() {
 
   const isAdmin = useMemo(() => {
     if (!details || !user) return false;
-    return details.adminId === user.id;
+    return details.adminId === user.id || (details.members || []).some((m: any) => m.id === user.id && m.isAdmin);
   }, [details, user]);
+
+  const onRemoveMember = async (memberId: string, memberName: string) => {
+    if (!user || !groupId || !isAdmin) return;
+    if (!confirmAction(`Remove ${memberName} from ${details?.name || 'this group'}? They lose access to the group and its chat right away. The invite link changes, so they can only come back if you allow it and share the new link.`)) return;
+    setMemberBusy(memberId);
+    try {
+      await removeMember(user.id, groupId, memberId);
+      notify(`${memberName} was removed from the group`);
+      await load();
+    } catch (e: any) {
+      notify(e?.message || 'Could not remove this member');
+    } finally {
+      setMemberBusy(null);
+    }
+  };
+
+  const onAllowBack = async (memberId: string, memberName: string) => {
+    if (!user || !groupId || !isAdmin) return;
+    if (!confirmAction(`Allow ${memberName} back? They can rejoin with the group's current invite link.`)) return;
+    setMemberBusy(memberId);
+    try {
+      await unbanGroupMember(groupId, memberId);
+      notify(`${memberName} can rejoin with the invite link`);
+      setBans((curr) => curr.filter((b) => b.userId !== memberId));
+    } catch (e: any) {
+      notify(e?.message || 'Could not update');
+    } finally {
+      setMemberBusy(null);
+    }
+  };
 
   const inviteUrl = useMemo(() => {
     if (!inviteCode) return '';
@@ -278,6 +317,7 @@ export default function WebGroupInfoScreen() {
             <Pressable
               style={[s.sectionAction, { backgroundColor: C.primary }]}
               onPress={() => { try { navigation.navigate('WebInviteRoommates' as any, { groupId }); } catch { /* no-op */ } }}
+              testID="group-info-invite"
             >
               <Feather name="user-plus" size={13} color="#fff" />
               <Text style={s.sectionActionText}>Invite</Text>
@@ -304,8 +344,44 @@ export default function WebGroupInfoScreen() {
               </View>
               <Text style={s.memberRole}>{m.role || 'renter'}{m.age ? ` · ${m.age}` : ''}</Text>
             </View>
+            {canManageMember({ viewerIsAdmin: isAdmin, viewerId: user?.id, member: m, groupType: details.type }) ? (
+              <Pressable
+                onPress={() => onRemoveMember(m.id, m.name || 'this member')}
+                disabled={memberBusy === m.id}
+                style={[s.removeBtn, memberBusy === m.id && { opacity: 0.5 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${m.name || 'member'} from group`}
+                testID="group-member-remove"
+              >
+                <Feather name="user-minus" size={13} color={RED} />
+                <Text style={s.removeBtnText}>{memberBusy === m.id ? 'Removing…' : 'Remove'}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ))}
+
+        {isAdmin && bans.length > 0 ? (
+          <View style={{ marginTop: 8 }} testID="group-removed-list">
+            <Text style={s.sectionLabel}>REMOVED ({bans.length})</Text>
+            {bans.map((b) => (
+              <View key={b.userId} style={s.memberCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.memberName}>{b.name}</Text>
+                  <Text style={s.memberRole}>Can't rejoin unless you allow it</Text>
+                </View>
+                <Pressable
+                  onPress={() => onAllowBack(b.userId, b.name)}
+                  disabled={memberBusy === b.userId}
+                  style={[s.allowBtn, memberBusy === b.userId && { opacity: 0.5 }]}
+                  accessibilityRole="button"
+                  testID="group-member-allow-back"
+                >
+                  <Text style={s.allowBtnText}>Allow back</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {/* Invite Link */}
         <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>
@@ -384,5 +460,9 @@ const s = StyleSheet.create({
   settingDesc: { fontSize: 12, color: C.ink2, marginTop: 2 },
   toggle: { width: 44, height: 24, borderRadius: 12, justifyContent: 'center' },
   knob: { width: 20, height: 20, borderRadius: 10, position: 'absolute', top: 2 },
+  removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: RED },
+  removeBtnText: { color: RED, fontWeight: '700', fontSize: 13 },
+  allowBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line },
+  allowBtnText: { color: C.ink, fontWeight: '700', fontSize: 13 },
   dangerBtn: { paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderRadius: R.md, marginTop: 24, backgroundColor: 'transparent' },
 });

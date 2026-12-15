@@ -14,7 +14,10 @@ import {
   sendMessage,
   subscribeToMessages,
   markMessagesAsRead,
+  getGroupConversations,
 } from '../../services/messageService';
+import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
+import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
@@ -26,10 +29,17 @@ type Conversation = {
   matchId: string;
   matchType?: string | null;
   compatibilityScore?: number | null;
-  participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null } | null;
+  participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null; role?: string | null } | null;
   lastMessage?: string | null;
   lastMessageAt?: string | null;
   unreadCount?: number;
+  /** fixes-1215b: set for group threads (roommate groups and host listing-inquiry groups); they read/write group_messages. */
+  groupId?: string | null;
+  isGroup?: boolean;
+  memberCount?: number | null;
+  listingId?: string | null;
+  isInquiryThread?: boolean;
+  hostId?: string | null;
 };
 
 type DBMessage = {
@@ -40,7 +50,16 @@ type DBMessage = {
   created_at: string;
   read?: boolean;
   message_type?: string;
+  /** Group threads only: who sent it ("First L."). */
+  sender_name?: string;
 };
+
+function groupRowToDB(m: { id: string; groupId: string; senderId: string; senderName?: string; content: string; createdAt: string; messageType?: string }): DBMessage {
+  return { id: m.id, match_id: 'group-' + m.groupId, sender_id: m.senderId, sender_name: m.senderName, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text' };
+}
+
+const byNewest = (a: { lastMessageAt?: string | null }, b: { lastMessageAt?: string | null }) =>
+  (new Date(b.lastMessageAt || 0).getTime() || 0) - (new Date(a.lastMessageAt || 0).getTime() || 0);
 
 const GRADIENTS: Array<[string, string]> = [
   ['#4ECDC4', '#5B7FFF'],
@@ -129,23 +148,22 @@ export default function WebMessagesScreen() {
     }
     setConvError(null);
     try {
-      const fetcher = isHost ? getHostConversations(user.id) : getConversations(user.id);
-      const raw = (await Promise.race([
+      // fixes-1215b: hosts get BOTH legacy listing-inquiry group threads and 1:1 "Contact host" match threads (the
+      // renter's Contact host creates a match with listing_id, which the host list never read). Everyone also gets
+      // their roommate group chats. A failing group read never hides the 1:1 list.
+      const fetcher = Promise.all([
+        isHost ? getHostConversations(user.id).catch(() => [] as any[]) : Promise.resolve([] as any[]),
+        getConversations(user.id),
+        getGroupConversations(user.id).catch(() => [] as any[]),
+      ]);
+      const [hostGroups, matchConvs, groupConvs] = (await Promise.race([
         fetcher,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000)),
-      ])) as any[];
-      const rows: Conversation[] = isHost
-        ? (raw || []).map((g: any) => ({
-            matchId: g.id,
-            matchType: 'inquiry',
-            participant: g.participant
-              ? { id: g.participant.id, full_name: displayNameOf(g.participant, ''), avatar_url: g.participant.avatar_url, city: null }
-              : { id: undefined, full_name: g.name || 'Renter', avatar_url: g.avatar || null, city: g.listingAddress || null },
-            lastMessage: g.lastMessage || '',
-            lastMessageAt: g.timestamp || null,
-            unreadCount: g.unread || 0,
-          }))
-        : (raw as Conversation[]);
+      ])) as [any[], any[], any[]];
+      const direct: Conversation[] = isHost
+        ? (mergeHostInbox(user.id, hostGroups, matchConvs, (p, f) => displayNameOf(p, f)) as Conversation[])
+        : ((matchConvs || []) as Conversation[]);
+      const rows: Conversation[] = [...direct, ...((groupConvs || []) as Conversation[])].sort(byNewest);
       setConversations(rows);
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
@@ -157,7 +175,7 @@ export default function WebMessagesScreen() {
     } finally {
       setConvLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, isHost]);
 
   useFocusEffect(useCallback(() => { loadConversations(); }, [loadConversations]));
 
@@ -186,11 +204,56 @@ export default function WebMessagesScreen() {
   const activeMatchRef = useRef<string | null>(null);
   useEffect(() => { activeMatchRef.current = activeMatchId; }, [activeMatchId]);
 
+  // fixes-1215b: group threads (roommate group chats + listing-inquiry groups) use group_messages.
+  const activeGroupId = useMemo(
+    () => conversations.find((c) => c.matchId === activeMatchId)?.groupId || null,
+    [conversations, activeMatchId],
+  );
+
+  const reloadGroupMessages = useCallback(async (groupId: string, threadId: string) => {
+    const rows = await getGroupMessages(groupId, { limit: 200 });
+    if (activeMatchRef.current !== threadId) return;
+    setMessages(rows.map(groupRowToDB));
+  }, []);
+
+  useEffect(() => {
+    if (!activeMatchId || !user?.id || !activeGroupId) return;
+    const threadId = activeMatchId;
+    const groupId = activeGroupId;
+    let cancelled = false;
+    setMsgError(null);
+    setMsgLoading(true);
+    setMessages([]);
+    reloadGroupMessages(groupId, threadId)
+      .catch((e: any) => { if (!cancelled && activeMatchRef.current === threadId) setMsgError(e?.message || 'Could not load messages'); })
+      .finally(() => { if (!cancelled && activeMatchRef.current === threadId) setMsgLoading(false); });
+    markGroupMessagesAsRead(user.id, groupId)
+      .then(() => { if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, unreadCount: 0 } : c))); })
+      .catch(() => { /* no-op */ });
+    const sub = subscribeToGroupMessages(groupId, (incoming) => {
+      if (cancelled || activeMatchRef.current !== threadId) return;
+      const row = groupRowToDB(incoming);
+      setMessages((curr) => {
+        if (curr.some((m) => m.id === row.id)) return curr;
+        const tempIdx = curr.findIndex((m) => m.id.startsWith('temp-') && m.sender_id === row.sender_id && m.content === row.content);
+        if (tempIdx >= 0) { const next = curr.slice(); next[tempIdx] = row; return next; }
+        return [...curr, row];
+      });
+      setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: row.content, lastMessageAt: row.created_at } : c)));
+      if (row.sender_id !== user.id) markGroupMessagesAsRead(user.id, groupId).catch(() => { /* no-op */ });
+    });
+    return () => {
+      cancelled = true;
+      try { sub.unsubscribe(); } catch { /* no-op */ }
+    };
+  }, [activeMatchId, activeGroupId, user?.id, reloadGroupMessages]);
+
   useEffect(() => {
     if (!activeMatchId || !user?.id) {
       setMessages([]);
       return;
     }
+    if (activeGroupId || activeMatchId.startsWith('group-') || activeMatchId.startsWith('conv-interest-')) return;   // group thread: handled above
     let cancelled = false;
     setMsgError(null);
     setMsgLoading(true);
@@ -234,7 +297,7 @@ export default function WebMessagesScreen() {
       cancelled = true;
       try { (cleanup as any)?.(); } catch { /* no-op */ }
     };
-  }, [activeMatchId, user?.id]);
+  }, [activeMatchId, activeGroupId, user?.id]);
 
   useEffect(() => {
     if (messages.length > 0 && scrollRef.current) {
@@ -276,6 +339,16 @@ export default function WebMessagesScreen() {
     setMessages((curr) => [...curr, optimistic]);
     setDraft('');
     try {
+      if (activeGroupId) {
+        const threadId = activeMatchId;
+        await sendGroupMessage(user.id, activeGroupId, text);
+        setConversations((curr) =>
+          curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: text, lastMessageAt: optimistic.created_at } : c)),
+        );
+        // The insert returns nothing; the realtime echo usually swaps the temp row, and this reload makes sure it does.
+        reloadGroupMessages(activeGroupId, threadId).catch(() => { /* keep the optimistic row */ });
+        return;
+      }
       const saved = (await sendMessage(user.id, activeMatchId, text)) as DBMessage;
       setMessages((curr) => {
         const hasReal = curr.some((m) => m.id === saved.id);
@@ -297,7 +370,7 @@ export default function WebMessagesScreen() {
       setSending(false);
       try { inputRef.current?.focus(); } catch { /* no-op */ }
     }
-  }, [draft, user?.id, activeMatchId, sending]);
+  }, [draft, user?.id, activeMatchId, activeGroupId, sending, reloadGroupMessages]);
 
   const otherUserId = activeConv?.participant?.id;
   const otherName = displayNameOf(activeConv?.participant, 'this person');
@@ -396,7 +469,7 @@ export default function WebMessagesScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
                         <Text style={s.rowName} numberOfLines={1}>{name}</Text>
                         <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink3, borderWidth: 1, borderColor: C.line, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">
-                          {chatRowTag({ id: c.matchId, isInquiryThread: !!((c as any).hostId || (c as any).isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle), isGroup: !!(c as any).groupId })}
+                          {chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost)}
                         </Text>
                       </View>
                       <Text style={[s.rowTime, c.unreadCount ? { color: C.primary, fontWeight: '700' } : null]}>
@@ -432,11 +505,23 @@ export default function WebMessagesScreen() {
                     {displayNameOf(activeConv.participant, 'Unknown')}
                   </Text>
                   <Text style={{ fontSize: 13, color: C.ink3 }}>
-                    {activeConv.participant?.city || activeConv.matchType || ''}
+                    {activeConv.isGroup
+                      ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
+                      : (activeConv.participant?.city || (activeConv.listingId ? 'Listing inquiry' : activeConv.matchType) || '')}
                   </Text>
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                {activeConv.isGroup && activeConv.groupId ? (
+                  <Pressable
+                    onPress={() => { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } }}
+                    style={s.safetyBtn}
+                    accessibilityRole="button"
+                    testID="chat-group-info"
+                  >
+                    <Text style={s.safetyBtnText}>Group info</Text>
+                  </Pressable>
+                ) : null}
                 {typeof activeConv.compatibilityScore === 'number' ? (
                   <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
                 ) : null}
@@ -468,18 +553,20 @@ export default function WebMessagesScreen() {
               ) : (
                 messages.map((m) => {
                   const isMe = m.sender_id === user.id;
+                  const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
                   return (
                     <Bubble
                       key={m.id}
                       side={isMe ? 'me' : 'them'}
                       avatar={!isMe ? (
                         <Avatar
-                          initials={initialsFor(displayNameOf(activeConv.participant, ''))}
+                          initials={initialsFor(senderLabel || displayNameOf(activeConv.participant, ''))}
                           size={32}
-                          gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
+                          gradient={pickGradient(senderLabel ? m.sender_id : (activeConv.participant?.id || activeConv.matchId))}
                         />
                       ) : undefined}
                     >
+                      {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel + '\n'}</Text> : null}
                       {m.content}
                       <Text style={[s.bubbleTime, isMe ? { color: 'rgba(255,255,255,0.7)' } : null]}>
                         {formatBubbleTime(m.created_at)}
@@ -553,6 +640,7 @@ const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: Rea
 );
 
 const s = StyleSheet.create({
+  senderName: { fontSize: 12, fontWeight: '700', color: C.primary },
   layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg },
   list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column' },
   listHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: C.line },

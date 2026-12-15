@@ -1,0 +1,4 @@
+-- Rollback fixes-1215b 03: restores the two [TEST] listings' previous (wrong, non-NYC) location values.
+-- listings_nyc_guard (02) refuses non-NYC values, so run this AFTER rolling back 02.
+update public.listings set address = '200 7th Avenue', city = 'Baltimore', state = 'MD', zip_code = '21225', coordinates = '{"lat": 39.2278829, "lng": -76.6165094}'::jsonb, transit_info = null::jsonb where id = '55a31d0b-93d9-4710-a609-42eb513b2ace';
+update public.listings set address = '700 Franklin Avenue', city = 'Franklin Square', state = 'NY', zip_code = '11010', coordinates = '{"lat": 40.6899805, "lng": -73.6863399}'::jsonb, transit_info = '{"stops": [], "source": "mta-gtfs", "fetchedAt": "2026-12-15T18:06:41.232Z", "noTransitNearby": true}'::jsonb where id = '6857fdb9-1bbf-45ad-8c7c-debefc4a0bb5';

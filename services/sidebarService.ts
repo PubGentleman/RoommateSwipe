@@ -40,7 +40,11 @@ export async function loadHostWeek(user: any): Promise<HostWeekData> {
   const [active, apps, convs, analytics] = await Promise.all([
     orNull(countActiveListings(user.id)),
     orNull(interestCardsForHost(user.id).then((c) => countNewApplications(c as any[]))),
-    orNull(getHostConversations(user.id).then((c) => sumUnread(c as any[]))),
+    // fixes-1215b: host unread = listing-inquiry group threads + 1:1 "Contact host" threads (matches).
+    orNull(Promise.all([
+      getHostConversations(user.id).catch(() => [] as any[]),
+      getConversations(user.id),
+    ]).then(([groups, direct]) => sumUnread(groups as any[]) + sumUnread(direct as any[]))),
     orNull(loadHostAnalytics(7)),
   ]);
   return {

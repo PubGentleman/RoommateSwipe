@@ -85,7 +85,7 @@ export default function WebActivityFeedScreen() {
     const rest = m[2];
     try {
       if (target === 'chat') nav.navigate('WebChat' as any, { matchId: rest });
-      else if (target === 'group') nav.navigate('WebGroupInfo' as any, { groupId: rest });
+      else if (target === 'group') nav.navigate('WebGroupInfo' as any, { id: rest, groupId: rest });
       else if (target === 'listing') nav.navigate('WebListingDetail' as any, { listingId: rest });
       else if (target === 'profile') {
         const isHostView = user?.role === 'host' || user?.role === 'agent' || user?.role === 'company';

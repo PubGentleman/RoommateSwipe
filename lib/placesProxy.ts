@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { nycFirst } from '../utils/nycAddress';
 
 /**
  * Google Places through the server-side `places-proxy` Edge Function, which holds the Google key as a Supabase secret
@@ -37,10 +38,16 @@ async function callProxy(body: Record<string, unknown>): Promise<any | null> {
   }
 }
 
-export async function placesAutocomplete(input: string): Promise<PlaceSuggestion[]> {
+export async function placesAutocomplete(input: string, opts?: { region?: 'nyc' }): Promise<PlaceSuggestion[]> {
+  const list = await placesAutocompleteRaw(input, opts);
+  return opts?.region === 'nyc' ? nycFirst(list) : list;
+}
+
+async function placesAutocompleteRaw(input: string, opts?: { region?: 'nyc' }): Promise<PlaceSuggestion[]> {
   const q = (input || '').trim();
   if (q.length < 3) return [];
-  const data = await callProxy({ action: 'autocomplete', input: q });
+  // fixes-1215b: region 'nyc' = street addresses inside New York City only (listing wizard). An older proxy ignores it.
+  const data = await callProxy(opts?.region ? { action: 'autocomplete', input: q, region: opts.region } : { action: 'autocomplete', input: q });
   if (!data || data.status !== 'OK' || !Array.isArray(data.predictions)) return [];
   return data.predictions
     .filter((p: any) => p && typeof p.place_id === 'string')

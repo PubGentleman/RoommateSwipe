@@ -161,7 +161,11 @@ export const MessagesScreen = () => {
         name: displayNameOf(sc.participant, 'Unknown'),
         photo: sc.participant?.avatar_url || undefined,
         online: false,
-      },
+        // fixes-1215b: role drives the row tag (hosts were tagged "Roommate").
+        role: sc.participant?.role || undefined,
+      } as any,
+      // fixes-1215b: "Contact host" threads carry the listing; the host inbox shows them.
+      listingId: sc.listingId || undefined,
       lastMessage: sc.lastMessage || 'You matched!',
       timestamp: safeDate(sc.lastMessageAt),
       unread: sc.unreadCount || 0,
@@ -304,7 +308,9 @@ export const MessagesScreen = () => {
         if (isHostMode) {
           return (
             (c.id.startsWith('conv-interest-') && c.hostId === user.id) ||
-            (c.isInquiryThread && c.hostId === user.id)
+            (c.isInquiryThread && c.hostId === user.id) ||
+            // fixes-1215b: renter "Contact host" threads are 1:1 matches (conv_<matchId>) that carry the listing id.
+            (c.id.startsWith('conv_') && !!(c as any).listingId)
           );
         } else if (isPlaceSeeker()) {
           return (
@@ -717,7 +723,7 @@ export const MessagesScreen = () => {
                 {item.participant.name}
               </Text>
               <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, borderWidth: 1, borderColor: theme.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }} testID="chat-row-tag">
-                {chatRowTag(item)}
+                {chatRowTag(item as any, isHostMode)}
               </Text>
             </View>
             <Text style={[styles.convTime, hasUnread && styles.convTimeUnread]}>

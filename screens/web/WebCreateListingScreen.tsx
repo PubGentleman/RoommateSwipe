@@ -27,6 +27,7 @@ import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
+import { nycAddressError, NYC_BOUNDS } from '../../utils/nycAddress';
 import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote, openRoomsFor } from '../../utils/roomFlow';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
@@ -244,6 +245,9 @@ export default function WebCreateListingScreen() {
         const ac = new w.google.maps.places.Autocomplete(node, {
           types: ['address'],
           componentRestrictions: { country: ['us'] },
+          // fixes-1215b: NYC-only suggestions.
+          bounds: NYC_BOUNDS,
+          strictBounds: true,
           fields: ['address_components', 'formatted_address', 'geometry', 'name'],
         });
         ac.addListener('place_changed', () => {
@@ -269,6 +273,8 @@ export default function WebCreateListingScreen() {
             '';
           const state = get('administrative_area_level_1', true);
           const zip = get('postal_code');
+          const nycErr = nycAddressError({ city, state, zip });
+          if (nycErr) { setError(nycErr); setMissingFields(['city', 'state', 'zip']); return; }
           setForm((prev) => ({
             ...prev,
             address: street || prev.address,
@@ -302,7 +308,7 @@ export default function WebCreateListingScreen() {
     const seq = ++addrSeq.current;
     if (q.length < 4) { setAddrSuggestions([]); return; }
     const t = setTimeout(() => {
-      placesAutocomplete(q).then((r) => { if (seq === addrSeq.current) setAddrSuggestions(r); }).catch(() => {});
+      placesAutocomplete(q, { region: 'nyc' }).then((r) => { if (seq === addrSeq.current) setAddrSuggestions(r); }).catch(() => {});
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -314,6 +320,16 @@ export default function WebCreateListingScreen() {
     setAddrSuggestions([]);
     const d = await placeDetails(sug.placeId);
     if (!d) { set('address', sug.mainText || sug.description); return; }
+    // fixes-1215b: a non-NYC pick is refused right away (city/state/ZIP are not filled in).
+    const nycErr = nycAddressError({ city: d.city, state: d.state, zip: d.zip });
+    if (nycErr) {
+      set('address', d.street || sug.mainText || '');
+      setError(`${sug.description}: ${nycErr}`);
+      setMissingFields(['city', 'state', 'zip']);
+      return;
+    }
+    setError(null);
+    setMissingFields([]);
     setForm((prev) => ({
       ...prev,
       address: d.street || sug.mainText || prev.address,
@@ -591,6 +607,9 @@ export default function WebCreateListingScreen() {
       if (!form.city.trim()) missing.push('city');
       if (!form.state.trim()) missing.push('state');
       if (!form.zip.trim()) missing.push('zip');
+      // fixes-1215b: NYC only (the server refuses other places too; see utils/nycAddress).
+      const nycErr = missing.length === 0 ? nycAddressError({ city: form.city, state: form.state, zip: form.zip }) : null;
+      if (nycErr) return { error: nycErr, missing: ['city', 'state', 'zip'] };
     } else if (s === 4) {
       if (form.photos.length === 0) missing.push('photos');
     } else if (s === 5) {

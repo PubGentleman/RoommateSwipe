@@ -50,8 +50,9 @@ export async function getConversations(userId: string) {
       status,
       compatibility_score,
       created_at,
-      user1:users!user_id_1(id, display_name, avatar_url, city),
-      user2:users!user_id_2(id, display_name, avatar_url, city)
+      listing_id,
+      user1:users!user_id_1(id, display_name, avatar_url, city, role),
+      user2:users!user_id_2(id, display_name, avatar_url, city, role)
     `)
     .eq('status', 'matched')
     .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
@@ -92,6 +93,9 @@ export async function getConversations(userId: string) {
       matchType: match.match_type,
       compatibilityScore: match.compatibility_score,
       participant: otherUser,
+      // fixes-1215b: "Contact host" threads are matches with a listing_id. Callers use this to show them in the host
+      // inbox and to tag them "Host" for the renter.
+      listingId: match.listing_id || null,
       lastMessage: lastMsg?.content || null,
       lastMessageAt: lastMsg?.created_at || match.created_at,
       unreadCount: unreadByMatch.get(match.id) || 0,
@@ -469,6 +473,55 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
     console.warn('[messageService] Failed to load host conversations:', e);
     return [];
   }
+}
+
+/**
+ * fixes-1215b: roommate group chats for the web Messages list. Groups I'm an active member of (not listing inquiry
+ * groups, not archived), with the last message and my unread count. RLS (is_group_member) already limits
+ * group_messages to active members, so a removed or departed member gets nothing here.
+ * Row shape matches getConversations; matchId is 'group-<id>' (same id the phone uses, see utils/chatRoute).
+ */
+export async function getGroupConversations(userId: string): Promise<any[]> {
+  if (!userId) return [];
+  const { data: memberships, error } = await supabase
+    .from('group_members')
+    .select('group_id, role, groups:group_id(id, name, type, is_archived, max_members, created_at, updated_at)')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .limit(100);
+  if (error) throw error;
+  const groups = (memberships || [])
+    .map((m: any) => (Array.isArray(m.groups) ? m.groups[0] : m.groups))
+    .filter((g: any) => g?.id && g.type !== 'listing_inquiry' && !g.is_archived);
+  if (groups.length === 0) return [];
+  const ids = groups.map((g: any) => g.id);
+  const [lastRes, unreadRes, countRes] = await Promise.all([
+    supabase.from('group_messages').select('id, group_id, sender_id, content, created_at').in('group_id', ids)
+      .is('deleted_at', null).order('created_at', { ascending: false }).limit(500),
+    supabase.from('group_messages').select('id, group_id').in('group_id', ids).neq('sender_id', userId)
+      .is('deleted_at', null).not('read_by', 'cs', '{' + userId + '}').limit(1000),
+    supabase.from('group_members').select('group_id').in('group_id', ids).eq('status', 'active'),
+  ]);
+  const last = new Map<string, any>();
+  for (const m of lastRes.data || []) if (!last.has(m.group_id)) last.set(m.group_id, m);
+  const unread = new Map<string, number>();
+  for (const m of unreadRes.data || []) unread.set(m.group_id, (unread.get(m.group_id) || 0) + 1);
+  const members = new Map<string, number>();
+  for (const m of countRes.data || []) members.set(m.group_id, (members.get(m.group_id) || 0) + 1);
+  return groups.map((g: any) => {
+    const lm = last.get(g.id);
+    return {
+      matchId: 'group-' + g.id,
+      groupId: g.id,
+      isGroup: true,
+      matchType: 'group',
+      participant: { id: undefined, display_name: g.name || 'Group chat', avatar_url: null, city: null },
+      memberCount: members.get(g.id) || null,
+      lastMessage: lm?.content || null,
+      lastMessageAt: lm?.created_at || g.updated_at || g.created_at,
+      unreadCount: unread.get(g.id) || 0,
+    };
+  });
 }
 
 export async function searchMessages(userId: string, query: string, limit = 20) {

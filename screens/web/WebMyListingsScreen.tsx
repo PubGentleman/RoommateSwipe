@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, H1, Sub, H } from './host/_shell';
 import { notify } from './_actions';
 import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
+import { countListingInquiries } from '../../utils/hostInbox';
 import { supabase } from '../../lib/supabase';
 import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates';
 import { ListingCard, getStatus, type Status } from './host/_listingCard';
@@ -58,16 +59,17 @@ export default function WebMyListingsScreen() {
       const views: Record<string, number> = {};
       const inq: Record<string, number> = {};
       if (ids.length > 0) {
-        const [statsRes, cardsRes] = await Promise.all([
+        // fixes-1215b: inquiries = distinct renters with an interest card OR a "Contact host" thread (match with listing_id).
+        const [statsRes, cardsRes, matchesRes] = await Promise.all([
           supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids),
-          supabase.from('interest_cards').select('listing_id').in('listing_id', ids),
+          supabase.from('interest_cards').select('listing_id, sender_id').in('listing_id', ids),
+          supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids)
+            .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`),
         ]);
         for (const r of statsRes.data || []) {
           if (r.listing_id) views[r.listing_id] = r.unique_viewers || 0;
         }
-        for (const c of cardsRes.data || []) {
-          if (c.listing_id) inq[c.listing_id] = (inq[c.listing_id] || 0) + 1;
-        }
+        Object.assign(inq, countListingInquiries(user.id, cardsRes.data || [], matchesRes.data || []));
       }
       if (myReq !== reqIdRef.current) return;
       setListings((list || []).map((l: any) => mapListingToProperty(l, user.name)));

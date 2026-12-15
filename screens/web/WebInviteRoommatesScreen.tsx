@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getMyReferralCode, getReferralLink, trackLinkShare, getMyReferrals } from '../../services/referralService';
 import { getGroup, getInviteCode } from '../../services/groupService';
 import { displayNameOf } from '../../utils/displayName';
+import { cleanRouteId, groupInviteUrl } from '../../utils/groupAdmin';
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
@@ -23,33 +24,42 @@ export default function WebInviteRoommatesScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
-  const groupId: string | undefined = route.params?.groupId;
+  const groupId: string | undefined = cleanRouteId(route.params?.groupId);
 
   const [link, setLink] = useState('');
   const [groupName, setGroupName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [referrals, setReferrals] = useState<any[]>([]);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
+    setLinkNote(null);
     try {
       if (groupId) {
+        // fixes-1215b: a group invite shows the GROUP link (/groups/accept?code=…), never the personal referral link
+        // (the old code checked a stale `link` and always replaced it with the referral link).
+        let inviteErr: string | null = null;
         const [grp, code] = await Promise.all([
           getGroup(groupId).catch(() => null),
-          getInviteCode(groupId).catch(() => null),
+          getInviteCode(groupId).catch((e: any) => { inviteErr = e?.message || null; return null; }),
         ]);
         setGroupName((grp as any)?.name || null);
         if (code) {
-          const origin = (typeof window !== 'undefined' && window.location?.origin) || 'https://rhomeapp.io';
-          setLink(`${origin}/groups/accept?code=${code}`);
+          const origin = (typeof window !== 'undefined' && window.location?.origin) || null;
+          setLink(groupInviteUrl(origin, code));
+        } else {
+          setLink('');
+          setLinkNote(inviteErr && /admin/i.test(inviteErr)
+            ? 'Only the group admin can share the invite link. Ask your admin to send it to the people you want to add.'
+            : (inviteErr || 'Could not get the group invite link. Please try again.'));
         }
+        return;
       }
-      if (!link) {
-        const code = await getMyReferralCode(user.id);
-        setLink(getReferralLink(code));
-      }
+      const code = await getMyReferralCode(user.id);
+      setLink(getReferralLink(code));
       const refs = await getMyReferrals(user.id).catch(() => []);
       setReferrals(refs || []);
     } catch (e: any) {
@@ -65,7 +75,7 @@ export default function WebInviteRoommatesScreen() {
     if (!link) return;
     const ok = await copyToClipboard(link);
     notify(ok ? 'Link copied' : 'Copy failed — link is shown below');
-    if (user && ok) trackLinkShare(user.id, 'copy').catch(() => null);
+    if (user && ok && !groupId) trackLinkShare(user.id, 'copy').catch(() => null);
   };
 
   const onShare = async () => {
@@ -73,7 +83,7 @@ export default function WebInviteRoommatesScreen() {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) {
       try {
         await (navigator as any).share({ title: 'Join me on Rhome', text: 'Find roommates with me on Rhome', url: link });
-        if (user) trackLinkShare(user.id, 'native').catch(() => null);
+        if (user && !groupId) trackLinkShare(user.id, 'native').catch(() => null);
         return;
       } catch { /* fall back to copy */ }
     }
@@ -112,10 +122,11 @@ export default function WebInviteRoommatesScreen() {
         ) : (
           <>
             <View style={s.linkBox}>
-              <Text style={s.linkText} numberOfLines={1}>{link || '—'}</Text>
+              <Text style={s.linkText} numberOfLines={1} testID="invite-link-text">{link || '—'}</Text>
             </View>
+            {linkNote ? <Text style={[s.introText, { marginBottom: 12 }]} testID="invite-link-note">{linkNote}</Text> : null}
 
-            <View style={s.actionRow}>
+            {link ? <View style={s.actionRow}>
               <Pressable onPress={onShare} style={[s.shareBtn, { backgroundColor: C.primary }]}>
                 <Feather name="share-2" size={14} color="#fff" />
                 <Text style={s.shareText}>Share link</Text>
@@ -124,7 +135,7 @@ export default function WebInviteRoommatesScreen() {
                 <Feather name="copy" size={14} color={C.ink2} />
                 <Text style={s.copyText}>Copy</Text>
               </Pressable>
-            </View>
+            </View> : null}
 
             {!groupId && total > 0 ? (
               <>

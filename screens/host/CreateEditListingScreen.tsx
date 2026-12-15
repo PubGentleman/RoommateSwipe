@@ -116,6 +116,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { LIGHT as ROOMS_LIGHT, DARK as ROOMS_DARK, Chip as RoomsChip } from '../../components/wholeApartment/ui';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
+import { nycAddressError } from '../../utils/nycAddress';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput } from '../../utils/roomsForRent';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
@@ -1001,6 +1002,11 @@ export const CreateEditListingScreen = () => {
           await showAlert({ title: 'Required', message: 'Please enter an address', variant: 'warning' });
           return false;
         }
+        {
+          // fixes-1215b: NYC only (the server refuses other places too).
+          const nycErr = nycAddressError({ city, state, zip: zipCode });
+          if (nycErr) { await showAlert({ title: 'NYC only', message: nycErr, variant: 'warning' }); return false; }
+        }
         return true;
       case 'details':
         if (!title.trim()) {
@@ -1122,6 +1128,7 @@ export const CreateEditListingScreen = () => {
       if (!dc.ok) return { failedStep: 'pricing', message: dc.message || 'Please check the security deposit' };
     }
     if (!city.trim()) return { failedStep: 'location', message: 'Please enter a city' };
+    { const nycErr = nycAddressError({ city, state, zip: zipCode }); if (nycErr) return { failedStep: 'location', message: nycErr }; }
     if (isCompanyHost && !assignedAgentId) return { failedStep: 'agent', message: 'Please assign an agent' };
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: roomFlowError({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open' };

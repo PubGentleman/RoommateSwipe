@@ -68,6 +68,8 @@ export function leaseTermLabel(raw: unknown): string {
 export function friendlyListingSaveError(e: any): string | null {
   const code = String(e?.code ?? '');
   const msg = String(e?.message ?? '');
+  // fixes-1215b: the NYC-only address guard (listings_nyc_guard) already words its error for people.
+  if (/NYC-only/i.test(msg)) return msg;
   if (code === '23514' || /violates check constraint/i.test(msg)) {
     if (/lease_term/i.test(msg)) return 'Please choose a lease term: Month-to-Month, 6 Months, 12 Months or 24 Months.';
     if (/pet_policy/i.test(msg)) return 'Please choose a pet policy from the list.';

@@ -995,6 +995,22 @@ export async function removeMember(userId: string, groupId: string, targetUserId
   if (error) throw new Error(error.message);
 }
 
+/** fixes-1215b: people an admin removed from this group (admin only; draft fixes-1215b/01). [] before that draft is applied. */
+export async function listGroupBans(groupId: string): Promise<{ userId: string; name: string; bannedAt: string | null }[]> {
+  const { data, error } = await supabase.rpc('list_group_bans', { p_group_id: groupId });
+  if (error) {
+    if (error.code === 'PGRST202' || /could not find the function/i.test(String(error.message || ''))) return [];
+    throw new Error(error.message);
+  }
+  return (Array.isArray(data) ? data : []).map((r: any) => ({ userId: r.user_id, name: r.display_name || 'Member', bannedAt: r.banned_at || null }));
+}
+
+/** fixes-1215b: let a removed person back in (they still need the current invite link). Admin only (unban_group_member). */
+export async function unbanGroupMember(groupId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('unban_group_member', { p_group_id: groupId, p_user_id: userId });
+  if (error) throw new Error(error.message);
+}
+
 export async function setGroupDiscoverable(groupId: string, discoverable: boolean): Promise<void> {
   const { error } = await supabase
     .from('groups')
