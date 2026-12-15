@@ -175,6 +175,8 @@ export async function getListings(filters?: {
   roomType?: string;
   cursor?: string | null;
   pageSize?: number;
+  /** The viewer: their own listing(s) are never shown back to them in Explore (hosts in renter mode, draft 191). */
+  excludeHostId?: string | null;
 }): Promise<{ data: any[]; hasMore: boolean }> {
   const limit = filters?.pageSize || 20;
   const applyFilters = (q: any) => {
@@ -184,6 +186,7 @@ export async function getListings(filters?: {
     if (filters?.maxRent) q = q.lte('rent', filters.maxRent);
     if (filters?.bedrooms) q = q.eq('bedrooms', filters.bedrooms);
     if (filters?.roomType) q = q.eq('room_type', filters.roomType);
+    if (filters?.excludeHostId) q = q.neq('host_id', filters.excludeHostId);
     return q;
   };
   let query = applyFilters(supabase.from('listings').select('*'))

@@ -25,3 +25,11 @@ export const FEATURE_FLAG_DEFAULTS = {
  * Edge Functions and the app both read this one constant (client: constants/featureFlags.ts).
  */
 export const GENDER_PREFERENCES_ENABLED = true;
+
+/**
+ * Host roommate profile ("Show my roommate profile" for hosts in renter mode; Errol, Dec 14 2026). Default FALSE until draft 191
+ * (users.roommate_profile_visible + RPCs) is applied in production; flip to true in the same release as that migration.
+ * While false: the switch is hidden, every roommate query keeps role = 'renter', and no query touches the new column.
+ * The app can also be turned on per build with EXPO_PUBLIC_HOST_ROOMMATE_PROFILE_ENABLED=true (constants/hostRoommateFlag.ts).
+ */
+export const HOST_ROOMMATE_PROFILE_ENABLED = false;

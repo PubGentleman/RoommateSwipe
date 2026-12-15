@@ -124,8 +124,8 @@ export default function WebExploreScreen() {
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapZoom, setMapZoom] = useState(3);
-  const { listings, state: loadState, error: loadError, reload } = useWebListings();
   const { user } = useAuth();
+  const { listings, state: loadState, error: loadError, reload } = useWebListings({ excludeHostId: (user as any)?.id ?? null });
   const myTransit = useMyTransit();
   const myFit = useMyApartmentFit();
   const ownName = ownNameParts(user);

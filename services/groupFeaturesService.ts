@@ -78,7 +78,7 @@ export type SuggestedListing = {
 export type VoteValue = 'yes' | 'maybe' | 'no';
 export type VoteTally = { yes: number; maybe: number; no: number; mine: VoteValue | null };
 
-const LISTING_COLS = 'id, title, neighborhood, city, rent, price, bedrooms, room_type, listing_type, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
+const LISTING_COLS = 'id, host_id, title, neighborhood, city, rent, price, bedrooms, room_type, listing_type, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
 
 function toSuggested(l: any, m?: any): SuggestedListing {
   const sb = m?.score_breakdown || {};
@@ -123,6 +123,9 @@ export async function getGroupApartmentSuggestions(group: { id: string; city?: s
     .limit(30);
   if (error) throw new Error(error.message);
   const ids = (matches || []).map((m: any) => m.listing_id);
+  // Never suggest a listing owned by a member of this group (a host with a roommate profile, draft 191).
+  const { data: memberRows } = await supabase.from('group_members').select('user_id').eq('group_id', group.id).eq('status', 'active');
+  const memberHostIds = new Set<string>((memberRows || []).map((r: any) => String(r.user_id)));
   let out: SuggestedListing[] = [];
   if (ids.length) {
     const { data: ls, error: le } = await supabase.from('listings').select(LISTING_COLS).in('id', ids);
@@ -130,7 +133,7 @@ export async function getGroupApartmentSuggestions(group: { id: string; city?: s
     const byId = new Map((ls || []).map((l: any) => [l.id, l]));
     out = (matches || [])
       .map((m: any) => ({ m, l: byId.get(m.listing_id) }))
-      .filter((x: any) => x.l && x.l.is_active && !x.l.is_rented && !x.l.is_paused)
+      .filter((x: any) => x.l && x.l.is_active && !x.l.is_rented && !x.l.is_paused && !memberHostIds.has(String(x.l.host_id)))
       .map((x: any) => toSuggested(x.l, x.m));
   }
   if (out.length < 6) {
@@ -145,7 +148,7 @@ export async function getGroupApartmentSuggestions(group: { id: string; city?: s
     if (group.budget_max) q = q.lte('rent', group.budget_max * size);
     const { data: fits } = await q;
     const have = new Set(out.map((s) => s.id));
-    for (const l of fits || []) if (!have.has((l as any).id)) out.push(toSuggested(l));
+    for (const l of fits || []) if (!have.has((l as any).id) && !memberHostIds.has(String((l as any).host_id))) out.push(toSuggested(l));
   }
   return attachGroupFit(group.id, out);
 }

@@ -5,6 +5,8 @@ import { RoommateProfile } from '../types/models';
 import { USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { displayNameOf } from './displayName';
 import { filterRoommateCandidateIds } from '../services/roommateGenderFilter';
+import { HOST_ROOMMATE_PROFILE_ENABLED } from '../constants/hostRoommateFlag';
+import { ROOMMATE_CANDIDATE_OR_FILTER } from '../supabase/functions/_shared/hostRoommate';
 export async function getSuggestedGroupMembers(
   groupId: string,
   currentUserId: string,
@@ -39,7 +41,8 @@ export async function getSuggestedGroupMembers(
   const { data: candidates } = await supabase
     .from('users')
     .select(USER_WITH_PROFILE_PUBLIC_SELECT)
-    .eq('role', 'renter')
+    // Renters plus opted-in hosts (draft 191), same rule as the Roommates deck.
+    .or(HOST_ROOMMATE_PROFILE_ENABLED ? ROOMMATE_CANDIDATE_OR_FILTER : 'role.eq.renter')
     .eq('onboarding_step', 'complete')
     .not('id', 'in', `(${excludeIds.join(',')})`)
     .limit(30);

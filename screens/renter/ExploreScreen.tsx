@@ -391,7 +391,7 @@ export const ExploreScreen = () => {
       let usedSupabase = false;
       try {
         const result = await Promise.race([
-          getListings({ ...(activeCity ? { city: activeCity } : {}), cursor: cursor || undefined, pageSize: LISTINGS_PAGE_SIZE }),
+          getListings({ ...(activeCity ? { city: activeCity } : {}), cursor: cursor || undefined, pageSize: LISTINGS_PAGE_SIZE, excludeHostId: user?.id }),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
         ]);
         if (result && result.data && result.data.length > 0) {
