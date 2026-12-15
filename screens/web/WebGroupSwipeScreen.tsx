@@ -102,7 +102,7 @@ export default function WebGroupSwipeScreen() {
   const undo = async () => {
     if (!last || !user) return;
     if (typeof hasActiveUndoPass === 'function' && !hasActiveUndoPass()) {
-      notify('Undo is part of Rhome Plus and Elite. Undo passes are coming soon.');
+      notify('Undo is part of Rhome Elite. Undo passes are coming soon.');
       return;
     }
     setBusy(true);

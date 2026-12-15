@@ -78,12 +78,16 @@ import InsightChip from '../../components/InsightChip';
 import { generateAlgorithmicInsights, selectCardInsight, getEnhancedInsight, QuickInsight } from '../../services/quickInsightService';
 import { getCachedOrGenerateInsight, getCachedDeckRanking } from '../../services/piMatchingService';
 import { DailyQuestionCard } from '../../components/DailyQuestionCard';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
+import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
@@ -190,10 +194,11 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
   barPct: { fontSize: 10, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
 
-export const RoommatesScreen = () => {
+const RoommatesScreenInner = () => {
   if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
   const { theme } = useTheme();
+  const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
   const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
@@ -912,6 +917,8 @@ export const RoommatesScreen = () => {
   };
 
   const handleUndo = async () => {
+    // Paid renter plans: undo on the last swipe is an Elite feature while the switch is ON.
+    if (renterAccess.eliteLocked('undo_last_swipe')) { requestRenterPaywall('undo_last_swipe'); return; }
     const rewindCheck = canRewind();
     
     if (!rewindCheck.canRewind) {
@@ -1311,7 +1318,7 @@ export const RoommatesScreen = () => {
                     <View style={styles.boostSheetIconWrap}>
                       <Feather name="zap" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
                     </View>
-                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Plus' : 'Free Boost Used'}</Text>
+                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Elite' : 'Free Boost Used'}</Text>
                     <Text style={styles.boostSheetDesc}>
                       {hasFree
                         ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -1754,6 +1761,9 @@ export const RoommatesScreen = () => {
           </Pressable>
         </Pressable>
       ) : null}
+
+      {/* Paid renter plans: Plus daily swipes left / Elite unlimited (renders nothing while the switch is OFF). */}
+      <RenterSwipeCounter compact />
 
       {activeFilterChips.length > 0 ? (
         <ScrollView
@@ -2422,11 +2432,11 @@ export const RoommatesScreen = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                {user?.subscription?.plan === 'plus' ? 'Daily Rewind Limit Reached' : 'Undo Swipe'}
+                {user?.subscription?.plan === 'plus' ? 'Undo is part of Elite' : 'Undo Swipe'}
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
+                  ? 'Undo on your last swipe is part of Rhome Elite.'
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2435,13 +2445,13 @@ export const RoommatesScreen = () => {
                   <View style={styles.vipFeatureItem}>
                     <Feather name="info" size={20} color={theme.info} />
                     <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                      Your 5 daily rewinds reset at midnight
+                      Rhome Plus does not include undo
                     </ThemedText>
                   </View>
                   <View style={styles.vipFeatureItem}>
                     <Feather name="zap" size={20} color={theme.warning} />
                     <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                      Elite members get unlimited rewinds
+                      Elite includes undo on your last swipe
                     </ThemedText>
                   </View>
                 </View>
@@ -3332,7 +3342,7 @@ export const RoommatesScreen = () => {
         currentFilters={matchFilters}
         allProfiles={unfilteredProfiles}
         userPlan={user?.subscription?.plan || 'basic'}
-        onUpgradePress={() => { setShowFilterSheet(false); setTimeout(() => setShowPaywall(true), 300); }}
+        onUpgradePress={() => { setShowFilterSheet(false); setTimeout(() => (renterAccess.gated ? requestRenterPaywall('advanced_filters') : setShowPaywall(true)), 300); }}
       />
 
       {currentProfile ? (
@@ -4697,3 +4707,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 1,
   },
 });
+
+/** Paid renter plans: 'roommate_swipe' gate (blur); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export const RoommatesScreen = Platform.OS === 'web' ? RoommatesScreenInner : withRenterGate(RoommatesScreenInner, 'roommate_swipe', 'blur');

@@ -8,6 +8,17 @@ import { shouldLoadMockData } from '../utils/dataUtils';
 import { withTimeout } from '../utils/asyncHelpers';
 import { validateAndSanitize } from '../utils/inputValidation';
 import { displayNameOf } from '../utils/displayName';
+import { assertRenterFeature, assertRoommateChatAllowed, handleRenterPaywallError, RenterPlanRequiredError } from './renterPaywallService';
+import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
+import { isRenterGroupLimitError } from '../supabase/functions/_shared/renterPaywall.ts';
+import { requestRenterPaywall } from '../utils/renterPaywallEvents';
+
+/** Group RPC errors: the paid-plan refusals open the paywall; everything else keeps the old message. */
+function throwGroupError(error: any): never {
+  if (handleRenterPaywallError(error, 'groups')) throw new RenterPlanRequiredError('groups');
+  if (RENTER_PAYWALL_ENABLED && isRenterGroupLimitError(error)) requestRenterPaywall('group_limit');
+  throw new Error(error.message);
+}
 
 interface SupabaseGroupMessageRow {
   id: string;
@@ -303,6 +314,7 @@ async function checkEmailVerifiedForGroups() {
 
 export async function createGroup(userId: string, group: GroupData) {
   if (!userId) throw new Error('Not authenticated');
+  await assertRenterFeature(userId, 'groups');   // paid renter plans; no-op while RENTER_PAYWALL_ENABLED is OFF
 
   await checkEmailVerifiedForGroups();
 
@@ -331,7 +343,7 @@ export async function createGroup(userId: string, group: GroupData) {
     p_photo_url: g.photo_url ?? null,
     p_is_visible_to_hosts: g.is_visible_to_hosts ?? true,
   });
-  if (error) throw new Error(error.message);
+  if (error) throwGroupError(error);
   return data as any;
 }
 
@@ -425,12 +437,13 @@ export async function updateGroup(id: string, updates: Partial<GroupData>) {
 
 export async function joinGroup(userId: string, groupId: string) {
   if (!userId) throw new Error('Not authenticated');
+  await assertRenterFeature(userId, 'groups');
 
   await checkEmailVerifiedForGroups();
 
   // Open (discoverable) groups only; private groups need an invite code.
   const { data, error } = await supabase.rpc('join_open_group', { p_group_id: groupId });
-  if (error) throw new Error(error.message);
+  if (error) throwGroupError(error);
   return data as any;
 }
 
@@ -593,8 +606,12 @@ export async function sendGroupMessage(userId: string, groupId: string, content:
   if (messageType) row.message_type = messageType;
   if (metadata) row.metadata = metadata;
 
+  await assertRoommateChatAllowed(userId, { groupId });   // roommate groups only; host / inquiry groups stay free
   const { error } = await supabase.from('group_messages').insert(row);
-  if (error) throw new Error(friendlyMessageError(error));
+  if (error) {
+    if (handleRenterPaywallError(error, 'groups')) throw new RenterPlanRequiredError('groups');
+    throw new Error(friendlyMessageError(error));
+  }
 }
 
 export function subscribeToGroupMessages(
@@ -712,6 +729,7 @@ export async function getInvitableMates(userId: string, groupId: string): Promis
 
 export async function sendGroupInvite(userId: string, groupId: string, invitedUserId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
+  await assertRenterFeature(userId, 'groups');
   // invite_to_group (server) checks membership, a full or archived group, a deleted or paused invitee, re-invites someone
   // who declined / left / was removed (the old direct INSERT hit the unique key and the error was swallowed: S7.8 / S4.3),
   // and sends the in-app notification the direct insert never sent.
@@ -725,8 +743,9 @@ export async function respondToInvite(
   response: 'accepted' | 'declined'
 ): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
+  if (response === 'accepted') await assertRenterFeature(userId, 'groups');   // declining is always free
   const { error } = await supabase.rpc('respond_to_group_invite', { p_invite_id: inviteId, p_accept: response === 'accepted' });
-  if (error) throw new Error(error.message);
+  if (error) throwGroupError(error);
 }
 
 export async function getMyPendingInvites(userId: string): Promise<{
@@ -851,9 +870,10 @@ export async function disableInviteCode(groupId: string): Promise<void> {
 export async function joinGroupByCode(userId: string, code: string): Promise<{ groupId: string; groupName: string }> {
   if (!userId) throw new Error('Not authenticated');
   await checkEmailVerifiedForGroups();
+  await assertRenterFeature(userId, 'groups');   // paid renter plans; no-op while OFF
 
   const { data, error } = await supabase.rpc('join_group_by_code', { p_code: code });
-  if (error) throw new Error(error.message);
+  if (error) throwGroupError(error);
   return { groupId: (data as any).group_id, groupName: (data as any).group_name };
 }
 
@@ -982,6 +1002,7 @@ export async function respondToJoinRequest(
 
 export async function likeGroup(userId: string, groupId: string): Promise<void> {
   if (!userId) throw new Error('Not authenticated');
+  await assertRenterFeature(userId, 'groups');
   const { error } = await supabase
     .from('group_likes')
     .upsert({ group_id: groupId, user_id: userId }, { onConflict: 'group_id,user_id', ignoreDuplicates: true });
@@ -1101,6 +1122,7 @@ export interface GroupInviteInput {
 export async function sendGroupInvites(groupId: string, invites: GroupInviteInput[]): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id) throw new Error('Not authenticated');
+  await assertRenterFeature(user.id, 'groups');
   // Make sure the group has a working shareable code: the email/SMS carries it (redeemed by join_group_by_code).
   await getInviteCode(groupId);
 

@@ -14,6 +14,7 @@ import { useRevenueCat } from '../../contexts/RevenueCatContext';
 import { getHostPlans, HostType } from '../../constants/hostPlansByType';
 import { PLAN_LIMITS, COMPANY_PI_LIMITS } from '../../constants/planLimits';
 import { useTheme } from '@/hooks/useTheme';
+import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPaywall.ts';
 
 const ACCENT = '#FF6B6B';
 const ACCENT_DARK = '#e83a2a';
@@ -58,13 +59,7 @@ const RENTER_PLANS: PlanOption[] = [
     annualPrice: 149.30,
     badge: 'MOST POPULAR',
     badgeColor: ACCENT,
-    features: [
-      { text: 'Unlimited interest cards', included: true },
-      { text: 'Advanced filters', included: true },
-      { text: 'AI roommate assistant', included: true },
-      { text: 'See who liked you', included: true },
-      { text: '5 rewinds & 3 super likes/day', included: true },
-    ],
+    features: RENTER_PLAN_FEATURES.plus.map((text) => ({ text, included: true })),   // FINAL Plus / Elite split (Dec 14 2026)
   },
   {
     id: 'elite',
@@ -74,13 +69,7 @@ const RENTER_PLANS: PlanOption[] = [
     annualPrice: 298.70,
     badge: 'BEST VALUE',
     badgeColor: GOLD,
-    features: [
-      { text: 'Everything in Plus', included: true },
-      { text: 'Weekly profile boost', included: true },
-      { text: 'Priority in match results', included: true },
-      { text: 'Read receipts in chat', included: true },
-      { text: 'Unlimited super likes & rewinds', included: true },
-    ],
+    features: RENTER_PLAN_FEATURES.elite.map((text) => ({ text, included: true })),
   },
 ];
 

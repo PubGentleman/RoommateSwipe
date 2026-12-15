@@ -10,6 +10,7 @@ import {
   genderPreferenceAllows, validatePiOutput, type SelfGender,
 } from '../_shared/matching/index.ts';
 import { restrictedIdSet } from '../_shared/restricted.ts';
+import { unpaidRenterIdSet } from '../_shared/renterPaywallServer.ts';
 import { GENDER_PREFERENCES_ENABLED } from '../_shared/featureFlags.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
@@ -287,7 +288,9 @@ serve(async (req) => {
 
     // Paused (restricted) renters are never pooled into an auto-assembled group (residual 3; draft 17 gap 3).
     const pausedSet = await restrictedIdSet(supabase, profileUserIds);
-    const excludeSet = new Set([...excludeUsers, ...pausedSet]);
+    // Paid renter plans: while RENTER_PAYWALL_ENABLED is ON, only Plus/Elite renters (and staff) are pooled (Pi matching is paid).
+    const unpaidSet = await unpaidRenterIdSet(supabase, profileUserIds);
+    const excludeSet = new Set([...excludeUsers, ...pausedSet, ...unpaidSet]);
 
     const eligible: CandidateProfile[] = profiles
       .filter((p: any) =>

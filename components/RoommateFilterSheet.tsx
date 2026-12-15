@@ -8,6 +8,12 @@ import { dispatchInsightTrigger } from '../utils/insightRefresh';
 import { STANDARD_MAX_VALUE, formatPriceDisplay } from './PricePicker';
 import { BudgetRangeSlider } from './BudgetRangeSlider';
 import { useTheme } from '@/hooks/useTheme';
+import { useRenterAccess } from '../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
+import {
+  PET_FILTER_OPTIONS, SCHEDULE_FILTER_OPTIONS, passesAdvancedFilters, toggleAdvanced, advancedFilterLabels,
+  type PetFilterKey, type ScheduleFilterKey,
+} from '../utils/advancedRoommateFilters';
 const ACCENT = '#FF6B6B';
 
 const FILTERS_KEY = 'rhome_match_filters';
@@ -20,6 +26,9 @@ export interface MatchFilters {
   lifestyle: string[];
   searchRadius: number | null;
   minCompatibility: number;
+  /** Elite advanced filters (paid renter plans; shown only while RENTER_PAYWALL_ENABLED is ON). */
+  pets?: PetFilterKey[];
+  schedule?: ScheduleFilterKey[];
 }
 
 const BUDGET_MIN = 500;
@@ -33,6 +42,8 @@ export const DEFAULT_FILTERS: MatchFilters = {
   lifestyle: [],
   searchRadius: 5,
   minCompatibility: 0,
+  pets: [],
+  schedule: [],
 };
 
 const MOVE_IN_OPTIONS = [
@@ -74,6 +85,7 @@ export const getActiveFilterCount = (filters: MatchFilters): number => {
   if (filters.lifestyle.length > 0) count += filters.lifestyle.length;
   if (filters.searchRadius && filters.searchRadius !== 5) count++;
   if (filters.minCompatibility > 0) count++;
+  count += (filters.pets?.length ?? 0) + (filters.schedule?.length ?? 0);
   return count;
 };
 
@@ -95,6 +107,8 @@ export const getActiveFilterChips = (filters: MatchFilters): { label: string; ke
   if (filters.minCompatibility > 0) {
     chips.push({ label: `${filters.minCompatibility}%+ match`, key: 'compat' });
   }
+  (filters.pets ?? []).forEach((k) => chips.push({ label: advancedFilterLabels({ pets: [k], schedule: [] })[0], key: 'pet-' + k }));
+  (filters.schedule ?? []).forEach((k) => chips.push({ label: advancedFilterLabels({ pets: [], schedule: [k] })[0], key: 'sched-' + k }));
   return chips;
 };
 
@@ -113,6 +127,10 @@ export const removeFilterChip = (filters: MatchFilters, key: string): MatchFilte
     updated.searchRadius = 5;
   } else if (key === 'compat') {
     updated.minCompatibility = 0;
+  } else if (key.startsWith('pet-')) {
+    updated.pets = (filters.pets ?? []).filter(k => 'pet-' + k !== key);
+  } else if (key.startsWith('sched-')) {
+    updated.schedule = (filters.schedule ?? []).filter(k => 'sched-' + k !== key);
   }
   return updated;
 };
@@ -174,6 +192,8 @@ export const applyFiltersToProfiles = (profiles: any[], filters: MatchFilters): 
       }
     }
     if (filters.minCompatibility > 0 && (p.compatibility || 0) < filters.minCompatibility) return false;
+    // Elite pets / schedule filters read the real profile columns from the deck row (blank answers are kept).
+    if (!passesAdvancedFilters(p._deckRow?.profile ?? null, { pets: filters.pets ?? [], schedule: filters.schedule ?? [] })) return false;
     return true;
   });
 };
@@ -202,8 +222,10 @@ interface Props {
 export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  // CTO-65: renters are free; every filter is open (the screen passes 'free_renter').
-  const isLifestyleLocked = false;
+  // CTO-65: renters are free; every filter is open. Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): the lifestyle
+  // filter is an Elite "advanced filter" while the switch is ON (budget / move-in / area stay on Plus).
+  const renterAccess = useRenterAccess();
+  const isLifestyleLocked = renterAccess.eliteLocked('advanced_filters');
   const [filters, setFilters] = useState<MatchFilters>({ ...currentFilters });
 
   useEffect(() => {
@@ -222,7 +244,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
 
   const handleApply = () => {
     if (isLifestyleLocked) {
-      onApply({ ...filters, lifestyle: [] });
+      onApply({ ...filters, lifestyle: [], pets: [], schedule: [] });
     } else {
       onApply(filters);
     }
@@ -309,7 +331,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
               {isLifestyleLocked ? (
                 <View style={styles.lockBadge}>
                   <Feather name="lock" size={10} color="#FFFFFF" />
-                  <ThemedText style={styles.lockBadgeText}>Plus</ThemedText>
+                  <ThemedText style={styles.lockBadgeText}>Elite</ThemedText>
                 </View>
               ) : null}
             </View>
@@ -324,7 +346,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 </View>
                 <View style={styles.lockedMessage}>
                   <Feather name="lock" size={16} color={ACCENT} />
-                  <ThemedText style={styles.lockedMessageText}>Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</ThemedText>
+                  <ThemedText style={styles.lockedMessageText}>Lifestyle filters are part of Rhome Elite. Tap to see plans.</ThemedText>
                 </View>
               </Pressable>
             ) : (
@@ -344,6 +366,59 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
               </View>
             )}
           </View>
+
+          {RENTER_PAYWALL_ENABLED ? (
+            <>
+              {([
+                { title: 'Pets', icon: 'heart', options: PET_FILTER_OPTIONS, field: 'pets' as const },
+                { title: 'Schedule', icon: 'clock', options: SCHEDULE_FILTER_OPTIONS, field: 'schedule' as const },
+              ]).map(sec => (
+                <View style={styles.section} key={sec.field} testID={'filter-' + sec.field}>
+                  <View style={styles.sectionHeaderRow}>
+                    <SectionLabel icon={sec.icon} title={sec.title} />
+                    {isLifestyleLocked ? (
+                      <View style={styles.lockBadge}>
+                        <Feather name="lock" size={10} color="#FFFFFF" />
+                        <ThemedText style={styles.lockBadgeText}>Elite</ThemedText>
+                      </View>
+                    ) : null}
+                  </View>
+                  {isLifestyleLocked ? (
+                    <Pressable style={styles.lockedOverlay} onPress={onUpgradePress}>
+                      <View style={styles.lockedChipRow}>
+                        {sec.options.map(o => (
+                          <View key={o.key} style={[styles.filterChip, { opacity: 0.35 }]}>
+                            <ThemedText style={[styles.filterChipText, { opacity: 0.5 }]}>{o.label}</ThemedText>
+                          </View>
+                        ))}
+                      </View>
+                      <View style={styles.lockedMessage}>
+                        <Feather name="lock" size={16} color={ACCENT} />
+                        <ThemedText style={styles.lockedMessageText}>{sec.title} filters are part of Rhome Elite. Tap to see plans.</ThemedText>
+                      </View>
+                    </Pressable>
+                  ) : (
+                    <View style={styles.chipRow}>
+                      {sec.options.map(o => {
+                        const list = ((filters as any)[sec.field] ?? []) as string[];
+                        const isActive = list.includes(o.key);
+                        return (
+                          <Pressable
+                            key={o.key}
+                            testID={'filter-' + sec.field + '-' + o.key}
+                            style={[styles.filterChip, isActive ? styles.filterChipActive : null]}
+                            onPress={() => setFilters(f => ({ ...f, [sec.field]: toggleAdvanced(((f as any)[sec.field] ?? []) as string[], o.key) }))}
+                          >
+                            <ThemedText style={[styles.filterChipText, isActive ? styles.filterChipTextActive : null]}>{o.label}</ThemedText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              ))}
+            </>
+          ) : null}
 
           <View style={styles.section}>
             <SectionLabel icon="map-pin" title="Search Radius" />

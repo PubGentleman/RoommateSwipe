@@ -28,6 +28,7 @@ import { needsRoommates } from '../../utils/renterIntentUtils';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type ScreenNavProp = NativeStackNavigationProp<ProfileStackParamList, 'PiAutoMatchSettings'>;
 
@@ -69,7 +70,7 @@ const GENDER_PREF_OPTIONS: { value: GenderPreference; label: string }[] = [
   { value: 'female_only', label: 'Female Only' },
 ];
 
-export const PiAutoMatchSettingsScreen = () => {
+const PiAutoMatchSettingsScreenInner = () => {
   if (Platform.OS === 'web') return <WebPiAutoMatchSettingsScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -708,3 +709,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   infoText: { fontSize: 13, lineHeight: 18, flex: 1 },
 });
+
+/** Paid renter plans: 'pi' gate (lock); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export const PiAutoMatchSettingsScreen = withRenterGate(PiAutoMatchSettingsScreenInner, 'pi', 'lock');

@@ -29,6 +29,7 @@ import { ProfileReminderProvider } from "./contexts/ProfileReminderContext";
 import { ConfirmProvider } from "./contexts/ConfirmContext";
 import { StripeWrapper } from "./components/StripeWrapper";
 import { RevenueCatProvider } from "./contexts/RevenueCatContext";
+import { RenterPaywallHost } from "./components/renterPaywall/RenterPaywallHost";
 import { TourProvider } from "./contexts/TourContext";
 import { ThemeProvider, useThemeContext } from "./contexts/ThemeContext";
 import { Colors } from "./constants/theme";
@@ -278,6 +279,7 @@ function ThemedNavigation() {
     >
       <RootNavigator />
       <ResponseTracker />
+      <RenterPaywallHost />
     </NavigationContainer>
   );
 }

@@ -46,6 +46,11 @@ import { PREFERENCE_MODEL_ENABLED } from '../constants/preferenceModelFlag';
 import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 import { filterRoommateCandidateIds } from './roommateGenderFilter';
+import { assertRenterFeature, handleRenterPaywallError, RenterPlanRequiredError, noteRenterSwipe } from './renterPaywallService';
+import { fetchPriorityIds, handleUndoRefusal } from './renterEliteService';
+import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
+import { isRenterSwipeLimitError, promotePriority } from '../supabase/functions/_shared/renterPaywall.ts';
+import { requestRenterPaywall } from '../utils/renterPaywallEvents';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -369,7 +374,10 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     ? await filterRoommateCandidateIds(deckRows.map((r) => r.id), { viewerPref: explicitPref ?? null })
     : null;
   const deckIds = deckRows.map((r) => String(r.id));
-  const [commuteOverlap, petFlags] = deckRows.length > 0 ? await Promise.all([fetchCommuteOverlap(deckIds), fetchPetFlags(deckIds)]) : [undefined, undefined];
+  // Elite priority placement (paid renter plans, draft 02): the server says which candidates are on Elite. Empty while OFF.
+  const [commuteOverlap, petFlags, priorityIds] = deckRows.length > 0
+    ? await Promise.all([fetchCommuteOverlap(deckIds), fetchPetFlags(deckIds), fetchPriorityIds(deckIds)])
+    : [undefined, undefined, new Set<string>()];
   const built = buildDeckFromRows({
     viewerId: userId, commuteOverlap, petFlags, viewer, viewerGender, rows: deckRows, filters, deckFilters,
     signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
@@ -394,9 +402,12 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   // The embedded boost rows are a second check; a row only counts while it is active and unexpired.
   const isBoosted = (p: any) => liveBoostIds.has(String(p.id))
     || !!p.boost?.some((b: any) => b.is_active && new Date(b.expires_at) > new Date());
+  // Elite profiles move up a few places inside the non-boosted part (only people who already passed the filters and ranker).
+  const isPriority = (p: any) => priorityIds.has(String(p.id));
+  for (const p of deck) if (isPriority(p)) (p as any)._priority = true;
   let finalDeck = mode === 'look_again'
     ? deck
-    : applyBoostRotation(deck.filter(isBoosted), deck.filter((p) => !isBoosted(p)), userId);
+    : applyBoostRotation(deck.filter(isBoosted), promotePriority(deck.filter((p) => !isBoosted(p)), isPriority), userId);
 
   const hasPiReranking = mode === 'normal' && await checkPiDeckReranking(userId);
   if (hasPiReranking && finalDeck.length >= 5) {
@@ -463,6 +474,20 @@ export function storableDeckScore(score: unknown): number | undefined {
 }
 
 export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
+  // Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): roommate swiping needs Plus/Elite. No-op while OFF.
+  await assertRenterFeature(userId, 'roommate_swipe');
+  try {
+    const card = await recordSwipeActionInner(userId, recipientId, action, score);
+    noteRenterSwipe(1);   // Plus swipe counter (no-op while OFF)
+    return card;
+  } catch (e: any) {
+    if (handleRenterPaywallError(e, 'roommate_swipe')) throw new RenterPlanRequiredError('roommate_swipe');
+    if (RENTER_PAYWALL_ENABLED && isRenterSwipeLimitError(e)) { requestRenterPaywall('swipe_limit'); }
+    throw e;
+  }
+}
+
+async function recordSwipeActionInner(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
   const p_score = storableDeckScore(score);
   const args: Record<string, unknown> = { p_recipient_id: recipientId, p_action: action };
   if (p_score !== undefined) args.p_score = p_score; // draft 131: stored on the card, and the match keeps the mean of both cards
@@ -581,12 +606,15 @@ export async function undoLastAction(userId: string) {
   const { data, error } = await supabase.rpc('undo_last_swipe');
   if (error) {
     if (isMissingRpc(error)) throw new Error('Undo is not available yet.');
+    // Paid renter plans (draft 02): undo is Elite-only on the server while the switch is ON.
+    if (handleUndoRefusal(error)) throw new Error('Undo is part of Rhome Elite.');
     throw new Error(error.message || 'Could not undo');
   }
   const undone = Array.isArray(data) ? data[0] ?? null : data;
   if (!undone?.recipient_id) throw new Error('Nothing to undo');
 
   incrementUsage(userId, 'rewinds_today').catch(createErrorHandler('discoverService', 'incrementRewinds'));
+  noteRenterSwipe(-1);   // the undone swipe no longer counts toward the Plus daily 50 (no-op while OFF)
 
   return undone;
 }

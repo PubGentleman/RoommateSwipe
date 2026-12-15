@@ -10,6 +10,8 @@ import { getCachedOrGenerateInsight } from '../services/piMatchingService';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../constants/renterPlanLimits';
 import type { PiMatchInsight } from '../types/models';
 import { withTimeout } from '../utils/asyncHelpers';
+import { useRenterAccess } from '../hooks/useRenterAccess';
+import { RenterFeatureLock } from './renterPaywall/RenterFeatureLock';
 
 interface Props {
   visible: boolean;
@@ -32,6 +34,9 @@ export const WhyThisMatchModal: React.FC<Props> = ({
   const [result, setResult] = useState<any>(null);
   const [piInsight, setPiInsight] = useState<PiMatchInsight | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Paid renter plans: Pi match explanations need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (shown as a lock, never a generic fallback).
+  const renterAccess = useRenterAccess();
+  const piLocked = renterAccess.locked('pi');
 
   const plan = normalizeRenterPlan(user?.subscription?.plan);
   const limits = getRenterPlanLimits(plan);
@@ -46,6 +51,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
   }, [visible, profileId]);
 
   const fetchExplanation = async () => {
+    if (piLocked) { setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -159,7 +165,8 @@ export const WhyThisMatchModal: React.FC<Props> = ({
               </View>
             </View>
 
-            {loading ? (
+            {piLocked ? <RenterFeatureLock reason="pi" testID="why-match-renter-lock" /> : null}
+            {!piLocked && loading ? (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator color={PI_PURPLE} size="large" />
                 <ThemedText style={[styles.loadingText, { color: theme.textSecondary }]}>
@@ -177,7 +184,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
               </View>
             ) : null}
 
-            {result && !loading ? (
+            {!piLocked && result && !loading ? (
               <>
                 {piInsight?.summary ? (
                   <View style={[styles.piSummaryCard, { backgroundColor: PI_PURPLE + '10', borderLeftColor: PI_PURPLE }]}>

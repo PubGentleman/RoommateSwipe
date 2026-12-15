@@ -11,8 +11,11 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
-export const WhoLikedMeScreen = () => {
+const WhoLikedMeScreenInner = () => {
   if (Platform.OS === 'web') return <WebWhoLikedMeScreen />;
   const { user } = useAuth();
   const { theme } = useTheme();
@@ -23,7 +26,9 @@ export const WhoLikedMeScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const plan = user?.subscription?.plan || 'basic';
-  const canReveal = plan === 'plus' || plan === 'elite';
+  // See who liked you is an Elite extra (FINAL split); while the paid plans are ON, Elite comes from the server.
+  const renterAccess = useRenterAccess();
+  const canReveal = plan === 'elite' || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   useEffect(() => {
     loadLikers();
@@ -159,3 +164,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   blurred: { opacity: 0.4 },
   lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.4)' },
 });
+
+/** Paid renter plans: 'see_who_liked' gate (blur); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export const WhoLikedMeScreen = withRenterGate(WhoLikedMeScreenInner, 'see_who_liked', 'blur');

@@ -20,7 +20,10 @@ import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 import { AppHeader } from '../../components/AppHeader';
+import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPanel';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RENTER_PAID_PLANS_ENABLED, RHOME_FREE_TO_USE_COPY, RENTER_FREE_NOW_COPY } from '../../supabase/functions/_shared/pricing.ts';
+import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPaywall.ts';
 const ACCENT = '#FF6B6B';
 
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
@@ -50,56 +53,27 @@ const PLAN_ICON: Record<RenterPlan, string> = {
   elite: 'zap',
 };
 
+const withIcons = (labels: string[], icons: string[]) => labels.map((label, k) => ({ icon: icons[k] ?? 'check', label }));
+const RENTER_FREE_FEATURES: { icon: string; label: string }[] = [
+  { icon: 'search', label: 'Browse every apartment' },
+  { icon: 'heart', label: '"I\'m Interested" on any listing' },
+  { icon: 'message-circle', label: 'Message hosts and join listing groups' },
+];
+
 const PLAN_FEATURES_ROOMMATE: Record<RenterPlan, { icon: string; label: string }[]> = {
-  free: [
-    { icon: 'repeat', label: '10 swipes per day' },
-    { icon: 'users', label: '1 group membership' },
-    { icon: 'search', label: 'Basic search filters' },
-    { icon: 'cpu', label: 'Pi general advice (unlimited)' },
-    { icon: 'user-check', label: 'Pi compatibility checks (3/day)' },
-  ],
-  plus: [
-    { icon: 'repeat', label: 'Unlimited swipes' },
-    { icon: 'users', label: 'Up to 3 group memberships' },
-    { icon: 'sliders', label: 'Advanced search filters' },
-    { icon: 'heart', label: 'See who liked your profile' },
-    { icon: 'cpu', label: 'Unlimited Pi matching' },
-    { icon: 'check-circle', label: 'Verified profile badge' },
-  ],
-  elite: [
-    { icon: 'repeat', label: 'Unlimited swipes + unlimited groups' },
-    { icon: 'bar-chart-2', label: 'Full match breakdown' },
-    { icon: 'cpu', label: 'Unlimited Pi — all modes' },
-    { icon: 'trending-up', label: 'Profile boost — appear higher in searches' },
-    { icon: 'eye', label: 'Read receipts on messages' },
-    { icon: 'headphones', label: 'Dedicated support' },
-  ],
+  // Paid renter plans: the FINAL Plus / Elite split (Errol, Dec 14 2026 11:31 PM ET), from RENTER_PLAN_FEATURES. The plans only
+  // add roommate tools; browsing apartments and contacting hosts stay free for everyone.
+  free: RENTER_FREE_FEATURES,
+  plus: withIcons(RENTER_PLAN_FEATURES.plus, ['repeat', 'message-circle', 'users', 'cpu', 'sliders']),
+  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'zap', 'sliders', 'eye']),
 };
 
 const PLAN_FEATURES_PLACE: Record<RenterPlan, { icon: string; label: string }[]> = {
-  free: [
-    { icon: 'search', label: 'Unlimited listing views' },
-    { icon: 'heart', label: 'Unlimited interests' },
-    { icon: 'message-circle', label: '10 active chats' },
-    { icon: 'message-square', label: '10 cold messages per month' },
-    { icon: 'cpu', label: 'Pi apartment advisor (10/day)' },
-    { icon: 'dollar-sign', label: 'Pi price analysis (10/day)' },
-    { icon: 'image', label: 'Pi photo Q&A (10/day shared)' },
-  ],
-  plus: [
-    { icon: 'heart', label: 'Unlimited interests' },
-    { icon: 'cpu', label: 'Unlimited Pi advisor, price & photo analysis' },
-    { icon: 'trending-up', label: 'Priority in host inboxes' },
-    { icon: 'message-circle', label: 'Unlimited active chats' },
-    { icon: 'check-circle', label: 'Verified profile badge' },
-  ],
-  elite: [
-    { icon: 'repeat', label: 'Unlimited everything' },
-    { icon: 'cpu', label: 'Unlimited Pi — all modes' },
-    { icon: 'check-circle', label: 'Verified renter badge' },
-    { icon: 'eye', label: 'Read receipts on messages' },
-    { icon: 'headphones', label: 'Dedicated support' },
-  ],
+  // Paid renter plans: the FINAL Plus / Elite split (Errol, Dec 14 2026 11:31 PM ET), from RENTER_PLAN_FEATURES. The plans only
+  // add roommate tools; browsing apartments and contacting hosts stay free for everyone.
+  free: RENTER_FREE_FEATURES,
+  plus: withIcons(RENTER_PLAN_FEATURES.plus, ['repeat', 'message-circle', 'users', 'cpu', 'sliders']),
+  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'zap', 'sliders', 'eye']),
 };
 
 interface PlanDisplayInfo {
@@ -463,7 +437,7 @@ const LegacyRenterPlansScreen = () => {
           <View style={styles.upgradeNudge}>
             <Feather name="info" size={14} color={ROOMDR_CORAL} />
             <Text style={styles.upgradeNudgeText}>
-              Plus adds unlimited swipes and advanced filters
+              Plus unlocks roommate matching and chats. Elite adds unlimited swipes and advanced filters
             </Text>
           </View>
         ) : null}
@@ -503,7 +477,7 @@ const LegacyRenterPlansScreen = () => {
             <Text style={{ color: ROOMDR_CORAL }}>Match smarter.</Text>
           </Text>
           <Text style={styles.heroSubtitle}>
-            Upgrade to get unlimited swipes, more groups,{'\n'}and tools that help you get seen first.
+            Plus unlocks roommate matching and chats.{'\n'}Elite adds unlimited swipes, See who liked you and priority placement.
           </Text>
         </View>
 
@@ -890,7 +864,19 @@ const RenterFreePlansScreen = () => {
   );
 };
 
+/** Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): Plus / Elite via Apple IAP (RevenueCat), Restore + Manage. */
+const PaidRenterPlansScreen = () => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: insets.top }}>
+      <AppHeader title="Plans" />
+      <RenterPlansPanel />
+    </View>
+  );
+};
+
 export const PlansScreen = () => {
   if (Platform.OS === 'web') return <WebPlansScreen />;
+  if (RENTER_PAYWALL_ENABLED) return <PaidRenterPlansScreen />;
   return RENTER_PAID_PLANS_ENABLED ? <LegacyRenterPlansScreen /> : <RenterFreePlansScreen />;
 };

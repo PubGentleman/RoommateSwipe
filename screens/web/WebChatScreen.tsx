@@ -10,7 +10,11 @@ import {
   sendMessage,
   subscribeToMessages,
   markMessagesAsRead,
+  subscribeToMessageReads,
 } from '../../services/messageService';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
+import { WebReadReceipt, webReceiptsVisible, isMessageRead } from '../../components/renterPaywall/WebReadReceipt';
 import { displayNameOf } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
@@ -19,6 +23,8 @@ import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages } from '../../services/groupService';
 import { groupIdForChat } from '../../utils/chatRoute';
+import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
+import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
 
 type DBMessage = {
   id: string;
@@ -27,6 +33,8 @@ type DBMessage = {
   content: string;
   created_at: string;
   message_type?: string;
+  read?: boolean | null;
+  read_at?: string | null;
 };
 
 type Conversation = {
@@ -82,6 +90,11 @@ export default function WebChatScreen() {
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
+  // Paid renter plans: roommate chats need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (host / inquiry chats never locked).
+  const chatLock = useRoommateChatLock(user?.id, chatGroupId ? { groupId: chatGroupId } : matchId ? { matchId } : null);
+  // Paid renter plans: read receipts are an Elite extra. Web shows them only while the switch is ON (web had no receipts before).
+  const renterAccess = useRenterAccess();
+  const showReceipts = webReceiptsVisible(RENTER_PAYWALL_ENABLED, !!chatGroupId, renterAccess.loading, renterAccess.eliteLocked('read_receipts'));
   const [safetyOpen, setSafetyOpen] = useState(false);
   const blockedRef = useRef(false);
   const reqIdRef = useRef(0);
@@ -123,6 +136,14 @@ export default function WebChatScreen() {
     });
     return () => { try { sub.unsubscribe(); } catch { /* no-op */ } };
   }, [chatGroupId, user?.id]);
+
+  useEffect(() => {
+    if (!showReceipts || !matchId) return;
+    const cleanup = subscribeToMessageReads(matchId, (row) => {
+      setMessages(curr => curr.map(m => (m.id === row.id ? { ...m, read: row.read ?? m.read, read_at: row.read_at ?? m.read_at } : m)));
+    });
+    return () => { try { cleanup(); } catch { /* no-op */ } };
+  }, [showReceipts, matchId]);
 
   useEffect(() => {
     if (!matchId || !user?.id || chatGroupId) return;
@@ -298,14 +319,18 @@ export default function WebChatScreen() {
             return (
               <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
-                  <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
+                  <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
                 </View>
-                <Text style={{ fontSize: 11, color: C.ink4, marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                  <Text style={{ fontSize: 11, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
+                  {showReceipts && isMe && !m.id.startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
+                </View>
               </View>
             );
           })}
         </ScrollView>
 
+        {chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
         <View style={s.composer}>
           <TextInput
             ref={inputRef}
@@ -332,6 +357,7 @@ export default function WebChatScreen() {
             <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
           </Pressable>
         </View>
+        )}
       </View>
       <ReportBlockSheet
         visible={safetyOpen && !!otherUserId}

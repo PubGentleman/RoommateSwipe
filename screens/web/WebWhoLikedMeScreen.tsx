@@ -8,6 +8,9 @@ import { getReceivedInterestCards } from '../../services/discoverService';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { displayNameOf } from '../../utils/displayName';
+import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
 type Like = {
   id: string;
@@ -37,7 +40,9 @@ export default function WebWhoLikedMeScreen() {
   const nav = useNavigation<any>();
   const { user } = useAuth();
   const ent = (() => { try { return useEntitlements(); } catch { return null; } })();
-  const canSeeAll = !!(ent?.isRenterPlus || ent?.isRenterElite);
+  // See who liked you is an Elite extra (FINAL split). While the paid plans are ON the server hides names from non-Elite.
+  const renterAccess = useRenterAccess();
+  const canSeeAll = !!ent?.isRenterElite || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   const [likes, setLikes] = useState<Like[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +84,7 @@ export default function WebWhoLikedMeScreen() {
 
   return (
     <WebPage>
+      <RenterGateArea reason="see_who_liked" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="heart" size={22} color={C.primary} />
@@ -116,7 +122,7 @@ export default function WebWhoLikedMeScreen() {
                   </View>
                   <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>
                   {l.blurred ? (
-                    <Button label="Unlock with Plus" onPress={() => { try { nav.navigate('WebPlans' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
+                    <Button label="Unlock with Elite" onPress={() => { try { nav.navigate('WebPlans' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
                   ) : (
                     <Button
                       label="View profile"
@@ -131,6 +137,7 @@ export default function WebWhoLikedMeScreen() {
           </View>
         )}
       </ScrollView>
+          </RenterGateArea>
     </WebPage>
   );
 }

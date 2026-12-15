@@ -50,6 +50,10 @@ type RoommateCard = {
   /** Paid profile boost active — the deck moves these forward, so they carry a visible "Boosted" label. */
   boosted: boolean;
   moveInDate?: string;
+  /** Raw public profile columns, for the Elite pets / schedule filters. */
+  profileRow?: Record<string, any>;
+  /** Elite priority placement (server-decided; never set while the paid renter plans are OFF). */
+  priority?: boolean;
 };
 
 const AVATAR_PALETTE: [string, string][] = [
@@ -74,6 +78,16 @@ export function workLine(profile: any): string {
 
 import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
+import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
+import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
+import { promotePriority } from '../../supabase/functions/_shared/renterPaywall.ts';
+import {
+  PET_FILTER_OPTIONS, SCHEDULE_FILTER_OPTIONS, passesAdvancedFilters, toggleAdvanced,
+  type PetFilterKey, type ScheduleFilterKey,
+} from '../../utils/advancedRoommateFilters';
 
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
@@ -124,6 +138,8 @@ function mapToCard(p: any): RoommateCard {
     // Same predicate discoverService uses to rotate boosted profiles to the front of the deck.
     boosted: Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date()),
     moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
+    profileRow: profile,
+    priority: p._priority === true,
   };
 }
 
@@ -162,7 +178,11 @@ export default function WebRoommatesScreen() {
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
   const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const renterAccess = useRenterAccess();   // paid renter plans; inert while RENTER_PAYWALL_ENABLED is OFF
   const [withPhotoOnly, setWithPhotoOnly] = useState(false);
+  // Elite advanced filters (only shown while the paid renter plans are ON).
+  const [petFilters, setPetFilters] = useState<PetFilterKey[]>([]);
+  const [scheduleFilters, setScheduleFilters] = useState<ScheduleFilterKey[]>([]);
   const [budgetCap, setBudgetCap] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -231,6 +251,7 @@ export default function WebRoommatesScreen() {
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
       if (verifiedOnly && !c.verified) return false;
       if (withPhotoOnly && !c.photo) return false;
+      if (!passesAdvancedFilters(c.profileRow, { pets: petFilters, schedule: scheduleFilters })) return false;
       if (!isNaN(cap) && cap > 0 && c.budgetMin && c.budgetMin > cap) return false;
       if (windowMs) {
         if (!c.moveInDate) return false;
@@ -241,23 +262,28 @@ export default function WebRoommatesScreen() {
       }
       return true;
     });
-    if (sort === 'match') list = [...list].sort((a, b) => b.match - a.match);
+    if (sort === 'match') {
+      list = [...list].sort((a, b) => b.match - a.match);
+      // Elite priority placement survives the Best Match sort (moves up a few places; nobody new is added).
+      list = promotePriority(list, (c) => !!c.priority && !c.boosted);
+    }
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, budgetCap, sort]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
     (withPhotoOnly ? 1 : 0) +
-    (budgetCap ? 1 : 0);
+    (budgetCap ? 1 : 0) +
+    petFilters.length + scheduleFilters.length;
 
   const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
     setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
-    setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap('');
+    setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]);
     setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
@@ -333,6 +359,7 @@ export default function WebRoommatesScreen() {
 
   return (
     <WebPage>
+      <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
         {/* Hero strip */}
         <View
@@ -404,7 +431,7 @@ export default function WebRoommatesScreen() {
           {showAdvanced ? (
             <View style={s.advancedPanel}>
               <View style={s.advRow}>
-                <Pressable style={s.toggleRow} onPress={() => setVerifiedOnly((v) => !v)}>
+                <Pressable style={s.toggleRow} onPress={() => { if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
                     {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
                   </View>
@@ -417,6 +444,27 @@ export default function WebRoommatesScreen() {
                   <Text style={s.toggleLabel}>With photo</Text>
                 </Pressable>
               </View>
+              {RENTER_PAYWALL_ENABLED ? (
+                <View testID="web-advanced-elite-filters">
+                  {([
+                    { title: 'Pets', options: PET_FILTER_OPTIONS, value: petFilters as string[], set: (k: string) => setPetFilters((v) => toggleAdvanced(v, k as PetFilterKey)) },
+                    { title: 'Schedule', options: SCHEDULE_FILTER_OPTIONS, value: scheduleFilters as string[], set: (k: string) => setScheduleFilters((v) => toggleAdvanced(v, k as ScheduleFilterKey)) },
+                  ]).map((row) => (
+                    <View key={row.title} style={[s.advRow, { marginTop: 10 }]}>
+                      <Text style={[s.toggleLabel, { minWidth: 70 }]}>{row.title}{renterAccess.eliteLocked('advanced_filters') ? ' (Elite)' : ''}</Text>
+                      {row.options.map((o) => (
+                        <FilterChip
+                          key={o.key}
+                          label={o.label}
+                          icon={renterAccess.eliteLocked('advanced_filters') ? 'lock' : undefined}
+                          active={row.value.includes(o.key)}
+                          onPress={() => { if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } row.set(o.key); }}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               <View style={s.advRow}>
                 {/* Age min/max hard filter removed: the optional age range is a soft, mutual
                     boost set in Profile → Matching extras, and never hides anyone. */}
@@ -431,7 +479,7 @@ export default function WebRoommatesScreen() {
                 </View>
                 <View style={{ flex: 1 }} />
                 <Pressable
-                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); }}
+                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]); }}
                   style={s.advReset}
                   accessibilityRole="button"
                   accessibilityLabel="Reset filters"
@@ -445,6 +493,7 @@ export default function WebRoommatesScreen() {
 
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: 24 }}>
           {/* Results info */}
+          <RenterSwipeCounter />
           <View style={s.resultsInfo}>
             <Text style={s.resultsCount}>
               Showing <Text style={{ color: C.ink, fontWeight: '700' }}>{visible.length}</Text> of{' '}
@@ -643,6 +692,7 @@ export default function WebRoommatesScreen() {
         onBlock={async () => { await blockUser(user!.id, reportTarget!.id); hide(reportTarget!.id); }}
       />
       <WebToastHost />
+          </RenterGateArea>
     </WebPage>
   );
 }

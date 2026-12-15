@@ -13,6 +13,7 @@ import Animated, {
 import { useTheme } from '../hooks/useTheme';
 import { ThemedText } from './ThemedText';
 import { Spacing, BorderRadius } from '../constants/theme';
+import { RENTER_PLAN_FEATURES } from '../supabase/functions/_shared/renterPaywall.ts';
 
 const CORAL = '#FF6B6B';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -42,12 +43,12 @@ const RENTER_TIERS = {
   plus: {
     name: 'Plus',
     price: '$14.99/mo',
-    features: ['15 interest cards/day', 'Unlimited messages', 'See who liked you', 'Priority matching', '1 free boost/week'],
+    features: RENTER_PLAN_FEATURES.plus,   // FINAL Plus / Elite split (Dec 14 2026)
   },
   elite: {
     name: 'Elite',
     price: '$29.99/mo',
-    features: ['Unlimited interest cards', 'Unlimited messages', 'See who liked you', 'Advanced filters', 'Unlimited boosts', 'Super interests'],
+    features: RENTER_PLAN_FEATURES.elite,
   },
 };
 

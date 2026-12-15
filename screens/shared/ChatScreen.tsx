@@ -80,6 +80,9 @@ import { extractUrls } from '../../utils/linkPreview';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { displayNameOf } from '../../utils/displayName';
+import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
+import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
 
 const QUICK_REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
 const EXTENDED_EMOJIS = [
@@ -213,6 +216,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
+  // Paid renter plans: roommate chats need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (host / inquiry / support chats never locked).
+  const renterAccess = useRenterAccess();
+  const chatLock = useRoommateChatLock(user?.id, chatGroupId ? { groupId: chatGroupId } : matchIdFromConversation ? { matchId: matchIdFromConversation } : null);
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
   const { refreshUnreadCount } = useNotificationContext();
@@ -1976,7 +1982,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     }
 
     const isOwnMessage = msg.senderId === user?.id;
-    const showReadReceipt = isOwnMessage;
+    const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');   // Elite while the renter paywall is ON
     const isRead = msg.readAt || msg.read;
     const isHostMessage = isInquiryChat && inquiryGroup?.hostId && msg.senderId === inquiryGroup.hostId;
     const isHighlighted = msg.id === highlightedId;
@@ -1994,7 +2000,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     })() : []);
     const isFirstInCluster = (msg as any).isFirstInCluster !== false;
     const isLastInCluster = (msg as any).isLastInCluster !== false;
-    const messageText = msg.text || msg.content || '';
+    const messageText = chatLock.display(msg.text || msg.content || '', msg.senderId === user?.id);
     const urls = (userPlan !== 'basic' && !isDeleted) ? extractUrls(messageText) : [];
     const isVoice = msgType === 'voice' && (msg as any).metadata?.audioUrl;
 
@@ -3067,7 +3073,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         onCancel={() => { uploadCancelledRef.current = true; setUploadProgress({ uploading: false, sent: 0, total: 0, previewUri: '' }); setUploadingAttachment(false); }}
       />
       <View style={[styles.inputContainer, { backgroundColor: theme.backgroundRoot, paddingBottom: TAB_BAR_HEIGHT }]}>
-        {messagingLocked ? (
+        {chatLock.locked ? (
+          <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" />
+        ) : messagingLocked ? (
           <View style={styles.lockedInputRow}>
             <Feather name="lock" size={16} color="#666" />
             <Text style={styles.lockedInputText}>Upgrade plan to send messages</Text>

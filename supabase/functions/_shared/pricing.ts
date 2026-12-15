@@ -84,6 +84,49 @@ export const PLANS: Record<PlanId, PlanDef> = {
  * they lapse. One copy here instead of four in the Edge Functions.
  */
 export const RENTER_PI_PER_DAY: Record<string, number> = { free: 5, basic: 5, renter_free: 5, plus: 50, elite: 200 };
+/**
+ * Paid renter plans (Errol, Dec 14 2026 11:19 PM ET: "keep the old prices", Plus $14.99 / Elite $29.99 a month).
+ * Kept OUT of PLANS on purpose: renter accounts still resolve to renter_free everywhere PLANS is used, and these are only
+ * sellable while the master switch RENTER_PAYWALL_ENABLED is ON (see _shared/renterPaywall.ts). Monthly only at launch.
+ * Store ids that must match: App Store / RevenueCat products rhome_plus_monthly, rhome_elite_monthly; RevenueCat entitlements
+ * plus, elite (offering renter_plans); Stripe prices via env STRIPE_PRICE_RENTER_PLUS_MONTHLY / STRIPE_PRICE_RENTER_ELITE_MONTHLY
+ * (or price_data from monthlyCents when unset).
+ */
+export type RenterPaidPlanId = 'renter_plus' | 'renter_elite';
+export interface RenterPaidPlanDef {
+  id: RenterPaidPlanId;
+  tier: 'plus' | 'elite';
+  label: string;
+  monthlyCents: number;
+  appleProductId: string;
+  dailyRoommateSwipes: number;    // -1 = unlimited
+  activeRoommateGroups: number;   // -1 = unlimited
+  piPerDay: number;
+  piInsight: 'highlights' | 'full';
+  compatibilityBreakdown: boolean;
+  priority: boolean;
+  undoLastSwipe: boolean;
+  seeWhoLiked: boolean;
+  freeBoostsPerMonth: number;
+  /** Length of the plan's free monthly profile boost (hours; 0 = none). Same 24h 'quick' boost the renter boost catalog sells. */
+  freeBoostHours: number;
+  /** Priority placement: how many places an entitled profile may move up in other renters' decks (0 = none). */
+  priorityLift: number;
+  filters: 'basic' | 'advanced';
+  readReceipts: boolean;
+}
+/** FINAL split approved by Errol, Dec 14 2026 11:31 PM ET. */
+export const RENTER_PAID_PLANS: Record<RenterPaidPlanId, RenterPaidPlanDef> = {
+  renter_plus: { id: 'renter_plus', tier: 'plus', label: 'Rhome Plus', monthlyCents: 1499, appleProductId: 'rhome_plus_monthly', dailyRoommateSwipes: 50, activeRoommateGroups: 1, piPerDay: 25, piInsight: 'highlights', compatibilityBreakdown: false, priority: false, undoLastSwipe: false, seeWhoLiked: false, freeBoostsPerMonth: 0, freeBoostHours: 0, priorityLift: 0, filters: 'basic', readReceipts: false },
+  renter_elite: { id: 'renter_elite', tier: 'elite', label: 'Rhome Elite', monthlyCents: 2999, appleProductId: 'rhome_elite_monthly', dailyRoommateSwipes: -1, activeRoommateGroups: -1, piPerDay: 200, piInsight: 'full', compatibilityBreakdown: true, priority: true, undoLastSwipe: true, seeWhoLiked: true, freeBoostsPerMonth: 1, freeBoostHours: 24, priorityLift: 3, filters: 'advanced', readReceipts: true },
+};
+export function renterPaidPlanFor(raw: string | null | undefined): RenterPaidPlanDef | null {
+  const r = String(raw ?? '').trim().toLowerCase();
+  if (r === 'renter_plus' || r === 'plus') return RENTER_PAID_PLANS.renter_plus;
+  if (r === 'renter_elite' || r === 'elite') return RENTER_PAID_PLANS.renter_elite;
+  return null;
+}
+
 export function renterPiDailyLimit(rawPlan: string | null | undefined): number {
   return RENTER_PI_PER_DAY[(rawPlan ?? 'free').toLowerCase()] ?? 5;
 }

@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
+import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -54,6 +55,10 @@ async function handleRequest(userId: string) {
   if (await isRestrictedUser(supabase, userId)) {
     return new Response(JSON.stringify({ suggested: 0, reason: 'restricted' }), { status: 200, headers: corsHeaders });
   }
+
+    // Paid renter plans (RENTER_PAYWALL_ENABLED, server switch app_config.renter_paywall_enabled; OFF = no-op).
+    const renterGate = await gateRenterFeature(supabase, userId, 'pi', corsHeaders);
+    if (renterGate.blocked) return renterGate.blocked;
 
   const { data: profile } = await supabase
     .from('profiles')

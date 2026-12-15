@@ -20,6 +20,7 @@ import {
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { needsRoommates } from '../../utils/renterIntentUtils';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
+import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
 const PI_PURPLE = '#A78BFA';
 const BLUE = '#60A5FA';
@@ -184,6 +185,7 @@ export default function WebPiAutoMatchSettingsScreen() {
 
   return (
     <WebPage>
+      <RenterGateArea reason="pi" mode="lock">
       <ScrollView
         style={{ flex: 1, backgroundColor: C.bg2 }}
         contentContainerStyle={{ paddingHorizontal: 32, paddingTop: 28, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
@@ -344,6 +346,7 @@ export default function WebPiAutoMatchSettingsScreen() {
           </>
         )}
       </ScrollView>
+          </RenterGateArea>
     </WebPage>
   );
 }

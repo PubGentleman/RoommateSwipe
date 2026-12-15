@@ -15,6 +15,7 @@ export interface PurchaseConfig {
 }
 
 import { PLANS, priceLabel, RENTER_PAID_PLANS_ENABLED, type PlanDef, type PlanId } from '../supabase/functions/_shared/pricing.ts';
+import { RENTER_PLAN_FEATURES } from '../supabase/functions/_shared/renterPaywall.ts';
 
 /** Perks text is generated from the plan's allowances so the confirm sheet can't drift from pricing.ts. */
 export function planPerks(d: PlanDef): string[] {
@@ -141,12 +142,7 @@ const LEGACY_RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
     iconColor: '#6C63FF',
     confirmLabel: 'Subscribe Now',
     disclaimer: 'You will be charged $14.99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Unlimited daily swipes',
-      'Join up to 3 groups',
-      'Advanced search filters',
-      'See who liked your profile',
-    ],
+    perks: RENTER_PLAN_FEATURES.plus,   // FINAL Plus / Elite split (Dec 14 2026)
   },
   elite: {
     id: 'renter_elite',
@@ -159,13 +155,7 @@ const LEGACY_RENTER_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
     iconColor: '#F59E0B',
     confirmLabel: 'Subscribe Now',
     disclaimer: 'You will be charged $29.99 today and monthly after.\nCancel anytime in Account Settings.',
-    perks: [
-      'Unlimited swipes + unlimited groups',
-      'Full match breakdown details',
-      'Profile boost — appear higher in searches',
-      'Read receipts on messages',
-      'Dedicated support',
-    ],
+    perks: RENTER_PLAN_FEATURES.elite,
   },
 };
 
