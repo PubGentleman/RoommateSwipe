@@ -2,7 +2,7 @@ import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
@@ -16,13 +16,18 @@ import { formatDate } from '../../utils/dateUtils';
 import { profileCompleteness, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
 import PetsFields, { EMPTY_PETS_FORM, petsFormComplete, petsFormFromRow, petsFormToSave, petsNeedReview, type PetsFormValue } from '../../components/PetsFields';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
+// Matching gaps (Dec 15 2026): "Your move" (move-in date + budget required, lease length + flexible). Behind MATCHING_GAPS_ENABLED.
+import MoveBasicsFields from '../../components/MoveBasicsFields';
+import { EMPTY_MOVE_BASICS, moveBasicsFromRow, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
 import { GENDER_FIELD, nextGenderValue } from '../../constants/genderFieldCopy';
 import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../components/MatchingExtrasOptIn';
 
-const ALL_SECTIONS = ['Photos', 'Basics', 'About me', 'Apartment', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
+const ALL_SECTIONS = ['Photos', 'Basics', 'Your move', 'About me', 'Apartment', 'Lifestyle', 'House rules', 'Work', 'Interests', 'Matching extras', 'Final words'] as const;
 type Section = typeof ALL_SECTIONS[number];
 // Age/zodiac work is HELD: never part of first-time onboarding; shown on later edits only while the flag is on.
 const sectionsFor = (onboarding: boolean): Section[] => ALL_SECTIONS.filter((sec) => sec !== 'Matching extras' || (MATCHING_FLAGS.ageZodiacOptIn && !onboarding));
@@ -69,8 +74,14 @@ export default function WebProfileQuestionnaireScreen() {
   const isOnboarding = user?.onboardingStep === 'profile';
   // Wave 1 (CTO-55): 'Apartment' (whole-apartment form) only for whole-apartment renters editing their profile.
   const isWhole = isWholeRenterProfile(user?.profileData);
-  const SECTIONS = sectionsFor(isOnboarding).filter((sec) => sec !== 'Apartment' || (isWhole && !isOnboarding));
-  const [section, setSection] = useState<Section>('Photos');
+  // "Your move" is for renters only, and only once draft 193 is live (MATCHING_GAPS_ENABLED). Required whenever it is shown.
+  const showMove = MATCHING_GAPS_ENABLED && user?.role === 'renter';
+  const SECTIONS = sectionsFor(isOnboarding).filter((sec) => (sec !== 'Apartment' || (isWhole && !isOnboarding)) && (sec !== 'Your move' || showMove));
+  const route = useRoute<any>();
+  const [section, setSection] = useState<Section>(showMove && route?.params?.section === 'move' ? 'Your move' : 'Photos');
+  const [moveBasics, setMoveBasics] = useState<MoveBasicsForm>(EMPTY_MOVE_BASICS);
+  const [savedMoveIn, setSavedMoveIn] = useState<string>('');
+  const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -139,6 +150,7 @@ export default function WebProfileQuestionnaireScreen() {
       setMatchingExtras(matchingExtrasFromProfile(p));
       setTrains(normTrains(p.preferred_trains));
       setIdealRoommate(p.ideal_roommate_text || '');
+      { const mb = moveBasicsFromRow(p); setMoveBasics(mb); setSavedMoveIn(mb.moveInDate); }
     } catch (e: any) {
       notify(e?.message || 'Could not load profile');
     } finally {
@@ -182,6 +194,9 @@ export default function WebProfileQuestionnaireScreen() {
     // First-time profile: the basics are required before the app opens (renters were never asked before). 18+ is always checked.
     const problem = (isOnboarding ? webOnboardingProblem({ fullName, birthday, gender, bio }) : null)
       || (birthday.trim() ? birthdayProblem(birthday) : null);
+    const moveErr = showMove ? moveBasicsProblem(moveBasics, { savedMoveIn }) : null;
+    setMoveProblem(moveErr);
+    if (!problem && moveErr) { setSection('Your move'); notify(moveErr); return; }
     if (problem) {
       // Take the user to the section that needs fixing instead of failing on whatever section is open.
       setSection(/name/i.test(problem) || /date of birth|birthday|real date|18/i.test(problem) ? 'Basics' : /characters about yourself/i.test(problem) ? 'About me' : section);
@@ -216,6 +231,7 @@ export default function WebProfileQuestionnaireScreen() {
         ...(MATCHING_FLAGS.ageZodiacOptIn ? matchingExtrasToProfileUpdates(matchingExtras) : {}),
         preferred_trains: trains,
         ideal_roommate_text: idealRoommate.trim() || undefined,
+        ...(showMove ? moveBasicsToSave(moveBasics) : {}),
       };
       // One photo is enough (Errol, Dec 2 2026). Send the list whenever it changed and is not empty, so 1-2 uploads are no longer dropped.
       const photosChanged = photos.length !== photosLoaded.length || photos.some((p, i) => p !== photosLoaded[i]);
@@ -226,6 +242,7 @@ export default function WebProfileQuestionnaireScreen() {
       ]);
       const commuteErr = await commute.saveCommute().catch(() => 'We could not save your commute right now.');
       resetMyTransitCache();
+      if (showMove) { resetMyApartmentFitCache(); setSavedMoveIn(moveBasics.moveInDate); }
       if (commuteErr) notify(commuteErr);
       if (photos.length >= 1) setPhotosLoaded(photos);
       if (birthday.trim() && !birthdayOnFile) setBirthdayOnFile(birthday.trim());
@@ -340,6 +357,17 @@ export default function WebProfileQuestionnaireScreen() {
               </View>
               <Field label="What I do (optional). Shown only to other renters, never to hosts. Not used for matching, search or Pi. Leave blank to hide." value={whatIDo} onChangeText={(v: string) => setWhatIDo(v.slice(0, WHAT_I_DO_MAX))} placeholder="e.g. I bake on weekends" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />
+            </View>
+          ) : null}
+
+          {section === 'Your move' && showMove ? (
+            <View style={{ marginTop: 16 }}>
+              <Sub>Hosts and matching use this to show you places that fit your timing and budget.</Sub>
+              <View style={{ marginTop: 12 }}>
+                <MoveBasicsFields value={moveBasics} onChange={(v) => { setMoveBasics(v); if (moveProblem) setMoveProblem(null); }}
+                  problem={moveProblem} savedMoveIn={savedMoveIn || null}
+                  colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }} />
+              </View>
             </View>
           ) : null}
 

@@ -10,12 +10,16 @@ import { fetchMyUserRow, fetchMyProfileRow, fetchUserAndProfileRows, saveOwnProf
 import { withRetry } from '../utils/retry';
 import { MIN_PROFILE_PHOTOS } from '../utils/firstProfileWizard';
 import { createErrorHandler, logError } from '../utils/errorLogger';
+import { stripMatchingGapsColumns } from '../constants/matchingGapsFlags';
 
 export interface ProfileData {
   budget_min?: number;
-  budget_max?: number;
-  move_in_date?: string;
+  budget_max?: number | null;
+  move_in_date?: string | null;
   lease_duration?: string;
+  /** Matching gaps (draft 193): "No limit" budget and lease flexibility. Stripped while MATCHING_GAPS_ENABLED is off. */
+  budget_no_limit?: boolean;
+  lease_flexible?: boolean | null;
   room_type?: string;
   looking_for?: string;
   work_location?: string;
@@ -124,7 +128,7 @@ export async function updateProfile(userId: string, updates: ProfileData) {
   }
 
   const { data: result, error } = await withRetry(() =>
-    saveOwnProfileRow({ user_id: userId, ...withGenderOptIn(updates), updated_at: new Date().toISOString() })
+    saveOwnProfileRow(stripMatchingGapsColumns({ user_id: userId, ...withGenderOptIn(updates), updated_at: new Date().toISOString() }, 'profile'))
   );
 
   if (error) {
@@ -157,7 +161,7 @@ export async function updateProfile(userId: string, updates: ProfileData) {
 }
 
 const MATCHING_FIELDS: (keyof ProfileData)[] = [
-  'budget_min', 'budget_max', 'cleanliness', 'noise_tolerance',
+  'budget_min', 'budget_max', 'budget_no_limit', 'move_in_date', 'lease_duration', 'lease_flexible', 'cleanliness', 'noise_tolerance',
   'sleep_schedule', 'pets', 'has_pets', 'pet_kinds', 'pets_okay', 'pet_allergy', 'has_service_animal', 'smoking', 'drinking', 'guests',
   'interests', 'preferred_neighborhoods', 'zip_code',
   'coordinates', 'ideal_roommate_text',

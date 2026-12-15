@@ -1,3 +1,5 @@
+import MoveBasicsNudge from '../../components/MoveBasicsNudge';
+import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { getSavedListingIds, saveListing, unsaveListing } from '../../services/savedListingService';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
@@ -1141,6 +1143,11 @@ export const ExploreScreen = () => {
       });
     }
 
+    if (filters.leaseLengths && filters.leaseLengths.length > 0) {
+      // Hides only listings that clearly offer none of the wanted lengths; no lease info = kept.
+      filtered = filtered.filter(p => listingPassesLeaseFilter({ leaseTermsOffered: (p as any).leaseTermsOffered, leaseTerm: (p as any).leaseTerm ?? (p as any).lease_term }, filters.leaseLengths));
+    }
+
     if (filters.hostType && filters.hostType !== 'any') {
       filtered = filtered.filter(p => {
         const host = p.hostProfileId ? hostProfiles.get(p.hostProfileId) : null;
@@ -2121,6 +2128,10 @@ export const ExploreScreen = () => {
             </View>
           </>
         }
+      />
+      <MoveBasicsNudge
+        onPress={() => (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire', params: { missingSteps: ['moveBasics'] } } })}
+        colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#FF6B6B', onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
       />
       <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: theme.background }]}>
         <View style={isWebDesktop ? { maxWidth: 1200, width: '100%', alignSelf: 'center' } : null}>

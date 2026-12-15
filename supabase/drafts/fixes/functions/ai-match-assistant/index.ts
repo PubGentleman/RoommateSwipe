@@ -2,6 +2,9 @@ import { HAIKU_MODEL } from '../_shared/models.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
+import { petFactsFromRow, listingPetCheck } from '../_shared/matching/pets.ts';
+import { budgetAnswerOf } from '../_shared/matching/moveBasics.ts';
+import { MATCHING_GAPS_ENABLED, flagFromEnv } from '../_shared/matchingGapsFlags.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
@@ -235,7 +238,8 @@ async function getUserProfile(supabase: any, userId: string) {
       move_in_date, lease_duration,
       cleanliness, noise_tolerance, sleep_schedule,
       smoking, drinking, pets, interests,
-      room_type, desired_bedrooms,
+      has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal,
+      room_type, desired_bedrooms,${flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED) ? ' budget_no_limit, lease_flexible,' : ''}
       budget_per_person_max, preferred_trains,
       amenity_must_haves, apartment_prefs_complete,
       profile_note,
@@ -324,17 +328,26 @@ function boostedFirst(rows: any[] | null | undefined, limit: number): any[] {
 
 async function getNearbyListings(supabase: any, profile: any) {
   if (!profile.city) return [];
-  const { data } = await supabase
+  // Matching gaps (Dec 15 2026): a $0 / empty budget is "not answered" (159 profiles had 0, which matched NO listing) and
+  // "No limit" has no ceiling. Pets bug: listings that rule out the renter's pet (or meet their allergy) are never suggested.
+  const budget = budgetAnswerOf(profile.profile ?? profile);
+  const ceiling = budget?.kind === 'amount' ? budget.max : 999999;
+  const { data: rows } = await supabase
     .from('listings')
-    .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, description')
+    .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, description, pet_policy, home_pet_kinds, amenities')
     .eq('city', profile.city)
     .gte('price', profile.budget_min ?? 0)
-    .lte('price', profile.budget_max ?? 999999)
+    .lte('price', ceiling)
     .eq('is_active', true)
     .or('is_paused.is.null,is_paused.eq.false')
     .order('boost_active', { ascending: false, nullsFirst: false })
     .order('boost_expires_at', { ascending: false, nullsFirst: false })
     .limit(20);
+  const pets = petFactsFromRow(profile.profile ?? {});
+  const data = (rows ?? []).filter((l: any) => {
+    const c = listingPetCheck(pets, l.pet_policy, { kinds: l.home_pet_kinds ?? null }, l.amenities);
+    return c.status !== 'blocked' && c.status !== 'allergy_conflict';
+  }).map(({ pet_policy: _p, home_pet_kinds: _h, amenities: _a, ...rest }: any) => rest);
   return boostedFirst(data, 5);
 }
 
@@ -357,7 +370,7 @@ function getMissingFields(profile: any): string[] {
   if (profile?.smoking == null)          missing.push('smoking');
   if (profile?.pets == null)             missing.push('pets');
   if (!profile?.move_in_date)            missing.push('move_in_date');
-  if (!profile?.budget_max)              missing.push('budget_max');
+  if (!budgetAnswerOf(profile?.profile ?? profile)) missing.push('budget_max'); // "No limit" is an answer (matching gaps)
   if (!profile?.room_type)              missing.push('room_type');
 
   if (!profile?.apartment_prefs_complete) {

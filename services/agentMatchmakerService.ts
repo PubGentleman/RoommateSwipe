@@ -1,4 +1,8 @@
 import { getTransitLinesForListing } from '../utils/transitLineParser';
+import { petFactsFromRow, hasPet, type PetFacts } from '../supabase/functions/_shared/matching/pets';
+import { scoreRenterForListing, renterFactsFromRow, type RenterFacts, type HostListingFacts, HOST_PET_CONFLICT_SCORE } from '../supabase/functions/_shared/matching/listingFit';
+import { budgetAnswerOf } from '../supabase/functions/_shared/matching/moveBasics';
+import { sanitizeIdealRenterPrefs } from '../supabase/functions/_shared/matching/idealRenter';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Property, RoommateProfile, AgentGroupInvite, AgentGroupCompletion } from '../types/models';
 import { calculateCompatibility } from '../utils/matchingAlgorithm';
@@ -61,6 +65,16 @@ export interface AgentRenter {
   apartmentPrefsComplete?: boolean;
   /** Gender the renter chose to share, Legal labels (draft 90). null = blank / Prefer not to say. */
   genderLabel?: 'Female' | 'Male' | null;
+  /** Matching gaps (Dec 15 2026): pet facts from the new pet fields (draft 170) with the legacy text as fallback. */
+  petFacts?: PetFacts;
+  petsOkay?: 'yes' | 'no' | 'depends';
+  /** "No limit" on the budget slider (draft 193). */
+  budgetNoLimit?: boolean;
+  leaseDuration?: string;
+  leaseFlexible?: boolean | null;
+  homeDuringDay?: boolean | null;
+  listingTypePreference?: string;
+  apartmentSearchType?: string;
 }
 
 export interface AgentGroup {
@@ -1076,7 +1090,62 @@ export function renterRelevancePercent(raw: number): number {
   return Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 0;
 }
 
+/** Renter facts for the shared host-side fit (listingFit.ts) from a mapped AgentRenter. Allergy is never used host-side. */
+export function agentRenterFacts(r: AgentRenter): RenterFacts {
+  return renterFactsFromRow({
+    move_in_date: r.moveInDate, budget_max: r.budgetMax, budget_no_limit: r.budgetNoLimit,
+    lease_duration: r.leaseDuration, lease_flexible: r.leaseFlexible,
+    has_pets: r.petFacts?.has, pet_kinds: r.petFacts?.kinds, pets_okay: r.petFacts?.okay ?? r.petsOkay,
+    pets: r.petFacts ? undefined : (r.hasPets ? 'have_pets' : undefined),
+    preferred_neighborhoods: r.preferred_neighborhoods,
+    noise_tolerance: r.noiseTolerance, work_location: r.workLocation, wfh_days: r.wfhDays, home_during_day: r.homeDuringDay,
+    smoking: r.smoking, guests: r.guestPolicy, cleanliness: r.cleanliness, sleep_schedule: r.sleepSchedule,
+    apartment_search_type: r.apartmentSearchType, listing_type_preference: r.listingTypePreference,
+  });
+}
+
+/** Listing facts for the shared host-side fit from a mapped Property (or a raw listings row). */
+export function propertyHostFacts(listing: Property | any): HostListingFacts {
+  const l: any = listing ?? {};
+  const isWhole = l.roomType === 'entire' || l.listing_type === 'entire_apartment' || l.listingType === 'entire_apartment';
+  return {
+    rent: Number(l.price ?? l.rent) || null,
+    shareDivisor: 1,
+    isWhole,
+    availableDate: (() => { const d = l.availableDate ?? l.available_date ?? null; return d instanceof Date ? (isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10)) : d; })(),
+    leaseTerm: l.leaseTerm ?? l.lease_term ?? null,
+    leaseTermsOffered: l.leaseTermsOffered ?? l.lease_terms_offered ?? null,
+    petPolicy: l.petPolicy ?? l.pet_policy ?? null,
+    homePetKinds: l.homePetKinds ?? l.home_pet_kinds ?? null,
+    amenities: Array.isArray(l.amenities) ? l.amenities : null,
+    neighborhood: l.neighborhood ?? null,
+    hostLivesIn: l.hostLivesIn ?? l.host_lives_in ?? null,
+    idealRenterPrefs: sanitizeIdealRenterPrefs(l.idealRenterPrefs ?? l.ideal_renter_prefs),
+  };
+}
+
+/**
+ * Pets bug (wave-1 leftover, fixed Dec 15 2026): host-side ranking ignored the listing's pet policy and read renters' pets from
+ * `profiles.pets === 'yes'`, a value nobody stores (real values: 'have_pets', 'has_dogs', ... and the draft-170 has_pets / pet_kinds),
+ * so a renter with a dog ranked as a top match for a no-pets listing. Now the shared pets check decides and a conflict caps the score.
+ */
 export function calculateRenterRelevance(renter: AgentRenter, listing: Property): number {
+  const fit = scoreRenterForListing(agentRenterFacts(renter), propertyHostFacts(listing));
+  if (fit.status === 'not_a_fit') return HOST_PET_CONFLICT_SCORE;
+  const raw = baseRenterRelevance(renter, listing);
+  // Matching gaps: lease (terms offered vs wanted + flexible) and the listing's ideal-renter preferences add up to 15 points.
+  const part = (k: string) => fit.parts.find((p) => p.factor === k)?.score;
+  const lease = part('lease'), ideal = part('ideal');
+  return Math.max(0, raw + (lease != null ? Math.round((lease - 0.5) * 10) : 0) + (ideal != null ? Math.round((ideal - 0.5) * 20) : 0));
+}
+
+/** One-line host-side "why" for a renter on a listing (Browse renters). Empty when nothing to say. */
+export function renterFitReason(renter: AgentRenter, listing: Property): string {
+  const fit = scoreRenterForListing(agentRenterFacts(renter), propertyHostFacts(listing));
+  return fit.reason;
+}
+
+function baseRenterRelevance(renter: AgentRenter, listing: Property): number {
   let score = 0;
   const listingIsEntire = listing.roomType === 'entire' || listing.listing_type === 'entire_apartment';
   const renterWantsEntire = renter.roomType === 'entire_apartment' || renter.roomType === 'entire' || renter.roomType === 'apartment';
@@ -1087,7 +1156,9 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
   else score -= 40;
 
   const perPersonRent = listingIsEntire ? listing.price : listing.price / (listing.bedrooms || 1);
-  if ((renter.budgetMax ?? 0) >= perPersonRent) score += 25;
+  // "No limit" budget (draft 193) is affordable by definition.
+  if (renter.budgetNoLimit) score += 25;
+  else if ((renter.budgetMax ?? 0) >= perPersonRent) score += 25;
   else if ((renter.budgetMax ?? 0) >= perPersonRent * 0.9) score += 15;
   else if ((renter.budgetMax ?? 0) >= perPersonRent * 0.8) score += 5;
 
@@ -1096,6 +1167,8 @@ export function calculateRenterRelevance(renter: AgentRenter, listing: Property)
     if (daysDiff <= 14) score += 15;
     else if (daysDiff <= 30) score += 8;
     else if (daysDiff <= 60) score += 3;
+    // Far mismatch (over 90 days apart): soft penalty, never a filter.
+    else if (daysDiff > 90) score -= 5;
   }
 
   const listingHood = listing.neighborhood ?? '';
@@ -1439,6 +1512,13 @@ export async function getDiscoverableRenters(
   return mapped;
 }
 
+/** Pet fields for an AgentRenter from a profiles row (has_pets / pet_kinds / pets_okay, legacy pets text as fallback). Never the allergy. */
+export function agentPetFields(p: any): Pick<AgentRenter, 'pets' | 'hasPets' | 'petFacts' | 'petsOkay'> {
+  const facts = petFactsFromRow(p ?? {});
+  const safe: PetFacts = { ...facts, allergy: undefined };
+  return { pets: hasPet(safe), hasPets: hasPet(safe), petFacts: safe, petsOkay: safe.okay };
+}
+
 export function mapToAgentRenter(user: any, profile: any): AgentRenter {
   const p = Array.isArray(profile) ? (profile[0] ?? null) : (profile ?? null);
   return {
@@ -1457,14 +1537,19 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     cleanliness: p?.cleanliness,
     sleepSchedule: p?.sleep_schedule,
     smoking: p?.smoking,
-    pets: p?.pets === 'yes' || p?.pets === true,
-    hasPets: p?.pets === 'yes' || p?.pets === true,
-    noPetsAllergy: p?.no_pets_allergy === true,
+    // Pets bug fix: read the draft-170 fields (legacy 'have_pets' / 'has_dogs' text as fallback). 'yes' was never a stored value.
+    ...agentPetFields(p),
+    budgetNoLimit: budgetAnswerOf(p)?.kind === 'no_limit',
+    leaseDuration: p?.lease_duration ?? undefined,
+    leaseFlexible: typeof p?.lease_flexible === 'boolean' ? p.lease_flexible : null,
+    homeDuringDay: typeof p?.home_during_day === 'boolean' ? p.home_during_day : null,
+    listingTypePreference: p?.listing_type_preference ?? undefined,
+    apartmentSearchType: p?.apartment_search_type ?? user?.apartment_search_type ?? undefined,
     interests: p?.interests || p?.interest_tags || [],
     roomType: p?.room_type,
     bio: p?.bio || user.bio,
     acceptAgentOffers: user.accept_agent_offers !== false,
-    guestPolicy: p?.guest_policy,
+    guestPolicy: p?.guest_policy ?? p?.guests,
     noiseTolerance: p?.noise_tolerance,
     workLocation: p?.work_location,
     commuteAddress: undefined, // commute address is private (self-only); never exposed to hosts/agents

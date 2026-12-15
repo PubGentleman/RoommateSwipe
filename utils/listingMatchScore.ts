@@ -36,6 +36,20 @@ interface MatchScoreBreakdown {
   total: number;
 }
 
+/**
+ * True when the renter's pet isn't allowed by the listing, or their allergy / "no pets" answer meets pets living there.
+ * Pets bug (Dec 15 2026): For You added up to 40 behavior points on top of the 35 cap, so a no-pets listing could still show
+ * as a top pick for a dog owner. Callers that pick "good matches" skip these listings.
+ */
+export function listingPetBlockedForUser(user: User, listing: Pick<ListingMatchInput, 'petPolicy' | 'homePetKinds' | 'homePetsKnown' | 'amenities'>): boolean {
+  const pr = (user as any)?.profileData?.preferences ?? {};
+  const c = listingPetCheck(
+    petFactsFromRow({ pets: pr.pets, has_pets: pr.hasPets, pet_kinds: pr.petKinds, pets_okay: pr.petsOkay, pet_allergy: pr.petAllergy, service_animal: pr.serviceAnimal }),
+    listing.petPolicy, { kinds: (listing.homePetKinds ?? null) as any, anyKnown: listing.homePetsKnown === true }, listing.amenities,
+  );
+  return c.status === 'blocked' || c.status === 'allergy_conflict';
+}
+
 export function calculateListingMatchScore(
   user: User,
   listing: ListingMatchInput,

@@ -72,6 +72,7 @@ describe('restricted helpers (residual 3)', () => {
 // Every Edge Function that uses the service-role key must either skip paused accounts in code (COVERED) or be exempt with a reason (EXEMPT).
 const COVERED: Record<string, string> = {
   'calculate-match-scores': 'candidate pool excludes restricted',
+  'notify-host-match-alerts': 'renter pool and hosts exclude restricted (matching gaps, Dec 15 2026)',
   'generate-group-suggestions': 'candidate pool excludes restricted',
   'match-groups-to-listings': 'candidate pool excludes restricted',
   'notify-new-matches': 'no notice or push to restricted',

@@ -17,8 +17,12 @@ const PROFILE_COLUMNS = `
   move_in_date, room_type, work_schedule, work_hours, wfh_days, home_during_day,
   guest_policy, noise_tolerance, preferred_neighborhoods, personality_answers, interests,
   apartment_search_type, roommate_relationship, shared_expenses, dealbreakers,
-  drinking, drugs_in_home
+  drinking, drugs_in_home,
+  has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal, pets_needs_review
 `;
+// ^ Pets bug fix (matching gaps, Dec 15 2026): only the legacy `pets` / `pet_type` text was selected, so every answer given in the
+//   draft-170 pet fields was invisible to server scoring and a hard "Pet conflict" pair could be stored as a high match.
+//   Allergy / service-animal are read server-side only (stored score, never shown), same as roommate_pet_flags (draft 172).
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {

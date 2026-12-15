@@ -11,6 +11,7 @@ import { useMyTransit } from './useMyTransit';
 import { transitForCard } from '../utils/transitFit';
 import { fitNeedsFromProfile, scoreApartmentFit, type FitListing, type FitNeeds, type FitResult } from '../utils/apartmentFit';
 import { resolveAppRole } from '../utils/roleAccess';
+import { lifestyleFromRow } from '../supabase/functions/_shared/matching/idealRenter';
 
 let cache: { at: number; uid: string; needs: FitNeeds } | null = null;
 const listeners = new Set<() => void>();
@@ -32,6 +33,10 @@ export function fitListingOf(l: any): FitListing {
     leaseTerm: l?.leaseTerm ?? l?.lease_term ?? null,
     walkScore: l?.walkScore ?? l?.walk_score ?? null,
     transitScore: l?.transitScore ?? l?.transit_score ?? null,
+    // Matching gaps (draft 193): lease terms offered + ideal-renter preferences (null until the columns exist / are selected).
+    leaseTermsOffered: l?.leaseTermsOffered ?? l?.lease_terms_offered ?? null,
+    idealRenterPrefs: l?.idealRenterPrefs ?? l?.ideal_renter_prefs ?? null,
+    hostLivesIn: l?.hostLivesIn ?? l?.host_lives_in ?? null,
   };
 }
 
@@ -58,13 +63,14 @@ export function useMyApartmentFit(): MyApartmentFit {
     (async () => {
       try {
         const [p, u] = await Promise.all([fetchMyProfileRow(), fetchMyUserRow()]);
-        const n = fitNeedsFromProfile(p?.data ?? null, u?.data ?? null);
+        // The renter's own lifestyle answers ride along for the listing's ideal-renter preferences (own row, on this device only).
+        const n = { ...fitNeedsFromProfile(p?.data ?? null, u?.data ?? null), lifestyle: lifestyleFromRow(p?.data ?? null) };
         cache = { at: Date.now(), uid: user.id, needs: n };
         if (!cancelled) setNeeds(n);
       } catch { /* leave null: no score shown */ }
     })();
     return () => { cancelled = true; };
-  }, [version, isRenter, user?.id, user?.profileData?.budget_max, user?.profileData?.move_in_date, user?.profileData?.apartment_search_type, user?.profileData?.listing_type_preference]);
+  }, [version, isRenter, user?.id, user?.profileData?.budget_max, user?.profileData?.move_in_date, user?.profileData?.budget, user?.profileData?.moveInDate, user?.profileData?.leaseDuration, user?.profileData?.apartment_search_type, user?.profileData?.listing_type_preference]);
 
   const fitFor = useCallback((l: any): FitResult | null => {
     if (!isRenter || !needs || !l) return null;

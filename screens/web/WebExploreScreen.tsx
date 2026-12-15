@@ -32,6 +32,9 @@ import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
 import { exploreLocationLabel } from '../../utils/exploreLocationLabel';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
+import MoveBasicsNudge from '../../components/MoveBasicsNudge';
+import { LEASE_TERM_OPTIONS } from '../../utils/leaseTerm';
+import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
@@ -50,6 +53,7 @@ function sanitizeAdvanced(raw: any): ExploreAdvancedFilters {
   if (typeof raw.maxPrice === 'number' && Number.isFinite(raw.maxPrice)) base.maxPrice = raw.maxPrice;
   if (['any', 'studio', '1', '2', '3+'].includes(raw.beds)) base.beds = raw.beds;
   if (Array.isArray(raw.amenities)) base.amenities = raw.amenities.filter((a: any) => typeof a === 'string' && AMENITY_OPTIONS.includes(a));
+  if (Array.isArray(raw.lease)) base.lease = raw.lease.filter((t: any) => LEASE_TERM_OPTIONS.some((o) => o.value === t));
   return base;
 }
 
@@ -58,6 +62,7 @@ function countAdvanced(f: ExploreAdvancedFilters): number {
   if (f.minPrice != null || f.maxPrice != null) n += 1;
   if (f.beds !== 'any') n += 1;
   n += f.amenities.length;
+  if (f.lease?.length) n += 1;
   return n;
 }
 
@@ -234,6 +239,10 @@ export default function WebExploreScreen() {
       const label = opt ? opt.label : String(advanced.beds);
       chips.push({ key: 'beds', label, remove: () => setAdvanced((a) => ({ ...a, beds: 'any' })) });
     }
+    if (advanced.lease?.length) {
+      const label = advanced.lease.map((t) => LEASE_TERM_OPTIONS.find((o) => o.value === t)?.label ?? t).join(' / ');
+      chips.push({ key: 'lease', label: 'Lease: ' + label, remove: () => setAdvanced((a) => ({ ...a, lease: [] })) });
+    }
     advanced.amenities.forEach((a) => {
       chips.push({
         key: `am:${a}`,
@@ -290,6 +299,10 @@ export default function WebExploreScreen() {
     if (advanced.maxPrice != null) {
       list = list.filter((l) => l.rent > 0 && l.rent <= advanced.maxPrice!);
     }
+    if (advanced.lease?.length) {
+      // Hides only listings that clearly offer none of the wanted lengths; a listing with no lease info stays.
+      list = list.filter((l) => listingPassesLeaseFilter({ leaseTermsOffered: l.leaseTermsOffered, leaseTerm: l.leaseTerm }, advanced.lease!));
+    }
     if (advanced.beds !== 'any') {
       list = list.filter((l) => {
         if (advanced.beds === '3+') return l.beds === '3+';
@@ -340,6 +353,8 @@ export default function WebExploreScreen() {
 
   return (
     <WebPage>
+    <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
+      colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
     <View style={[s.layout, !showMap && { flexDirection: 'column' }]}>
       <View style={[
         showMap
@@ -553,6 +568,8 @@ function FiltersModal({
     }
   }, [visible, initial]);
 
+  const toggleLease = (t: string) =>
+    setDraft((d) => { const cur = d.lease ?? []; return { ...d, lease: cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t] }; });
   const toggleAmenity = (a: string) =>
     setDraft((d) => ({ ...d, amenities: d.amenities.includes(a) ? d.amenities.filter((x) => x !== a) : [...d.amenities, a] }));
 
@@ -607,6 +624,20 @@ function FiltersModal({
                       style={[fs.choice, active && fs.choiceActive]}
                     >
                       <Text style={[fs.choiceText, active && fs.choiceTextActive]}>{opt.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View testID="web-explore-lease-filter">
+              <Text style={fs.sectionLabel}>Lease length</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {LEASE_TERM_OPTIONS.map((o) => {
+                  const active = !!draft.lease?.includes(o.value);
+                  return (
+                    <Pressable key={o.value} testID={'web-explore-lease-' + o.value} onPress={() => toggleLease(o.value)} style={[fs.choice, active && fs.choiceActive]}>
+                      <Text style={[fs.choiceText, active && fs.choiceTextActive]}>{o.label}</Text>
                     </Pressable>
                   );
                 })}

@@ -12,6 +12,10 @@ import { depositFieldsForSave, readListingDeposit } from '../../utils/listingDep
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
 import { leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
+// Matching gaps (Dec 15 2026): lease terms offered + optional ideal-renter preferences (non-live-in only). Behind MATCHING_GAPS_ENABLED.
+import IdealRenterPrefsFields, { LeaseTermsOfferedField, normalizeOfferedTerms } from '../../components/IdealRenterPrefsFields';
+import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/functions/_shared/matching/idealRenter';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -375,6 +379,8 @@ export const CreateEditListingScreen = () => {
   const [companyAgents, setCompanyAgents] = useState<{ id: string; full_name: string }[]>([]);
   const [unitNumber, setUnitNumber] = useState('');
   const [leaseTerm, setLeaseTerm] = useState<'month_to_month' | '6_months' | '12_months' | '24_months'>('12_months');
+  const [leaseTermsOffered, setLeaseTermsOffered] = useState<string[]>([]);
+  const [idealRenterPrefs, setIdealRenterPrefs] = useState<IdealRenterPrefs>({});
   const [petPolicy, setPetPolicy] = useState<'no_pets' | 'cats_only' | 'dogs_only' | 'cats_and_dogs' | 'all_pets'>('no_pets');
   const [parkingType, setParkingType] = useState<'none' | 'street' | 'lot' | 'garage' | 'covered'>('none');
   const [mlsNumber, setMlsNumber] = useState('');
@@ -527,6 +533,8 @@ export const CreateEditListingScreen = () => {
     if (prop.lease_term) setLeaseTerm(leaseTermForSave(prop.lease_term) as any);
     else if (prop.lease_term === null) setLeaseTerm('12_months');
     if (prop.pet_policy) setPetPolicy(prop.pet_policy);
+    { const offered = prop.lease_terms_offered ?? prop.leaseTermsOffered; if (Array.isArray(offered)) setLeaseTermsOffered(offered); }
+    { const prefs = prop.ideal_renter_prefs ?? prop.idealRenterPrefs; if (prefs) setIdealRenterPrefs(sanitizeIdealRenterPrefs(prefs)); }
     if (prop.parking_type) setParkingType(prop.parking_type);
     if (prop.mls_number) setMlsNumber(prop.mls_number);
 
@@ -761,6 +769,13 @@ export const CreateEditListingScreen = () => {
       }
       if (isAgent && mlsNumber.trim()) {
         supaData.mls_number = mlsNumber.trim();
+      }
+      // Draft-193 columns (listingService strips them while MATCHING_GAPS_ENABLED is off).
+      if (MATCHING_GAPS_ENABLED) {
+        supaData.lease_terms_offered = isProfessionalHost
+          ? normalizeOfferedTerms(leaseTermsOffered, leaseTermForSave(leaseTerm))
+          : normalizeOfferedTerms(leaseTermsOffered, null);
+        supaData.ideal_renter_prefs = supaData.host_lives_in ? {} : sanitizeIdealRenterPrefs(idealRenterPrefs);
       }
       if (savedCoords) supaData.coordinates = savedCoords;
       if (transitInfo) supaData.transit_info = transitInfo;
@@ -1515,6 +1530,19 @@ export const CreateEditListingScreen = () => {
             </View>
           </View>
 
+          {MATCHING_GAPS_ENABLED ? (
+            <View style={styles.fieldContainer}>
+              <LeaseTermsOfferedField mainTerm={leaseTerm} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+            </View>
+          ) : null}
+          {MATCHING_GAPS_ENABLED ? (
+            <View style={styles.fieldContainer}>
+              <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+            </View>
+          ) : null}
+
           {isAgent ? (
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>MLS / Reference #</Text>
@@ -1657,6 +1685,17 @@ export const CreateEditListingScreen = () => {
         },
       )}
       {renderRoomsAvailableIndicator()}
+
+      {MATCHING_GAPS_ENABLED ? (
+        <View style={{ marginTop: 24, gap: 20 }}>
+          <LeaseTermsOfferedField mainTerm={null} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
+            colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+          {!hostLivesIn ? (
+            <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
+              colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+          ) : null}
+        </View>
+      ) : null}
 
       {showTenantHostNotice ? (
         <View testID="tenant-host-235f-notice" style={{ marginTop: 20, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.surface2 }}>

@@ -26,7 +26,10 @@ import {
   sendAgentInvites,
   getAgentGroups,
   calculatePairMatrix,
+  agentPetFields,
 } from '../../services/agentMatchmakerService';
+import { budgetAnswerOf } from '../../supabase/functions/_shared/matching/moveBasics';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { calculateListingLocationScore } from '../../utils/listingMatchUtils';
 import { getHostRecommendations, getMonthlyUsageCount, getHostPiMonthlyLimit, getPiBonusCalls, addPiBonusCalls, consumePiBonusCall } from '../../services/piMatchingService';
 import { PI_CALL_PACKAGES } from '../../constants/planLimits';
@@ -275,7 +278,9 @@ export const BrowseRentersScreen = () => {
               desired_bedrooms, location_flexible, wfh, apartment_prefs_complete,
               preferred_neighborhoods, zip_code,
               guest_policy, noise_tolerance, work_location,
-              work_hours, wfh_days, home_during_day
+              work_hours, wfh_days, home_during_day,
+              has_pets, pet_kinds, pets_okay, guests, lease_duration,
+              listing_type_preference, apartment_search_type${MATCHING_GAPS_ENABLED ? ', budget_no_limit, lease_flexible' : ''}
             )
           `)
           .eq('role', 'renter')
@@ -319,17 +324,22 @@ export const BrowseRentersScreen = () => {
             cleanliness: p?.cleanliness,
             sleepSchedule: p?.sleep_schedule,
             smoking: p?.smoking,
-            pets: p?.pets === 'yes' || p?.pets === true,
+            // Pets bug fix (Dec 15 2026): draft-170 fields first; 'yes' was never a stored value. Never the private allergy.
+            ...agentPetFields(p),
             interests: p?.interests || [],
             roomType: p?.room_type,
             bio: p?.bio || u.bio,
             acceptAgentOffers: u.accept_agent_offers !== false,
             lastActiveAt: u.last_active_at,
-            guestPolicy: p?.guest_policy,
+            guestPolicy: p?.guest_policy ?? p?.guests,
             noiseTolerance: p?.noise_tolerance,
             workLocation: p?.work_location || (p?.wfh ? 'remote' : undefined),
-            hasPets: p?.pets === 'yes' || p?.pets === true,
-            noPetsAllergy: p?.no_pets_allergy,
+            homeDuringDay: typeof p?.home_during_day === 'boolean' ? p.home_during_day : null,
+            budgetNoLimit: budgetAnswerOf(p)?.kind === 'no_limit',
+            leaseDuration: p?.lease_duration ?? undefined,
+            leaseFlexible: typeof p?.lease_flexible === 'boolean' ? p.lease_flexible : null,
+            listingTypePreference: p?.listing_type_preference ?? undefined,
+            apartmentSearchType: p?.apartment_search_type ?? undefined,
             desiredBedrooms: p?.desired_bedrooms,
             locationFlexible: p?.location_flexible,
             apartmentPrefsComplete: p?.apartment_prefs_complete,
@@ -393,7 +403,16 @@ export const BrowseRentersScreen = () => {
           availableDate: l.available_date ? new Date(l.available_date) : undefined,
           latitude: l.latitude,
           longitude: l.longitude,
-        }));
+          // Pets bug fix + matching gaps (same facts as the website's Browse renters).
+          listing_type: l.listing_type,
+          roomType: l.listing_type === 'entire_apartment' ? 'entire' : 'room',
+          hostLivesIn: l.host_lives_in === true,
+          petPolicy: l.pet_policy ?? null,
+          homePetKinds: l.home_pet_kinds ?? null,
+          leaseTerm: l.lease_term ?? null,
+          leaseTermsOffered: l.lease_terms_offered ?? null,
+          idealRenterPrefs: l.ideal_renter_prefs ?? null,
+        } as any));
       } else {
         const storedProfiles: RoommateProfile[] = await StorageService.getRoommateProfiles();
         profiles = storedProfiles;
@@ -623,6 +642,8 @@ export const BrowseRentersScreen = () => {
     for (const key of activeFilters) {
       const [cat, val] = key.split(':');
       if (cat === 'budget') {
+        // "No limit" renters (matching gaps) fit every budget band.
+        const noLimit = filtered.filter(r => r.budgetNoLimit);
         if (val === 'Under $1K') filtered = filtered.filter(r => (r.budgetMax ?? Infinity) < 1000);
         else if (val === '$1K-$1.5K') filtered = filtered.filter(r => (r.budgetMax ?? 0) >= 1000 && (r.budgetMin ?? 0) <= 1500);
         else if (val === '$1.5K-$2K') filtered = filtered.filter(r => (r.budgetMax ?? 0) >= 1500 && (r.budgetMin ?? 0) <= 2000);
@@ -631,6 +652,7 @@ export const BrowseRentersScreen = () => {
         else if (val === '$2K-$3K') filtered = filtered.filter(r => (r.budgetMax ?? 0) >= 2000 && (r.budgetMin ?? 0) <= 3000);
         else if (val === '$3K-$4K') filtered = filtered.filter(r => (r.budgetMax ?? 0) >= 3000 && (r.budgetMin ?? 0) <= 4000);
         else if (val === '$4K+') filtered = filtered.filter(r => (r.budgetMax ?? 0) >= 4000);
+        filtered = [...filtered, ...noLimit.filter(r => !filtered.includes(r))];
       } else if (cat === 'lifestyle') {
         if (val === 'Non-smoker') filtered = filtered.filter(r => !r.smoking || r.smoking === 'no' || r.smoking === 'never');
         else if (val === 'Has pets') filtered = filtered.filter(r => r.hasPets || r.pets);

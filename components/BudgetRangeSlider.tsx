@@ -23,7 +23,16 @@ export interface BudgetRangeSliderProps {
   showDisplay?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * Required-answer mode (matching gaps, Dec 15 2026): nothing chosen yet. Shows "Not set yet", parks the handle mid-track, leaves the
+   * box empty with "Enter amount", and an empty box no longer means "no limit". Off by default (every existing screen unchanged).
+   */
+  unset?: boolean;
+  /** Replace the "Leave Max empty for no limit." line; null hides it. */
+  hint?: string | null;
 }
+
+const UNSET_PARK = 2000;
 
 /**
  * Two-handle budget range: $0 to $10,000+, where the top of the track means "no limit" (saved as 10001,
@@ -31,7 +40,7 @@ export interface BudgetRangeSliderProps {
  * by OTA and works on web. Typed values are kept exactly as typed (never snapped to the slider step).
  */
 export function BudgetRangeSlider({
-  minValue, maxValue, onMinChange, onMaxChange, hideMin = false, showDisplay = true, style, testID,
+  minValue, maxValue, onMinChange, onMaxChange, hideMin = false, showDisplay = true, style, testID, unset = false, hint,
 }: BudgetRangeSliderProps) {
   const { theme, isDark } = useTheme();
   const text = theme?.text || (isDark ? '#FFFFFF' : '#1A1A1A');
@@ -41,7 +50,7 @@ export function BudgetRangeSlider({
   const [width, setWidth] = useState(0);
   const widthSV = useSharedValue(0);
   const minF = useSharedValue(budgetToFraction(minValue ?? 0, 'min'));
-  const maxF = useSharedValue(budgetToFraction(maxValue ?? BUDGET_NO_LIMIT, 'max'));
+  const maxF = useSharedValue(budgetToFraction(unset ? UNSET_PARK : (maxValue ?? BUDGET_NO_LIMIT), 'max'));
   const startF = useSharedValue(0);
 
   // Latest props for gesture callbacks (created once).
@@ -49,7 +58,7 @@ export function BudgetRangeSlider({
   latest.current = { minValue, maxValue, onMinChange, onMaxChange };
 
   useEffect(() => { minF.value = budgetToFraction(minValue ?? 0, 'min'); }, [minValue, minF]);
-  useEffect(() => { maxF.value = budgetToFraction(maxValue ?? BUDGET_NO_LIMIT, 'max'); }, [maxValue, maxF]);
+  useEffect(() => { maxF.value = budgetToFraction(unset ? UNSET_PARK : (maxValue ?? BUDGET_NO_LIMIT), 'max'); }, [maxValue, maxF, unset]);
 
   const commit = useCallback((handle: 'min' | 'max', fraction: number) => {
     const { minValue: curMin, maxValue: curMax, onMinChange: setMin, onMaxChange: setMax } = latest.current;
@@ -128,12 +137,12 @@ export function BudgetRangeSlider({
     onMinChange?.(v);
   };
   const commitMaxText = () => {
-    if (maxText == null || maxText <= 0) { onMaxChange(BUDGET_NO_LIMIT); return; }
+    if (maxText == null || maxText <= 0) { if (!unset) onMaxChange(BUDGET_NO_LIMIT); return; }
     onMaxChange(maxText > BUDGET_SLIDER_MAX ? BUDGET_NO_LIMIT : Math.round(maxText));
   };
 
-  const maxIsNoLimit = maxValue == null || maxValue >= BUDGET_NO_LIMIT;
-  const display = `${hideMin ? '' : `${formatBudget(minValue ?? 0)} — `}${maxIsNoLimit ? '$10,000+' : formatBudget(maxValue)}/mo`;
+  const maxIsNoLimit = !unset && (maxValue == null || maxValue >= BUDGET_NO_LIMIT);
+  const display = unset ? 'Not set yet' : `${hideMin ? '' : `${formatBudget(minValue ?? 0)} — `}${maxIsNoLimit ? '$10,000+' : formatBudget(maxValue)}/mo`;
   const rangeError = !hideMin && !maxIsNoLimit && (minValue ?? 0) > (maxValue ?? 0)
     ? 'Minimum cannot be higher than maximum' : null;
 
@@ -159,7 +168,7 @@ export function BudgetRangeSlider({
             <Animated.View
               testID="budget-thumb-max"
               accessibilityRole="adjustable"
-              accessibilityLabel={`Maximum budget ${maxIsNoLimit ? '$10,000+' : formatBudget(maxValue)}`}
+              accessibilityLabel={unset ? "Maximum budget, not set yet" : `Maximum budget ${maxIsNoLimit ? "$10,000+" : formatBudget(maxValue)}`}
               style={[s.thumb, maxThumbStyle]}
             />
           </GestureDetector>
@@ -192,14 +201,14 @@ export function BudgetRangeSlider({
             value={maxText}
             onChange={setMaxText}
             onBlur={commitMaxText}
-            placeholder="No limit"
-            hidePrefix={maxText == null}
+            placeholder={unset ? 'Enter amount' : 'No limit'}
+            hidePrefix={maxText == null && !unset}
             accessibilityLabel="Maximum budget"
           />
         </View>
       </View>
       {rangeError ? <Text style={s.error}>{rangeError}</Text> : null}
-      <Text style={[s.hint, { color: muted }]}>Leave Max empty for no limit.</Text>
+      {hint === null ? null : <Text style={[s.hint, { color: muted }]}>{hint ?? 'Leave Max empty for no limit.'}</Text>}
     </View>
   );
 }

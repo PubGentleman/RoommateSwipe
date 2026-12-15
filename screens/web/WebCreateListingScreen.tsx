@@ -21,6 +21,10 @@ import { FAIR_HOUSING_NOTICE, TENANT_HOST_235F_NOTICE, NOT_PUBLICLY_ASSISTED_ATT
 import { roomKindOf, leaseKindOf, listingTypeForRoomType } from '../../utils/listingKinds';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
 import { normalizePetPolicy, petPolicyToDb } from '../../supabase/functions/_shared/matching/pets';
+// Matching gaps (Dec 15 2026): lease terms offered + optional ideal-renter preferences (non-live-in only). Behind MATCHING_GAPS_ENABLED.
+import IdealRenterPrefsFields, { LeaseTermsOfferedField, normalizeOfferedTerms } from '../../components/IdealRenterPrefsFields';
+import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/functions/_shared/matching/idealRenter';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
@@ -81,6 +85,10 @@ type Form = {
   /** Pets that live in the home: '' = not said, 'none', or 'yes' (then homePetKinds). */
   homePets: '' | 'none' | 'yes';
   homePetKinds: Array<'dog' | 'cat' | 'other'>;
+  /** Every lease length offered (always includes leaseTerm). */
+  leaseTermsOffered: string[];
+  /** Optional, lifestyle only, used when the host does not live in. */
+  idealRenterPrefs: IdealRenterPrefs;
 };
 
 /** Below this window width the host sidebar is hidden on the create wizard. */
@@ -97,6 +105,7 @@ const INITIAL: Form = {
   photos: [],
   availableDate: '', leaseTerm: DEFAULT_LEASE_TERM,
   petPolicy: '', homePets: '', homePetKinds: [],
+  leaseTermsOffered: [], idealRenterPrefs: {},
 };
 
 /** Keep the "Pet-friendly" amenity in step with the policy: on when pets are allowed, off when the policy is none; untouched when not said. */
@@ -320,6 +329,8 @@ export default function WebCreateListingScreen() {
           const restored = { ...INITIAL, ...saved.form };
           // Older drafts stored free text such as "12 months".
           restored.leaseTerm = normalizeLeaseTerm(restored.leaseTerm) ?? DEFAULT_LEASE_TERM;
+          restored.leaseTermsOffered = Array.isArray(restored.leaseTermsOffered) ? restored.leaseTermsOffered : [];
+          restored.idealRenterPrefs = sanitizeIdealRenterPrefs(restored.idealRenterPrefs);
           setForm(restored);
           if (typeof saved.step === 'number') setStep(Math.max(0, Math.min(STEPS.length - 1, saved.step)));
         }
@@ -386,6 +397,8 @@ export default function WebCreateListingScreen() {
           petPolicy: (() => { const p = normalizePetPolicy(l.pet_policy, l.amenities); return p ?? ''; })() as Form['petPolicy'],
           homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
           homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
+          leaseTermsOffered: normalizeOfferedTerms(Array.isArray(l.lease_terms_offered) ? l.lease_terms_offered : [], normalizeLeaseTerm(l.lease_term) ?? DEFAULT_LEASE_TERM),
+          idealRenterPrefs: sanitizeIdealRenterPrefs(l.ideal_renter_prefs),
         });
         editLoadedRef.current = true;
         if (l.coordinates && typeof l.coordinates === 'object') {
@@ -569,6 +582,11 @@ export default function WebCreateListingScreen() {
     home_pet_kinds: form.homePets === 'none' ? [] : form.homePets === 'yes' ? form.homePetKinds : null,
     photos: form.photos,
     available_date: toIsoDate(form.availableDate) || undefined,
+    // Draft-193 columns; listingService strips them while MATCHING_GAPS_ENABLED is off. Ideal-renter prefs only for non-live-in.
+    ...(MATCHING_GAPS_ENABLED ? {
+      lease_terms_offered: normalizeOfferedTerms(form.leaseTermsOffered, leaseTermForSave(form.leaseTerm)),
+      ideal_renter_prefs: effHostLivesIn ? {} : sanitizeIdealRenterPrefs(form.idealRenterPrefs),
+    } : {}),
     is_active: active,
   });
 
@@ -1219,6 +1237,17 @@ export default function WebCreateListingScreen() {
                     </View>
                   </Field>
                 </View>
+                {MATCHING_GAPS_ENABLED ? (
+                  <View style={{ gap: 18 }} testID="web-listing-matching-gaps">
+                    <LeaseTermsOfferedField mainTerm={leaseTermForSave(form.leaseTerm)} value={form.leaseTermsOffered}
+                      onChange={(v) => set('leaseTermsOffered', v)}
+                      colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary }} />
+                    {!effHostLivesIn ? (
+                      <IdealRenterPrefsFields value={form.idealRenterPrefs} onChange={(v) => set('idealRenterPrefs', v)}
+                        colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary }} />
+                    ) : null}
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
