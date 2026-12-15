@@ -12,7 +12,7 @@ describe('renterThisWeekStats', () => {
   it('maps the four rows to real renter web routes', () => {
     const rows = renterThisWeekStats({ newMatches: 1, likedYou: 3, unreadMessages: 0, hostReplies: 2 });
     expect(rows.map((r) => [r.key, r.label, r.value, r.route])).toEqual([
-      ['matches', 'New roommate matches (7 days)', '1', 'WebMessages'],
+      ['matches', 'New matches', '1', 'WebMatchesList'],
       ['likedYou', 'People who liked you', '3', 'WebWhoLikedMe'],
       ['messages', 'Unread messages', '0', 'WebMessages'],
       ['hostReplies', "Host replies to I'm Interested", '2', 'WebMessages'],

@@ -229,7 +229,7 @@ export function likedYouLocked(access: { gated?: boolean; tier?: string | null }
 
 export function renterThisWeekStats(i: RenterWeekInput, opts: { likedYouLocked?: boolean } = {}): RenterWeekStat[] {
   return [
-    { key: 'matches', label: 'New roommate matches (7 days)', value: fmt(i.newMatches), route: 'WebMessages' },
+    { key: 'matches', label: 'New matches', value: fmt(i.newMatches), route: 'WebMatchesList' },
     { key: 'likedYou', label: 'People who liked you', value: fmt(i.likedYou), route: 'WebWhoLikedMe', locked: !!opts.likedYouLocked },
     { key: 'messages', label: 'Unread messages', value: fmt(i.unreadMessages), route: 'WebMessages' },
     { key: 'hostReplies', label: "Host replies to I'm Interested", value: fmt(i.hostReplies), route: 'WebMessages' },

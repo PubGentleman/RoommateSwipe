@@ -1,38 +1,34 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { mapMatchConversations, type MatchListItem } from '../../utils/matchesList';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getConversations } from '../../services/messageService';
 import { withTimeout } from './_actions';
-import { displayNameOf } from '../../utils/displayName';
-
-type Convo = {
-  id: string;
-  otherId: string;
-  name: string;
-  initials: string;
-  last: string;
-  when: string;
-  unread: number;
-  grad: [string, string];
-  hasMessages: boolean;
-  createdAt: string;
-};
 
 const PALETTE: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
   ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
 ];
-function gradFor(seed: string) {
+function gradFor(seed: string | undefined | null) {
   let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const v = seed || '';
+  for (let i = 0; i < v.length; i++) h = (h * 31 + v.charCodeAt(i)) >>> 0;
   return PALETTE[h % PALETTE.length];
 }
-function initialsOf(name: string) {
-  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+type Row = MatchListItem & { when: string; grad: [string, string] };
+
+function MatchAvatar({ photo, initials, size, grad }: { photo: string | null; initials: string; size: number; grad: [string, string] }) {
+  const [failed, setFailed] = useState(false);
+  if (photo && !failed) {
+    return <Image source={{ uri: photo }} onError={() => setFailed(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.lineLight }} accessibilityLabel={initials} />;
+  }
+  return <Avatar initials={initials} size={size} gradient={grad} />;
 }
+
 function timeAgo(iso?: string) {
   if (!iso) return '';
   const ms = Date.now() - new Date(iso).getTime();
@@ -49,7 +45,7 @@ function timeAgo(iso?: string) {
 export default function WebMatchesListScreen() {
   const nav = useNavigation<any>();
   const { user } = useAuth();
-  const [convos, setConvos] = useState<Convo[]>([]);
+  const [convos, setConvos] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -57,23 +53,8 @@ export default function WebMatchesListScreen() {
     setLoading(true);
     try {
       const data = await withTimeout(getConversations(user.id), 10000, 'matches');
-      const mapped: Convo[] = (data || []).map((m: any) => {
-        const other = m.otherUser || (m.user1?.id === user.id ? m.user2 : m.user1) || {};
-        const name = displayNameOf(other, '') || other.name || 'Match';
-        return {
-          id: m.id,
-          otherId: other.id || '',
-          name,
-          initials: initialsOf(name),
-          last: m.lastMessage?.content || m.last_message?.content || '',
-          when: timeAgo(m.lastMessage?.created_at || m.last_message_at || m.created_at),
-          unread: m.unreadCount || m.unread_count || 0,
-          grad: gradFor(other.id || m.id),
-          hasMessages: !!(m.lastMessage || m.last_message),
-          createdAt: m.created_at,
-        };
-      });
-      setConvos(mapped);
+      // getConversations rows are { matchId, participant, lastMessage (string), lastMessageAt, unreadCount }.
+      setConvos(mapMatchConversations(data as any[], user.id).map((c) => ({ ...c, when: timeAgo(c.lastAt || undefined), grad: gradFor(c.otherId || c.id) })));
     } finally {
       setLoading(false);
     }
@@ -115,8 +96,8 @@ export default function WebMatchesListScreen() {
                 <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>NEW MATCHES</Text>
                 <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
                   {newMatches.map((m) => (
-                    <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }} onPress={() => goChat(m.id)}>
-                      <Avatar initials={m.initials} size={64} gradient={m.grad} />
+                    <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }} onPress={() => goChat(m.id)} accessibilityRole="link" accessibilityLabel={`Open chat with ${m.name}`} testID="matches-new-item">
+                      <MatchAvatar photo={m.photo} initials={m.initials} size={64} grad={m.grad} />
                       <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{m.name.split(' ')[0]}</Text>
                     </Pressable>
                   ))}
@@ -129,8 +110,8 @@ export default function WebMatchesListScreen() {
                 <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>CONVERSATIONS</Text>
                 <View style={{ gap: 4 }}>
                   {conversations.map((c) => (
-                    <Pressable key={c.id} style={s.row} onPress={() => goChat(c.id)}>
-                      <Avatar initials={c.initials} size={48} gradient={c.grad} />
+                    <Pressable key={c.id} style={s.row} onPress={() => goChat(c.id)} accessibilityRole="link" accessibilityLabel={`Open chat with ${c.name}`} testID="matches-conversation-item">
+                      <MatchAvatar photo={c.photo} initials={c.initials} size={48} grad={c.grad} />
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                           <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={1}>{c.name}</Text>
