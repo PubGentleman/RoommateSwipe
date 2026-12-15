@@ -20,9 +20,9 @@ import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts } from '../../utils/displayName';
 import { setupChecklist, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
-import { thisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
+import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
-import { loadHostWeek, loadRenterUnread, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData } from '../../services/sidebarService';
+import { loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
@@ -142,6 +142,10 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   const [week, setWeek] = useState<HostWeekData | null>(cachedWeek);
   const [weekLoading, setWeekLoading] = useState(!cachedWeek);
   const [renterUnread, setRenterUnread] = useState<number | null>(null);
+  const cachedRenterWeek = peekRenterWeekCache(user?.id);
+  const [renterWeek, setRenterWeek] = useState<RenterWeekData | null>(cachedRenterWeek);
+  const [renterWeekLoading, setRenterWeekLoading] = useState(!cachedRenterWeek);
+  const [likedLocked, setLikedLocked] = useState(false);
   const [listingCount, setListingCount] = useState<number | null>(null);
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -167,7 +171,22 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       }).catch(() => { if (alive) setWeekLoading(false); });
       countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
     } else if (isRenter) {
-      loadRenterUnread(user.id).then((n) => { if (alive) setRenterUnread(n); });
+      setRenterWeekLoading(true);
+      loadRenterWeek(user.id).then((d) => {
+        if (!alive) return;
+        // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
+        const prev = peekRenterWeekCache(user.id);
+        const merged: RenterWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as RenterWeekData) : d;
+        rememberRenterWeek(user.id, merged);
+        setRenterWeek(merged);
+        setRenterUnread(merged.unreadMessages);
+        setRenterWeekLoading(false);
+      }).catch(() => {
+        if (!alive) return;
+        setRenterWeekLoading(false);
+        loadRenterUnread(user.id).then((n) => { if (alive) setRenterUnread(n); });
+      });
+      loadLikedYouLocked(user.id).then((v) => { if (alive) setLikedLocked(v); });
     }
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -181,6 +200,13 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     listingViews: week?.listingViews ?? null,
     viewsDays: week?.viewsDays ?? null,
   }), [week]);
+
+  const renterStats = useMemo(() => renterThisWeekStats({
+    newMatches: renterWeek?.newMatches ?? null,
+    likedYou: renterWeek?.likedYou ?? null,
+    unreadMessages: renterWeek?.unreadMessages ?? null,
+    hostReplies: renterWeek?.hostReplies ?? null,
+  }, { likedYouLocked: likedLocked }), [renterWeek, likedLocked]);
 
   const photos: any[] = user?.photos || user?.profileData?.photos || [];
   const setup = useMemo(() => setupChecklist({
@@ -254,6 +280,30 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
                 <Pressable key={st.key} onPress={() => go(st.route)} accessibilityRole="link" accessibilityLabel={st.label + ': ' + st.value} testID={'sidebar-stat-' + st.key} style={ss.stat}>
                   <Text style={ss.statLabel} numberOfLines={1}>{st.label}</Text>
                   {weekLoading && !week ? <Skeleton w={28} h={16} /> : <Text style={ss.statValue} numberOfLines={1}>{st.value}</Text>}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {isRenter ? (
+          <View style={ss.card} testID="sidebar-renter-this-week">
+            <Text style={ss.cardTitle}>THIS WEEK</Text>
+            <View style={{ marginTop: 4 }}>
+              {renterStats.map((st) => (
+                <Pressable
+                  key={st.key}
+                  onPress={() => go(st.route, st.params)}
+                  accessibilityRole="link"
+                  accessibilityLabel={st.label + ': ' + st.value + (st.locked ? ', Elite' : '')}
+                  testID={'sidebar-renter-stat-' + st.key}
+                  style={ss.stat}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
+                    <Text style={ss.statLabel} numberOfLines={2}>{st.label}</Text>
+                    {st.locked ? <Feather name="lock" size={11} color={C.ink4} /> : null}
+                  </View>
+                  {renterWeekLoading && !renterWeek ? <Skeleton w={28} h={16} /> : <Text style={ss.statValue} numberOfLines={1}>{st.value}</Text>}
                 </Pressable>
               ))}
             </View>
