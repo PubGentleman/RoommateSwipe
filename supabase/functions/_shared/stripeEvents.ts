@@ -8,13 +8,16 @@
 import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFromStripeSubscription, linkStripeCustomer, isRenterOneOffPurchaseType } from './billing.ts';
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType } from './boosts.ts';
 import { PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, RENTER_DAY_PASS, MESSAGE_CREDIT_PACKS } from './renterMonetization.ts';
+import { handleIdentityEvent, type IdentityStripeApi } from './identityChecks.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
 const fail = (error: string): EventResult => ({ status: 500, body: { error } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function handleStripeEvent(event: any, admin: any): Promise<EventResult> {
+export type StripeEventDeps = { env?: (n: string) => string | undefined; identity?: IdentityStripeApi };
+
+export async function handleStripeEvent(event: any, admin: any, deps: StripeEventDeps = {}): Promise<EventResult> {
   const claim = await admin.from('stripe_processed_events').insert({ event_id: event.id, event_type: event.type });
   if (claim.error) {
     if ((claim.error as any).code === '23505') return ok({ deduped: true });
@@ -23,7 +26,7 @@ export async function handleStripeEvent(event: any, admin: any): Promise<EventRe
   }
   const release = async () => { await admin.from('stripe_processed_events').delete().eq('event_id', event.id); };
   try {
-    const r = await dispatch(event, admin);
+    const r = await dispatch(event, admin, deps);
     if (r.status >= 500) await release();
     return r;
   } catch (err) {
@@ -33,10 +36,15 @@ export async function handleStripeEvent(event: any, admin: any): Promise<EventRe
   }
 }
 
-async function dispatch(event: any, admin: any): Promise<EventResult> {
+async function dispatch(event: any, admin: any, deps: StripeEventDeps): Promise<EventResult> {
   switch (event.type) {
     case 'checkout.session.completed': return onCheckoutCompleted(event, admin);
-    case 'identity.verification_session.verified': return onIdentityVerified(event, admin);
+    case 'identity.verification_session.processing':
+    case 'identity.verification_session.verified':
+    case 'identity.verification_session.requires_input':
+    case 'identity.verification_session.canceled':
+    case 'identity.verification_session.redacted':
+      return handleIdentityEvent(event, { env: deps.env ?? (() => undefined), db: admin, stripe: deps.identity });
     case 'payment_intent.succeeded': return onPaymentIntentSucceeded(event, admin);
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
@@ -290,14 +298,6 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
     }
     return ok({ boost: data ?? 'applied' });
   }
-  return ok();
-}
-
-async function onIdentityVerified(event: any, admin: any): Promise<EventResult> {
-  const session = event.data.object;
-  const userId = session?.metadata?.user_id;
-  if (!userId || !UUID.test(String(userId))) return ok({ skipped: 'no_user' });
-  await admin.from('users').update({ identity_verified: true, identity_verified_at: new Date().toISOString() }).eq('id', userId);
   return ok();
 }
 

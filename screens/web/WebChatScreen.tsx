@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -271,6 +272,7 @@ export default function WebChatScreen() {
           <Avatar initials={initialsOf(name)} size={40} gradient={grad} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+            <VerificationBadgesFor userId={conv?.participant?.id} compact />
             <Text style={{ fontSize: 12, color: C.ink3 }}>{conv?.participant?.city || conv?.matchType || ''}</Text>
           </View>
           {typeof conv?.compatibilityScore === 'number' ? (

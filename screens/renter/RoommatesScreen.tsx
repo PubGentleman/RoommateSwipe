@@ -1,4 +1,8 @@
 'use no memo';
+import { fetchVerificationStatuses } from '../../services/verificationBadgeService';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
+import { verifiedFilterAllowedForRenter } from '../../utils/verifiedFilterGate';
+import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
 import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -584,7 +588,12 @@ const RoommatesScreenInner = () => {
       setUnfilteredCount(profilesWithCompatibility.length);
       setUnfilteredProfiles(profilesWithCompatibility);
 
-      const filteredProfiles = applyFiltersToProfiles(profilesWithCompatibility, matchFilters);
+      let filteredProfiles = applyFiltersToProfiles(profilesWithCompatibility, matchFilters);
+      // Elite "verified" filter: server-trusted phone/ID status only (services/verificationBadgeService).
+      if (matchFilters.verifiedOnly && verifiedFilterAllowedForRenter()) {
+        const vstat = await fetchVerificationStatuses(filteredProfiles.map((p: any) => p.id));
+        filteredProfiles = filteredProfiles.filter((p: any) => isVerifiedStatus(vstat[p.id]));
+      }
 
       const userMap = profileUsers.size > 0 ? profileUsers : new Map(allUsers.map((u: any) => [u.id, u]));
 
@@ -1962,6 +1971,7 @@ const RoommatesScreenInner = () => {
                   {currentProfile.name}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
+                <VerificationBadgesFor userId={currentProfile.id} compact tone="dark" />
                 {getVerificationLevel(currentProfile.verification) >= 2 ? (
                   <View style={styles.verifiedCheckCard}>
                     <Feather name="check-circle" size={16} color="#2563EB" />

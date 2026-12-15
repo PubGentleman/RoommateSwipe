@@ -10,6 +10,10 @@ import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
+import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
 import { HostRenterScorePill } from '../../components/HostMatchScore';
@@ -63,8 +67,10 @@ export default function WebHostInquiriesScreen() {
   const initialListingId = (route?.params?.listingId as string) || 'all';
   const [filter, setFilter] = useState<FilterStatus>(initialFilter);
   const [listingFilter, setListingFilter] = useState<string>(initialListingId);
+  const [verifiedRentersOnly, setVerifiedRentersOnly] = useState(false);
   const [showListingPicker, setShowListingPicker] = useState(false);
   const [items, setItems] = useState<Inquiry[]>([]);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => items.map((i) => i.senderId), [items]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -202,12 +208,13 @@ export default function WebHostInquiriesScreen() {
     return items
       .filter(i => filter === 'all' ? true : i.status === filter)
       .filter(i => listingFilter === 'all' ? true : i.listingId === listingFilter)
+      .filter(i => !verifiedRentersOnly || isVerifiedStatus(verificationStatuses[i.senderId]))
       .sort((a, b) => {
         if (a.action === 'super_interest' && b.action !== 'super_interest') return -1;
         if (b.action === 'super_interest' && a.action !== 'super_interest') return 1;
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
-  }, [items, filter, listingFilter]);
+  }, [items, filter, listingFilter, verifiedRentersOnly, verificationStatuses]);
 
   const activeListingTitle = listingFilter === 'all'
     ? 'All listings'
@@ -228,6 +235,7 @@ export default function WebHostInquiriesScreen() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
           {(['all', 'pending', 'accepted', 'passed'] as FilterStatus[]).map(t => (
             <Pressable
               key={t}
@@ -324,6 +332,7 @@ export default function WebHostInquiriesScreen() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{i.senderName}</Text>
                       {i.action === 'super_interest' ? <Badge variant="warning">Super interest</Badge> : null}
+                      <VerificationStatusChips status={verificationStatuses[i.senderId]} compact />
                       {accepted ? <Badge variant="success">Accepted</Badge> : null}
                       {passed ? <Badge variant="neutral">Passed</Badge> : null}
                     </View>

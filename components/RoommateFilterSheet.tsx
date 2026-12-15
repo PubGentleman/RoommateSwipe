@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { VerifiedOnlyToggle } from './verification/VerifiedOnlyToggle';
+import { verifiedFilterAllowedForRenter } from '../utils/verifiedFilterGate';
 import { View, StyleSheet, Modal, Pressable, ScrollView, Platform, Text } from 'react-native';
 import { Feather } from './VectorIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,6 +31,8 @@ export interface MatchFilters {
   /** Elite advanced filters (paid renter plans; shown only while RENTER_PAYWALL_ENABLED is ON). */
   pets?: PetFilterKey[];
   schedule?: ScheduleFilterKey[];
+  /** Elite advanced filter "verified": only people with a server-trusted phone or ID check. */
+  verifiedOnly?: boolean;
 }
 
 const BUDGET_MIN = 500;
@@ -86,6 +90,7 @@ export const getActiveFilterCount = (filters: MatchFilters): number => {
   if (filters.searchRadius && filters.searchRadius !== 5) count++;
   if (filters.minCompatibility > 0) count++;
   count += (filters.pets?.length ?? 0) + (filters.schedule?.length ?? 0);
+  if (filters.verifiedOnly) count++;
   return count;
 };
 
@@ -109,6 +114,7 @@ export const getActiveFilterChips = (filters: MatchFilters): { label: string; ke
   }
   (filters.pets ?? []).forEach((k) => chips.push({ label: advancedFilterLabels({ pets: [k], schedule: [] })[0], key: 'pet-' + k }));
   (filters.schedule ?? []).forEach((k) => chips.push({ label: advancedFilterLabels({ pets: [], schedule: [k] })[0], key: 'sched-' + k }));
+  if (filters.verifiedOnly) chips.push({ label: 'Verified only', key: 'verified' });
   return chips;
 };
 
@@ -131,6 +137,8 @@ export const removeFilterChip = (filters: MatchFilters, key: string): MatchFilte
     updated.pets = (filters.pets ?? []).filter(k => 'pet-' + k !== key);
   } else if (key.startsWith('sched-')) {
     updated.schedule = (filters.schedule ?? []).filter(k => 'sched-' + k !== key);
+  } else if (key === 'verified') {
+    updated.verifiedOnly = false;
   }
   return updated;
 };
@@ -454,6 +462,16 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 );
               })}
             </View>
+          </View>
+
+          <View style={{ marginTop: 16 }}>
+            <VerifiedOnlyToggle
+              label='Verified only (phone or ID checked)'
+              value={!!filters.verifiedOnly}
+              locked={!verifiedFilterAllowedForRenter()}
+              onLockedPress={() => onUpgradePress?.()}
+              onChange={(v) => setFilters(f => ({ ...f, verifiedOnly: v && verifiedFilterAllowedForRenter() }))}
+            />
           </View>
 
           <View style={{ height: 100 }} />

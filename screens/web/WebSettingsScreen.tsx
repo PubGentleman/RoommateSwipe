@@ -1,4 +1,6 @@
 import React from 'react';
+import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
+import { PHONE_VERIFICATION_ACTIVE } from '../../constants/verificationFlags';
 import { getMyInvitePreference, setMyInvitePreference } from '../../services/inviteToApplyService';
 import { INVITE_NOT_LIVE_TEXT } from '../../utils/inviteToApply';
 import { isProfileBoostLive } from '../../services/profileBoostService';
@@ -175,7 +177,11 @@ export default function WebSettingsScreen() {
           <Row title="Email" subtitle={emailRowSubtitle(email, emailVerified)} action={<Button label="Manage" variant="ghost" size="sm" onPress={() => setEmailSheetOpen(true)} />} />
           <EmailSettingsSheet visible={emailSheetOpen} onClose={() => setEmailSheetOpen(false)} fallbackEmail={email}
             colors={{ bg: C.bg, card: C.bg2, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
+          {/* Phone check entry: hidden while the phone check is OFF (default), so it never leads to a dead end. */}
+          {PHONE_VERIFICATION_ACTIVE ? (
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />} />
+          ) : null}
+          <MyVerificationCard userId={user?.id} onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />
           <Row
             title="Password"
             subtitle="We'll email you a secure reset link"

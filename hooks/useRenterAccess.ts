@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
 import { getRenterAccess, clearRenterAccessCache, NOT_GATED, getRenterSwipeUsage } from '../services/renterPaywallService';
 import { onRenterAccessChanged } from '../utils/renterPaywallEvents';
+import { setVerifiedFilterGate } from '../utils/verifiedFilterGate';
 import {
   canUseRenterFeature, canUseEliteExtra, swipeCounterLabel, swipesLeft, type RenterAccess, type RenterFeature, type EliteExtra, type RenterSwipeUsage,
 } from '../supabase/functions/_shared/renterPaywall.ts';
@@ -26,6 +27,10 @@ export function useRenterAccess() {
 
   useEffect(() => { refresh(false); }, [refresh, user?.subscription?.plan, user?.subscription?.status]);
   useEffect(() => onRenterAccessChanged((kind) => { if (kind === 'usage') setUsage(getRenterSwipeUsage()); else refresh(true); }), [refresh]);
+
+  // Verification badges: the renter "verified only" filter is an Elite advanced filter. Keep the shared gate in step
+  // with this renter's access (while the paywall is OFF, access is NOT_GATED and the filter stays open to everyone).
+  setVerifiedFilterGate(() => canUseEliteExtra(access, 'advanced_filters'));
 
   return {
     enabled: RENTER_PAYWALL_ENABLED,

@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
+import { verifiedFilterAllowedForRenter, VERIFIED_FILTER_ELITE_HINT } from '../../utils/verifiedFilterGate';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, ActivityIndicator, TextInput } from 'react-native';
@@ -188,6 +192,8 @@ export default function WebRoommatesScreen() {
   const [scheduleFilters, setScheduleFilters] = useState<ScheduleFilterKey[]>([]);
   const [budgetCap, setBudgetCap] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => cards.map((c) => c.id), [cards]));
+  const verifiedFilterAllowed = verifiedFilterAllowedForRenter();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set()); // passed or blocked this session
@@ -252,7 +258,8 @@ export default function WebRoommatesScreen() {
       if (q && !`${c.name} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
-      if (verifiedOnly && !c.verified) return false;
+      // Elite verified filter: server-trusted phone/ID status only (never users.verification jsonb).
+      if (verifiedOnly && verifiedFilterAllowed && !isVerifiedStatus(verificationStatuses[c.id])) return false;
       if (withPhotoOnly && !c.photo) return false;
       if (!passesAdvancedFilters(c.profileRow, { pets: petFilters, schedule: scheduleFilters })) return false;
       if (!isNaN(cap) && cap > 0 && c.budgetMin && c.budgetMin > cap) return false;
@@ -273,7 +280,7 @@ export default function WebRoommatesScreen() {
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
@@ -434,11 +441,11 @@ export default function WebRoommatesScreen() {
           {showAdvanced ? (
             <View style={s.advancedPanel}>
               <View style={s.advRow}>
-                <Pressable style={s.toggleRow} onPress={() => { if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
+                <Pressable style={s.toggleRow} testID="renter-verified-only" accessibilityRole="checkbox" aria-checked={verifiedOnly} onPress={() => { if (!verifiedFilterAllowed) { notify(VERIFIED_FILTER_ELITE_HINT); return; } if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
                     {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
                   </View>
-                  <Text style={s.toggleLabel}>Phone or ID checked only</Text>
+                  <Text style={s.toggleLabel}>Verified only (phone or ID checked){verifiedFilterAllowed ? "" : " · Elite"}</Text>
                 </Pressable>
                 <Pressable style={s.toggleRow} onPress={() => setWithPhotoOnly((v) => !v)}>
                   <View style={[s.checkbox, withPhotoOnly && s.checkboxOn]}>

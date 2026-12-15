@@ -9,6 +9,9 @@ import { loadHostAnalytics } from './hostAnalyticsService';
 import { planIdForKey } from '../constants/planLimits';
 import { PLANS } from '../supabase/functions/_shared/pricing.ts';
 import { planKeyFor } from './hostPlanUsageService';
+import { getRenterAccess } from './renterPaywallService';
+import { canUseEliteExtra } from '../supabase/functions/_shared/renterPaywall.ts';
+import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
 import { countNewApplications, sumUnread, viewsFromAnalytics } from '../utils/sidebarStats';
 
 export interface HostWeekData {
@@ -265,6 +268,14 @@ export function rememberRenterWeek(userId: string | undefined | null, data: Rent
  * getRenterAccess -> my_renter_access). Until that is merged this branch has no paywall, so nothing is locked. Once merged,
  * point this at getRenterAccess(userId); the count stays visible either way, only the destination page gates names.
  */
-export async function loadLikedYouLocked(_userId: string | undefined | null): Promise<boolean> {
-  return false;
+export async function loadLikedYouLocked(userId: string | undefined | null): Promise<boolean> {
+  // Now wired to renter plans: locked only when the paywall is ON and this renter's plan lacks "see who liked you" (Elite).
+  // While RENTER_PAYWALL_ENABLED is OFF, getRenterAccess returns NOT_GATED, so nothing is locked.
+  if (!userId || !RENTER_PAYWALL_ENABLED) return false;
+  try {
+    const access = await getRenterAccess(userId);
+    return !canUseEliteExtra(access, 'see_who_liked');
+  } catch {
+    return false;
+  }
 }

@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import {
   View, ScrollView, Pressable, Switch,
   ActivityIndicator, StyleSheet, Platform,
@@ -125,6 +127,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const renterLimits = { ...getRenterPlanLimits(renterPlan), hasCompatibilityBreakdown: true, hasConflictDetection: true, hasAIApartmentSuggestions: true };
 
   const [group, setGroup] = useState<any>(null);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => (group?.members ?? []).map((m: any) => m.id), [group]));
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [showPropertySearch, setShowPropertySearch] = useState(false);
@@ -1061,6 +1064,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <ThemedText style={[Typography.body, { fontWeight: '700' }]}>
                       {member.name}{isCurrentUser ? ' (you)' : ''}
                     </ThemedText>
+                    <VerificationStatusChips status={verificationStatuses[member.id]} compact />
                     {isMemberAdmin ? (
                       <View style={[styles.adminBadge, { backgroundColor: theme.primary + '20' }]}>
                         <Feather name="award" size={9} color={theme.primary} />

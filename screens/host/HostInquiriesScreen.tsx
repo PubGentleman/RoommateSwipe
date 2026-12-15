@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import WebHostInquiriesScreen from '../web/WebHostInquiriesScreen';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -22,6 +22,10 @@ import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
+import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
 import { HostRenterScorePill } from '../../components/HostMatchScore';
 import { chatParamsForMatch, acceptedInterestChatParams } from '../../utils/chatRoute';
@@ -47,6 +51,8 @@ export const HostInquiriesScreen = () => {
   const [interestCards, setInterestCards] = useState<InterestCard[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterStatus>(route.params?.filter || 'all');
   const [showAISheet, setShowAISheet] = useState(false);
+  const [verifiedRentersOnly, setVerifiedRentersOnly] = useState(false);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => interestCards.map((c) => c.renterId), [interestCards]));
 
   React.useEffect(() => {
     if (route.params?.filter) {
@@ -107,6 +113,7 @@ export const HostInquiriesScreen = () => {
   const passedCount = interestCards.filter(c => c.status === 'passed').length;
 
   const filtered = interestCards
+    .filter(card => !verifiedRentersOnly || isVerifiedStatus(verificationStatuses[card.renterId]))
     .filter(card => {
       if (activeFilter === 'all') return true;
       return card.status === activeFilter;
@@ -400,6 +407,7 @@ export const HostInquiriesScreen = () => {
 
         <View style={styles.inquiryInfo}>
           <Text style={styles.inquiryName} numberOfLines={1}>{card.renterName}</Text>
+          <VerificationStatusChips status={verificationStatuses[card.renterId]} compact />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Feather name="home" size={11} color={theme.textFaint} />
             <Text style={styles.inquiryListing} numberOfLines={1}>{card.propertyTitle}</Text>
@@ -519,6 +527,9 @@ export const HostInquiriesScreen = () => {
               );
             })}
           </ScrollView>
+        </View>
+        <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
+          <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
         </View>
 
         {filtered.length === 0 ? (

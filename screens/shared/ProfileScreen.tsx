@@ -1,4 +1,5 @@
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
 import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import { updateProfile as saveProfileRow } from '../../services/profileService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
@@ -1047,6 +1048,7 @@ export const ProfileScreen = () => {
                 onPress={() => navigateToSub('MatchPriorities')}
               />
             ) : null}
+            <MyVerificationCard userId={user?.id} onPress={() => navigateToSub('Verification')} />
             <SettingsItem
               iconName="check-circle"
               iconColor="#3ECF8E"
