@@ -7,6 +7,8 @@ import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { BADGE_DISCLAIMER } from '../../constants/verification';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
+import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPanel';
 
 /**
  * Renter "plans" page (web, also the web onboarding plan step).
@@ -50,6 +52,21 @@ export default function WebPlansScreen() {
   };
 
   const Shell: any = isHost ? HostShell : WebPage;
+
+  // Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): Plus / Elite via Stripe Checkout, with the auto-renew disclosures.
+  if (RENTER_PAYWALL_ENABLED && !isHost) {
+    return (
+      <WebPage bg={C.bg}>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+          <RenterPlansPanel />
+          <View style={{ alignItems: 'center', marginTop: 8 }}>
+            <Button label={busy ? 'Loading…' : inOnboarding ? 'Continue with the free plan' : 'Browse apartments for free'}
+              onPress={inOnboarding ? onContinue : () => { try { navigation.navigate('WebExplore' as never); } catch { /* no-op */ } }} />
+          </View>
+        </ScrollView>
+      </WebPage>
+    );
+  }
   const shellProps: any = isHost ? { activeKey: 'WebPlans', noPadding: true } : { bg: C.bg };
 
   return (

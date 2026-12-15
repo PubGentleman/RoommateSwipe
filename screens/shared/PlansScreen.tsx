@@ -20,6 +20,8 @@ import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 import { AppHeader } from '../../components/AppHeader';
+import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPanel';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RENTER_PAID_PLANS_ENABLED, RHOME_FREE_TO_USE_COPY, RENTER_FREE_NOW_COPY } from '../../supabase/functions/_shared/pricing.ts';
 const ACCENT = '#FF6B6B';
 
@@ -890,7 +892,19 @@ const RenterFreePlansScreen = () => {
   );
 };
 
+/** Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): Plus / Elite via Apple IAP (RevenueCat), Restore + Manage. */
+const PaidRenterPlansScreen = () => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: insets.top }}>
+      <AppHeader title="Plans" />
+      <RenterPlansPanel />
+    </View>
+  );
+};
+
 export const PlansScreen = () => {
   if (Platform.OS === 'web') return <WebPlansScreen />;
+  if (RENTER_PAYWALL_ENABLED) return <PaidRenterPlansScreen />;
   return RENTER_PAID_PLANS_ENABLED ? <LegacyRenterPlansScreen /> : <RenterFreePlansScreen />;
 };

@@ -5,6 +5,7 @@ import { C, R, Button, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { sendAIMessage, createSessionId, loadConversationHistory } from '../../utils/aiService';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type Msg = { id: string; me: boolean; body: string; time: string; suggestions?: string[]; pending?: boolean };
 type RecentChat = { sessionId: string; snippet: string; updatedAt: string };
@@ -36,7 +37,7 @@ const relTime = (iso: string) => {
   return d === 1 ? 'yesterday' : `${d}d ago`;
 };
 
-export default function WebAIAssistantScreen() {
+function WebAIAssistantScreenInner() {
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const userName = (user as any)?.full_name?.split(' ')[0] || (user as any)?.fullName?.split(' ')[0] || 'there';
@@ -370,3 +371,6 @@ const s = StyleSheet.create({
   composerInput: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   sendBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
 });
+
+/** Paid renter plans: 'pi' gate (lock); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export default withRenterGate(WebAIAssistantScreenInner, 'pi', 'lock');

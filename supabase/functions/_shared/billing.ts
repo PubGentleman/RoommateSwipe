@@ -8,7 +8,7 @@
  *   is the only mapping between the two.
  * - Stripe customer ids live on public.subscriptions.stripe_customer_id (not client-readable).
  */
-import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId } from './pricing.ts';
+import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId, renterPaidPlanFor, type RenterPaidPlanDef } from './pricing.ts';
 import { renterDayPassEnabled, messageCreditsEnabled } from './renterMonetization.ts';
 
 export type BillingCycle = 'monthly' | '3month' | 'annual';
@@ -177,4 +177,31 @@ export async function linkStripeCustomer(admin: any, userId: string, customerId:
   const { error } = await admin.from('subscriptions').insert({ user_id: userId, plan: 'basic', status: 'active', stripe_customer_id: customerId });
   if (error) throw error;
   return 'linked';
+}
+
+/**
+ * Paid renter plans (Plus / Elite) on the web via Stripe. Only explicit ids renter_plus / renter_elite reach this path, and
+ * only while the master switch is ON (public.app_config renter_paywall_enabled). With the switch OFF the refusal is exactly
+ * the old one, so behavior is unchanged. Monthly only. Price comes from pricing.ts RENTER_PAID_PLANS (never the client).
+ */
+export const RENTER_PLAN_CHECKOUT_IDS: readonly string[] = ['renter_plus', 'renter_elite'];
+export function isRenterPlanCheckout(body: any): boolean {
+  return RENTER_PLAN_CHECKOUT_IDS.includes(String(body?.plan ?? '').trim().toLowerCase());
+}
+export const RENTERS_FREE_REFUSAL = 'Rhome is free to use for renters. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+
+export async function resolveRenterPurchase(admin: any, userId: string, body: any, paywallOn: boolean): Promise<{ def: RenterPaidPlanDef; plan: 'plus' | 'elite'; cycle: 'monthly' }> {
+  const def = renterPaidPlanFor(String(body?.plan ?? ''));
+  if (!def || !isRenterPlanCheckout(body)) throw new PurchaseError('Unsupported plan');
+  if (!paywallOn) throw new PurchaseError(RENTERS_FREE_REFUSAL);
+  const cycle = String(body?.billingCycle ?? 'monthly');
+  if (cycle !== 'monthly') throw new PurchaseError('Renter plans are billed monthly.');
+  const { data: acct } = await admin.from('users').select('role').eq('id', userId).maybeSingle();
+  if ((acct?.role ?? '').toLowerCase() !== 'renter') throw new PurchaseError('Plus and Elite are renter plans. Switch to a renter account to buy one.', 403);
+  const { data: sub } = await admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle();
+  if (sub && sub.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(sub.status)
+      && (!sub.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())) {
+    throw new PurchaseError('You already have an active subscription. Use Manage billing to change or cancel it.', 409);
+  }
+  return { def, plan: def.tier, cycle: 'monthly' };
 }

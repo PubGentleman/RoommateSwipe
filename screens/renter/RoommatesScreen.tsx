@@ -78,12 +78,15 @@ import InsightChip from '../../components/InsightChip';
 import { generateAlgorithmicInsights, selectCardInsight, getEnhancedInsight, QuickInsight } from '../../services/quickInsightService';
 import { getCachedOrGenerateInsight, getCachedDeckRanking } from '../../services/piMatchingService';
 import { DailyQuestionCard } from '../../components/DailyQuestionCard';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
@@ -190,10 +193,11 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
   barPct: { fontSize: 10, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
 
-export const RoommatesScreen = () => {
+const RoommatesScreenInner = () => {
   if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
   const { theme } = useTheme();
+  const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
   const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
@@ -912,6 +916,8 @@ export const RoommatesScreen = () => {
   };
 
   const handleUndo = async () => {
+    // Paid renter plans: undo on the last swipe is an Elite feature while the switch is ON.
+    if (renterAccess.eliteLocked('undo_last_swipe')) { requestRenterPaywall('undo_last_swipe'); return; }
     const rewindCheck = canRewind();
     
     if (!rewindCheck.canRewind) {
@@ -3332,7 +3338,7 @@ export const RoommatesScreen = () => {
         currentFilters={matchFilters}
         allProfiles={unfilteredProfiles}
         userPlan={user?.subscription?.plan || 'basic'}
-        onUpgradePress={() => { setShowFilterSheet(false); setTimeout(() => setShowPaywall(true), 300); }}
+        onUpgradePress={() => { setShowFilterSheet(false); setTimeout(() => (renterAccess.gated ? requestRenterPaywall('advanced_filters') : setShowPaywall(true)), 300); }}
       />
 
       {currentProfile ? (
@@ -4697,3 +4703,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 1,
   },
 });
+
+/** Paid renter plans: 'roommate_swipe' gate (blur); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export const RoommatesScreen = Platform.OS === 'web' ? RoommatesScreenInner : withRenterGate(RoommatesScreenInner, 'roommate_swipe', 'blur');

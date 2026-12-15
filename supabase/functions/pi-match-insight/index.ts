@@ -10,6 +10,7 @@ import { validatePiOutput, stripProtectedFields } from '../_shared/matching/inde
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
 import { eitherRestricted } from '../_shared/restricted.ts';
+import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -26,6 +27,9 @@ serve(async (req) => {
     const token = authHeader.replace('Bearer ', '');
     const { data: { user } } = await supabase.auth.getUser(token);
     if (!user) return errorResponse('Unauthorized', 401);
+    // Paid renter plans (RENTER_PAYWALL_ENABLED, server switch app_config.renter_paywall_enabled; OFF = no-op).
+    const renterGate = await gateRenterFeature(supabase, user.id, 'pi', CORS_HEADERS);
+    if (renterGate.blocked) return renterGate.blocked;
 
     const body = await req.json();
     const targetUserId = body.target_user_id || body.targetUserId;
@@ -60,7 +64,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const plan = sub?.plan || 'free';
-    const dailyLimit = renterPiDailyLimit(plan);
+    const dailyLimit = renterGate.piDailyLimit ?? renterPiDailyLimit(plan);
 
     const today = new Date().toISOString().split('T')[0];
     const { count } = await supabase

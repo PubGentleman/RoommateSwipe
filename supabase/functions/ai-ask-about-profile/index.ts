@@ -3,6 +3,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
 import { eitherRestricted } from '../_shared/restricted.ts';
+import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -113,6 +114,10 @@ serve(async (req) => {
         status: 401, headers: corsHeaders,
       });
     }
+
+    // Paid renter plans (RENTER_PAYWALL_ENABLED, server switch app_config.renter_paywall_enabled; OFF = no-op).
+    const renterGate = await gateRenterFeature(supabase, user.id, 'pi', corsHeaders);
+    if (renterGate.blocked) return renterGate.blocked;
 
     const { targetProfileId, userMessage, conversationHistory, entryPoint } = await req.json();
 

@@ -8,6 +8,7 @@ import { dispatchInsightTrigger } from '../utils/insightRefresh';
 import { STANDARD_MAX_VALUE, formatPriceDisplay } from './PricePicker';
 import { BudgetRangeSlider } from './BudgetRangeSlider';
 import { useTheme } from '@/hooks/useTheme';
+import { useRenterAccess } from '../hooks/useRenterAccess';
 const ACCENT = '#FF6B6B';
 
 const FILTERS_KEY = 'rhome_match_filters';
@@ -202,8 +203,10 @@ interface Props {
 export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  // CTO-65: renters are free; every filter is open (the screen passes 'free_renter').
-  const isLifestyleLocked = false;
+  // CTO-65: renters are free; every filter is open. Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): the lifestyle
+  // filter is an Elite "advanced filter" while the switch is ON (budget / move-in / area stay on Plus).
+  const renterAccess = useRenterAccess();
+  const isLifestyleLocked = renterAccess.eliteLocked('advanced_filters');
   const [filters, setFilters] = useState<MatchFilters>({ ...currentFilters });
 
   useEffect(() => {
@@ -309,7 +312,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
               {isLifestyleLocked ? (
                 <View style={styles.lockBadge}>
                   <Feather name="lock" size={10} color="#FFFFFF" />
-                  <ThemedText style={styles.lockBadgeText}>Plus</ThemedText>
+                  <ThemedText style={styles.lockBadgeText}>Elite</ThemedText>
                 </View>
               ) : null}
             </View>
@@ -324,7 +327,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 </View>
                 <View style={styles.lockedMessage}>
                   <Feather name="lock" size={16} color={ACCENT} />
-                  <ThemedText style={styles.lockedMessageText}>Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</ThemedText>
+                  <ThemedText style={styles.lockedMessageText}>Lifestyle filters are part of Rhome Elite. Tap to see plans.</ThemedText>
                 </View>
               </Pressable>
             ) : (

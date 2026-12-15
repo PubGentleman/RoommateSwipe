@@ -74,6 +74,9 @@ export function workLine(profile: any): string {
 
 import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
+import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
@@ -162,6 +165,7 @@ export default function WebRoommatesScreen() {
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
   const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const renterAccess = useRenterAccess();   // paid renter plans; inert while RENTER_PAYWALL_ENABLED is OFF
   const [withPhotoOnly, setWithPhotoOnly] = useState(false);
   const [budgetCap, setBudgetCap] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -333,6 +337,7 @@ export default function WebRoommatesScreen() {
 
   return (
     <WebPage>
+      <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
         {/* Hero strip */}
         <View
@@ -404,7 +409,7 @@ export default function WebRoommatesScreen() {
           {showAdvanced ? (
             <View style={s.advancedPanel}>
               <View style={s.advRow}>
-                <Pressable style={s.toggleRow} onPress={() => setVerifiedOnly((v) => !v)}>
+                <Pressable style={s.toggleRow} onPress={() => { if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
                     {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
                   </View>
@@ -643,6 +648,7 @@ export default function WebRoommatesScreen() {
         onBlock={async () => { await blockUser(user!.id, reportTarget!.id); hide(reportTarget!.id); }}
       />
       <WebToastHost />
+          </RenterGateArea>
     </WebPage>
   );
 }

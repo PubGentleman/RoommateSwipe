@@ -12,6 +12,7 @@ import { analyzePrice, isPriceQuestion } from '../../utils/priceAnalysis';
 import { getAreaDemand } from '../../utils/demandIntelligence';
 import { useRoute } from '@react-navigation/native';
 import { useTheme } from '@/hooks/useTheme';
+import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type PiMode = 'general' | 'listing_advisor' | 'price_analysis' | 'photo_analysis' | 'compatibility';
 
@@ -154,7 +155,7 @@ function getPiTitle(piMode: PiMode): string {
   }
 }
 
-export const AIAssistantScreen = ({ navigation }: AIAssistantScreenProps) => {
+const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
   if (Platform.OS === 'web') return <WebAIAssistantScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -865,3 +866,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#f59e0b',
   },
 });
+
+/** Paid renter plans: 'pi' gate (lock); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+export const AIAssistantScreen = withRenterGate(AIAssistantScreenInner, 'pi', 'lock');

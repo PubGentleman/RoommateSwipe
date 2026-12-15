@@ -8,6 +8,7 @@ import { getReceivedInterestCards } from '../../services/discoverService';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { displayNameOf } from '../../utils/displayName';
+import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
 type Like = {
   id: string;
@@ -79,6 +80,7 @@ export default function WebWhoLikedMeScreen() {
 
   return (
     <WebPage>
+      <RenterGateArea reason="see_who_liked" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="heart" size={22} color={C.primary} />
@@ -131,6 +133,7 @@ export default function WebWhoLikedMeScreen() {
           </View>
         )}
       </ScrollView>
+          </RenterGateArea>
     </WebPage>
   );
 }

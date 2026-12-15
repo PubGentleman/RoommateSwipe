@@ -17,6 +17,8 @@ import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from 
 import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
@@ -70,10 +72,13 @@ export default function WebRoommateDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
 
+  const renterAccess = useRenterAccess();   // paid renter plans; inert while RENTER_PAYWALL_ENABLED is OFF
   const isPremium = useMemo(() => {
+    // While the renter paywall is ON the full compatibility breakdown is an Elite feature (real stored plan, not BETA_MODE).
+    if (renterAccess.gated) return !renterAccess.eliteLocked('compatibility_breakdown');
     const plan = (me as any)?.subscription?.plan || (me as any)?.profileData?.plan;
     return plan === 'plus' || plan === 'elite';
-  }, [me]);
+  }, [me, renterAccess.gated, renterAccess.tier]);
 
   const load = useCallback(async () => {
     if (!userId) { setLoading(false); return; }
@@ -349,7 +354,7 @@ export default function WebRoommateDetailScreen() {
               ))}
             </View>
             {!isPremium && (breakdown.categories.length > 4) ? (
-              <Pressable onPress={() => navigation.navigate('WebPlans' as any)}>
+              <Pressable onPress={() => (renterAccess.gated ? requestRenterPaywall('compatibility_breakdown') : navigation.navigate('WebPlans' as any))}>
                 <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13, marginTop: 12 }}>
                   Upgrade to see all {breakdown.categories.length} factors →
                 </Text>

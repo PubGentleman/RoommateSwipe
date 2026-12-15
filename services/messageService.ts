@@ -6,6 +6,7 @@ import { checkMessageText, friendlyMessageError } from '../utils/messageLimits';
 
 import { fetchMyUserRow } from '../lib/publicColumns';
 import { displayNameOf } from '../utils/displayName';
+import { assertRoommateChatAllowed } from './renterPaywallService';
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
@@ -145,6 +146,7 @@ export async function sendMessage(userId: string, matchId: string, rawContent: s
 
   await checkEmailVerification();
   await checkMessagingPaywall(userId, matchId);
+  await assertRoommateChatAllowed(userId, { matchId });   // paid renter plans; no-op while RENTER_PAYWALL_ENABLED is OFF
 
   const { data: sub } = await supabase
     .from('subscriptions')
@@ -255,6 +257,7 @@ export async function markMessagesAsRead(userId: string, matchId: string) {
 
 export async function sendColdMessage(userId: string, recipientId: string, rawContent: string) {
   if (!userId) throw new Error('Not authenticated');
+  await assertRoommateChatAllowed(userId, { recipientId });   // paid renter plans; no-op while OFF (renter-to-host stays free)
   const checked = checkMessageText(rawContent);
   if (!checked.ok) throw new Error(checked.error);
   const content = checked.text;

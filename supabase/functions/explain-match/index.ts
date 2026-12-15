@@ -20,6 +20,7 @@ import {
 } from '../_shared/matching/index.ts'
 import { logPiPayload } from '../_shared/pi-utils.ts'
 import { eitherRestricted } from '../_shared/restricted.ts';
+import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') || ''
 
@@ -67,6 +68,10 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+
+    // Paid renter plans (RENTER_PAYWALL_ENABLED, server switch app_config.renter_paywall_enabled; OFF = no-op).
+    const renterGate = await gateRenterFeature(supabase, user.id, 'pi', corsHeaders);
+    if (renterGate.blocked) return renterGate.blocked;
 
     const body = await req.json()
     const targetProfileId = body.matchedProfileId || body.targetProfileId

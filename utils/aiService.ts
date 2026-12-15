@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { DailyQuestion } from '../types/models';
+import { requestRenterPaywall } from './renterPaywallEvents';
+import { RenterPlanRequiredError } from '../services/renterPaywallService';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 
@@ -101,6 +103,11 @@ export async function sendAIMessage(
   );
 
   if (!response.ok) {
+    // Paid renter plans (switch OFF = never 402): open the paywall instead of a generic error.
+    if (response.status === 402) {
+      requestRenterPaywall('pi');
+      throw new RenterPlanRequiredError('pi');
+    }
     let serverMsg = '';
     try {
       const j = await response.clone().json();

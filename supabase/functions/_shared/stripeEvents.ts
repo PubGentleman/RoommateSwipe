@@ -76,7 +76,9 @@ async function onSubscriptionEvent(event: any, admin: any): Promise<EventResult>
 
   let plan = livePlanFor(meta.plan);
   if (status === 'cancelled') plan = null;
-  else if (plan === 'plus' || plan === 'elite') { return ok({ skipped: 'renter_plans_not_sold' }); }   // renters are free; checkout never creates these
+  // Paid renter plans: only subscriptions our renter checkout created (metadata plan_type = 'renter') are applied; the checkout
+  // itself only sells them while RENTER_PAYWALL_ENABLED is ON. Money already taken is always recorded, even if the switch is later turned OFF.
+  else if ((plan === 'plus' || plan === 'elite') && meta.plan_type !== 'renter') { return ok({ skipped: 'renter_plans_not_sold' }); }
   else if (!plan) { console.error('stripe subscription event: unknown plan in metadata', meta.plan); return ok({ skipped: 'unknown_plan' }); }
 
   const { error } = await admin.rpc('apply_provider_subscription', {

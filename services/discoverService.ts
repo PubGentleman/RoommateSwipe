@@ -46,6 +46,10 @@ import { PREFERENCE_MODEL_ENABLED } from '../constants/preferenceModelFlag';
 import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 import { filterRoommateCandidateIds } from './roommateGenderFilter';
+import { assertRenterFeature, handleRenterPaywallError, RenterPlanRequiredError } from './renterPaywallService';
+import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
+import { isRenterSwipeLimitError } from '../supabase/functions/_shared/renterPaywall.ts';
+import { requestRenterPaywall } from '../utils/renterPaywallEvents';
 export interface SwipeDeckFilters {
   budgetMin?: number;
   budgetMax?: number;
@@ -463,6 +467,18 @@ export function storableDeckScore(score: unknown): number | undefined {
 }
 
 export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
+  // Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): roommate swiping needs Plus/Elite. No-op while OFF.
+  await assertRenterFeature(userId, 'roommate_swipe');
+  try {
+    return await recordSwipeActionInner(userId, recipientId, action, score);
+  } catch (e: any) {
+    if (handleRenterPaywallError(e, 'roommate_swipe')) throw new RenterPlanRequiredError('roommate_swipe');
+    if (RENTER_PAYWALL_ENABLED && isRenterSwipeLimitError(e)) { requestRenterPaywall('swipe_limit'); }
+    throw e;
+  }
+}
+
+async function recordSwipeActionInner(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
   const p_score = storableDeckScore(score);
   const args: Record<string, unknown> = { p_recipient_id: recipientId, p_action: action };
   if (p_score !== undefined) args.p_score = p_score; // draft 131: stored on the card, and the match keeps the mean of both cards

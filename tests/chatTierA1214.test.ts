@@ -26,7 +26,8 @@ describe('Chat Tier A (CTO-63, Wave 1)', () => {
     expect(s).not.toContain('Renters can buy optional upgrades');
     expect(s).not.toContain('Upgrade for More');
     expect(s).not.toContain("requiredTier: 'gold'");
-    expect(s).toContain('const showReadReceipt = isOwnMessage;');
+    // Paid renter plans (renter-plans-1214): read receipts are Elite only while RENTER_PAYWALL_ENABLED is ON; eliteLocked() is false while OFF.
+    expect(s).toContain("const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');");
   });
 
   it('one violet Pi entry in the header (bare cpu icon removed)', () => {

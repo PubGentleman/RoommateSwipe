@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
 
 import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
+import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -138,12 +139,15 @@ serve(async (req) => {
       authHeader.replace('Bearer ', '')
     );
     if (authError || !user) return errorResponse('Unauthorized', 401);
+    // Paid renter plans (RENTER_PAYWALL_ENABLED, server switch app_config.renter_paywall_enabled; OFF = no-op).
+    const renterGate = await gateRenterFeature(supabase, user.id, 'pi', { 'Access-Control-Allow-Origin': '*' });
+    if (renterGate.blocked) return renterGate.blocked;
 
     const { message, sessionId } = await req.json();
     if (!message?.trim()) return errorResponse('Message is required', 400);
 
     const plan = await getUserPlan(supabase, user.id);
-    const dailyLimit = plan.startsWith('renter:') ? renterPiDailyLimit(plan.slice(7)) : PLANS[plan as PlanId].aiChatPerDay;
+    const dailyLimit = plan.startsWith('renter:') ? (renterGate.piDailyLimit ?? renterPiDailyLimit(plan.slice(7))) : PLANS[plan as PlanId].aiChatPerDay;
     const todayCount = await getUsageCount(supabase, user.id);
     if (dailyLimit !== -1 && todayCount >= dailyLimit) {
       return errorResponse(

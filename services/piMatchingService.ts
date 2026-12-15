@@ -12,6 +12,7 @@ import type {
   PiFeature,
   PiParsedPreferences,
 } from '../types/models';
+import { isRenterFeatureLocked } from './renterPaywallService';
 
 const DECK_SWIPED_INVALIDATION_RATIO = 0.5;
 
@@ -26,6 +27,7 @@ export async function getCachedOrGenerateInsight(
 ): Promise<PiMatchInsight | null> {
   try {
     if (!userId) return null;
+    if (await isRenterFeatureLocked(userId, 'pi')) return null;   // paid renter plans: the screen shows the lock (no call, no charge)
 
     const { data: cached } = await supabase
       .from('pi_match_insights')
@@ -86,6 +88,7 @@ export async function generateDeckReranking(
 ): Promise<PiDeckRanking | null> {
   try {
     if (!userId) return null;
+    if (await isRenterFeatureLocked(userId, 'pi')) return null;   // paid renter plans: the screen shows the lock (no call, no charge)
 
     const quotaOk = await checkAIQuota(userId, 'deck_rerank');
     if (!quotaOk) return null;
@@ -155,6 +158,7 @@ export async function parseIdealRoommateText(
 ): Promise<PiParsedPreferences | null> {
   try {
     if (!userId) return null;
+    if (await isRenterFeatureLocked(userId, 'pi')) return null;   // paid renter plans: the screen shows the lock (no call, no charge)
     if (!text || text.trim().length < 20) return null;
 
     const quotaOk = await checkAIQuota(userId, 'parse_preferences');

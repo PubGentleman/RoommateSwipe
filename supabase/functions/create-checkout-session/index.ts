@@ -6,7 +6,8 @@ import {
   PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, renterProfileBoostEnabled, superInterestEnabled,
   RENTER_DAY_PASS, RENTER_DAY_PASS_SUMMARY, MESSAGE_CREDIT_PACKS, MESSAGE_CREDIT_SUMMARY,
 } from '../_shared/renterMonetization.ts';
-import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase, canonicalRenterPurchaseType } from '../_shared/billing.ts';
+import { resolvePurchase, resolveRenterPurchase, isRenterPlanCheckout, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId, refuseRenterOneOffPurchase, canonicalRenterPurchaseType } from '../_shared/billing.ts';
+import { renterPaywallEnabled } from '../_shared/renterPaywallServer.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 
@@ -345,6 +346,30 @@ Deno.serve(async (req) => {
     // Subscription: the client only names a plan + billing cycle. Everything else (price, account
     // eligibility, plan type) is decided here from the server-side catalog; client planType/amounts are ignored.
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+    // Paid renter plans (Plus / Elite), web only. Refused exactly as before while RENTER_PAYWALL_ENABLED is OFF.
+    if (isRenterPlanCheckout(body)) {
+      const r = await resolveRenterPurchase(admin, user.id, body, await renterPaywallEnabled(admin));
+      const renterCustomerId = await ensureStripeCustomer(admin, stripe, { id: user.id, email: user.email }, false);
+      const renterPriceId = staticPriceId(r.def.id, 'monthly');   // STRIPE_PRICE_RENTER_PLUS_MONTHLY / STRIPE_PRICE_RENTER_ELITE_MONTHLY
+      const meta = { plan: r.plan, renter_plan_id: r.def.id, billing_cycle: 'monthly', plan_type: 'renter', supabase_user_id: user.id };
+      const renterSession = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        customer: renterCustomerId,
+        line_items: [(renterPriceId
+          ? { quantity: 1, price: renterPriceId }
+          : { quantity: 1, price_data: { currency: 'usd', unit_amount: r.def.monthlyCents, recurring: intervalFor('monthly'),
+              product_data: { name: r.def.label + ' (monthly)', metadata: { plan: r.plan, plan_type: 'renter' } } } }) as any],
+        subscription_data: { metadata: meta },
+        metadata: meta,
+        allow_promotion_codes: true,
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        client_reference_id: user.id,
+      });
+      return new Response(JSON.stringify({ url: renterSession.url, sessionId: renterSession.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const { def, cycle: billingCycle, attestNow } = await resolvePurchase(admin, user.id, body);
     const plan = def.id;
     const planType = def.accountType;

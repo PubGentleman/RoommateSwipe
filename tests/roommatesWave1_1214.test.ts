@@ -20,7 +20,8 @@ describe('Roommates Wave 1 (CTO-65)', () => {
     expect(s).not.toContain('setShowUndoUpgradeModal(true)');
     expect(s).not.toContain('setShowSuperInterestUpsell(true)');
     expect(s).toContain('const canSeeAIMatch = true;');
-    expect(read('components/RoommateFilterSheet.tsx')).toContain('const isLifestyleLocked = false;');
+    // Paid renter plans (renter-plans-1214): advanced filters are Elite only while RENTER_PAYWALL_ENABLED is ON; eliteLocked() is false while OFF.
+    expect(read('components/RoommateFilterSheet.tsx')).toContain("const isLifestyleLocked = renterAccess.eliteLocked('advanced_filters');");
   });
   it('no fake local chat or match ids', () => {
     expect(s).not.toContain('super-conv-');
