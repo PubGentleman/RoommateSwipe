@@ -81,6 +81,8 @@ import {
   AMENITY_CATEGORIES,
   AmenityCategory,
   normalizeLegacyAmenity,
+  amenityDisplayLabel,
+  amenityIcon,
 } from '../../constants/amenities';
 import { HostBadge } from '../../components/HostBadge';
 import { useHostBadge, BADGE_CONFIG, HostBadgeType } from '../../hooks/useHostBadge';
@@ -1796,8 +1798,11 @@ export const ExploreScreen = () => {
               if (isPetFriendly) amenityTags.push('Pet OK');
               const dishwasher = item.amenities?.find(a => a.toLowerCase().includes('dishwasher'));
               if (dishwasher && amenityTags.length < 2) amenityTags.push('Dishwasher');
-              const doorman = item.amenities?.find(a => a.toLowerCase().includes('doorman'));
+              const isVirtualDoorman = (a: string) => /virtual[\s_-]*doorman/i.test(String(a ?? ''));
+              const doorman = item.amenities?.find(a => String(a ?? '').toLowerCase().includes('doorman') && !isVirtualDoorman(a));
               if (doorman && amenityTags.length < 2) amenityTags.push('Doorman');
+              const virtualDoorman = item.amenities?.find(a => isVirtualDoorman(a));
+              if (virtualDoorman && amenityTags.length < 2) amenityTags.push('Virtual Doorman');
               const gym = item.amenities?.find(a => a.toLowerCase().includes('gym') || a.toLowerCase().includes('fitness'));
               if (gym && amenityTags.length < 2) amenityTags.push('Gym');
               const totalAmenities = item.amenities?.length || 0;
@@ -3409,7 +3414,10 @@ export const ExploreScreen = () => {
                         <View style={styles.pdAmenitiesWrap}>
                           {selectedProperty.amenities.map((amenity: string, index: number) => (
                             <View key={index} style={styles.pdAmenityChip}>
-                              <Text style={styles.pdAmenityChipText}>{amenity}</Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Feather name={amenityIcon(amenity) as any} size={12} color={theme.primary} />
+                                <Text style={styles.pdAmenityChipText}>{amenityDisplayLabel(amenity)}</Text>
+                              </View>
                             </View>
                           ))}
                         </View>

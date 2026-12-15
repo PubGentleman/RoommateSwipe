@@ -13,6 +13,7 @@ import { Property } from '../../types/models';
 import { StorageService } from '../../utils/storage';
 import { getListing, mapListingToProperty, updateListing, countActiveListings } from '../../services/listingService';
 import { SUBWAY_LINE_COLORS } from '../../constants/transitData';
+import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { getLinesForStop } from '../../utils/transitHelpers';
 import * as Haptics from 'expo-haptics';
@@ -285,8 +286,8 @@ export function HostListingDetailScreen() {
             <View style={styles.amenitiesGrid}>
               {property.amenities.slice(0, 12).map((amenity, i) => (
                 <View key={i} style={[styles.amenityChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                  <Feather name="check" size={12} color="#22C55E" />
-                  <Text style={[styles.amenityText, { color: theme.text }]}>{amenity}</Text>
+                  <Feather name={(amenityIcon(amenity) === 'check' ? 'check' : amenityIcon(amenity)) as any} size={12} color="#22C55E" />
+                  <Text style={[styles.amenityText, { color: theme.text }]}>{amenityDisplayLabel(amenity)}</Text>
                 </View>
               ))}
               {property.amenities.length > 12 ? (

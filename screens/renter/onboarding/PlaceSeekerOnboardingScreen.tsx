@@ -31,6 +31,7 @@ const NICE_TO_HAVE_ITEMS: { id: string; label: string; icon: keyof typeof Feathe
   { id: 'gym', label: 'Gym', icon: 'zap' },
   { id: 'pool', label: 'Pool', icon: 'droplet' },
   { id: 'doorman', label: 'Doorman', icon: 'shield' },
+  { id: 'virtual_doorman', label: 'Virtual Doorman', icon: 'camera' },
   { id: 'coworking_space', label: 'Co-Working', icon: 'monitor' },
   { id: 'ev_charging', label: 'EV Charging', icon: 'battery-charging' },
 ];

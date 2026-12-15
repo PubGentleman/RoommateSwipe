@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, Modal, ScrollView, StyleSheet, Dimensions } from 'react-native';
 import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
+import { amenityDisplayLabel } from '../constants/amenities';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShortlistItemWithVotes } from '../services/groupVotingService';
 
@@ -106,7 +107,7 @@ const CompareListingsModal: React.FC<Props> = ({ visible, onClose, items, totalM
                   <View style={styles.amenityChips}>
                     {amenities.slice(0, 6).map((a: string, i: number) => (
                       <View key={i} style={styles.amenityChip}>
-                        <Text style={styles.amenityChipText}>{a}</Text>
+                        <Text style={styles.amenityChipText}>{amenityDisplayLabel(a)}</Text>
                       </View>
                     ))}
                     {amenities.length > 6 ? (

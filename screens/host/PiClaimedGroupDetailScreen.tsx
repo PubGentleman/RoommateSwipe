@@ -349,7 +349,7 @@ export const PiClaimedGroupDetailScreen = () => {
               {group.amenity_preferences.map(amenity => {
                 const iconMap: Record<string, string> = {
                   laundry: 'wind', dishwasher: 'circle', parking: 'grid',
-                  gym: 'zap', pool: 'droplet', doorman: 'shield',
+                  gym: 'zap', pool: 'droplet', doorman: 'shield', virtual_doorman: 'camera', 'virtual doorman': 'camera',
                   elevator: 'arrow-up', ac: 'wind', pets: 'heart',
                   wifi: 'globe', storage: 'archive', balcony: 'maximize',
                   rooftop: 'layers',

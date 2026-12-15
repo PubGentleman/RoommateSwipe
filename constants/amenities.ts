@@ -47,6 +47,7 @@ export const ALL_AMENITIES: AmenityItem[] = [
 
   { id: 'elevator', label: 'Elevator', category: 'building_amenities', icon: 'arrow-up', searchTerms: ['elevator', 'lift'] },
   { id: 'doorman', label: 'Doorman / Concierge', category: 'building_amenities', icon: 'shield', searchTerms: ['doorman', 'concierge', 'front desk', 'attended lobby'] },
+  { id: 'virtual_doorman', label: 'Virtual Doorman', category: 'building_amenities', icon: 'camera', searchTerms: ['virtual doorman', 'virtual-doorman', 'virtual concierge', 'video doorman', 'virtual lobby attendant'] },
   { id: 'gym', label: 'Gym / Fitness Center', category: 'building_amenities', icon: 'zap', searchTerms: ['gym', 'fitness', 'workout', 'exercise room'] },
   { id: 'pool', label: 'Pool', category: 'building_amenities', icon: 'droplet', searchTerms: ['pool', 'swimming'] },
   { id: 'in_building_laundry', label: 'In-Building Laundry', category: 'building_amenities', icon: 'wind', searchTerms: ['laundry room', 'shared laundry', 'building laundry'] },
@@ -102,6 +103,8 @@ export function matchAmenityText(text: string): string | null {
     if (amenity.label.toLowerCase() === lower) return amenity.id;
     if (amenity.id === lower) return amenity.id;
   }
+  // "Virtual Doorman" contains "doorman"; keep it a separate amenity from Doorman.
+  if (/virtual[\s_-]*doorman/.test(lower)) return 'virtual_doorman';
   for (const amenity of ALL_AMENITIES) {
     if (amenity.searchTerms.some(t => lower === t || lower.includes(t))) return amenity.id;
   }
@@ -123,7 +126,7 @@ export function getHostAmenities(): AmenityItem[] {
 export function getRenterPreferenceAmenities(): AmenityItem[] {
   const preferenceIds = [
     'in_unit_laundry', 'dishwasher', 'air_conditioning', 'hardwood_floors',
-    'natural_light', 'elevator', 'doorman', 'parking', 'gym', 'pet_friendly',
+    'natural_light', 'elevator', 'doorman', 'virtual_doorman', 'parking', 'gym', 'pet_friendly',
     'furnished', 'balcony', 'no_fee', 'utilities_included', 'walk_in_closet',
     'rooftop', 'in_building_laundry',
   ];
@@ -153,8 +156,27 @@ export function normalizeLegacyAmenity(legacy: unknown): string {
     'Storage': 'storage',
     'Elevator': 'elevator',
     'Doorman / Security': 'doorman',
+    'Doorman': 'doorman',
+    'Virtual Doorman': 'virtual_doorman',
+    'Virtual doorman': 'virtual_doorman',
     'Outdoor space': 'patio',
     'No fee': 'no_fee',
   };
   return mapping[legacy] || matchAmenityText(legacy) || legacy.toLowerCase().replace(/\s+/g, '_');
+}
+
+/** Human label for a stored amenity value (id like 'virtual_doorman' or a legacy label). */
+export function amenityDisplayLabel(raw: unknown): string {
+  if (raw === null || raw === undefined) return '';
+  const s = String(raw);
+  // Only stored ids (e.g. 'virtual_doorman') are turned into labels; legacy labels are shown as saved.
+  const direct = ALL_AMENITIES.find(a => a.id === s.trim());
+  if (direct) return direct.label;
+  return s.replace(/_/g, ' ');
+}
+
+/** Feather icon for a stored amenity value; 'check' when unknown. */
+export function amenityIcon(raw: unknown): string {
+  const id = normalizeLegacyAmenity(String(raw ?? ''));
+  return ALL_AMENITIES.find(a => a.id === id)?.icon || 'check';
 }

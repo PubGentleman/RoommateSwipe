@@ -20,6 +20,8 @@ import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { isWholeUnit } from '../../utils/wholeApartment';
+import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
+import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
@@ -208,7 +210,7 @@ export default function WebListingDetailScreen() {
               <H3 style={{ marginBottom: 12 }}>Amenities</H3>
               <View style={st.amenities}>
                 {property.amenities.map((a) => (
-                  <View key={a} style={st.amenity}><Text style={st.amenityTxt}>{a}</Text></View>
+                  <View key={a} style={[st.amenity, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Feather name={amenityIcon(a) as any} size={12} color={C.ink} /><Text style={st.amenityTxt}>{amenityDisplayLabel(a)}</Text></View>
                 ))}
               </View>
             </Card>

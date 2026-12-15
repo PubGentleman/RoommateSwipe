@@ -10,6 +10,8 @@ import { getListing, mapListingToProperty, updateListing } from '../../services/
 import { getMyGroups, sendGroupMessage } from '../../services/groupService';
 import { publicListingUrl } from '../../utils/publicLinks';
 import { Property } from '../../types/models';
+import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
+import { Feather } from '../../components/VectorIcons';
 import { useSavedListings } from './hooks/useSavedListings';
 
 
@@ -388,8 +390,9 @@ export default function WebHostListingDetailScreen() {
             <H3 style={{ marginBottom: 14 }}>Amenities</H3>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {amenities.map((a) => (
-                <View key={a} style={s.amen}>
-                  <Text style={{ fontSize: 13, color: C.ink2 }}>{a}</Text>
+                <View key={a} style={[s.amen, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <Feather name={amenityIcon(a) as any} size={12} color={C.ink2} />
+                  <Text style={{ fontSize: 13, color: C.ink2 }}>{amenityDisplayLabel(a)}</Text>
                 </View>
               ))}
             </View>

@@ -146,7 +146,8 @@ export const PET_POLICY_LABELS: Record<string, string> = {
 export const MUST_HAVES: { key: string; label: string; ids: string[]; words: RegExp }[] = [
   { key: 'laundry', label: 'Laundry', ids: ['in_unit_laundry', 'in_building_laundry', 'washer_dryer_hookup', 'laundry_on_floor'], words: /laundry|washer/i },
   { key: 'elevator', label: 'Elevator', ids: ['elevator'], words: /elevator/i },
-  { key: 'doorman', label: 'Doorman', ids: ['doorman'], words: /doorman/i },
+  { key: 'doorman', label: 'Doorman', ids: ['doorman'], words: /(?<!virtual[\s_-]*)doorman/i },
+  { key: 'virtual_doorman', label: 'Virtual Doorman', ids: ['virtual_doorman'], words: /virtual[\s_-]*doorman/i },
   { key: 'outdoor', label: 'Outdoor space', ids: ['balcony', 'patio', 'rooftop'], words: /balcony|patio|roof|terrace|backyard|outdoor|yard/i },
   { key: 'dishwasher', label: 'Dishwasher', ids: ['dishwasher'], words: /dishwasher/i },
 ];

@@ -28,7 +28,7 @@ const TIMELINES = [
   { k: 'flexible', label: 'Flexible' },
 ];
 const MUST_HAVES = ['Laundry in unit', 'Dishwasher', 'Elevator', 'AC', 'Pet-friendly', 'Furnished'];
-const NICE_TO_HAVES = ['Gym', 'Doorman', 'Roof deck', 'Outdoor space', 'Parking', 'Utilities included', 'High ceilings', 'Natural light'];
+const NICE_TO_HAVES = ['Gym', 'Doorman', 'Virtual Doorman', 'Roof deck', 'Outdoor space', 'Parking', 'Utilities included', 'High ceilings', 'Natural light'];
 
 function WebRoomPlaceSeekerOnboardingScreen() {
   const nav = useNavigation<any>();
