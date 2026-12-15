@@ -292,7 +292,7 @@ describe('host high-match alerts', () => {
     expect(src).toMatch(/flagFromEnv\(Deno\.env\.get\('HOST_MATCH_ALERTS_ENABLED'\), HOST_MATCH_ALERTS_ENABLED\)/);
     expect(src).toContain("from('host_match_alert_digests').insert");
     expect(src).toContain('notifyUser(');
-    expect(src).toContain('hostMatchAlerts === false');
+    expect(src).toContain('hostAlertsWanted(prefs)');
     const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(codeOnly).not.toMatch(/pet_allergy|gender|birthday|full_name/);
   });

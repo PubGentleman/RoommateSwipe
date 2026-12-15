@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { AppState, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
+import { hostHighMatchPushTarget } from "./supabase/functions/_shared/matching/hostAlerts.ts";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider as RNKeyboardProvider } from "react-native-keyboard-controller";
 import { Platform } from "react-native";
@@ -398,6 +399,10 @@ function App() {
             },
           },
         });
+      } else if (data?.type === 'host_high_match') {
+        // Matching gaps item 8: same destination as the in-app row (Browse Renters, listing preselected).
+        const target = hostHighMatchPushTarget(data as any);
+        if (target) (navigationRef.current as any)?.navigate(target.name, target.params);
       } else if (data?.type === 'new_group_message' && data?.groupId) {
         navigationRef.current?.navigate('Main', {
           screen: 'Messages',

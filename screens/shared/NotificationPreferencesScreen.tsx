@@ -10,6 +10,8 @@ import { useNavigation } from '@react-navigation/native';
 import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { getAffiliateForUser } from '../../services/affiliateService';
 import { supabase } from '../../lib/supabase';
+import { HOST_MATCH_ALERTS_PREF, showHostMatchAlertsPref } from '../../constants/matchingGapsFlags';
+import { hostAlertsWanted } from '../../supabase/functions/_shared/matching/hostAlerts.ts';
 
 interface PreferenceItem {
   key: string;
@@ -148,8 +150,14 @@ export const NotificationPreferencesScreen = () => {
       { key: 'agentResponseWarnings', label: 'Response Time Warnings', description: "When you haven't responded to a renter in 24+ hours", icon: 'clock' },
     ],
   };
+  const showHostAlerts = showHostMatchAlertsPref(user as any);
+  const HOST_ALERTS_SECTION: { title: string; items: PreferenceItem[] } = {
+    title: 'Hosting',
+    items: [{ ...HOST_MATCH_ALERTS_PREF, icon: 'users' }],
+  };
   const allSections = [
     ...PREFERENCE_SECTIONS,
+    ...(showHostAlerts ? [HOST_ALERTS_SECTION] : []),
     ...(isAgent ? [AGENT_SECTION] : []),
     ...(isAffiliate ? [AFFILIATE_SECTION] : []),
   ];
@@ -186,7 +194,7 @@ export const NotificationPreferencesScreen = () => {
   };
 
   const handleEnableAll = async () => {
-    const allEnabled = { ...DEFAULT_PREFERENCES };
+    const allEnabled = { ...DEFAULT_PREFERENCES, ...(showHostAlerts ? { hostMatchAlerts: true } : {}) };
     setPreferences(allEnabled);
     await updateUser({ notificationPreferences: allEnabled });
     persistPrefsToServer(allEnabled);
@@ -195,7 +203,8 @@ export const NotificationPreferencesScreen = () => {
   const handleDisableAll = async () => {
     const allDisabled = Object.fromEntries(
       Object.keys(DEFAULT_PREFERENCES).map(k => [k, k === 'systemAlerts' ? true : false])
-    ) as typeof DEFAULT_PREFERENCES;
+    ) as typeof DEFAULT_PREFERENCES & { hostMatchAlerts?: boolean };
+    if (showHostAlerts) allDisabled.hostMatchAlerts = false;
     setPreferences(allDisabled);
     await updateUser({ notificationPreferences: allDisabled });
     persistPrefsToServer(allDisabled);
@@ -255,7 +264,9 @@ export const NotificationPreferencesScreen = () => {
             </ThemedText>
             <View style={[styles.sectionCard, { backgroundColor: theme.card }]}>
               {section.items.map((item, index) => {
-                const isEnabled = preferences[item.key as keyof typeof preferences];
+                const isEnabled = item.key === 'hostMatchAlerts'
+                  ? hostAlertsWanted(preferences as any)
+                  : preferences[item.key as keyof typeof preferences];
                 const isSystemAlert = item.key === 'systemAlerts';
                 return (
                   <View key={item.key}>

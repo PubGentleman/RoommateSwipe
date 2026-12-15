@@ -13,7 +13,7 @@ import { notifyUser } from '../_shared/pushNotifications.ts';
 import { verifyCronAuth, jsonResponse, errorResponse } from '../_shared/pi-utils.ts';
 import { excludeRestricted, restrictedIdSet } from '../_shared/restricted.ts';
 import { HOST_MATCH_ALERTS_ENABLED, flagFromEnv } from '../_shared/matchingGapsFlags.ts';
-import { pickHighMatchRenters, hostDigestCopy, hostDigestDue, digestDate } from '../_shared/matching/hostAlerts.ts';
+import { pickHighMatchRenters, hostDigestCopy, hostDigestDue, digestDate, hostAlertsWanted } from '../_shared/matching/hostAlerts.ts';
 
 // Allow-listed renter columns: stated needs + lifestyle + public pet answers. Never age, gender, allergy, photos, names.
 const RENTER_COLUMNS = 'user_id, updated_at, move_in_date, budget_max, budget_per_person_max, budget_no_limit, lease_duration, lease_flexible, ' +
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   for (const l of listings as any[]) {
     if (pausedHosts.has(l.host_id)) continue;
     const prefs = prefsByHost.get(l.host_id) ?? {};
-    if (prefs.hostMatchAlerts === false || prefs.matches === false) continue;
+    if (!hostAlertsWanted(prefs)) continue;
     const last = lastByListing.get(l.id) ?? null;
     if (!hostDigestDue(last, now)) continue;
     checked++;
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
       type: 'host_high_match',
       title: copy.title,
       body: copy.body,
-      data: { screen: 'BrowseRenters', listingId: l.id, count: picks.length },
+      data: { type: 'host_high_match', screen: 'BrowseRenters', listingId: l.id, count: picks.length }, // type: App.tsx push-tap routing
     });
     sent++;
   }

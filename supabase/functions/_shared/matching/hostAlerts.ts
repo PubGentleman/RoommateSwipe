@@ -50,3 +50,25 @@ export function hostDigestCopy(count: number, listingTitle: string | null | unde
     body: count === 1 ? `A new renter looks like a great fit for ${t}.` : `${count} new renters look like a great fit for ${t}.`,
   };
 }
+
+
+/**
+ * Host notification preference for the high-match digest ("Strong renter matches", users.notification_preferences.hostMatchAlerts).
+ * An explicit hostMatchAlerts true/false wins; when the host never set it, the older "New Matches" switch (matches) decides.
+ */
+export function hostAlertsWanted(prefs: Record<string, unknown> | null | undefined): boolean {
+  const p = prefs ?? {};
+  if (typeof p.hostMatchAlerts === 'boolean') return p.hostMatchAlerts;
+  return p.matches !== false;
+}
+
+/**
+ * Where a tapped host_high_match push goes (native): the host Dashboard stack's Browse Renters screen with that listing preselected,
+ * the same screen and param (listingId) the in-app notification row uses. Null for any other push.
+ */
+export function hostHighMatchPushTarget(data: Record<string, any> | null | undefined):
+  { name: 'Main'; params: { screen: 'Dashboard'; params: { screen: 'BrowseRenters'; params: { listingId?: string } } } } | null {
+  if (!data || data.type !== 'host_high_match') return null;
+  const listingId = typeof data.listingId === 'string' && data.listingId ? data.listingId : undefined;
+  return { name: 'Main', params: { screen: 'Dashboard', params: { screen: 'BrowseRenters', params: listingId ? { listingId } : {} } } };
+}

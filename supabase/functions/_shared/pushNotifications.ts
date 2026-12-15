@@ -47,6 +47,7 @@ export async function sendPushToUser(
       'property_rented': 'propertyUpdates',
       'background_check': 'systemAlerts',
       'system': 'systemAlerts',
+      'host_high_match': 'hostMatchAlerts', // the digest function also applies the matches fallback (hostAlertsWanted)
     };
 
     const prefKey = prefMap[notificationType];

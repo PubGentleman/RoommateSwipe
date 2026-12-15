@@ -2,9 +2,25 @@
  * Client switch for the matching-gaps build (see supabase/functions/_shared/matchingGapsFlags.ts).
  * Literal process.env read so Expo inlines it; only 'true' / 'false' are honored.
  */
-import { MATCHING_GAPS_ENABLED as SHARED_DEFAULT, flagFromEnv } from '../supabase/functions/_shared/matchingGapsFlags.ts';
+import { MATCHING_GAPS_ENABLED as SHARED_DEFAULT, HOST_MATCH_ALERTS_ENABLED as SHARED_ALERTS_DEFAULT, flagFromEnv } from '../supabase/functions/_shared/matchingGapsFlags.ts';
 
 export const MATCHING_GAPS_ENABLED: boolean = flagFromEnv(process.env.EXPO_PUBLIC_MATCHING_GAPS_ENABLED, SHARED_DEFAULT);
+
+/** Shows the host "Strong renter matches" notification switch. Client override: EXPO_PUBLIC_HOST_MATCH_ALERTS_ENABLED=true. */
+export const HOST_MATCH_ALERTS_ENABLED: boolean = flagFromEnv(process.env.EXPO_PUBLIC_HOST_MATCH_ALERTS_ENABLED, SHARED_ALERTS_DEFAULT);
+
+/** The switch shows for hosts (role host, or a dual account in host mode) only while HOST_MATCH_ALERTS_ENABLED is on. */
+export function showHostMatchAlertsPref(user: { role?: string | null; activeMode?: string | null } | null | undefined, enabled: boolean = HOST_MATCH_ALERTS_ENABLED): boolean {
+  if (!enabled || !user) return false;
+  return user.role === 'host' || user.activeMode === 'host';
+}
+
+/** Settings row for the switch (same copy on app and web). */
+export const HOST_MATCH_ALERTS_PREF = {
+  key: 'hostMatchAlerts',
+  label: 'Strong renter matches',
+  description: 'One daily summary when new renters look like a great fit for your listing',
+} as const;
 
 /** Columns added by draft 193. Stripped from every write while the flag is off, so this code can ship before the migration. */
 export const MATCHING_GAPS_PROFILE_COLUMNS = ['budget_no_limit', 'lease_flexible'] as const;
