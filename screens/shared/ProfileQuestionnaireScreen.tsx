@@ -587,7 +587,7 @@ export const ProfileQuestionnaireScreen = () => {
       case 'photos': return photos.length > 0;
       // Gender is optional (constants/genderFieldCopy.ts): it must never grey out Continue. Birthday stays required.
       case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || birthday.trim().length > 0);
-      case 'budgetLocation': return !!budget && parseInt(budget) >= 100 && !!selectedCity;
+      case 'budgetLocation': return (!budget.trim() || parseInt(budget) >= 100 || parseInt(budget) >= BUDGET_NO_LIMIT) && !!selectedCity;
       case 'dealbreakers': return true;
       case 'houseRules': return !!sleepSchedule && !!cleanliness && !!smoking && !!pets;
       case 'lifestyle': return true;
@@ -730,11 +730,13 @@ export const ProfileQuestionnaireScreen = () => {
       case 'budgetLocation': {
         const budgetMaxNum = parseInt(budget) || 0;
         const budgetMinNum = parseInt(budgetMin) || 0;
-        if (budgetMaxNum < 100) {
+        // Empty Max (or the no-limit value 10001) means "no limit" on the budget slider: allowed.
+        const maxIsNoLimit = !budget.trim() || budgetMaxNum >= BUDGET_NO_LIMIT;
+        if (!maxIsNoLimit && budgetMaxNum < 100) {
           await showAlert({ title: 'Required', message: 'Please set a maximum budget of at least $100', variant: 'warning' });
           return false;
         }
-        if (budgetMinNum > budgetMaxNum) {
+        if (!maxIsNoLimit && budgetMinNum > budgetMaxNum) {
           await showAlert({ title: 'Budget Range', message: 'Minimum budget cannot be higher than maximum', variant: 'warning' });
           return false;
         }

@@ -7,6 +7,7 @@ import {
   depositLabel, depositDescriptionLines, checkDeposit,
   budgetToFraction, fractionToBudget, formatBudget, isNoLimitMax,
   RENT_MIN, RENT_MAX, BUDGET_NO_LIMIT,
+  thumbLeftForFraction, thumbCenterForFraction, fractionForPointerX, fractionAfterDrag,
 } from '../utils/money';
 
 const root = path.resolve(__dirname, '..');
@@ -197,5 +198,63 @@ describe('wiring', () => {
     const rb = read('supabase/drafts/fixes/186_listing_deposit_columns.rollback.sql');
     expect(rb).toMatch(/drop column if exists security_deposit/);
     expect(rb).toMatch(/drop column if exists deposit_mode/);
+  });
+});
+
+describe('budget slider handles stay inside the track (pre-ship fix)', () => {
+  const THUMB = 28;
+  // Track widths: 1280px page (card ~ 560) and 420px phone with 16px side padding and no track margin (388).
+  for (const trackWidth of [560, 388, 300, 28]) {
+    it(`both handles fully inside a ${trackWidth}px track at every fraction, incl. no limit`, () => {
+      for (const f of [0, 0.01, 0.25, 0.5, 0.75, 0.99, 1, budgetToFraction(BUDGET_NO_LIMIT, 'max')]) {
+        const left = thumbLeftForFraction(f, trackWidth, THUMB);
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + Math.min(THUMB, trackWidth)).toBeLessThanOrEqual(trackWidth + 1e-9);
+      }
+      expect(thumbLeftForFraction(0, trackWidth, THUMB)).toBe(0);
+      expect(thumbLeftForFraction(budgetToFraction(BUDGET_NO_LIMIT, 'max'), trackWidth, THUMB)).toBeCloseTo(Math.max(0, trackWidth - THUMB));
+      // Fill never runs past the track.
+      const end = thumbCenterForFraction(1, trackWidth, THUMB);
+      expect(end).toBeLessThanOrEqual(trackWidth);
+      expect(thumbCenterForFraction(0, trackWidth, THUMB)).toBeGreaterThanOrEqual(0);
+    });
+  }
+
+  it('tap and drag map back to the same fraction as the handle position', () => {
+    const w = 388;
+    for (const f of [0, 0.3, 0.5, 1]) {
+      expect(fractionForPointerX(thumbCenterForFraction(f, w, THUMB), w, THUMB)).toBeCloseTo(f);
+    }
+    expect(fractionForPointerX(-50, w, THUMB)).toBe(0);
+    expect(fractionForPointerX(w + 50, w, THUMB)).toBe(1);
+    expect(fractionAfterDrag(0.5, w - THUMB, w, THUMB)).toBe(1);
+    expect(fractionAfterDrag(1, -(w - THUMB), w, THUMB)).toBe(0);
+    expect(fractionAfterDrag(0.2, 1e6, w, THUMB)).toBe(1);
+  });
+
+  it('component uses the clamped geometry and no longer offsets thumbs past the track', () => {
+    const src = read('components/BudgetRangeSlider.tsx');
+    expect(src).toMatch(/thumbLeftForFraction\(minF\.value/);
+    expect(src).toMatch(/thumbLeftForFraction\(maxF\.value/);
+    expect(src).not.toMatch(/\* widthSV\.value - THUMB \/ 2/);
+  });
+});
+
+describe('ProfileQuestionnaireScreen budget validation (pre-ship fix)', () => {
+  const src = () => read('screens/shared/ProfileQuestionnaireScreen.tsx');
+  it('empty Max (no limit) passes, other checks kept', () => {
+    const s = src();
+    const step = s.split("case 'budgetLocation': {")[1].split("case 'dealbreakers'")[0];
+    expect(step).toMatch(/const maxIsNoLimit = !budget\.trim\(\) \|\| budgetMaxNum >= BUDGET_NO_LIMIT;/);
+    expect(step).toMatch(/if \(!maxIsNoLimit && budgetMaxNum < 100\)/);
+    expect(step).toMatch(/Please set a maximum budget of at least \$100/);
+    expect(step).toMatch(/if \(!maxIsNoLimit && budgetMinNum > budgetMaxNum\)/);
+    expect(step).toMatch(/Please select a city/);
+  });
+  it('step completion treats empty Max as no limit', () => {
+    expect(src()).toMatch(/case 'budgetLocation': return \(!budget\.trim\(\) \|\| parseInt\(budget\) >= 100/);
+  });
+  it('slider still writes an empty string for no limit', () => {
+    expect(src()).toMatch(/onMaxChange=\{\(v\) => setBudget\(v >= BUDGET_NO_LIMIT \? '' : String\(v\)\)\}/);
   });
 });

@@ -221,3 +221,38 @@ export function formatBudget(value: number | null | undefined): string {
 export function isNoLimitMax(value: number | null | undefined): boolean {
   return value == null || !Number.isFinite(value) || value >= BUDGET_NO_LIMIT;
 }
+
+// ---------------------------------------------------------------- slider handle geometry
+
+/**
+ * Pixel offset (left edge) of a slider handle inside a track of `trackWidth`, so the whole handle stays
+ * inside the track: fraction 0 puts the handle's left edge at 0, fraction 1 puts its right edge at trackWidth.
+ */
+export function thumbLeftForFraction(fraction: number, trackWidth: number, thumbSize: number): number {
+  'worklet';
+  const f = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+  const travel = Math.max(0, trackWidth - thumbSize);
+  return f * travel;
+}
+
+/** Center x of a handle inside the track. */
+export function thumbCenterForFraction(fraction: number, trackWidth: number, thumbSize: number): number {
+  'worklet';
+  return thumbLeftForFraction(fraction, trackWidth, thumbSize) + Math.min(thumbSize, trackWidth) / 2;
+}
+
+/** Inverse: pointer x within the track -> fraction, using the handle-center travel range. */
+export function fractionForPointerX(x: number, trackWidth: number, thumbSize: number): number {
+  'worklet';
+  const travel = Math.max(1, trackWidth - thumbSize);
+  const f = (x - Math.min(thumbSize, trackWidth) / 2) / travel;
+  return Math.max(0, Math.min(1, Number.isFinite(f) ? f : 0));
+}
+
+/** Drag: fraction after moving `dx` pixels from `startFraction`. */
+export function fractionAfterDrag(startFraction: number, dx: number, trackWidth: number, thumbSize: number): number {
+  'worklet';
+  const travel = Math.max(1, trackWidth - thumbSize);
+  const f = startFraction + dx / travel;
+  return Math.max(0, Math.min(1, Number.isFinite(f) ? f : 0));
+}

@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { MoneyField } from './MoneyField';
 import {
   BUDGET_NO_LIMIT, BUDGET_SLIDER_MAX, budgetToFraction, fractionToBudget, formatBudget,
+  thumbLeftForFraction, thumbCenterForFraction, fractionForPointerX, fractionAfterDrag,
 } from '@/utils/money';
 
 const ACCENT = '#FF6B6B';
@@ -79,7 +80,7 @@ export function BudgetRangeSlider({
       .onUpdate((e) => {
         const w = widthSV.value;
         if (w <= 0) return;
-        f.value = Math.max(0, Math.min(1, startF.value + e.translationX / w));
+        f.value = fractionAfterDrag(startF.value, e.translationX, w, THUMB);
       })
       .onEnd(() => { commit(handle, f.value); })
       .onFinalize((_e, success) => { if (!success) commit(handle, f.value); });
@@ -92,7 +93,7 @@ export function BudgetRangeSlider({
   const tap = useMemo(() => Gesture.Tap().runOnJS(true).onEnd((e) => {
     const w = widthSV.value;
     if (w <= 0) return;
-    const f = Math.max(0, Math.min(1, e.x / w));
+    const f = fractionForPointerX(e.x, w, THUMB);
     const { minValue: curMin } = latest.current;
     if (hideMin) { commit('max', f); return; }
     const dMin = Math.abs(f - budgetToFraction(curMin ?? 0, 'min'));
@@ -106,11 +107,14 @@ export function BudgetRangeSlider({
     widthSV.value = w;
   };
 
-  const minThumbStyle = useAnimatedStyle(() => ({ left: minF.value * widthSV.value - THUMB / 2 }));
-  const maxThumbStyle = useAnimatedStyle(() => ({ left: maxF.value * widthSV.value - THUMB / 2 }));
+  // Handles are laid out inside the track: at fraction 0 the handle's left edge is at 0, at fraction 1 ("no limit"
+  // for Max) its right edge is at the track's right edge, so both handles are always fully visible.
+  const minThumbStyle = useAnimatedStyle(() => ({ left: thumbLeftForFraction(minF.value, widthSV.value, THUMB) }));
+  const maxThumbStyle = useAnimatedStyle(() => ({ left: thumbLeftForFraction(maxF.value, widthSV.value, THUMB) }));
   const fillStyle = useAnimatedStyle(() => {
-    const a = hideMin ? 0 : minF.value;
-    return { left: a * widthSV.value, width: Math.max(0, (maxF.value - a) * widthSV.value) };
+    const a = thumbCenterForFraction(hideMin ? 0 : minF.value, widthSV.value, THUMB);
+    const b = thumbCenterForFraction(maxF.value, widthSV.value, THUMB);
+    return { left: a, width: Math.max(0, b - a) };
   });
 
   // Typed boxes: keep exactly what was typed (no snapping). Empty max = no limit.
@@ -202,7 +206,7 @@ export function BudgetRangeSlider({
 
 const s = StyleSheet.create({
   display: { fontSize: 18, fontWeight: '700', color: ACCENT, marginBottom: 8, textAlign: 'center' },
-  trackArea: { height: 44, justifyContent: 'center', marginHorizontal: THUMB / 2 },
+  trackArea: { height: 44, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3 },
   fill: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: ACCENT },
   thumb: {
