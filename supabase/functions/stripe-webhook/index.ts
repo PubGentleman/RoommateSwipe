@@ -20,6 +20,13 @@ Deno.serve(async (req) => {
     return new Response('Webhook signature invalid', { status: 400 });
   }
 
-  const result = await handleStripeEvent(event, admin);
+  const result = await handleStripeEvent(event, admin, {
+    env: (n) => Deno.env.get(n),
+    identity: {
+      createSession: async () => { throw new Error('not used by the webhook'); },
+      retrieveWithReport: (id) => stripe.identity.verificationSessions.retrieve(id, { expand: ['last_verification_report'] }) as any,
+      redact: async (id) => { await stripe.identity.verificationSessions.redact(id); },
+    },
+  });
   return new Response(JSON.stringify(result.body), { status: result.status, headers: { 'Content-Type': 'application/json' } });
 });

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import WebRenterProfileDetailScreen from '../web/WebRenterProfileDetailScreen';
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -95,6 +96,7 @@ export const RenterProfileDetailScreen = () => {
 
         {/* Host-facing: no age or occupation, even if the loader has them (Legal 6:59 PM ET review §2). */}
         <Text style={styles.name}>{renter.name}</Text>
+        <VerificationBadgesFor userId={renter?.id} />
 
         {renter.bio ? <Text style={styles.bio}>{renter.bio}</Text> : null}
 

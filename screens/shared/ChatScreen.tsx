@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
 import WebChatScreen from '../web/WebChatScreen';
 import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
@@ -2426,6 +2427,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     </ThemedText>
                     <PlanBadge plan={otherUserPlan} size={15} />
                   </View>
+                  <VerificationBadgesFor userId={otherUser.id} compact />
                   {chatHostInfo ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                       {chatHostInfo.hostType === 'agent' && chatHostInfo.isVerifiedAgent ? (

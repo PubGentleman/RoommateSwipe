@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { VerifiedOnlyToggle } from './verification/VerifiedOnlyToggle';
+import { verifiedFilterAllowedForRenter } from '../utils/verifiedFilterGate';
 import { View, StyleSheet, Modal, Pressable, ScrollView, Platform, Text } from 'react-native';
 import { Feather } from './VectorIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,6 +22,8 @@ export interface MatchFilters {
   lifestyle: string[];
   searchRadius: number | null;
   minCompatibility: number;
+  /** Elite advanced filter "verified": only people with a server-trusted phone or ID check. */
+  verifiedOnly?: boolean;
 }
 
 const BUDGET_MIN = 500;
@@ -74,6 +78,7 @@ export const getActiveFilterCount = (filters: MatchFilters): number => {
   if (filters.lifestyle.length > 0) count += filters.lifestyle.length;
   if (filters.searchRadius && filters.searchRadius !== 5) count++;
   if (filters.minCompatibility > 0) count++;
+  if (filters.verifiedOnly) count++;
   return count;
 };
 
@@ -95,6 +100,7 @@ export const getActiveFilterChips = (filters: MatchFilters): { label: string; ke
   if (filters.minCompatibility > 0) {
     chips.push({ label: `${filters.minCompatibility}%+ match`, key: 'compat' });
   }
+  if (filters.verifiedOnly) chips.push({ label: 'Verified only', key: 'verified' });
   return chips;
 };
 
@@ -113,6 +119,8 @@ export const removeFilterChip = (filters: MatchFilters, key: string): MatchFilte
     updated.searchRadius = 5;
   } else if (key === 'compat') {
     updated.minCompatibility = 0;
+  } else if (key === 'verified') {
+    updated.verifiedOnly = false;
   }
   return updated;
 };
@@ -379,6 +387,16 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 );
               })}
             </View>
+          </View>
+
+          <View style={{ marginTop: 16 }}>
+            <VerifiedOnlyToggle
+              label='Verified only (phone or ID checked)'
+              value={!!filters.verifiedOnly}
+              locked={!verifiedFilterAllowedForRenter()}
+              onLockedPress={() => onUpgradePress?.()}
+              onChange={(v) => setFilters(f => ({ ...f, verifiedOnly: v && verifiedFilterAllowedForRenter() }))}
+            />
           </View>
 
           <View style={{ height: 100 }} />

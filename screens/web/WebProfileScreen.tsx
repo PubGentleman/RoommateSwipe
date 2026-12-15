@@ -1,4 +1,5 @@
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
+import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
 import { isProfileBoostLive } from '../../services/profileBoostService';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
@@ -108,6 +109,7 @@ function WebRenterProfile() {
                   {locationLine ? <Sub style={{ marginTop: 4 }}>{locationLine}</Sub> : null}
                   {whatIDo ? <Sub style={{ marginTop: 2 }}>What I do: {whatIDo}</Sub> : null}
                   <Button label="Edit profile" variant="outline" size="sm" onPress={goEdit} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
+                  <MyVerificationCard userId={user?.id} onPress={() => go('WebVerification')} />
                 </View>
               </View>
             </View>

@@ -19,6 +19,12 @@ import { supabase } from '../../lib/supabase';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { withTimeout } from '../../utils/asyncHelpers';
+import { PHONE_VERIFICATION_ACTIVE, SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
+import { PHONE_CONSENT_COPY, PHONE_CONSENT_STATUS, SELFIE_CONSENT_COPY, SELFIE_CONSENT_STATUS } from '../../constants/verificationConsent';
+import { ConsentBlock, IdentityPanel, PhonePanel, VerificationChips } from '../../components/verification/VerificationPanels';
+import { usePhoneVerification } from '../../hooks/usePhoneVerification';
+import { getMyIdentityCheck, recordConsent, startIdentityCheck } from '../../services/verificationService';
+import { getVerificationBadges } from '../../utils/verificationBadges';
 
 import { fetchMyUserRow } from '../../lib/publicColumns';
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Verification'>;
@@ -33,9 +39,11 @@ export function VerificationScreen({ navigation, route }: Props) {
   const level = getVerificationLevel(verification);
   const fromHostPurchase = route.params?.fromHostPurchase ?? false;
 
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [phoneCode, setPhoneCode] = useState('');
-  const [phoneSent, setPhoneSent] = useState(false);
+  const phone = usePhoneVerification(PHONE_VERIFICATION_ACTIVE);
+  const [selfieConsentOpen, setSelfieConsentOpen] = useState(false);
+  const [selfieAccepted, setSelfieAccepted] = useState(false);
+  const [idStatus, setIdStatus] = useState<string>('none');
+  const [idMessage, setIdMessage] = useState<string | null>(null);
   const [idUploading, setIdUploading] = useState(false);
   const [socialPlatform, setSocialPlatform] = useState<'instagram' | 'linkedin' | 'facebook' | null>(null);
   const [socialUsername, setSocialUsername] = useState('');
@@ -55,66 +63,34 @@ export function VerificationScreen({ navigation, route }: Props) {
 
   const govIdVerified = verification?.government_id?.verified === true;
 
-  const handleSendPhoneCode = async () => {
-    if (phoneNumber.length < 10) {
-      await showAlert({ title: 'Invalid Number', message: 'Please enter a valid phone number.', variant: 'warning' });
-      return;
-    }
-    if (isDev) {
-      setTimeout(() => { setPhoneSent(true); }, 500);
-      await showAlert({ title: 'Code Sent', message: 'A verification code has been sent to your phone number.', variant: 'success' });
-      return;
-    }
+  React.useEffect(() => {
+    if (!SELFIE_CHECK_ACTIVE) return;
+    getMyIdentityCheck().then((r) => setIdStatus(r.status)).catch(() => undefined);
+  }, []);
+
+  // Stripe Identity (ID only, or ID + selfie match). Opens Stripe's hosted page in the in-app browser; the badge comes from the webhook, never from this device.
+  const startStripeIdentity = async (withSelfie: boolean) => {
+    setIdUploading(true); setIdMessage(null);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ phone: phoneNumber });
-      if (error) {
-        await showAlert({ title: 'Error', message: error.message || 'Failed to send verification code.', variant: 'warning' });
-        return;
+      const r = await startIdentityCheck(withSelfie);
+      if (r.ok && r.url) {
+        await WebBrowser.openBrowserAsync(r.url);
+        setIdStatus((await getMyIdentityCheck()).status);
+        await pollForVerificationStatus();
+      } else {
+        setIdMessage(r.reason === 'rate_limited' ? 'Too many tries today. Please try again tomorrow.' : r.reason === 'consent_required' ? 'Please agree to the ID and selfie check first.' : 'Could not start the check. Please try again.');
       }
-      setPhoneSent(true);
-      await showAlert({ title: 'Code Sent', message: 'A verification code has been sent to your phone number.', variant: 'success' });
-    } catch (err) {
-      await showAlert({ title: 'Error', message: 'Failed to send verification code. Please try again.', variant: 'warning' });
+    } finally {
+      setIdUploading(false);
     }
   };
-
-  const handleVerifyPhone = async () => {
-    if (phoneCode.length < 4) {
-      await showAlert({ title: 'Invalid Code', message: 'Please enter the verification code.', variant: 'warning' });
-      return;
-    }
-    if (isDev) {
-      const newVerification = {
-        ...verification,
-        phone: { verified: true, verifiedAt: new Date().toISOString() },
-      };
-      await updateUser({ verification: newVerification });
-      setPhoneSent(false);
-      setPhoneNumber('');
-      setPhoneCode('');
-      await showAlert({ title: 'Phone Verified', message: 'Your phone number has been verified successfully.', variant: 'success' });
-      return;
-    }
-    try {
-      const { error } = await supabase.auth.verifyOtp({
-        phone: phoneNumber, token: phoneCode, type: 'sms',
-      });
-      if (error) {
-        await showAlert({ title: 'Error', message: error.message || 'Invalid verification code.', variant: 'warning' });
-        return;
-      }
-      const newVerification = {
-        ...verification,
-        phone: { verified: true, verifiedAt: new Date().toISOString() },
-      };
-      await updateUser({ verification: newVerification });
-      setPhoneSent(false);
-      setPhoneNumber('');
-      setPhoneCode('');
-      await showAlert({ title: 'Phone Verified', message: 'Your phone number has been verified successfully.', variant: 'success' });
-    } catch (err) {
-      await showAlert({ title: 'Error', message: 'Failed to verify code. Please try again.', variant: 'warning' });
-    }
+  const agreeSelfieConsent = async () => {
+    setIdUploading(true);
+    const okc = await recordConsent('selfie_biometric');
+    setIdUploading(false);
+    if (!okc) { setIdMessage('Could not save your choice. Please try again.'); return; }
+    setSelfieConsentOpen(false); setSelfieAccepted(false);
+    await startStripeIdentity(true);
   };
 
   const pollForVerificationStatus = async () => {
@@ -316,6 +292,9 @@ export function VerificationScreen({ navigation, route }: Props) {
           <View style={{ marginTop: Spacing.sm }}>
             <TrustBadge trustScore={trustScore} size="medium" showScore />
           </View>
+          <View style={{ marginTop: Spacing.sm }}>
+            <VerificationChips badges={getVerificationBadges({ identity_verified: user?.verification?.government_id?.verified === true, selfie_verified: user?.verification?.selfie?.verified === true, verification })} />
+          </View>
           <View style={[styles.progressBarBackground, { backgroundColor: theme.border, marginTop: Spacing.sm }]}>
             <View style={[styles.progressBarFill, { width: `${progressPercent}%`, backgroundColor: progressColor }]} />
           </View>
@@ -354,7 +333,7 @@ export function VerificationScreen({ navigation, route }: Props) {
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Phone Number</ThemedText>
               <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-                Verify your phone number via SMS code
+                {PHONE_VERIFICATION_ACTIVE ? 'Verify your phone number with a text message' : 'Coming soon'}
               </ThemedText>
             </View>
             {verification?.phone?.verified ? (
@@ -364,44 +343,17 @@ export function VerificationScreen({ navigation, route }: Props) {
               </View>
             ) : null}
           </View>
-          {!verification?.phone?.verified ? (
+          {PHONE_VERIFICATION_ACTIVE ? (
             <View style={styles.verificationAction}>
-              {!phoneSent ? (
-                <>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.borderLight }]}
-                    placeholder="Enter phone number"
-                    placeholderTextColor={theme.textSecondary}
-                    value={phoneNumber}
-                    onChangeText={setPhoneNumber}
-                    keyboardType="phone-pad"
-                  />
-                  <Pressable
-                    style={[styles.actionButton, { backgroundColor: theme.primary }]}
-                    onPress={handleSendPhoneCode}
-                  >
-                    <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>Send Code</ThemedText>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.borderLight }]}
-                    placeholder="Enter verification code"
-                    placeholderTextColor={theme.textSecondary}
-                    value={phoneCode}
-                    onChangeText={setPhoneCode}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                  />
-                  <Pressable
-                    style={[styles.actionButton, { backgroundColor: theme.primary }]}
-                    onPress={handleVerifyPhone}
-                  >
-                    <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>Verify</ThemedText>
-                  </Pressable>
-                </>
-              )}
+              <PhonePanel
+                state={phone.state}
+                onPhone={phone.setPhone} onCode={phone.setCode} onSend={phone.send} onCheck={phone.check} onEdit={phone.editNumber} onRemove={phone.remove}
+                consent={<ConsentBlock copy={PHONE_CONSENT_COPY} status={PHONE_CONSENT_STATUS} accepted={phone.accepted} busy={phone.state.busy} onToggle={phone.toggleAccepted} onAgree={phone.agree} onDecline={() => undefined} />}
+              />
+            </View>
+          ) : !verification?.phone?.verified ? (
+            <View style={styles.verificationAction}>
+              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Phone verification is coming soon.</ThemedText>
             </View>
           ) : null}
         </View>
@@ -424,7 +376,16 @@ export function VerificationScreen({ navigation, route }: Props) {
               </View>
             ) : null}
           </View>
-          {!verification?.government_id?.verified ? (
+          {SELFIE_CHECK_ACTIVE ? (
+            <View style={styles.verificationAction}>
+              <IdentityPanel
+                status={idStatus as any} selfieAvailable verified={verification?.government_id?.verified === true} selfieMatched={user?.verification?.selfie?.verified === true}
+                busy={idUploading} message={idMessage}
+                consent={selfieConsentOpen ? <ConsentBlock copy={SELFIE_CONSENT_COPY} status={SELFIE_CONSENT_STATUS} accepted={selfieAccepted} busy={idUploading} onToggle={() => setSelfieAccepted((a) => !a)} onAgree={agreeSelfieConsent} onDecline={() => { setSelfieConsentOpen(false); setSelfieAccepted(false); }} /> : undefined}
+                onStartIdOnly={() => startStripeIdentity(false)} onStartWithSelfie={() => setSelfieConsentOpen(true)}
+              />
+            </View>
+          ) : !verification?.government_id?.verified ? (
             <View style={styles.verificationAction}>
               <Pressable
                 style={[styles.actionButton, { backgroundColor: '#635BFF', opacity: idUploading ? 0.6 : 1 }]}

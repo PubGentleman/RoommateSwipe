@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -56,6 +58,7 @@ export default function WebGroupInfoScreen() {
   const [loading, setLoading] = useState(true);
   const [discoverable, setDiscoverable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => (details?.members ?? []).map((m: any) => m.id), [details]));
   const [inviteCode, setInviteCode] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
@@ -287,6 +290,7 @@ export default function WebGroupInfoScreen() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={s.memberName}>{m.name || 'Member'}</Text>
+                <VerificationStatusChips status={verificationStatuses[m.id]} compact />
                 {m.isAdmin ? (
                   <View style={[s.adminBadge, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
                     <Text style={[s.adminBadgeText, { color: C.primary }]}>Admin</Text>

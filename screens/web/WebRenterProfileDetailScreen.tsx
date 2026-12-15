@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -77,7 +78,7 @@ export default function WebRenterProfileDetailScreen() {
           <View style={{ flex: 1, minWidth: 200 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{displayNameOf(user, 'Renter')}</Text>
-              {verified ? <Badge variant="success">Verified</Badge> : null}
+              <VerificationBadgesFor userId={user.id ?? userId} />
             </View>
             <Sub>
               {/* Host-facing: no age or occupation (Legal 6:59 PM ET review §2). */}{[profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}

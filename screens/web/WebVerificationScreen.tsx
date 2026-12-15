@@ -8,13 +8,20 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { createVerificationSession } from '../../services/paymentService';
+import { PHONE_VERIFICATION_ACTIVE, SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
+import { PHONE_CONSENT_COPY, PHONE_CONSENT_STATUS, SELFIE_CONSENT_COPY, SELFIE_CONSENT_STATUS } from '../../constants/verificationConsent';
+import { ConsentBlock, IdentityPanel, PhonePanel, VerificationChips } from '../../components/verification/VerificationPanels';
+import { usePhoneVerification } from '../../hooks/usePhoneVerification';
+import { getMyIdentityCheck, recordConsent, startIdentityCheck } from '../../services/verificationService';
+import { getVerificationBadges } from '../../utils/verificationBadges';
 
 import { fetchMyUserRow } from '../../lib/publicColumns';
 type VerificationState = {
   emailVerified: boolean;
-  phone?: string;
   phoneVerified: boolean;
+  idVerified: boolean;
   selfieVerified: boolean;
+  idStatus: string;
   bgCheckStatus: 'none' | 'pending' | 'clear' | 'flagged';
   instagramHandle?: string;
   instagramVerified: boolean;
@@ -23,7 +30,9 @@ type VerificationState = {
 const DEFAULT_STATE: VerificationState = {
   emailVerified: false,
   phoneVerified: false,
+  idVerified: false,
   selfieVerified: false,
+  idStatus: 'none',
   bgCheckStatus: 'none',
   instagramVerified: false,
 };
@@ -32,7 +41,7 @@ function computeScore(v: VerificationState) {
   let score = 20; // base for having a profile
   if (v.emailVerified) score += 15;
   if (v.phoneVerified) score += 20;
-  if (v.selfieVerified) score += 20;
+  if (v.idVerified) score += 20;
   // Background checks are not offered; bgCheckStatus no longer adds to the score.
   if (v.instagramVerified) score += 5;
   return Math.min(100, score);
@@ -42,11 +51,13 @@ export default function WebVerificationScreen() {
   const { user } = useAuth();
   const [state, setState] = useState<VerificationState>(DEFAULT_STATE);
   const [loading, setLoading] = useState(true);
-  const [phoneInput, setPhoneInput] = useState('');
-  const [savingPhone, setSavingPhone] = useState(false);
   const [igInput, setIgInput] = useState('');
   const [savingIg, setSavingIg] = useState(false);
   const [startingId, setStartingId] = useState(false);
+  const phone = usePhoneVerification(PHONE_VERIFICATION_ACTIVE);
+  const [selfieConsentOpen, setSelfieConsentOpen] = useState(false);
+  const [selfieAccepted, setSelfieAccepted] = useState(false);
+  const [idMessage, setIdMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -76,15 +87,17 @@ export default function WebVerificationScreen() {
 
       const next: VerificationState = {
         emailVerified: !!(v.email?.verified ?? user.email),
-        phone: usr.phone || '',
         phoneVerified: !!v.phone?.verified,
-        selfieVerified: !!(usr.identity_verified || v.government_id?.verified || v.selfie?.verified),
+        // Each badge shows only what was checked: an ID-only check never lights the selfie badge.
+        idVerified: !!(usr.identity_verified || v.government_id?.verified),
+        selfieVerified: !!(usr.selfie_verified || v.selfie?.verified),
+        idStatus: 'none',
         bgCheckStatus: bgStatus,
         instagramHandle: prof.instagram_handle || '',
         instagramVerified: !!prof.instagram_verified,
       };
+      if (SELFIE_CHECK_ACTIVE) { try { next.idStatus = (await getMyIdentityCheck()).status; } catch { /* keep none */ } }
       setState(next);
-      setPhoneInput(next.phone || '');
       setIgInput(next.instagramHandle || '');
     } catch {
       // keep defaults
@@ -94,22 +107,6 @@ export default function WebVerificationScreen() {
   }, [user?.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  const onSendCode = async () => {
-    if (!phoneInput.trim()) { notify('Enter a phone number first'); return; }
-    if (!user) return;
-    setSavingPhone(true);
-    try {
-      const { error } = await supabase.from('users').update({ phone: phoneInput.trim() }).eq('id', user.id);
-      if (error) throw error;
-      setState((s) => ({ ...s, phone: phoneInput.trim() }));
-      notify('Phone saved. SMS verification arrives in a future release.');
-    } catch (e: any) {
-      notify(e?.message || 'Could not save phone');
-    } finally {
-      setSavingPhone(false);
-    }
-  };
 
   const onSaveInstagram = async () => {
     if (!user) return;
@@ -146,6 +143,24 @@ export default function WebVerificationScreen() {
     } finally {
       setStartingId(false);
     }
+  };
+
+  const startIdentity = async (withSelfie: boolean) => {
+    if (!user) { notify('Please log in first'); return; }
+    setStartingId(true); setIdMessage(null);
+    try {
+      const r = await startIdentityCheck(withSelfie);
+      if (r.ok && r.url && typeof window !== 'undefined') { window.location.href = r.url; return; }
+      setIdMessage(r.reason === 'rate_limited' ? 'Too many tries today. Please try again tomorrow.' : r.reason === 'consent_required' ? 'Please agree to the ID and selfie check first.' : 'Could not start the check. Please try again.');
+    } finally { setStartingId(false); }
+  };
+  const agreeSelfieConsent = async () => {
+    setStartingId(true);
+    const okc = await recordConsent('selfie_biometric');
+    setStartingId(false);
+    if (!okc) { setIdMessage('Could not save your choice. Please try again.'); return; }
+    setSelfieConsentOpen(false); setSelfieAccepted(false);
+    await startIdentity(true);
   };
 
   const score = computeScore(state);
@@ -191,8 +206,7 @@ export default function WebVerificationScreen() {
               </Sub>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {state.emailVerified ? <Badge variant="success">Email verified</Badge> : null}
-                {state.phoneVerified ? <Badge variant="success">Phone verified</Badge> : null}
-                {state.selfieVerified ? <Badge variant="success">Selfie verified</Badge> : null}
+                <VerificationChips badges={getVerificationBadges({ identity_verified: state.idVerified, selfie_verified: state.selfieVerified, verification: { phone: { verified: state.phoneVerified } } })} />
               </View>
             </View>
           </View>
@@ -205,22 +219,19 @@ export default function WebVerificationScreen() {
               <Sub style={{ marginTop: 2 }}>Verify with a phone number</Sub>
             </View>
             <Badge variant={state.phoneVerified ? 'success' : 'warning'}>
-              {state.phoneVerified ? 'Verified' : 'Not verified'}
+              {state.phoneVerified ? 'Verified' : PHONE_VERIFICATION_ACTIVE ? 'Not verified' : 'Coming soon'}
             </Badge>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', marginTop: 14 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.lbl}>Phone Number</Text>
-              <TextInput
-                value={phoneInput}
-                onChangeText={setPhoneInput}
-                placeholder="+1 (555) 123-4567"
-                placeholderTextColor={C.ink4}
-                style={s.input}
-                keyboardType="phone-pad"
+          <View style={{ marginTop: 14 }}>
+            {PHONE_VERIFICATION_ACTIVE ? (
+              <PhonePanel
+                state={phone.state}
+                onPhone={phone.setPhone} onCode={phone.setCode} onSend={phone.send} onCheck={phone.check} onEdit={phone.editNumber} onRemove={phone.remove}
+                consent={<ConsentBlock copy={PHONE_CONSENT_COPY} status={PHONE_CONSENT_STATUS} accepted={phone.accepted} busy={phone.state.busy} onToggle={phone.toggleAccepted} onAgree={phone.agree} onDecline={() => undefined} />}
               />
-            </View>
-            <Button label={savingPhone ? 'Saving…' : 'Send Code'} variant="ghost" size="sm" onPress={onSendCode} />
+            ) : (
+              <Sub>Phone verification is coming soon.</Sub>
+            )}
           </View>
         </Card>
 
@@ -230,20 +241,32 @@ export default function WebVerificationScreen() {
               <H3>Government ID</H3>
               <Sub style={{ marginTop: 2 }}>Verify with a government-issued ID</Sub>
             </View>
-            <Badge variant={state.selfieVerified ? 'success' : 'warning'}>
-              {state.selfieVerified ? 'Verified' : 'Pending'}
+            <Badge variant={state.idVerified ? 'success' : 'warning'}>
+              {state.idVerified ? 'Verified' : 'Not verified'}
             </Badge>
           </View>
-          <Sub style={{ marginVertical: 12 }}>We use Stripe Identity to securely verify your identity without storing your ID information.</Sub>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button
-              label={startingId ? 'Opening Stripe…' : 'Verify with Stripe'}
-              variant="outline"
-              onPress={onVerifyId}
-              disabled={startingId || state.selfieVerified}
-              style={{ flex: 1 }}
-            />
-          </View>
+          {SELFIE_CHECK_ACTIVE ? (
+            <View style={{ marginTop: 12 }}>
+              <IdentityPanel
+                status={state.idStatus as any} selfieAvailable verified={state.idVerified} selfieMatched={state.selfieVerified} busy={startingId} message={idMessage}
+                consent={selfieConsentOpen ? <ConsentBlock copy={SELFIE_CONSENT_COPY} status={SELFIE_CONSENT_STATUS} accepted={selfieAccepted} busy={startingId} onToggle={() => setSelfieAccepted((a) => !a)} onAgree={agreeSelfieConsent} onDecline={() => { setSelfieConsentOpen(false); setSelfieAccepted(false); }} /> : undefined}
+                onStartIdOnly={() => startIdentity(false)} onStartWithSelfie={() => setSelfieConsentOpen(true)}
+              />
+            </View>
+          ) : (
+            <>
+              <Sub style={{ marginVertical: 12 }}>We use Stripe Identity to check your ID. Rhome does not keep your ID photo.</Sub>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button
+                  label={startingId ? 'Opening Stripe\u2026' : 'Verify with Stripe'}
+                  variant="outline"
+                  onPress={onVerifyId}
+                  disabled={startingId || state.idVerified}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </>
+          )}
         </Card>
 
         <Card style={{ marginBottom: 18 }}>

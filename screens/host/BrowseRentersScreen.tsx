@@ -57,6 +57,10 @@ import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../servi
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { displayNameOf } from '../../utils/displayName';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
+import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
 
 const ACCENT = palette.amber; // fill only (dark text on it: tokens.onHostAccent)
 /** M1: pick a text color that reaches 4.5:1 on the current theme background. */
@@ -206,6 +210,12 @@ export const BrowseRentersScreen = () => {
   const piRevealTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [searchText, setSearchText] = useState('');
+  const [verifiedRentersOnly, setVerifiedRentersOnly] = useState(false);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => renters.map((r) => r.id), [renters]));
+  const shownRenters = useMemo(
+    () => (verifiedRentersOnly ? filteredRenters.filter((r) => isVerifiedStatus(verificationStatuses[r.id])) : filteredRenters),
+    [filteredRenters, verifiedRentersOnly, verificationStatuses],
+  );
   const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards');
   const [sortBy, setSortBy] = useState<'recent' | 'budget' | 'moveIn' | 'name'>('recent');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -941,6 +951,7 @@ export const BrowseRentersScreen = () => {
             <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
             {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
           </View>
+          <VerificationStatusChips status={verificationStatuses[item.id]} compact />
           <Text style={{ fontSize: MIN_TEXT, color: GREEN, fontWeight: '600' }}>
             {item.budgetMin != null && item.budgetMax != null
               ? `$${item.budgetMin.toLocaleString()} - $${item.budgetMax.toLocaleString()}`
@@ -997,6 +1008,7 @@ export const BrowseRentersScreen = () => {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={st.cardName}>{item.name}</Text>
               {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
+              <VerificationStatusChips status={verificationStatuses[item.id]} compact />
               <View style={{ marginLeft: 'auto' }}>
                 <View style={{ backgroundColor: wantsEntire ? 'rgba(59,130,246,0.1)' : 'rgba(245,158,11,0.1)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
                   <Text style={{ fontSize: MIN_TEXT, fontWeight: '600', color: wantsEntire ? '#3b82f6' : ACCENT }}>
@@ -1329,6 +1341,9 @@ export const BrowseRentersScreen = () => {
           ) : null}
         </Pressable>
       </View>
+      <View style={{ marginBottom: 8 }}>
+        <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
+      </View>
 
       {showFilters ? (
         <View style={st.filterPanel}>
@@ -1451,7 +1466,7 @@ export const BrowseRentersScreen = () => {
       ) : null}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>{filteredRenters.length} renters</Text>
+        <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>{shownRenters.length} renters</Text>
         {roomTypeFilter !== 'entire_apartment' ? (
           <Pressable
             onPress={async () => {
@@ -1671,7 +1686,7 @@ export const BrowseRentersScreen = () => {
         <ActivityIndicator size="large" color={ACCENT_TEXT} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={loadError ? [] : filteredRenters}
+          data={loadError ? [] : shownRenters}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadData({ pull: true })} tintColor={ACCENT} colors={[ACCENT]} accessibilityLabel="Pull to refresh renters" />}
           keyExtractor={item => item.id}
           renderItem={renderRenterCard}

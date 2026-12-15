@@ -24,6 +24,10 @@ import { USER_WITH_PROFILE_HOST_VIEW_SELECT } from '../../../lib/publicColumns';
 import { displayNameOf } from '../../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../../components/InviteToApplySheet';
 import { genderDisplayLabel } from '../../../constants/genderFieldCopy';
+import { useVerificationStatuses } from '../../../hooks/useVerificationStatuses';
+import { VerificationStatusChips } from '../../../components/verification/VerificationStatusBadges';
+import { VerifiedOnlyToggle } from '../../../components/verification/VerifiedOnlyToggle';
+import { isVerifiedStatus } from '../../../utils/verificationBadges';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
   { label: 'Under $1.5K', min: 0, max: 1500 },
@@ -61,6 +65,8 @@ export default function WebHostBrowseRentersScreen() {
   const [budget, setBudget] = useState(BUDGETS[0]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [petsOk, setPetsOk] = useState(false);
+  const [verifiedRentersOnly, setVerifiedRentersOnly] = useState(false);
+  const verificationStatuses = useVerificationStatuses(useMemo(() => renters.map((r) => r.id), [renters]));
   const [sort, setSort] = useState<typeof SORTS[number]>('Match score');
   const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -213,6 +219,8 @@ export default function WebHostBrowseRentersScreen() {
       if (bm < budget.min || bm > budget.max) return false;
       if (verifiedOnly && !r.acceptAgentOffers) return false;
       if (petsOk && !r.hasPets) return false;
+      // "Verified renters only": server-trusted phone or ID check (services/verificationBadgeService).
+      if (verifiedRentersOnly && !isVerifiedStatus(verificationStatuses[r.id])) return false;
       // Intent filter from selected listing
       if (intent === 'entire') {
         // Want renters seeking entire apartment OR with bedrooms specified
@@ -234,7 +242,7 @@ export default function WebHostBrowseRentersScreen() {
     // Paid profile boost: live-boosted renters first (expiry checked in the boosts query), with a "Boosted" label.
     list = orderLiveBoostedFirst(list, (r) => r.id, liveBoosts);
     return list;
-  }, [renters, search, budget, verifiedOnly, petsOk, intent, piActive, piOrder, sort, selectedListing, liveBoosts]);
+  }, [renters, search, budget, verifiedOnly, petsOk, verifiedRentersOnly, verificationStatuses, intent, piActive, piOrder, sort, selectedListing, liveBoosts]);
 
   const matchPctFor = useCallback((r: AgentRenter): number => {
     // No listing picked: there is nothing to compare against, so no percent (the old fallback showed 60% for everyone).
@@ -305,6 +313,7 @@ export default function WebHostBrowseRentersScreen() {
         <View style={s.filterToggleRow}>
           <ToggleChip icon="check-circle" label="Open to host outreach" active={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
           <ToggleChip icon="heart" label="Has pets" active={petsOk} onPress={() => setPetsOk(v => !v)} />
+          <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
         </View>
       </View>
 
@@ -385,6 +394,7 @@ export default function WebHostBrowseRentersScreen() {
                     </View>
                   </View>
                 </Pressable>
+                <VerificationStatusChips status={verificationStatuses[r.id]} compact />
                 <View style={s.cardFooter}>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     <Btn label="Profile" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setSelected(r)} />
@@ -418,6 +428,7 @@ export default function WebHostBrowseRentersScreen() {
                 </View>
                 <View style={{ flex: 2 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: H.ink }}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                  <VerificationStatusChips status={verificationStatuses[r.id]} compact />
                   {liveBoosts.has(r.id) ? (
                     <View style={[s.boostedPill, { alignSelf: 'flex-start', marginTop: 2 }]} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                   ) : null}
@@ -448,6 +459,7 @@ export default function WebHostBrowseRentersScreen() {
                 </View>
                 <View style={{ padding: 22 }}>
                   <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
+                  <VerificationStatusChips status={verificationStatuses[selected.id]} />
                   <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
                     {matchPctFor(selected) > 0 ? <View style={s.statPill}><Feather name="heart" size={12} color={H.success || '#3ECF8E'} /><Text style={s.statPillText}>{matchPctFor(selected)}% Match</Text></View> : null}
@@ -523,7 +535,7 @@ const s = StyleSheet.create({
   filterLabel: { fontSize: 11, fontWeight: '700', color: H.ink3, letterSpacing: 0.6, marginBottom: 8 },
   chipRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   chipRowOverlay: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  filterToggleRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  filterToggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   subHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   sortPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
