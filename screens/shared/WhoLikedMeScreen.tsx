@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
 const WhoLikedMeScreenInner = () => {
   if (Platform.OS === 'web') return <WebWhoLikedMeScreen />;
@@ -24,7 +26,9 @@ const WhoLikedMeScreenInner = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const plan = user?.subscription?.plan || 'basic';
-  const canReveal = plan === 'plus' || plan === 'elite';
+  // See who liked you is an Elite extra (FINAL split); while the paid plans are ON, Elite comes from the server.
+  const renterAccess = useRenterAccess();
+  const canReveal = plan === 'elite' || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   useEffect(() => {
     loadLikers();

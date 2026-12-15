@@ -1480,7 +1480,7 @@ export const ProfileScreen = () => {
                       <View style={styles.boostSheetIconWrap}>
                         <Feather name="zap" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
                       </View>
-                      <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Plus' : 'Free Boost Used'}</Text>
+                      <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Elite' : 'Free Boost Used'}</Text>
                       <Text style={styles.boostSheetDesc}>
                         {hasFree
                           ? `Your profile appears near the top of swipe decks for ${duration} hours`

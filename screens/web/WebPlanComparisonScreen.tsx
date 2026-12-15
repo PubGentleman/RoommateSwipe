@@ -4,6 +4,7 @@ import { WebPage, C, R, Card, Button, H1, H2, H3, Sub, Badge } from './_shell';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription } from '../../services/subscriptionService';
+import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPaywall.ts';
 
 type Cycle = 'monthly' | 'yearly';
 type Tier = 'free' | 'plus' | 'elite';
@@ -12,18 +13,18 @@ const PLANS: { tier: Tier; name: string; tagline: string; monthly: number; yearl
   {
     tier: 'free', name: 'Free', tagline: 'Get started',
     monthly: 0, yearly: 0,
-    features: ['10 swipes/day', '1 active group', '5 Pi AI messages/day', 'Basic matching', 'Community events'],
+    features: ['Browse every apartment', '"I\'m Interested" on any listing', 'Message hosts and join listing groups'],
   },
   {
     tier: 'plus', name: 'Plus', tagline: 'Most popular',
     monthly: 14.99, yearly: 143.90,
-    features: ['Unlimited swipes', 'Advanced filters', 'See who liked you', 'Verified badge', 'Match compatibility breakdown', 'Up to 3 active groups', '50 Pi AI messages/day', 'AI group & apartment suggestions'],
+    features: RENTER_PLAN_FEATURES.plus,   // FINAL Plus / Elite split (Dec 14 2026)
     highlight: true,
   },
   {
     tier: 'elite', name: 'Elite', tagline: 'Power users',
     monthly: 29.99, yearly: 287.90,
-    features: ['Everything in Plus', 'Profile boost', 'Priority in search', 'Read receipts', 'Unlimited groups', '200 Pi AI messages/day', 'Dedicated support'],
+    features: RENTER_PLAN_FEATURES.elite,
   },
 ];
 

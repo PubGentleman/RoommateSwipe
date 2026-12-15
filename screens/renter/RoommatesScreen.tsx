@@ -1318,7 +1318,7 @@ const RoommatesScreenInner = () => {
                     <View style={styles.boostSheetIconWrap}>
                       <Feather name="zap" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
                     </View>
-                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Plus' : 'Free Boost Used'}</Text>
+                    <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Elite' : 'Free Boost Used'}</Text>
                     <Text style={styles.boostSheetDesc}>
                       {hasFree
                         ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -2432,11 +2432,11 @@ const RoommatesScreenInner = () => {
             
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                {user?.subscription?.plan === 'plus' ? 'Daily Rewind Limit Reached' : 'Undo Swipe'}
+                {user?.subscription?.plan === 'plus' ? 'Undo is part of Elite' : 'Undo Swipe'}
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 {user?.subscription?.plan === 'plus' 
-                  ? "You've used all 5 rewinds for today. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy. You can also try again tomorrow."
+                  ? 'Undo on your last swipe is part of Rhome Elite.'
                   : 'Take back your last swipe and get a second chance!'}
               </ThemedText>
               
@@ -2445,13 +2445,13 @@ const RoommatesScreenInner = () => {
                   <View style={styles.vipFeatureItem}>
                     <Feather name="info" size={20} color={theme.info} />
                     <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                      Your 5 daily rewinds reset at midnight
+                      Rhome Plus does not include undo
                     </ThemedText>
                   </View>
                   <View style={styles.vipFeatureItem}>
                     <Feather name="zap" size={20} color={theme.warning} />
                     <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                      Elite members get unlimited rewinds
+                      Elite includes undo on your last swipe
                     </ThemedText>
                   </View>
                 </View>

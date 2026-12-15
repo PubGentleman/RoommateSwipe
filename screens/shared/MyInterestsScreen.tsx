@@ -13,6 +13,8 @@ import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getSentInterestCards, getReceivedInterestCards, sendLike } from '../../services/discoverService';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
+import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
 type TabType = 'sent' | 'received';
 
@@ -31,7 +33,9 @@ export const MyInterestsScreen = () => {
   const [showPaywall, setShowPaywall] = useState(false);
 
   const userPlan = user?.subscription?.plan || 'basic';
-  const canSeeWhoLikedYou = userPlan === 'plus' || userPlan === 'elite';
+  // See who liked you is an Elite extra (FINAL split); while the paid plans are ON, Elite comes from the server.
+  const renterAccess = useRenterAccess();
+  const canSeeWhoLikedYou = userPlan === 'elite' || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   const loadInterests = useCallback(async () => {
     if (!user) return;

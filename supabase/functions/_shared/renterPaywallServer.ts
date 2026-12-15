@@ -43,16 +43,43 @@ export async function readRoleRow(admin: any, userId: string): Promise<{ data: {
   return admin.from('users').select('role').eq('id', userId).maybeSingle();
 }
 
+/**
+ * Draft 03: renter plans live in public.renter_plan_subscriptions (one row per user, separate from host plans on
+ * public.subscriptions). Before 03 is applied the table does not exist: treated as "no renter plan rows" (legacy plus/elite
+ * rows on subscriptions still count).
+ */
+export const RENTER_PLAN_TABLE = 'renter_plan_subscriptions';
+export function isMissingRelationError(err: any): boolean {
+  return !!err && (err.code === '42P01' || err.code === 'PGRST205' || /renter_plan_subscriptions/.test(String(err.message ?? '')) && /does not exist|could not find/i.test(String(err.message ?? '')));
+}
+type PlanRow = { user_id?: string; plan?: string | null; status?: string | null; current_period_end?: string | null };
+async function renterPlanRows(admin: any, ids: string[]): Promise<{ data: PlanRow[]; error: any }> {
+  const r = await admin.from(RENTER_PLAN_TABLE).select('user_id, plan, status, current_period_end').in('user_id', ids);
+  if (r.error) return isMissingRelationError(r.error) ? { data: [], error: null } : { data: [], error: r.error };
+  return { data: r.data || [], error: null };
+}
+const TIER_ORDER: readonly string[] = ['free', 'plus', 'elite'];
+/** Highest entitled row (renter plan table or legacy subscriptions row). */
+export function bestRenterPlanRow(rows: PlanRow[]): PlanRow | null {
+  let best: PlanRow | null = null; let rank = 0;
+  for (const r of rows) {
+    const k = Math.max(0, TIER_ORDER.indexOf(renterTierFromSubscription(r.plan, r.status, r.current_period_end)));
+    if (k > rank) { best = r; rank = k; }
+  }
+  return best;
+}
+
 /** Access for one user, read with a service-role client. */
 export async function getRenterAccess(admin: any, userId: string): Promise<RenterAccess> {
   const enabled = await renterPaywallEnabled(admin);
   if (!enabled) return resolveRenterAccess({ paywallEnabled: false, role: null });
-  const [u, staff, sub] = await Promise.all([
+  const [u, staff, sub, rp] = await Promise.all([
     readRoleRow(admin, userId),
     admin.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
     admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle(),
+    renterPlanRows(admin, [userId]),
   ]);
-  if (u.error || sub.error) {
+  if (u.error || sub.error || rp.error) {
     // fail closed while ON: treat as free renter (the caller returns the upgrade response, not a degraded result)
     return resolveRenterAccess({ paywallEnabled: true, role: 'renter', isStaff: !!staff.data });
   }
@@ -61,7 +88,11 @@ export async function getRenterAccess(admin: any, userId: string): Promise<Rente
     role: u.data?.role ?? 'renter',
     roommateProfileVisible: u.data?.roommate_profile_visible ?? null,
     isStaff: !!staff.data,
-    plan: sub.data?.plan, status: sub.data?.status, currentPeriodEnd: sub.data?.current_period_end,
+    ...(() => {
+      // Renter plan row (draft 03) or a legacy plus/elite row on subscriptions; a host plan on subscriptions never counts.
+      const best = bestRenterPlanRow([...rp.data, ...(sub.data ? [sub.data] : [])]);
+      return { plan: best?.plan ?? null, status: best?.status ?? null, currentPeriodEnd: best?.current_period_end ?? null };
+    })(),
   });
 }
 
@@ -94,13 +125,14 @@ export async function gateRenterFeature(admin: any, userId: string, feature: Ren
  */
 export async function unpaidRenterIdSet(admin: any, userIds: string[]): Promise<Set<string>> {
   if (!userIds.length || !(await renterPaywallEnabled(admin))) return new Set();
-  const [subs, staff] = await Promise.all([
+  const [subs, staff, rp] = await Promise.all([
     admin.from('subscriptions').select('user_id, plan, status, current_period_end').in('user_id', userIds),
     admin.from('admin_users').select('user_id').in('user_id', userIds),
+    renterPlanRows(admin, userIds),
   ]);
-  if (subs.error) return new Set(userIds);   // fail closed while ON
+  if (subs.error || rp.error) return new Set(userIds);   // fail closed while ON
   const paid = new Set<string>((staff.data || []).map((r: any) => r.user_id));
-  for (const r of subs.data || []) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) !== 'free') paid.add(r.user_id);
+  for (const r of [...(subs.data || []), ...rp.data]) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) !== 'free') paid.add(String(r.user_id));
   return new Set(userIds.filter((id) => !paid.has(id)));
 }
 
@@ -111,10 +143,13 @@ export async function unpaidRenterIdSet(admin: any, userIds: string[]): Promise<
 export async function eliteIdsAmong(admin: any, userIds: string[]): Promise<Set<string>> {
   const ids = (userIds || []).slice(0, 300);
   if (!ids.length || !(await renterPaywallEnabled(admin))) return new Set();
-  const { data, error } = await admin.from('subscriptions').select('user_id, plan, status, current_period_end').in('user_id', ids);
-  if (error) return new Set();
+  const [{ data, error }, rp] = await Promise.all([
+    admin.from('subscriptions').select('user_id, plan, status, current_period_end').in('user_id', ids),
+    renterPlanRows(admin, ids),
+  ]);
+  if (error || rp.error) return new Set();
   const out = new Set<string>();
-  for (const r of data || []) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) === 'elite') out.add(String(r.user_id));
+  for (const r of [...(data || []), ...rp.data]) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) === 'elite') out.add(String(r.user_id));
   return out;
 }
 

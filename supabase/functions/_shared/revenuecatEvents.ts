@@ -5,15 +5,22 @@
  * agent_plan/host_plan). `app_user_id` must be the Supabase auth user id (RevenueCat.logIn(user.id)).
  */
 import { livePlanFor, type LivePlan } from './billing.ts';
+import { RENTER_PAID_PLANS } from './pricing.ts';
 
 export type RcResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): RcResult => ({ status: 200, body: { ok: true, ...extra } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// entitlement id -> stored plan. Keeps the ids the app/dashboard already use.
+// Paid renter plans (draft 03): entitlements plus / elite and their App Store products go to renter_plan_subscriptions
+// (public.apply_renter_plan_subscription), never to subscriptions, so they can sit next to a host plan.
+export const RENTER_ENTITLEMENTS: Record<string, 'plus' | 'elite'> = { plus: 'plus', elite: 'elite' };
+export const RENTER_PRODUCTS: Record<string, 'plus' | 'elite'> = {
+  [RENTER_PAID_PLANS.renter_plus.appleProductId]: 'plus',
+  [RENTER_PAID_PLANS.renter_elite.appleProductId]: 'elite',
+};
+
+// entitlement id -> stored plan on subscriptions (host / agent / company plans). Keeps the ids the app/dashboard already use.
 const ENTITLEMENT_PLAN: Record<string, { plan: LivePlan; host: boolean }> = {
-  plus: { plan: 'plus', host: false },
-  elite: { plan: 'elite', host: false },
   host_starter: { plan: 'starter', host: true },
   host_pro: { plan: 'pro', host: true },
   host_business: { plan: 'business', host: true },
@@ -61,10 +68,33 @@ async function process(type: string, event: any, admin: any): Promise<RcResult> 
 
   const ents: string[] = [...(Array.isArray(event.entitlement_ids) ? event.entitlement_ids : []), ...(event.entitlement_id ? [event.entitlement_id] : [])];
   let best: { plan: LivePlan; host: boolean } | null = null;
+  let renterBest: 'plus' | 'elite' | null = null;
   for (const e of ents) {
+    const r = RENTER_ENTITLEMENTS[String(e)];
+    if (r) { if (renterBest !== 'elite') renterBest = r; continue; }
     const m = ENTITLEMENT_PLAN[String(e)];
     if (m && (!best || rank(m.plan) > rank(best.plan))) best = m;
   }
+  const productId = String((type === 'PRODUCT_CHANGE' && event.new_product_id) ? event.new_product_id : (event.product_id ?? ''));
+  const productRenter = RENTER_PRODUCTS[productId] ?? null;
+
+  // Renter plan events (Plus / Elite) never touch subscriptions / host plans.
+  if (!best) {
+    if (renterBest || productRenter) return processRenterPlan(type, event, admin, userId, renterBest ?? productRenter, productId);
+    if (ents.length === 0 && productId && await isRevenueCatRenterProduct(admin, userId, productId)) {
+      return processRenterPlan(type, event, admin, userId, null, productId);
+    }
+  }
+  const hostResult = await processHostPlan(type, event, admin, userId, best);
+  if (best && renterBest) {
+    const r = await processRenterPlan(type, event, admin, userId, renterBest, productId);
+    return { status: Math.max(hostResult.status, r.status), body: { ...hostResult.body, renter: r.body } };
+  }
+  return hostResult;
+}
+
+/** Host / agent / company plans on public.subscriptions (unchanged behavior). */
+async function processHostPlan(type: string, event: any, admin: any, userId: string, best: { plan: LivePlan; host: boolean } | null): Promise<RcResult> {
 
   const { data: row } = await admin.from('subscriptions').select('plan, status, stripe_subscription_id, current_period_end').eq('user_id', userId).maybeSingle();
   const paidNow = row && row.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(row.status);
@@ -108,6 +138,47 @@ async function process(type: string, event: any, admin: any): Promise<RcResult> 
     await mirrorHost(admin, userId, plan, 'active', periodEnd, host);
     return ok({ event: type, applied: plan, status: 'past_due' });
   }
+  return ok({ event: type, ignored: true });
+}
+
+/** Renter plan row exists, came from the App Store, and was bought as this product (events without entitlement ids). */
+async function isRevenueCatRenterProduct(admin: any, userId: string, productId: string): Promise<boolean> {
+  const { data, error } = await admin.from('renter_plan_subscriptions').select('provider, store_product_id').eq('user_id', userId).maybeSingle();
+  return !error && data?.provider === 'revenuecat' && data?.store_product_id === productId;
+}
+
+async function processRenterPlan(type: string, event: any, admin: any, userId: string, plan: 'plus' | 'elite' | null, productId: string): Promise<RcResult> {
+  let p = plan;
+  if (!p) {
+    const { data } = await admin.from('renter_plan_subscriptions').select('plan').eq('user_id', userId).maybeSingle();
+    p = data?.plan === 'elite' ? 'elite' : data?.plan === 'plus' ? 'plus' : null;
+  }
+  if (!p) return ok({ event: type, skipped: 'no_renter_plan' });
+  const expMs = typeof event.expiration_at_ms === 'number' ? event.expiration_at_ms : null;
+  const periodEnd = expMs ? new Date(expMs).toISOString() : null;
+  const put = async (status: string, cancelAtEnd: boolean): Promise<RcResult> => {
+    const { data, error } = await admin.rpc('apply_renter_plan_subscription', {
+      p_user_id: userId, p_plan: p, p_status: status, p_provider: 'revenuecat',
+      p_current_period_end: periodEnd, p_cancel_at_period_end: cancelAtEnd,
+      p_stripe_customer_id: null, p_stripe_subscription_id: null, p_store_product_id: productId || null,
+    });
+    if (error) {
+      if (/User not found/i.test(error.message)) throw Object.assign(new Error('skip'), { permanent: true });
+      throw error;
+    }
+    if (data === 'stripe_managed') return ok({ event: type, skipped: 'stripe_managed' });   // web (Stripe) renter plan wins
+    return ok({ event: type, applied: { renter_plan: p, status } });
+  };
+  if (type === 'EXPIRATION') return put('cancelled', false);
+  if (ACTIVATE.includes(type)) {
+    if (expMs && expMs < Date.now()) return ok({ event: type, skipped: 'already_expired' });
+    return put('active', false);
+  }
+  if (type === 'CANCELLATION') {
+    const live = !expMs || expMs > Date.now();
+    return put(live ? 'cancelling' : 'cancelled', live);
+  }
+  if (type === 'BILLING_ISSUE' || type === 'SUBSCRIPTION_PAUSED') return put('past_due', false);
   return ok({ event: type, ignored: true });
 }
 

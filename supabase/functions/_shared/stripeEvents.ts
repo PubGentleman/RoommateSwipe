@@ -66,6 +66,13 @@ async function onSubscriptionEvent(event: any, admin: any): Promise<EventResult>
     return ok({ skipped: 'customer_mismatch' });
   }
 
+  // Paid renter plans (draft 03): tracked in renter_plan_subscriptions, separate from the host / agent plan on subscriptions,
+  // so a host on a paid host plan can hold Plus / Elite too and host-plan state (users.host_plan etc.) is never touched here.
+  const metaPlan = livePlanFor(meta.plan);
+  if ((metaPlan === 'plus' || metaPlan === 'elite') && meta.plan_type === 'renter') {
+    return applyRenterPlanFromStripe(event, sub, userId, customerId ?? null, metaPlan, admin);
+  }
+
   const deleted = event.type === 'customer.subscription.deleted';
   const otherActive = row && row.stripe_subscription_id && row.stripe_subscription_id !== sub.id
     && row.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(row.status);
@@ -96,6 +103,29 @@ async function onSubscriptionEvent(event: any, admin: any): Promise<EventResult>
     throw error;
   }
   return ok({ applied: { status, plan: status === 'cancelled' ? 'basic' : plan } });
+}
+
+async function applyRenterPlanFromStripe(event: any, sub: any, userId: string, customerId: string | null, plan: 'plus' | 'elite', admin: any): Promise<EventResult> {
+  const deleted = event.type === 'customer.subscription.deleted';
+  const status = deleted ? 'cancelled' : mapStripeStatus(String(sub.status), !!sub.cancel_at_period_end);
+  if (!status) return ok({ skipped: `status_${sub.status}` });
+  const { data, error } = await admin.rpc('apply_renter_plan_subscription', {
+    p_user_id: userId,
+    p_plan: plan,
+    p_status: status,
+    p_provider: 'stripe',
+    p_current_period_end: periodEndFromStripeSubscription(sub),
+    p_cancel_at_period_end: !!sub.cancel_at_period_end && status !== 'cancelled',
+    p_stripe_customer_id: customerId,
+    p_stripe_subscription_id: sub.id,
+    p_store_product_id: null,
+  });
+  if (error) {
+    if (/User not found/i.test(error.message)) { console.error('stripe renter plan event: user vanished', userId); return ok({ skipped: 'user_not_found' }); }
+    throw error;   // e.g. draft 03 not applied yet: 500 so Stripe retries once it is
+  }
+  if (data === 'other_subscription_active' || data === 'stripe_managed') return ok({ skipped: data });
+  return ok({ applied: { renter_plan: plan, status } });
 }
 
 async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult> {

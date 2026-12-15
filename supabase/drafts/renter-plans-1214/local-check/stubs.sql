@@ -21,23 +21,58 @@ create table public.group_invites(group_id uuid, inviter_id uuid);
 create table public.group_join_requests(requester_id uuid, agent_group_id uuid, pi_auto_group_id uuid);
 create table public.boosts(id uuid primary key default gen_random_uuid(), user_id uuid, is_active boolean, expires_at timestamptz, duration_hours integer, created_at timestamptz default now());
 create table public.profile_boost_purchases(id uuid primary key default gen_random_uuid(), user_id uuid, boost_id uuid, boost_type text, duration_hours integer, started_at timestamptz, expires_at timestamptz, price_paid_cents integer, stripe_checkout_session_id text, created_at timestamptz default now());
--- Same contract as the live apply_paid_profile_boost (idempotent by key, renter accounts only, extends a live boost).
-create function public.apply_paid_profile_boost(p_user_id uuid, p_boost_type text, p_hours integer, p_started_at timestamptz, p_price_cents integer, p_checkout_session_id text)
-returns text language plpgsql security definer set search_path = '' as $$
-declare v_role text; v_boost_id uuid; v_until timestamptz; v_exp timestamptz; v_started timestamptz := coalesce(p_started_at, now());
-begin
-  if exists (select 1 from public.profile_boost_purchases h where h.stripe_checkout_session_id = p_checkout_session_id) then return 'duplicate'; end if;
-  select case when u.role = 'host' then 'host' else 'renter' end into v_role from public.users u where u.id = p_user_id;
-  if v_role <> 'renter' then raise exception 'profile boosts are for renter accounts' using errcode = '42501'; end if;
-  select b.id, case when b.is_active and b.expires_at > v_started then b.expires_at end into v_boost_id, v_until
-    from public.boosts b where b.user_id = p_user_id order by (b.is_active and b.expires_at > v_started) desc, b.expires_at desc limit 1;
-  v_exp := coalesce(v_until, v_started) + make_interval(hours => p_hours);
-  if v_boost_id is null then insert into public.boosts (user_id, is_active, expires_at, duration_hours) values (p_user_id, true, v_exp, p_hours) returning id into v_boost_id;
-  else update public.boosts set is_active = true, expires_at = v_exp, duration_hours = p_hours where id = v_boost_id; end if;
-  insert into public.profile_boost_purchases (user_id, boost_id, boost_type, duration_hours, started_at, expires_at, price_paid_cents, stripe_checkout_session_id)
-  values (p_user_id, v_boost_id, p_boost_type, p_hours, v_started, v_exp, coalesce(p_price_cents, 0), p_checkout_session_id);
-  return 'applied';
-end $$;
+-- The LIVE apply_paid_profile_boost body (copied Dec 15 2026, read-only, from project lnjupgvvsbdooomvdjho): renter accounts only.
+create function public.apply_paid_profile_boost(p_user_id uuid, p_boost_type text, p_hours integer, p_started_at timestamp with time zone, p_price_cents integer, p_checkout_session_id text)
+ returns text
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+DECLARE
+  v_role text; v_hours integer; v_boost_id uuid; v_until timestamptz; v_exp timestamptz; v_started timestamptz := coalesce(p_started_at, now());
+BEGIN
+  IF p_checkout_session_id IS NULL OR p_checkout_session_id = '' THEN RAISE EXCEPTION 'checkout session id required' USING errcode = '22023'; END IF;
+  v_hours := CASE p_boost_type WHEN 'quick' THEN 24 WHEN 'standard' THEN 72 WHEN 'extended' THEN 168 END;
+  IF v_hours IS NULL OR v_hours IS DISTINCT FROM p_hours THEN RAISE EXCEPTION 'boost type and duration do not match' USING errcode = '22023'; END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('profileboost:' || p_checkout_session_id));
+  IF EXISTS (SELECT 1 FROM public.profile_boost_purchases h WHERE h.stripe_checkout_session_id = p_checkout_session_id) THEN
+    RETURN 'duplicate';
+  END IF;
+
+  -- Renter accounts only (same role rule as public.current_app_role()).
+  SELECT CASE
+           WHEN u.role IN ('admin', 'support') THEN 'admin'
+           WHEN u.host_type = 'company' OR u.role = 'company' THEN 'company'
+           WHEN u.host_type = 'agent' OR u.role = 'agent' THEN 'agent'
+           WHEN u.role = 'host' THEN 'host'
+           ELSE 'renter'
+         END
+    INTO v_role FROM public.users u WHERE u.id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'user not found' USING errcode = 'P0002'; END IF;
+  IF v_role <> 'renter' THEN RAISE EXCEPTION 'profile boosts are for renter accounts' USING errcode = '42501'; END IF;
+
+  -- Serialize per renter; extend the live boost instead of cutting it short. Keep one row per renter.
+  PERFORM pg_advisory_xact_lock(hashtext('profileboost:user:' || p_user_id::text));
+  SELECT b.id, CASE WHEN b.is_active AND b.expires_at > v_started THEN b.expires_at END
+    INTO v_boost_id, v_until
+    FROM public.boosts b WHERE b.user_id = p_user_id
+   ORDER BY (b.is_active AND b.expires_at > v_started) DESC, b.expires_at DESC
+   LIMIT 1 FOR UPDATE;
+  v_exp := coalesce(v_until, v_started) + make_interval(hours => v_hours);
+
+  IF v_boost_id IS NULL THEN
+    INSERT INTO public.boosts (user_id, is_active, expires_at, duration_hours)
+    VALUES (p_user_id, true, v_exp, v_hours) RETURNING id INTO v_boost_id;
+  ELSE
+    UPDATE public.boosts SET is_active = true, expires_at = v_exp, duration_hours = v_hours WHERE id = v_boost_id;
+    UPDATE public.boosts SET is_active = false WHERE user_id = p_user_id AND id <> v_boost_id AND is_active;
+  END IF;
+
+  INSERT INTO public.profile_boost_purchases (user_id, boost_id, boost_type, duration_hours, started_at, expires_at, price_paid_cents, stripe_checkout_session_id)
+  VALUES (p_user_id, v_boost_id, p_boost_type, v_hours, v_started, v_exp, coalesce(p_price_cents, 0), p_checkout_session_id);
+  RETURN 'applied';
+END $function$;
 -- Stand-in for the live undo_last_swipe (deletes the caller's newest card), so the Elite wrapper and rollback can be checked.
 create function public.undo_last_swipe() returns public.interest_cards language plpgsql security definer set search_path = '' as $$
 declare v_card public.interest_cards;

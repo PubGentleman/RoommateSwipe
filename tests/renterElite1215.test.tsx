@@ -42,8 +42,8 @@ const ELITE: RenterAccess = { gated: true, tier: 'elite', exempt: null };
 const FREE: RenterAccess = { gated: true, tier: 'free', exempt: null };
 const OFF: RenterAccess = { gated: false, tier: 'free', exempt: 'paywall_off' };
 
-function fakeAdmin(seed: { users?: any[]; subs?: any[]; config?: any[]; noColumn?: boolean } = {}) {
-  const tables: Record<string, any[]> = { users: seed.users ?? [], subscriptions: seed.subs ?? [], app_config: seed.config ?? [], admin_users: [] };
+function fakeAdmin(seed: { users?: any[]; subs?: any[]; config?: any[]; noColumn?: boolean; renterPlans?: any[]; noRenterTable?: boolean } = {}) {
+  const tables: Record<string, any[]> = { users: seed.users ?? [], subscriptions: seed.subs ?? [], app_config: seed.config ?? [], admin_users: [], renter_plan_subscriptions: seed.renterPlans ?? [] };
   const selects: string[] = [];
   return {
     selects,
@@ -54,7 +54,9 @@ function fakeAdmin(seed: { users?: any[]; subs?: any[]; config?: any[]; noColumn
       const run = () => rows.filter((r) => q._f.every(([k, v]: [string, any]) => r[k] === v) && (!q._in || q._in[1].includes(r[q._in[0]])));
       const result = () => (seed.noColumn && name === 'users' && /roommate_profile_visible/.test(q._sel)
         ? { data: null, error: { code: '42703', message: 'column users.roommate_profile_visible does not exist' } }
-        : null);
+        : seed.noRenterTable && name === 'renter_plan_subscriptions'
+          ? { data: null, error: { code: '42P01', message: 'relation "public.renter_plan_subscriptions" does not exist' } }
+          : null);
       q.select = (s: string) => { q._sel = s; if (name === 'users') selects.push(s); return q; };
       q.eq = (k: string, v: any) => { q._f.push([k, v]); return q; };
       q.in = (k: string, v: any[]) => { q._in = [k, v]; return q; };

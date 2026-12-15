@@ -10,7 +10,7 @@
  */
 import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId, renterPaidPlanFor, type RenterPaidPlanDef } from './pricing.ts';
 import { renterDayPassEnabled, messageCreditsEnabled } from './renterMonetization.ts';
-import { readRoleRow } from './renterPaywallServer.ts';
+import { readRoleRow, RENTER_PLAN_TABLE, isMissingRelationError } from './renterPaywallServer.ts';
 import { countsAsRenterForRoommateGates } from './renterPaywall.ts';
 
 export type BillingCycle = 'monthly' | '3month' | 'annual';
@@ -201,9 +201,20 @@ export async function resolveRenterPurchase(admin: any, userId: string, body: an
   // Renters, or hosts who opted into a roommate profile (draft 191; works before that column exists).
   const { data: acct } = await readRoleRow(admin, userId);
   if (!countsAsRenterForRoommateGates(acct)) throw new PurchaseError('Plus and Elite are renter plans. Switch to a renter account to buy one.', 403);
-  const { data: sub } = await admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle();
-  if (sub && sub.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(sub.status)
-      && (!sub.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())) {
+  // Draft 03: the renter plan has its own row (renter_plan_subscriptions), so a host plan on public.subscriptions no longer
+  // blocks it (a host on a paid host plan who opted into a roommate profile can hold Plus / Elite too). Only a live RENTER
+  // plan blocks a second one. Before 03 exists, the old single-row rule applies (any paid plan blocks).
+  const live = (r: any) => !!r && r.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(r.status)
+    && (!r.current_period_end || new Date(r.current_period_end).getTime() > Date.now());
+  const [{ data: sub }, rp] = await Promise.all([
+    admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle(),
+    admin.from(RENTER_PLAN_TABLE).select('plan, status, current_period_end').eq('user_id', userId).maybeSingle(),
+  ]);
+  const tableMissing = !!rp?.error && isMissingRelationError(rp.error);
+  if (rp?.error && !tableMissing) throw new PurchaseError('Could not check your current plan. Please try again.', 503);
+  if (live(rp?.data)) throw new PurchaseError('You already have Rhome ' + (rp.data.plan === 'elite' ? 'Elite' : 'Plus') + '. Use Manage billing to change or cancel it.', 409);
+  const legacyRenter = !!sub && ['plus', 'elite', 'renter_plus', 'renter_elite'].includes(String(sub.plan));
+  if (live(sub) && (tableMissing || legacyRenter)) {
     throw new PurchaseError('You already have an active subscription. Use Manage billing to change or cancel it.', 409);
   }
   return { def, plan: def.tier, cycle: 'monthly' };

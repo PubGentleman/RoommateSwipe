@@ -31,10 +31,10 @@ const UID = '4062bad3-1a72-4688-bb1e-2328e61ab661';
 const future = new Date(Date.now() + 7 * 86400000).toISOString();
 const past = new Date(Date.now() - 86400000).toISOString();
 
-function fakeAdmin(seed: { subs?: any[]; users?: any[]; staff?: any[]; config?: any[] } = {}) {
+function fakeAdmin(seed: { subs?: any[]; users?: any[]; staff?: any[]; config?: any[]; renterPlans?: any[] } = {}) {
   const tables: Record<string, any[]> = {
     subscriptions: seed.subs ?? [], users: seed.users ?? [], admin_users: seed.staff ?? [], app_config: seed.config ?? [],
-    host_subscriptions: [], license_records: [],
+    host_subscriptions: [], license_records: [], renter_plan_subscriptions: seed.renterPlans ?? [],
   };
   const events = new Set<string>(); const rpcCalls: any[] = [];
   const tbl = (rows: any[]) => {
@@ -219,7 +219,10 @@ describe('web checkout for renters (Stripe)', () => {
     const sub = (meta: any) => ({ id: 'sub_r', customer: 'cus_r', status: 'active', cancel_at_period_end: false, current_period_end: 1800000000, metadata: { supabase_user_id: UID, ...meta }, items: { data: [] } });
     const ev = (id: string, object: any) => ({ id, type: 'customer.subscription.created', created: 1, data: { object } });
     const a = fakeAdmin({ subs: [{ user_id: UID, plan: 'basic', status: 'active' }] });
-    expect((await handleStripeEvent(ev('r1', sub({ plan: 'plus', plan_type: 'renter' })), a)).body).toMatchObject({ applied: { status: 'active', plan: 'plus' } });
+    expect((await handleStripeEvent(ev('r1', sub({ plan: 'plus', plan_type: 'renter' })), a)).body).toMatchObject({ applied: { status: 'active', renter_plan: 'plus' } });
+    // Draft 03: written to renter_plan_subscriptions, never through apply_provider_subscription (host plan untouched).
+    expect(a.rpcCalls.map((c: any) => c.fn)).toEqual(['apply_renter_plan_subscription']);
+    expect(a.rpcCalls[0].args).toMatchObject({ p_user_id: UID, p_plan: 'plus', p_status: 'active', p_provider: 'stripe', p_stripe_subscription_id: 'sub_r' });
     expect((await handleStripeEvent(ev('r2', sub({ plan: 'elite' })), fakeAdmin({ subs: [{ user_id: UID, plan: 'basic', status: 'active' }] }))).body).toMatchObject({ skipped: 'renter_plans_not_sold' });
   });
 });
@@ -280,7 +283,8 @@ describe('paywall copy: price, frequency, auto-renewal, how to cancel, no guaran
     expect(rc).toMatch(/rhome_plus_monthly: \{ plan: 'plus'/); expect(rc).toMatch(/rhome_elite_monthly: \{ plan: 'elite'/);
     expect(rc).toMatch(/RENTER: 'renter_plans'/);
     const wh = src('supabase/functions/_shared/revenuecatEvents.ts');
-    expect(wh).toMatch(/plus: \{ plan: 'plus', host: false \}/); expect(wh).toMatch(/elite: \{ plan: 'elite', host: false \}/);
+    expect(wh).toMatch(/RENTER_ENTITLEMENTS: Record<string, 'plus' \| 'elite'> = \{ plus: 'plus', elite: 'elite' \}/);
+    expect(wh).toMatch(/RENTER_PAID_PLANS\.renter_plus\.appleProductId\]: 'plus'/);
   });
   it('masks phone numbers and emails only', () => {
     expect(maskContactInfo('call me 212-555-1234 or a@b.co ok').text).toBe('call me \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 or \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 ok');
