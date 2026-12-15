@@ -38,7 +38,7 @@ function toIsoDate(value: string): string {
 
 const AMENITIES = [
   'In-unit laundry', 'Dishwasher', 'AC', 'Gym', 'Elevator', 'Parking',
-  'Pet-friendly', 'Rooftop', 'Doorman', 'Hardwood floors', 'Balcony', 'Pool',
+  'Pet-friendly', 'Rooftop', 'Doorman', 'Virtual Doorman', 'Hardwood floors', 'Balcony', 'Pool',
 ];
 
 type Form = {
@@ -113,6 +113,25 @@ export default function WebCreateListingScreen() {
     return r.allowed ? null : (r.reason || 'You have reached your plan listing limit (' + r.limit + '). Upgrade or pause a listing to add more.');
   };
   const [step, setStep] = useState(0);
+  // True when a step was opened for editing from Review: Continue becomes "Save & return to review".
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [reviewNote, setReviewNote] = useState<string | null>(null);
+  const REVIEW_STEP = STEPS.length - 1;
+  const editFromReview = (i: number) => {
+    if (i < 0 || i >= REVIEW_STEP) return;
+    setError(null);
+    setMissingFields([]);
+    setReturnToReview(true);
+    setReviewNote(null);
+    setStep(i);
+  };
+  const backToReview = () => {
+    setReturnToReview(false);
+    setReviewNote(null);
+    setError(null);
+    setMissingFields([]);
+    setStep(REVIEW_STEP);
+  };
   /** Live state of the listing being edited (so 'Save changes' never unpublishes it). */
   const [loadedLive, setLoadedLive] = useState<{ active: boolean; paused: boolean } | null>(null);
   useEffect(() => {
@@ -543,6 +562,20 @@ export default function WebCreateListingScreen() {
     }
     setError(null);
     setMissingFields([]);
+    if (returnToReview && step < REVIEW_STEP) {
+      for (let i = step + 1; i < REVIEW_STEP; i++) {
+        const v = validateStep(i);
+        if (v.error) {
+          setReviewNote(`Please check "${STEPS[i]}" too. ${v.error}`);
+          setError(v.error);
+          setMissingFields(v.missing);
+          setStep(i);
+          return;
+        }
+      }
+      backToReview();
+      return;
+    }
     if (step < STEPS.length - 1) {
       setStep(step + 1);
       return;
@@ -553,6 +586,10 @@ export default function WebCreateListingScreen() {
       if (v.error) {
         setError(v.error);
         setMissingFields(v.missing);
+        if (step === REVIEW_STEP && i < REVIEW_STEP) {
+          setReturnToReview(true);
+          setReviewNote(v.error);
+        }
         setStep(i);
         return;
       }
@@ -642,7 +679,7 @@ export default function WebCreateListingScreen() {
         <View style={s.stepperRow}>
           {STEPS.map((label, i) => (
             <View key={label} style={s.stepItem}>
-              <Pressable onPress={() => i < step && setStep(i)} style={[s.stepDot, i <= step && { backgroundColor: C.primary, borderColor: C.primary }]}>
+              <Pressable onPress={() => { if (i >= step) return; if (step === REVIEW_STEP) { editFromReview(i); } else { setStep(i); } }} style={[s.stepDot, i <= step && { backgroundColor: C.primary, borderColor: C.primary }]}>
                 {i < step ? <Feather name="check" size={12} color="#fff" /> : (
                   <Text style={{ color: i === step ? '#fff' : C.ink4, fontSize: 12, fontWeight: '700' }}>{i + 1}</Text>
                 )}
@@ -1051,15 +1088,40 @@ export default function WebCreateListingScreen() {
                     </View>
                   </View>
                 </View>
+                <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, gap: 8 }} testID="web-review-edit-links">
+                  {STEPS.slice(0, REVIEW_STEP).map((label, i) => (
+                    <Pressable
+                      key={label}
+                      onPress={() => editFromReview(i)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${label}`}
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 }}
+                    >
+                      <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
+                      <Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             ) : null}
 
+            {returnToReview && reviewNote && step !== REVIEW_STEP ? (
+              <Text testID="web-review-return-note" style={{ color: C.ink2, marginTop: 16, fontSize: 13 }}>{reviewNote}</Text>
+            ) : null}
             {error ? <Text style={{ color: C.error, marginTop: 16, fontSize: 13 }}>{error}</Text> : null}
 
             <View style={s.footerRow}>
-              <Button label="← Back" variant="outline" onPress={() => { setError(null); setStep(Math.max(0, step - 1)); }} />
               <Button
-                label={publishing ? 'Publishing…' : step === STEPS.length - 1 ? 'Publish listing' : 'Continue →'}
+                label="← Back"
+                variant="outline"
+                onPress={() => {
+                  if (returnToReview && step !== REVIEW_STEP) { backToReview(); return; }
+                  setError(null);
+                  setStep(Math.max(0, step - 1));
+                }}
+              />
+              <Button
+                label={publishing ? 'Publishing…' : step === STEPS.length - 1 ? 'Publish listing' : returnToReview ? 'Save & return to review' : 'Continue →'}
                 onPress={onContinue}
               />
             </View>

@@ -93,6 +93,14 @@ import {
   AmenityCategory,
   normalizeLegacyAmenity,
 } from '../../constants/amenities';
+import {
+  maxExistingRoommates,
+  nextExistingRoommates,
+  prevExistingRoommates,
+  clampExistingRoommates,
+  isAtExistingRoommatesCap,
+  existingRoommatesCapHint,
+} from '../../utils/listingOccupancy';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -366,6 +374,10 @@ export const CreateEditListingScreen = () => {
   const [overageResolve, setOverageResolve] = useState<((v: boolean) => void) | null>(null);
 
   const [currentStep, setCurrentStep] = useState(0);
+  // Set when a step is opened for editing from the Review step. While set, Next reads
+  // "Save & return to review" and Back returns to Review.
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [reviewReturnNote, setReviewReturnNote] = useState<string | null>(null);
 
   const steps = useMemo(() => {
     const base: { key: string; title: string; subtitle: string }[] = [
@@ -817,6 +829,42 @@ export const CreateEditListingScreen = () => {
     if (idx !== -1) animateStep(idx);
   };
 
+  const reviewIndex = () => steps.findIndex(s => s.key === 'review');
+
+  /** Review step "Edit" links: open that step in return-to-review mode. */
+  const editFromReview = (stepKey: string) => {
+    const idx = steps.findIndex(s => s.key === stepKey);
+    if (idx === -1 || idx === reviewIndex()) return;
+    setReturnToReview(true);
+    setReviewReturnNote(null);
+    animateStep(idx);
+  };
+
+  const goBackToReview = () => {
+    const ri = reviewIndex();
+    setReturnToReview(false);
+    setReviewReturnNote(null);
+    if (ri !== -1) animateStep(ri);
+  };
+
+  /** First step after `fromIdx` (before Review) that fails validation, if any. */
+  const firstInvalidLaterStep = async (fromIdx: number): Promise<number> => {
+    const ri = reviewIndex();
+    for (let i = fromIdx + 1; i < ri; i++) {
+      const key = steps[i]?.key;
+      if (!key) continue;
+      if (key === 'location' && (!city.trim() || !address.trim())) return i;
+      if (key === 'details' && !title.trim()) return i;
+      if (key === 'pricing') {
+        if (!price || price <= 0) return i;
+        if (isProfessionalHost && (roomType === 'room' || roomType === 'shared_room') && bedrooms - existingRoommatesCount < 1) return i;
+      }
+      if (key === 'living' && bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount < 1) return i;
+      if (key === 'agent' && !assignedAgentId) return i;
+    }
+    return -1;
+  };
+
   const animateStep = (nextStep: number) => {
     const dir = nextStep > currentStep ? 1 : -1;
     slideAnim.setValue(dir * SCREEN_WIDTH * 0.25);
@@ -889,6 +937,11 @@ export const CreateEditListingScreen = () => {
       const result = validateAllForPublish();
       if (result.failedStep) {
         await showAlert({ title: 'Missing Info', message: result.message || 'Please complete all required fields', variant: 'warning' });
+        // Fixing it from Review should bring the host straight back to Review.
+        if (steps.some(st => st.key === result.failedStep)) {
+          setReturnToReview(true);
+          setReviewReturnNote(result.message || null);
+        }
         goToStep(result.failedStep);
         return;
       }
@@ -909,12 +962,27 @@ export const CreateEditListingScreen = () => {
       if (wantToAdd) return;
     }
 
+    if (returnToReview) {
+      const bad = await firstInvalidLaterStep(currentStep);
+      if (bad !== -1) {
+        setReviewReturnNote(`Please check "${steps[bad].title}" too. Your earlier change affects it.`);
+        animateStep(bad);
+        return;
+      }
+      goBackToReview();
+      return;
+    }
+
     if (currentStep < steps.length - 1) {
       animateStep(currentStep + 1);
     }
   };
 
   const handleBack = () => {
+    if (returnToReview && steps[currentStep]?.key !== 'review') {
+      goBackToReview();
+      return;
+    }
     if (currentStep === 0) {
       navigation.goBack();
     } else {
@@ -1002,15 +1070,21 @@ export const CreateEditListingScreen = () => {
     value: number,
     onDecrement: () => void,
     onIncrement: () => void,
-  ) => (
+    limits?: { canDecrement: boolean; canIncrement: boolean; capHint?: string },
+  ) => {
+    const canDec = limits ? limits.canDecrement : true;
+    const canInc = limits ? limits.canIncrement : true;
+    return (
     <View style={styles.fieldContainer}>
       <Text style={styles.label}>{label}</Text>
       <Text style={wiz.hintText}>{hint}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 8 }}>
         <Pressable
-          style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }]}
+          testID={`stepper-dec-${label}`}
+          style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }, !canDec && { opacity: 0.35 }]}
           onPress={onDecrement}
-          accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
+          disabled={!canDec}
+          accessibilityRole="button" accessibilityLabel={`Decrease ${label}`} {...a11yState({ disabled: !canDec })}
         >
           <Text style={[styles.chipText, { color: theme.textFaint }]}>-</Text>
         </Pressable>
@@ -1019,15 +1093,26 @@ export const CreateEditListingScreen = () => {
           {value}
         </Text>
         <Pressable
-          style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }]}
+          testID={`stepper-inc-${label}`}
+          style={[styles.chip, styles.chipUnselected, { width: 44, height: 44 }, !canInc && { opacity: 0.35 }]}
           onPress={onIncrement}
-          accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
+          disabled={!canInc}
+          accessibilityRole="button" accessibilityLabel={`Increase ${label}`} {...a11yState({ disabled: !canInc })}
         >
           <Text style={[styles.chipText, { color: theme.textFaint }]}>+</Text>
         </Pressable>
       </View>
+      {limits && !canInc && limits.capHint ? (
+        <View testID={`stepper-cap-${label}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 }}>
+          <View style={{ marginTop: 1 }}><Feather name="info" size={14} color={theme.textMuted} /></View>
+          <Text style={{ flex: 1, color: theme.textMuted, fontSize: 14, lineHeight: 18 }} accessibilityLiveRegion="polite">
+            {limits.capHint}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
+  };
 
   const renderRoomsAvailableIndicator = () => {
     const roomsAvailable = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
@@ -1405,6 +1490,7 @@ export const CreateEditListingScreen = () => {
           onChange={setPrice}
           options={RENT_OPTIONS}
           height={140}
+          sheetTitle="Monthly Rent"
         />
       </View>
 
@@ -1418,6 +1504,7 @@ export const CreateEditListingScreen = () => {
           onChange={setSecurityDeposit}
           options={DEPOSIT_OPTIONS}
           height={120}
+          sheetTitle="Security Deposit"
         />
       </View>
 
@@ -1435,8 +1522,7 @@ export const CreateEditListingScreen = () => {
 
       {renderNumberSelector('Bedrooms', BEDROOM_OPTIONS, bedrooms, (n) => {
         setBedrooms(n);
-        const maxExisting = n - (hostLivesIn ? 1 : 0) - 1;
-        if (existingRoommatesCount > maxExisting) setExistingRoommatesCount(Math.max(0, maxExisting));
+        setExistingRoommatesCount(prev => clampExistingRoommates(prev, n, hostLivesIn, isProfessionalHost));
       })}
       {renderNumberSelector('Bathrooms', BATHROOM_OPTIONS, bathrooms, setBathrooms)}
 
@@ -1451,10 +1537,12 @@ export const CreateEditListingScreen = () => {
             'Current Occupants',
             'How many people currently live in this unit?',
             existingRoommatesCount,
-            () => setExistingRoommatesCount(Math.max(0, existingRoommatesCount - 1)),
-            () => {
-              const max = bedrooms - 1;
-              setExistingRoommatesCount(Math.min(max, existingRoommatesCount + 1));
+            () => setExistingRoommatesCount(prev => prevExistingRoommates(prev)),
+            () => setExistingRoommatesCount(prev => nextExistingRoommates(prev, bedrooms, false, true)),
+            {
+              canDecrement: existingRoommatesCount > 0,
+              canIncrement: !isAtExistingRoommatesCap(existingRoommatesCount, bedrooms, false, true),
+              capHint: existingRoommatesCapHint(bedrooms, false, true, BEDROOM_OPTIONS[BEDROOM_OPTIONS.length - 1]),
             },
           )}
           {renderRoomsAvailableIndicator()}
@@ -1484,13 +1572,11 @@ export const CreateEditListingScreen = () => {
       <Text style={wiz.stepLabel}>Do you live in this unit?</Text>
       {renderSelectionCard('check', 'Yes, I live here', 'I currently live in this space', hostLivesIn, () => {
         setHostLivesIn(true);
-        const maxExisting = bedrooms - 2;
-        if (existingRoommatesCount > maxExisting) setExistingRoommatesCount(Math.max(0, maxExisting));
+        setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, true));
       })}
       {renderSelectionCard('x', 'No, I don\'t live here', 'I don\'t live in this property', !hostLivesIn, () => {
         setHostLivesIn(false);
-        const maxExisting = bedrooms - 1;
-        if (existingRoommatesCount > maxExisting) setExistingRoommatesCount(Math.max(0, maxExisting));
+        setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, false));
       })}
 
       <View style={{ height: 24 }} />
@@ -1498,10 +1584,12 @@ export const CreateEditListingScreen = () => {
         'Existing Roommates',
         'How many people already live here (not counting yourself)?',
         existingRoommatesCount,
-        () => setExistingRoommatesCount(Math.max(0, existingRoommatesCount - 1)),
-        () => {
-          const maxExisting = bedrooms - (hostLivesIn ? 1 : 0) - 1;
-          setExistingRoommatesCount(Math.min(maxExisting, existingRoommatesCount + 1));
+        () => setExistingRoommatesCount(prev => prevExistingRoommates(prev)),
+        () => setExistingRoommatesCount(prev => nextExistingRoommates(prev, bedrooms, hostLivesIn)),
+        {
+          canDecrement: existingRoommatesCount > 0,
+          canIncrement: !isAtExistingRoommatesCap(existingRoommatesCount, bedrooms, hostLivesIn),
+          capHint: existingRoommatesCapHint(bedrooms, hostLivesIn, false, BEDROOM_OPTIONS[BEDROOM_OPTIONS.length - 1]),
         },
       )}
       {renderRoomsAvailableIndicator()}
@@ -1829,7 +1917,7 @@ export const CreateEditListingScreen = () => {
     <View style={wiz.reviewSection}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <Text style={wiz.reviewSectionTitle}>{sectionTitle}</Text>
-        <Pressable onPress={() => goToStep(stepKey)} accessibilityRole="button" accessibilityLabel={`Edit ${sectionTitle}`} hitSlop={12}>
+        <Pressable onPress={() => editFromReview(stepKey)} accessibilityRole="button" accessibilityLabel={`Edit ${sectionTitle}`} hitSlop={12}>
           <Text style={wiz.reviewEditLink}>Edit</Text>
         </Pressable>
       </View>
@@ -2002,13 +2090,18 @@ export const CreateEditListingScreen = () => {
             <Text style={wiz.stepSubtitle}>{currentStepData.subtitle}</Text>
           ) : null}
           <Animated.View style={{ transform: [{ translateX: slideAnim }] }}>
+            {returnToReview && reviewReturnNote && steps[currentStep]?.key !== 'review' ? (
+              <View testID="review-return-note" style={{ marginBottom: 14, padding: 12, borderRadius: 10, backgroundColor: theme.borderSubtle }}>
+                <Text style={{ color: theme.text, fontSize: 14, lineHeight: 18 }}>{reviewReturnNote}</Text>
+              </View>
+            ) : null}
             {renderStepContent()}
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
 
       <View style={[wiz.bottomBar, { paddingBottom: insets.bottom + 10 }]}>
-        {currentStep > 0 ? (
+        {currentStep > 0 || (returnToReview && steps[currentStep]?.key !== 'review') ? (
           <Pressable onPress={handleBack} style={wiz.backBtn} accessibilityRole="button" accessibilityLabel="Back">
             <Feather name="arrow-left" size={16} color={theme.text} />
             <Text style={wiz.backBtnText}>Back</Text>
@@ -2035,6 +2128,11 @@ export const CreateEditListingScreen = () => {
               <Text style={wiz.nextBtnText}>
                 {isEditing ? 'Update Listing' : 'Publish Listing'}
               </Text>
+            </>
+          ) : returnToReview ? (
+            <>
+              <Feather name="check" size={18} color={theme.text} />
+              <Text style={wiz.nextBtnText}>Save & return to review</Text>
             </>
           ) : (
             <>
