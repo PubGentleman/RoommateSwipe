@@ -27,6 +27,7 @@ import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
+import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 export type RenterTabParamList = {
@@ -440,6 +441,7 @@ export const RenterTabNavigator = () => {
   );
 
   return (
+    <TabSidebarProvider active={isDesktop}>
     <TabBarVisibilityProvider>
     <VerificationBanner />
     <Tab.Navigator
@@ -473,5 +475,6 @@ export const RenterTabNavigator = () => {
     </Tab.Navigator>
     <TypeOnboardingNudge />
     </TabBarVisibilityProvider>
+    </TabSidebarProvider>
   );
 };

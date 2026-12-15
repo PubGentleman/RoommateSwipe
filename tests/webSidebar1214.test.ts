@@ -101,7 +101,7 @@ describe('sidebar This week stats mapping', () => {
     expect(hostPlanBadge(undefined)).toBe('Free');
     expect(hostPlanBadge('host_pro')).toBe('Pro');
     expect(showHostUpgrade('free')).toBe(true);
-    expect(showHostUpgrade('pro')).toBe(true);
+    expect(showHostUpgrade('pro')).toBe(false);
     expect(showHostUpgrade('business')).toBe(false);
     expect(shortEmail('short@example.com')).toBe('short@example.com');
     const long = shortEmail('verylongemailaddress.person@example.com', 24);
@@ -123,5 +123,41 @@ describe('sidebar wiring', () => {
   it('renters never see the upgrade box in the sidebar', () => {
     const panel = read('components/web/SidebarPanel.tsx');
     expect(panel).toMatch(/const showUpgrade = isHost && showHostUpgrade\(hostPlan\)/);
+  });
+});
+
+describe('sidebar follow-ups (Dec 14)', () => {
+  it('upgrade box shows for Free and Starter hosts only (old host sidebar rule), not Pro or Business', () => {
+    for (const p of [undefined, null, 'none', 'free', 'host_free', 'starter', 'host_starter']) expect(showHostUpgrade(p as any)).toBe(true);
+    for (const p of ['pro', 'host_pro', 'business', 'host_business']) expect(showHostUpgrade(p)).toBe(false);
+  });
+
+  it('tab navigators mark their scenes as inside the tab sidebar on desktop web, so pages do not draw a second sidebar', () => {
+    const renter = read('navigation/RenterTabNavigator.tsx');
+    expect(renter).toMatch(/<TabSidebarProvider active=\{isDesktop\}>/);
+    expect(renter).toMatch(/<\/TabSidebarProvider>/);
+    const host = read('navigation/HostTabNavigator.tsx');
+    expect((host.match(/<TabSidebarProvider active=\{isDesktop\}>/g) || []).length).toBe(3);
+    expect((host.match(/<\/TabSidebarProvider>/g) || []).length).toBe(3);
+    const ctx = read('components/web/sidebarHost.tsx');
+    expect(ctx).toMatch(/createContext\(false\)/);
+  });
+
+  it('SidebarFrame renders nothing (no sidebar, no narrow top bar) inside a tab sidebar, while WebPage keeps its offset', () => {
+    const panel = read('components/web/SidebarPanel.tsx');
+    expect(panel).toMatch(/if \(mode === 'hidden' \|\| !user \|\| insideTabSidebar\) return null;/);
+    const shell = read('screens/web/_shell.tsx');
+    expect(shell).toMatch(/signedIn \? insets\.paddingLeft : 0/);
+    expect(shell).toMatch(/<ContextualSidebar \/>/);
+  });
+
+  it('account card is pinned outside the scrolling area so it is fully visible in the 420px drawer', () => {
+    const panel = read('components/web/SidebarPanel.tsx');
+    const scrollEnd = panel.indexOf('</ScrollView>');
+    const account = panel.indexOf('testID="sidebar-account"');
+    expect(scrollEnd).toBeGreaterThan(0);
+    expect(account).toBeGreaterThan(scrollEnd);
+    expect(panel).toMatch(/<ScrollView style=\{\{ flex: 1 \}\}/);
+    expect(panel).toMatch(/accountPinned/);
   });
 });

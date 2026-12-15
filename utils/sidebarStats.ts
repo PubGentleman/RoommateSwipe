@@ -71,9 +71,10 @@ export function hostPlanBadge(plan: string | null | undefined): string {
   return p === 'starter' ? 'Starter' : p === 'pro' ? 'Pro' : p === 'business' ? 'Business' : 'Free';
 }
 
-/** Upgrade box: hosts not on the top plan (Business). */
+/** Upgrade box: same rule as the old host sidebar (screens/web/host/_shell before Dec 14): Free and Starter hosts only, not Pro or Business. */
 export function showHostUpgrade(plan: string | null | undefined): boolean {
-  return hostPlanBadge(plan) !== 'Business';
+  const b = hostPlanBadge(plan);
+  return b === 'Free' || b === 'Starter';
 }
 
 /** Middle-truncate a long email so both the start and the domain stay visible. */

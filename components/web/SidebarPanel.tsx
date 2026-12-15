@@ -4,7 +4,7 @@
  *
  * Layout, top to bottom: logo + mode badge, the role's tabs, Dashboard (hosts) / Settings, host-renter mode switch
  * (only when the account can switch: AuthContext.canSwitchMode), "This week" (hosts), "Get set up" checklist
- * (hides itself when complete), Upgrade box (hosts not on Business), account card with Sign out.
+ * (hides itself when complete), Upgrade box (Free and Starter hosts), account card with Sign out.
  * Below 768px the fixed sidebar is hidden and a slim top bar with a Menu button opens it as a drawer.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,6 +21,7 @@ import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts } from '../../utils/displayName';
 import { setupChecklist, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
+import { useInsideTabSidebar } from './sidebarHost';
 import { loadHostWeek, loadRenterUnread, countAllListings, fetchEmailVerified, type HostWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
@@ -202,7 +203,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
   return (
     <View style={{ flex: 1 }} testID="sidebar-panel">
-      <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
           <WebBrandLogo height={32} />
           <View style={ss.modeBadge}>
@@ -288,7 +289,10 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         ) : null}
 
-        <View style={ss.account} testID="sidebar-account">
+      </ScrollView>
+
+      {/* Account card pinned below the scroll area, always fully visible (also in the 420px drawer). */}
+        <View style={[ss.account, ss.accountPinned]} testID="sidebar-account">
           <Pressable onPress={() => go(usesTabKeys ? 'Profile' : 'WebProfile')} style={ss.accountTop} accessibilityRole="link" accessibilityLabel="Open profile">
             <AvatarBubble uri={avatar} initials={initials} size={36} />
             <View style={{ flex: 1, minWidth: 0 as any }}>
@@ -304,7 +308,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
             </Pressable>
           </View>
         </View>
-      </ScrollView>
+
       <EmailSettingsSheet
         visible={emailOpen}
         onClose={() => { setEmailOpen(false); refresh(); }}
@@ -323,8 +327,9 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const mode = useSidebarMode();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const insideTabSidebar = useInsideTabSidebar();
   useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
-  if (mode === 'hidden' || !user) return null;
+  if (mode === 'hidden' || !user || insideTabSidebar) return null;
   if (mode === 'wide') {
     return (
       <View style={ss.sidebar}>
@@ -402,6 +407,7 @@ const ss = StyleSheet.create({
   upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
   upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center' },
   upgradeBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
   account: { marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
   accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
