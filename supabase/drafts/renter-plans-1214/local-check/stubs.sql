@@ -1,0 +1,20 @@
+
+create schema auth; create schema private;
+create role anon; create role authenticated;
+create table public.cur(uid uuid);
+create function auth.uid() returns uuid language sql stable as $$ select uid from public.cur limit 1 $$;
+create table public.users(id uuid primary key, role text, host_type text);
+create table public.admin_users(user_id uuid);
+create function private.is_staff(u uuid) returns boolean language sql stable as $$ select exists(select 1 from public.admin_users a where a.user_id=u) $$;
+create table public.app_config(key text primary key, value boolean, updated_at timestamptz, updated_by uuid);
+create table public.subscriptions(user_id uuid, plan text, status text, current_period_end timestamptz);
+create table public.interest_cards(id serial, sender_id uuid, recipient_id uuid, listing_id uuid, created_at timestamptz default now());
+create table public.super_interests(id serial, sender_id uuid, recipient_id uuid);
+create table public.matches(id uuid primary key, user_id_1 uuid, user_id_2 uuid, listing_id uuid, is_support_thread boolean);
+create table public.messages(id serial, match_id uuid, sender_id uuid, content text);
+create table public.groups(id uuid primary key, created_by uuid, host_id uuid, created_by_agent uuid, agent_assembled boolean, type text);
+create table public.group_members(group_id uuid, user_id uuid, status text, is_host boolean);
+create table public.group_messages(id serial, group_id uuid, sender_id uuid, content text, message_type text);
+create table public.group_likes(group_id uuid, user_id uuid);
+create table public.group_invites(group_id uuid, inviter_id uuid);
+create table public.group_join_requests(requester_id uuid, agent_group_id uuid, pi_auto_group_id uuid);
