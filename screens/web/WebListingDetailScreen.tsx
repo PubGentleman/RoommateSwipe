@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -26,6 +26,11 @@ import { isWholeUnit } from '../../utils/wholeApartment';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import { fetchListingRooms, fetchMyRoomInterests } from '../../services/listingRoomsService';
+import { roomsCardPrice, roomsNextAvailable, openRooms, type ListingRoom } from '../../utils/roomsForRent';
+import RoomsList from '../../components/rooms/RoomsList';
+import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 
@@ -52,6 +57,8 @@ function fmtLoc(p: Property) {
 export default function WebListingDetailScreen() {
   const route = useRoute<R>();
   const nav = useNavigation<any>();
+  // Phone-width web: stack the sidebar under the details instead of squeezing a fixed 340px column beside them.
+  const narrow = useWindowDimensions().width < 900;
   const { listingId } = route.params || ({} as any);
   const { user: authUser } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
@@ -64,6 +71,10 @@ export default function WebListingDetailScreen() {
   const { isSaved, toggle } = useSavedListings();
   const myTransit = useMyTransit();
   const myFit = useMyApartmentFit();
+  // Rooms for rent (draft 195, flag on): each room's own price / date / status, and the renter's own room picks.
+  const [rooms, setRooms] = useState<ListingRoom[]>([]);
+  const [myRoomIds, setMyRoomIds] = useState<string[]>([]);
+  const [roomSheet, setRoomSheet] = useState<{ roomId: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +93,10 @@ export default function WebListingDetailScreen() {
           }
         } catch { /* ignore — show renter view */ }
         setProperty(p);
+        if (ROOMS_FOR_RENT_ENABLED) {
+          fetchListingRooms(listingId).then((rs) => { if (!cancelled) setRooms(rs); }).catch(() => {});
+          if (authUser?.id) fetchMyRoomInterests(listingId, authUser.id).then((ids) => { if (!cancelled) setMyRoomIds(ids); }).catch(() => {});
+        }
         // Count the view for host analytics (record_listing_view skips the host and keeps one view per renter per day).
         if (authUser?.id) recordListingView(authUser.id, listingId).catch(() => {});
 
@@ -147,13 +162,20 @@ export default function WebListingDetailScreen() {
   }
 
   const photos = property.photos?.length ? property.photos : [];
+  const hasRooms = ROOMS_FOR_RENT_ENABLED && rooms.length > 0;
+  const roomsPrice = hasRooms ? roomsCardPrice({ rooms }) : null;
+  const fitListing = hasRooms ? { ...property, rooms } : property;
+  const myFitResult = myFit.fitFor(fitListing);
+  const bestRoomId = myFitResult && myFitResult.status === 'ok' ? myFitResult.bestRoomId ?? null : null;
+  const nextRoomDate = hasRooms ? roomsNextAvailable(rooms) : null;
+  const canPickRooms = hasRooms && openRooms(rooms).length > 0 && authUser?.id !== property.hostId;
   const heroGrad = PHOTO_GRADS[activePhoto % PHOTO_GRADS.length];
   const saved = isSaved(property.id);
 
   return (
     <WebPage>
-      <View style={st.row}>
-        <View style={st.left}>
+      <View style={[st.row, narrow && { flexDirection: 'column', gap: 16 }]}>
+        <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
           <View style={[st.hero, { backgroundColor: heroGrad[0] } as any, { backgroundImage: `linear-gradient(135deg, ${heroGrad[0]}, ${heroGrad[1]})` } as any]}>
             {photos[activePhoto] ? (
               <Image source={{ uri: photos[activePhoto] }} style={st.heroImg} resizeMode="cover" />
@@ -175,7 +197,7 @@ export default function WebListingDetailScreen() {
             <H2>{property.title || 'Untitled listing'}</H2>
             <Sub style={{ marginTop: 4 }}>{fmtLoc(property)}</Sub>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 12, gap: 12 }}>
-              <Text style={st.price}>{fmtPrice(property.price)}</Text>
+              <Text style={st.price} testID={roomsPrice ? 'detail-rooms-from' : undefined}>{roomsPrice ?? fmtPrice(property.price)}</Text>
               <Sub>{fmtMeta(property)}</Sub>
             </View>
             {property.host_badge ? (
@@ -189,9 +211,24 @@ export default function WebListingDetailScreen() {
             ) : null}
           </Card>
 
+          {hasRooms ? (
+            <Card style={{ padding: 20, marginTop: 16 }}>
+              <H3 style={{ marginBottom: 12 }}>Rooms for rent</H3>
+              <RoomsList p={WEB_WHOLE_PALETTE} rooms={rooms} bestRoomId={bestRoomId} myRoomIds={myRoomIds} />
+              {property.depositMode === 'amount' && property.securityDeposit ? (
+                <Sub style={{ marginTop: 10 }}>Security deposit ${property.securityDeposit.toLocaleString('en-US')}. In New York it is never more than one month's rent for your room.</Sub>
+              ) : null}
+              {canPickRooms ? (
+                <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <Button label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => (authUser ? setRoomSheet({ roomId: bestRoomId }) : nav.navigate('Login'))} />
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
+
           {(() => {
             // The renter's own fit: computed on this device from what they told us; hosts never see it.
-            const fit = myFit.fitFor(property);
+            const fit = myFitResult;
             if (!fit) return null;
             return (
               <Card style={{ padding: 20, marginTop: 16 }}>
@@ -274,12 +311,18 @@ export default function WebListingDetailScreen() {
           </Card>
         </View>
 
-        <View style={st.right}>
-          <Card style={{ padding: 20, position: 'sticky' as any, top: 88 }}>
-            <Text style={st.price}>{fmtPrice(property.price)}</Text>
+        <View style={[st.right, narrow && { width: '100%' }]}>
+          <Card style={narrow ? { padding: 20 } : { padding: 20, position: 'sticky' as any, top: 88 }}>
+            <Text style={st.price}>{roomsPrice ?? fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
-            <FitWithHostRow listing={property} fit={myFit.fitFor(property)} compact ink={C.ink2} muted={C.ink3} />
+            <FitWithHostRow listing={property} fit={myFitResult} compact ink={C.ink2} muted={C.ink3} />
             <View style={{ height: 16 }} />
+            {canPickRooms ? (
+              <>
+                <Button label="I'm Interested" onPress={() => (authUser ? setRoomSheet({ roomId: bestRoomId }) : nav.navigate('Login'))} />
+                <View style={{ height: 8 }} />
+              </>
+            ) : null}
             {isWholeUnit(property as any) && authUser?.id !== property.hostId ? (
               <>
                 <Button label="Request a tour" onPress={() => (authUser ? setAptSheet('tour') : nav.navigate('Login'))} />
@@ -310,10 +353,10 @@ export default function WebListingDetailScreen() {
               </View>
             </Pressable>
 
-            {property.availableDate ? (
+            {nextRoomDate || property.availableDate ? (
               <>
                 <View style={st.div} />
-                <Sub>Available {new Date(property.availableDate).toLocaleDateString()}</Sub>
+                <Sub>{nextRoomDate ? 'First room available ' : 'Available '}{new Date(((nextRoomDate || property.availableDate) as string).slice(0, 10) + 'T12:00:00').toLocaleDateString()}</Sub>
               </>
             ) : null}
           </Card>
@@ -328,6 +371,18 @@ export default function WebListingDetailScreen() {
           p={WEB_WHOLE_PALETTE}
           onClose={() => setAptSheet(null)}
           onSent={(r) => { setAptSheet(null); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
+        />
+      ) : null}
+      {roomSheet && property && authUser?.id ? (
+        <RoomInterestSheet
+          p={WEB_WHOLE_PALETTE}
+          visible={!!roomSheet}
+          onClose={() => setRoomSheet(null)}
+          userId={authUser.id}
+          listing={{ id: property.id, hostId: property.hostId, title: property.title }}
+          rooms={rooms}
+          initialRoomId={roomSheet.roomId}
+          onSent={(r) => { setRoomSheet(null); setMyRoomIds(r.roomIds); notify(r.alreadySent ? 'Room choice updated. The host already has your interest.' : r.forGroup ? 'Sent for your group. The host can see which rooms you want.' : 'Interest sent. The host can see which room you want.'); }}
         />
       ) : null}
       <ReportBlockSheet

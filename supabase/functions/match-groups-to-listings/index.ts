@@ -11,6 +11,9 @@
 // eligibility, score_breakdown and host notifications are unchanged from v23.
 import { groupCommuteListingFit, blendGroupListingScore, exactListingPoint, stationsNear } from "../../../utils/groupCommuteFit.ts";
 import { fitNeedsFromProfile, groupApartmentFit } from "../../../utils/apartmentFit.ts";
+// Rooms for rent (draft 195, env ROOMS_FOR_RENT_ENABLED, default off): per-room rent and dates replace the whole-unit rent for groups.
+import { roomsForRentEnabledFromEnv, normalizeRoom, effectiveOpenRooms, cheapestRoomsForGroup, type ListingRoom } from "../_shared/roomsForRent.ts";
+const ROOMS_FOR_RENT = roomsForRentEnabledFromEnv();
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -135,7 +138,7 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
   }
-  const listingQuery = supabase.from("listings").select("id, host_id, title, price, rent, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates, room_type, listing_type, lease_term, pet_policy, home_pet_kinds, walk_score, transit_score").eq("available", true).eq("is_active", true).gt("rooms_available", 0);
+  const listingQuery = supabase.from("listings").select("id, host_id, title, price, rent, bedrooms, rooms_available, existing_roommates_count, host_lives_in, neighborhood, amenities, available_date, coordinates, room_type, listing_type, lease_term, pet_policy, home_pet_kinds, walk_score, transit_score" + (ROOMS_FOR_RENT ? ", open_rooms_count" : "")).eq("available", true).eq("is_active", true).gt("rooms_available", 0);
   if (listingId) listingQuery.eq("id", listingId);
   const { data: listings } = await listingQuery.limit(100);
   if (!listings || listings.length === 0) {
@@ -148,6 +151,20 @@ serve(async (req) => {
   // Pets that live in the home through existing roommates (existing_roommates.pets = true): only the yes/no, never who.
   const { data: homePetRows } = await supabase.from("existing_roommates").select("listing_id").in("listing_id", listings.map((l) => l.id)).eq("pets", true);
   const homePetsByListing = new Set((homePetRows ?? []).map((r) => r.listing_id));
+  // Rooms for rent: room rows per listing (service role; only rent/date/status are used, nothing is stored or sent).
+  const roomsByListing = new Map<string, ListingRoom[]>();
+  if (ROOMS_FOR_RENT) {
+    const { data: roomRows, error: roomErr } = await supabase.from("listing_rooms").select("*").in("listing_id", listings.map((l: any) => l.id));
+    if (!roomErr) {
+      for (const raw of roomRows ?? []) {
+        const r = normalizeRoom(raw);
+        if (!r) continue;
+        const arr = roomsByListing.get(r.listing_id) ?? [];
+        arr.push(r);
+        roomsByListing.set(r.listing_id, arr);
+      }
+    }
+  }
   let matchCount = 0;
   for (const group of groups) {
     const activeMemberIds = (group.group_members ?? []).filter((m) => (m.status ?? "active") === "active").map((m) => m.user_id);
@@ -188,11 +205,22 @@ serve(async (req) => {
     const fitMembers = memberIds.map((id) => ({ id, needs: fitNeedsFromProfile((fitRows ?? []).find((r) => r.user_id === id) ?? null, null, "group"), area: areaByUser.get(id) ?? [] }));
     for (const listing of listings) {
       if (memberIds.includes(listing.host_id)) continue;
+      // Rooms for rent: the group takes the N cheapest open rooms (N = group size); their sum is the group's rent and the
+      // latest of their dates is the move-in. Listings without room rows keep the whole-unit rent and rooms_available.
+      const listingRooms = ROOMS_FOR_RENT ? (roomsByListing.get(listing.id) ?? null) : null;
+      const openRoomCount = ROOMS_FOR_RENT ? (effectiveOpenRooms(listing, listingRooms) ?? listing.rooms_available) : listing.rooms_available;
+      const roomPick = listingRooms && listingRooms.length ? cheapestRoomsForGroup(listingRooms, memberIds.length, listing.available_date) : null;
+      if (listingRooms && listingRooms.length && !roomPick) {
+        // Not enough open rooms for this group.
+        await supabase.from("group_listing_fit").delete().eq("group_id", group.id).eq("listing_id", listing.id);
+        continue;
+      }
+      const groupRent = roomPick ? roomPick.totalRent : listing.price;
       const fitPt = exactListingPoint(listing.coordinates);
       const nearSet = fitPt ? new Set(stationsNear(fitPt)) : null;
       const groupFit = groupApartmentFit(
         fitMembers.map((m) => ({ needs: m.needs, commute: m.area.length && nearSet ? { minutes: null, maxMinutes: null, inArea: m.area.some((x) => nearSet.has(x)) } : null })),
-        { rent: listing.rent ?? listing.price, roomType: listing.room_type, listingType: listing.listing_type, bedrooms: listing.bedrooms, availableDate: listing.available_date, neighborhood: listing.neighborhood, petPolicy: listing.pet_policy, homePetKinds: listing.home_pet_kinds, homePetsKnown: homePetsByListing.has(listing.id), amenities: listing.amenities, leaseTerm: listing.lease_term, walkScore: listing.walk_score, transitScore: listing.transit_score },
+        { rent: roomPick ? roomPick.totalRent : (listing.rent ?? listing.price), roomType: listing.room_type, listingType: listing.listing_type, bedrooms: listing.bedrooms, availableDate: roomPick?.availableDate ?? listing.available_date, neighborhood: listing.neighborhood, petPolicy: listing.pet_policy, homePetKinds: listing.home_pet_kinds, homePetsKnown: homePetsByListing.has(listing.id), amenities: listing.amenities, leaseTerm: listing.lease_term, walkScore: listing.walk_score, transitScore: listing.transit_score },
         memberIds.length,
       );
       // Members-only table (draft 137, no host policy): hosts can read group_listing_matches, so the fit is NOT put there.
@@ -221,12 +249,12 @@ serve(async (req) => {
         memberProfiles.flatMap((m) => m.apartmentPrefs?.preferredTrains ?? [])
       )];
       const groupSize = memberIds.length;
-      if (listing.price > combinedBudgetMax * 1.1) continue;
-      if (groupSize < listing.rooms_available - 1 || groupSize > listing.rooms_available) continue;
+      if (groupRent > combinedBudgetMax * 1.1) continue;
+      if (groupSize < openRoomCount - 1 || groupSize > openRoomCount) continue;
       const nearbyTrains = NEIGHBORHOOD_TRAINS[listing.neighborhood ?? ""] ?? [];
       const transitMatches = allTrains.filter((t) => nearbyTrains.includes(t));
       const transitScore = allTrains.length > 0 ? Math.round(transitMatches.length / allTrains.length * 100) : 60;
-      const budgetScore = combinedBudgetMax > 0 ? Math.min(100, Math.round(combinedBudgetMax / listing.price * 80)) : 0;
+      const budgetScore = combinedBudgetMax > 0 ? Math.min(100, Math.round(combinedBudgetMax / groupRent * 80)) : 0;
       const commuteFit = groupCommuteListingFit(memberAreas, listing.coordinates);
       const matchScore = blendGroupListingScore(transitScore, budgetScore, commuteFit);
       if (matchScore < MATCH_THRESHOLD) continue;
@@ -256,7 +284,7 @@ serve(async (req) => {
           user_id: listing.host_id,
           type: "group_match",
           title: "A group might be perfect for your listing",
-          body: `A group of ${memberIds.length} renters is a ${matchScore}% match for your ${listing.bedrooms}BR (${listing.rooms_available} rooms open) in ${listing.neighborhood ?? "your area"}. Unlock their profile to connect.`,
+          body: `A group of ${memberIds.length} renters is a ${matchScore}% match for your ${listing.bedrooms}BR (${openRoomCount} rooms open) in ${listing.neighborhood ?? "your area"}. Unlock their profile to connect.`,
           data: JSON.stringify({
             listing_id: listing.id,
             group_id: group.id,

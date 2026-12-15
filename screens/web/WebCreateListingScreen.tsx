@@ -29,6 +29,12 @@ import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
 import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
+import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote, openRoomsFor } from '../../utils/roomFlow';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import RoomsEditor from '../../components/rooms/RoomsEditor';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
+import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, roomDateToIso, isoToRoomDateInput } from '../../utils/roomsForRent';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -142,6 +148,10 @@ export default function WebCreateListingScreen() {
     return r.allowed ? null : (r.reason || 'You have reached your plan listing limit (' + r.limit + '). Upgrade or pause a listing to add more.');
   };
   const [step, setStep] = useState(0);
+  // Rooms for rent (draft 195, ROOMS_FOR_RENT_ENABLED): price each open room separately.
+  const [perRoom, setPerRoom] = useState(false);
+  const [roomDrafts, setRoomDrafts] = useState<RoomDraft[]>([]);
+  const loadedHadRoomsRef = useRef(false);
   // True when a step was opened for editing from Review: Continue becomes "Save & return to review".
   const [returnToReview, setReturnToReview] = useState(false);
   const [reviewNote, setReviewNote] = useState<string | null>(null);
@@ -333,6 +343,7 @@ export default function WebCreateListingScreen() {
           restored.leaseTermsOffered = Array.isArray(restored.leaseTermsOffered) ? restored.leaseTermsOffered : [];
           restored.idealRenterPrefs = sanitizeIdealRenterPrefs(restored.idealRenterPrefs);
           setForm(restored);
+          if (ROOMS_FOR_RENT_ENABLED && Array.isArray(saved.rooms) && saved.rooms.length) { setRoomDrafts(saved.rooms); setPerRoom(!!saved.perRoom); }
           if (typeof saved.step === 'number') setStep(Math.max(0, Math.min(STEPS.length - 1, saved.step)));
         }
       }
@@ -345,9 +356,9 @@ export default function WebCreateListingScreen() {
     // After publishing, never write the published form back into the draft.
     if (publishedRef.current) return;
     try {
-      (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now() }));
+      (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now(), ...(ROOMS_FOR_RENT_ENABLED ? { rooms: roomDrafts, perRoom } : {}) }));
     } catch { /* ignore */ }
-  }, [form, step, isEdit]);
+  }, [form, step, isEdit, roomDrafts, perRoom]);
 
   // Capture the loaded listing as the edit baseline (after the loaded form has been committed to state).
   useEffect(() => {
@@ -402,6 +413,10 @@ export default function WebCreateListingScreen() {
           idealRenterPrefs: sanitizeIdealRenterPrefs(l.ideal_renter_prefs),
         });
         editLoadedRef.current = true;
+        if (ROOMS_FOR_RENT_ENABLED) {
+          const rs = await fetchListingRooms(editingId);
+          if (!cancelled && rs.length) { loadedHadRoomsRef.current = true; setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); }
+        }
         if (l.coordinates && typeof l.coordinates === 'object') {
           const lat = l.coordinates.lat ?? l.coordinates.latitude;
           const lng = l.coordinates.lng ?? l.coordinates.longitude;
@@ -522,6 +537,34 @@ export default function WebCreateListingScreen() {
   const roomsError = askWhoLives ? roomFlowError(roomFlowInput) : null;
   const rentInfo = rentLabelFor(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
   const reviewRent = reviewRentNote(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
+  // Rooms for rent: only room listings with 2+ open rooms (and up to ROOMS_EDITOR_MAX) can price rooms one by one.
+  const openRoomsNow = askWhoLives && form.bedrooms.trim() ? openRoomsFor(roomFlowInput) : 0;
+  const roomsEligible = ROOMS_FOR_RENT_ENABLED && askWhoLives && openRoomsNow >= 2 && openRoomsNow <= ROOMS_EDITOR_MAX;
+  const usePerRoom = roomsEligible && perRoom;
+  const roomsCheck = usePerRoom ? validateRoomDrafts(roomDrafts, { openRooms: openRoomsNow, depositAmount: form.depositMode === 'amount' ? form.depositAmount : null, listingPhotos: form.photos }) : null;
+  const [showRoomErrors, setShowRoomErrors] = useState(false);
+  useEffect(() => {
+    if (!usePerRoom) return;
+    setRoomDrafts((cur) => resizeRoomDrafts(cur, openRoomsNow, form.availableDate));
+  }, [usePerRoom, openRoomsNow]);
+  // Keep listings.rent = total of the open rooms while rooms are priced one by one (what older readers expect).
+  useEffect(() => {
+    if (!usePerRoom) return;
+    const total = listingRentFromDrafts(roomDrafts);
+    const next = total ? String(total) : '';
+    if (next !== form.rent) setForm((f) => ({ ...f, rent: next }));
+  }, [usePerRoom, roomDrafts]);
+  // Saves (or clears) the room rows after the listing itself saved. Returns a message when the rooms could not be saved.
+  const persistRooms = async (listingId: string | null | undefined): Promise<string | null> => {
+    if (!ROOMS_FOR_RENT_ENABLED || !listingId) return null;
+    try {
+      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; }
+      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; }
+      return null;
+    } catch (e: any) {
+      return 'Your listing saved, but the rooms did not: ' + (e?.message || 'please try again') + ' Open the listing and save again.';
+    }
+  };
 
   const validateStep = (s: number): { error: string | null; missing: string[] } => {
     // On Review, still catch a no-open-room setup (e.g. loaded from an older listing) before publishing.
@@ -530,9 +573,15 @@ export default function WebCreateListingScreen() {
     if (s === 0) {
       if (!form.title.trim()) missing.push('title');
     } else if (s === 1) {
-      if (num(form.rent) <= 0) missing.push('rent');
-      else if (!checkRent(num(form.rent), loadedRentRef.current).ok) missing.push('rentRange');
-      if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, num(form.rent), loadedDepositRef.current).ok) missing.push('deposit');
+      if (usePerRoom) {
+        // Each room has its own rent (checked per room); the deposit cap is the cheapest room's rent (NY: one month's rent).
+        if (roomsCheck && !roomsCheck.ok) missing.push('rooms');
+        else if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, cheapestDraftRent(roomDrafts), loadedDepositRef.current).ok) missing.push('deposit');
+      } else {
+        if (num(form.rent) <= 0) missing.push('rent');
+        else if (!checkRent(num(form.rent), loadedRentRef.current).ok) missing.push('rentRange');
+        if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, num(form.rent), loadedDepositRef.current).ok) missing.push('deposit');
+      }
       if (!form.bedrooms.trim() || num(form.bedrooms) < 0) missing.push('bedrooms');
       if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
       // "Who lives here now?": block when no room would be open (same formula as listings.rooms_available).
@@ -549,10 +598,12 @@ export default function WebCreateListingScreen() {
       if (!form.availableDate.trim()) missing.push('availableDate');
     }
     if (missing.length === 0) return { error: null, missing };
+    if (missing.length === 1 && missing[0] === 'rooms' && roomsCheck?.message) { setShowRoomErrors(true); return { error: roomsCheck.message, missing }; }
+    if (missing.includes('rooms')) setShowRoomErrors(true);
     const labels: Record<string, string> = {
       title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")',
       address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
-      photos: 'at least one photo', availableDate: 'available date',
+      photos: 'at least one photo', availableDate: 'available date', rooms: 'a rent for each room (see Rooms for rent)',
     };
     const names = missing.map((k) => labels[k] || k);
     const error = `Please add ${names.join(', ')} before continuing.`;
@@ -640,10 +691,14 @@ export default function WebCreateListingScreen() {
       if (isEdit && editingId) {
         await updateListing(editingId, await editPayload(false), user.id);
         await saveAboutYou();
+        const roomsMsg = await persistRooms(editingId);
+        if (roomsMsg) { setError(roomsMsg); return; }
         notify(loadedLive && loadedLive.active && !loadedLive.paused ? 'Changes saved. Your listing is still live.' : 'Changes saved');
       } else {
         const created = await createListing(user.id, await buildPayloadWithLocation(false));
         await saveAboutYou();
+        const roomsMsg = await persistRooms((created as any)?.id);
+        if (roomsMsg) notify(roomsMsg);
         notify('Draft saved to My Listings');
         clearLocalDraft();
         if (!created?.id) return;
@@ -731,11 +786,11 @@ export default function WebCreateListingScreen() {
       publishedRef.current = !isEdit || publishedRef.current;
       await saveAboutYou();
       notify(isEdit ? 'Listing updated' : 'Listing published');
-      if (!isEdit) {
-        clearLocalDraft();
-        // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.
-        setForm(INITIAL);
-        setStep(0);
+      const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
+      notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
+      const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
+      notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
+;
         setMapCoords(null);
         setError(null);
         setMissingFields([]);
@@ -921,10 +976,32 @@ export default function WebCreateListingScreen() {
                     )}
                   </View>
                 ) : null}
+                {roomsEligible ? (
+                  <View testID="web-rooms-for-rent" style={{ gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: isMissing('rooms') ? C.error : C.line }}>
+                    <View>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>Rooms for rent</Text>
+                      <Text style={[s.hint, { marginTop: 2, marginBottom: 0 }]}>One listing for the apartment. Give each of the {openRoomsNow} open rooms its own price and date if they differ.</Text>
+                    </View>
+                    <View style={s.optionRow}>
+                      {([[false, 'One price for the listing'], [true, 'A price for each room']] as const).map(([k, label]) => (
+                        <Pressable key={String(k)} testID={'web-rooms-mode-' + (k ? 'per-room' : 'single')} accessibilityRole="radio" accessibilityState={{ checked: perRoom === k }}
+                          onPress={() => { setPerRoom(k); setShowRoomErrors(false); if (k) setRoomDrafts((cur) => resizeRoomDrafts(cur, openRoomsNow, form.availableDate)); }}
+                          style={[s.optBtn, perRoom === k && s.optBtnActive]}>
+                          <Text style={[s.optBtnText, perRoom === k && s.optBtnTextActive]}>{label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {perRoom ? (
+                      <RoomsEditor p={WEB_WHOLE_PALETTE} drafts={roomDrafts} onChange={setRoomDrafts} openRooms={openRoomsNow} listingPhotos={form.photos}
+                        errors={roomsCheck?.errors} showErrors={showRoomErrors} depositAmount={form.depositMode === 'amount' ? form.depositAmount : null} testIDPrefix="web-room" compact={narrow} />
+                    ) : null}
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Field label={rentInfo.label} containerStyle={{ flex: 1 }} required missing={isMissing('rent')}>
+                  <Field label={usePerRoom ? 'Total for the open rooms (from room prices)' : rentInfo.label} containerStyle={{ flex: 1 }} required={!usePerRoom} missing={isMissing('rent')}>
                     <MoneyField
                       testID="web-listing-rent"
+                      editable={!usePerRoom}
                       value={form.rent ? num(form.rent) : null}
                       onChange={(n) => set('rent', n == null ? '' : String(n))}
                       placeholder="1,850"
@@ -932,7 +1009,9 @@ export default function WebCreateListingScreen() {
                       accessibilityLabel={rentInfo.label}
                       error={isMissing('rentRange') ? 'Monthly rent must be between $200 and $50,000.' : null}
                     />
-                    {rentInfo.perRoomHint ? (
+                    {usePerRoom ? (
+                      <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Worked out from the room prices above. Renters see each room's own price.</Text>
+                    ) : rentInfo.perRoomHint ? (
                       <Text testID="web-rent-per-room" style={{ fontSize: 13, color: C.ink2, marginTop: 6, fontWeight: '600' }}>{rentInfo.perRoomHint}</Text>
                     ) : rentInfo.openRooms && rentInfo.openRooms > 1 ? (
                       <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Enter the total for all {rentInfo.openRooms} open rooms. Renters each pay about 1/{rentInfo.openRooms} of it.</Text>
@@ -946,7 +1025,7 @@ export default function WebCreateListingScreen() {
                   <DepositField
                     value={{ mode: form.depositMode, amount: form.depositAmount }}
                     onChange={(d) => setForm((f) => ({ ...f, depositMode: d.mode, depositAmount: d.amount }))}
-                    rent={form.rent ? num(form.rent) : null}
+                    rent={usePerRoom ? cheapestDraftRent(roomDrafts) : form.rent ? num(form.rent) : null}
                     original={loadedDepositRef.current}
                   />
                 </View>
@@ -1188,6 +1267,12 @@ export default function WebCreateListingScreen() {
                 <Sub style={{ fontSize: 12 }}>
                   Tip: a bright, well-staged cover photo can double your inquiry rate.
                 </Sub>
+                {usePerRoom && form.photos.length > 0 ? (
+                  <View testID="web-room-photos" style={{ gap: 10, marginTop: 8 }}>
+                    <H3>Photos for each room (optional)</H3>
+                    <RoomsEditor p={WEB_WHOLE_PALETTE} mode="photos" drafts={roomDrafts} onChange={setRoomDrafts} openRooms={openRoomsNow} listingPhotos={form.photos} testIDPrefix="web-room-photos" compact={narrow} />
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -1309,6 +1394,19 @@ export default function WebCreateListingScreen() {
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
                     {roomsError ? <Text style={{ fontSize: 13, color: C.error }}>{roomsError}</Text> : null}
+                  </View>
+                ) : null}
+                {usePerRoom ? (
+                  <View testID="web-review-rooms" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, gap: 4 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Rooms for rent</Text>
+                      <Pressable onPress={() => editFromReview(1)} accessibilityRole="button" accessibilityLabel="Edit rooms for rent"><Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text></Pressable>
+                    </View>
+                    {roomDrafts.map((d, i) => (
+                      <Text key={d.key} style={{ fontSize: 14, color: C.ink2 }}>
+                        {d.label.trim() || 'Room ' + (i + 1)}: {d.rent ? '$' + d.rent.toLocaleString('en-US') + '/mo' : 'no rent yet'}{roomDateToIso(d.availableDate) ? ' · from ' + d.availableDate : ''}{d.privateBath ? ' · private bath' : ''}{d.status === 'rented' ? ' · rented' : ''}
+                      </Text>
+                    ))}
                   </View>
                 ) : null}
                 <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, gap: 8 }} testID="web-review-edit-links">

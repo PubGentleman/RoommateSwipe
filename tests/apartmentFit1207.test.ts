@@ -193,17 +193,19 @@ describe('privacy: no protected or personal field is read', () => {
       const src = fs.readFileSync(f, 'utf8');
       expect(src).not.toMatch(/fetch\(|x\.ai|openai|anthropic|grok|functions\.invoke/i);
     }
-    // Its only imports are pure, shared matching modules (no network, no AI). Matching gaps (Dec 15 2026) added moveBasics,
-    // listingFit and idealRenter, which themselves import only each other and pets.
+    // Its only imports are pure, shared modules (no network, no AI): matching pets / moveBasics / listingFit / idealRenter
+    // (matching gaps, Dec 15 2026) and roomsForRent (rooms for rent, Dec 15 2026).
     const PURE = ['pets', 'moveBasics', 'listingFit', 'idealRenter'];
     const imports = (fs.readFileSync('utils/apartmentFit.ts', 'utf8').match(/^import [\s\S]*?from '[^']+';/gm) ?? []);
     expect(imports.length).toBeGreaterThan(0);
-    expect(imports.every((l) => PURE.some((m) => l.includes("from '../supabase/functions/_shared/matching/" + m + "'")))).toBe(true);
+    expect(imports.every((l) => PURE.some((m) => l.includes("from '../supabase/functions/_shared/matching/" + m + "'"))
+      || l.includes("from '../supabase/functions/_shared/roomsForRent'"))).toBe(true);
     for (const m of PURE) {
       const src = fs.readFileSync('supabase/functions/_shared/matching/' + m + '.ts', 'utf8');
       expect(src).not.toMatch(/fetch\(|functions\.invoke|x\.ai|openai/i);
       for (const imp of src.match(/from '[^']+'/g) ?? []) expect(PURE.map((x) => "from './" + x + ".ts'")).toContain(imp);
     }
+    expect(fs.readFileSync('supabase/functions/_shared/roomsForRent.ts', 'utf8')).not.toMatch(/^import |fetch\(|functions\.invoke/m);
     const fn = fs.readFileSync('supabase/functions/match-groups-to-listings/index.ts', 'utf8');
     expect(fn).not.toMatch(/x\.ai|openai|anthropic|grok/i);
     // group fit goes to the members-only table, never into host-readable score_breakdown

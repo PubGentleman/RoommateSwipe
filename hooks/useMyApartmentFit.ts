@@ -37,6 +37,8 @@ export function fitListingOf(l: any): FitListing {
     leaseTermsOffered: l?.leaseTermsOffered ?? l?.lease_terms_offered ?? null,
     idealRenterPrefs: l?.idealRenterPrefs ?? l?.ideal_renter_prefs ?? null,
     hostLivesIn: l?.hostLivesIn ?? l?.host_lives_in ?? null,
+    // Rooms for rent (draft 195): callers attach the listing's room rows as l.rooms when ROOMS_FOR_RENT_ENABLED is on.
+    rooms: Array.isArray(l?.rooms) && l.rooms.length ? l.rooms : null,
   };
 }
 

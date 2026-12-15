@@ -160,6 +160,12 @@ export interface Property {
   hostLivesIn?: boolean;
   existingRoommatesCount?: number;
   rooms_available?: number;
+  /** Rooms for rent (draft 195, maintained by trigger): open room rows, cheapest open room rent, earliest open room date. Undefined = no room rows. */
+  openRoomsCount?: number;
+  roomsFromRent?: number;
+  roomsNextAvailable?: string;
+  /** Rooms for rent: room rows attached client-side when ROOMS_FOR_RENT_ENABLED is on. */
+  rooms?: import('../utils/roomsForRent').ListingRoom[];
   hostProfileId?: string;
   hostType?: 'individual' | 'company' | 'agent';
   walkScore?: number;

@@ -30,6 +30,7 @@ import HostApartmentInquiries from '../../components/wholeApartment/HostApartmen
 import { HostRenterScorePill } from '../../components/HostMatchScore';
 import { chatParamsForMatch, acceptedInterestChatParams } from '../../utils/chatRoute';
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { useHostRoomWants } from '../../hooks/useHostRoomWants';
 
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
@@ -49,6 +50,8 @@ export const HostInquiriesScreen = () => {
   const agentLimits = agentPlan ? getAgentPlanLimits(agentPlan) : null;
   const canUseAI = isAgent ? (agentLimits?.hasAIChat ?? false) : true;
   const [interestCards, setInterestCards] = useState<InterestCard[]>([]);
+  // Rooms for rent: which room(s) each renter picked (flag-gated inside the hook).
+  const roomWants = useHostRoomWants(interestCards.map((c: any) => c.propertyId));
   const [activeFilter, setActiveFilter] = useState<FilterStatus>(route.params?.filter || 'all');
   const [showAISheet, setShowAISheet] = useState(false);
   const [verifiedRentersOnly, setVerifiedRentersOnly] = useState(false);
@@ -412,6 +415,9 @@ export const HostInquiriesScreen = () => {
             <Feather name="home" size={11} color={theme.textFaint} />
             <Text style={styles.inquiryListing} numberOfLines={1}>{card.propertyTitle}</Text>
           </View>
+          {roomWants.wantsText((card as any).propertyId, (card as any).renterId) ? (
+            <Text testID={'native-inquiry-room-' + card.id} style={[styles.inquiryListing, { color: theme.text, fontWeight: '700' }]} numberOfLines={2}>{roomWants.wantsText((card as any).propertyId, (card as any).renterId)}</Text>
+          ) : null}
           <Text style={styles.inquiryTime}>{formatTimeAgo(card.createdAt)}</Text>
           {/* Live-in listing: how you'd live together (renders nothing otherwise or while the switch is off). */}
           <HostRenterScorePill listingId={card.propertyId || null} renterId={card.renterId} compact />

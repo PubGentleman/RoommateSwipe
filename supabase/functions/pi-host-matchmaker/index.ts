@@ -10,6 +10,8 @@ import {
   scrubFreeText, validatePiOutput,
 } from '../_shared/matching/index.ts';
 import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
+// Rooms for rent (draft 195, env ROOMS_FOR_RENT_ENABLED, default off).
+import { roomsForRentEnabledFromEnv, normalizeRoom, roomsBudgetBand, roomsPromptLines, effectiveOpenRooms, type ListingRoom } from '../_shared/roomsForRent.ts';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 import { scoreRenterForListing, renterFactsFromRow, hostListingFactsFromRow, renterFactsLine, listingLeaseTerms } from '../_shared/matching/listingFit.ts';
@@ -153,10 +155,19 @@ serve(async (req) => {
 
     const listingRent = listing.rent || listing.price || 0;
     const listingBedrooms = listing.bedrooms || 1;
-    const sharePerPerson = listingRent / Math.max(1, listing.rooms_available || listingBedrooms);
+    // Rooms for rent: with room rows, candidates are renters whose budget fits ANY open room (cheapest .. priciest),
+    // not the whole-unit average. Without rows (or flag off) this is unchanged.
+    let listingRooms: ListingRoom[] = [];
+    if (roomsForRentEnabledFromEnv()) {
+      const { data: roomRows, error: roomErr } = await supabase.from('listing_rooms').select('*').eq('listing_id', listingId);
+      if (!roomErr) listingRooms = (roomRows ?? []).map(normalizeRoom).filter((r: ListingRoom | null): r is ListingRoom => !!r);
+    }
+    const roomBand = roomsBudgetBand(listingRooms);
+    const openRoomCount = effectiveOpenRooms(listing, listingRooms) ?? (listing.rooms_available || listingBedrooms);
+    const sharePerPerson = roomBand ? Math.round(listingRooms.filter((r) => r.status === 'open').reduce((s, r) => s + r.rent, 0) / Math.max(1, listingRooms.filter((r) => r.status === 'open').length)) : listingRent / Math.max(1, listing.rooms_available || listingBedrooms);
 
-    const budgetFloor = sharePerPerson * 0.6;
-    const budgetCeiling = sharePerPerson * 1.8;
+    const budgetFloor = roomBand ? roomBand.min * 0.6 : sharePerPerson * 0.6;
+    const budgetCeiling = roomBand ? roomBand.max * 1.8 : sharePerPerson * 1.8;
 
     void budgetCeiling;
     // Renters who already reached out about THIS listing ("I'm Interested" / message: matches.listing_id).
@@ -233,7 +244,9 @@ serve(async (req) => {
 
     const listingContext = `LISTING:
 - Title: ${sanitizeValue(listing.title || 'Untitled')}
-- Rent: $${listingRent}/month (${listing.rooms_available || listingBedrooms} rooms available, ~$${sharePerPerson.toFixed(0)}/person)
+${roomBand
+  ? `- Rooms for rent (each room has its own price; ${openRoomCount} open):\n${roomsPromptLines(listingRooms).map((l) => '  - ' + sanitizeValue(l)).join('\n')}`
+  : `- Rent: $${listingRent}/month (${listing.rooms_available || listingBedrooms} rooms available, ~$${sharePerPerson.toFixed(0)}/person)`}
 - Bedrooms: ${listingBedrooms} | Bathrooms: ${listing.bathrooms || '?'}
 - Neighborhood: ${sanitizeValue(listing.neighborhood || '?')} | City: ${sanitizeValue(listing.city || '?')}
 - Available: ${listing.available_date || 'now'}

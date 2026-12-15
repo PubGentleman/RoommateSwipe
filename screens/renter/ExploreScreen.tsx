@@ -98,7 +98,12 @@ import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
-import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK, Btn as WABtn } from '../../components/wholeApartment/ui';
+import RoomsList from '../../components/rooms/RoomsList';
+import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
+import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
 import { isWholeRenterProfile, isWholeUnit } from '../../utils/wholeApartment';
 const ACCENT = '#FF6B6B';
 
@@ -205,6 +210,9 @@ export const ExploreScreen = () => {
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
   // CTO-55: whole-apartment renters on a whole-unit listing get the tour request / message sheet (draft 161).
   const [aptSheetFor, setAptSheetFor] = useState<Property | null>(null);
+  // Rooms for rent (flag ROOMS_FOR_RENT_ENABLED): room picker sheet + my picked rooms on the open listing.
+  const [roomSheet, setRoomSheet] = useState<{ roomId: string | null } | null>(null);
+  const [myRoomIds, setMyRoomIds] = useState<string[]>([]);
   const [showInterestConfirmation, setShowInterestConfirmation] = useState(false);
   const [sendingInterest, setSendingInterest] = useState(false);
   const [isSuperInterest, setIsSuperInterest] = useState(false);
@@ -404,6 +412,18 @@ export const ExploreScreen = () => {
           setHasMoreListings(result.hasMore);
           if (result.data.length > 0) {
             setListingsCursor(result.data[result.data.length - 1].created_at);
+          }
+
+          if (ROOMS_FOR_RENT_ENABLED) {
+            const roomListingIds = mapped.filter((p) => p.openRoomsCount != null).map((p) => p.id);
+            if (roomListingIds.length) {
+              fetchRoomsForListings(roomListingIds)
+                .then((byId) => {
+                  if (!Object.keys(byId).length) return;
+                  setProperties((prev) => prev.map((p) => (byId[p.id] ? { ...p, rooms: byId[p.id] } : p)));
+                })
+                .catch(createErrorHandler('ExploreScreen', 'fetchRoomsForListings'));
+            }
           }
 
           if (cursor) {
@@ -720,6 +740,23 @@ export const ExploreScreen = () => {
     return calculateCompatibility(user, hostProfile);
   };
 
+  // Rooms for rent: rooms on the open listing (room rows arrive after the list loads, so read the live copy).
+  const detailRooms = useMemo(() => {
+    if (!ROOMS_FOR_RENT_ENABLED || !selectedProperty) return [];
+    return properties.find((p) => p.id === selectedProperty.id)?.rooms ?? selectedProperty.rooms ?? [];
+  }, [properties, selectedProperty]);
+  const detailFit = selectedProperty && detailRooms.length ? myFit.fitFor({ ...selectedProperty, rooms: detailRooms }) : null;
+  const detailBestRoomId = detailFit && detailFit.status === 'ok' ? detailFit.bestRoomId ?? null : null;
+  useEffect(() => {
+    setMyRoomIds([]);
+    if (!ROOMS_FOR_RENT_ENABLED || !user?.id || !selectedProperty?.id || !detailRooms.length) return;
+    let cancelled = false;
+    fetchMyRoomInterests(selectedProperty.id, user.id)
+      .then((ids) => { if (!cancelled) setMyRoomIds(ids); })
+      .catch(createErrorHandler('ExploreScreen', 'fetchMyRoomInterests'));
+    return () => { cancelled = true; };
+  }, [selectedProperty?.id, user?.id, detailRooms.length]);
+
   const handleInterestPress = useCallback(async (property?: Property) => {
     const target = property || selectedProperty;
     if (!user || !target) return;
@@ -736,9 +773,17 @@ export const ExploreScreen = () => {
       setAptSheetFor(target);
       return;
     }
+    if (ROOMS_FOR_RENT_ENABLED) {
+      const tRooms = properties.find((p) => p.id === target.id)?.rooms ?? target.rooms ?? [];
+      if (tRooms.length && openRooms(tRooms).length) {
+        const fit = myFit.fitFor({ ...target, rooms: tRooms });
+        setRoomSheet({ roomId: fit && fit.status === 'ok' ? fit.bestRoomId ?? null : null });
+        return;
+      }
+    }
     setInterestNote('');
     setShowUnifiedInterestSheet(true);
-  }, [user, selectedProperty, canSendInterest, showAlert]);
+  }, [user, selectedProperty, canSendInterest, showAlert, properties, myFit]);
 
   const handleSendUnifiedInterest = async (note: string) => {
     if (!user || !selectedProperty) return;
@@ -1057,10 +1102,11 @@ export const ExploreScreen = () => {
     }
 
     if (filters.minPrice !== undefined) {
-      filtered = filtered.filter(p => p.price >= filters.minPrice!);
+      // Rooms for rent: a listing fits when any open room fits (not the whole-unit total).
+      filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, filters.minPrice, null) : p.price >= filters.minPrice!);
     }
     if (filters.maxPrice !== undefined) {
-      filtered = filtered.filter(p => p.price <= filters.maxPrice!);
+      filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, null, filters.maxPrice) : p.price <= filters.maxPrice!);
     }
     if (filters.minBedrooms !== undefined) {
       filtered = filtered.filter(p => p.bedrooms >= filters.minBedrooms!);
@@ -1736,7 +1782,7 @@ export const ExploreScreen = () => {
           </Pressable>
           <View style={styles.photoBottom}>
             <View style={styles.priceOverlay}>
-              <Text style={styles.priceText}>${item.price.toLocaleString()}/mo</Text>
+              <Text style={styles.priceText} testID={`native-card-price-${item.id}`}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}</Text>
               <Text style={styles.propNameText} numberOfLines={1}>{item.title}</Text>
             </View>
             {showMatch && compatibility !== null ? (
@@ -2668,6 +2714,23 @@ export const ExploreScreen = () => {
         />
       ) : null}
 
+      {ROOMS_FOR_RENT_ENABLED && roomSheet && selectedProperty && user ? (
+        <RoomInterestSheet
+          p={isDark ? WA_DARK : WA_LIGHT}
+          visible
+          onClose={() => setRoomSheet(null)}
+          userId={user.id}
+          listing={{ id: selectedProperty.id, hostId: selectedProperty.hostId, title: selectedProperty.title }}
+          rooms={detailRooms}
+          initialRoomId={roomSheet.roomId}
+          onSent={(r) => {
+            setRoomSheet(null);
+            setMyRoomIds(r.roomIds);
+            showAlert({ title: r.alreadySent ? 'Room choice updated' : 'Interest sent', message: r.alreadySent ? 'The host already has your interest and now sees your room choice.' : r.forGroup ? 'Sent for your group. The host can see which rooms you want.' : 'The host can see which room you want.', variant: 'success' });
+          }}
+        />
+      ) : null}
+
       <Modal
         visible={showUnifiedInterestSheet}
         animationType="slide"
@@ -2817,7 +2880,7 @@ export const ExploreScreen = () => {
                   >
                     <View style={styles.pdPhotoInfo}>
                       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                        <Text style={styles.pdPrice}>${selectedProperty.price?.toLocaleString()}/mo</Text>
+                        <Text style={styles.pdPrice}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice({ ...selectedProperty, rooms: detailRooms.length ? detailRooms : selectedProperty.rooms })) || `$${selectedProperty.price?.toLocaleString()}/mo`}</Text>
                         {selectedProperty.featured ? (
                           <View style={styles.pdFeaturedBadge}>
                             <Feather name="star" size={10} color="#FFD700" />
@@ -3144,6 +3207,18 @@ export const ExploreScreen = () => {
                       >
                         <Text style={{ fontSize: 12, color: theme.surface3 }}>Report this host</Text>
                       </Pressable>
+                    ) : null}
+
+                    {ROOMS_FOR_RENT_ENABLED && detailRooms.length ? (
+                      <View style={styles.pdSection} testID="native-rooms-for-rent">
+                        <Text style={styles.pdSectionTitle}>Rooms for rent</Text>
+                        <RoomsList p={isDark ? WA_DARK : WA_LIGHT} rooms={detailRooms} bestRoomId={detailBestRoomId} myRoomIds={myRoomIds} testIDPrefix="native-renter-rooms" />
+                        {openRooms(detailRooms).length ? (
+                          <View style={{ marginTop: 10 }}>
+                            <WABtn p={isDark ? WA_DARK : WA_LIGHT} label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => handleInterestPress()} testID="native-rooms-interest" />
+                          </View>
+                        ) : null}
+                      </View>
                     ) : null}
 
                     <DepositLine property={selectedProperty} color={theme.textSecondary} style={{ marginHorizontal: 4 }} />
