@@ -86,7 +86,7 @@ returns integer language sql stable security definer set search_path = '' as $$
   select count(*)::int from public.listings l
    where (l.host_id = p_uid or l.assigned_agent_id = p_uid)
      and coalesce(l.is_active, true) and not coalesce(l.is_paused, false)
-     and not coalesce(l.is_rented, false) and not coalesce(l.is_archived, false)
+     and not coalesce(l.is_rented, false) -- live has no listings.is_archived (found at deploy, Dec 14)
 $$;
 
 create or replace function public.enforce_host_cold_message()
@@ -119,6 +119,6 @@ revoke all on function public.host_live_listing_count(uuid) from public, anon, a
 revoke all on function public.enforce_host_cold_message() from public, anon, authenticated;
 
 COMMIT;
--- Before applying: confirm on the live DB that users.host_type, profiles.active_mode, listings.assigned_agent_id/is_archived exist
+-- Before applying: confirm on the live DB that users.host_type, profiles.active_mode, listings.assigned_agent_id exist (is_archived does not; removed)
 -- (they do in the migration files) and that group system rows use message_type 'system'. Test with renter, individual host (both modes),
 -- agent and company accounts.
