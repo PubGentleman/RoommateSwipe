@@ -18,6 +18,8 @@ import { Spacing, BorderRadius } from '../../constants/theme';
 import { getMyListings, mapListingToProperty, getListingViewStats, type ListingViewStats } from '../../services/listingService';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { canAccessAnalytics } from '../../utils/planGates';
+import HostTieredAnalytics from '../../components/HostTieredAnalytics';
+import { clientAnalyticsTier, type AnalyticsTier } from '../../utils/hostAnalyticsTiers';
 import FeatureGate from '../../components/FeatureGate';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getOutreachLogForHost } from '../../services/hostOutreachService';
@@ -29,6 +31,35 @@ const GREEN   = '#3ECF8E';
 const AMBER   = '#f59e0b';
 export const HostAnalyticsScreen = () => {
   if (Platform.OS === 'web') return <WebHostAnalyticsScreen />;
+  return <PhoneHostAnalytics />;
+};
+
+/** Individual hosts get tiered analytics (Free, Starter, Pro, Business); agents and companies keep the existing screen. */
+const PhoneHostAnalytics = () => {
+  const { user } = useAuth();
+  const tier = clientAnalyticsTier(user as any);
+  if (tier) return <TieredPhoneAnalytics tier={tier} />;
+  return <LegacyHostAnalyticsScreen />;
+};
+
+const TieredPhoneAnalytics = ({ tier }: { tier: AnalyticsTier }) => {
+  const navigation = useNavigation<any>();
+  const { theme } = useTheme();
+  return (
+    <ScreenScrollView style={{ backgroundColor: theme.background }}>
+      <AppHeader title="Analytics" mode="back" role="host" />
+      <View style={{ padding: 16 }}>
+        <HostTieredAnalytics
+          initialTier={tier}
+          onUpgrade={() => navigation.navigate('HostSubscription')}
+          colors={{ bg: theme.background, card: theme.card, ink: theme.text, muted: theme.textSecondary, line: theme.borderLight || '#333', accent: ACCENT, good: GREEN, bad: '#ef4444' }}
+        />
+      </View>
+    </ScreenScrollView>
+  );
+};
+
+const LegacyHostAnalyticsScreen = () => {
   const { user, getHostPlan } = useAuth();
   const navigation = useNavigation<any>();
   const hostPlan = getHostPlan() as HostPlan;

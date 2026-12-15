@@ -58,10 +58,10 @@ describe('plan usage card wiring', () => {
   it('both dashboards render the card with claims and boosts links', () => {
     const app = read('screens/host/HostDashboardScreen.tsx');
     expect(app).toContain('<HostPlanUsageCard');
-    expect(app).toContain("t === 'claims' ? 'PiMatchedGroups' : 'BoostManagement'");
+    expect(app).toContain("t === 'claims' ? 'PiMatchedGroups' : t === 'analytics' ? 'Analytics' : 'BoostManagement'");
     const web = read('screens/web/WebHostDashboardScreen.tsx');
     expect(web).toContain('<HostPlanUsageCard');
-    expect(web).toContain("t === 'claims' ? 'WebGroupMatches' : 'WebBoostManagement'");
+    expect(web).toContain("t === 'claims' ? 'WebGroupMatches' : t === 'analytics' ? 'WebHostAnalytics' : 'WebBoostManagement'");
     const nav = read('navigation/HostTabNavigator.tsx');
     expect(nav).toMatch(/DashboardStack\.Screen name="PiMatchedGroups"/);
     expect(nav).toMatch(/DashboardStack\.Screen name="BoostManagement"/);

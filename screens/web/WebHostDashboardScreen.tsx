@@ -203,7 +203,7 @@ export default function WebHostDashboardScreen() {
         <HostPlanUsageCard
           user={user}
           colors={{ card: H.bg, ink: H.ink, muted: H.ink3, line: H.bg3, accent: '#7C3AED' }}
-          onOpen={(t) => go(t === 'claims' ? 'WebGroupMatches' : 'WebBoostManagement')}
+          onOpen={(t) => go(t === 'claims' ? 'WebGroupMatches' : t === 'analytics' ? 'WebHostAnalytics' : 'WebBoostManagement')}
         />
       </View>
 

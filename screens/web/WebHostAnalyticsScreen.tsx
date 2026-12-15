@@ -9,6 +9,46 @@ import { getOutreachLogForHost } from '../../services/hostOutreachService';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
+import { useNavigation } from '@react-navigation/native';
+import HostTieredAnalytics from '../../components/HostTieredAnalytics';
+import { clientAnalyticsTier } from '../../utils/hostAnalyticsTiers';
+import { canAccessAnalytics } from '../../utils/planGates';
+
+/**
+ * Web analytics, gated exactly like the app: individual hosts get the tiered screen,
+ * agents and companies keep the existing screen behind canAccessAnalytics.
+ */
+export default function WebHostAnalyticsScreen() {
+  const { user, getHostPlan } = useAuth();
+  const nav = useNavigation<any>();
+  const tier = clientAnalyticsTier(user as any);
+  if (tier) {
+    return (
+      <HostShell activeKey="WebHostAnalytics" noPadding>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, gap: 12 }}>
+          <View><H2>Analytics</H2><Sub>Views, saves and inquiries for your listings</Sub></View>
+          <HostTieredAnalytics initialTier={tier} onUpgrade={() => nav.navigate('WebHostSubscription')}
+            colors={{ bg: C.bg2, card: C.bg, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
+        </ScrollView>
+      </HostShell>
+    );
+  }
+  if (!canAccessAnalytics(getHostPlan())) {
+    return (
+      <HostShell activeKey="WebHostAnalytics" noPadding>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, gap: 12 }}>
+          <H2>Analytics</H2>
+          <Card style={{ gap: 8 }}>
+            <H3>Listing Analytics</H3>
+            <Sub>Track views, inquiries, and engagement for all your listings. Included with Pro and above.</Sub>
+            <Button label="See plans" onPress={() => nav.navigate('WebHostSubscription')} />
+          </Card>
+        </ScrollView>
+      </HostShell>
+    );
+  }
+  return <LegacyWebHostAnalytics />;
+}
 
 type RangeKey = '7d' | '30d' | '90d' | '1y';
 const RANGE_DAYS: Record<RangeKey, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365 };
@@ -20,7 +60,7 @@ type ListingLite = { id: string; title: string; rent?: number; is_rented?: boole
 type DayBucket = { date: string; views: number; inquiries: number };
 type TopRow = { id: string; title: string; views: number; inquiries: number; conv: number };
 
-export default function WebHostAnalyticsScreen() {
+function LegacyWebHostAnalytics() {
   const { user } = useAuth();
   const [range, setRange] = useState<RangeKey>('30d');
   const [loading, setLoading] = useState(true);

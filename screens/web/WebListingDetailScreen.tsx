@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { getListing, mapListingToProperty } from '../../services/listingService';
+import { getListing, mapListingToProperty, recordListingView } from '../../services/listingService';
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 import { notify } from './_actions';
@@ -77,6 +77,8 @@ export default function WebListingDetailScreen() {
           }
         } catch { /* ignore — show renter view */ }
         setProperty(p);
+        // Count the view for host analytics (record_listing_view skips the host and keeps one view per renter per day).
+        if (authUser?.id) recordListingView(authUser.id, listingId).catch(() => {});
 
         if (p.hostId) {
           try {

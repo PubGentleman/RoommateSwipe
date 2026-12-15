@@ -700,7 +700,7 @@ export const HostDashboardScreen = () => {
           <HostPlanUsageCard
             user={user}
             colors={{ card: theme.card, ink: theme.text, muted: theme.textMuted, line: theme.border, accent: '#7C3AED' }}
-            onOpen={(t) => navigation.navigate(t === 'claims' ? 'PiMatchedGroups' : 'BoostManagement')}
+            onOpen={(t) => navigation.navigate(t === 'claims' ? 'PiMatchedGroups' : t === 'analytics' ? 'Analytics' : 'BoostManagement')}
           />
         </View>
         {showUpgradeBanner ? (
