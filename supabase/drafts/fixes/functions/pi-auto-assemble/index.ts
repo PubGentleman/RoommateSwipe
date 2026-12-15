@@ -11,7 +11,6 @@ import {
 } from '../_shared/matching/index.ts';
 import { restrictedIdSet } from '../_shared/restricted.ts';
 import { unpaidRenterIdSet } from '../_shared/renterPaywallServer.ts';
-import { GENDER_PREFERENCES_ENABLED } from '../_shared/featureFlags.ts';
 import { GENDER_PREFERENCES_ENABLED, HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
 import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
 // Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.

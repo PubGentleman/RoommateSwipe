@@ -56,7 +56,6 @@ export type WebListing = {
   /** Matching gaps (draft 193). */
   leaseTermsOffered?: string[] | null;
   idealRenterPrefs?: Record<string, any> | null;
-  hostLivesIn?: boolean | null;
   /** Rooms for rent (draft 195, flag on): the listing's room rows; cards say "Rooms from $X", budget uses each room's price. */
   rooms?: ListingRoom[];
   /** True when price shows the per-room line instead of the listing total. */
@@ -177,7 +176,6 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     transitScoreLabel: l.transit_score_label ?? null,
     walkScoreMeta: l.walkscore_meta ?? null,
     roomTypeRaw: l.room_type ?? null,
-    hostLivesIn: l.host_lives_in ?? null,
     listingType: l.listing_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     leaseTerm: l.lease_term ?? null,

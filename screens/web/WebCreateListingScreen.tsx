@@ -27,7 +27,6 @@ import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
-import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
 import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote, openRoomsFor } from '../../utils/roomFlow';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
@@ -785,12 +784,16 @@ export default function WebCreateListingScreen() {
       // Saved on the server from here on: nothing below may show a publish error or keep Review open.
       publishedRef.current = !isEdit || publishedRef.current;
       await saveAboutYou();
-      notify(isEdit ? 'Listing updated' : 'Listing published');
       const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
       notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
-      const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
-      notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
-;
+      if (!isEdit) {
+        clearLocalDraft();
+        // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.
+        setForm(INITIAL);
+        setStep(0);
+        setRoomDrafts([]);
+        setPerRoom(false);
+        loadedHadRoomsRef.current = false;
         setMapCoords(null);
         setError(null);
         setMissingFields([]);
