@@ -82,10 +82,10 @@ describe('host analytics tiers', () => {
     expect(comp).not.toMatch(/rhomeapp\.io|Linking\.openURL/);
   });
   it('draft 183 enforces tiers server side and keeps renter data out', () => {
-    const sql = read('supabase/drafts/fixes/183_host_analytics_tiers.sql');
+    const sql = read('supabase/drafts/fixes/applied/183_host_analytics_tiers.sql');
     expect(sql).toMatch(/revoke all on function public\.host_analytics_for\(uuid, integer\) from public, anon, authenticated/);
     expect(sql).toMatch(/when 'free' then 7|v_max := case/);
     expect(sql).not.toMatch(/\b(gender|age|ethnicity|race|religion|zodiac_sign|date_of_birth|birth_date)\b/i);
-    expect(read('supabase/drafts/fixes/183_host_analytics_tiers.rollback.sql')).toContain('drop table if exists public.listing_analytics_events');
+    expect(read('supabase/drafts/fixes/applied/183_host_analytics_tiers.rollback.sql')).toContain('drop table if exists public.listing_analytics_events');
   });
 });

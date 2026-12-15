@@ -41,10 +41,10 @@ describe('profile picture sync and fallback', () => {
     expect((read('services/messageService.ts').match(/fillAvatarFallbacks\(/g) || []).length).toBe(2);
   });
   it('draft 184 backfills only null avatars and records ids for rollback', () => {
-    const sql = read('supabase/drafts/fixes/184_avatar_url_sync.sql');
+    const sql = read('supabase/drafts/fixes/applied/184_avatar_url_sync.sql');
     expect(sql).toContain("where u.avatar_url is null and p.photos[1] ~* '^https?://'");
     expect(sql).toContain('private.avatar_backfill_184');
-    const rb = read('supabase/drafts/fixes/184_avatar_url_sync.rollback.sql');
+    const rb = read('supabase/drafts/fixes/applied/184_avatar_url_sync.rollback.sql');
     expect(rb).toContain('u.avatar_url = b.new_avatar_url');
     expect(rb).toContain('drop trigger if exists sync_avatar_from_photos');
   });
