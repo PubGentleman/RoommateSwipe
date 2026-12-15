@@ -9,7 +9,7 @@
 import {
   renterTierFromSubscription,
   RENTER_PAYWALL_CONFIG_KEY, RENTER_PLAN_REQUIRED_CODE, RENTER_FEATURE_MIN_TIER,
-  resolveRenterAccess, canUseRenterFeature, renterPlanRequiredMessage, paywalledPiDailyLimit,
+  resolveRenterAccess, canUseRenterFeature, renterPlanRequiredMessage, paywalledPiDailyLimit, countsAsRenterForRoommateGates,
   type RenterAccess, type RenterFeature,
 } from './renterPaywall.ts';
 
@@ -28,12 +28,27 @@ export async function renterPaywallEnabled(admin: any): Promise<boolean> {
   return on;
 }
 
+/** True when a PostgREST / Postgres error means a column does not exist yet (draft 191 not applied). */
+export function isMissingColumnError(err: any): boolean {
+  return !!err && (err.code === '42703' || err.code === 'PGRST204' || /roommate_profile_visible/.test(String(err.message ?? '')));
+}
+
+/**
+ * users.role plus users.roommate_profile_visible (draft 191, branch host-roommate-profile-1214). Works before that column
+ * exists: on "column does not exist" it re-reads role only (= nobody has opted in).
+ */
+export async function readRoleRow(admin: any, userId: string): Promise<{ data: { role?: string | null; roommate_profile_visible?: boolean | null } | null; error: any }> {
+  const first = await admin.from('users').select('role, roommate_profile_visible').eq('id', userId).maybeSingle();
+  if (!first.error || !isMissingColumnError(first.error)) return first;
+  return admin.from('users').select('role').eq('id', userId).maybeSingle();
+}
+
 /** Access for one user, read with a service-role client. */
 export async function getRenterAccess(admin: any, userId: string): Promise<RenterAccess> {
   const enabled = await renterPaywallEnabled(admin);
   if (!enabled) return resolveRenterAccess({ paywallEnabled: false, role: null });
   const [u, staff, sub] = await Promise.all([
-    admin.from('users').select('role').eq('id', userId).maybeSingle(),
+    readRoleRow(admin, userId),
     admin.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
     admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle(),
   ]);
@@ -44,6 +59,7 @@ export async function getRenterAccess(admin: any, userId: string): Promise<Rente
   return resolveRenterAccess({
     paywallEnabled: true,
     role: u.data?.role ?? 'renter',
+    roommateProfileVisible: u.data?.roommate_profile_visible ?? null,
     isStaff: !!staff.data,
     plan: sub.data?.plan, status: sub.data?.status, currentPeriodEnd: sub.data?.current_period_end,
   });
@@ -87,3 +103,19 @@ export async function unpaidRenterIdSet(admin: any, userIds: string[]): Promise<
   for (const r of subs.data || []) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) !== 'free') paid.add(r.user_id);
   return new Set(userIds.filter((id) => !paid.has(id)));
 }
+
+/**
+ * Elite priority placement: which of these candidate ids are on Elite (active / trialing / cancelling in period) while the
+ * switch is ON. Empty set when OFF or on any read error (priority is a ranking nudge, never a gate). Max 300 ids.
+ */
+export async function eliteIdsAmong(admin: any, userIds: string[]): Promise<Set<string>> {
+  const ids = (userIds || []).slice(0, 300);
+  if (!ids.length || !(await renterPaywallEnabled(admin))) return new Set();
+  const { data, error } = await admin.from('subscriptions').select('user_id, plan, status, current_period_end').in('user_id', ids);
+  if (error) return new Set();
+  const out = new Set<string>();
+  for (const r of data || []) if (renterTierFromSubscription(r.plan, r.status, r.current_period_end) === 'elite') out.add(String(r.user_id));
+  return out;
+}
+
+export { countsAsRenterForRoommateGates };

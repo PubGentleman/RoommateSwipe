@@ -87,6 +87,7 @@ import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
+import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
 
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
@@ -1760,6 +1761,9 @@ const RoommatesScreenInner = () => {
           </Pressable>
         </Pressable>
       ) : null}
+
+      {/* Paid renter plans: Plus daily swipes left / Elite unlimited (renders nothing while the switch is OFF). */}
+      <RenterSwipeCounter compact />
 
       {activeFilterChips.length > 0 ? (
         <ScrollView

@@ -10,6 +10,8 @@
  */
 import { PLANS, LEGACY_PLAN_MAP, resolvePlanId, planAllowedForAccount, forbiddenPricingWording, type PlanDef, type PlanId, renterPaidPlanFor, type RenterPaidPlanDef } from './pricing.ts';
 import { renterDayPassEnabled, messageCreditsEnabled } from './renterMonetization.ts';
+import { readRoleRow } from './renterPaywallServer.ts';
+import { countsAsRenterForRoommateGates } from './renterPaywall.ts';
 
 export type BillingCycle = 'monthly' | '3month' | 'annual';
 export const BILLING_CYCLES: BillingCycle[] = ['monthly', '3month', 'annual'];
@@ -196,8 +198,9 @@ export async function resolveRenterPurchase(admin: any, userId: string, body: an
   if (!paywallOn) throw new PurchaseError(RENTERS_FREE_REFUSAL);
   const cycle = String(body?.billingCycle ?? 'monthly');
   if (cycle !== 'monthly') throw new PurchaseError('Renter plans are billed monthly.');
-  const { data: acct } = await admin.from('users').select('role').eq('id', userId).maybeSingle();
-  if ((acct?.role ?? '').toLowerCase() !== 'renter') throw new PurchaseError('Plus and Elite are renter plans. Switch to a renter account to buy one.', 403);
+  // Renters, or hosts who opted into a roommate profile (draft 191; works before that column exists).
+  const { data: acct } = await readRoleRow(admin, userId);
+  if (!countsAsRenterForRoommateGates(acct)) throw new PurchaseError('Plus and Elite are renter plans. Switch to a renter account to buy one.', 403);
   const { data: sub } = await admin.from('subscriptions').select('plan, status, current_period_end').eq('user_id', userId).maybeSingle();
   if (sub && sub.plan !== 'basic' && ['active', 'trialing', 'cancelling', 'past_due'].includes(sub.status)
       && (!sub.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())) {

@@ -11,6 +11,7 @@ import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RenterBlurredPreview, RenterFeatureLock } from './RenterFeatureLock';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import type { RenterFeature, EliteExtra } from '../../supabase/functions/_shared/renterPaywall.ts';
+import { RenterHiddenLikesTeaser } from './RenterHiddenLikesTeaser';
 
 const FEATURES: readonly string[] = ['roommate_swipe', 'roommate_chat', 'groups', 'pi', 'contact_share'];
 
@@ -23,7 +24,16 @@ function RenterGateAreaOn({ reason, mode, children }: { reason: RenterFeature | 
   const ra = useRenterAccess();
   const locked = FEATURES.includes(reason) ? ra.locked(reason as RenterFeature) : ra.eliteLocked(reason as EliteExtra);
   if (ra.loading || !locked) return <>{children}</>;
-  if (mode === 'blur') return <RenterBlurredPreview reason={reason}>{children}</RenterBlurredPreview>;
+  if (mode === 'blur') {
+    if (reason !== 'see_who_liked') return <RenterBlurredPreview reason={reason}>{children}</RenterBlurredPreview>;
+    // Who liked you: the count is shown (names stay hidden server-side until Elite).
+    return (
+      <View style={{ flex: 1 }}>
+        <RenterHiddenLikesTeaser />
+        <RenterBlurredPreview reason={reason}>{children}</RenterBlurredPreview>
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
       <RenterFeatureLock reason={reason} />

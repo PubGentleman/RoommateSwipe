@@ -49,6 +49,7 @@ import { getAvailableGroups } from '../../services/piAutoMatchService';
 import { useTheme } from '@/hooks/useTheme';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
+import { fetchDirectUnreadCounts, sumCounts } from '../../services/renterEliteService';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -242,13 +243,8 @@ export const HostDashboardScreen = () => {
       const matchIds = (myMatches || []).map((m: any) => m.id);
 
       if (matchIds.length > 0) {
-        const { count: unreadCount } = await supabase
-          .from('messages')
-          .select('id', { count: 'exact', head: true })
-          .in('match_id', matchIds)
-          .eq('read', false)
-          .neq('sender_id', user.id);
-        unreadMessages = unreadCount || 0;
+        // Same count as before; also honours readers' positions when a renter's read receipt is held back (draft 02).
+        unreadMessages = sumCounts(await fetchDirectUnreadCounts(user.id, matchIds));
       }
     } catch {
       const allConvos = await StorageService.getConversations();

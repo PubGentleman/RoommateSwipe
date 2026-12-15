@@ -10,6 +10,8 @@ import { validatePiOutput } from '../_shared/matching/index.ts';
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
 import { isRestrictedUser } from '../_shared/restricted.ts';
+import { eliteIdsAmong } from '../_shared/renterPaywallServer.ts';
+import { promotePriority } from '../_shared/renterPaywall.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -176,9 +178,13 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
         .map((adj: any) => ({ ...adj, user_id: reg.resolve(adj.user_id) }));
     }
 
+    // Paid renter plans: Elite profiles get priority placement (moved up a few places; empty set while the switch is OFF).
+    const eliteIds = await eliteIdsAmong(supabase, resolvedCandidateIds);
+    const withPriority = (ids: string[]) => (eliteIds.size ? promotePriority(ids, (id: string) => eliteIds.has(id)) : ids);
+
     if (!result?.ranked_ids || !Array.isArray(result.ranked_ids)) {
       return jsonResponse({
-        ranked_ids: resolvedCandidateIds,
+        ranked_ids: withPriority(resolvedCandidateIds),
         adjustments: [],
         fallback: true,
       });
@@ -189,6 +195,7 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
     const missingIds = resolvedCandidateIds.filter((id: string) => !result.ranked_ids.includes(id));
     result.ranked_ids = [...result.ranked_ids, ...missingIds];
     result.adjustments = (result.adjustments || []).slice(0, 5);
+    result.ranked_ids = withPriority(result.ranked_ids);
 
     await Promise.all([
       supabase.from('pi_deck_rankings').insert({

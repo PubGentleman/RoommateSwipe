@@ -22,6 +22,10 @@
 -- Entitlement = REAL stored plan, never BETA_MODE: subscriptions.plan in (plus, elite) AND (status in (active, trialing)
 -- OR (status = 'cancelling' AND current_period_end in the future)). Exempt: staff (public.admin_users via private.is_staff)
 -- and every non-renter account (hosts / agents / companies). The DB cannot see BETA_MODE (a client constant) at all.
+-- Renter = users.role 'renter' OR (role 'host' AND users.roommate_profile_visible = true): hosts who opted into a roommate profile
+-- (draft 191, branch host-roommate-profile-1214, NOT applied) count as renters for every roommate gate. Until draft 191 adds the
+-- column, private.is_renter() reads it through to_jsonb(row) ->> 'roommate_profile_visible', which is simply NULL (= not opted
+-- in), so this file applies and works with or without that column. Integration point: private.is_renter().
 --
 -- Errors: SQLSTATE P0001, message starts with 'rhome_renter_plan_required' (or 'rhome_renter_group_limit'), hint = the marker.
 -- The app recognizes the marker (supabase/functions/_shared/renterPaywall.ts isRenterPlanRequiredError) and opens the paywall.
@@ -36,13 +40,26 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((select c.value from public.app_config c where c.key = 'renter_paywall_enabled'), false);
 $$;
 
+-- Renter for the roommate gates: role 'renter', or a host who opted into a roommate profile (draft 191). The column is read
+-- through to_jsonb so this compiles and runs before draft 191 adds it (missing column = NULL = not opted in).
+create or replace function private.is_renter(p_uid uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.users u
+     where u.id = p_uid
+       and (lower(coalesce(u.role, '')) = 'renter'
+            or (lower(coalesce(u.role, '')) = 'host'
+                and coalesce((to_jsonb(u) ->> 'roommate_profile_visible')::boolean, false)))
+  );
+$$;
+
 -- 'exempt' | 'free' | 'plus' | 'elite'
 create or replace function private.renter_tier(p_uid uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select case
     when p_uid is null then 'exempt'
     when private.is_staff(p_uid) then 'exempt'
-    when coalesce((select lower(u.role) from public.users u where u.id = p_uid), 'renter') <> 'renter' then 'exempt'
+    when exists (select 1 from public.users u where u.id = p_uid) and not private.is_renter(p_uid) then 'exempt'
     else coalesce((
       select case when lower(s.plan) in ('elite', 'renter_elite') then 'elite' else 'plus' end
         from public.subscriptions s
@@ -75,9 +92,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
-create or replace function private.is_renter(p_uid uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.users u where u.id = p_uid and lower(coalesce(u.role, '')) = 'renter');
+-- Roommate swipes today (New York day): the Plus 50/day cap and the app's swipe counter use the same count.
+create or replace function private.renter_swipes_today(p_uid uuid)
+returns integer language sql stable security definer set search_path = '' as $$
+  select count(*)::integer from public.interest_cards ic
+   where ic.sender_id = p_uid and ic.listing_id is null
+     and ic.created_at >= (date_trunc('day', now() at time zone 'America/New_York') at time zone 'America/New_York');
 $$;
 
 -- 1) roommate swiping / matching -------------------------------------------------------------------------------------
@@ -90,9 +110,7 @@ begin
     perform private.assert_renter_plan(new.sender_id, 'Roommate swiping and matching');
     -- Plus: 50 roommate swipes a day (New York day). Elite: unlimited.
     if private.renter_tier(new.sender_id) = 'plus' then
-      select count(*) into v_today from public.interest_cards ic
-       where ic.sender_id = new.sender_id and ic.listing_id is null
-         and ic.created_at >= (date_trunc('day', now() at time zone 'America/New_York') at time zone 'America/New_York');
+      v_today := private.renter_swipes_today(new.sender_id);
       if v_today >= 50 then
         raise exception 'rhome_renter_swipe_limit: Rhome Plus includes 50 roommate swipes a day. Elite is unlimited.'
           using errcode = 'P0001', hint = 'rhome_renter_swipe_limit';
@@ -121,17 +139,21 @@ create trigger renter_paywall_guard before insert on public.super_interests
 -- 2) roommate 1:1 chats (never listing / host / support chats) -------------------------------------------------------
 create or replace function private.renter_paywall_messages()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_m record; v_other uuid; v_other_ht text;
+declare v_m record; v_other uuid; v_other_ht text; v_host_side boolean;
 begin
   if not private.renter_paywall_on() then return new; end if;
   if tg_op = 'UPDATE' and new.content is not distinct from old.content then return new; end if;
-  select m.user_id_1, m.user_id_2, m.listing_id, m.is_support_thread into v_m from public.matches m where m.id = new.match_id;
+  select m.user_id_1, m.user_id_2, m.listing_id, m.is_support_thread, m.match_type into v_m from public.matches m where m.id = new.match_id;
   if not found then return new; end if;
   if v_m.listing_id is not null or coalesce(v_m.is_support_thread, false) then return new; end if;
   v_other := case when v_m.user_id_1 = new.sender_id then v_m.user_id_2 else v_m.user_id_1 end;
   if not private.is_renter(v_other) then return new; end if;                              -- talking to a host / agent: free
   select u.host_type into v_other_ht from public.users u where u.id = v_other;
   if coalesce(v_other_ht, 'individual') not in ('individual', 'none') then return new; end if;
+  -- A host with a roommate profile counts as a renter only in roommate matches (from the deck: 'mutual' / 'super_interest').
+  -- A cold thread with a host (match_type 'cold') is host contact and stays free, whichever side writes.
+  select bool_or(lower(coalesce(u.role, '')) = 'host') into v_host_side from public.users u where u.id in (new.sender_id, v_other);
+  if coalesce(v_host_side, false) and coalesce(v_m.match_type, 'cold') not in ('mutual', 'super_interest') then return new; end if;
   perform private.assert_renter_plan(new.sender_id, 'Roommate chats');
   return new;
 end $$;
@@ -229,15 +251,22 @@ create trigger renter_paywall_guard before insert on public.group_join_requests
   for each row execute function private.renter_paywall_group_join_requests();
 
 -- The app may read its own tier (one round trip, same rule as the triggers). Returns 'exempt' | 'free' | 'plus' | 'elite'.
+-- Also returns today's roommate swipe count and the cap (Plus 50, Elite/exempt null = unlimited) for the app's swipe counter.
 create or replace function public.my_renter_access()
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('enabled', private.renter_paywall_on(), 'tier', private.renter_tier((select auth.uid())));
+  with me as (select (select auth.uid()) as uid), t as (select private.renter_tier(me.uid) as tier, me.uid from me)
+  select jsonb_build_object(
+    'enabled', private.renter_paywall_on(),
+    'tier', t.tier,
+    'swipes_today', case when private.renter_paywall_on() and t.tier in ('plus', 'elite') then private.renter_swipes_today(t.uid) else 0 end,
+    'swipe_limit', case when private.renter_paywall_on() and t.tier = 'plus' then 50 end)
+  from t;
 $$;
 revoke all on function public.my_renter_access() from public, anon;
 grant execute on function public.my_renter_access() to authenticated;
 
 revoke all on function private.renter_paywall_on(), private.renter_tier(uuid), private.assert_renter_plan(uuid, text),
-  private.is_roommate_group(uuid), private.is_renter(uuid) from public, anon, authenticated;
+  private.is_roommate_group(uuid), private.is_renter(uuid), private.renter_swipes_today(uuid) from public, anon, authenticated;
 
 commit;
 

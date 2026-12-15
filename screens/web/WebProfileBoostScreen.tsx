@@ -20,6 +20,7 @@ import {
 } from '../../services/superInterestCreditsService';
 import { C, R, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
+import { EliteBoostCard } from '../../components/renterPaywall/EliteBoostCard';
 
 /**
  * Renter "Boost your profile" (Errol, Dec 7 2026). Web only buys through Stripe Checkout.
@@ -151,6 +152,9 @@ export default function WebProfileBoostScreen() {
                 <Sub style={{ marginTop: 6 }}>Until {boostedUntil.toLocaleString()}. Buying again adds time to the end.</Sub>
               </Card>
             ) : null}
+
+            {/* Paid renter plans: Elite's free boost each month (nothing renders while the switch is OFF). */}
+            <EliteBoostCard onClaimed={load} />
 
             <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 18 }}>
               {BOOST_TYPES.map((t) => {

@@ -108,13 +108,17 @@ export interface RenterPaidPlanDef {
   undoLastSwipe: boolean;
   seeWhoLiked: boolean;
   freeBoostsPerMonth: number;
+  /** Length of the plan's free monthly profile boost (hours; 0 = none). Same 24h 'quick' boost the renter boost catalog sells. */
+  freeBoostHours: number;
+  /** Priority placement: how many places an entitled profile may move up in other renters' decks (0 = none). */
+  priorityLift: number;
   filters: 'basic' | 'advanced';
   readReceipts: boolean;
 }
 /** FINAL split approved by Errol, Dec 14 2026 11:31 PM ET. */
 export const RENTER_PAID_PLANS: Record<RenterPaidPlanId, RenterPaidPlanDef> = {
-  renter_plus: { id: 'renter_plus', tier: 'plus', label: 'Rhome Plus', monthlyCents: 1499, appleProductId: 'rhome_plus_monthly', dailyRoommateSwipes: 50, activeRoommateGroups: 1, piPerDay: 25, piInsight: 'highlights', compatibilityBreakdown: false, priority: false, undoLastSwipe: false, seeWhoLiked: false, freeBoostsPerMonth: 0, filters: 'basic', readReceipts: false },
-  renter_elite: { id: 'renter_elite', tier: 'elite', label: 'Rhome Elite', monthlyCents: 2999, appleProductId: 'rhome_elite_monthly', dailyRoommateSwipes: -1, activeRoommateGroups: -1, piPerDay: 200, piInsight: 'full', compatibilityBreakdown: true, priority: true, undoLastSwipe: true, seeWhoLiked: true, freeBoostsPerMonth: 1, filters: 'advanced', readReceipts: true },
+  renter_plus: { id: 'renter_plus', tier: 'plus', label: 'Rhome Plus', monthlyCents: 1499, appleProductId: 'rhome_plus_monthly', dailyRoommateSwipes: 50, activeRoommateGroups: 1, piPerDay: 25, piInsight: 'highlights', compatibilityBreakdown: false, priority: false, undoLastSwipe: false, seeWhoLiked: false, freeBoostsPerMonth: 0, freeBoostHours: 0, priorityLift: 0, filters: 'basic', readReceipts: false },
+  renter_elite: { id: 'renter_elite', tier: 'elite', label: 'Rhome Elite', monthlyCents: 2999, appleProductId: 'rhome_elite_monthly', dailyRoommateSwipes: -1, activeRoommateGroups: -1, piPerDay: 200, piInsight: 'full', compatibilityBreakdown: true, priority: true, undoLastSwipe: true, seeWhoLiked: true, freeBoostsPerMonth: 1, freeBoostHours: 24, priorityLift: 3, filters: 'advanced', readReceipts: true },
 };
 export function renterPaidPlanFor(raw: string | null | undefined): RenterPaidPlanDef | null {
   const r = String(raw ?? '').trim().toLowerCase();

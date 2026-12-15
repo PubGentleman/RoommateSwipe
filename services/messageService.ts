@@ -7,6 +7,7 @@ import { checkMessageText, friendlyMessageError } from '../utils/messageLimits';
 import { fetchMyUserRow } from '../lib/publicColumns';
 import { displayNameOf } from '../utils/displayName';
 import { assertRoommateChatAllowed } from './renterPaywallService';
+import { fetchDirectUnreadCounts, sumCounts } from './renterEliteService';
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
@@ -61,18 +62,15 @@ export async function getConversations(userId: string) {
 
   const matchIds = matches.map((m: any) => m.id);
 
-  const [lastMsgsResult, unreadResult] = await Promise.all([
+  const [lastMsgsResult, unreadByMatch] = await Promise.all([
     supabase
       .from('messages')
       .select('id, content, created_at, sender_id, match_id')
       .in('match_id', matchIds)
       .order('created_at', { ascending: false }),
-    supabase
-      .from('messages')
-      .select('match_id', { count: 'exact' })
-      .in('match_id', matchIds)
-      .neq('sender_id', userId)
-      .eq('read', false),
+    // Paid renter plans (draft 02): counts the reader's own read position when a non-Elite sender's receipt is held back.
+    // Falls back to the old "read = false" query before draft 02 is applied; same numbers while the switch is OFF.
+    fetchDirectUnreadCounts(userId, matchIds),
   ]);
 
   const lastMsgByMatch = new Map<string, any>();
@@ -82,10 +80,6 @@ export async function getConversations(userId: string) {
     }
   }
 
-  const unreadByMatch = new Map<string, number>();
-  for (const row of (unreadResult.data || [])) {
-    unreadByMatch.set(row.match_id, (unreadByMatch.get(row.match_id) || 0) + 1);
-  }
 
   await fillAvatarFallbacks(matches.map((m: any) => (m.user_id_1 === userId ? m.user2 : m.user1)));
 
@@ -347,6 +341,26 @@ export function subscribeToMessages(matchId: string, onMessage: (message: any) =
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+/**
+ * Read-state changes on one direct chat's messages (paid renter plans: Elite read receipts on web). Server side, a read
+ * only lands on a message when its sender may see receipts (draft 02, renter_paywall_receipts), so every UPDATE that
+ * arrives here is one the sender is allowed to see.
+ */
+export function subscribeToMessageReads(matchId: string, onRead: (row: { id: string; read?: boolean; read_at?: string | null }) => void) {
+  const channel = supabase
+    .channel(`match-reads-${matchId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'messages', filter: `match_id=eq.${matchId}` },
+      (payload) => {
+        const row = payload.new as any;
+        if (row?.id) onRead({ id: row.id, read: row.read, read_at: row.read_at ?? null });
+      }
+    )
+    .subscribe();
+  return () => { supabase.removeChannel(channel); };
 }
 
 export function subscribeToAllMessages(userId: string, onUpdate: () => void) {
@@ -728,7 +742,7 @@ export async function getUnreadMessageCount(userId: string): Promise<number> {
     const groupIds = (memberships || []).map((g: any) => g.group_id);
     const [direct, group] = await Promise.all([
       matchIds.length
-        ? supabase.from('messages').select('id', { count: 'exact', head: true }).in('match_id', matchIds).neq('sender_id', userId).eq('read', false)
+        ? fetchDirectUnreadCounts(userId, matchIds).then((m) => ({ count: sumCounts(m) }))
         : Promise.resolve({ count: 0 } as any),
       groupIds.length
         ? supabase.from('group_messages').select('id', { count: 'exact', head: true }).in('group_id', groupIds).neq('sender_id', userId)

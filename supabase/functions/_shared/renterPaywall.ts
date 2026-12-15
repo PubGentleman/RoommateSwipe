@@ -25,7 +25,9 @@
  *   'cancelling' = auto-renew turned off but already paid through the period end (RevenueCat CANCELLATION / Stripe
  *   cancel_at_period_end), so the renter keeps what they paid for. past_due / cancelled / expired / basic = free.
  * Plus vs Elite: FINAL split approved by Errol Dec 14 2026 11:31 PM ET (see RENTER_TIER_LIMITS).
- * Exempt: staff (public.admin_users), and every non-renter account (hosts, agents, companies: host plans unchanged).
+ * Exempt: staff (public.admin_users), and every non-renter account (hosts, agents, companies: host plans unchanged),
+ * EXCEPT a host who opted into a roommate profile (users.roommate_profile_visible = true, draft 191 on branch
+ * host-roommate-profile-1214): they count as a renter for every roommate gate (countsAsRenterForRoommateGates below).
  */
 
 import { RENTER_PAID_PLANS, type RenterPaidPlanDef } from './pricing.ts';
@@ -36,6 +38,9 @@ export const RENTER_PLAN_REQUIRED_CODE = 'renter_plan_required';
 export const RENTER_PLAN_REQUIRED_MARKER = 'rhome_renter_plan_required';
 export const RENTER_GROUP_LIMIT_MARKER = 'rhome_renter_group_limit';
 export const RENTER_SWIPE_LIMIT_MARKER = 'rhome_renter_swipe_limit';
+/** Elite-only server refusals (undo, monthly boost). */
+export const RENTER_ELITE_REQUIRED_MARKER = 'rhome_renter_elite_required';
+export const ELITE_BOOST_USED_MARKER = 'rhome_elite_boost_used';
 
 export type RenterFeature = 'roommate_swipe' | 'roommate_chat' | 'groups' | 'pi' | 'contact_share';
 export type RenterTier = 'free' | 'plus' | 'elite';
@@ -73,7 +78,7 @@ export type TierLimits = Omit<RenterPaidPlanDef, 'id' | 'tier' | 'label' | 'mont
 const limitsOf = ({ id: _i, tier: _t, label: _l, monthlyCents: _m, appleProductId: _a, ...rest }: RenterPaidPlanDef): TierLimits => rest;
 /** FINAL Plus vs Elite split (Errol, Dec 14 2026 11:31 PM ET). -1 = unlimited. Values come from pricing.ts RENTER_PAID_PLANS. */
 export const RENTER_TIER_LIMITS: Record<RenterTier, TierLimits> = {
-  free: { dailyRoommateSwipes: 0, activeRoommateGroups: 0, piPerDay: 0, piInsight: 'none', compatibilityBreakdown: false, priority: false, undoLastSwipe: false, seeWhoLiked: false, freeBoostsPerMonth: 0, filters: 'none', readReceipts: false },
+  free: { dailyRoommateSwipes: 0, activeRoommateGroups: 0, piPerDay: 0, piInsight: 'none', compatibilityBreakdown: false, priority: false, undoLastSwipe: false, seeWhoLiked: false, freeBoostsPerMonth: 0, freeBoostHours: 0, priorityLift: 0, filters: 'none', readReceipts: false },
   plus: limitsOf(RENTER_PAID_PLANS.renter_plus),
   elite: limitsOf(RENTER_PAID_PLANS.renter_elite),
 };
@@ -142,9 +147,24 @@ export function renterTierFromSubscription(
   return 'free';
 }
 
+/**
+ * INTEGRATION POINT with branch host-roommate-profile-1214 (supabase/functions/_shared/hostRoommate.ts, not merged here):
+ * same rule and same name as countsAsRenterForRoommateGates there. A renter, or a host who opted into a roommate profile
+ * (users.roommate_profile_visible, draft 191, not applied yet; missing column = not opted in), counts as a renter for every
+ * roommate gate. When that branch lands, this can re-export the hostRoommate.ts version; the SQL twin is private.is_renter().
+ */
+export function countsAsRenterForRoommateGates(user: { role?: string | null; roommateProfileVisible?: boolean | null; roommate_profile_visible?: boolean | null } | null | undefined): boolean {
+  if (!user) return false;
+  const role = String(user.role ?? '').toLowerCase();
+  if (role === 'renter') return true;
+  return role === 'host' && (user.roommateProfileVisible === true || user.roommate_profile_visible === true);
+}
+
 export interface RenterAccessInput {
   paywallEnabled: boolean;
   role: string | null | undefined;
+  /** users.roommate_profile_visible (draft 191). Undefined/null when the column does not exist yet. */
+  roommateProfileVisible?: boolean | null;
   isStaff?: boolean;
   plan?: string | null;
   status?: string | null;
@@ -162,7 +182,7 @@ export type RenterAccess = {
 export function resolveRenterAccess(i: RenterAccessInput): RenterAccess {
   const tier = renterTierFromSubscription(i.plan, i.status, i.currentPeriodEnd, i.now);
   if (!i.paywallEnabled) return { gated: false, tier, exempt: 'paywall_off' };
-  if (String(i.role ?? 'renter').toLowerCase() !== 'renter') return { gated: false, tier, exempt: 'not_renter' };
+  if (!countsAsRenterForRoommateGates({ role: i.role ?? 'renter', roommateProfileVisible: i.roommateProfileVisible })) return { gated: false, tier, exempt: 'not_renter' };
   if (i.isStaff) return { gated: false, tier, exempt: 'staff' };
   return { gated: true, tier, exempt: null };
 }
@@ -207,6 +227,18 @@ export function isRenterSwipeLimitError(e: any): boolean {
   return parts.includes(RENTER_SWIPE_LIMIT_MARKER);
 }
 
+export function isRenterEliteRequiredError(e: any): boolean {
+  if (!e) return false;
+  const parts = [e.message, e.hint, e.details].map((x) => String(x ?? '')).join(' ');
+  return parts.includes(RENTER_ELITE_REQUIRED_MARKER);
+}
+
+export function isEliteBoostUsedError(e: any): boolean {
+  if (!e) return false;
+  const parts = [e.message, e.hint, e.details].map((x) => String(x ?? '')).join(' ');
+  return parts.includes(ELITE_BOOST_USED_MARKER);
+}
+
 export function isRenterGroupLimitError(e: any): boolean {
   if (!e) return false;
   const parts = [e.message, e.hint, e.details].map((x) => String(x ?? '')).join(' ');
@@ -230,4 +262,54 @@ export function isRoommateChat(f: RenterChatFacts): boolean {
   const hostish = (r?: string | null, h?: string | null) => r === 'host' || r === 'agent' || r === 'company' || (!!h && h !== 'individual' && h !== 'none');
   if (hostish(f.selfRole, f.selfHostType) || hostish(f.otherRole, f.otherHostType)) return false;
   return f.selfRole === 'renter' && f.otherRole === 'renter';
+}
+
+// ---- Elite features (Dec 15 2026) ---------------------------------------------------------------------------------------
+
+/** Places an Elite profile may move up in someone else's roommate deck (from pricing.ts). */
+export const ELITE_PRIORITY_LIFT = RENTER_PAID_PLANS.renter_elite.priorityLift;
+/** Hours of the Elite monthly free profile boost (from pricing.ts). */
+export const ELITE_MONTHLY_BOOST_HOURS = RENTER_PAID_PLANS.renter_elite.freeBoostHours;
+
+/**
+ * Priority placement (Elite). Stable: each priority item moves up by at most `lift` places, never above `floor` (e.g. the
+ * boosted block at the front) and never above an earlier priority item, so the ranker's order is otherwise kept and hard
+ * filters still apply (only already-qualified candidates are reordered). Used by the deck (app) and pi-rerank-deck (server).
+ */
+export function promotePriority<T>(items: readonly T[], isPriority: (item: T) => boolean, lift: number = ELITE_PRIORITY_LIFT, floor: number = 0): T[] {
+  const out: T[] = [];
+  let lastPriority = -1;
+  for (const item of items) {
+    if (lift > 0 && isPriority(item)) {
+      const at = Math.max(out.length - lift, floor, lastPriority + 1, 0);
+      out.splice(Math.min(at, out.length), 0, item);
+      lastPriority = Math.min(at, out.length - 1);
+    } else {
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+export interface RenterSwipeUsage { swipesToday: number; swipeLimit: number | null }
+
+/**
+ * Daily swipe counter text: Plus "37 of 50 swipes left today", Elite "Unlimited swipes". Null when no counter applies
+ * (switch OFF, exempt account, or a free renter, whose deck is locked).
+ */
+export function swipeCounterLabel(access: RenterAccess, usage: RenterSwipeUsage | null | undefined): string | null {
+  if (!access.gated || access.tier === 'free') return null;
+  const limit = RENTER_TIER_LIMITS[access.tier].dailyRoommateSwipes;
+  if (limit === -1) return 'Unlimited swipes';
+  const used = Math.max(0, Math.floor(usage?.swipesToday ?? 0));
+  const left = Math.max(0, limit - used);
+  return left + ' of ' + limit + ' swipes left today';
+}
+
+/** Swipes left today (null = unlimited / not applicable). */
+export function swipesLeft(access: RenterAccess, usage: RenterSwipeUsage | null | undefined): number | null {
+  if (!access.gated || access.tier === 'free') return null;
+  const limit = RENTER_TIER_LIMITS[access.tier].dailyRoommateSwipes;
+  if (limit === -1) return null;
+  return Math.max(0, limit - Math.max(0, Math.floor(usage?.swipesToday ?? 0)));
 }

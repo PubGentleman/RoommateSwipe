@@ -7,7 +7,8 @@ import type { RenterFeature, EliteExtra } from '../supabase/functions/_shared/re
 export type PaywallReason = RenterFeature | EliteExtra | 'swipe_limit' | 'group_limit';
 type Listener = (reason: PaywallReason) => void;
 const listeners = new Set<Listener>();
-const changeListeners = new Set<() => void>();
+export type RenterAccessChange = 'access' | 'usage';
+const changeListeners = new Set<(kind: RenterAccessChange) => void>();
 
 export function onRenterPaywallRequest(l: Listener): () => void {
   listeners.add(l);
@@ -20,14 +21,15 @@ export function requestRenterPaywall(reason: PaywallReason): void {
   }
 }
 
-export function onRenterAccessChanged(l: () => void): () => void {
+/** 'access' = plan may have changed (re-read from the server); 'usage' = local swipe count changed (no network). */
+export function onRenterAccessChanged(l: (kind: RenterAccessChange) => void): () => void {
   changeListeners.add(l);
   return () => { changeListeners.delete(l); };
 }
 
-export function notifyRenterAccessChanged(): void {
+export function notifyRenterAccessChanged(kind: RenterAccessChange = 'access'): void {
   for (const l of Array.from(changeListeners)) {
-    try { l(); } catch { /* ignore */ }
+    try { l(kind); } catch { /* ignore */ }
   }
 }
 

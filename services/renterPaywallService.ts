@@ -11,9 +11,10 @@ import { supabase } from '../lib/supabase';
 import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
 import {
   canUseRenterFeature, canUseEliteExtra, renterPlanRequiredMessage, isRenterPlanRequiredError,
-  RENTER_PLAN_REQUIRED_CODE, isRoommateChat, type RenterAccess, type RenterFeature, type RenterTier, type EliteExtra,
+  RENTER_PLAN_REQUIRED_CODE, isRoommateChat, countsAsRenterForRoommateGates,
+  type RenterAccess, type RenterFeature, type RenterTier, type EliteExtra, type RenterSwipeUsage,
 } from '../supabase/functions/_shared/renterPaywall.ts';
-import { requestRenterPaywall } from '../utils/renterPaywallEvents';
+import { requestRenterPaywall, notifyRenterAccessChanged } from '../utils/renterPaywallEvents';
 
 export const NOT_GATED: RenterAccess = { gated: false, tier: 'free', exempt: 'paywall_off' };
 
@@ -27,6 +28,23 @@ const defaultDeps: RenterAccessDeps = {
 const TTL_MS = 60_000;
 let cache: { at: number; userId: string; access: RenterAccess } | null = null;
 export function clearRenterAccessCache() { cache = null; }
+
+/** Today's roommate swipes (from my_renter_access) for the Plus counter; kept current locally between server reads. */
+let swipeUsage: RenterSwipeUsage | null = null;
+export function getRenterSwipeUsage(): RenterSwipeUsage | null { return swipeUsage; }
+export function usageFromRpc(data: any): RenterSwipeUsage | null {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || row.enabled !== true) return null;
+  const n = Number(row.swipes_today);
+  const lim = row.swipe_limit == null ? null : Number(row.swipe_limit);
+  return { swipesToday: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, swipeLimit: lim != null && Number.isFinite(lim) ? lim : null };
+}
+/** After a swipe (+1) or an undo (-1) succeeds. No-op while OFF or before the first server read. */
+export function noteRenterSwipe(delta: 1 | -1, enabled: boolean = RENTER_PAYWALL_ENABLED): void {
+  if (!enabled || !swipeUsage) return;
+  swipeUsage = { ...swipeUsage, swipesToday: Math.max(0, swipeUsage.swipesToday + delta) };
+  notifyRenterAccessChanged('usage');
+}
 
 export function accessFromRpc(data: any): RenterAccess {
   const row = Array.isArray(data) ? data[0] : data;
@@ -44,6 +62,7 @@ export async function getRenterAccess(userId: string | null | undefined, opts: {
   const { data, error } = await (opts.deps ?? defaultDeps).rpc();
   // Missing RPC (draft not applied) or any read error: the server is not enforcing, so do not gate (no silent degradation either way).
   const access = error ? NOT_GATED : accessFromRpc(data);
+  swipeUsage = error ? null : usageFromRpc(data);
   cache = { at: Date.now(), userId, access };
   return access;
 }
@@ -100,6 +119,18 @@ export interface ChatFactsDeps {
   isRoommateScope: (userId: string, scope: ChatScope) => Promise<boolean>;
 }
 
+/** id, role, host_type and roommate_profile_visible (draft 191). Before that column exists, re-reads without it. */
+export async function fetchRoleRows(ids: string[]): Promise<any[]> {
+  const first = await supabase.from('users').select('id,role,host_type,roommate_profile_visible').in('id', ids);
+  if (!first.error) return (first.data as any[]) || [];
+  const err: any = first.error;
+  if (err?.code === '42703' || /roommate_profile_visible/.test(String(err?.message ?? ''))) {
+    const again = await supabase.from('users').select('id,role,host_type').in('id', ids);
+    return (again.data as any[]) || [];
+  }
+  return [];
+}
+
 async function defaultIsRoommateScope(userId: string, scope: ChatScope): Promise<boolean> {
   if ('groupId' in scope) {
     const { data: g } = await supabase.from('groups').select('host_id, created_by_agent, agent_assembled, type').eq('id', scope.groupId).maybeSingle();
@@ -110,22 +141,25 @@ async function defaultIsRoommateScope(userId: string, scope: ChatScope): Promise
   let otherId: string | null = null;
   let hasListing = false;
   let isSupport = false;
+  let matchType: string | null = 'cold';
   if ('matchId' in scope) {
-    const { data: m } = await supabase.from('matches').select('user_id_1,user_id_2,listing_id,is_support_thread').eq('id', scope.matchId).maybeSingle();
+    const { data: m } = await supabase.from('matches').select('user_id_1,user_id_2,listing_id,is_support_thread,match_type').eq('id', scope.matchId).maybeSingle();
     if (!m) return false;
     const row = m as any;
     otherId = row.user_id_1 === userId ? row.user_id_2 : row.user_id_1;
     hasListing = !!row.listing_id;
     isSupport = !!row.is_support_thread;
+    matchType = row.match_type ?? 'cold';
   } else {
     otherId = scope.recipientId;
   }
   if (hasListing || isSupport || !otherId) return false;
-  const { data: users } = await supabase.from('users').select('id,role,host_type').in('id', [userId, otherId]);
-  const list = (users as any[]) || [];
+  const list = await fetchRoleRows([userId, otherId]);
   const me = list.find((u) => u.id === userId);
   const other = list.find((u) => u.id === otherId);
-  return isRoommateChat({ selfRole: me?.role ?? null, otherRole: other?.role ?? null, selfHostType: me?.host_type ?? null, otherHostType: other?.host_type ?? null });
+  // A host with a roommate profile (draft 191) counts as a renter here, as in the SQL trigger, except in a cold thread (host contact).
+  const asRenter = (u: any) => (countsAsRenterForRoommateGates(u) && !(String(u?.role) === 'host' && matchType === 'cold') ? 'renter' : u?.role ?? null);
+  return isRoommateChat({ selfRole: asRenter(me), otherRole: asRenter(other), selfHostType: me?.host_type ?? null, otherHostType: other?.host_type ?? null });
 }
 
 /**
