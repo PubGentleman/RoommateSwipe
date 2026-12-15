@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -56,6 +56,8 @@ function fmtLoc(p: Property) {
 export default function WebListingDetailScreen() {
   const route = useRoute<R>();
   const nav = useNavigation<any>();
+  // Phone-width web: stack the sidebar under the details instead of squeezing a fixed 340px column beside them.
+  const narrow = useWindowDimensions().width < 900;
   const { listingId } = route.params || ({} as any);
   const { user: authUser } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
@@ -171,8 +173,8 @@ export default function WebListingDetailScreen() {
 
   return (
     <WebPage>
-      <View style={st.row}>
-        <View style={st.left}>
+      <View style={[st.row, narrow && { flexDirection: 'column', gap: 16 }]}>
+        <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
           <View style={[st.hero, { backgroundColor: heroGrad[0] } as any, { backgroundImage: `linear-gradient(135deg, ${heroGrad[0]}, ${heroGrad[1]})` } as any]}>
             {photos[activePhoto] ? (
               <Image source={{ uri: photos[activePhoto] }} style={st.heroImg} resizeMode="cover" />
@@ -308,8 +310,8 @@ export default function WebListingDetailScreen() {
           </Card>
         </View>
 
-        <View style={st.right}>
-          <Card style={{ padding: 20, position: 'sticky' as any, top: 88 }}>
+        <View style={[st.right, narrow && { width: '100%' }]}>
+          <Card style={narrow ? { padding: 20 } : { padding: 20, position: 'sticky' as any, top: 88 }}>
             <Text style={st.price}>{roomsPrice ?? fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
             <ApartmentFitRow result={myFitResult} compact ink={C.ink2} muted={C.ink3} />
