@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Platform, Pressable, Text, Modal, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, StyleSheet, Platform, Pressable, Text, ScrollView } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
@@ -78,7 +77,7 @@ export function selectedOptionIndex(options: { value: number }[], value: number)
 
 const isWeb = Platform.OS === 'web';
 const OPTION_ROW_HEIGHT = 50;
-const SHEET_LIST_MAX_HEIGHT = 380;
+const INLINE_LIST_MAX_HEIGHT = 260;
 
 interface WebSpinnerProps {
   options: { label: string; value: number }[];
@@ -131,12 +130,14 @@ interface SpinnerPickerProps {
 
 /**
  * Native (iOS + Android): a tappable field showing the current value + chevron.
- * Tapping opens a bottom-sheet list. This replaces the iOS UIPickerView wheel, whose
+ * Tapping expands an inline scrollable option list directly under the field (not a
+ * Modal: these pickers are also used inside other Modals, e.g. BookingOfferModal and the
+ * filter sheets, where a nested Modal is unreliable on iOS). Tapping the field again or
+ * Done collapses it; picking an option selects it and collapses it. This replaces the iOS UIPickerView wheel, whose
  * rows rendered blank / collapsed to a single pill in the listing wizard (Dec 14 2026).
  */
 const NativeOptionPicker: React.FC<SpinnerPickerProps> = ({ options, selectedValue, onValueChange, title }) => {
   const { theme, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const listRef = useRef<ScrollView>(null);
   const index = selectedOptionIndex(options, selectedValue);
@@ -164,76 +165,61 @@ const NativeOptionPicker: React.FC<SpinnerPickerProps> = ({ options, selectedVal
     <View>
       <Pressable
         testID="option-picker-field"
-        onPress={() => setOpen(true)}
+        onPress={() => setOpen(o => !o)}
         accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title ? title + ': ' : ''}${label}. Tap to change`}
         accessibilityHint="Opens a list of options"
         style={({ pressed }) => [s.field, { backgroundColor: fieldBg, borderColor: border, opacity: pressed ? 0.8 : 1 }]}
       >
         <Text style={[s.fieldText, { color: text }]} numberOfLines={1}>{label}</Text>
-        <Feather name="chevron-down" size={18} color={muted} />
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={muted} />
       </Pressable>
 
-      <Modal
-        visible={open}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setOpen(false)}
-        statusBarTranslucent
-      >
-        <View style={s.modalRoot}>
-          <Pressable
-            testID="option-picker-backdrop"
-            style={[StyleSheet.absoluteFill, { backgroundColor: theme?.overlay || 'rgba(0,0,0,0.6)' }]}
-            onPress={() => setOpen(false)}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          />
-          <View
-            testID="option-picker-sheet"
-            style={[s.sheet, { backgroundColor: sheetBg, paddingBottom: Math.max(insets.bottom, 12) }]}
-          >
-            <View style={[s.handle, { backgroundColor: border }]} />
-            <View style={s.sheetHeader}>
-              <Text style={[s.sheetTitle, { color: text }]}>{title || 'Select'}</Text>
-              <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Done">
-                <Text style={[s.done, { color: ACCENT }]}>Done</Text>
-              </Pressable>
-            </View>
-            <ScrollView
-              ref={listRef}
-              style={{ maxHeight: SHEET_LIST_MAX_HEIGHT }}
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-            >
-              {options.map((opt, i) => {
-                const selected = i === index && opt.value === selectedValue;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    testID={`option-picker-item-${opt.value}`}
-                    onPress={() => pick(opt.value)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={opt.label}
-                    style={({ pressed }) => [
-                      s.optionRow,
-                      { borderBottomColor: border },
-                      selected && { backgroundColor: isDark ? 'rgba(255,107,107,0.14)' : 'rgba(255,107,107,0.10)' },
-                      pressed && { opacity: 0.7 },
-                    ]}
-                  >
-                    <Text style={[s.optionText, { color: selected ? ACCENT : text, fontWeight: selected ? '700' : '500' }]}>
-                      {opt.label}
-                    </Text>
-                    {selected ? <Feather name="check" size={20} color={ACCENT} /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+      {open ? (
+        <View
+          testID="option-picker-sheet"
+          style={[s.sheet, { backgroundColor: sheetBg, borderColor: border }]}
+        >
+          <View style={s.sheetHeader}>
+            <Text style={[s.sheetTitle, { color: text }]}>{title || 'Select'}</Text>
+            <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Done">
+              <Text style={[s.done, { color: ACCENT }]}>Done</Text>
+            </Pressable>
           </View>
+          <ScrollView
+            ref={listRef}
+            style={{ maxHeight: INLINE_LIST_MAX_HEIGHT }}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
+            {options.map((opt, i) => {
+              const selected = i === index && opt.value === selectedValue;
+              return (
+                <Pressable
+                  key={opt.value}
+                  testID={'option-picker-item-' + opt.value}
+                  onPress={() => pick(opt.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={opt.label}
+                  style={({ pressed }) => [
+                    s.optionRow,
+                    { borderBottomColor: border },
+                    selected && { backgroundColor: isDark ? 'rgba(255,107,107,0.14)' : 'rgba(255,107,107,0.10)' },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Text style={[s.optionText, { color: selected ? ACCENT : text, fontWeight: selected ? '700' : '500' }]}>
+                    {opt.label}
+                  </Text>
+                  {selected ? <Feather name="check" size={20} color={ACCENT} /> : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
-      </Modal>
+      ) : null}
     </View>
   );
 };
@@ -411,10 +397,11 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 8,
-    paddingHorizontal: 8,
+    marginTop: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
   },
   handle: {
     alignSelf: 'center',

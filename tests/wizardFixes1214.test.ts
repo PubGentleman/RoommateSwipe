@@ -20,8 +20,7 @@ describe('price / deposit picker (Dec 14)', () => {
     expect(src).not.toMatch(/@react-native-picker\/picker/);
     expect(src).toMatch(/option-picker-field/);
     expect(src).toMatch(/option-picker-sheet/);
-    expect(src).toMatch(/option-picker-backdrop/);
-    expect(src).toMatch(/useSafeAreaInsets/);
+    expect(src).not.toMatch(/<Modal/);
     // web keeps a <select>
     expect(src).toMatch(/createElement\('select'/);
   });
