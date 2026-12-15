@@ -19,7 +19,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { supabase } from '../../../lib/supabase';
 import { validateAndSanitize } from '../../../utils/inputValidation';
 import OnboardingHeader from '../../../components/OnboardingHeader';
-import { PricePickerPair } from '../../../components/PricePicker';
+import { BudgetRangeSlider } from '../../../components/BudgetRangeSlider';
 import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../../components/MatchingExtrasOptIn';
@@ -262,7 +262,7 @@ export default function RoommateOnboardingScreen() {
   const renderBudgetStep = () => (
     <View>
       <SectionLabel text="Monthly Budget" />
-      <PricePickerPair
+      <BudgetRangeSlider
         minValue={budgetMin}
         maxValue={budgetMax}
         onMinChange={setBudgetMin}

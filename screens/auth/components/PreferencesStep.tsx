@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PricePickerPair, STANDARD_MAX_VALUE } from '../../../components/PricePicker';
+import { BudgetRangeSlider } from '../../../components/BudgetRangeSlider';
 import { useTheme } from '@/hooks/useTheme';
 
 const ROOM_TYPES = [
@@ -44,7 +44,7 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
 
       <View style={s.section}>
         <Text style={s.fieldLabel}>MONTHLY BUDGET</Text>
-        <PricePickerPair
+        <BudgetRangeSlider
           minValue={budgetMin}
           maxValue={budgetMax}
           onMinChange={setBudgetMin}

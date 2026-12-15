@@ -39,13 +39,11 @@ describe('price / deposit picker (Dec 14)', () => {
     expect(src).toMatch(/scrollTo\(\{ y, animated: false \}\)/);
   });
 
-  it('edit flow parses a saved deposit back to an option', () => {
-    const desc = 'Nice place\n\nSecurity Deposit: $1,500\n\nHouse Rules: quiet';
-    const after = desc.split('\n\nSecurity Deposit:')[1].split('\n\nHouse Rules:')[0];
-    const depVal = parseInt(after.trim().replace('$', '').replace(/,/g, ''));
+  it('edit flow reads a saved deposit (columns or legacy description line) without rounding', () => {
     const wiz = read('screens/host/CreateEditListingScreen.tsx');
-    expect(wiz).toMatch(/Security Deposit: \$\$\{securityDeposit\.toLocaleString\(\)\}/);
-    expect(wiz).toMatch(/split\('\\n\\nSecurity Deposit:'\)/);
+    expect(wiz).toMatch(/readListingDeposit/);
+    expect(wiz).toMatch(/depositFieldsForSave/);
+    expect(wiz).not.toMatch(/normalizeToOption/);
   });
 });
 

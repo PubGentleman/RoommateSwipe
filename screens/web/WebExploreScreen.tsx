@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -585,31 +587,12 @@ function FiltersModal({
           <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ padding: 20, gap: 22 }}>
             <View>
               <Text style={fs.sectionLabel}>Price range</Text>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <View style={fs.priceField}>
-                  <Text style={fs.priceFieldLabel}>Min</Text>
-                  <TextInput
-                    value={minStr}
-                    onChangeText={(t) => setMinStr(t.replace(/[^0-9]/g, ''))}
-                    keyboardType="numeric"
-                    placeholder="$0"
-                    placeholderTextColor={C.ink4}
-                    style={fs.priceInput}
-                  />
-                </View>
-                <Text style={{ color: C.ink3 }}>to</Text>
-                <View style={fs.priceField}>
-                  <Text style={fs.priceFieldLabel}>Max</Text>
-                  <TextInput
-                    value={maxStr}
-                    onChangeText={(t) => setMaxStr(t.replace(/[^0-9]/g, ''))}
-                    keyboardType="numeric"
-                    placeholder="Any"
-                    placeholderTextColor={C.ink4}
-                    style={fs.priceInput}
-                  />
-                </View>
-              </View>
+              <BudgetRangeSlider
+                minValue={minStr.trim() ? parseInt(minStr, 10) || 0 : 0}
+                maxValue={maxStr.trim() ? (parseInt(maxStr, 10) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+                onMinChange={(v) => setMinStr(v > 0 ? String(v) : '')}
+                onMaxChange={(v) => setMaxStr(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+              />
             </View>
 
             <View>

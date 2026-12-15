@@ -13,7 +13,8 @@ import {
 import { Feather } from './VectorIcons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
-import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from './PricePicker';
+import { MoneyField } from './MoneyField';
+import { checkRent, checkDeposit, NY_DEPOSIT_CAP_NOTE, formatMoney } from '@/utils/money';
 import { useTheme } from '@/hooks/useTheme';
 
 const LEASE_OPTIONS = [
@@ -46,8 +47,11 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
   const styles = createStyles(theme);
   const [moveInDate, setMoveInDate] = useState<Date>(new Date(Date.now() + 30 * 86400000));
   const [leaseLength, setLeaseLength] = useState('12 months');
-  const [rent, setRent] = useState(() => normalizeToOption(defaultRent || 2000, RENT_OPTIONS));
-  const [deposit, setDeposit] = useState(() => normalizeToOption((defaultRent || 2000) * 2, DEPOSIT_OPTIONS));
+  // Keep the listing rent exactly; the deposit defaults to one month's rent (NY cap), not 2x.
+  const initialRent = Math.round(defaultRent || 2000);
+  const [rent, setRent] = useState<number | null>(initialRent);
+  const [deposit, setDeposit] = useState<number | null>(initialRent);
+  const depositTouched = React.useRef(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -57,15 +61,16 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
 
   const handleSubmit = async () => {
     if (submitting) return;
-    if (!rent || rent <= 0) return;
+    if (!rent || !checkRent(rent, initialRent).ok) return;
+    if (deposit != null && !checkDeposit({ mode: 'amount', amount: deposit }, rent).ok) return;
     setSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await onSubmit({
         moveInDate: moveInDate.toISOString().split('T')[0],
         leaseLength,
-        monthlyRent: rent,
-        securityDeposit: deposit,
+        monthlyRent: rent ?? 0,
+        securityDeposit: deposit ?? 0,
         note: note.trim(),
       });
       setNote('');
@@ -125,24 +130,29 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
         <View style={styles.moneyRow}>
           <View style={styles.moneyField}>
             <Text style={styles.label}>Monthly Rent</Text>
-            <Text style={styles.moneyDisplay}>{formatPriceDisplay(rent)}</Text>
-            <SinglePricePicker
+            <MoneyField
+              testID="offer-rent"
               value={rent}
-              onChange={setRent}
-              options={RENT_OPTIONS}
-              height={120}
-              sheetTitle="Monthly Rent"
+              onChange={(n) => {
+                setRent(n);
+                if (!depositTouched.current) setDeposit(n);
+              }}
+              placeholder="1,850"
+              suffix="/mo"
+              accessibilityLabel="Monthly rent"
+              error={rent != null && !checkRent(rent, initialRent).ok ? checkRent(rent, initialRent).message : null}
             />
           </View>
           <View style={styles.moneyField}>
             <Text style={styles.label}>Security Deposit</Text>
-            <Text style={styles.moneyDisplay}>{deposit === 0 ? 'None' : formatPriceDisplay(deposit)}</Text>
-            <SinglePricePicker
+            <MoneyField
+              testID="offer-deposit"
               value={deposit}
-              onChange={setDeposit}
-              options={DEPOSIT_OPTIONS}
-              height={120}
-              sheetTitle="Security Deposit"
+              onChange={(n) => { depositTouched.current = true; setDeposit(n); }}
+              placeholder="None"
+              accessibilityLabel="Security deposit"
+              error={deposit != null && rent != null && deposit > rent ? `Max ${formatMoney(rent)}` : null}
+              hint={NY_DEPOSIT_CAP_NOTE}
             />
           </View>
         </View>

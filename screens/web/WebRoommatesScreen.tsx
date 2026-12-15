@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { a11yState } from '../../utils/a11y';
@@ -418,15 +420,13 @@ export default function WebRoommatesScreen() {
               <View style={s.advRow}>
                 {/* Age min/max hard filter removed: the optional age range is a soft, mutual
                     boost set in Profile → Matching extras, and never hides anyone. */}
-                <View style={s.advField}>
-                  <Text style={s.advLabel}>Max budget ($)</Text>
-                  <TextInput
-                    value={budgetCap}
-                    onChangeText={(t) => setBudgetCap(t.replace(/[^0-9]/g, ''))}
-                    placeholder="2500"
-                    placeholderTextColor={C.ink3}
-                    keyboardType="number-pad"
-                    style={s.advInput as any}
+                <View style={[s.advField, { flex: 2 }]}>
+                  <BudgetRangeSlider
+                    hideMin
+                    showDisplay={false}
+                    minValue={0}
+                    maxValue={budgetCap.trim() ? (parseInt(budgetCap, 10) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+                    onMaxChange={(v) => setBudgetCap(v >= BUDGET_NO_LIMIT ? '' : String(v))}
                   />
                 </View>
                 <View style={{ flex: 1 }} />

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { DepositLine } from '../../components/DepositRow';
+import { stripDepositLines } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -180,8 +182,9 @@ export default function WebListingDetailScreen() {
                 <Badge variant="success">{property.host_badge.replace(/_/g, ' ')}</Badge>
               </View>
             ) : null}
-            {property.description ? (
-              <Text style={st.desc}>{property.description}</Text>
+            <DepositLine property={property} color={C.ink2} />
+            {stripDepositLines(property.description) ? (
+              <Text style={st.desc}>{stripDepositLines(property.description)}</Text>
             ) : null}
           </Card>
 

@@ -4,6 +4,10 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, Act
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
+import { MoneyField } from '../../components/MoneyField';
+import { DepositField } from '../../components/DepositField';
+import { DepositValue, checkRent, checkDeposit, depositLabel } from '../../utils/money';
+import { depositFieldsForSave, readListingDeposit } from '../../utils/listingDepositStorage';
 import { LEASE_TERM_OPTIONS, DEFAULT_LEASE_TERM, normalizeLeaseTerm, leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
@@ -51,6 +55,9 @@ type Form = {
   propType: 'lease' | 'sublet';
   roomType: 'entire' | 'private' | 'shared';
   rent: string;
+  /** Security deposit choice (price picker rework). */
+  depositMode: DepositValue['mode'];
+  depositAmount: number | null;
   sqft: string;
   bedrooms: string;
   bathrooms: string;
@@ -83,7 +90,7 @@ const NARROW_LAYOUT_BREAKPOINT = 768;
 const INITIAL: Form = {
   title: '', description: '',
   propType: 'lease', roomType: 'entire',
-  rent: '', sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: 'no', attested: false,
+  rent: '', depositMode: null, depositAmount: null, sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: 'no', attested: false,
   address: '', neighborhood: '', city: '', state: '', zip: '',
   amenities: ['In-unit laundry', 'Dishwasher'],
   photos: [],
@@ -157,6 +164,10 @@ export default function WebCreateListingScreen() {
   // Double-tap guard + 'already published' lock (Dec 14 2026).
   const publishLockRef = useRef(false);
   const publishedRef = useRef(false);
+  // Values loaded when editing, so unchanged legacy rents/deposits are kept as they are.
+  const loadedRentRef = useRef<number | null>(null);
+  const loadedDepositRef = useRef<DepositValue | null>(null);
+  const loadedHouseRulesRef = useRef<string>('');
   const [error, setError] = useState<string | null>(null);
   const [loadingListing, setLoadingListing] = useState(isEdit);
 
@@ -335,9 +346,15 @@ export default function WebCreateListingScreen() {
         const rt: Form['roomType'] = kind === 'room' ? 'private' : kind === 'shared_room' ? 'shared' : 'entire';
         const pt: Form['propType'] = leaseKindOf(l.property_type);
         setLoadedLive({ active: l.is_active !== false, paused: !!l.is_paused });
+        loadedRentRef.current = l.rent != null ? Number(l.rent) : null;
+        loadedDepositRef.current = readListingDeposit(l).deposit;
+        loadedHouseRulesRef.current = readListingDeposit(l).houseRules;
         setForm({
           title: l.title || '',
-          description: l.description || '',
+          // Phone listings may carry deposit marker lines and "House Rules:" in the description; show only the host's text.
+          description: readListingDeposit(l).description,
+          depositMode: readListingDeposit(l).deposit.mode,
+          depositAmount: readListingDeposit(l).deposit.amount,
           propType: pt,
           roomType: rt,
           rent: l.rent != null ? String(l.rent) : '',
@@ -465,6 +482,8 @@ export default function WebCreateListingScreen() {
       if (!form.title.trim()) missing.push('title');
     } else if (s === 1) {
       if (num(form.rent) <= 0) missing.push('rent');
+      else if (!checkRent(num(form.rent), loadedRentRef.current).ok) missing.push('rentRange');
+      if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, num(form.rent), loadedDepositRef.current).ok) missing.push('deposit');
       if (!form.bedrooms.trim() || num(form.bedrooms) < 0) missing.push('bedrooms');
       if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
     } else if (s === 2) {
@@ -480,7 +499,7 @@ export default function WebCreateListingScreen() {
     }
     if (missing.length === 0) return { error: null, missing };
     const labels: Record<string, string> = {
-      title: 'listing title', rent: 'monthly rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms',
+      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms',
       address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
       photos: 'at least one photo', availableDate: 'available date',
     };
@@ -535,6 +554,10 @@ export default function WebCreateListingScreen() {
   // no train lines on cards. Free sources only: the Places pick if there was one, else OpenStreetMap; lines come from the MTA GTFS station list.
   const buildPayloadWithLocation = async (active: boolean) => {
     const payload: any = buildPayload(active);
+    // Security deposit: columns once draft 186 is applied, otherwise marker lines in the description.
+    const dep = await depositFieldsForSave(form.description, loadedHouseRulesRef.current, { mode: form.depositMode, amount: form.depositAmount });
+    Object.assign(payload, dep.fields);
+    if (dep.usedColumns) payload.legacy_description = dep.legacyDescription;
     try {
       const pt = mapCoords || await geocodeAddress(form.address, form.city, form.state);
       if (pt) {
@@ -776,11 +799,27 @@ export default function WebCreateListingScreen() {
                 <H3>Details</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Monthly rent" containerStyle={{ flex: 1 }} required missing={isMissing('rent')}>
-                    <TextInput value={form.rent} onChangeText={(v) => set('rent', v)} placeholder="1850" placeholderTextColor={C.ink4} style={[s.input, isMissing('rent') && s.inputError]} keyboardType="numeric" />
+                    <MoneyField
+                      testID="web-listing-rent"
+                      value={form.rent ? num(form.rent) : null}
+                      onChange={(n) => set('rent', n == null ? '' : String(n))}
+                      placeholder="1,850"
+                      suffix="/mo"
+                      accessibilityLabel="Monthly rent"
+                      error={isMissing('rentRange') ? 'Monthly rent must be between $200 and $50,000.' : null}
+                    />
                   </Field>
                   <Field label="Square feet" containerStyle={{ flex: 1 }}>
                     <TextInput value={form.sqft} onChangeText={(v) => set('sqft', v)} placeholder="850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
                   </Field>
+                </View>
+                <View testID="web-deposit-section">
+                  <DepositField
+                    value={{ mode: form.depositMode, amount: form.depositAmount }}
+                    onChange={(d) => setForm((f) => ({ ...f, depositMode: d.mode, depositAmount: d.amount }))}
+                    rent={form.rent ? num(form.rent) : null}
+                    original={loadedDepositRef.current}
+                  />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Bedrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bedrooms')}>

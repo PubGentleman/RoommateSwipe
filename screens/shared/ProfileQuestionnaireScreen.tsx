@@ -1,4 +1,6 @@
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { uploadProfilePhoto } from '../../services/profileService';
@@ -1207,50 +1209,12 @@ export const ProfileQuestionnaireScreen = () => {
         return (
           <View style={styles.stepInner}>
             <Text style={styles.questionText}>Monthly rent budget</Text>
-            <View style={styles.budgetBar}>
-              <LinearGradient
-                colors={['#27AE60', '#F1C40F', '#E67E22', '#E74C3C']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.budgetGradient}
-              />
-            </View>
-            <View style={styles.budgetRangeRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.budgetRangeLabel}>Min</Text>
-                <View style={styles.budgetInputRow}>
-                  <Text style={styles.budgetPrefix}>$</Text>
-                  <TextInput
-                    style={styles.budgetRangeInput}
-                    placeholder="1,000"
-                    placeholderTextColor={theme.surface3}
-                    keyboardType="numeric"
-                    value={budgetMin}
-                    onChangeText={setBudgetMin}
-                  />
-                </View>
-              </View>
-              <Text style={styles.budgetRangeSeparator}>to</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.budgetRangeLabel}>Max</Text>
-                <View style={styles.budgetInputRow}>
-                  <Text style={styles.budgetPrefix}>$</Text>
-                  <TextInput
-                    style={styles.budgetRangeInput}
-                    placeholder="2,500"
-                    placeholderTextColor={theme.surface3}
-                    keyboardType="numeric"
-                    value={budget}
-                    onChangeText={setBudget}
-                  />
-                </View>
-              </View>
-            </View>
-            {budget ? (
-              <Text style={styles.budgetZoneLabel}>
-                {parseInt(budget) <= 1500 ? 'Budget-friendly' : parseInt(budget) <= 2500 ? 'Mid-range' : parseInt(budget) <= 3500 ? 'Premium' : 'Luxury'}
-              </Text>
-            ) : null}
+            <BudgetRangeSlider
+              minValue={budgetMin.trim() ? parseInt(budgetMin.replace(/[^0-9]/g, ''), 10) || 0 : 0}
+              maxValue={budget.trim() ? (parseInt(budget.replace(/[^0-9]/g, ''), 10) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+              onMinChange={(v) => setBudgetMin(String(v))}
+              onMaxChange={(v) => setBudget(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+            />
 
             <Text style={[styles.questionText, { marginTop: 24 }]}>Where are you looking?</Text>
             <LocationPicker

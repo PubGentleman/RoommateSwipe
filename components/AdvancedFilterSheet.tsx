@@ -7,7 +7,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../constants/renterPlanLimits';
 import { SUBWAY_LINE_COLORS } from '../constants/transitData';
 import { PlanBadgeInline } from './LockedFeatureOverlay';
-import { PricePickerPair, STANDARD_MAX_VALUE } from './PricePicker';
+import { STANDARD_MAX_VALUE } from './PricePicker';
+import { BudgetRangeSlider } from './BudgetRangeSlider';
 import {
   ALL_AMENITIES,
   AMENITY_CATEGORIES,
@@ -162,10 +163,10 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
           {renderSectionHeader('price', 'Price Range')}
           {expanded.has('price') ? (
             <View style={styles.sectionContent}>
-              <PricePickerPair
-                minValue={temp.minPrice || 500}
+              <BudgetRangeSlider
+                minValue={temp.minPrice || 0}
                 maxValue={temp.maxPrice || STANDARD_MAX_VALUE}
-                onMinChange={val => set('minPrice', val > 500 ? val : undefined)}
+                onMinChange={val => set('minPrice', val > 0 ? val : undefined)}
                 onMaxChange={val => set('maxPrice', val < STANDARD_MAX_VALUE ? val : undefined)}
                 height={120}
               />

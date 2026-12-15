@@ -22,7 +22,8 @@ describe('CTO-44 host fixes (Dec 7 2026)', () => {
     const { getListing, LISTING_ANON_COLUMNS } = await import('../services/listingService');
     const row = await getListing('L1');
     expect(row.title).toBe('Shared listing');
-    expect(calls).toEqual(['*', LISTING_ANON_COLUMNS]);
+    // Price picker rework: the deposit-column probe (draft 186) runs before the public-columns retry.
+    expect(calls.filter((c) => c !== 'deposit_mode,security_deposit')).toEqual(['*', LISTING_ANON_COLUMNS]);
     expect(LISTING_ANON_COLUMNS.split(',')).not.toContain('preferred_tenant_gender');
     expect(LISTING_ANON_COLUMNS.split(',')).toContain('title');
   });

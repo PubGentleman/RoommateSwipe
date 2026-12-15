@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
+import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -137,16 +139,12 @@ export default function WebRoommateOnboardingScreen() {
             <View style={{ gap: 12 }}>
               <H3>Monthly budget (USD)</H3>
               <Sub>Your share of rent each month — we'll match you with places and roommates in range.</Sub>
-              <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>Min</Text>
-                  <TextInput value={budgetMin} onChangeText={setBudgetMin} keyboardType="numeric" placeholder="1000" style={fieldStyle} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 }}>Max</Text>
-                  <TextInput value={budgetMax} onChangeText={setBudgetMax} keyboardType="numeric" placeholder="2500" style={fieldStyle} />
-                </View>
-              </View>
+              <BudgetRangeSlider
+                minValue={budgetMin.trim() ? Number(budgetMin.replace(/[^0-9]/g, '')) || 0 : 0}
+                maxValue={budgetMax.trim() ? (Number(budgetMax.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+                onMinChange={(v) => setBudgetMin(String(v))}
+                onMaxChange={(v) => setBudgetMax(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+              />
             </View>
           )}
           {step === 1 && (

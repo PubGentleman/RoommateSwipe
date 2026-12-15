@@ -1,6 +1,9 @@
 import { roomKindOf, leaseKindOf, listingTypeForRoomType, canonicalRoomType } from '../utils/listingKinds';
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
+import { resolveListingDeposit } from '@/utils/money';
+import { depositColumnsExist, isMissingColumnError, __setDepositColumnsExistForTests as __setDepositColumnsMissingRaw } from '@/utils/listingDepositStorage';
+const __setDepositColumnsMissing = () => __setDepositColumnsMissingRaw(false);
 import { requestListingWalkScore, updateTouchesLocation } from './listingWalkScore';
 import {
   backgroundCheckAllowed,
@@ -62,6 +65,11 @@ export interface ListingData {
   assigned_agent_id?: string;
   is_archived?: boolean;
   archived_at?: string | null;
+  /** Security deposit (draft 186). Only written once the columns exist; see utils/listingDepositStorage.ts. */
+  deposit_mode?: 'none' | 'required' | 'amount' | null;
+  security_deposit?: number | null;
+  /** Description with the legacy deposit marker lines, used if the deposit columns turn out to be missing. */
+  legacy_description?: string;
 }
 
 /** ListingBoost from the real columns (boost_active / boost_expires_at / boost_duration …). Server-written only. */
@@ -149,6 +157,9 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     // Gender never filters, ranks or labels a listing: no tenant-gender field is mapped (product rule, see tests/genderGuardrails.test.ts).
     notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
     isArchived: l.is_archived ?? false,
+    // Security deposit (draft 186 columns, or the legacy description lines). Label: utils/money depositLabel.
+    depositMode: resolveListingDeposit(l).mode,
+    securityDeposit: resolveListingDeposit(l).amount ?? undefined,
     // Saved but never published (web 'Save draft'): not active, not paused, not rented, not archived.
     isDraft: l.is_active === false && !l.is_paused && !l.is_rented && !l.is_archived,
     archivedAt: l.archived_at ?? undefined,
@@ -226,7 +237,12 @@ export async function getListing(id: string) {
 
   if (error && (error as any).code === '42501') {
     // Signed out (shared listing link): read the public columns only.
-    const retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).single();
+    // Signed-out visitors can read the deposit columns once draft 186 grants them (it does); before that, description lines.
+    const cols = (await depositColumnsExist()) ? `${LISTING_ANON_COLUMNS},deposit_mode,security_deposit` : LISTING_ANON_COLUMNS;
+    let retry = await supabase.from('listings').select(cols).eq('id', id).single();
+    if (retry.error && cols !== LISTING_ANON_COLUMNS) {
+      retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).single();
+    }
     if (retry.error) throw retry.error;
     return retry.data as any;
   }
@@ -271,6 +287,33 @@ export function normalizeListingKinds(row: Record<string, any>): Record<string, 
   return row;
 }
 
+
+/**
+ * Draft 186 deposit columns: drop them (and use the description-line copy) while they don't exist.
+ * Returns a retry function for the race where the probe said they exist but the write says otherwise.
+ */
+async function prepareDepositColumns(row: Record<string, any>, legacyDescription?: string): Promise<Record<string, any> | null> {
+  const hasDeposit = 'deposit_mode' in row || 'security_deposit' in row;
+  if (!hasDeposit) return null;
+  if (await depositColumnsExist()) return null;
+  const retry = { ...row };
+  delete retry.deposit_mode;
+  delete retry.security_deposit;
+  if (legacyDescription != null) retry.description = legacyDescription;
+  Object.assign(row, retry);
+  delete row.deposit_mode;
+  delete row.security_deposit;
+  return null;
+}
+
+function legacyDepositRow(row: Record<string, any>, legacyDescription?: string): Record<string, any> {
+  const out = { ...row };
+  delete out.deposit_mode;
+  delete out.security_deposit;
+  if (legacyDescription != null) out.description = legacyDescription;
+  return out;
+}
+
 export async function createListing(userId: string, listing: ListingData) {
   if (!userId) throw new Error('Not authenticated');
 
@@ -289,13 +332,17 @@ export async function createListing(userId: string, listing: ListingData) {
     'pet_policy', 'home_pet_kinds',
     // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).
     'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
+    // Security deposit (draft 186). Stripped again before the write while the columns don't exist.
+    'deposit_mode', 'security_deposit',
   ];
   const LISTING_RULES: Record<string, { required?: boolean; maxLength?: number }> = {
     title: { required: true, maxLength: 200 },
     description: { maxLength: 5000 },
     address: { maxLength: 500 },
   };
+  const legacyDescription = (listing as any)?.legacy_description as string | undefined;
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
+  await prepareDepositColumns(sanitizedListing as Record<string, any>, legacyDescription);
   normalizeListingKinds(sanitizedListing as Record<string, any>);
   assertListingCopyAllowed(sanitizedListing);
 
@@ -305,18 +352,25 @@ export async function createListing(userId: string, listing: ListingData) {
   const payload = await applyListingGates(userId, { host_id: userId, ...sanitizedListing });
   console.log('[createListing] inserting', { host_id: userId, title: payload.title, photos: Array.isArray(payload.photos) ? payload.photos.length : 0 });
 
-  const insertPromise = supabase
+  const doInsert = (row: Record<string, any>) => supabase
     .from('listings')
-    .insert(payload)
+    .insert(row)
     .select()
     .single();
+  const insertPromise = doInsert(payload);
 
   const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
     setTimeout(() => resolve({ data: null, error: new Error('Publish timed out after 30s. The server did not respond — open your browser console and check for a [createListing] error, or try again.') }), 30000),
   );
 
-  const { data, error } = (await Promise.race([insertPromise as any, timeoutPromise])) as any;
+  let { data, error } = (await Promise.race([insertPromise as any, timeoutPromise])) as any;
 
+  if (error && isMissingColumnError(error) && ('deposit_mode' in payload || 'security_deposit' in payload)) {
+    // Draft 186 not applied after all: save the deposit as description lines instead.
+    __setDepositColumnsMissing();
+    const retry = await doInsert(legacyDepositRow(payload, legacyDescription));
+    data = retry.data; error = retry.error;
+  }
   if (error) {
     console.warn('[createListing] insert error', { message: (error as any)?.message, code: (error as any)?.code, details: (error as any)?.details, hint: (error as any)?.hint, payloadKeys: Object.keys(payload) });
     throw error;
@@ -362,13 +416,17 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'pet_policy', 'home_pet_kinds',
     // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).
     'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
+    // Security deposit (draft 186). Stripped again before the write while the columns don't exist.
+    'deposit_mode', 'security_deposit',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },
     description: { maxLength: 5000 },
     address: { maxLength: 500 },
   };
+  const legacyDescription = (updates as any)?.legacy_description as string | undefined;
   let sanitizedUpdates = validateAndSanitize(updates as unknown as Record<string, unknown>, ALLOWED_UPDATE_FIELDS, LISTING_UPDATE_RULES);
+  await prepareDepositColumns(sanitizedUpdates as Record<string, any>, legacyDescription);
   assertListingCopyAllowed(sanitizedUpdates);
   normalizeListingKinds(sanitizedUpdates as Record<string, any>);
   // Re-evaluate the gate against the merged row so a change to room type,
@@ -391,8 +449,18 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     query = query.eq('host_id', userId);
   }
 
-  const { data, error } = await query.select().single();
+  let { data, error } = await query.select().single();
 
+  if (error && isMissingColumnError(error) && ('deposit_mode' in (sanitizedUpdates as any) || 'security_deposit' in (sanitizedUpdates as any))) {
+    __setDepositColumnsMissing();
+    let retryQuery = supabase
+      .from('listings')
+      .update(legacyDepositRow(sanitizedUpdates as Record<string, any>, legacyDescription))
+      .eq('id', id);
+    if (userId) retryQuery = retryQuery.eq('host_id', userId);
+    const retry = await retryQuery.select().single();
+    data = retry.data; error = retry.error;
+  }
   if (error) throw error;
   // Walk Score: refresh only when the edit touched the address/coordinates (the DB clears stale scores on address change).
   if (updateTouchesLocation(sanitizedUpdates as Record<string, unknown>)) requestListingWalkScore(id);

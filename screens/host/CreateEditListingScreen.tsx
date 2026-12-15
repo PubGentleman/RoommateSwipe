@@ -5,7 +5,10 @@ import { a11yState } from '../../utils/a11y';
 import { palette } from '../../constants/tokens';
 import { Feather } from '../../components/VectorIcons';
 import WebCreateListingScreen from '../web/WebCreateListingScreen';
-import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from '../../components/PricePicker';
+import { MoneyField } from '../../components/MoneyField';
+import { DepositField } from '../../components/DepositField';
+import { DepositValue, checkRent, checkDeposit, depositLabel, formatMoney } from '../../utils/money';
+import { depositFieldsForSave, readListingDeposit } from '../../utils/listingDepositStorage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
 import { leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
@@ -137,7 +140,11 @@ export const CreateEditListingScreen = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState(2000);
-  const [securityDeposit, setSecurityDeposit] = useState(0);
+  // Security deposit: No deposit / Deposit required (amount agreed later) / Set amount (max one month's rent).
+  const [deposit, setDeposit] = useState<DepositValue>({ mode: null, amount: null });
+  // Values loaded from the listing being edited, so unchanged legacy rents/deposits are kept as they are.
+  const originalRentRef = useRef<number | null>(null);
+  const originalDepositRef = useRef<DepositValue | null>(null);
   const [bedrooms, setBedrooms] = useState(1);
   const [bathrooms, setBathrooms] = useState(1);
   const [sqft, setSqft] = useState('');
@@ -468,7 +475,8 @@ export const CreateEditListingScreen = () => {
 
     setTitle(prop.title);
     setDescription(prop.description);
-    setPrice(normalizeToOption(prop.price || 2000, RENT_OPTIONS));
+    setPrice(prop.price || 2000); // keep the saved rent exactly (no rounding to old picker steps)
+    originalRentRef.current = prop.price || null;
     setBedrooms(prop.bedrooms);
     setBathrooms(prop.bathrooms);
     setSqft(prop.sqft.toString());
@@ -521,22 +529,12 @@ export const CreateEditListingScreen = () => {
     if (prop.parking_type) setParkingType(prop.parking_type);
     if (prop.mls_number) setMlsNumber(prop.mls_number);
 
-    const descParts = prop.description.split('\n\nSecurity Deposit:');
-    if (descParts.length > 1) {
-      setDescription(descParts[0]);
-      const afterDeposit = descParts[1].split('\n\nHouse Rules:');
-      const depVal = parseInt(afterDeposit[0].trim().replace('$', '').replace(/,/g, ''));
-      setSecurityDeposit(isNaN(depVal) ? 0 : normalizeToOption(depVal, DEPOSIT_OPTIONS));
-      if (afterDeposit.length > 1) {
-        setHouseRules(afterDeposit[1].trim());
-      }
-    } else {
-      const rulesParts = prop.description.split('\n\nHouse Rules:');
-      if (rulesParts.length > 1) {
-        setDescription(rulesParts[0]);
-        setHouseRules(rulesParts[1].trim());
-      }
-    }
+    // Deposit: draft 186 columns when set, otherwise the legacy description lines. House rules split off too.
+    const parts = readListingDeposit({ ...(prop as any), description: prop.description || '' });
+    setDescription(parts.description);
+    if (parts.houseRules) setHouseRules(parts.houseRules);
+    setDeposit(parts.deposit);
+    originalDepositRef.current = parts.deposit;
   };
 
   const toggleAmenity = (amenity: string) => {
@@ -625,9 +623,17 @@ export const CreateEditListingScreen = () => {
       await showAlert({ title: 'Required', message: 'Please enter a title', variant: 'warning' });
       return;
     }
-    if (!price || price <= 0) {
-      await showAlert({ title: 'Required', message: 'Please enter a valid price', variant: 'warning' });
-      return;
+    {
+      const rc = checkRent(price, originalRentRef.current);
+      if (!rc.ok) {
+        await showAlert({ title: 'Required', message: rc.message || 'Please enter a valid price', variant: 'warning' });
+        return;
+      }
+      const dc = checkDeposit(deposit, price, originalDepositRef.current);
+      if (!dc.ok) {
+        await showAlert({ title: 'Security deposit', message: dc.message || 'Please check the security deposit', variant: 'warning' });
+        return;
+      }
     }
     if (!city.trim()) {
       await showAlert({ title: 'Required', message: 'Please select a city', variant: 'warning' });
@@ -672,13 +678,10 @@ export const CreateEditListingScreen = () => {
 
     setSaving(true);
     try {
-      let fullDescription = description.trim();
-      if (securityDeposit > 0) {
-        fullDescription += `\n\nSecurity Deposit: $${securityDeposit.toLocaleString()}`;
-      }
-      if (houseRules.trim()) {
-        fullDescription += `\n\nHouse Rules: ${houseRules.trim()}`;
-      }
+      // Deposit goes to listings.deposit_mode/security_deposit once draft 186 is applied; until then it is
+      // stored as marker lines in the description. legacy_description is the retry copy if the columns are missing.
+      const depSave = await depositFieldsForSave(description, houseRules, deposit);
+      const fullDescription = depSave.fields.description as string;
 
       let savedCoords: any = coordinates;
       if (!savedCoords) {
@@ -718,6 +721,7 @@ export const CreateEditListingScreen = () => {
       const supaData: any = {
         title: title.trim(),
         description: fullDescription,
+        ...(depSave.usedColumns ? { deposit_mode: depSave.fields.deposit_mode, security_deposit: depSave.fields.security_deposit, legacy_description: depSave.legacyDescription } : {}),
         rent: price,
         bedrooms,
         bathrooms,
@@ -886,7 +890,7 @@ export const CreateEditListingScreen = () => {
       if (key === 'location' && (!city.trim() || !address.trim())) return i;
       if (key === 'details' && !title.trim()) return i;
       if (key === 'pricing') {
-        if (!price || price <= 0) return i;
+        if (!checkRent(price, originalRentRef.current).ok || !checkDeposit(deposit, price, originalDepositRef.current).ok) return i;
         if (isProfessionalHost && (roomType === 'room' || roomType === 'shared_room') && bedrooms - existingRoommatesCount < 1) return i;
       }
       if (key === 'living' && bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount < 1) return i;
@@ -927,9 +931,13 @@ export const CreateEditListingScreen = () => {
         }
         return true;
       case 'pricing': {
-        if (!price || price <= 0) {
-          await showAlert({ title: 'Required', message: 'Please set a valid rent price', variant: 'warning' });
-          return false;
+        {
+          const rc = checkRent(price, originalRentRef.current);
+          const dc = checkDeposit(deposit, price, originalDepositRef.current);
+          if (!rc.ok || !dc.ok) {
+            await showAlert({ title: 'Required', message: (!rc.ok ? rc.message : dc.message) || 'Please set a valid rent price', variant: 'warning' });
+            return false;
+          }
         }
         if (isProfessionalHost && (roomType === 'room' || roomType === 'shared_room')) {
           const ra = bedrooms - existingRoommatesCount;
@@ -1022,7 +1030,12 @@ export const CreateEditListingScreen = () => {
 
   const validateAllForPublish = (): { failedStep?: string; message?: string; showLimit?: boolean } => {
     if (!title.trim()) return { failedStep: 'details', message: 'Please enter a listing title' };
-    if (!price || price <= 0) return { failedStep: 'pricing', message: 'Please set a valid rent price' };
+    {
+      const rc = checkRent(price, originalRentRef.current);
+      if (!rc.ok) return { failedStep: 'pricing', message: rc.message || 'Please set a valid rent price' };
+      const dc = checkDeposit(deposit, price, originalDepositRef.current);
+      if (!dc.ok) return { failedStep: 'pricing', message: dc.message || 'Please check the security deposit' };
+    }
     if (!city.trim()) return { failedStep: 'location', message: 'Please enter a city' };
     if (isCompanyHost && !assignedAgentId) return { failedStep: 'agent', message: 'Please assign an agent' };
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
@@ -1509,32 +1522,30 @@ export const CreateEditListingScreen = () => {
     </View>
   );
 
-  const renderPricingStep = () => (
+  const renderPricingStep = () => {
+    const rentCheck = checkRent(price, originalRentRef.current);
+    return (
     <View>
-      <View style={[styles.fieldContainer, { alignItems: 'center' }]}>
+      <View style={styles.fieldContainer}>
         <Text style={styles.label}>Monthly Rent</Text>
-        <Text style={wiz.heroPrice}>{formatPriceDisplay(price)}</Text>
-        <Text style={wiz.heroPriceSub}>per month</Text>
-        <SinglePricePicker
-          value={price}
-          onChange={setPrice}
-          options={RENT_OPTIONS}
-          height={140}
-          sheetTitle="Monthly Rent"
+        <MoneyField
+          testID="listing-rent"
+          value={price || null}
+          onChange={(n) => setPrice(n ?? 0)}
+          placeholder="1,850"
+          suffix="/mo"
+          accessibilityLabel="Monthly rent"
+          error={price && !rentCheck.ok ? rentCheck.message : null}
+          hint="Type the exact monthly rent ($200 to $50,000)."
         />
       </View>
 
       <View style={styles.fieldContainer}>
-        <Text style={styles.label}>Security Deposit</Text>
-        <Text style={[styles.priceDisplay, { textAlign: 'center' }]}>
-          {securityDeposit === 0 ? 'None' : formatPriceDisplay(securityDeposit)}
-        </Text>
-        <SinglePricePicker
-          value={securityDeposit}
-          onChange={setSecurityDeposit}
-          options={DEPOSIT_OPTIONS}
-          height={120}
-          sheetTitle="Security Deposit"
+        <DepositField
+          value={deposit}
+          onChange={setDeposit}
+          rent={price}
+          original={originalDepositRef.current}
         />
       </View>
 
@@ -1579,7 +1590,8 @@ export const CreateEditListingScreen = () => {
         </>
       ) : null}
     </View>
-  );
+    );
+  };
 
   const showTenantHostNotice = propertyType === 'sublet' || roomType === 'room' || roomType === 'shared_room';
   const bgCheckAllowedHere = backgroundCheckAllowed({ city, state });
@@ -1972,7 +1984,7 @@ export const CreateEditListingScreen = () => {
           )}
           <View style={{ padding: 16 }}>
             <Text style={wiz.reviewTitle}>{title || 'Untitled Listing'}</Text>
-            <Text style={wiz.reviewPrice}>{formatPriceDisplay(price)}/mo</Text>
+            <Text style={wiz.reviewPrice}>{formatMoney(price)}/mo</Text>
             <Text style={wiz.reviewLocation}>
               {[neighborhood, city, state].filter(Boolean).join(', ') || 'No location set'}
             </Text>
@@ -2020,8 +2032,8 @@ export const CreateEditListingScreen = () => {
           availableDate ? `Available: ${formatDate(availableDate)}` : 'Available: Immediately',
         ])}
         {renderReviewSection('Pricing', 'pricing', [
-          `Rent: ${formatPriceDisplay(price)}/mo`,
-          `Deposit: ${securityDeposit ? formatPriceDisplay(securityDeposit) : 'None'}`,
+          `Rent: ${formatMoney(price)}/mo`,
+          depositLabel(deposit) ?? 'Deposit: not set',
           `${bedrooms} bed \u00B7 ${bathrooms} bath${sqft ? ` \u00B7 ${sqft} sqft` : ''}`,
         ])}
         {!isProfessionalHost ? renderReviewSection('Living Situation', 'living', [
