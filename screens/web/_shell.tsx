@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { a11yState } from '../../utils/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { WebSidebar } from '../../components/WebSidebar';
+import { SidebarFrame, useSidebarInsets } from '../../components/web/SidebarPanel';
 import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { webVar } from '../../constants/webThemeVars';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
@@ -197,6 +197,7 @@ const s = StyleSheet.create({
 });
 
 export const SIDEBAR_OFFSET = 240;
+/** @deprecated use useSidebarInsets(): kept for callers that only need the wide-screen offset. */
 export function useSidebarOffset() {
   if (Platform.OS !== 'web') return 0;
   if (typeof window === 'undefined') return SIDEBAR_OFFSET;
@@ -224,6 +225,7 @@ function ContextualSidebar() {
   const route = useRoute();
   const auth: any = (() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })();
   const user = auth?.user;
+  if (!user) return null; // signed-out visitors keep the public pages without an account sidebar
   const appRole = resolveAppRole(user);
   const base: readonly { key: string; label: string }[] =
     appRole === 'agent' ? AGENT_NAV_ITEMS
@@ -233,7 +235,7 @@ function ContextualSidebar() {
     : RENTER_WEB_NAV;
   const items = base.filter((it) => navKeyEnabled(it.key)).map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
-    <WebSidebar
+    <SidebarFrame
       items={items}
       activeKey={route.name}
       onSelect={(key) => {
@@ -244,7 +246,7 @@ function ContextualSidebar() {
 }
 
 export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
-  const offset = useSidebarOffset();
+  const insets = useSidebarInsets();
   const showOwnSidebar = Platform.OS === 'web';
 
   if (Platform.OS === 'web') {
@@ -265,8 +267,9 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
     }
   }
 
+  const signedIn = !!((() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })()?.user);
   return (
-    <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
+    <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
       {children}
     </View>

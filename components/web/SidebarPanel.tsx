@@ -1,0 +1,415 @@
+/**
+ * Richer website sidebar (Dec 14 2026, approved by Errol). Shared by the host shell (screens/web/host/_shell),
+ * the renter web pages (screens/web/_shell) and the web tab bars (navigation/*TabNavigator).
+ *
+ * Layout, top to bottom: logo + mode badge, the role's tabs, Dashboard (hosts) / Settings, host-renter mode switch
+ * (only when the account can switch: AuthContext.canSwitchMode), "This week" (hosts), "Get set up" checklist
+ * (hides itself when complete), Upgrade box (hosts not on Business), account card with Sign out.
+ * Below 768px the fixed sidebar is hidden and a slim top bar with a Menu button opens it as a drawer.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useAuth } from '../../contexts/AuthContext';
+import { useModeActions } from '../../hooks/useModeActions';
+import { resolveAppRole } from '../../utils/roleAccess';
+import { navKeyEnabled } from '../../constants/noLicenseFlags';
+import { WebBrandLogo } from '../WebBrandLogo';
+import EmailSettingsSheet from '../EmailSettingsSheet';
+import { pickAvatar } from '../../utils/avatar';
+import { ownNameParts } from '../../utils/displayName';
+import { setupChecklist, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
+import { thisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
+import { loadHostWeek, loadRenterUnread, countAllListings, fetchEmailVerified, type HostWeekData } from '../../services/sidebarService';
+
+type FeatherName = React.ComponentProps<typeof Feather>['name'];
+
+export const SIDEBAR_PANEL_WIDTH = 240;
+export const SIDEBAR_NARROW_BREAKPOINT = 768;
+export const SIDEBAR_TOPBAR_HEIGHT = 52;
+
+const C = {
+  bg: '#FFFFFF', bg2: '#F7F8FA', ink: '#0F172A', ink2: '#334155', ink3: '#64748B', ink4: '#94A3B8',
+  primary: '#FF6B6B', primaryDark: '#E8444A', primaryLight: '#FFEEEE', success: '#3ECF8E', line: '#E2E8F0', lineLight: '#EDF1F5',
+};
+
+export interface SidebarNavItem { key: string; label: string; icon?: string }
+
+const ICONS: Record<string, FeatherName> = {
+  Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
+  MyGroup: 'grid', Messages: 'message-circle', WebMessages: 'message-circle', Profile: 'user', WebProfile: 'user',
+  Saved: 'bookmark', WebSavedListings: 'bookmark', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
+  Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox',
+};
+
+/** Which sidebar layout the current web width gets. */
+export function useSidebarMode(): 'hidden' | 'narrow' | 'wide' {
+  const { width } = useWindowDimensions();
+  if (Platform.OS !== 'web') return 'hidden';
+  return width < SIDEBAR_NARROW_BREAKPOINT ? 'narrow' : 'wide';
+}
+
+function Row({ icon, label, active, onPress, badge, testID }: { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; testID?: string }) {
+  const [hover, setHover] = useState(false);
+  const bg = active ? C.primaryLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
+  const color = active ? C.primaryDark : C.ink2;
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      style={[ss.row, { backgroundColor: bg }]}
+      {...(Platform.OS === 'web' ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any) : {})}
+    >
+      <View style={ss.rowIcon}>{icon ? <Feather name={icon} size={17} color={color} /> : null}</View>
+      <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
+      {badge ? <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View> : null}
+    </Pressable>
+  );
+}
+
+function AvatarBubble({ uri, initials, size }: { uri: string | null; initials: string; size: number }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [uri]);
+  if (uri && !failed) {
+    return <Image source={{ uri }} onError={() => setFailed(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.lineLight }} />;
+  }
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.38 }}>{initials}</Text>
+    </View>
+  );
+}
+
+function ModeSwitch({ mode, onSwitch }: { mode: 'host' | 'renter'; onSwitch: (m: 'host' | 'renter') => void }) {
+  const pill = (m: 'host' | 'renter', label: string, icon: FeatherName) => {
+    const on = mode === m;
+    return (
+      <Pressable
+        key={m}
+        onPress={() => { if (!on) onSwitch(m); }}
+        accessibilityRole="button"
+        accessibilityLabel={label + ' mode'}
+        testID={'sidebar-mode-' + m}
+        style={[ss.modePill, on && ss.modePillOn]}
+      >
+        <Feather name={icon} size={13} color={on ? '#fff' : C.ink3} />
+        <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#fff' : C.ink3 }}>{label}</Text>
+      </Pressable>
+    );
+  };
+  return <View style={ss.modeSwitch}>{pill('renter', 'Renter', 'search')}{pill('host', 'Host', 'home')}</View>;
+}
+
+function Skeleton({ w, h = 14 }: { w: number | string; h?: number }) {
+  return <View style={{ width: w as any, height: h, borderRadius: 6, backgroundColor: C.lineLight }} />;
+}
+
+interface PanelProps {
+  items: SidebarNavItem[];
+  activeKey: string;
+  onSelect: (key: string) => void;
+  onNavigateAway?: () => void;
+}
+
+/** The sidebar contents (used in the fixed sidebar and inside the narrow-screen drawer). */
+export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }: PanelProps) {
+  const navigation = useNavigation<any>();
+  const auth: any = useAuth();
+  const user = auth?.user;
+  const { canSwitchMode, switchTo, signOut } = useModeActions();
+  const appRole = resolveAppRole(user);
+  const isHost = appRole === 'host';
+  const isRenter = appRole === 'renter';
+
+  const go = useCallback((route: string, params?: any) => {
+    onNavigateAway?.();
+    try { navigation.navigate(route as any, params); } catch { /* no-op */ }
+  }, [navigation, onNavigateAway]);
+
+  // Tab bars pass tab route names (Dashboard, Listings...); web pages pass Web* names.
+  const usesTabKeys = items.some((it) => !it.key.startsWith('Web'));
+  const dashboardKey = usesTabKeys && items.some((it) => it.key === 'Dashboard') ? 'Dashboard' : 'WebHostDashboard';
+  // WebSettings is registered on the root web stack, so it opens from both the web pages and the web tab bars.
+  const openSettings = () => go('WebSettings');
+
+  const [week, setWeek] = useState<HostWeekData | null>(null);
+  const [weekLoading, setWeekLoading] = useState(true);
+  const [renterUnread, setRenterUnread] = useState<number | null>(null);
+  const [listingCount, setListingCount] = useState<number | null>(null);
+  const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const refresh = useCallback(() => { setTick((t) => t + 1); }, []);
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+
+  useEffect(() => {
+    let alive = true;
+    if (!user?.id) return;
+    fetchEmailVerified().then((v) => { if (alive) setEmailVerified(v); });
+    if (isHost) {
+      setWeekLoading(true);
+      loadHostWeek(user).then((d) => { if (alive) { setWeek(d); setWeekLoading(false); } }).catch(() => { if (alive) setWeekLoading(false); });
+      countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
+    } else if (isRenter) {
+      loadRenterUnread(user.id).then((n) => { if (alive) setRenterUnread(n); });
+    }
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isHost, isRenter, tick]);
+
+  const stats = useMemo(() => thisWeekStats({
+    activeListings: week?.activeListings ?? null,
+    listingLimit: week?.listingLimit ?? null,
+    newApplications: week?.newApplications ?? null,
+    unreadMessages: week?.unreadMessages ?? null,
+    listingViews: week?.listingViews ?? null,
+    viewsDays: week?.viewsDays ?? null,
+  }), [week]);
+
+  const photos: any[] = user?.photos || user?.profileData?.photos || [];
+  const setup = useMemo(() => setupChecklist({
+    role: isHost ? 'host' : 'renter',
+    emailVerified,
+    profilePicture: user?.profilePicture,
+    photos,
+    listingCount,
+    profileComplete: isHost ? null : renterProfileFieldsComplete(user),
+  }), [isHost, emailVerified, user, listingCount]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onSetup = (item: SetupItem) => {
+    if (item.action === 'email') { setEmailOpen(true); return; }
+    if (item.action === 'listing') { go('WebCreateListing'); return; }
+    if (item.action === 'photo' && isHost) { go('WebProfileQuestionnaire'); return; }
+    // Photo (renter) is added on the web Profile page; "Complete your profile" opens the profile questionnaire.
+    go(item.action === 'profile' ? 'WebProfileQuestionnaire' : 'WebProfile');
+  };
+
+  const own = ownNameParts(user);
+  const name = [own.first, own.last].filter(Boolean).join(' ') || (isHost ? 'Host' : 'Renter');
+  const initials = (name.split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+  const avatar = pickAvatar(user?.profilePicture, photos);
+  const email: string = user?.email || '';
+  const hostPlan = user?.hostSubscription?.plan;
+  const planLabel = isHost ? hostPlanBadge(hostPlan) : 'Free';
+  const showUpgrade = isHost && showHostUpgrade(hostPlan);
+  const mode: 'host' | 'renter' = isHost ? 'host' : 'renter';
+
+  const doSwitch = async (m: 'host' | 'renter') => { onNavigateAway?.(); await switchTo(m); };
+
+  return (
+    <View style={{ flex: 1 }} testID="sidebar-panel">
+      <ScrollView contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
+        <View style={ss.logoRow}>
+          <WebBrandLogo height={32} />
+          <View style={ss.modeBadge}>
+            <View style={[ss.modeDot, { backgroundColor: isHost ? C.success : C.primary }]} />
+            <Text style={[ss.modeText, { color: isHost ? C.success : C.primaryDark }]}>{isHost ? 'Host Mode' : isRenter ? 'Renter Mode' : appRole === 'agent' ? 'Agent Mode' : 'Company Mode'}</Text>
+          </View>
+        </View>
+
+        <View style={{ gap: 2 }}>
+          {items.filter((it) => navKeyEnabled(it.key)).map((it) => (
+            <Row
+              key={it.key}
+              icon={(ICONS[it.key] || (it.icon as FeatherName)) as FeatherName}
+              label={it.label}
+              active={activeKey === it.key}
+              badge={it.key === 'Messages' || it.key === 'WebMessages' ? (isHost ? week?.unreadMessages || 0 : renterUnread || 0) || undefined : undefined}
+              onPress={() => { onNavigateAway?.(); onSelect(it.key); }}
+            />
+          ))}
+          {isHost && !items.some((it) => it.key === 'Dashboard') ? (
+            <Row icon="bar-chart-2" label="Dashboard" active={activeKey === 'WebHostDashboard' || activeKey === 'Dashboard'} onPress={() => go(dashboardKey)} testID="sidebar-dashboard" />
+          ) : null}
+          <Row icon="settings" label="Settings" active={activeKey === 'WebSettings' || activeKey === 'Settings'} onPress={openSettings} testID="sidebar-settings" />
+        </View>
+
+        {canSwitchMode && (isHost || isRenter) ? (
+          <View style={{ marginTop: 12 }}>
+            <ModeSwitch mode={mode} onSwitch={doSwitch} />
+          </View>
+        ) : null}
+
+        {isHost ? (
+          <View style={ss.card} testID="sidebar-this-week">
+            <Text style={ss.cardTitle}>THIS WEEK</Text>
+            <View style={{ marginTop: 4 }}>
+              {stats.map((st) => (
+                <Pressable key={st.key} onPress={() => go(st.route)} accessibilityRole="link" accessibilityLabel={st.label + ': ' + st.value} testID={'sidebar-stat-' + st.key} style={ss.stat}>
+                  <Text style={ss.statLabel} numberOfLines={1}>{st.label}</Text>
+                  {weekLoading && !week ? <Skeleton w={28} h={16} /> : <Text style={ss.statValue} numberOfLines={1}>{st.value}</Text>}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {(isHost || isRenter) && !setup.allComplete ? (
+          <View style={ss.card} testID="sidebar-setup">
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={ss.cardTitle}>GET SET UP</Text>
+              <Text style={ss.cardCount}>{setup.doneCount}/{setup.total}</Text>
+            </View>
+            <View style={{ gap: 2, marginTop: 6 }}>
+              {setup.items.map((it) => (
+                <Pressable
+                  key={it.id}
+                  onPress={it.done ? undefined : () => onSetup(it)}
+                  disabled={it.done}
+                  accessibilityRole={it.done ? undefined : 'button'}
+                  accessibilityLabel={it.label + (it.done ? ', done' : '')}
+                  testID={'sidebar-setup-' + it.id}
+                  style={ss.setupRow}
+                >
+                  <View style={[ss.check, it.done && ss.checkDone]}>
+                    {it.done ? <Feather name="check" size={11} color="#fff" /> : null}
+                  </View>
+                  <Text style={[ss.setupLabel, it.done && ss.setupDone]} numberOfLines={1}>{it.label}</Text>
+                  {!it.done ? <Feather name="chevron-right" size={14} color={C.ink4} /> : null}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <View style={{ flex: 1, minHeight: 16 }} />
+
+        {showUpgrade ? (
+          <View style={ss.upgradeCard} testID="sidebar-upgrade">
+            <Text style={ss.upgradeTitle}>Upgrade your plan</Text>
+            <Text style={ss.upgradeBody}>Unlock outreach, analytics & boosts</Text>
+            <Pressable onPress={() => go('WebHostPricing')} style={ss.upgradeBtn} accessibilityRole="button">
+              <Text style={ss.upgradeBtnText}>Upgrade</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={ss.account} testID="sidebar-account">
+          <Pressable onPress={() => go(usesTabKeys ? 'Profile' : 'WebProfile')} style={ss.accountTop} accessibilityRole="link" accessibilityLabel="Open profile">
+            <AvatarBubble uri={avatar} initials={initials} size={36} />
+            <View style={{ flex: 1, minWidth: 0 as any }}>
+              <Text style={ss.accountName} numberOfLines={1}>{name}</Text>
+              {email ? <Text style={ss.accountEmail} numberOfLines={1} {...(Platform.OS === 'web' ? ({ title: email } as any) : {})}>{email}</Text> : null}
+            </View>
+          </Pressable>
+          <View style={ss.accountBottom}>
+            {isHost || isRenter ? <View style={ss.planBadge} testID="sidebar-plan"><Text style={ss.planText}>{isHost ? 'Host ' + planLabel : planLabel}</Text></View> : <View />}
+            <Pressable onPress={() => { onNavigateAway?.(); signOut(); }} accessibilityRole="button" accessibilityLabel="Sign out" testID="sidebar-sign-out" style={ss.signOut}>
+              <Feather name="log-out" size={14} color={C.ink2} />
+              <Text style={ss.signOutText}>Sign out</Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+      <EmailSettingsSheet
+        visible={emailOpen}
+        onClose={() => { setEmailOpen(false); refresh(); }}
+        fallbackEmail={email}
+        colors={{ bg: C.bg, card: C.bg2, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: '#1B7B4F', bad: '#B91C1C' }}
+      />
+    </View>
+  );
+}
+
+/**
+ * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
+ * same sidebar as a drawer. Renders nothing off web or when signed out.
+ */
+export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string; onSelect: (key: string) => void }) {
+  const mode = useSidebarMode();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
+  if (mode === 'hidden' || !user) return null;
+  if (mode === 'wide') {
+    return (
+      <View style={ss.sidebar}>
+        <SidebarPanelBody {...props} />
+      </View>
+    );
+  }
+  return (
+    <>
+      <View style={ss.topbar} testID="sidebar-topbar">
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Open menu" testID="sidebar-menu-button" style={ss.menuBtn}>
+          <Feather name="menu" size={22} color={C.ink} />
+        </Pressable>
+        <WebBrandLogo height={26} />
+      </View>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <View style={ss.drawer} testID="sidebar-drawer">
+            <SidebarPanelBody {...props} onNavigateAway={() => setOpen(false)} />
+          </View>
+          <Pressable style={ss.backdrop} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** Left padding for page content next to the sidebar, top padding under the narrow top bar. */
+export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } {
+  const mode = useSidebarMode();
+  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: 0 };
+  if (mode === 'narrow') return { paddingLeft: 0, paddingTop: SIDEBAR_TOPBAR_HEIGHT };
+  return { paddingLeft: 0, paddingTop: 0 };
+}
+
+const ss = StyleSheet.create({
+  sidebar: {
+    position: 'fixed' as any, top: 0, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
+    backgroundColor: C.bg, borderRightWidth: 1, borderRightColor: C.line, zIndex: 200,
+  },
+  topbar: {
+    position: 'fixed' as any, top: 0, left: 0, right: 0, height: SIDEBAR_TOPBAR_HEIGHT,
+    backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line, zIndex: 200,
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
+  },
+  menuBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
+  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
+  inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },
+  logoRow: { paddingHorizontal: 8, paddingBottom: 16 },
+  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  modeDot: { width: 8, height: 8, borderRadius: 4 },
+  modeText: { fontSize: 12, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
+  rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 14, flex: 1 },
+  badge: { backgroundColor: C.primary, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, minWidth: 20, alignItems: 'center' },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 3, borderWidth: 1, borderColor: C.line },
+  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },
+  modePillOn: { backgroundColor: '#1a1a2e' },
+  card: { marginTop: 14, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  cardTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: C.ink4 },
+  cardCount: { fontSize: 11, fontWeight: '700', color: C.ink3 },
+  stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 5, paddingHorizontal: 4, borderRadius: 8 },
+  statValue: { fontSize: 15, fontWeight: '800', color: C.ink },
+  statLabel: { fontSize: 12, color: C.ink2, flexShrink: 1 },
+  setupRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5, paddingHorizontal: 2 },
+  check: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: C.ink4, alignItems: 'center', justifyContent: 'center' },
+  checkDone: { backgroundColor: C.success, borderColor: C.success },
+  setupLabel: { flex: 1, fontSize: 12.5, color: C.ink2, fontWeight: '600' },
+  setupDone: { color: C.ink4, textDecorationLine: 'line-through' },
+  upgradeCard: { marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: C.primaryLight },
+  upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
+  upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
+  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center' },
+  upgradeBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  account: { marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+  accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
+  accountEmail: { fontSize: 11.5, color: C.ink3, marginTop: 1 },
+  accountBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  planBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  planText: { fontSize: 11, fontWeight: '700', color: C.ink2 },
+  signOut: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 4 },
+  signOutText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
+});
+
