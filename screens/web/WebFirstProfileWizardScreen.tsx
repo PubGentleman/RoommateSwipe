@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
-import { C } from './_shell';
+import { View, Text, ScrollView, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
+import { C, Button } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateProfile, updateUser, uploadProfilePhoto } from '../../services/profileService';
@@ -20,6 +20,12 @@ import {
   type WizardDraft, type WizardStepId, type AreaCounts,
 } from '../../utils/firstProfileWizard';
 import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
+// Matching gaps (Dec 15 2026): required "Your move" (move-in date + budget, lease) before the payoff, behind MATCHING_GAPS_ENABLED.
+// Kept outside WIZARD_STEPS so the approved wizard steps (and their tests) are unchanged; skipped when already answered.
+import MoveBasicsFields from '../../components/MoveBasicsFields';
+import { EMPTY_MOVE_BASICS, moveBasicsFromRow, moveBasicsMissing, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 
 /**
  * First-time renter profile on web (Errol, Dec 2 2026). Shown by ProfileQuestionnaireScreen while users.onboarding_step = 'profile' and role = renter,
@@ -51,6 +57,10 @@ export default function WebFirstProfileWizardScreen() {
   const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
   const [nameTouched, setNameTouched] = useState({ first: false, last: false });
   const commute = useCommuteDraft();
+  const [moveForm, setMoveForm] = useState<MoveBasicsForm>(EMPTY_MOVE_BASICS);
+  const [moveDone, setMoveDone] = useState(!MATCHING_GAPS_ENABLED);
+  const [moveProblem, setMoveProblem] = useState<string | null>(null);
+  const [savedMoveIn, setSavedMoveIn] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const milestoneTimer = useRef<any>(null);
   const didResume = useRef(false);
@@ -79,6 +89,7 @@ export default function WebFirstProfileWizardScreen() {
         };
         if (!alive) return;
         setDraft(loaded);
+        { const mb = moveBasicsFromRow(p); setMoveForm(mb); setSavedMoveIn(mb.moveInDate); if (!MATCHING_GAPS_ENABLED || moveBasicsMissing(p).length === 0) setMoveDone(true); }
         // Final resume index waits until the private commute row has loaded (see effect below).
         setIndex(resumeIndex(loaded));
         setAvatarUrl(isHttp(u.avatar_url) ? u.avatar_url : null);
@@ -234,6 +245,46 @@ export default function WebFirstProfileWizardScreen() {
 
   if (loading) {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 }}><ActivityIndicator color={C.primary} /></View>;
+  }
+
+  const saveMove = async () => {
+    if (!user?.id || saving) return;
+    const problem = moveBasicsProblem(moveForm, { savedMoveIn });
+    setMoveProblem(problem);
+    if (problem) return;
+    setSaving(true); setError(null);
+    try {
+      await updateProfile(user.id, moveBasicsToSave(moveForm));
+      resetMyApartmentFitCache();
+      setMoveDone(true);
+    } catch (e: any) {
+      setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (index >= PAYOFF_INDEX && !moveDone) {
+    const narrow = width < 640;
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ alignItems: 'center', padding: narrow ? 16 : 40 }}>
+        <View testID="wizard-move-basics" style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderRadius: 20, padding: narrow ? 20 : 32, borderWidth: 1, borderColor: C.lineLight, gap: 18 }}>
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: C.primaryText, textTransform: 'uppercase', letterSpacing: 0.5 }}>Almost there</Text>
+            <Text style={{ fontSize: narrow ? 24 : 28, fontWeight: '800', color: C.ink }}>Your move</Text>
+            <Text style={{ fontSize: 15, color: C.ink3, lineHeight: 21 }}>When do you want to move, and what can you spend? We use this to show you places that fit and to show you to the right hosts.</Text>
+          </View>
+          <MoveBasicsFields value={moveForm} onChange={(v) => { setMoveForm(v); if (moveProblem) setMoveProblem(null); }} problem={moveProblem}
+            savedMoveIn={savedMoveIn || null}
+            colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }} />
+          {error ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{error}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+            <Button label="Back" variant="outline" onPress={() => { setMoveProblem(null); setIndex(PAYOFF_INDEX - 1); }} />
+            <Button label={saving ? 'Saving…' : 'Continue'} onPress={saveMove} disabled={saving} />
+          </View>
+        </View>
+      </ScrollView>
+    );
   }
 
   const lines = payoffLines(counts, draft.areas);

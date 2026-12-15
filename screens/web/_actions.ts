@@ -186,6 +186,8 @@ export type ExploreAdvancedFilters = {
   maxPrice: number | null;
   beds: 'any' | 'studio' | '1' | '2' | '3+';
   amenities: string[];
+  /** Lease lengths wanted (listings_lease_term_check values). Empty/absent = any. */
+  lease?: string[];
 };
 
 export const DEFAULT_ADVANCED_FILTERS: ExploreAdvancedFilters = {

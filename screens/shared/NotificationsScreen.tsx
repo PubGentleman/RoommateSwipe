@@ -248,6 +248,10 @@ export const NotificationsScreen = () => {
       case 'activity_nudge':
         (navigation as any).navigate('Explore');
         break;
+      case 'host_high_match':
+        // Matching gaps item 8: high-match digest for one of the host's listings -> Browse Renters for that listing.
+        (navigation as any).navigate('BrowseRenters', notification.data?.listingId ? { listingId: notification.data.listingId } : undefined);
+        break;
       case 'pi_group_assembled':
       case 'pi_member_accepted':
       case 'pi_replacement_found':
@@ -373,6 +377,8 @@ export const NotificationsScreen = () => {
         return 'check-circle';
       case 'activity_nudge':
         return 'zap';
+      case 'host_high_match':
+        return 'users';
       case 'pi_group_assembled':
       case 'pi_member_accepted':
       case 'pi_group_confirmed':

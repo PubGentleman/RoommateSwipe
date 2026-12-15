@@ -12,6 +12,27 @@ import {
 import { PLANS, resolveAccountPlan } from '../_shared/pricing.ts';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
+import { scoreRenterForListing, renterFactsFromRow, hostListingFactsFromRow, renterFactsLine, listingLeaseTerms } from '../_shared/matching/listingFit.ts';
+import { idealRenterSummary } from '../_shared/matching/idealRenter.ts';
+import { PET_POLICY_LABEL, normalizePetPolicy } from '../_shared/matching/pets.ts';
+import { MATCHING_GAPS_ENABLED, flagFromEnv } from '../_shared/matchingGapsFlags.ts';
+
+const GAPS_ON = flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED);
+
+/**
+ * Candidate pool for the Pi host matchmaker (matching gaps, Dec 15 2026). The old query (budget_max >= floor AND budget_min <= ceiling)
+ * dropped every renter with no budget_min, every "No limit" renter and every renter who tapped "I'm Interested" on this listing.
+ * Now: renters who reached out about this listing are always in; others pass a budget check where "No limit" and "not answered"
+ * are kept (ranked by fit, never filtered on missing data). Pets are a hard rule (the shared pets check), then the shared
+ * host-side fit (move-in closeness, budget, lease terms, pets, ideal-renter preferences, area) ranks them before the model sees them.
+ */
+function budgetPasses(p: any, floor: number): boolean {
+  if (p?.budget_no_limit === true) return true;
+  const max = Number(p?.budget_per_person_max ?? p?.budget_max);
+  if (!Number.isFinite(max) || max <= 0) return true; // not answered: keep, the fit score decides
+  if (max >= 10001) return true;
+  return max >= floor;
+}
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -137,12 +158,28 @@ serve(async (req) => {
     const budgetFloor = sharePerPerson * 0.6;
     const budgetCeiling = sharePerPerson * 1.8;
 
-    const { data: renterCandidates } = await supabase
+    void budgetCeiling;
+    // Renters who already reached out about THIS listing ("I'm Interested" / message: matches.listing_id).
+    const { data: interestRows } = await supabase
+      .from('matches')
+      .select('user_id_1, user_id_2')
+      .eq('listing_id', listingId)
+      .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`)
+      .limit(100);
+    const interestedIds = new Set<string>((interestRows || []).map((m: any) => (m.user_id_1 === user.id ? m.user_id_2 : m.user_id_1)).filter(Boolean));
+
+    const { data: browsableProfiles } = await supabase
       .from('profiles')
       .select('*')
-      .gte('budget_max', budgetFloor)
-      .lte('budget_min', budgetCeiling)
-      .limit(40);
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    const { data: interestedProfiles } = interestedIds.size
+      ? await supabase.from('profiles').select('*').in('user_id', [...interestedIds])
+      : { data: [] as any[] };
+    const byId = new Map<string, any>();
+    for (const p of [...(interestedProfiles || []), ...(browsableProfiles || [])]) if (p?.user_id && !byId.has(p.user_id)) byId.set(p.user_id, p);
+    const renterCandidates = [...byId.values()].filter((p: any) => interestedIds.has(p.user_id) || budgetPasses(p, budgetFloor));
+    if (!GAPS_ON) for (const p of renterCandidates) { delete p.budget_no_limit; delete p.lease_flexible; }
 
     const candidateUserIds = (renterCandidates || []).map((r: any) => r.user_id).filter((id: string) => id !== user.id);
 
@@ -166,7 +203,19 @@ serve(async (req) => {
     const eligibleUsers = (candidateUsers || []).filter((u: any) =>
       tenantPref === 'any' || genderPreferenceAllows(tenantPref, undefined, normalizeSelfGender(u.gender)) === true);
     const validUserIds = new Set(eligibleUsers.map((u: any) => u.id));
-    const filteredCandidates = (renterCandidates || []).filter((r: any) => validUserIds.has(r.user_id));
+    // Shared host-side fit for every candidate; a pet the listing doesn't allow (or "prefers no pets" vs pets living there) is out.
+    const listingFacts = hostListingFactsFromRow(GAPS_ON ? listing : { ...listing, lease_terms_offered: null, ideal_renter_prefs: null });
+    const fitById = new Map<string, ReturnType<typeof scoreRenterForListing>>();
+    const factsById = new Map<string, ReturnType<typeof renterFactsFromRow>>();
+    for (const r of renterCandidates) {
+      const facts = renterFactsFromRow(r);
+      factsById.set(r.user_id, facts);
+      fitById.set(r.user_id, scoreRenterForListing(facts, listingFacts));
+    }
+    const filteredCandidates = (renterCandidates || [])
+      .filter((r: any) => validUserIds.has(r.user_id) && fitById.get(r.user_id)?.status === 'ok')
+      .sort((a: any, b: any) => (fitById.get(b.user_id)!.score - fitById.get(a.user_id)!.score)
+        || (Number(interestedIds.has(b.user_id)) - Number(interestedIds.has(a.user_id))));
 
     const { data: groupCandidatesRaw } = await supabase
       .from('groups')
@@ -193,12 +242,19 @@ serve(async (req) => {
 - Host lives in: ${listing.host_lives_in ? 'yes' : 'no'}
 - Existing roommates: ${listing.existing_roommates_count || 0}
 - Transit nearby: ${(listing.nearby_transit || []).join(', ') || 'not specified'}
-- Pet policy: ${listing.pet_policy || 'not specified'}
+- Pet policy: ${(() => { const p = normalizePetPolicy(listing.pet_policy, listing.amenities); return p ? PET_POLICY_LABEL[p] : 'not specified'; })()}
+- Pets living in the home: ${Array.isArray(listing.home_pet_kinds) ? (listing.home_pet_kinds.length ? listing.home_pet_kinds.join(', ') : 'none') : 'not specified'}
+- Lease terms offered: ${listingLeaseTerms(listingFacts).map((t) => t.replace('_', ' ')).join(', ') || 'not specified'}
+- Ideal renter (host's lifestyle preferences, never a protected trait): ${listing.host_lives_in ? 'n/a (host lives in)' : (idealRenterSummary(listingFacts.idealRenterPrefs) || 'none set')}
 - Description: ${scrubFreeText(listing.description, 400) ?? 'not provided'}`;
 
     const renterSummaries = filteredCandidates.slice(0, 20).map((p: any) => {
       // Allowlist serializer only (R4): lifestyle fields, per-request ref c1, c2, …
-      return serializeCompactContext(p.user_id, { id: p.user_id }, { ...p, ideal_roommate_text: undefined }, 0, reg).replace(/ \| Score: 0/, '');
+      const fit = fitById.get(p.user_id);
+      const facts = factsById.get(p.user_id)!;
+      const fitLine = fit && fit.status === 'ok' ? `\n  Listing fit: ${fit.score}% (${fit.reason || 'no details'})` : '';
+      return serializeCompactContext(p.user_id, { id: p.user_id }, { ...p, ideal_roommate_text: undefined }, 0, reg).replace(/ \| Score: 0/, '')
+        + `\n  ${renterFactsLine(facts)}${interestedIds.has(p.user_id) ? ' | Interested in this listing: yes' : ''}${fitLine}`;
     }).join('\n\n');
 
     const groupSummaries = (groupCandidates || []).map((g: any) => {
@@ -225,12 +281,16 @@ serve(async (req) => {
 
 ${candidateSection}
 
-Recommend up to 5 best-fit candidates (renters or groups) for this listing. Consider:
+Recommend up to 5 best-fit candidates (renters or groups) for this listing. Renters are listed best "Listing fit" first; that score
+already combines budget ("no limit" counts as affordable), move-in date closeness, lease terms, pets and the host's ideal-renter
+preferences. Every renter shown is already allowed by the pet policy. Consider:
 1. Budget fit — can they actually afford it?
-2. Neighborhood/transit alignment — is this area practical for them?
-3. Lifestyle compatibility — would they thrive in this space?
-4. Move-in timing — does the timeline work?
-5. If the host lives in or there are existing roommates, compatibility with them
+2. Move-in timing — how close is their move-in date to the available date?
+3. Lease — does a lease length the listing offers work for them (or are they flexible)?
+4. Neighborhood/transit alignment — is this area practical for them?
+5. Lifestyle against the host's ideal-renter preferences (quiet, WFH, non-smoker, guests, tidiness, schedule) when set
+6. Renters marked "Interested in this listing" already reached out; prefer them when the fit is close
+7. If the host lives in or there are existing roommates, compatibility with them
 
 Also provide a brief market insight: how competitive is this listing, any pricing observations, or suggestions.
 
@@ -320,6 +380,9 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
           ? firstNameOf(userMap.get(r._real), 'User')
           : sanitizeValue((groupCandidates || []).find((g: any) => g.id === r._real)?.name),
         match_strength: validStrengths.includes(r.match_strength) ? r.match_strength : 'moderate',
+        // Deterministic listing fit (0-100) next to Pi's words, and whether they already reached out.
+        fit_score: r.type === 'renter' ? (fitById.get(r._real) as any)?.score ?? null : null,
+        interested: r.type === 'renter' ? interestedIds.has(r._real) : false,
         reason: r.reason || 'Potential fit based on budget and preferences',
         suggested_action: r.suggested_action || r.action || 'Review their profile',
       }));

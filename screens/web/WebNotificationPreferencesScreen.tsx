@@ -4,6 +4,13 @@ import { C, Card, H2, H3, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAffiliateForUser } from '../../services/affiliateService';
 import { supabase } from '../../lib/supabase';
+import { HOST_MATCH_ALERTS_PREF, showHostMatchAlertsPref } from '../../constants/matchingGapsFlags';
+import { hostAlertsWanted } from '../../supabase/functions/_shared/matching/hostAlerts.ts';
+
+const HOST_ALERTS_SECTION: { title: string; items: PreferenceItem[] } = {
+  title: 'Hosting',
+  items: [{ ...HOST_MATCH_ALERTS_PREF }],
+};
 
 interface PreferenceItem {
   key: string;
@@ -109,6 +116,7 @@ export default function WebNotificationPreferencesScreen() {
 
   const allSections = [
     ...PREFERENCE_SECTIONS,
+    ...(showHostMatchAlertsPref(user as any) ? [HOST_ALERTS_SECTION] : []),
     ...(isAgent ? [AGENT_SECTION] : []),
     ...(isAffiliate ? [AFFILIATE_SECTION] : []),
   ];
@@ -143,7 +151,7 @@ export default function WebNotificationPreferencesScreen() {
             <Card key={sec.title}>
               <H3>{sec.title}</H3>
               {sec.items.map((it) => {
-                const isEnabled = preferences[it.key] ?? true;
+                const isEnabled = it.key === 'hostMatchAlerts' ? hostAlertsWanted(preferences) : (preferences[it.key] ?? true);
                 const isSystemAlert = it.key === 'systemAlerts';
                 return (
                   <View key={it.key} style={s.row}>
@@ -156,6 +164,7 @@ export default function WebNotificationPreferencesScreen() {
                     <Switch
                       value={isEnabled}
                       onValueChange={(v) => handleToggle(it.key, v)}
+                      testID={'notif-pref-' + it.key}
                       disabled={isSystemAlert}
                     />
                   </View>

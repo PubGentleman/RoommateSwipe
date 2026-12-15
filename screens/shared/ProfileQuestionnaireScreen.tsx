@@ -79,12 +79,18 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { tokens } from '../../constants/tokens';
 import { GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
 import { normalizeSelfGender } from '../../utils/matchingCore';
+// Matching gaps (Dec 15 2026): required "Your move" step for renters (move-in date + budget, lease length + flexible).
+import MoveBasicsFields from '../../components/MoveBasicsFields';
+import { EMPTY_MOVE_BASICS, MOVE_BUDGET_NO_LIMIT_VALUE, moveBasicsFromRow, moveBasicsMissing, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
 type StepId =
   | 'photos'
   | 'basicInfo'
+  | 'moveBasics'
   | 'budgetLocation'
   | 'dealbreakers'
   | 'houseRules'
@@ -97,6 +103,7 @@ type StepId =
 const STEP_ORDER: StepId[] = [
   'photos',
   'basicInfo',
+  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
   'budgetLocation',
   'dealbreakers',
   'houseRules',
@@ -110,17 +117,20 @@ const STEP_ORDER: StepId[] = [
 const ONBOARDING_STEPS: StepId[] = [
   'photos',
   'basicInfo',
+  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
   'budgetLocation',
 ];
 
 const ONBOARDING_STEPS_LITE: StepId[] = [
   'photos',
   'basicInfo',
+  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
 ];
 
 const PLACE_SEEKER_STEPS: StepId[] = [
   'photos',
   'basicInfo',
+  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
 ];
 
 const LEGACY_STEP_MAP: Record<string, StepId> = {
@@ -135,6 +145,7 @@ const LEGACY_STEP_MAP: Record<string, StepId> = {
 const STEP_TITLES: Record<StepId, string> = {
   photos: 'First impressions matter',
   basicInfo: "Let's get to know you",
+  moveBasics: 'Your move',
   budgetLocation: "What's the plan?",
   dealbreakers: "What's a dealbreaker?",
   houseRules: 'The make-or-break stuff',
@@ -148,6 +159,7 @@ const STEP_TITLES: Record<StepId, string> = {
 const STEP_SUBTITLES: Record<StepId, string> = {
   photos: 'Roommates want to know who they\'ll be living with. Add at least one photo.',
   basicInfo: 'Just the essentials \u2014 takes 30 seconds',
+  moveBasics: 'When you want to move and what you can spend. Hosts see places that fit.',
   budgetLocation: 'Budget and location \u2014 the two things that matter most',
   dealbreakers: 'These are non-negotiable. We\'ll filter out anyone who doesn\'t fit.',
   houseRules: 'Sleep and cleanliness cause 80% of roommate conflicts. Be honest.',
@@ -170,6 +182,7 @@ const PLACE_SEEKER_SUBTITLES: Partial<Record<StepId, string>> = {
 const STEP_ICONS: Record<StepId, keyof typeof Feather.glyphMap> = {
   photos: 'camera',
   basicInfo: 'user',
+  moveBasics: 'calendar',
   budgetLocation: 'dollar-sign',
   dealbreakers: 'shield',
   houseRules: 'home',
@@ -183,6 +196,7 @@ const STEP_ICONS: Record<StepId, keyof typeof Feather.glyphMap> = {
 const STEP_ACCENT_COLORS: Record<StepId, string[]> = {
   photos: ['rgba(255,107,91,0.10)', 'rgba(255,107,91,0)'],
   basicInfo: ['rgba(108,92,231,0.10)', 'rgba(108,92,231,0)'],
+  moveBasics: ['rgba(39,174,96,0.10)', 'rgba(39,174,96,0)'],
   budgetLocation: ['rgba(39,174,96,0.10)', 'rgba(39,174,96,0)'],
   dealbreakers: ['rgba(231,76,60,0.10)', 'rgba(231,76,60,0)'],
   houseRules: ['rgba(52,152,219,0.10)', 'rgba(52,152,219,0)'],
@@ -417,6 +431,11 @@ export const ProfileQuestionnaireScreen = () => {
           (pd.bio?.trim()?.length ?? 0) >= 20 &&
           user.birthday
         );
+      case 'moveBasics':
+        // Renters only; skipped once both move-in date and a real budget (or No limit) are on file.
+        return user.role !== 'renter' || moveBasicsMissing({
+          move_in_date: (pd as any).moveInDate ?? prefs.moveInDate, budget_max: pd.budget ?? (pd as any).budgetMax, budget_no_limit: (pd as any).budgetNoLimit,
+        }).length === 0;
       case 'budgetLocation':
         return !!((pd.budget || pd.budgetMin || pd.budgetMax) && (pd.city || user.city));
       case 'houseRules':
@@ -451,8 +470,8 @@ export const ProfileQuestionnaireScreen = () => {
   const isHostUser = user?.role === 'host';
   const isHostProfessional = isHostUser && (user?.hostType === 'agent' || user?.hostType === 'company');
   const HOST_EXCLUDED_STEPS: StepId[] = isHostProfessional
-    ? ['photos', 'budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle', 'interests', 'personality']
-    : ['budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle'];
+    ? ['photos', 'moveBasics', 'budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle', 'interests', 'personality']
+    : ['moveBasics', 'budgetLocation', 'dealbreakers', 'houseRules', 'yourSetup', 'finalWords', 'lifestyle'];
   const autoFilteredSteps = React.useMemo(() => {
     if (filteredSteps || isOnboarding) return null;
     let steps = allStepsForType.filter(s => !shouldSkipStep(s));
@@ -542,6 +561,28 @@ export const ProfileQuestionnaireScreen = () => {
   const [expenseInternet, setExpenseInternet] = useState<'split_equally' | 'one_pays' | 'included_in_rent' | undefined>(user?.profileData?.preferences?.sharedExpenses?.internet);
   const [expenseCleaning, setExpenseCleaning] = useState<'split_equally' | 'take_turns' | 'hire_cleaner' | undefined>(user?.profileData?.preferences?.sharedExpenses?.cleaning);
   const [moveInDate, setMoveInDate] = useState(user?.profileData?.preferences?.moveInDate || '');
+  // "Your move" step: loaded from the user's own profile row (lease_duration / lease_flexible / budget_no_limit are not in AuthContext).
+  const [moveBasics, setMoveBasicsState] = useState<MoveBasicsForm>(() => moveBasicsFromRow({
+    move_in_date: (user?.profileData as any)?.moveInDate, budget_max: user?.profileData?.budget, lease_duration: (user?.profileData as any)?.leaseDuration,
+  }));
+  const [savedMoveIn, setSavedMoveIn] = useState<string>('');
+  const [moveTouched, setMoveTouched] = useState(false);
+  useEffect(() => {
+    if (!MATCHING_GAPS_ENABLED || user?.role !== 'renter') return;
+    let alive = true;
+    fetchMyProfileRow().then(({ data }) => {
+      if (!alive || !data) return;
+      const mb = moveBasicsFromRow(data);
+      setMoveBasicsState(mb); setSavedMoveIn(mb.moveInDate);
+    }).catch(() => null);
+    return () => { alive = false; };
+  }, [user?.id]);
+  // Keep the older budget / move-in state in step so saveAll() never writes back a stale value over the "Your move" answers.
+  const setMoveBasics = (v: MoveBasicsForm) => {
+    setMoveBasicsState(v); setMoveTouched(true);
+    if (v.moveInDate) setMoveInDate(v.moveInDate);
+    if (v.noLimit) setBudget(String(MOVE_BUDGET_NO_LIMIT_VALUE)); else if (v.budgetMax) setBudget(String(v.budgetMax));
+  };
   const [showMoveInPicker, setShowMoveInPicker] = useState(false);
   const [bedrooms, setBedrooms] = useState(user?.profileData?.preferences?.bedrooms?.toString() || '');
   const [bathrooms, setBathrooms] = useState(user?.profileData?.preferences?.bathrooms?.toString() || '');
@@ -587,6 +628,7 @@ export const ProfileQuestionnaireScreen = () => {
       case 'photos': return photos.length > 0;
       // Gender is optional (constants/genderFieldCopy.ts): it must never grey out Continue. Birthday stays required.
       case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || birthday.trim().length > 0);
+      case 'moveBasics': return moveBasicsProblem(moveBasics, { savedMoveIn }) === null;
       case 'budgetLocation': return (!budget.trim() || parseInt(budget) >= 100 || parseInt(budget) >= BUDGET_NO_LIMIT) && !!selectedCity;
       case 'dealbreakers': return true;
       case 'houseRules': return !!sleepSchedule && !!cleanliness && !!smoking && !!pets;
@@ -746,6 +788,11 @@ export const ProfileQuestionnaireScreen = () => {
         }
         return true;
       }
+      case 'moveBasics': {
+        const problem = moveBasicsProblem(moveBasics, { savedMoveIn });
+        if (problem) { await showAlert({ title: 'Required', message: problem, variant: 'warning' }); return false; }
+        return true;
+      }
       case 'dealbreakers':
         return true;
       case 'houseRules':
@@ -781,6 +828,10 @@ export const ProfileQuestionnaireScreen = () => {
   // Profile save plus the optional private commute answers (own table, owner-only; never shown to others or sent to AI).
   const saveAll = async () => {
     await updateUser(buildProfileData());
+    if (MATCHING_GAPS_ENABLED && user?.id && user?.role === 'renter' && moveTouched && moveBasicsProblem(moveBasics, { savedMoveIn }) === null) {
+      await updateProfile(user.id, moveBasicsToSave(moveBasics));
+      setSavedMoveIn(moveBasics.moveInDate);
+    }
     await commute.saveCommute().catch(() => null);
     resetMyTransitCache();
       resetMyApartmentFitCache();
@@ -1204,6 +1255,21 @@ export const ProfileQuestionnaireScreen = () => {
                 ) : null}
               </>
             ) : null}
+          </View>
+        );
+
+      case 'moveBasics':
+        return (
+          <View style={styles.stepInner}>
+            <MoveBasicsFields
+              value={moveBasics}
+              onChange={setMoveBasics}
+              savedMoveIn={savedMoveIn || null}
+              colors={{
+                ink: theme.text, muted: theme.textSecondary, primary: '#FF6B6B', onPrimary: '#FFFFFF',
+                line: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)', bg: isDark ? 'rgba(255,255,255,0.04)' : '#FFFFFF',
+              }}
+            />
           </View>
         );
 

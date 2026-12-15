@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { calculateListingMatchScore, ListingMatchInput } from '../utils/listingMatchScore';
+import { calculateListingMatchScore, listingPetBlockedForUser, ListingMatchInput } from '../utils/listingMatchScore';
 import { Property } from '../types/models';
 import { createErrorHandler } from '../utils/errorLogger';
 
@@ -188,6 +188,8 @@ export async function getForYouListings(
   for (const listing of listings) {
     if (excludeIds.has(listing.id)) continue;
     if ((listing as any).host_id === userId) continue; // own listing (hosts in renter mode, draft 191)
+    // Pets bug fix: a listing that rules out the renter's pet (or meets their allergy) is never a "For You" pick.
+    if (listingPetBlockedForUser(user, { petPolicy: listing.pet_policy ?? null, homePetKinds: listing.home_pet_kinds ?? null, amenities: listing.amenities || [] })) continue;
 
     const reasons: RecommendationReason[] = [];
     let behaviorBonus = 0;

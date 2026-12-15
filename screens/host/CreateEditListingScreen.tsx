@@ -11,7 +11,11 @@ import { DepositValue, checkRent, checkDeposit, depositLabel, formatMoney } from
 import { depositFieldsForSave, readListingDeposit } from '../../utils/listingDepositStorage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
-import { leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
+import { leaseTermForSave, leaseTermLabel, friendlyListingSaveError } from '../../utils/leaseTerm';
+// Matching gaps (Dec 15 2026): lease terms offered + optional ideal-renter preferences (non-live-in only). Behind MATCHING_GAPS_ENABLED.
+import IdealRenterPrefsFields, { LeaseTermsOfferedField, normalizeOfferedTerms } from '../../components/IdealRenterPrefsFields';
+import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/functions/_shared/matching/idealRenter';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -376,6 +380,8 @@ export const CreateEditListingScreen = () => {
   const [companyAgents, setCompanyAgents] = useState<{ id: string; full_name: string }[]>([]);
   const [unitNumber, setUnitNumber] = useState('');
   const [leaseTerm, setLeaseTerm] = useState<'month_to_month' | '6_months' | '12_months' | '24_months'>('12_months');
+  const [leaseTermsOffered, setLeaseTermsOffered] = useState<string[]>([]);
+  const [idealRenterPrefs, setIdealRenterPrefs] = useState<IdealRenterPrefs>({});
   const [petPolicy, setPetPolicy] = useState<'no_pets' | 'cats_only' | 'dogs_only' | 'cats_and_dogs' | 'all_pets'>('no_pets');
   const [parkingType, setParkingType] = useState<'none' | 'street' | 'lot' | 'garage' | 'covered'>('none');
   const [mlsNumber, setMlsNumber] = useState('');
@@ -531,6 +537,8 @@ export const CreateEditListingScreen = () => {
     if (prop.lease_term) setLeaseTerm(leaseTermForSave(prop.lease_term) as any);
     else if (prop.lease_term === null) setLeaseTerm('12_months');
     if (prop.pet_policy) setPetPolicy(prop.pet_policy);
+    { const offered = prop.lease_terms_offered ?? prop.leaseTermsOffered; if (Array.isArray(offered)) setLeaseTermsOffered(offered); }
+    { const prefs = prop.ideal_renter_prefs ?? prop.idealRenterPrefs; if (prefs) setIdealRenterPrefs(sanitizeIdealRenterPrefs(prefs)); }
     if (prop.parking_type) setParkingType(prop.parking_type);
     if (prop.mls_number) setMlsNumber(prop.mls_number);
 
@@ -756,15 +764,21 @@ export const CreateEditListingScreen = () => {
         host_name: user?.name || '',
         host_profile_id: user?.id || '',
       };
+      // Every host type saves the lease term (individual hosts pick it in the Living step).
+      supaData.lease_term = leaseTermForSave(leaseTerm);
       if (isProfessionalHost) {
         supaData.host_lives_in = false;
         if (unitNumber.trim()) supaData.unit_number = unitNumber.trim();
-        supaData.lease_term = leaseTermForSave(leaseTerm);
         supaData.pet_policy = petPolicy;
         supaData.parking_type = parkingType;
       }
       if (isAgent && mlsNumber.trim()) {
         supaData.mls_number = mlsNumber.trim();
+      }
+      // Draft-193 columns (listingService strips them while MATCHING_GAPS_ENABLED is off).
+      if (MATCHING_GAPS_ENABLED) {
+        supaData.lease_terms_offered = normalizeOfferedTerms(leaseTermsOffered, leaseTermForSave(leaseTerm));
+        supaData.ideal_renter_prefs = supaData.host_lives_in ? {} : sanitizeIdealRenterPrefs(idealRenterPrefs);
       }
       if (savedCoords) supaData.coordinates = savedCoords;
       if (transitInfo) supaData.transit_info = transitInfo;
@@ -1116,6 +1130,35 @@ export const CreateEditListingScreen = () => {
       </View>
       {selected ? <Feather name="check-circle" size={20} color={theme.primary} /> : null}
     </Pressable>
+  );
+
+  // Lease Term chips: professionals see them in Details, individual hosts in Living (individuals never saved lease_term before Dec 15 2026).
+  const renderLeaseTermField = () => (
+    <View style={styles.fieldContainer} testID="listing-lease-term">
+      <Text style={styles.label}>Lease Term</Text>
+      <View style={styles.chipRow}>
+        {([
+          { label: 'Month-to-Month', value: 'month_to_month' },
+          { label: '6 Months', value: '6_months' },
+          { label: '12 Months', value: '12_months' },
+          { label: '24 Months', value: '24_months' },
+        ] as const).map(opt => {
+          const selected = leaseTerm === opt.value;
+          return (
+            <Pressable
+              key={opt.value}
+              style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, { width: 'auto' as any, paddingHorizontal: 14, height: 38 }]}
+              onPress={() => setLeaseTerm(opt.value)}
+              accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: selected, selected })} hitSlop={4}
+            >
+              <Text style={[styles.chipText, { color: selected ? '#fff' : theme.textSecondary, fontSize: 14 }]}>
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 
   const renderStepper = (
@@ -1499,31 +1542,20 @@ export const CreateEditListingScreen = () => {
             />
           </View>
 
-          <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Lease Term</Text>
-            <View style={styles.chipRow}>
-              {([
-                { label: 'Month-to-Month', value: 'month_to_month' },
-                { label: '6 Months', value: '6_months' },
-                { label: '12 Months', value: '12_months' },
-                { label: '24 Months', value: '24_months' },
-              ] as const).map(opt => {
-                const selected = leaseTerm === opt.value;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.chip, selected ? styles.chipSelected : styles.chipUnselected, { width: 'auto' as any, paddingHorizontal: 14, height: 38 }]}
-                    onPress={() => setLeaseTerm(opt.value)}
-                    accessibilityRole="radio" accessibilityLabel={opt.label} {...a11yState({ checked: selected, selected })} hitSlop={4}
-                  >
-                    <Text style={[styles.chipText, { color: selected ? '#fff' : theme.textSecondary, fontSize: 14 }]}>
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+          {renderLeaseTermField()}
+
+          {MATCHING_GAPS_ENABLED ? (
+            <View style={styles.fieldContainer}>
+              <LeaseTermsOfferedField mainTerm={leaseTerm} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
             </View>
-          </View>
+          ) : null}
+          {MATCHING_GAPS_ENABLED ? (
+            <View style={styles.fieldContainer}>
+              <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+            </View>
+          ) : null}
 
           {isAgent ? (
             <View style={styles.fieldContainer}>
@@ -1667,6 +1699,20 @@ export const CreateEditListingScreen = () => {
         },
       )}
       {renderRoomsAvailableIndicator()}
+
+      <View style={{ height: 24 }} />
+      {renderLeaseTermField()}
+
+      {MATCHING_GAPS_ENABLED ? (
+        <View style={{ marginTop: 24, gap: 20 }}>
+          <LeaseTermsOfferedField mainTerm={leaseTerm} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
+            colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+          {!hostLivesIn ? (
+            <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
+              colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+          ) : null}
+        </View>
+      ) : null}
 
       {showTenantHostNotice ? (
         <View testID="tenant-host-235f-notice" style={{ marginTop: 20, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.surface2 }}>
@@ -2077,6 +2123,7 @@ export const CreateEditListingScreen = () => {
           `${othersLiveHereLabel(hostLivesIn)} ${existingRoommatesCount}`,
           roomFlowSummary({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',
           roomFlowError({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',
+          `Lease term: ${leaseTermLabel(leaseTerm)}`,
         ]) : null}
         {isProfessionalHost && (roomType === 'room' || roomType === 'shared_room') ? renderReviewSection('Who lives here now?', 'pricing', [
           `People living here now: ${existingRoommatesCount}`,

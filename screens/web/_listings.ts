@@ -50,6 +50,10 @@ export type WebListing = {
   listingType?: string | null;
   bedroomsNum?: number | null;
   leaseTerm?: string | null;
+  /** Matching gaps (draft 193). */
+  leaseTermsOffered?: string[] | null;
+  idealRenterPrefs?: Record<string, any> | null;
+  hostLivesIn?: boolean | null;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -167,6 +171,9 @@ export function mapToWebListing(l: any): WebListing {
     listingType: l.listing_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     leaseTerm: l.lease_term ?? null,
+    leaseTermsOffered: Array.isArray(l.lease_terms_offered) ? l.lease_terms_offered : null,
+    idealRenterPrefs: l.ideal_renter_prefs ?? null,
+    hostLivesIn: typeof l.host_lives_in === 'boolean' ? l.host_lives_in : null,
   };
 }
 

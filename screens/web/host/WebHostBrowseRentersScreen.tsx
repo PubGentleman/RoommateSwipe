@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, Modal, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../../components/VectorIcons';
 import { H, R, HostShell, Card, H1, H4, Sub, Small, Badge, Btn } from './_shell';
 import { notify } from '../_actions';
@@ -13,7 +13,11 @@ import {
   getShortlistedRenterIds,
   addToShortlist,
   removeFromShortlist,
+  agentPetFields,
+  renterFitReason,
 } from '../../../services/agentMatchmakerService';
+import { budgetAnswerOf } from '../../../supabase/functions/_shared/matching/moveBasics';
+import { withGapsProfileColumns } from '../../../constants/matchingGapsFlags';
 import { getHostRecommendations } from '../../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../../utils/piReorder';
 import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../../services/profileBoostService';
@@ -49,6 +53,8 @@ function listingIsRoom(l: Property | null): boolean {
 
 export default function WebHostBrowseRentersScreen() {
   const navigation = useNavigation<any>();
+  // A high-match alert (notify-host-match-alerts) opens this screen for one listing.
+  const routeListingId: string | undefined = (useRoute<any>()?.params as any)?.listingId;
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -86,7 +92,7 @@ export default function WebHostBrowseRentersScreen() {
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids, liveIds] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
-        supabase.from('users').select(USER_WITH_PROFILE_HOST_VIEW_SELECT).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
+        supabase.from('users').select(withGapsProfileColumns(USER_WITH_PROFILE_HOST_VIEW_SELECT)).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
         fetchLiveProfileBoostUserIds(),
       ]);
@@ -110,9 +116,17 @@ export default function WebHostBrowseRentersScreen() {
         listing_type: l.listing_type,
         roomType: l.listing_type === 'entire_apartment' ? 'entire' : 'room',
         hostLivesIn: l.host_lives_in === true,
+        // Pets bug fix + matching gaps: the listing facts the host-side fit needs.
+        petPolicy: l.pet_policy ?? null,
+        homePetKinds: l.home_pet_kinds ?? null,
+        leaseTerm: l.lease_term ?? null,
+        leaseTermsOffered: l.lease_terms_offered ?? null,
+        idealRenterPrefs: l.ideal_renter_prefs ?? null,
       } as any));
       setListings(myListings);
-      if (myListings.length && selectedListingId === 'none') setSelectedListingId(myListings[0].id);
+      if (myListings.length && selectedListingId === 'none') {
+        setSelectedListingId(routeListingId && myListings.some((l: any) => l.id === routeListingId) ? routeListingId : myListings[0].id);
+      }
 
       const mapped: AgentRenter[] = (rawRenters || []).map((u: any) => {
         const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
@@ -130,8 +144,19 @@ export default function WebHostBrowseRentersScreen() {
           moveInDate: p?.move_in_date,
           cleanliness: p?.cleanliness,
           smoking: p?.smoking,
-          pets: p?.pets === 'yes' || p?.pets === true,
-          hasPets: p?.pets === 'yes' || p?.pets === true,
+          // Pets bug fix: draft-170 fields first (the old 'yes' test matched nobody), never the private allergy.
+          ...agentPetFields(p),
+          budgetNoLimit: budgetAnswerOf(p)?.kind === 'no_limit',
+          leaseDuration: p?.lease_duration ?? undefined,
+          leaseFlexible: typeof p?.lease_flexible === 'boolean' ? p.lease_flexible : null,
+          noiseTolerance: p?.noise_tolerance ?? undefined,
+          workLocation: p?.work_location ?? undefined,
+          wfhDays: p?.wfh_days ?? undefined,
+          homeDuringDay: typeof p?.home_during_day === 'boolean' ? p.home_during_day : null,
+          guestPolicy: p?.guest_policy ?? p?.guests ?? undefined,
+          sleepSchedule: p?.sleep_schedule ?? undefined,
+          listingTypePreference: p?.listing_type_preference ?? undefined,
+          apartmentSearchType: p?.apartment_search_type ?? u?.apartment_search_type ?? undefined,
           interests: p?.interests || [],
           roomType: p?.room_type,
           bio: p?.bio || u.bio,
@@ -209,8 +234,9 @@ export default function WebHostBrowseRentersScreen() {
   const filtered = useMemo(() => {
     let list = renters.filter((r) => {
       if (search && !`${r.name} ${r.city || ''} ${(r.interests || []).join(' ')}`.toLowerCase().includes(search.toLowerCase())) return false;
+      // "No limit" renters pass every budget band (matching gaps).
       const bm = r.budgetMax ?? r.budgetMin ?? 0;
-      if (bm < budget.min || bm > budget.max) return false;
+      if (!r.budgetNoLimit && (bm < budget.min || bm > budget.max)) return false;
       if (verifiedOnly && !r.acceptAgentOffers) return false;
       if (petsOk && !r.hasPets) return false;
       // Intent filter from selected listing
@@ -369,10 +395,10 @@ export default function WebHostBrowseRentersScreen() {
                       ) : null}
                       <Text style={s.occText} numberOfLines={1}>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Text>
                       <View style={s.chipRowOverlay}>
-                        {r.budgetMax ? (
+                        {r.budgetMax || r.budgetNoLimit ? (
                           <View style={s.budgetChip}>
                             <Feather name="dollar-sign" size={10} color="#fff" />
-                            <Text style={s.budgetChipText}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
+                            <Text style={s.budgetChipText}>{r.budgetNoLimit ? 'No limit' : `$${(r.budgetMax || 0).toLocaleString()}/mo`}</Text>
                           </View>
                         ) : null}
                         {m > 0 ? (
@@ -423,7 +449,7 @@ export default function WebHostBrowseRentersScreen() {
                   ) : null}
                   <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
                 </View>
-                <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>${(r.budgetMax || 0).toLocaleString()}/mo</Text>
+                <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>{r.budgetNoLimit ? 'No limit' : `$${(r.budgetMax || 0).toLocaleString()}/mo`}</Text>
                 {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
                 <Btn label="Profile" variant="outline" size="sm" onPress={() => setSelected(r)} />
                 <Btn label={isShort ? '✓ Shortlist' : 'Shortlist'} variant={isShort ? 'primary' : 'outline'} size="sm" onPress={() => onShortlist(r)} />
@@ -449,9 +475,14 @@ export default function WebHostBrowseRentersScreen() {
                 <View style={{ padding: 22 }}>
                   <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
                   <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
+                  {selectedListing && renterFitReason(selected, selectedListing) ? (
+                    <Text testID="host-renter-fit-reason" style={{ marginTop: 8, fontSize: 13, color: H.ink2 }}>
+                      Fit for {selectedListing.title || 'your listing'}: {renterFitReason(selected, selectedListing)}
+                    </Text>
+                  ) : null}
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
                     {matchPctFor(selected) > 0 ? <View style={s.statPill}><Feather name="heart" size={12} color={H.success || '#3ECF8E'} /><Text style={s.statPillText}>{matchPctFor(selected)}% Match</Text></View> : null}
-                    {selected.budgetMax ? <View style={s.statPill}><Feather name="dollar-sign" size={12} color={H.ink2} /><Text style={s.statPillText}>${(selected.budgetMax || 0).toLocaleString()}/mo</Text></View> : null}
+                    {selected.budgetMax || selected.budgetNoLimit ? <View style={s.statPill}><Feather name="dollar-sign" size={12} color={H.ink2} /><Text style={s.statPillText}>{selected.budgetNoLimit ? 'No budget limit' : `${(selected.budgetMax || 0).toLocaleString()}/mo`}</Text></View> : null}
                     {selected.hasPets ? <View style={s.statPill}><Feather name="heart" size={12} color={H.ink2} /><Text style={s.statPillText}>Has pets</Text></View> : null}
                   </View>
                   {selected.bio ? (

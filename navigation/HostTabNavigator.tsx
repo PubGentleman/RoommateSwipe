@@ -78,7 +78,7 @@ export type HostListingsStackParamList = {
   ListingPerformance: { listingId: string };
   ComparativeInsights: { listingId?: string } | undefined;
   BoostManagement: undefined;
-  BrowseRenters: { targetListingId?: string };
+  BrowseRenters: { targetListingId?: string; listingId?: string } | undefined;
   HostSubscription: undefined;
 };
 
@@ -95,7 +95,7 @@ export type HostDashboardStackParamList = {
   GroupMatches: { listingId?: string; listing?: any } | undefined;
   CompanyFillPipeline: undefined;
   CompanyListingAI: { listingId: string; autoRunPairing?: boolean };
-  BrowseRenters: { targetListingId?: string };
+  BrowseRenters: { targetListingId?: string; listingId?: string } | undefined;
   RenterProfileDetail: { renter: any };
   RenterCompatibility: { renters: any[] };
   InviteExistingRoommates: { listingId: string; count: number; listingAddress?: string };

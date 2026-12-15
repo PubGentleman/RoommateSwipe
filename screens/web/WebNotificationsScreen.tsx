@@ -26,6 +26,7 @@ const ICON_BY_TYPE: Record<string, keyof typeof Feather.glyphMap> = {
   review: 'star',
   referral: 'gift',
   system: 'bell',
+  host_high_match: 'users',
 };
 
 const ROUTE_BY_TYPE: Record<string, string> = {
@@ -39,6 +40,7 @@ const ROUTE_BY_TYPE: Record<string, string> = {
   tour: 'WebMessages',
   host_invite: 'WebMessages',
   host_invite_accepted: 'WebMessages',
+  host_high_match: 'WebHostBrowseRenters',
 };
 
 function timeAgo(iso?: string | null): string {
@@ -112,6 +114,8 @@ export default function WebNotificationsScreen() {
     } else if (route === 'WebExplore' && d.listingId) {
       navigation.navigate('WebListingDetail' as any, { listingId: d.listingId });
       return;
+    } else if (route === 'WebHostBrowseRenters' && d.listingId) {
+      params = { listingId: d.listingId };
     } else if (route === 'WebSavedListings' && d.listingId) {
       navigation.navigate('WebListingDetail' as any, { listingId: d.listingId });
       return;

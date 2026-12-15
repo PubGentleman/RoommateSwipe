@@ -15,6 +15,7 @@ import {
   AmenityCategory,
 } from '../constants/amenities';
 import type { AdvancedPropertyFilter } from '../types/models';
+import { LEASE_TERM_OPTIONS } from '../utils/leaseTerm';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
 const ACCENT = '#FF6B6B';
@@ -275,6 +276,19 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                     type.charAt(0).toUpperCase() + type.slice(1),
                     temp.leaseType === type,
                     () => set('leaseType', type)
+                  )
+                )}
+              </View>
+              <Text style={styles.subLabel}>Lease Length</Text>
+              <View style={styles.chipRow}>
+                {LEASE_TERM_OPTIONS.map(o =>
+                  renderChip(
+                    o.label,
+                    !!temp.leaseLengths?.includes(o.value),
+                    () => {
+                      const cur = temp.leaseLengths ?? [];
+                      set('leaseLengths', cur.includes(o.value) ? cur.filter(x => x !== o.value) : [...cur, o.value]);
+                    }
                   )
                 )}
               </View>

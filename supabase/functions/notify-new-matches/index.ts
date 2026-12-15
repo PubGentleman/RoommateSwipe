@@ -15,7 +15,8 @@ import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shar
 // Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
 const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 
-const PROFILE_COLUMNS = 'user_id, budget_min, budget_max, budget, move_in_date, preferred_neighborhoods, sleep_schedule, cleanliness, noise_tolerance, guest_policy, smoking, pets, pet_type, dealbreakers, work_hours, wfh_days, home_during_day, drinking, drugs_in_home, interests, personality_answers, preferences';
+const PROFILE_COLUMNS = 'user_id, budget_min, budget_max, budget, move_in_date, preferred_neighborhoods, sleep_schedule, cleanliness, noise_tolerance, guest_policy, smoking, pets, pet_type, dealbreakers, work_hours, wfh_days, home_during_day, drinking, drugs_in_home, interests, personality_answers, preferences, has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal';
+// ^ Pets bug fix (Dec 15 2026): the draft-170 pet fields were not selected, so "new people who fit" could include a hard pet conflict.
 
 Deno.serve(async (req) => {
   if (!verifyCronAuth(req)) return errorResponse('Unauthorized', 401);

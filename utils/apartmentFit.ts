@@ -15,6 +15,11 @@
  */
 
 import { petFactsFromRow, listingPetCheck, groupPetCheck, hasPet, PET_CONFLICT_GROUP_LABEL, type PetFacts, type PetKind } from '../supabase/functions/_shared/matching/pets';
+// Matching gaps (Dec 15 2026): shared pure helpers for No-limit budgets, two-sided move-in closeness, lease terms offered + flexibility
+// and the listing's ideal-renter preferences. All pure (no network, no AI), same as pets.
+import { budgetAnswerOf, moveBasicsFromRow } from '../supabase/functions/_shared/matching/moveBasics';
+import { moveInCloseness, leaseFit, listingLeaseTerms } from '../supabase/functions/_shared/matching/listingFit';
+import { idealRenterFit, type IdealRenterPrefs, type RenterLifestyle } from '../supabase/functions/_shared/matching/idealRenter';
 
 export type RenterKind = 'room' | 'whole' | 'group' | 'any';
 export type ListingKind = 'room' | 'whole';
@@ -40,6 +45,13 @@ export interface FitNeeds {
   pets?: PetFacts;
   /** Months of lease the renter wants (1 = month to month). */
   leaseMonths: number | null;
+  /** Matching gaps: the renter chose "No limit" on the budget slider (budgetMax is then null). */
+  budgetNoLimit?: boolean;
+  /** Matching gaps: open to other lease lengths. null / undefined = not answered. */
+  leaseFlexible?: boolean | null;
+  /** The renter's OWN lifestyle answers, for the listing's ideal-renter preferences. Added by the caller on the renter's device
+   *  (useMyApartmentFit); fitNeedsFromProfile never fills it, so group / server callers skip the factor. */
+  lifestyle?: RenterLifestyle | null;
 }
 
 export interface FitListing {
@@ -60,6 +72,11 @@ export interface FitListing {
   leaseTerm?: string | null;
   walkScore?: number | null;
   transitScore?: number | null;
+  /** listings.lease_terms_offered (draft 193). When empty, leaseTerm is the only term. */
+  leaseTermsOffered?: string[] | null;
+  /** listings.ideal_renter_prefs (draft 193); only used when the host does not live in. */
+  idealRenterPrefs?: IdealRenterPrefs | null;
+  hostLivesIn?: boolean | null;
 }
 
 /** The renter's own commute to this listing, computed by the caller from their private commute prefs (never stored). */
@@ -71,11 +88,11 @@ export interface FitCommute {
   inArea?: boolean | null;
 }
 
-export type FitFactor = 'budget' | 'moveIn' | 'commute' | 'area' | 'size' | 'pets' | 'lease' | 'walkTransit';
+export type FitFactor = 'budget' | 'moveIn' | 'commute' | 'area' | 'size' | 'pets' | 'lease' | 'walkTransit' | 'ideal';
 
 /** Points out of 100 when every factor is known; missing factors are skipped and the rest re-weighted. */
 export const FIT_WEIGHTS: Record<FitFactor, number> = {
-  budget: 30, moveIn: 15, commute: 20, area: 10, size: 10, pets: 5, lease: 5, walkTransit: 5,
+  budget: 30, moveIn: 15, commute: 20, area: 5, size: 10, pets: 5, lease: 5, walkTransit: 5, ideal: 5,
 };
 
 export interface FitPart { factor: FitFactor; score: number; text: string; bad: boolean }
@@ -131,7 +148,11 @@ export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: Ren
   const u = userRow ?? {};
   const kind = forceKind ?? renterKindOf(p.apartment_search_type ?? u.apartment_search_type ?? null, p.listing_type_preference ?? u.listing_type_preference ?? null);
   const perPerson = toNum(p.budget_per_person_max);
-  const budgetMax = kind === 'group' ? (perPerson ?? toNum(p.budget_max)) : (toNum(p.budget_max) ?? perPerson);
+  const rawMax = kind === 'group' ? (perPerson ?? toNum(p.budget_max)) : (toNum(p.budget_max) ?? perPerson);
+  // "No limit" (draft 193 budget_no_limit, or the slider's top value) is an answer, not a missing budget.
+  const budgetNoLimit = budgetAnswerOf(p)?.kind === 'no_limit';
+  const budgetMax = budgetNoLimit ? null : rawMax;
+  const basics = moveBasicsFromRow(p);
   const areasRaw = Array.isArray(p.preferred_neighborhoods) && p.preferred_neighborhoods.length ? p.preferred_neighborhoods
     : Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : [];
   const rt = String(p.room_type ?? '').toLowerCase();
@@ -154,6 +175,8 @@ export function fitNeedsFromProfile(profile: any, userRow?: any, forceKind?: Ren
     hasCats: cats,
     pets: petFacts,
     leaseMonths: LEASE_MONTHS[String(p.lease_duration ?? '')] ?? null,
+    budgetNoLimit,
+    leaseFlexible: basics.leaseFlexible,
   };
 }
 
@@ -181,7 +204,7 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   }
 
   const missing: Array<'budget' | 'moveIn'> = [];
-  if (!needs.budgetMax) missing.push('budget');
+  if (!needs.budgetMax && !needs.budgetNoLimit) missing.push('budget');
   if (!needs.moveInDate) missing.push('moveIn');
   if (missing.length) {
     const what = missing.length === 2 ? 'your budget and move-in date' : missing[0] === 'budget' ? 'your budget' : 'your move-in date';
@@ -194,7 +217,8 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   // Budget: room -> the room's rent; whole -> total rent; group -> rent split by the group (one share each).
   const rent = toNum(listing.rent);
   let overBy = 0;
-  if (rent && needs.budgetMax) {
+  if (rent && needs.budgetNoLimit) add('budget', 1, 'No budget limit');
+  else if (rent && needs.budgetMax) {
     const people = needs.kind === 'group' ? (needs.groupSize ?? toNum(listing.bedrooms) ?? 1) : 1;
     const cost = rent / people;
     overBy = (cost - needs.budgetMax) / needs.budgetMax;
@@ -206,13 +230,17 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
     }
   }
 
-  // Move-in: available on or before the renter's date is a full match.
+  // Move-in: available on or before the renter's date is a full match; late availability costs more the later it is.
+  // Matching gaps (Dec 15 2026): a unit that frees up much EARLIER than the renter moves (it would sit empty, so it's likely gone)
+  // is a soft penalty too (listingFit.moveInCloseness). Far mismatches lower the score but never hide a listing.
   const avail = toDate(listing.availableDate);
   if (avail && needs.moveInDate) {
     const late = daysBetween(needs.moveInDate, avail);
-    if (late <= 0) add('moveIn', 1, 'Ready by your move-in');
-    else {
-      const s = late <= 14 ? 0.7 : late <= 30 ? 0.4 : late <= 60 ? 0.15 : 0;
+    if (late <= 0) {
+      const c = moveInCloseness(needs.moveInDate, avail, '0000-01-01'); // deterministic: the listing's own date, never "today"
+      add('moveIn', c ? c.score : 1, c && c.score < 1 ? c.text.replace('before move-in', 'before your move-in') : 'Ready by your move-in');
+    } else {
+      const s = late <= 14 ? 0.7 : late <= 30 ? 0.4 : late <= 60 ? 0.15 : 0.05;
       const wk = Math.round(late / 7);
       add('moveIn', s, late < 7 ? `Available ${late} day${late === 1 ? '' : 's'} after your move-in` : `Available ${wk} week${wk === 1 ? '' : 's'} after your move-in`);
     }
@@ -258,11 +286,26 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   // Pets: only when the renter has a pet and the policy is known to allow it (a ruled-out place returned above).
   if (pc.status === 'ok') add('pets', 1, 'Pets OK');
 
-  // Lease length: a lease no longer than the renter wants is a match.
+  // Lease length: a lease no longer than the renter wants is a match. Matching gaps: when the listing offers several terms
+  // (lease_terms_offered) or the renter is flexible, the shared leaseFit decides.
+  const offered = listingLeaseTerms({ leaseTermsOffered: listing.leaseTermsOffered, leaseTerm: listing.leaseTerm });
   const leaseL = LEASE_MONTHS[String(listing.leaseTerm ?? '')];
-  if (needs.leaseMonths && leaseL) {
+  if (offered.length > 1 || needs.leaseFlexible) {
+    const wantKey = needs.leaseMonths ? (needs.leaseMonths <= 1 ? 'month_to_month' : `${needs.leaseMonths}_months`) : null;
+    const lf = leaseFit(wantKey, needs.leaseFlexible ?? null, offered);
+    if (lf) add('lease', lf.score, lf.text);
+  } else if (needs.leaseMonths && leaseL) {
     if (leaseL <= needs.leaseMonths || (needs.leaseMonths >= 12 && leaseL <= 24)) add('lease', 1, leaseL === 1 ? 'Month to month' : `${leaseL}-month lease`);
     else add('lease', 0.3, `${leaseL}-month lease`);
+  }
+
+  // Ideal-renter preferences (non-live-in listings, draft 193): the renter's own lifestyle against what the host prefers. On-device only.
+  if (needs.lifestyle && !listing.hostLivesIn && listing.idealRenterPrefs) {
+    const ideal = idealRenterFit(listing.idealRenterPrefs, needs.lifestyle);
+    if (ideal) {
+      const worst = [...ideal.parts].sort((x, y) => x.score - y.score)[0];
+      add('ideal', ideal.score, ideal.score >= 0.8 ? 'Fits the host\'s preferences' : worst.text);
+    }
   }
 
   // Walk Score / Transit Score (listing fact, cached by listing-walkscore).
@@ -280,8 +323,8 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   return { status: 'ok', score, reason: fitReason(parts), parts, listingKind, notes: pc.notes.length ? pc.notes : undefined };
 }
 
-const PRIORITY_BAD: FitFactor[] = ['budget', 'commute', 'moveIn', 'size', 'pets', 'area', 'lease', 'walkTransit'];
-const PRIORITY_GOOD: FitFactor[] = ['budget', 'commute', 'pets', 'size', 'area', 'moveIn', 'lease', 'walkTransit'];
+const PRIORITY_BAD: FitFactor[] = ['budget', 'commute', 'moveIn', 'size', 'pets', 'area', 'lease', 'ideal', 'walkTransit'];
+const PRIORITY_GOOD: FitFactor[] = ['budget', 'commute', 'pets', 'size', 'area', 'moveIn', 'lease', 'ideal', 'walkTransit'];
 
 /** 1-3 short parts: misses first (most important first), then the strongest matches. */
 export function fitReason(parts: FitPart[]): string {

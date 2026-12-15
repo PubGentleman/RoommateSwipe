@@ -17,6 +17,23 @@ import { validateAndSanitize } from '../utils/inputValidation';
 import { displayNameOf } from '../utils/displayName';
 import { BOOST_TIERS, boostTypeForDuration, isListingBoostActive, orderBoostedFirst } from '../supabase/functions/_shared/boosts.ts';
 import type { ListingBoost } from '../types/models';
+import { stripMatchingGapsColumns, MATCHING_GAPS_ENABLED } from '../constants/matchingGapsFlags';
+import { sanitizeIdealRenterPrefs } from '../supabase/functions/_shared/matching/idealRenter';
+import { leaseMonthsOf } from '../supabase/functions/_shared/matching/moveBasics';
+
+/**
+ * Matching gaps (draft 193): keep lease_terms_offered to the four listings_lease_term_check values and ideal_renter_prefs to the
+ * allow-listed lifestyle keys (never a protected class), then drop both while MATCHING_GAPS_ENABLED is off.
+ */
+export function prepareMatchingGapsListingColumns(row: Record<string, any>, enabled?: boolean): Record<string, any> {
+  if ('lease_terms_offered' in row) {
+    const arr = Array.isArray(row.lease_terms_offered) ? row.lease_terms_offered : [];
+    const ok = ['month_to_month', '6_months', '12_months', '24_months'].filter((v) => arr.includes(v) && leaseMonthsOf(v) != null);
+    row.lease_terms_offered = ok.length ? ok : null;
+  }
+  if ('ideal_renter_prefs' in row) row.ideal_renter_prefs = sanitizeIdealRenterPrefs(row.ideal_renter_prefs);
+  return stripMatchingGapsColumns(row, 'listing', enabled);
+}
 
 export interface ListingData {
   title: string;
@@ -65,6 +82,9 @@ export interface ListingData {
   assigned_agent_id?: string;
   is_archived?: boolean;
   archived_at?: string | null;
+  /** Matching gaps (draft 193): every lease length offered, and optional ideal-renter preferences (non-live-in listings). */
+  lease_terms_offered?: string[] | null;
+  ideal_renter_prefs?: Record<string, any> | null;
   /** Security deposit (draft 186). Only written once the columns exist; see utils/listingDepositStorage.ts. */
   deposit_mode?: 'none' | 'required' | 'amount' | null;
   security_deposit?: number | null;
@@ -149,6 +169,9 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     petPolicy: l.pet_policy ?? null,
     homePetKinds: l.home_pet_kinds ?? null,
     leaseTerm: l.lease_term ?? null,
+    // Matching gaps (draft 193). null until the columns exist.
+    leaseTermsOffered: Array.isArray(l.lease_terms_offered) ? l.lease_terms_offered : null,
+    idealRenterPrefs: l.ideal_renter_prefs ?? null,
     average_rating: l.average_rating ?? null,
     review_count: l.review_count ?? 0,
     assigned_agent_id: l.assigned_agent_id ?? undefined,
@@ -241,7 +264,9 @@ export async function getListing(id: string) {
   if (error && (error as any).code === '42501') {
     // Signed out (shared listing link): read the public columns only.
     // Signed-out visitors can read the deposit columns once draft 186 grants them (it does); before that, description lines.
-    const cols = (await depositColumnsExist()) ? `${LISTING_ANON_COLUMNS},deposit_mode,security_deposit` : LISTING_ANON_COLUMNS;
+    // Matching gaps (draft 193 grants anon SELECT on the two new columns): read them only once the flag says the migration is live.
+    const gaps = MATCHING_GAPS_ENABLED ? ',lease_terms_offered,ideal_renter_prefs' : '';
+    const cols = (await depositColumnsExist()) ? `${LISTING_ANON_COLUMNS},deposit_mode,security_deposit${gaps}` : `${LISTING_ANON_COLUMNS}${gaps}`;
     let retry = await supabase.from('listings').select(cols).eq('id', id).single();
     if (retry.error && cols !== LISTING_ANON_COLUMNS) {
       retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).single();
@@ -337,6 +362,8 @@ export async function createListing(userId: string, listing: ListingData) {
     'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
     // Security deposit (draft 186). Stripped again before the write while the columns don't exist.
     'deposit_mode', 'security_deposit',
+    // Matching gaps (draft 193). Stripped before the write while MATCHING_GAPS_ENABLED is off (columns not applied yet).
+    'lease_terms_offered', 'ideal_renter_prefs',
   ];
   const LISTING_RULES: Record<string, { required?: boolean; maxLength?: number }> = {
     title: { required: true, maxLength: 200 },
@@ -346,6 +373,7 @@ export async function createListing(userId: string, listing: ListingData) {
   const legacyDescription = (listing as any)?.legacy_description as string | undefined;
   const sanitizedListing = validateAndSanitize(listing as unknown as Record<string, unknown>, ALLOWED_LISTING_FIELDS, LISTING_RULES);
   await prepareDepositColumns(sanitizedListing as Record<string, any>, legacyDescription);
+  prepareMatchingGapsListingColumns(sanitizedListing as Record<string, any>);
   normalizeListingKinds(sanitizedListing as Record<string, any>);
   assertListingCopyAllowed(sanitizedListing);
 
@@ -421,6 +449,8 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'listing_type', 'lease_term', 'unit_number', 'parking_type', 'mls_number',
     // Security deposit (draft 186). Stripped again before the write while the columns don't exist.
     'deposit_mode', 'security_deposit',
+    // Matching gaps (draft 193). Stripped before the write while MATCHING_GAPS_ENABLED is off (columns not applied yet).
+    'lease_terms_offered', 'ideal_renter_prefs',
   ];
   const LISTING_UPDATE_RULES: Record<string, { maxLength?: number }> = {
     title: { maxLength: 200 },
@@ -430,6 +460,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
   const legacyDescription = (updates as any)?.legacy_description as string | undefined;
   let sanitizedUpdates = validateAndSanitize(updates as unknown as Record<string, unknown>, ALLOWED_UPDATE_FIELDS, LISTING_UPDATE_RULES);
   await prepareDepositColumns(sanitizedUpdates as Record<string, any>, legacyDescription);
+  prepareMatchingGapsListingColumns(sanitizedUpdates as Record<string, any>);
   assertListingCopyAllowed(sanitizedUpdates);
   normalizeListingKinds(sanitizedUpdates as Record<string, any>);
   // Re-evaluate the gate against the merged row so a change to room type,
