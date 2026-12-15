@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
+import { LEASE_TERM_OPTIONS, DEFAULT_LEASE_TERM, normalizeLeaseTerm, leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
@@ -73,6 +75,11 @@ type Form = {
   homePetKinds: Array<'dog' | 'cat' | 'other'>;
 };
 
+/** Below this window width the host sidebar is hidden on the create wizard. */
+const NARROW_SIDEBAR_BREAKPOINT = 900;
+/** Below this window width the wizard switches to a single-column, compact layout. */
+const NARROW_LAYOUT_BREAKPOINT = 768;
+
 const INITIAL: Form = {
   title: '', description: '',
   propType: 'lease', roomType: 'entire',
@@ -80,7 +87,7 @@ const INITIAL: Form = {
   address: '', neighborhood: '', city: '', state: '', zip: '',
   amenities: ['In-unit laundry', 'Dishwasher'],
   photos: [],
-  availableDate: '', leaseTerm: '12 months',
+  availableDate: '', leaseTerm: DEFAULT_LEASE_TERM,
   petPolicy: '', homePets: '', homePetKinds: [],
 };
 
@@ -99,6 +106,9 @@ const num = (s: string) => {
 
 export default function WebCreateListingScreen() {
   const navigation = useNavigation<any>();
+  // Narrow web windows (phones, ~400-500px): sidebar hidden, single column, compact padding.
+  const { width: windowWidth } = useWindowDimensions();
+  const narrow = Platform.OS === 'web' && windowWidth < NARROW_LAYOUT_BREAKPOINT;
   const route = useRoute<any>();
   const editingId: string | undefined = route?.params?.listingId || route?.params?.id;
   const isEdit = !!editingId;
@@ -292,7 +302,10 @@ export default function WebCreateListingScreen() {
       if (raw) {
         const saved = JSON.parse(raw);
         if (saved && typeof saved === 'object' && saved.form) {
-          setForm({ ...INITIAL, ...saved.form });
+          const restored = { ...INITIAL, ...saved.form };
+          // Older drafts stored free text such as "12 months".
+          restored.leaseTerm = normalizeLeaseTerm(restored.leaseTerm) ?? DEFAULT_LEASE_TERM;
+          setForm(restored);
           if (typeof saved.step === 'number') setStep(Math.max(0, Math.min(STEPS.length - 1, saved.step)));
         }
       }
@@ -302,6 +315,8 @@ export default function WebCreateListingScreen() {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !draftRestoredRef.current || isEdit) return;
+    // After publishing, never write the published form back into the draft.
+    if (publishedRef.current) return;
     try {
       (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now() }));
     } catch { /* ignore */ }
@@ -340,7 +355,7 @@ export default function WebCreateListingScreen() {
           amenities: Array.isArray(l.amenities) ? l.amenities : [],
           photos: Array.isArray(l.photos) ? l.photos : [],
           availableDate: l.available_date ? formatDateInput(String(l.available_date).slice(0, 10).split('-').reverse().join('').replace(/^(\d{2})(\d{2})(\d{4})$/, (_m, d, mo, y) => `${mo}/${d}/${y}`)) : '',
-          leaseTerm: l.lease_term || '12 months',
+          leaseTerm: normalizeLeaseTerm(l.lease_term) ?? DEFAULT_LEASE_TERM,
           petPolicy: (() => { const p = normalizePetPolicy(l.pet_policy, l.amenities); return p ?? ''; })() as Form['petPolicy'],
           homePets: Array.isArray(l.home_pet_kinds) ? (l.home_pet_kinds.length ? 'yes' : 'none') : '',
           homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : [],
@@ -378,7 +393,10 @@ export default function WebCreateListingScreen() {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
       const img = new (window as any).Image();
+      // Never hang on a photo the browser can't decode (e.g. some HEIC files): fall back to the original.
+      const decodeTimer = setTimeout(() => { URL.revokeObjectURL(url); resolve(file); }, 15000);
       img.onload = () => {
+        clearTimeout(decodeTimer);
         try {
           const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
           const w = Math.round(img.width * ratio);
@@ -396,7 +414,7 @@ export default function WebCreateListingScreen() {
           resolve(file);
         }
       };
-      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.onerror = () => { clearTimeout(decodeTimer); URL.revokeObjectURL(url); resolve(file); };
       img.src = url;
     });
   };
@@ -483,7 +501,8 @@ export default function WebCreateListingScreen() {
     // Canonical values shared with the phone (utils/listingKinds.ts); listing_type follows room_type.
     room_type: form.roomType === 'private' ? 'room' : form.roomType === 'shared' ? 'shared_room' : 'entire',
     listing_type: listingTypeForRoomType(form.roomType),
-    lease_term: form.leaseTerm.trim() || null,
+    // Always one of the listings_lease_term_check values (the old free-text "12 months" failed with 23514).
+    lease_term: leaseTermForSave(form.leaseTerm),
     existing_roommates_count: form.roomType === 'entire' ? 0 : Math.max(0, Math.round(num(form.existingRoommates) || 0)),
     // R1 fields (the web form had none, so web live-in rooms could never meet the R1 conditions). listingService re-checks them.
     host_lives_in: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes',
@@ -551,7 +570,7 @@ export default function WebCreateListingScreen() {
       try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
     } catch (e: any) {
       console.warn('[CreateListing] draft save failed', e);
-      setError(e?.message || 'Could not save changes. Please try again.');
+      setError(friendlyListingSaveError(e) || e?.message || 'Could not save changes. Please try again.');
     } finally {
       setPublishing(false);
     }
@@ -630,7 +649,15 @@ export default function WebCreateListingScreen() {
       // Saved on the server from here on: nothing below may show a publish error or keep Review open.
       publishedRef.current = !isEdit || publishedRef.current;
       notify(isEdit ? 'Listing updated' : 'Listing published');
-      if (!isEdit) clearLocalDraft();
+      if (!isEdit) {
+        clearLocalDraft();
+        // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.
+        setForm(INITIAL);
+        setStep(0);
+        setMapCoords(null);
+        setError(null);
+        setMissingFields([]);
+      }
       setReturnToReview(false);
       try {
         const id = (listing as any)?.id || editingId || null;
@@ -642,16 +669,16 @@ export default function WebCreateListingScreen() {
         return;
       }
       console.warn('[CreateListing] publish failed', e);
-      setError(e?.message || (isEdit ? 'Could not update listing. Please try again.' : 'Could not publish listing. Please try again.'));
+      setError(friendlyListingSaveError(e) || e?.message || (isEdit ? 'Could not update listing. Please try again.' : 'Could not publish listing. Please try again.'));
     } finally {
       setPublishing(false);
     }
   };
 
   return (
-    <HostShell activeKey="MyListings">
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
-        <View style={s.headerRow}>
+    <HostShell activeKey="MyListings" hideSidebarBelow={NARROW_SIDEBAR_BREAKPOINT}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: narrow ? 12 : 32 }}>
+        <View style={[s.headerRow, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 12 }]}>
           <View>
             <H2>{isEdit ? 'Edit listing' : 'Create new listing'}</H2>
             <Sub>{loadingListing ? 'Loading listing…' : `Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}</Sub>
@@ -659,8 +686,8 @@ export default function WebCreateListingScreen() {
               <Text testID="listing-limit-banner" style={{ color: C.warning, fontWeight: '700', marginTop: 6, maxWidth: 520 }}>{limitBlock} You can still save a draft.</Text>
             ) : null}
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ alignItems: narrow ? 'flex-start' : 'flex-end', gap: 4 }}>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Button
                 label={isEdit ? 'Cancel' : 'Discard'}
                 variant="outline"
@@ -704,14 +731,16 @@ export default function WebCreateListingScreen() {
                   <Text style={{ color: i === step ? '#fff' : C.ink4, fontSize: 12, fontWeight: '700' }}>{i + 1}</Text>
                 )}
               </Pressable>
-              <Text style={[s.stepLabel, i === step && { color: C.ink, fontWeight: '700' }]}>{label}</Text>
+              {narrow && i !== step ? null : (
+                <Text style={[s.stepLabel, i === step && { color: C.ink, fontWeight: '700' }]} numberOfLines={1}>{label}</Text>
+              )}
               {i < STEPS.length - 1 ? <View style={[s.stepLine, i < step && { backgroundColor: C.primary }]} /> : null}
             </View>
           ))}
         </View>
 
-        <View style={s.bodyRow}>
-          <Card style={{ flex: 1 }}>
+        <View style={[s.bodyRow, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 16 }]}>
+          <Card style={narrow ? { width: '100%', padding: 16 } : { flex: 1 }}>
             {step === 0 ? (
               <View style={{ gap: 18 }}>
                 <H3>Basics</H3>
@@ -1071,7 +1100,16 @@ export default function WebCreateListingScreen() {
                     </View>
                   </Field>
                   <Field label="Lease term" containerStyle={{ flex: 1 }}>
-                    <TextInput value={form.leaseTerm} onChangeText={(v) => set('leaseTerm', v)} placeholder="12 months" placeholderTextColor={C.ink4} style={s.input} />
+                    <View style={[s.optionRow, { marginTop: 2 }]} testID="web-lease-term-picker">
+                      {LEASE_TERM_OPTIONS.map((opt) => {
+                        const on = leaseTermForSave(form.leaseTerm) === opt.value;
+                        return (
+                          <Pressable key={opt.value} testID={'web-lease-term-' + opt.value} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} onPress={() => set('leaseTerm', opt.value)} style={[s.optBtn, on && s.optBtnActive]}>
+                            <Text style={{ fontSize: 14, color: on ? C.primaryDark : C.ink2, fontWeight: on ? '700' : '500' }}>{opt.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
                   </Field>
                 </View>
               </View>
@@ -1130,7 +1168,7 @@ export default function WebCreateListingScreen() {
             ) : null}
             {error ? <Text style={{ color: C.error, marginTop: 16, fontSize: 13 }}>{error}</Text> : null}
 
-            <View style={s.footerRow}>
+            <View style={[s.footerRow, narrow && { flexWrap: 'wrap', gap: 10 }]}>
               <Button
                 label="← Back"
                 variant="outline"
@@ -1149,7 +1187,7 @@ export default function WebCreateListingScreen() {
             {publishing ? <View style={{ marginTop: 12, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : null}
           </Card>
 
-          <View style={{ width: 280, gap: 16 }}>
+          <View style={narrow ? { width: '100%', gap: 16 } : { width: 280, gap: 16 }}>
             <Card>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
                 <Feather name="info" size={14} color={C.primary} />

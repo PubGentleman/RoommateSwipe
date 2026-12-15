@@ -74,7 +74,8 @@ describe('item 4: property_type is the lease kind', () => {
 describe('item 5: professional + web fields are saved', () => {
   it('web form saves lease term and existing roommates count, and has no deposit input with no column', () => {
     const form = read('screens/web/WebCreateListingScreen.tsx');
-    expect(form).toMatch(/lease_term: form\.leaseTerm\.trim\(\) \|\| null/);
+    // lease_term is now mapped to a listings_lease_term_check value (utils/leaseTerm.ts).
+    expect(form).toMatch(/lease_term: leaseTermForSave\(form\.leaseTerm\)/);
     expect(form).toMatch(/existing_roommates_count:/);
     expect(form).not.toMatch(/Security deposit|form\.deposit/);
   });

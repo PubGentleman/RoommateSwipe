@@ -4,7 +4,7 @@ import path from 'node:path';
 import { leaveListingWizardAfterPublish } from '../utils/leaveListingWizard';
 
 vi.mock('@react-navigation/native', () => ({
-  StackActions: { popToTop: () => ({ type: 'POP_TO_TOP' }) },
+  StackActions: { popToTop: () => ({ type: 'POP_TO_TOP' }), replace: (name: string, params?: any) => ({ type: 'REPLACE', payload: { name, params } }) },
 }));
 
 const root = path.resolve(__dirname, '..');
@@ -48,13 +48,22 @@ describe('publish leaves the Review step (Dec 14 2026)', () => {
     const webRoot = makeNav(['WebHostDashboard', 'WebCreateListing', 'WebHostListingDetail', 'WebMyListings'], 1);
     leaveListingWizardAfterPublish(webRoot, { listingId: 'abc' });
     expect(webRoot.calls).not.toContainEqual(['dispatch', 'POP_TO_TOP']);
-    expect(webRoot.calls).toContainEqual(['navigate', 'WebHostListingDetail', { id: 'abc', listingId: 'abc' }]);
+    // Replaces the wizard history entry so browser Back doesn't return to the published Review.
+    expect(webRoot.calls).toContainEqual(['dispatch', 'REPLACE']);
+    expect(webRoot.calls.some((c: any) => c[0] === 'navigate')).toBe(false);
   });
 
-  it('desktop web without an id: goes to My Listings', () => {
+  it('desktop web without an id: goes to My Listings (replacing the wizard entry)', () => {
     const webRoot = makeNav(['WebHostDashboard', 'WebCreateListing', 'WebMyListings'], 1);
     leaveListingWizardAfterPublish(webRoot, {});
-    expect(webRoot.calls).toContainEqual(['navigate', 'WebMyListings']);
+    expect(webRoot.calls).toContainEqual(['dispatch', 'REPLACE']);
+  });
+
+  it('desktop web: uses navigation.replace when the stack navigation provides it', () => {
+    const webRoot = makeNav(['WebHostDashboard', 'WebCreateListing', 'WebHostListingDetail'], 1);
+    webRoot.replace = (...args: any[]) => webRoot.calls.push(['replace', ...args]);
+    leaveListingWizardAfterPublish(webRoot, { listingId: 'abc' });
+    expect(webRoot.calls).toEqual([['replace', 'WebHostListingDetail', { id: 'abc', listingId: 'abc' }]]);
   });
 
   it('a navigation error never throws back into the publish handler', () => {
@@ -80,6 +89,6 @@ describe('publish leaves the Review step (Dec 14 2026)', () => {
     expect(src).toMatch(/if \(publishLockRef\.current \|\| publishedRef\.current\) return;/);
     expect(src).toMatch(/disabled=\{publishing\}/);
     expect(src).toMatch(/if \(publishedRef\.current\) \{\s*console\.warn\('\[CreateListing\] post-publish step failed/);
-    expect(src).toMatch(/if \(!isEdit\) clearLocalDraft\(\);/);
+    expect(src).toMatch(/if \(!isEdit\) \{\s*clearLocalDraft\(\);/);
   });
 });

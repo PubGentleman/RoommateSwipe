@@ -10,7 +10,8 @@ import { StackActions } from '@react-navigation/native';
  * This pops the wizard off its own stack (so Back never returns to a published Review), then shows
  * the host's Listings (MyListings). When the wizard runs inside the phone host tabs on web it goes to
  * MyListings the same way; on the desktop web root stack it opens the new listing's detail page
- * (or My Listings). Every step is wrapped so a navigation problem never turns a published listing
+ * (or My Listings), replacing the wizard's history entry so browser Back skips the published wizard.
+ * Every step is wrapped so a navigation problem never turns a published listing
  * into an error.
  */
 type Nav = any;
@@ -67,10 +68,21 @@ export function leaveListingWizardAfterPublish(
     try { navigation.navigate('MyListings'); return; } catch { /* fall through */ }
   }
 
-  // Desktop web root stack.
-  if (listingId) {
-    try { navigation.navigate('WebHostListingDetail', { id: listingId, listingId }); return; } catch { /* fall through */ }
-  }
-  try { navigation.navigate('WebMyListings'); return; } catch { /* fall through */ }
+  // Desktop web root stack. Replace (not push) the wizard's history entry, so browser Back does not
+  // return to the published wizard on Review with the draft still filled in.
+  const swap = (name: string, params?: any) => {
+    try {
+      if (typeof navigation.replace === 'function') { navigation.replace(name, params); return true; }
+    } catch { /* fall through */ }
+    try {
+      if (typeof (StackActions as any).replace === 'function' && typeof navigation.dispatch === 'function') {
+        navigation.dispatch(StackActions.replace(name, params));
+        return true;
+      }
+    } catch { /* fall through */ }
+    try { navigation.navigate(name, params); return true; } catch { return false; }
+  };
+  if (listingId && swap('WebHostListingDetail', { id: listingId, listingId })) return;
+  if (swap('WebMyListings')) return;
   try { if (navigation.canGoBack?.()) navigation.goBack(); } catch { /* ignore */ }
 }

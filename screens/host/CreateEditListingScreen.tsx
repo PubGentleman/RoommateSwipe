@@ -8,6 +8,7 @@ import WebCreateListingScreen from '../web/WebCreateListingScreen';
 import { SinglePricePicker, RENT_OPTIONS, DEPOSIT_OPTIONS, formatPriceDisplay, normalizeToOption } from '../../components/PricePicker';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
+import { leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -513,7 +514,9 @@ export const CreateEditListingScreen = () => {
       setAssignedAgentId(prop.assigned_agent_id);
     }
     if (prop.unit_number) setUnitNumber(prop.unit_number);
-    if (prop.lease_term) setLeaseTerm(prop.lease_term);
+    // Legacy/free-text values are mapped to an allowed listings_lease_term_check value.
+    if (prop.lease_term) setLeaseTerm(leaseTermForSave(prop.lease_term) as any);
+    else if (prop.lease_term === null) setLeaseTerm('12_months');
     if (prop.pet_policy) setPetPolicy(prop.pet_policy);
     if (prop.parking_type) setParkingType(prop.parking_type);
     if (prop.mls_number) setMlsNumber(prop.mls_number);
@@ -747,7 +750,7 @@ export const CreateEditListingScreen = () => {
       if (isProfessionalHost) {
         supaData.host_lives_in = false;
         if (unitNumber.trim()) supaData.unit_number = unitNumber.trim();
-        supaData.lease_term = leaseTerm;
+        supaData.lease_term = leaseTermForSave(leaseTerm);
         supaData.pet_policy = petPolicy;
         supaData.parking_type = parkingType;
       }
@@ -769,7 +772,7 @@ export const CreateEditListingScreen = () => {
       } catch (saveErr: any) {
         // Phone check Dec 7 2026: a failed server save used to be stored on this phone only and still said
         // "Listing Posted!", so renters never saw it. Tell the host the real reason and keep the form open.
-        const reason = saveErr?.message ? String(saveErr.message) : 'The server did not accept the listing.';
+        const reason = friendlyListingSaveError(saveErr) || (saveErr?.message ? String(saveErr.message) : 'The server did not accept the listing.');
         await showAlert({ title: isEditing ? 'Not saved' : 'Not posted', message: `${reason} Please check the details and try again.`, variant: 'warning' });
         return;
       }

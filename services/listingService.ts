@@ -804,16 +804,41 @@ export async function uploadListingPhoto(userId: string, uriOrBlob: string | Blo
   const filePath = `${userId}/${fileName}`;
   const contentType = blob.type || 'image/jpeg';
 
-  const uploadPromise = supabase.storage
-    .from('listing-photos')
-    .upload(filePath, blob, { upsert: true, contentType, cacheControl: '3600' });
-
-  const timeoutPromise = new Promise<{ error: Error }>((resolve) =>
-    setTimeout(() => resolve({ error: new Error('Upload timed out after 45s. Check your connection and try again.') }), 45000),
-  );
-
-  const result: any = await Promise.race([uploadPromise, timeoutPromise]);
-  if (result?.error) throw result.error;
+  // Dec 14 2026: browser tests saw "Upload timed out after 45s" while Supabase logged no upload
+  // request at all, so the request stalled on the client before it was sent. The old code waited
+  // 45s once and gave up. Now: shorter per-attempt timeout and automatic retries (same path with
+  // upsert, so a late first attempt can't create a duplicate), then a clear message.
+  const ATTEMPT_TIMEOUT_MS = 20000;
+  const MAX_ATTEMPTS = 3;
+  let lastError: any = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let timer: any;
+    const timeoutPromise = new Promise<{ error: Error; timedOut: true }>((resolve) => {
+      timer = setTimeout(() => resolve({ error: new Error('Upload timed out. Check your connection and try again.'), timedOut: true }), ATTEMPT_TIMEOUT_MS);
+    });
+    let result: any;
+    try {
+      const uploadPromise = supabase.storage
+        .from('listing-photos')
+        .upload(filePath, blob, { upsert: true, contentType, cacheControl: '3600' });
+      // A late failure of a timed-out attempt must not become an unhandled rejection.
+      uploadPromise.then(() => {}, () => {});
+      result = await Promise.race([uploadPromise, timeoutPromise]);
+    } catch (e) {
+      result = { error: e };
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!result?.error) { lastError = null; break; }
+    lastError = result.error;
+    const status = Number(result.error?.status ?? result.error?.statusCode ?? 0);
+    const retryable = result.timedOut || !status || status === 408 || status === 429 || status >= 500
+      || /network|fetch|timeout|timed out|lock/i.test(String(result.error?.message ?? ''));
+    console.warn('[uploadListingPhoto] attempt failed', { attempt, timedOut: !!result.timedOut, status: status || undefined, message: result.error?.message });
+    if (!retryable || attempt === MAX_ATTEMPTS) break;
+    await new Promise((r) => setTimeout(r, 800 * attempt));
+  }
+  if (lastError) throw lastError;
 
   const { data: urlData } = supabase.storage
     .from('listing-photos')

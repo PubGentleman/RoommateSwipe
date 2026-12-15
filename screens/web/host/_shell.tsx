@@ -1,6 +1,6 @@
 import React from 'react';
 import { AA } from '../../../constants/a11yColors';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -101,15 +101,18 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
 }
 
 export function HostShell({
-  children, scroll = true, noPadding, bg, activeKey,
+  children, scroll = true, noPadding, bg, activeKey, hideSidebarBelow,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   noPadding?: boolean;
   bg?: string;
   activeKey?: string;
+  /** Hide the fixed 240px sidebar when the window is narrower than this (px). */
+  hideSidebarBelow?: number;
 }) {
-  const showSidebar = Platform.OS === 'web';
+  const { width: winW } = useWindowDimensions();
+  const showSidebar = Platform.OS === 'web' && !(hideSidebarBelow && winW < hideSidebarBelow);
   const offset = showSidebar ? SIDEBAR_W : 0;
   const content = (
     <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: 32 }]}>
