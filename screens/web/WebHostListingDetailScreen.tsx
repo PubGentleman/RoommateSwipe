@@ -15,6 +15,9 @@ import { Property } from '../../types/models';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '../../components/VectorIcons';
 import { useSavedListings } from './hooks/useSavedListings';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import RoomsManager from '../../components/rooms/RoomsManager';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 
 type WebListingRouteParams = {
@@ -379,6 +382,22 @@ export default function WebHostListingDetailScreen() {
             </View>
           ) : null}
         </Card>
+
+        {isOwner && ROOMS_FOR_RENT_ENABLED && listingId ? (
+          <RoomsManager
+            p={WEB_WHOLE_PALETTE}
+            listingId={listingId}
+            containerStyle={{ marginBottom: 20, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg }}
+            onEditRooms={() => { try { (navigation as any).navigate('WebCreateListing', { listingId }); } catch { go('WebMyListings'); } }}
+            onMarkListingRented={async () => {
+              if (!currentUserId) return;
+              await updateListing(listingId, { is_rented: true, rented_date: new Date().toISOString() } as any, currentUserId);
+              notify('Marked as rented');
+              await refreshProperty();
+            }}
+            onChanged={() => { refreshProperty().catch(() => {}); }}
+          />
+        ) : null}
 
         {property.description ? (
           <Card style={{ marginBottom: 20 }}>

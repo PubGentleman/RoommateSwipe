@@ -13,6 +13,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import { useHostRoomWants } from '../../hooks/useHostRoomWants';
 
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
@@ -69,6 +70,7 @@ export default function WebHostInquiriesScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const reqIdRef = useRef(0);
   const hostInvites = useHostInvites();
+  const roomWants = useHostRoomWants(items.map((i) => i.listingId));
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
@@ -329,6 +331,9 @@ export default function WebHostInquiriesScreen() {
                     <Pressable onPress={() => { try { navigation.navigate('WebHostListingDetail' as any, { listingId: i.listingId }); } catch { /* no-op */ } }}>
                       <Text style={{ fontSize: 12, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
                     </Pressable>
+                    {roomWants.wantsText(i.listingId, i.senderId) ? (
+                      <Text testID={'inquiry-room-' + i.id} style={{ fontSize: 13, color: C.ink, fontWeight: '700', marginTop: 4 }}>{roomWants.wantsText(i.listingId, i.senderId)}</Text>
+                    ) : null}
                     <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
                   </View>
                   <View style={{ gap: 6, minWidth: 110 }}>

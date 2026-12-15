@@ -106,7 +106,12 @@ import {
   isAtExistingRoommatesCap,
   existingRoommatesCapHint,
 } from '../../utils/listingOccupancy';
-import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote } from '../../utils/roomFlow';
+import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote, openRoomsFor } from '../../utils/roomFlow';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import RoomsEditor from '../../components/rooms/RoomsEditor';
+import { LIGHT as ROOMS_LIGHT, DARK as ROOMS_DARK, Chip as RoomsChip } from '../../components/wholeApartment/ui';
+import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
+import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput } from '../../utils/roomsForRent';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -121,7 +126,7 @@ export const CreateEditListingScreen = () => {
   if (Platform.OS === 'web') return <WebCreateListingScreen />;
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'CreateEditListing'>>();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const wiz = createWiz(theme);
   const autocompleteStyles = createAutocompleteStyles(theme);
@@ -362,6 +367,46 @@ export const CreateEditListingScreen = () => {
 
   const [hostLivesIn, setHostLivesIn] = useState(false);
   const [existingRoommatesCount, setExistingRoommatesCount] = useState(0);
+  // Rooms for rent (draft 195, ROOMS_FOR_RENT_ENABLED): price each open room separately (same editor as the website).
+  const [perRoom, setPerRoom] = useState(false);
+  const [roomDrafts, setRoomDrafts] = useState<RoomDraft[]>([]);
+  const [showRoomErrors, setShowRoomErrors] = useState(false);
+  const loadedHadRoomsRef = useRef(false);
+  const isRoomListing = roomType === 'room' || roomType === 'shared_room';
+  const roomsProHost = user?.hostType === 'company' || user?.hostType === 'agent';
+  const openRoomsNow = isRoomListing ? openRoomsFor({ bedrooms, hostLivesIn: roomsProHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) : 0;
+  const roomsEligible = ROOMS_FOR_RENT_ENABLED && isRoomListing && openRoomsNow >= 2 && openRoomsNow <= ROOMS_EDITOR_MAX;
+  const usePerRoom = roomsEligible && perRoom;
+  const roomDefaultDate = /^\d{4}-\d{2}-\d{2}/.test(availableDate) ? isoToRoomDateInput(availableDate) : '';
+  const roomsCheck = usePerRoom ? validateRoomDrafts(roomDrafts, { openRooms: openRoomsNow, depositAmount: deposit.mode === 'amount' ? deposit.amount : null, listingPhotos: photos }) : null;
+  useEffect(() => {
+    if (!usePerRoom) return;
+    setRoomDrafts((cur) => resizeRoomDrafts(cur, openRoomsNow, roomDefaultDate));
+  }, [usePerRoom, openRoomsNow]);
+  // listings.rent = total of the open rooms while rooms are priced one by one.
+  useEffect(() => {
+    if (!usePerRoom) return;
+    const total = listingRentFromDrafts(roomDrafts);
+    if (total && total !== price) setPrice(total);
+  }, [usePerRoom, roomDrafts]);
+  /** Saves (or clears) room rows after the listing saved. Returns an error message, or null. */
+  const persistRooms = async (listingId: string | null | undefined): Promise<string | null> => {
+    if (!ROOMS_FOR_RENT_ENABLED || !listingId) return null;
+    try {
+      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; }
+      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; }
+      return null;
+    } catch (e: any) {
+      return 'Your listing saved, but the rooms did not: ' + (e?.message || 'please try again.') + ' Open the listing and save again.';
+    }
+  };
+  /** Room checks for Next / Publish. Returns an error message, or null. */
+  const roomsProblem = (): string | null => {
+    if (!usePerRoom) return null;
+    if (roomsCheck && !roomsCheck.ok) { setShowRoomErrors(true); return roomsCheck.message; }
+    const dc = checkDeposit(deposit, cheapestDraftRent(roomDrafts), originalDepositRef.current);
+    return dc.ok ? null : dc.message;
+  };
   const [requiresBackgroundCheck, setRequiresBackgroundCheck] = useState(false);
   // R1: stored attestation that the unit is not publicly assisted.
   const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
@@ -477,6 +522,9 @@ export const CreateEditListingScreen = () => {
     setTitle(prop.title);
     setDescription(prop.description);
     setPrice(prop.price || 2000); // keep the saved rent exactly (no rounding to old picker steps)
+    if (ROOMS_FOR_RENT_ENABLED) {
+      fetchListingRooms(propertyId).then((rs) => { if (rs.length) { loadedHadRoomsRef.current = true; setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); } }).catch(() => {});
+    }
     originalRentRef.current = prop.price || null;
     setBedrooms(prop.bedrooms);
     setBathrooms(prop.bathrooms);
@@ -624,7 +672,10 @@ export const CreateEditListingScreen = () => {
       await showAlert({ title: 'Required', message: 'Please enter a title', variant: 'warning' });
       return;
     }
-    {
+    if (usePerRoom) {
+      const rp = roomsProblem();
+      if (rp) { await showAlert({ title: 'Rooms for rent', message: rp, variant: 'warning' }); return; }
+    } else {
       const rc = checkRent(price, originalRentRef.current);
       if (!rc.ok) {
         await showAlert({ title: 'Required', message: rc.message || 'Please enter a valid price', variant: 'warning' });
@@ -774,6 +825,8 @@ export const CreateEditListingScreen = () => {
           const created = await createListingSupa(user!.id, supaData);
           createdListingId = created?.id || null;
         }
+        const roomsMsg = await persistRooms(isEditing ? propertyId : createdListingId);
+        if (roomsMsg) await showAlert({ title: 'Rooms not saved', message: roomsMsg, variant: 'warning' });
       } catch (saveErr: any) {
         // Phone check Dec 7 2026: a failed server save used to be stored on this phone only and still said
         // "Listing Posted!", so renters never saw it. Tell the host the real reason and keep the form open.
@@ -932,7 +985,10 @@ export const CreateEditListingScreen = () => {
         }
         return true;
       case 'pricing': {
-        {
+        if (isProfessionalHost && usePerRoom) {
+          const rp = roomsProblem();
+          if (rp) { await showAlert({ title: 'Rooms for rent', message: rp, variant: 'warning' }); return false; }
+        } else if (!usePerRoom) {
           const rc = checkRent(price, originalRentRef.current);
           const dc = checkDeposit(deposit, price, originalDepositRef.current);
           if (!rc.ok || !dc.ok) {
@@ -954,6 +1010,10 @@ export const CreateEditListingScreen = () => {
         if (ra < 1) {
           await showAlert({ title: 'No room to rent', message: roomFlowError({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open for renters', variant: 'warning' });
           return false;
+        }
+        {
+          const rp = roomsProblem();
+          if (rp) { await showAlert({ title: 'Rooms for rent', message: rp, variant: 'warning' }); return false; }
         }
         return true;
       }
@@ -1549,11 +1609,12 @@ export const CreateEditListingScreen = () => {
           testID="listing-rent"
           value={price || null}
           onChange={(n) => setPrice(n ?? 0)}
+          editable={!usePerRoom}
           placeholder="1,850"
           suffix="/mo"
           accessibilityLabel={rentInfo.label}
-          error={price && !rentCheck.ok ? rentCheck.message : null}
-          hint={rentInfo.openRooms && rentInfo.openRooms > 1
+          error={price && !rentCheck.ok && !usePerRoom ? rentCheck.message : null}
+          hint={usePerRoom ? 'Total of the room prices you set under Rooms for rent. Renters see each room\'s own price.' : rentInfo.openRooms && rentInfo.openRooms > 1
             ? `Enter the total for all ${rentInfo.openRooms} open rooms ($200 to $50,000).`
             : rentInfo.openRooms === 1 ? 'Type the monthly rent for this room ($200 to $50,000).' : 'Type the exact monthly rent ($200 to $50,000).'}
         />
@@ -1566,7 +1627,7 @@ export const CreateEditListingScreen = () => {
         <DepositField
           value={deposit}
           onChange={setDeposit}
-          rent={price}
+          rent={usePerRoom ? cheapestDraftRent(roomDrafts) : price}
           original={originalDepositRef.current}
         />
       </View>
@@ -2092,15 +2153,43 @@ export const CreateEditListingScreen = () => {
     );
   };
 
+  const roomsPalette = isDark ? ROOMS_DARK : ROOMS_LIGHT;
+  const renderRoomsForRent = () => {
+    if (!roomsEligible) return null;
+    return (
+      <View testID="rooms-for-rent" style={{ marginTop: 16, gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: theme.border }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.text }}>Rooms for rent</Text>
+        <Text style={{ fontSize: 14, color: theme.textSecondary }}>One listing for the apartment. Give each of the {openRoomsNow} open rooms its own price and date if they differ.</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <RoomsChip p={roomsPalette} label="One price" on={!perRoom} onPress={() => { setPerRoom(false); setShowRoomErrors(false); }} testID="rooms-mode-single" />
+          <RoomsChip p={roomsPalette} label="A price for each room" on={perRoom} onPress={() => { setPerRoom(true); setRoomDrafts((cur) => resizeRoomDrafts(cur, openRoomsNow, roomDefaultDate)); }} testID="rooms-mode-per-room" />
+        </View>
+        {perRoom ? (
+          <RoomsEditor p={roomsPalette} drafts={roomDrafts} onChange={setRoomDrafts} openRooms={openRoomsNow} listingPhotos={photos} errors={roomsCheck?.errors}
+            showErrors={showRoomErrors} depositAmount={deposit.mode === 'amount' ? deposit.amount : null} testIDPrefix="room" compact />
+        ) : null}
+      </View>
+    );
+  };
+  const renderRoomPhotos = () => {
+    if (!usePerRoom || !photos.length) return null;
+    return (
+      <View testID="room-photos" style={{ marginTop: 16, gap: 10 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: theme.text }}>Photos for each room (optional)</Text>
+        <RoomsEditor p={roomsPalette} mode="photos" drafts={roomDrafts} onChange={setRoomDrafts} openRooms={openRoomsNow} listingPhotos={photos} testIDPrefix="room-photos" compact />
+      </View>
+    );
+  };
+
   const renderStepContent = () => {
     const stepKey = steps[currentStep]?.key;
     switch (stepKey) {
       case 'type': return renderTypeStep();
       case 'location': return renderLocationStep();
       case 'details': return renderDetailsStep();
-      case 'pricing': return renderPricingStep();
-      case 'living': return renderLivingStep();
-      case 'photos': return renderPhotosStep();
+      case 'pricing': return <>{renderPricingStep()}{isProfessionalHost ? renderRoomsForRent() : null}</>;
+      case 'living': return <>{renderLivingStep()}{renderRoomsForRent()}</>;
+      case 'photos': return <>{renderPhotosStep()}{renderRoomPhotos()}</>;
       case 'amenities': return renderAmenitiesStep();
       case 'agent': return renderAgentStep();
       case 'review': return renderReviewStep();

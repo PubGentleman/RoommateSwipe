@@ -20,6 +20,9 @@ import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { getLinesForStop } from '../../utils/transitHelpers';
 import * as Haptics from 'expo-haptics';
 import { PropertyReviewsScreen } from '../shared/PropertyReviewsScreen';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import RoomsManager from '../../components/rooms/RoomsManager';
+import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -29,7 +32,7 @@ type RouteParams = {
 
 export function HostListingDetailScreen() {
   if (Platform.OS === 'web') return <WebHostListingDetailScreen />;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
@@ -356,6 +359,20 @@ export function HostListingDetailScreen() {
               <Text style={[styles.descriptionText, { color: theme.textSecondary, marginTop: transitStops.length > 0 ? 8 : 0, lineHeight: 18 }]}>{transitOverride}</Text>
             ) : null}
           </View>
+        ) : null}
+
+        {ROOMS_FOR_RENT_ENABLED && property.hostId === user?.id ? (
+          <RoomsManager
+            p={isDark ? WA_DARK : WA_LIGHT}
+            listingId={property.id}
+            containerStyle={styles.section}
+            testIDPrefix="native-host-rooms"
+            onEditRooms={() => navigation.navigate('CreateEditListing', { propertyId: property.id })}
+            onMarkListingRented={async () => {
+              const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+              if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt })) loadListing();
+            }}
+          />
         ) : null}
 
         <View style={styles.section}>

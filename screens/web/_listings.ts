@@ -4,6 +4,9 @@ import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts
 import { getListings } from '../../services/listingService';
 import { normalizeLegacyAmenity } from '../../constants/amenities';
 import { listingAllowsPets } from '../../supabase/functions/_shared/matching/pets';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import { roomsCardPrice, roomsNextAvailable, type ListingRoom } from '../../utils/roomsForRent';
+import { fetchRoomsForListings } from '../../services/listingRoomsService';
 
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
@@ -48,6 +51,10 @@ export type WebListing = {
   listingType?: string | null;
   bedroomsNum?: number | null;
   leaseTerm?: string | null;
+  /** Rooms for rent (draft 195, flag on): the listing's room rows; cards say "Rooms from $X", budget uses each room's price. */
+  rooms?: ListingRoom[];
+  /** True when price shows the per-room line instead of the listing total. */
+  perRoomPrice?: boolean;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -128,14 +135,16 @@ function deriveAmenityLabels(ids: string[], petPolicy: string | null | undefined
   return labels;
 }
 
-export function mapToWebListing(l: any): WebListing {
+export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListing {
+  const roomsPrice = ROOMS_FOR_RENT_ENABLED ? roomsCardPrice({ rooms, roomsFromRent: l.rooms_from_rent, openRoomsCount: l.open_rooms_count }) : null;
   const photo = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos[0] : undefined;
   const amenityIds = deriveAmenityIds(l);
   const petPolicy = l.pet_policy ?? null;
   return {
     id: String(l.id),
     rent: l.rent || 0,
-    price: formatPrice(l.rent || 0),
+    price: roomsPrice ?? formatPrice(l.rent || 0),
+    perRoomPrice: !!roomsPrice,
     neighborhood: l.neighborhood || l.city || 'Location TBD',
     meta: formatMeta(l),
     photo,
@@ -146,7 +155,8 @@ export function mapToWebListing(l: any): WebListing {
     amenityIds,
     petPolicy,
     homePetKinds: Array.isArray(l.home_pet_kinds) ? l.home_pet_kinds : null,
-    availableDate: l.available_date ?? null,
+    // Rooms for rent: the earliest OPEN room's date when rooms are priced one by one.
+    availableDate: (ROOMS_FOR_RENT_ENABLED && (roomsNextAvailable(rooms) ?? l.rooms_next_available)) || (l.available_date ?? null),
     badge: isListingBoostActive(l) ? 'Boosted' : undefined,
     boosted: isListingBoostActive(l),
     featured: isListingBoostActive(l) && !!l.boost_includes_featured_badge,
@@ -164,6 +174,7 @@ export function mapToWebListing(l: any): WebListing {
     listingType: l.listing_type ?? null,
     bedroomsNum: l.bedrooms ?? null,
     leaseTerm: l.lease_term ?? null,
+    ...(ROOMS_FOR_RENT_ENABLED && rooms && rooms.length ? { rooms } : {}),
   };
 }
 
@@ -184,7 +195,10 @@ export function useWebListings() {
           setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 10000)
         ),
       ]);
-      setListings((result.data || []).map(mapToWebListing));
+      const rows = result.data || [];
+      // Rooms for rent (flag on): one batched read of the room rows for these listings (empty when draft 195 is not applied).
+      const roomsBy = ROOMS_FOR_RENT_ENABLED ? await fetchRoomsForListings(rows.map((r: any) => String(r.id))) : {};
+      setListings(rows.map((r: any) => mapToWebListing(r, roomsBy[String(r.id)])));
       setState('ready');
     } catch (e: any) {
       setError(e?.message || 'Could not load listings');

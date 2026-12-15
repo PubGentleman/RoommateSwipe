@@ -15,6 +15,7 @@
  */
 
 import { petFactsFromRow, listingPetCheck, groupPetCheck, hasPet, PET_CONFLICT_GROUP_LABEL, type PetFacts, type PetKind } from '../supabase/functions/_shared/matching/pets';
+import { bestRoomFor, type ListingRoom } from '../supabase/functions/_shared/roomsForRent';
 
 export type RenterKind = 'room' | 'whole' | 'group' | 'any';
 export type ListingKind = 'room' | 'whole';
@@ -60,6 +61,11 @@ export interface FitListing {
   leaseTerm?: string | null;
   walkScore?: number | null;
   transitScore?: number | null;
+  /**
+   * Rooms for rent (draft 195): the listing's room rows. Only passed when ROOMS_FOR_RENT_ENABLED is on. For a room renter
+   * the BEST-fitting open room's own rent and date are scored (not the listing total / average). Empty or absent = old behaviour.
+   */
+  rooms?: ListingRoom[] | null;
 }
 
 /** The renter's own commute to this listing, computed by the caller from their private commute prefs (never stored). */
@@ -81,7 +87,7 @@ export const FIT_WEIGHTS: Record<FitFactor, number> = {
 export interface FitPart { factor: FitFactor; score: number; text: string; bad: boolean }
 
 export type FitResult =
-  | { status: 'ok'; score: number; reason: string; parts: FitPart[]; listingKind: ListingKind; notes?: string[] }
+  | { status: 'ok'; score: number; reason: string; parts: FitPart[]; listingKind: ListingKind; notes?: string[]; bestRoomId?: string }
   /** The listing's pet rules rule it out for this renter: shown as "Not a fit, no pets allowed" instead of a % (never a small deduction). */
   | { status: 'not_a_fit'; reason: string; code: 'pets_policy' | 'pets_allergy'; listingKind: ListingKind; notes?: string[] }
   | { status: 'need_data'; prompt: string; missing: Array<'budget' | 'moveIn'> }
@@ -191,8 +197,12 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   const parts: FitPart[] = [];
   const add = (factor: FitFactor, score: number, text: string) => parts.push({ factor, score: Math.max(0, Math.min(1, score)), text, bad: score < 0.6 });
 
+  // Rooms for rent (draft 195): a room renter is scored on the best-fitting OPEN room's own rent and available date.
+  // MERGE POINT (matching-gaps-1215 / livein-host-matching-1215): keep these 3 lines ahead of the budget block.
+  const roomPick = listingKind === 'room' && needs.kind !== 'group' && listing.rooms?.length
+    ? bestRoomFor(listing.rooms, { budgetMax: needs.budgetMax, moveInDate: needs.moveInDate }, toDate(listing.availableDate)) : null;
   // Budget: room -> the room's rent; whole -> total rent; group -> rent split by the group (one share each).
-  const rent = toNum(listing.rent);
+  const rent = roomPick ? roomPick.room.rent : toNum(listing.rent);
   let overBy = 0;
   if (rent && needs.budgetMax) {
     const people = needs.kind === 'group' ? (needs.groupSize ?? toNum(listing.bedrooms) ?? 1) : 1;
@@ -207,7 +217,7 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   }
 
   // Move-in: available on or before the renter's date is a full match.
-  const avail = toDate(listing.availableDate);
+  const avail = roomPick ? (roomPick.room.available_date ?? toDate(listing.availableDate)) : toDate(listing.availableDate);
   if (avail && needs.moveInDate) {
     const late = daysBetween(needs.moveInDate, avail);
     if (late <= 0) add('moveIn', 1, 'Ready by your move-in');
@@ -277,7 +287,7 @@ export function scoreApartmentFit(needs: FitNeeds, listing: FitListing, commute?
   if (overBy > 0.1) score = Math.min(score, 59);
   const hardMisses = parts.filter((p) => p.score === 0 && p.factor !== 'walkTransit').length;
   if (hardMisses >= 2) score = Math.min(score, 49);
-  return { status: 'ok', score, reason: fitReason(parts), parts, listingKind, notes: pc.notes.length ? pc.notes : undefined };
+  return { status: 'ok', score, reason: fitReason(parts), parts, listingKind, notes: pc.notes.length ? pc.notes : undefined, ...(roomPick ? { bestRoomId: roomPick.room.id } : {}) };
 }
 
 const PRIORITY_BAD: FitFactor[] = ['budget', 'commute', 'moveIn', 'size', 'pets', 'area', 'lease', 'walkTransit'];

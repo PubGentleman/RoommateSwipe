@@ -27,6 +27,7 @@ import {
 } from '../../services/savedSearchService';
 import { ownNameParts } from '../../utils/displayName';
 import WebTransitRow from '../../components/web/WebTransitRow';
+import { anyRoomInBudget, roomsOpenText } from '../../utils/roomsForRent';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
@@ -284,11 +285,11 @@ export default function WebExploreScreen() {
       });
     }
     if (activeType) list = list.filter((l) => l.type === activeType);
-    if (advanced.minPrice != null) {
-      list = list.filter((l) => l.rent > 0 && l.rent >= advanced.minPrice!);
-    }
-    if (advanced.maxPrice != null) {
-      list = list.filter((l) => l.rent > 0 && l.rent <= advanced.maxPrice!);
+    // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
+    if (advanced.minPrice != null || advanced.maxPrice != null) {
+      list = list.filter((l) => (l.rooms && l.rooms.length
+        ? anyRoomInBudget(l.rooms, advanced.minPrice, advanced.maxPrice)
+        : l.rent > 0 && (advanced.minPrice == null || l.rent >= advanced.minPrice) && (advanced.maxPrice == null || l.rent <= advanced.maxPrice)));
     }
     if (advanced.beds !== 'any') {
       list = list.filter((l) => {
@@ -501,8 +502,9 @@ export default function WebExploreScreen() {
               </View>
               <View style={{ padding: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={s.cardPrice}>{l.price}</Text>
+                  <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>{l.price}</Text>
                 </View>
+                {l.rooms && l.rooms.length ? <Text style={[s.cardMeta, { fontWeight: '600' }]}>{roomsOpenText(l.rooms)}</Text> : null}
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
                 <ApartmentFitRow result={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />

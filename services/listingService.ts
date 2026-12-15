@@ -136,6 +136,10 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     hostLivesIn: l.host_lives_in ?? false,
     existingRoommatesCount: l.existing_roommates_count ?? 0,
     rooms_available: l.rooms_available ?? undefined,
+    // Rooms for rent (draft 195): present only once the draft is applied and the host priced rooms one by one.
+    openRoomsCount: l.open_rooms_count ?? undefined,
+    roomsFromRent: l.rooms_from_rent ?? undefined,
+    roomsNextAvailable: l.rooms_next_available ?? undefined,
     coordinates: coords,
     createdAt: l.created_at || undefined,
     transitInfo: l.transit_info || undefined,

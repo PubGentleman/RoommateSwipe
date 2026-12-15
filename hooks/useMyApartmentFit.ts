@@ -32,6 +32,8 @@ export function fitListingOf(l: any): FitListing {
     leaseTerm: l?.leaseTerm ?? l?.lease_term ?? null,
     walkScore: l?.walkScore ?? l?.walk_score ?? null,
     transitScore: l?.transitScore ?? l?.transit_score ?? null,
+    // Rooms for rent (draft 195): callers attach the listing's room rows as l.rooms when ROOMS_FOR_RENT_ENABLED is on.
+    rooms: Array.isArray(l?.rooms) && l.rooms.length ? l.rooms : null,
   };
 }
 

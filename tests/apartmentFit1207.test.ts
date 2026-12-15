@@ -193,9 +193,10 @@ describe('privacy: no protected or personal field is read', () => {
       const src = fs.readFileSync(f, 'utf8');
       expect(src).not.toMatch(/fetch\(|x\.ai|openai|anthropic|grok|functions\.invoke/i);
     }
-    // Its only import is the pure, shared pets module (no network, no AI).
+    // Its only imports are the pure, shared pets module and (rooms for rent, Dec 15 2026) the pure shared rooms module (no network, no AI).
     const imports = fs.readFileSync('utils/apartmentFit.ts', 'utf8').match(/^import .*$/gm) ?? [];
-    expect(imports.every((l) => /from '\.\.\/supabase\/functions\/_shared\/matching\/pets'/.test(l))).toBe(true);
+    expect(imports.every((l) => /from '\.\.\/supabase\/functions\/_shared\/(matching\/pets|roomsForRent)'/.test(l))).toBe(true);
+    expect(fs.readFileSync('supabase/functions/_shared/roomsForRent.ts', 'utf8')).not.toMatch(/^import |fetch\(|functions\.invoke/m);
     expect(fs.readFileSync('supabase/functions/_shared/matching/pets.ts', 'utf8')).not.toMatch(/^import |fetch\(|functions\.invoke/m);
     const fn = fs.readFileSync('supabase/functions/match-groups-to-listings/index.ts', 'utf8');
     expect(fn).not.toMatch(/x\.ai|openai|anthropic|grok/i);
