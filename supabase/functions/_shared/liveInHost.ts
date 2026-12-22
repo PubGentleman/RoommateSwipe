@@ -234,6 +234,17 @@ export function aboutYouProfileUpdates(a: AboutYouAnswers, genderPrefsEnabled: b
   return out;
 }
 
+/**
+ * profiles.smoking is a BOOLEAN column (migration 001), but About you offers three answers. Postgres accepts the strings
+ * 'no' and 'yes' as booleans, but 'only_outside' fails the whole profile update ("invalid input syntax for type boolean"),
+ * so none of the host's About you answers were saved. Store it as the boolean the column holds: 'no' -> false, otherwise true.
+ * Reading back, false shows "I don't smoke" and true shows "I smoke" (the scoring already reads true as a smoker).
+ */
+export function aboutYouDbUpdates(updates: Record<string, unknown>): Record<string, unknown> {
+  if (typeof updates.smoking !== 'string') return updates;
+  return { ...updates, smoking: updates.smoking.trim().toLowerCase() !== 'no' };
+}
+
 /** Server rule for "this host has answered About you": the marker set when they saved it, and enough core answers. */
 export function hostAnsweredAboutYou(p: Record<string, any> | null | undefined): boolean {
   if (!p || !p.host_about_you_at) return false;

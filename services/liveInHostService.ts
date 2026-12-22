@@ -10,7 +10,7 @@ import { updateProfile } from './profileService';
 import { LIVE_IN_HOST_MATCHING_ENABLED } from '../constants/liveInHostFlag';
 import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import {
-  normalizeHostRenterSearch, hostRenterSearchProfileUpdates, wholeApartmentProfileUpdates, aboutYouFromProfile, aboutYouProfileUpdates,
+  normalizeHostRenterSearch, hostRenterSearchProfileUpdates, wholeApartmentProfileUpdates, aboutYouFromProfile, aboutYouProfileUpdates, aboutYouDbUpdates,
   aboutYouCoreCount, ABOUT_YOU_MIN_CORE, isLiveInNotAppliedError,
   type HostRenterSearch, type WholeApartmentPrefs, type AboutYouAnswers,
 } from '../supabase/functions/_shared/liveInHost';
@@ -106,7 +106,7 @@ const missingPetColumn = (e: any) => /has_pets|pets_okay/.test(String(e?.message
  * enough core questions are filled in. Returns whether the host score can now be shown.
  */
 export async function saveMyAboutYou(userId: string, answers: AboutYouAnswers): Promise<{ answered: boolean }> {
-  const updates = aboutYouProfileUpdates(answers, GENDER_PREFERENCES_ENABLED);
+  const updates = aboutYouDbUpdates(aboutYouProfileUpdates(answers, GENDER_PREFERENCES_ENABLED));
   if (Object.keys(updates).length) {
     try {
       await updateProfile(userId, updates as any);
