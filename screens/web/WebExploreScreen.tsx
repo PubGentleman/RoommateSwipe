@@ -300,7 +300,10 @@ export default function WebExploreScreen() {
       if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
     }
     if (activeQuick.includes('Under $2k')) {
-      list = list.filter((l) => l.rent > 0 && l.rent < 2000);
+      // Rooms for rent: a listing priced room by room matches when ANY open room is under $2k (not the total).
+      list = list.filter((l) => (l.rooms && l.rooms.length
+        ? anyRoomInBudget(l.rooms, null, 1999)
+        : l.rent > 0 && l.rent < 2000));
     }
     if (activeQuick.includes('Pet Friendly')) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));

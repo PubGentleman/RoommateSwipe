@@ -1139,6 +1139,8 @@ export const ExploreScreen = () => {
 
     if (activeQuickFilters.has('under2k')) {
       filtered = filtered.filter(p => {
+        // Rooms for rent: a listing priced room by room matches when ANY open room is $2,000 or less (not the total).
+        if (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) return anyRoomInBudget(p.rooms, null, 2000);
         const price = p.price ?? (p as any).rent ?? (p as any).monthly_price ?? 0;
         return price <= 2000;
       });

@@ -153,3 +153,20 @@ describe('flags and wiring', () => {
     expect(fs.readdirSync('supabase/migrations').some((f) => /rooms_for_rent/i.test(f))).toBe(false);
   });
 });
+
+describe('Under $2k quick filter uses per-room prices (flag-rooms-1222)', () => {
+  const read = (f: string) => fs.readFileSync(f, 'utf8');
+  it('web Explore: a listing priced room by room matches when any open room is under $2k', () => {
+    const w = read('screens/web/WebExploreScreen.tsx');
+    expect(w).toMatch(/activeQuick\.includes\('Under \$2k'\)\) \{\s*(\/\/[^\n]*\n\s*)?list = list\.filter\(\(l\) => \(l\.rooms && l\.rooms\.length\s*\? anyRoomInBudget\(l\.rooms, null, 1999\)/);
+  });
+  it('native Explore: same rule, keeping the <= $2,000 comparison', () => {
+    const s = read('screens/renter/ExploreScreen.tsx');
+    expect(s).toMatch(/activeQuickFilters\.has\('under2k'\)\) \{\s*filtered = filtered\.filter\(p => \{\s*(\/\/[^\n]*\n\s*)?if \(ROOMS_FOR_RENT_ENABLED && p\.rooms\?\.length\) return anyRoomInBudget\(p\.rooms, null, 2000\);/);
+  });
+  it('anyRoomInBudget ignores rented rooms', () => {
+    const rs = [room(1, 1000), room(2, 2500), room(3, 900, { status: 'rented' })];
+    expect(anyRoomInBudget(rs, null, 1999)).toBe(true);
+    expect(anyRoomInBudget([room(1, 2100), room(2, 2500), room(3, 900, { status: 'rented' })], null, 1999)).toBe(false);
+  });
+});
