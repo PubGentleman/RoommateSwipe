@@ -1,6 +1,7 @@
 import { roomKindOf, leaseKindOf, listingTypeForRoomType, canonicalRoomType } from '../utils/listingKinds';
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
+import { storedCityValuesFor } from '../constants/launchCities';
 import { resolveListingDeposit } from '@/utils/money';
 import { depositColumnsExist, isMissingColumnError, __setDepositColumnsExistForTests as __setDepositColumnsMissingRaw } from '@/utils/listingDepositStorage';
 const __setDepositColumnsMissing = () => __setDepositColumnsMissingRaw(false);
@@ -194,6 +195,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
   };
 }
 
+
 export async function getListings(filters?: {
   city?: string;
   minRent?: number;
@@ -208,7 +210,7 @@ export async function getListings(filters?: {
   const limit = filters?.pageSize || 20;
   const applyFilters = (q: any) => {
     q = q.eq('is_active', true).eq('is_rented', false).eq('is_paused', false);
-    if (filters?.city) q = q.eq('city', filters.city);
+    if (filters?.city) q = q.in('city', storedCityValuesFor(filters.city)); // geo-city-browsing-1222: NYC includes borough spellings
     if (filters?.minRent) q = q.gte('rent', filters.minRent);
     if (filters?.maxRent) q = q.lte('rent', filters.maxRent);
     if (filters?.bedrooms) q = q.eq('bedrooms', filters.bedrooms);

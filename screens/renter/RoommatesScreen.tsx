@@ -28,6 +28,7 @@ import { calculateCompatibility, calculateDetailedCompatibility, MatchScore, get
 import { getTagLabel, INTEREST_TAGS } from '../../constants/interestTags';
 import { getCityFromNeighborhood } from '../../utils/locationData';
 import { useCityContext } from '../../contexts/CityContext';
+import { recordInBrowseCity } from '../../constants/launchCities';
 import { CityPickerModal, CityPillButton } from '../../components/CityPickerModal';
 import { getZodiacSymbol, getZodiacCompatibilityLevel } from '../../utils/zodiacUtils';
 import { whatIDoLine } from '../../utils/matchingCore';
@@ -556,7 +557,7 @@ const RoommatesScreenInner = () => {
           if (filterCity) {
             const profileUser = userMap.get(p.id);
             const profileUserCity = profileUser?.profileData?.city;
-            if (profileUserCity && profileUserCity !== filterCity) return false;
+            if (profileUserCity && !recordInBrowseCity(profileUserCity, filterCity)) return false;
             if (!profileUserCity && p.preferences?.location) {
               const profileCity = getCityFromNeighborhood(p.preferences.location);
               if (profileCity && profileCity !== filterCity) return false;

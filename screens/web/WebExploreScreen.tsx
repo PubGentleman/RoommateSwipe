@@ -38,6 +38,8 @@ import MoveBasicsNudge from '../../components/MoveBasicsNudge';
 import { LEASE_TERM_OPTIONS } from '../../utils/leaseTerm';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
+import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
+import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -118,6 +120,18 @@ export default function WebExploreScreen() {
   // Search text intentionally does NOT persist between visits — it always
   // starts blank so renters get a fresh search each time they return.
   const [search, setSearch] = useState('');
+  // geo-city-browsing-1222: default to the renter's city when it is live, else New York. Typing a city name in search
+  // is a manual choice and wins for the session; clearing that search goes back to the default.
+  const { browseCity } = useBrowseCity();
+  const onSearchChange = (text: string) => {
+    setSearch(text);
+    const named = cityNamedInSearch(text);
+    if (named) setManualBrowseCity(named);
+    else if (!text.trim() && citySearchRef.current) setManualBrowseCity(undefined);
+    if (named) citySearchRef.current = true;
+    else if (!text.trim()) citySearchRef.current = false;
+  };
+  const citySearchRef = React.useRef(false);
   // Persisted between visits via localStorage.
   const [activeQuick, setActiveQuick] = useState<string[]>(() =>
     readStoredJson<string[]>(STORAGE_KEYS.exploreQuickFilters, []),
@@ -277,7 +291,14 @@ export default function WebExploreScreen() {
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
     // For You shows every listing with live boosts first (was: only is_featured, a column that doesn't exist).
     const q = search.trim().toLowerCase();
-    if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
+    const searchedCity = cityNamedInSearch(search);
+    if (searchedCity) {
+      // A typed city scopes by the listing's city (neighborhood text rarely contains the city name).
+      list = list.filter((l) => recordInBrowseCity(l.city, searchedCity));
+    } else {
+      if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
+      if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
+    }
     if (activeQuick.includes('Under $2k')) {
       list = list.filter((l) => l.rent > 0 && l.rent < 2000);
     }
@@ -315,7 +336,7 @@ export default function WebExploreScreen() {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -367,7 +388,7 @@ export default function WebExploreScreen() {
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
               <Feather name="map-pin" size={12} color={C.primary} />
-              <Text style={s.locText}>{exploreLocationLabel(search, user)}</Text>
+              <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
             <Text style={s.title}>Explore</Text>
           </View>
@@ -383,7 +404,7 @@ export default function WebExploreScreen() {
               placeholder="Search neighborhoods or areas"
               placeholderTextColor={C.ink4}
               value={search}
-              onChangeText={setSearch}
+              onChangeText={onSearchChange}
               style={s.input}
             />
             <Pressable

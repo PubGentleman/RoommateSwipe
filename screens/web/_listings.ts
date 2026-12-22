@@ -15,6 +15,8 @@ export type WebListing = {
   price: string;
   rent: number;
   neighborhood: string;
+  /** listings.city, for geolocation city scoping (geo-city-browsing-1222). */
+  city?: string | null;
   meta: string;
   photo?: string;
   grad: [string, string];
@@ -151,6 +153,7 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     price: roomsPrice ?? formatPrice(l.rent || 0),
     perRoomPrice: !!roomsPrice,
     neighborhood: l.neighborhood || l.city || 'Location TBD',
+    city: l.city ?? null,
     meta: formatMeta(l),
     photo,
     grad: pickGradient(String(l.id)),

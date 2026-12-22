@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { storedCityValuesFor } from '../constants/launchCities';
 import { fetchLiveProfileBoostUserIds } from './profileBoostService';
 import { applyBoostRotation } from '../utils/boostRotation';
 import { getRecencyMultiplier, isWithinActivityCutoff } from '../utils/activityDecay';
@@ -362,7 +363,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   } else {
     const excludeIds = [...normalExclude].filter((id) => UUID_REGEX.test(id));
     if (excludeIds.length) query = query.not('id', 'in', `(${excludeIds.join(',')})`);
-    if (city && mode === 'normal') query = query.eq('city', city);
+    if (city && mode === 'normal') query = query.in('city', storedCityValuesFor(city)); // geo-city-browsing-1222: NYC includes borough spellings
   }
 
   // Live profile boosts in their own query, with the expiry in the query (is_active AND expires_at > now()).

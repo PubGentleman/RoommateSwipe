@@ -2,6 +2,14 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { createErrorHandler } from '../utils/errorLogger';
+import {
+  detectBrowsingCityOnce,
+  getGeoCityState,
+  subscribeGeoCity,
+  getManualBrowseCity,
+  setManualBrowseCity,
+} from '../utils/geoCity';
+import { DEFAULT_FALLBACK_CITY, normalizeCityName } from '../constants/launchCities';
 
 const SELECTED_CITY_KEY = 'rhome_selected_city';
 const SELECTED_SUB_AREA_KEY = 'rhome_selected_sub_area';
@@ -36,7 +44,9 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeSubArea, setActiveSubAreaState] = useState<string | null>(null);
   const [recentCities, setRecentCitiesState] = useState<string[]>([]);
   const [initialized, setInitialized] = useState(false);
+  // geo-city-browsing-1222: a saved city from an earlier visit, or a choice made this session, is a manual choice.
   const hasUserSetCity = useRef(false);
+  const [geoCity, setGeoCity] = useState<string>(getGeoCityState().browseCity);
 
   useEffect(() => {
     const loadSavedCity = async () => {
@@ -46,12 +56,19 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
           AsyncStorage.getItem(SELECTED_SUB_AREA_KEY),
           AsyncStorage.getItem(RECENT_CITIES_KEY),
         ]);
-        if (savedCity) {
-          setActiveCityState(savedCity);
+        // A manual choice made earlier in this session (web navigation remounts) wins too.
+        const sessionManual = getManualBrowseCity();
+        if (sessionManual !== undefined) {
+          setActiveCityState(sessionManual);
           hasUserSetCity.current = true;
+        } else if (savedCity) {
+          const savedNorm = normalizeCityName(savedCity) || savedCity;
+          setActiveCityState(savedNorm);
+          hasUserSetCity.current = true;
+          setManualBrowseCity(savedNorm);
         } else {
-          const fallbackCity = user?.profileData?.city ?? user?.city ?? null;
-          if (fallbackCity) setActiveCityState(fallbackCity);
+          // Default: geolocation city when it is an active launch city, else New York (never blocks on location).
+          setActiveCityState(getGeoCityState().browseCity || DEFAULT_FALLBACK_CITY);
         }
         if (savedSubArea) {
           setActiveSubAreaState(savedSubArea);
@@ -62,16 +79,27 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
       }
       setInitialized(true);
+      detectBrowsingCityOnce().catch(() => {});
     };
     loadSavedCity();
   }, []);
 
+  // Apply the geolocation result when it lands, unless the renter chose a city (then it is never overwritten).
   useEffect(() => {
-    const fallbackCity = user?.profileData?.city ?? user?.city ?? null;
-    if (initialized && !hasUserSetCity.current && !activeCity && fallbackCity) {
-      setActiveCityState(fallbackCity);
-    }
-  }, [user?.profileData?.city, user?.city, initialized, activeCity]);
+    const unsub = subscribeGeoCity((s) => {
+      setGeoCity(s.browseCity);
+      if (!hasUserSetCity.current && getManualBrowseCity() === undefined) {
+        setActiveCityState(s.browseCity || DEFAULT_FALLBACK_CITY);
+      }
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!initialized || hasUserSetCity.current || getManualBrowseCity() !== undefined) return;
+    const next = geoCity || DEFAULT_FALLBACK_CITY;
+    if (activeCity !== next && !activeCity) setActiveCityState(next);
+  }, [user?.profileData?.city, user?.city, initialized, activeCity, geoCity]);
 
   const addRecentCity = useCallback((city: string) => {
     setRecentCitiesState(prev => {
@@ -91,12 +119,15 @@ export const CityProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const setActiveCity = useCallback((city: string | null) => {
-    setActiveCityState(city);
+    // Choosing a borough ("Brooklyn") browses all of New York, because listings store borough names in city.
+    const next = city ? (normalizeCityName(city) || city) : city;
+    setActiveCityState(next);
     setActiveSubArea(null);
     hasUserSetCity.current = true;
+    setManualBrowseCity(next);
     if (city) {
-      AsyncStorage.setItem(SELECTED_CITY_KEY, city).catch(createErrorHandler('CityContext', 'setItem'));
-      addRecentCity(city);
+      AsyncStorage.setItem(SELECTED_CITY_KEY, next as string).catch(createErrorHandler('CityContext', 'setItem'));
+      addRecentCity(next as string);
     } else {
       AsyncStorage.removeItem(SELECTED_CITY_KEY).catch(createErrorHandler('CityContext', 'removeItem'));
     }

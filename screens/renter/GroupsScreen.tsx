@@ -32,6 +32,7 @@ import { getAllGroupQuickStats, GroupQuickStats } from '../../utils/groupQuickSt
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { PlanBadgeInline } from '../../components/LockedFeatureOverlay';
 import { useCityContext } from '../../contexts/CityContext';
+import { recordInBrowseCity } from '../../constants/launchCities';
 import { CityPickerModal, CityPillButton } from '../../components/CityPickerModal';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -241,7 +242,7 @@ export const GroupsScreen = () => {
       try {
         const [discoverResult, myGroupsResult, inquiryResult] = await withTimeout(
           Promise.allSettled([
-            getGroupsFromSupabase(activeCity || undefined, 'roommate'),
+            getGroupsFromSupabase(undefined, 'roommate'), // geo-city-browsing-1222: groups store 'Brooklyn, NY' etc.; filter by city below
             getMyGroupsFromSupabase(user.id, 'roommate'),
             getMyInquiryGroupsFromSupabase(user.id),
           ]),
@@ -297,6 +298,7 @@ export const GroupsScreen = () => {
         otherGroups = (supabaseGroups || [])
           .filter((g: any) => !myGroupIds.has(g.id))
           .filter((g: any) => !g.is_archived)
+          .filter((g: any) => recordInBrowseCity(g.city, activeCity))
           .map(mapGroup)
           .filter((g: any) => (g.memberCount ?? 0) < (g.maxMembers || 4));
         setInquiryGroups((supabaseInquiryGroups || []).map(mapGroup));
@@ -314,7 +316,7 @@ export const GroupsScreen = () => {
           if (g.members.includes(user.id) || g.pendingMembers.includes(user.id)) return false;
           if (filterCity && g.preferredLocation) {
             const groupCity = getCityFromNeighborhood(g.preferredLocation);
-            if (groupCity && groupCity !== filterCity) return false;
+            if (groupCity && !recordInBrowseCity(groupCity, filterCity)) return false;
             if (filterSubArea && subAreaNeighborhoods.length > 0) {
               if (!subAreaNeighborhoods.some((n: string) =>
                 g.preferredLocation.toLowerCase().includes(n.toLowerCase())

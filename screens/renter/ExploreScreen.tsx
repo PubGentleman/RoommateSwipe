@@ -29,6 +29,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCityContext } from '../../contexts/CityContext';
+import { recordInBrowseCity } from '../../constants/launchCities';
 import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { getListings, mapListingToProperty, recordListingView } from '../../services/listingService';
@@ -1080,7 +1081,7 @@ export const ExploreScreen = () => {
         const { getNeighborhoodsBySubArea } = require('../../utils/locationData');
         const subAreaNeighborhoods = getNeighborhoodsBySubArea(activeCity, activeSubArea);
         filtered = filtered.filter(p =>
-          p.city === activeCity && (
+          recordInBrowseCity(p.city, activeCity) && (
             subAreaNeighborhoods.length === 0 ||
             subAreaNeighborhoods.some((n: string) =>
               p.neighborhood?.toLowerCase().includes(n.toLowerCase()) ||
@@ -1090,7 +1091,7 @@ export const ExploreScreen = () => {
           )
         );
       } else {
-        filtered = filtered.filter(p => p.city === activeCity);
+        filtered = filtered.filter(p => recordInBrowseCity(p.city, activeCity));
       }
     }
 

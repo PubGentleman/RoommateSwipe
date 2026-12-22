@@ -31,6 +31,8 @@ type RoommateCard = {
   /** Optional line the renter wrote themselves (users.what_i_do). Never occupation; not searched or scored. */
   whatIDo?: string;
   neighborhood: string;
+  /** users.city, for geolocation city scoping (geo-city-browsing-1222). */
+  city?: string | null;
   budget: string;
   budgetMin?: number;
   budgetMax?: number;
@@ -89,6 +91,8 @@ import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
+import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
+import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 import { promotePriority } from '../../supabase/functions/_shared/renterPaywall.ts';
 import {
   PET_FILTER_OPTIONS, SCHEDULE_FILTER_OPTIONS, passesAdvancedFilters, toggleAdvanced,
@@ -100,6 +104,7 @@ function mapToCard(p: any): RoommateCard {
   const name = (displayNameOf(p, '') || p.name || 'Roommate').split(' ')[0];
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
+  const city = p.city || profile.city || null;
   const min = profile.budget_min, max = profile.budget_max;
   const budget = min && max ? `$${min} - $${max}` : max ? `Up to $${max}` : 'Budget flexible';
   const photos: string[] = profile.photos || p.photos || [];
@@ -119,6 +124,7 @@ function mapToCard(p: any): RoommateCard {
   return {
     id: p.id,
     name,
+    city,
     work: workLine(profile),
     whatIDo: whatIDoLine(p),
     neighborhood,
@@ -180,6 +186,15 @@ export default function WebRoommatesScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  // geo-city-browsing-1222: default to the renter's city when live, else New York; typing a city in search overrides for the session.
+  const { browseCity } = useBrowseCity();
+  const citySearchRef = React.useRef(false);
+  const onSearchChange = (text: string) => {
+    setSearch(text);
+    const named = cityNamedInSearch(text);
+    if (named) { setManualBrowseCity(named); citySearchRef.current = true; }
+    else if (!text.trim() && citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; }
+  };
   const [sort, setSort] = useState<SortKey>('match');
   const [neighborhood, setNeighborhood] = useState<string>('');
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
@@ -254,8 +269,14 @@ export default function WebRoommatesScreen() {
     const windowDays = moveInWindow === 'any' ? null : parseInt(moveInWindow, 10);
     const windowMs = windowDays ? windowDays * 24 * 60 * 60 * 1000 : null;
     const cap = parseInt(budgetCap, 10);
+    const searchedCity = cityNamedInSearch(search);
     let list = cards.filter((c) => {
-      if (q && !`${c.name} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
+      if (searchedCity) {
+        if (!recordInBrowseCity(c.city, searchedCity)) return false;
+      } else {
+        if (browseCity && !recordInBrowseCity(c.city, browseCity)) return false;
+        if (q && !`${c.name} ${c.neighborhood}`.toLowerCase().includes(q)) return false;
+      }
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
       // Elite verified filter: server-trusted phone/ID status only (never users.verification jsonb).
@@ -280,7 +301,7 @@ export default function WebRoommatesScreen() {
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
@@ -292,7 +313,7 @@ export default function WebRoommatesScreen() {
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
-    setSearch(''); setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
+    setSearch(''); if (citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; } setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
     setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]);
     setSort('match'); setVisibleCount(PAGE_SIZE);
   };
@@ -430,8 +451,8 @@ export default function WebRoommatesScreen() {
               <Feather name="search" size={14} color={C.ink3} />
               <TextInput
                 value={search}
-                onChangeText={setSearch}
-                placeholder="Search by name or neighborhood..."
+                onChangeText={onSearchChange}
+                placeholder="Search by name, neighborhood, or city..."
                 placeholderTextColor={C.ink3}
                 style={s.searchInput as any}
               />
