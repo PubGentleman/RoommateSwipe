@@ -27,7 +27,7 @@ import { Property, HostSubscriptionData } from '../../types/models';
 import { ListingLimitModal, OverageModal } from '../../components/ListingLimitModal';
 import { US_STATES } from '../../utils/locationData';
 import { Spacing, BorderRadius } from '../../constants/theme';
-import { createListing as createListingSupa, updateListing as updateListingSupa, getListing, deleteListing as deleteListingSupa, mapListingToProperty, getCompanyAgents, countActiveListings } from '../../services/listingService';
+import { createListing as createListingSupa, updateListing as updateListingSupa, getListing, deleteListing as deleteListingSupa, mapListingToProperty, getCompanyAgents, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { formatDate } from '../../utils/dateUtils';
 import { geocodeAddress } from '../../utils/transitService';
@@ -739,9 +739,17 @@ export const CreateEditListingScreen = () => {
     }
 
     if (!isEditing) {
-      const liveCount = user?.id ? await countActiveListings(user.id) : null;
-      if (!hostSub || liveCount === null) {
-        await showAlert({ title: 'Unable to verify plan', message: 'Please try again in a moment.', variant: 'warning' });
+      // publish-plan-check: hostSub only says the locally stored plan finished loading (it always resolves to at
+      // least the free plan), and the cap itself comes from canAddListing. So a missing hostSub no longer blocks;
+      // the live count is retried before giving up.
+      if (!hostSub && user?.id) {
+        try { setHostSub(await StorageService.getHostSubscription(user.id)); }
+        catch (e: any) { console.warn('[Publish] host plan reload failed, using free plan:', e?.message || e); }
+      }
+      const liveCount = user?.id ? await countActiveListingsWithRetry(user.id) : null;
+      if (liveCount === null) {
+        console.warn('[Publish] live listing count unavailable after retries; user', user?.id || '(none)');
+        await showAlert({ title: 'Unable to verify plan', message: 'Please check your connection and try again in a moment.', variant: 'warning' });
         return;
       }
       setServerActiveCount(liveCount);
@@ -1157,12 +1165,14 @@ export const CreateEditListingScreen = () => {
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: roomFlowError({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open' };
     if (!isEditing) {
-      if (!hostSub || serverActiveCount === null) return { failedStep: undefined, message: 'Unable to verify plan. Please try again.' };
+      // publish-plan-check: if the count has not loaded yet, let handleSaveInner re-check it with retries.
+      if (serverActiveCount !== null) {
       const capResult = canAddListing(serverActiveCount);
       if (!capResult.allowed) {
         setLimitMessage(capResult.reason || 'You have reached your listing limit.');
         setShowLimitModal(true);
         return { showLimit: true };
+      }
       }
     }
     return {};

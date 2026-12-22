@@ -16,7 +16,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeAddress } from '../../utils/transitService';
 import { transitInfoFromPoint } from '../../utils/transitFit';
-import { createListing, getListing, updateListing, ListingData, uploadListingPhoto, countActiveListings } from '../../services/listingService';
+import { createListing, getListing, updateListing, ListingData, uploadListingPhoto, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
 import { FAIR_HOUSING_NOTICE, TENANT_HOST_235F_NOTICE, NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT, NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION } from '../../utils/matchingCore';
 import { roomKindOf, leaseKindOf, listingTypeForRoomType } from '../../utils/listingKinds';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
@@ -142,7 +142,7 @@ export default function WebCreateListingScreen() {
   const [limitBlock, setLimitBlock] = useState<string | null>(null);
   const checkListingLimit = async (): Promise<string | null> => {
     if (!user?.id || !canAddListing) return null;
-    const live = await countActiveListings(user.id);
+    const live = await countActiveListingsWithRetry(user.id);
     if (live === null) return 'We could not check your plan limit. Please try again.';
     const r = canAddListing(live);
     return r.allowed ? null : (r.reason || 'You have reached your plan listing limit (' + r.limit + '). Upgrade or pause a listing to add more.');

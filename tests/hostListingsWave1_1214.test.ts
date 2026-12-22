@@ -101,7 +101,7 @@ describe('item 7: listing cap uses the real server count', () => {
     const app = read('screens/host/CreateEditListingScreen.tsx');
     expect(app).not.toMatch(/hostSub\.activeListingCount/);
     expect(app).toMatch(/canAddListing\(liveCount\)/);
-    expect(read('screens/host/HostListingDetailScreen.tsx')).toMatch(/countActiveListings\(user\.id\)/);
+    expect(read('screens/host/HostListingDetailScreen.tsx')).toMatch(/countActiveListings(WithRetry)?\(user\.id\)/);
     expect(read('screens/host/MyListingsScreen.tsx')).toMatch(/capAllowsGoingLive/);
     expect(read('screens/web/WebCreateListingScreen.tsx')).toMatch(/const capMsg = await checkListingLimit\(\)/);
   });

@@ -970,9 +970,29 @@ export async function countActiveListings(hostId: string): Promise<number | null
       .eq('is_paused', false)
       .eq('is_rented', false)
       .or('is_archived.is.null,is_archived.eq.false');
-    if (error) return null;
+    if (error) {
+      console.warn('[countActiveListings] query failed:', error.code || '', error.message || error);
+      return null;
+    }
     return count ?? 0;
-  } catch {
+  } catch (e: any) {
+    console.warn('[countActiveListings] request failed:', e?.message || e);
     return null;
   }
+}
+
+/**
+ * publish-plan-check: countActiveListings with retries, for publish / activate checks.
+ * A single transient network or token-refresh failure used to block publishing with "Unable to verify plan".
+ * Returns null only if every attempt failed (each failure is logged by countActiveListings).
+ */
+export async function countActiveListingsWithRetry(hostId: string, attempts = 3, delayMs = 600): Promise<number | null> {
+  if (!hostId) return null;
+  for (let i = 0; i < attempts; i++) {
+    const n = await countActiveListings(hostId);
+    if (n !== null) return n;
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
+  }
+  console.warn('[countActiveListings] all', attempts, 'attempts failed for host', hostId);
+  return null;
 }

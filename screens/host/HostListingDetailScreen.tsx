@@ -13,7 +13,7 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navig
 import { LinearGradient } from 'expo-linear-gradient';
 import { Property } from '../../types/models';
 import { StorageService } from '../../utils/storage';
-import { getListing, mapListingToProperty, updateListing, countActiveListings } from '../../services/listingService';
+import { getListing, mapListingToProperty, updateListing, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
 import { SUBWAY_LINE_COLORS } from '../../constants/transitData';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import SubwayLineBadge from '../../components/SubwayLineBadge';
@@ -110,7 +110,7 @@ export function HostListingDetailScreen() {
   const handleActivate = async () => {
     if (!property) return;
     // Going live counts against the plan cap (item 7).
-    const live = user?.id ? await countActiveListings(user.id) : null;
+    const live = user?.id ? await countActiveListingsWithRetry(user.id) : null;
     const cap = canAddListing(live ?? 0);
     if (live === null || !cap.allowed) {
       await showAlert({ title: live === null ? 'Unable to verify plan' : 'Listing limit reached', message: live === null ? 'Please try again in a moment.' : (cap.reason || 'Pause another listing or upgrade your plan.'), variant: 'warning' });
