@@ -193,7 +193,7 @@ export default function WebRoommatesScreen() {
     setSearch(text);
     const named = cityNamedInSearch(text);
     if (named) { setManualBrowseCity(named); citySearchRef.current = true; }
-    else if (!text.trim() && citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; }
+    else if (citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; }
   };
   const [sort, setSort] = useState<SortKey>('match');
   const [neighborhood, setNeighborhood] = useState<string>('');

@@ -127,7 +127,7 @@ export default function WebExploreScreen() {
     setSearch(text);
     const named = cityNamedInSearch(text);
     if (named) setManualBrowseCity(named);
-    else if (!text.trim() && citySearchRef.current) setManualBrowseCity(undefined);
+    else if (citySearchRef.current) setManualBrowseCity(undefined); // edited away from the city name: back to the default
     if (named) citySearchRef.current = true;
     else if (!text.trim()) citySearchRef.current = false;
   };
