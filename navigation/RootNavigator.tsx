@@ -116,6 +116,7 @@ import WebChatScreen from '../screens/web/WebChatScreen';
 import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
 import WebNotFoundScreen from '../screens/web/WebNotFoundScreen';
+import WebReferralInviteScreen from '../screens/web/WebReferralInviteScreen';
 import WebSignedOutGateScreen from '../screens/web/WebSignedOutGateScreen';
 import { isSignedOutPublicRoute } from './signedOutRoutes';
 import WebForgotPasswordScreen from '../screens/web/WebForgotPasswordScreen';
@@ -206,6 +207,7 @@ export type RootStackParamList = {
   WebTermsOfService: undefined;
   Login: undefined;
   NotFound: undefined;
+  WebReferralInvite: { code: string } | undefined;
   Main: undefined;
   OnboardingProfile: undefined;
   ConsentGate: undefined;
@@ -464,6 +466,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebRoommateOnboarding" component={signedOutScreen('WebRoommateOnboarding', WebRoommateOnboardingScreen)} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={signedOutScreen('WebPlaceSeekerOnboarding', WebPlaceSeekerOnboardingScreen)} />
             <Stack.Screen name="WebAcceptGroupInvite" component={signedOutScreen('WebAcceptGroupInvite', WebAcceptGroupInviteScreen)} />
+            {/* bugfix-batch-1222: referral links /invite/:code */}
+            <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={signedOutScreen('WebBackgroundCheck', WebBackgroundCheckScreen)} />
             <Stack.Screen name="WebBlockedUsers" component={signedOutScreen('WebBlockedUsers', WebBlockedUsersScreen)} />
             <Stack.Screen name="WebBoostManagement" component={signedOutScreen('WebBoostManagement', WebBoostManagementScreen)} />
@@ -722,6 +726,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebRoommateOnboarding" component={roleScreen('WebRoommateOnboarding', WebRoommateOnboardingScreen)} />
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={roleScreen('WebPlaceSeekerOnboarding', WebPlaceSeekerOnboardingScreen)} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
+            <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={roleScreen('WebBoostManagement', WebBoostManagementScreen)} />

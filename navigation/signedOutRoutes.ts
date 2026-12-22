@@ -10,6 +10,8 @@ export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebForgotPassword', 'WebNewPassword', 'WebResetEmailSent', 'WebAcceptGroupInvite', 'WebVerificationPending',
   // shared listing link keeps working signed out (listings are publicly readable by RLS)
   'WebListingDetail',
+  // referral links must open their landing page before sign-in (bugfix-batch-1222)
+  'WebReferralInvite',
 ] as const;
 
 export const isSignedOutPublicRoute = (name: string): boolean =>

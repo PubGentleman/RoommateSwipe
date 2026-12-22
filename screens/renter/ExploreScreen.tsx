@@ -1,4 +1,5 @@
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
+import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { getSavedListingIds, saveListing, unsaveListing } from '../../services/savedListingService';
 import { DepositLine } from '../../components/DepositRow';
@@ -3758,7 +3759,7 @@ export const ExploreScreen = () => {
                     const firstGroup = eligibleGroups[0];
                     const memberDetails = (firstGroup as any)?._memberDetails || [];
                     const activeNonHost = memberDetails.filter((m: any) => !m.is_host);
-                    const unitsNeeded = activeNonHost.length || (Array.isArray(firstGroup.members) ? firstGroup.members.length : 0);
+                    const unitsNeeded = (activeNonHost.length ? getGroupRoomsNeeded(activeNonHost) : 0) || (Array.isArray(firstGroup.members) ? firstGroup.members.length : 0); // bugfix-batch-1222: a couple shares one room
                     const tooBig = roomsAvail != null && roomsAvail > 0 && unitsNeeded > roomsAvail;
                     const blocked = tooBig;
 
@@ -4222,8 +4223,9 @@ export const ExploreScreen = () => {
                 const memberCount = nonHost.length || (Array.isArray(g.members) ? g.members.length : 0);
                 const couples = nonHost.filter((m: any) => m.is_couple).length;
                 const singles = memberCount - couples;
+                const roomsNeeded = (nonHost.length ? getGroupRoomsNeeded(nonHost) : 0) || memberCount;
                 const roomsAvail = selectedProperty?.rooms_available ?? selectedProperty?.bedrooms ?? null;
-                const tooBig = roomsAvail != null && roomsAvail > 0 && memberCount > roomsAvail;
+                const tooBig = roomsAvail != null && roomsAvail > 0 && roomsNeeded > roomsAvail;
                 const isBlocked = tooBig;
 
                 return (
@@ -4236,14 +4238,14 @@ export const ExploreScreen = () => {
                       if (tooBig) {
                         showAlert({
                           title: 'Group Too Large',
-                          message: `This group needs ${memberCount} room${memberCount !== 1 ? 's' : ''} but the listing only has ${roomsAvail} available.`,
+                          message: `This group needs ${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} but the listing only has ${roomsAvail} available.`,
                           variant: 'warning',
                         });
                         return;
                       }
                       confirm({
                         title: 'Send Group Inquiry?',
-                        message: `Send inquiry to "${selectedProperty?.title}" on behalf of "${g.name}" (${memberCount} room${memberCount !== 1 ? 's' : ''} needed)?`,
+                        message: `Send inquiry to "${selectedProperty?.title}" on behalf of "${g.name}" (${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} needed)?`,
                         confirmText: 'Send Inquiry',
                         cancelText: 'Cancel',
                       }).then((yes) => { if (yes) handleInquireAsGroup(g); });
@@ -4258,11 +4260,11 @@ export const ExploreScreen = () => {
                         <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
                           {memberCount} {memberCount === 1 ? 'member' : 'members'}
                           {couples > 0 ? ` (${couples} couple${couples > 1 ? 's' : ''}, ${singles} single${singles !== 1 ? 's' : ''})` : ''}
-                          {' · '}{memberCount} room{memberCount !== 1 ? 's' : ''} needed
+                          {' · '}{roomsNeeded} room{roomsNeeded !== 1 ? 's' : ''} needed
                         </ThemedText>
                         {tooBig ? (
                           <ThemedText style={{ color: '#ef4444', fontSize: 11, marginTop: 2 }}>
-                            Needs {memberCount} rooms — listing has {roomsAvail}
+                            Needs {roomsNeeded} rooms — listing has {roomsAvail}
                           </ThemedText>
                         ) : null}
                       </View>

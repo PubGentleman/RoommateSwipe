@@ -16,11 +16,13 @@ import EmailSettingsSheet from '../../components/EmailSettingsSheet';
 import { emailRowSubtitle } from '../../utils/emailSettings';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
+import { HOST_MATCH_ALERTS_PREF, showHostMatchAlertsPref } from '../../constants/matchingGapsFlags';
+import { hostAlertsWanted } from '../../supabase/functions/_shared/matching/hostAlerts.ts';
 
 // Profile audit (Wave 1): these toggles used to live only in this browser (localStorage) and nothing read them.
 // Notifications now read/write the same server field as the phone (users.notification_preferences). The fake privacy toggles
 // (show in search, online status, read receipts) are removed: nothing enforced them.
-type NotifKey = 'matches' | 'messages' | 'groupUpdates';
+type NotifKey = 'matches' | 'messages' | 'groupUpdates' | 'hostMatchAlerts';
 const NOTIF_ROWS: { key: NotifKey; title: string }[] = [
   { key: 'matches', title: 'New matches' },
   { key: 'messages', title: 'Messages' },
@@ -62,10 +64,13 @@ export default function WebSettingsScreen() {
   const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
   const notifPrefs = { ...NOTIF_DEFAULTS, ...(user?.notificationPreferences || {}) };
   const [savingNotif, setSavingNotif] = React.useState<NotifKey | null>(null);
+  // bugfix-batch-1222: host "Strong renter matches" switch, same rule and storage as the phone (Notification preferences).
+  const showHostAlerts = showHostMatchAlertsPref(user as any);
+  const notifOn = (k: NotifKey) => (k === 'hostMatchAlerts' ? hostAlertsWanted(notifPrefs as any) : !!notifPrefs[k]);
   const flipNotif = async (k: NotifKey) => {
     if (savingNotif) return;
     setSavingNotif(k);
-    const next = { ...notifPrefs, [k]: !notifPrefs[k] };
+    const next = { ...notifPrefs, [k]: !notifOn(k) };
     if (k === 'groupUpdates') next.groupInvites = next.groupUpdates;
     try {
       await updateUser({ notificationPreferences: next });
@@ -253,8 +258,13 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Notifications</H3>
           {NOTIF_ROWS.map((r, i) => (
-            <Row key={r.key} title={r.title} action={<Toggle on={!!notifPrefs[r.key]} onPress={() => flipNotif(r.key)} />} last={i === NOTIF_ROWS.length - 1} />
+            <Row key={r.key} title={r.title} action={<Toggle on={!!notifPrefs[r.key]} onPress={() => flipNotif(r.key)} />} last={!showHostAlerts && i === NOTIF_ROWS.length - 1} />
           ))}
+          {showHostAlerts ? (
+            <View testID="settings-host-match-alerts">
+              <Row title={HOST_MATCH_ALERTS_PREF.label} subtitle={HOST_MATCH_ALERTS_PREF.description} action={<Toggle on={notifOn('hostMatchAlerts')} onPress={() => flipNotif('hostMatchAlerts')} />} last />
+            </View>
+          ) : null}
         </Card>
 
         {/* Privacy */}

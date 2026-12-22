@@ -117,7 +117,7 @@ import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { LIGHT as ROOMS_LIGHT, DARK as ROOMS_DARK, Chip as RoomsChip } from '../../components/wholeApartment/ui';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
 import { nycAddressError } from '../../utils/nycAddress';
-import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput } from '../../utils/roomsForRent';
+import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -378,6 +378,9 @@ export const CreateEditListingScreen = () => {
   const [roomDrafts, setRoomDrafts] = useState<RoomDraft[]>([]);
   const [showRoomErrors, setShowRoomErrors] = useState(false);
   const loadedHadRoomsRef = useRef(false);
+  // bugfix-batch-1222: rents of the room rows as saved on the server (for the deposit save order).
+  const loadedRoomRentsRef = useRef<number[]>([]);
+  const roomsSavedEarlyRef = useRef(false);
   const isRoomListing = roomType === 'room' || roomType === 'shared_room';
   const roomsProHost = user?.hostType === 'company' || user?.hostType === 'agent';
   const openRoomsNow = isRoomListing ? openRoomsFor({ bedrooms, hostLivesIn: roomsProHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) : 0;
@@ -398,14 +401,34 @@ export const CreateEditListingScreen = () => {
   /** Saves (or clears) room rows after the listing saved. Returns an error message, or null. */
   const persistRooms = async (listingId: string | null | undefined): Promise<string | null> => {
     if (!ROOMS_FOR_RENT_ENABLED || !listingId) return null;
+    if (roomsSavedEarlyRef.current) { roomsSavedEarlyRef.current = false; return null; }
     try {
-      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; }
-      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; }
+      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; loadedRoomRentsRef.current = saved.map((r) => Number(r.rent)); }
+      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; loadedRoomRentsRef.current = []; }
       return null;
     } catch (e: any) {
       return 'Your listing saved, but the rooms did not: ' + (e?.message || 'please try again.') + ' Open the listing and save again.';
     }
   };
+  /** bugfix-batch-1222: see roomsFirstOnSave. Saves the rooms before the listing when the deposit rises above the saved rooms. */
+  const saveRoomsFirstIfNeeded = async (listingId: string | null | undefined): Promise<void> => {
+    roomsSavedEarlyRef.current = false;
+    if (!ROOMS_FOR_RENT_ENABLED || !listingId || !isEditing || !usePerRoom || !loadedRoomRentsRef.current.length) return;
+    const savedDep = originalDepositRef.current;
+    const first = roomsFirstOnSave({
+      nextDepositMode: deposit.mode, nextDepositAmount: deposit.amount,
+      savedDepositMode: savedDep?.mode ?? null, savedDepositAmount: savedDep?.amount ?? null,
+      savedRoomRents: loadedRoomRentsRef.current,
+      nextRoomRents: roomDrafts.map((d) => Number(d.rent) || 0),
+    });
+    if (!first) return;
+    const saved = await saveListingRooms(listingId, roomDrafts);
+    setRoomDrafts(saved.map(roomToDraft));
+    loadedHadRoomsRef.current = saved.length > 0;
+    loadedRoomRentsRef.current = saved.map((r) => Number(r.rent));
+    roomsSavedEarlyRef.current = true;
+  };
+
   /** Room checks for Next / Publish. Returns an error message, or null. */
   const roomsProblem = (): string | null => {
     if (!usePerRoom) return null;
@@ -534,7 +557,7 @@ export const CreateEditListingScreen = () => {
     setDescription(prop.description);
     setPrice(prop.price || 2000); // keep the saved rent exactly (no rounding to old picker steps)
     if (ROOMS_FOR_RENT_ENABLED) {
-      fetchListingRooms(propertyId).then((rs) => { if (rs.length) { loadedHadRoomsRef.current = true; setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); } }).catch(() => {});
+      fetchListingRooms(propertyId).then((rs) => { if (rs.length) { loadedHadRoomsRef.current = true; loadedRoomRentsRef.current = rs.map((r) => Number(r.rent)); setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); } }).catch(() => {});
     }
     originalRentRef.current = prop.price || null;
     setBedrooms(prop.bedrooms);
@@ -839,6 +862,7 @@ export const CreateEditListingScreen = () => {
       let createdListingId: string | null = null;
       try {
         if (isEditing && propertyId) {
+          await saveRoomsFirstIfNeeded(propertyId);
           await updateListingSupa(propertyId, supaData);
         } else {
           const created = await createListingSupa(user!.id, supaData);

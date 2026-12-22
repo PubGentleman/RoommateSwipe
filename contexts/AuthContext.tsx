@@ -153,6 +153,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
           if (!initialLoadDoneRef.current) return;
           await loadUserFromSupabase(session);
+          if (event === 'SIGNED_IN') {
+            // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
+            import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
+          }
         } else if (event === 'SIGNED_OUT') {
           setUser(null);
         } else if (event === 'PASSWORD_RECOVERY') {
@@ -1038,9 +1042,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const pendingCode = await AsyncStorage.getItem('pending_referral_code');
         if (pendingCode) {
-          const { processReferralSignup } = await import('../services/referralService');
-          await processReferralSignup(data.user.id, pendingCode);
-          await AsyncStorage.removeItem('pending_referral_code');
+          // Keeps the code when there is no session yet (email confirmation) so the first sign-in can claim it.
+          const { claimPendingReferral } = await import('../services/referralService');
+          await claimPendingReferral();
         }
       } catch (refErr) {
         console.warn('Failed to process referral code:', refErr);

@@ -192,6 +192,8 @@ export function detectGroupConflicts(
     members.map(m => ({
       is_couple: (m as any).is_couple || (m as any).isCouple,
       is_host: false,
+      user_id: (m as any).user_id ?? (m as any).userId ?? (m as any).id ?? null,
+      partner_user_id: (m as any).partner_user_id ?? (m as any).partnerUserId ?? null,
     }))
   );
 
@@ -300,6 +302,8 @@ export function scoreListing(
     members.map(m => ({
       is_couple: (m as any).is_couple || (m as any).isCouple,
       is_host: false,
+      user_id: (m as any).user_id ?? (m as any).userId ?? (m as any).id ?? null,
+      partner_user_id: (m as any).partner_user_id ?? (m as any).partnerUserId ?? null,
     }))
   );
   const perPersonRent = roomCount > 0

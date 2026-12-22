@@ -8,7 +8,7 @@ import {
 } from '../services/groupInviteService';
 import type { GroupFit } from '../utils/groupFit';
 import {
-  canResendInvite, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
+  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
   type InviteStatus, type MyGroupRow,
 } from '../utils/groupInvite';
 
@@ -80,16 +80,20 @@ export function NativeGroupAddActions({ viewerId, otherUserId, otherName, onCrea
   );
 }
 
-export function NativeGroupInviteCard({ message, viewerId, otherUserId, status, onChanged, onOpenGroup }: {
+export function NativeGroupInviteCard({ message, viewerId, otherUserId, status: liveStatus, onChanged, onOpenGroup, superseded }: {
   message: { id: string; senderId: string; content?: string; text?: string; metadata?: any };
   viewerId: string; otherUserId?: string | null; status: InviteStatus | null | undefined;
   onChanged: () => void; onOpenGroup: (groupId: string) => void;
+  /** bugfix-batch-1222: an older card for an invite that was sent again. */
+  superseded?: boolean;
 }) {
   const { theme } = useTheme();
   const md = message.metadata || {};
   const inviterId: string = md.inviterId || message.senderId;
   const isInvitee = message.senderId !== viewerId && inviterId !== viewerId;
   const isInviter = inviterId === viewerId;
+  // A superseded card never offers actions; it shows its old outcome.
+  const status: InviteStatus | null | undefined = superseded ? null : liveStatus;
   const [card, setCard] = useState<GroupCard | null>(null);
   const [fit, setFit] = useState<GroupFit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,6 +141,7 @@ export function NativeGroupInviteCard({ message, viewerId, otherUserId, status, 
             </Pressable>
           </>
         ) : null}
+        {superseded ? <Text style={[s.status, { color: theme.textSecondary }]}>{supersededInviteLabel(liveStatus)}</Text> : null}
         {status ? <Text style={[s.status, { color: status === 'accepted' ? '#16A34A' : theme.textSecondary }]}>{inviteStatusLabel(status)}</Text> : null}
         {status === 'pending' && isInviter ? (
           <Pressable style={s.ghost} disabled={busy} onPress={() => run(() => cancelGroupInvite(md.inviteId))}><Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Cancel invite</Text></Pressable>

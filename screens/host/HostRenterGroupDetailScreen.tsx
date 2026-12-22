@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, ActivityIndicator, Modal, TextInput, Dimensions, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '../../components/VectorIcons';
@@ -363,7 +364,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               {(() => {
                 const couples = members.filter(m => m.isCouple).length;
                 const singles = members.length - couples;
-                const roomsNeeded = members.length;
+                const roomsNeeded = getGroupRoomsNeeded(members as any[]); // bugfix-batch-1222: a couple shares one room
                 if (couples > 0) {
                   return ` · ${couples} couple${couples > 1 ? 's' : ''}, ${singles} single${singles !== 1 ? 's' : ''} · ${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} needed`;
                 }

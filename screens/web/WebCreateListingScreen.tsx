@@ -34,7 +34,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
-import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, roomDateToIso, isoToRoomDateInput } from '../../utils/roomsForRent';
+import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -152,6 +152,9 @@ export default function WebCreateListingScreen() {
   const [perRoom, setPerRoom] = useState(false);
   const [roomDrafts, setRoomDrafts] = useState<RoomDraft[]>([]);
   const loadedHadRoomsRef = useRef(false);
+  // bugfix-batch-1222: rents of the room rows as saved on the server (for the deposit save order).
+  const loadedRoomRentsRef = useRef<number[]>([]);
+  const roomsSavedEarlyRef = useRef(false);
   // True when a step was opened for editing from Review: Continue becomes "Save & return to review".
   const [returnToReview, setReturnToReview] = useState(false);
   const [reviewNote, setReviewNote] = useState<string | null>(null);
@@ -433,7 +436,7 @@ export default function WebCreateListingScreen() {
         editLoadedRef.current = true;
         if (ROOMS_FOR_RENT_ENABLED) {
           const rs = await fetchListingRooms(editingId);
-          if (!cancelled && rs.length) { loadedHadRoomsRef.current = true; setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); }
+          if (!cancelled && rs.length) { loadedHadRoomsRef.current = true; loadedRoomRentsRef.current = rs.map((r) => Number(r.rent)); setRoomDrafts(rs.map(roomToDraft)); setPerRoom(true); }
         }
         if (l.coordinates && typeof l.coordinates === 'object') {
           const lat = l.coordinates.lat ?? l.coordinates.latitude;
@@ -575,13 +578,36 @@ export default function WebCreateListingScreen() {
   // Saves (or clears) the room rows after the listing itself saved. Returns a message when the rooms could not be saved.
   const persistRooms = async (listingId: string | null | undefined): Promise<string | null> => {
     if (!ROOMS_FOR_RENT_ENABLED || !listingId) return null;
+    if (roomsSavedEarlyRef.current) { roomsSavedEarlyRef.current = false; return null; }
     try {
-      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; }
-      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; }
+      if (usePerRoom) { const saved = await saveListingRooms(listingId, roomDrafts); setRoomDrafts(saved.map(roomToDraft)); loadedHadRoomsRef.current = saved.length > 0; loadedRoomRentsRef.current = saved.map((r) => Number(r.rent)); }
+      else if (loadedHadRoomsRef.current) { await saveListingRooms(listingId, []); loadedHadRoomsRef.current = false; loadedRoomRentsRef.current = []; }
       return null;
     } catch (e: any) {
       return 'Your listing saved, but the rooms did not: ' + (e?.message || 'please try again') + ' Open the listing and save again.';
     }
+  };
+
+  /**
+   * bugfix-batch-1222: when the new deposit is above the cheapest SAVED room but within the new room rents, save the
+   * rooms first so the listing's deposit check sees the new rents. Throws when the rooms can't be saved.
+   */
+  const saveRoomsFirstIfNeeded = async (listingId: string | null | undefined): Promise<void> => {
+    roomsSavedEarlyRef.current = false;
+    if (!ROOMS_FOR_RENT_ENABLED || !listingId || !isEdit || !usePerRoom || !loadedRoomRentsRef.current.length) return;
+    const savedDep = loadedDepositRef.current;
+    const first = roomsFirstOnSave({
+      nextDepositMode: form.depositMode, nextDepositAmount: form.depositAmount,
+      savedDepositMode: savedDep?.mode ?? null, savedDepositAmount: savedDep?.amount ?? null,
+      savedRoomRents: loadedRoomRentsRef.current,
+      nextRoomRents: roomDrafts.map((d) => Number(d.rent) || 0),
+    });
+    if (!first) return;
+    const saved = await saveListingRooms(listingId, roomDrafts);
+    setRoomDrafts(saved.map(roomToDraft));
+    loadedHadRoomsRef.current = saved.length > 0;
+    loadedRoomRentsRef.current = saved.map((r) => Number(r.rent));
+    roomsSavedEarlyRef.current = true;
   };
 
   const validateStep = (s: number): { error: string | null; missing: string[] } => {
@@ -710,6 +736,7 @@ export default function WebCreateListingScreen() {
     setPublishing(true);
     try {
       if (isEdit && editingId) {
+        await saveRoomsFirstIfNeeded(editingId);
         await updateListing(editingId, await editPayload(false), user.id);
         await saveAboutYou();
         const roomsMsg = await persistRooms(editingId);
@@ -801,7 +828,7 @@ export default function WebCreateListingScreen() {
     setPublishing(true);
     try {
       const listing = isEdit && editingId
-        ? await updateListing(editingId, await editPayload(true), user.id)
+        ? await (async () => { await saveRoomsFirstIfNeeded(editingId); return updateListing(editingId, await editPayload(true), user.id); })()
         : await createListing(user.id, await buildPayloadWithLocation(true));
       // Saved on the server from here on: nothing below may show a publish error or keep Review open.
       publishedRef.current = !isEdit || publishedRef.current;

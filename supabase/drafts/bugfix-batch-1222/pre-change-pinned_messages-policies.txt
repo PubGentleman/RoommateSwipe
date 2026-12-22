@@ -1,0 +1,9 @@
+Pre-change state of public.pinned_messages on lnjupgvvsbdooomvdjho, read Dec 22 2026 ~9:40 AM ET.
+RLS enabled: true (not forced).
+Policies:
+- "Admins can pin messages" INSERT WITH CHECK (auth.uid() = pinned_by)
+- "Group members can view pinned messages" SELECT USING (EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = pinned_messages.group_id AND gm.user_id = auth.uid()))
+No DELETE policy and no UPDATE policy: a client DELETE removes 0 rows and returns no error, so unpinning silently does nothing.
+(Migration 094_enhanced_group_chat.sql defined "Admins can unpin messages" using group_members.is_admin, a column that does not exist live; it is not present.)
+Rows in pinned_messages: 0.
+Table grants: anon/authenticated have SELECT, INSERT, UPDATE, DELETE (RLS decides).

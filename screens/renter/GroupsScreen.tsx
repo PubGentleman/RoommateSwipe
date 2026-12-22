@@ -1,4 +1,5 @@
 import { groupMemberCount } from '../../utils/groupCounts';
+import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -1032,7 +1033,7 @@ export const GroupsScreen = () => {
                 <Text style={[styles.slotText, { color: theme.textSecondary }]}>{filled}/{total}</Text>
               </View>
               <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
-                {filled} member{filled !== 1 ? 's' : ''} · {filled} room{filled !== 1 ? 's' : ''} needed
+                {filled} member{filled !== 1 ? 's' : ''} · {(() => { const rn = Array.isArray(group.members) && group.members.length ? getGroupRoomsNeeded(group.members as any[]) : filled; return rn + ' room' + (rn !== 1 ? 's' : ''); })()} needed
               </Text>
 
             </View>

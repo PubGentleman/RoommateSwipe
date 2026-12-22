@@ -26,7 +26,7 @@ import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
 import { getInviteStatuses } from '../../services/groupInviteService';
-import type { InviteStatus } from '../../utils/groupInvite';
+import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
 
 type Conversation = {
   matchId: string;
@@ -382,6 +382,8 @@ export default function WebMessagesScreen() {
 
   // group-invites-1215: invite cards in renter <-> renter chats, and "Add to my group" / "Create a new group with" / "Suggest".
   const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  // bugfix-batch-1222: older cards of an invite that was sent again.
+  const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
   const [inviteTick, setInviteTick] = useState(0);
   useEffect(() => {
     const ids = messages.filter((m) => m.message_type === 'group_invite').map((m) => m.metadata?.inviteId).filter(Boolean);
@@ -582,6 +584,7 @@ export default function WebMessagesScreen() {
                           viewerId={user.id}
                           otherUserId={otherUserId}
                           status={inviteStatuses[m.metadata.inviteId]}
+                          superseded={supersededInviteCards.has(m.id)}
                           onChanged={() => setInviteTick((t) => t + 1)}
                         />
                       </View>

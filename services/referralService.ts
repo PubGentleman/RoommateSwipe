@@ -99,8 +99,29 @@ export async function trackLinkShare(referrerId: string, method: string) {
  */
 export async function processReferralSignup(newUserId: string, referralCode: string) {
   if (!newUserId || !referralCode) return;
-  const { error } = await supabase.rpc('claim_referral', { p_code: referralCode });
+  await claimPendingReferral();
+}
+
+/**
+ * bugfix-batch-1222: claim the stored pending_referral_code for the signed-in user.
+ * With email confirmation on, sign-up returns no session, so the claim at register() failed with "Not authenticated" and
+ * the code used to be deleted anyway. Now the code is only removed once the server answered (claimed, or refused for good:
+ * unknown code, own code, account older than 14 days, already referred). Social sign-ups never went through register();
+ * AuthContext calls this on SIGNED_IN too.
+ */
+export async function claimPendingReferral(): Promise<void> {
+  const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+  const code = await AsyncStorage.getItem('pending_referral_code');
+  if (!code) return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return; // not signed in yet: keep the code for the first sign-in
+  const { error } = await supabase.rpc('claim_referral', { p_code: code });
+  if (error && (String(error.code || '') === '28000' || /not authenticated|jwt|network|fetch/i.test(String(error.message || '')))) {
+    console.warn('[Referral] claim failed, will retry:', error.message);
+    return;
+  }
   if (error) console.warn('[Referral] claim failed:', error.message);
+  await AsyncStorage.removeItem('pending_referral_code');
 }
 
 export async function updateReferralProgress(userId: string, stage: 'onboarded' | 'subscribed') {

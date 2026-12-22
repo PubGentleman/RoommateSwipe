@@ -12,7 +12,7 @@ import {
 } from '../../services/groupInviteService';
 import type { GroupFit } from '../../utils/groupFit';
 import {
-  canResendInvite, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
+  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
   type InviteStatus, type MyGroupRow,
 } from '../../utils/groupInvite';
 
@@ -119,17 +119,21 @@ export function GroupFacts({ card, fit }: { card: GroupCard | null; fit?: GroupF
 }
 
 /** The invite card inside a 1:1 chat. */
-export function WebGroupInviteCard({ message, viewerId, otherUserId, status, onChanged }: {
+export function WebGroupInviteCard({ message, viewerId, otherUserId, status: liveStatus, onChanged, superseded }: {
   message: { id: string; sender_id: string; content: string; metadata?: any };
   viewerId: string;
   /** the other person in the 1:1 chat (the invitee when the viewer is the inviter) */
   otherUserId?: string | null;
   status: InviteStatus | null | undefined;
   onChanged: () => void;
+  /** bugfix-batch-1222: an older card for an invite that was sent again. */
+  superseded?: boolean;
 }) {
   const nav = useNavigation<any>();
   const md = message.metadata || {};
   const inviteId: string = md.inviteId;
+  // A superseded card never offers actions; it shows its old outcome.
+  const status: InviteStatus | null | undefined = superseded ? null : liveStatus;
   const groupId: string = md.groupId;
   const inviterId: string = md.inviterId || message.sender_id;
   const isInvitee = message.sender_id !== viewerId && inviterId !== viewerId;
@@ -174,6 +178,7 @@ export function WebGroupInviteCard({ message, viewerId, otherUserId, status, onC
             <Btn testID="invite-card-decline" label="Decline" disabled={busy} onPress={decline} />
           </>
         ) : null}
+        {superseded ? <Text testID="invite-card-status" style={[s.status, { color: C.ink3 }]}>{supersededInviteLabel(liveStatus)}</Text> : null}
         {status ? <Text testID="invite-card-status" style={[s.status, status === 'accepted' ? { color: '#16A34A' } : status === 'pending' ? { color: C.ink2 } : { color: C.ink3 }]}>{inviteStatusLabel(status)}</Text> : null}
         {status === 'pending' && isInviter ? <Btn testID="invite-card-cancel" variant="ghost" label="Cancel invite" disabled={busy} onPress={cancel} /> : null}
         {canResendInvite(status) && isInviter && otherUserId ? <Btn testID="invite-card-resend" variant="ghost" label="Send again" disabled={busy} onPress={resend} /> : null}

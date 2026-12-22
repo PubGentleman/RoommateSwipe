@@ -218,3 +218,36 @@ export function wantedRoomsText(roomIds: string[], rooms: ListingRoom[]): string
   return 'Wants: ' + picked.sort((a, b) => a.position - b.position).map((r) => roomName(r) + ' (' + money(r.rent) + ')').join(', ');
 }
 
+
+/**
+ * bugfix-batch-1222: save order for an edit that changes room rents and the security deposit together.
+ * The listing is normally saved first, then its rooms. But the draft-195 trigger on listings refuses a deposit above the
+ * cheapest SAVED room, so raising the room rents and the deposit in one save failed even when the new deposit was within
+ * one month of the new cheapest room. Saving the rooms first is safe in that case only if no new room rent is below the
+ * deposit currently saved (the room trigger checks the saved deposit). Returns true when the rooms must be saved first.
+ */
+export function roomsFirstOnSave(args: {
+  /** Deposit being saved: mode 'amount' with an amount, else no cap applies. */
+  nextDepositMode?: string | null;
+  nextDepositAmount?: number | null;
+  /** Deposit currently saved on the listing. */
+  savedDepositMode?: string | null;
+  savedDepositAmount?: number | null;
+  /** Rents of the room rows currently saved (all rooms, as the trigger reads them). */
+  savedRoomRents: number[];
+  /** Rents of the rooms being saved (all rooms). */
+  nextRoomRents: number[];
+}): boolean {
+  const nextDep = args.nextDepositMode === 'amount' && args.nextDepositAmount != null && args.nextDepositAmount > 0 ? args.nextDepositAmount : null;
+  if (nextDep == null) return false;
+  const saved = args.savedRoomRents.filter((r) => Number.isFinite(r) && r > 0);
+  if (!saved.length) return false; // no saved rooms: the listing update has nothing to compare against
+  const savedCheapest = Math.min(...saved);
+  if (nextDep <= savedCheapest) return false; // listing first is fine
+  const savedDep = args.savedDepositMode === 'amount' && args.savedDepositAmount != null && args.savedDepositAmount > 0 ? args.savedDepositAmount : null;
+  const next = args.nextRoomRents.filter((r) => Number.isFinite(r) && r > 0);
+  if (!next.length) return false;
+  // Rooms first only works if every new room rent is at least the deposit that is still saved.
+  return savedDep == null || Math.min(...next) >= savedDep;
+}
+

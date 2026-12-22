@@ -19,6 +19,9 @@ import { BETA_MODE } from '../../constants/betaConfig';
 import { useAuth } from '../../contexts/AuthContext';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { getSuggestedGroupMembers } from '../../utils/groupSuggestions';
+import { getGroupRoomsNeeded } from '../../utils/groupUtils';
+import { isConnectedRenter, inviteToGroup, suggestMember } from '../../services/groupInviteService';
+import { friendlyInviteError } from '../../utils/groupInvite';
 import { getGroupHealth, GroupHealthResult } from '../../utils/groupHealthScore';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { getCachedOrGenerateInsight } from '../../services/piMatchingService';
@@ -135,6 +138,28 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const [codeCopied, setCodeCopied] = useState(false);
   const [muted, setMuted] = useState(false);
   const [suggestions, setSuggestions] = useState<Array<{ profile: any; groupScore: number; reason: string }>>([]);
+  // bugfix-batch-1222: admins may only add renters they matched or chatted with (same rule as the server).
+  const [suggestionConnected, setSuggestionConnected] = useState<Record<string, boolean>>({});
+  const [suggestionBusy, setSuggestionBusy] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || !suggestions.length) return;
+    let live = true;
+    Promise.all(suggestions.map(async ({ profile }) => [profile.id, await isConnectedRenter(user.id, profile.id).catch(() => false)] as const))
+      .then((pairs) => { if (live) setSuggestionConnected(Object.fromEntries(pairs)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [suggestions, user?.id]);
+  async function handleSuggestionAction(profileId: string, kind: 'invite' | 'suggest') {
+    setSuggestionBusy(profileId);
+    try {
+      if (kind === 'invite') { await inviteToGroup(groupId, profileId); await alert({ title: 'Invite sent', message: 'They will see the invite in your chat and in their notifications.', variant: 'success' }); }
+      else { await suggestMember(groupId, profileId); await alert({ title: 'Suggestion sent', message: 'The group admin will review it.', variant: 'success' }); }
+    } catch (e: any) {
+      await alert({ title: kind === 'invite' ? 'Invite not sent' : 'Suggestion not sent', message: friendlyInviteError(e), variant: 'warning' });
+    } finally {
+      setSuggestionBusy(null);
+    }
+  }
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [health, setHealth] = useState<GroupHealthResult | null>(null);
   const [groupLikers, setGroupLikers] = useState<any[]>([]);
@@ -1014,7 +1039,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
         ) : null}
 
         <Section
-          label={`MEMBERS (${memberCount}/${memberLimit}) · ${memberCount} room${memberCount !== 1 ? 's' : ''} needed`}
+          label={`MEMBERS (${memberCount}/${memberLimit}) · ${(() => { const rn = getGroupRoomsNeeded((group?.members || []) as any[]); return rn + ' room' + (rn !== 1 ? 's' : ''); })()} needed`}
           action={
             isAdmin && memberCount < memberLimit
               ? {
@@ -1444,17 +1469,26 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                           <ThemedText style={styles.suggestionReason}>{reason}</ThemedText>
                           <ThemedText style={styles.suggestionScore}>{groupScore}% group match</ThemedText>
                         </View>
-                        <Pressable
-                          style={styles.suggestionInviteBtn}
-                          onPress={() => {
-                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            navigation.navigate('GroupInvite' as never, { groupId, suggestedUserId: profile.id } as never);
-                          }}
-                          accessibilityLabel={`Invite ${displayNameOf(profile, '')}`}
-                          accessibilityRole="button"
-                        >
-                          <ThemedText style={styles.suggestionInviteBtnText}>Invite</ThemedText>
-                        </Pressable>
+                        {(() => {
+                          // Admins: Invite only for renters they matched or chatted with. Members: Suggest to the admin.
+                          const kind: 'invite' | 'suggest' | null = !isRenter ? null : !isAdmin ? 'suggest' : suggestionConnected[profile.id] ? 'invite' : null;
+                          if (!kind) return null;
+                          const label = kind === 'invite' ? 'Invite' : 'Suggest';
+                          return (
+                            <Pressable
+                              style={[styles.suggestionInviteBtn, suggestionBusy === profile.id ? { opacity: 0.6 } : null]}
+                              disabled={suggestionBusy === profile.id}
+                              onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                handleSuggestionAction(profile.id, kind);
+                              }}
+                              accessibilityLabel={label + ' ' + displayNameOf(profile, '')}
+                              accessibilityRole="button"
+                            >
+                              <ThemedText style={styles.suggestionInviteBtnText}>{label}</ThemedText>
+                            </Pressable>
+                          );
+                        })()}
                       </View>
                     );
                   })}

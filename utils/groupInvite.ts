@@ -115,3 +115,35 @@ export function friendlyInviteError(e: any): string {
   if (/JWT|not authenticated/i.test(msg)) return 'Please sign in again.';
   return msg || 'Something went wrong. Try again.';
 }
+
+/**
+ * bugfix-batch-1222: resending a declined / expired / cancelled invite reuses the same group_invites row (unique per
+ * group + invitee) and posts a NEW card. Every card reads the row's live status, so after a resend the old card also
+ * turned back to Pending / Join. A card is superseded when a newer group_invite card for the same invite exists in the
+ * chat; superseded cards keep their old outcome and never show Join / Decline / Send again.
+ */
+export function supersededInviteCardIds(
+  messages: Array<{ id: string; message_type?: string | null; metadata?: any; timestamp?: string | null; created_at?: string | null }>,
+): Set<string> {
+  const cards = messages.filter((m) => m.message_type === 'group_invite' && m.metadata?.inviteId);
+  const time = (m: { timestamp?: string | null; created_at?: string | null }) => Date.parse(m.timestamp || m.created_at || '') || 0;
+  const newest = new Map<string, { id: string; t: number }>();
+  for (const m of cards) {
+    const key = String(m.metadata.inviteId);
+    const t = time(m);
+    const cur = newest.get(key);
+    if (!cur || t > cur.t || (t === cur.t && m.id > cur.id)) newest.set(key, { id: m.id, t });
+  }
+  const out = new Set<string>();
+  for (const m of cards) {
+    const key = String(m.metadata.inviteId);
+    if (newest.get(key)?.id !== m.id) out.add(m.id);
+  }
+  return out;
+}
+
+/** Status text for a superseded card: its own outcome when the invite row still shows it, else "Replaced". */
+export function supersededInviteLabel(live: InviteStatus | null | undefined): string {
+  if (live === 'declined' || live === 'cancelled' || live === 'expired') return inviteStatusLabel(live);
+  return 'Replaced by a newer invite';
+}

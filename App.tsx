@@ -193,6 +193,8 @@ function ThemedNavigation() {
             WebAdminSupport: 'panel/support',
             WebPayment: 'payment',
             WebSignUp: 'signup',
+            // bugfix-batch-1222: referral links (https://rhomeapp.io/invite/RHOME-...) used to hit the NotFound '*' page.
+            WebReferralInvite: 'invite/:code',
             WebAgentDashboard: 'agent',
             WebAgentGroups: 'agent/groups',
             WebAgentBuildGroup: 'agent/build-group',

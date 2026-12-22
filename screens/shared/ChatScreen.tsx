@@ -45,7 +45,7 @@ import { dispatchInsightTrigger } from '../../utils/insightRefresh';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { NativeGroupAddActions, NativeGroupInviteCard } from '../../components/GroupInviteNative';
 import { getInviteStatuses } from '../../services/groupInviteService';
-import type { InviteStatus } from '../../utils/groupInvite';
+import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
 import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
@@ -245,6 +245,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   // group-invites-1215: "Add to my group" picker (from the options menu) and live status of invite cards.
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  // bugfix-batch-1222: older cards of an invite that was sent again.
+  const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
   const [inviteTick, setInviteTick] = useState(0);
   const [isOnline, setIsOnline] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -1965,6 +1967,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           viewerId={user.id}
           otherUserId={otherUser?.id}
           status={inviteStatuses[(msg as any).metadata.inviteId]}
+          superseded={supersededInviteCards.has((msg as any).id)}
           onChanged={() => setInviteTick((t) => t + 1)}
           onOpenGroup={(gid) => navigation.navigate('Chat', { conversationId: `group-${gid}` })}
         />
