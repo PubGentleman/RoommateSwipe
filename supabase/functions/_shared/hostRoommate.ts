@@ -72,7 +72,9 @@ export function roommateProfileMissingSteps(profile: Record<string, any> | null 
   const out: RoommateProfileStep[] = [];
   const photos = Array.isArray(p.photos) ? p.photos.filter(Boolean) : [];
   if (photos.length === 0 && !avatarUrl) out.push('photo');
-  if (!(Number(p.budget_max) > 0) && !(Number(p.budget_min) > 0)) out.push('budget');
+  // The native Apartment preferences screen saves the budget as budget_per_person_min / budget_per_person_max.
+  const budgetSet = [p.budget_max, p.budget_min, p.budget_per_person_max, p.budget_per_person_min].some((v) => Number(v) > 0);
+  if (!budgetSet) out.push('budget');
   const hoods = Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods.filter(Boolean) : [];
   if (hoods.length === 0 && !p.neighborhood) out.push('neighborhoods');
   const lifestyleSet = [p.cleanliness, p.sleep_schedule, p.guest_policy, p.noise_tolerance].some((v) => v !== null && v !== undefined && v !== '');

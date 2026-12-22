@@ -13,7 +13,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  loadHostRoommateState, setMyRoommateProfileVisible, shouldRenderHostRoommateSwitch, pauseMyLiveListings, pendingKey, EMPTY_HOST_ROOMMATE_STATE, type HostRoommateState,
+  loadHostRoommateState, setMyRoommateProfileVisible, shouldRenderHostRoommateSwitch, pauseMyLiveListings, pendingKey, roommateProfileFillRoute, EMPTY_HOST_ROOMMATE_STATE, type HostRoommateState,
 } from '../services/hostRoommateService';
 import { HOST_LIVES_IN_TIP, type RoommateProfileStep } from '../supabase/functions/_shared/hostRoommate';
 import { useHostRenterSearchLocal } from '../services/liveInHostService';
@@ -101,8 +101,8 @@ function HostRoommateProfileSwitchInner({ userId, initialState, style }: Props &
     setAskQuestionnaire(false);
     await AsyncStorage.setItem(pendingKey(userId), new Date().toISOString()).catch(() => undefined);
     try {
-      if (Platform.OS === 'web') navigation.navigate('WebProfileQuestionnaire' as any);
-      else navigation.navigate('ProfileQuestionnaire' as any);
+      // Go to the screen that actually has the missing fields (Apartment preferences for budget / neighborhoods).
+      navigation.navigate(roommateProfileFillRoute(state.missing, Platform.OS === 'web' ? 'web' : 'native') as any);
     } catch { /* no-op */ }
   };
 

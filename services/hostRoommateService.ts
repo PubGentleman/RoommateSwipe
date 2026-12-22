@@ -15,6 +15,27 @@ import {
   roommateProfileMissingSteps, shouldShowHostLivesInTip, liveListingIds, isNotAppliedYetError, type RoommateProfileStep,
 } from '../supabase/functions/_shared/hostRoommate';
 
+/** Where "Fill in my roommate profile" should take the host. */
+export type RoommateProfileFillTarget = 'apartment_preferences' | 'questionnaire';
+
+/**
+ * "Fill in my roommate profile" routing (flag-livein-1222). Budget and "where you want to live" are edited in Apartment
+ * preferences: the questionnaire hides them for hosts, and while MATCHING_GAPS_ENABLED is off nobody sees budget there.
+ * Photos and lifestyle answers are edited in the profile questionnaire. When both kinds are missing, Apartment preferences
+ * comes first (it holds the fields the questionnaire cannot show); on return the prompt lists what is still missing.
+ */
+export function roommateProfileFillTarget(missing: readonly RoommateProfileStep[] | null | undefined): RoommateProfileFillTarget {
+  const m = missing ?? [];
+  return m.includes('budget') || m.includes('neighborhoods') ? 'apartment_preferences' : 'questionnaire';
+}
+
+/** Route names for that target on web (root stack) and native (Profile stack). */
+export function roommateProfileFillRoute(missing: readonly RoommateProfileStep[] | null | undefined, platform: 'web' | 'native' | string): 'WebApartmentPreferences' | 'WebProfileQuestionnaire' | 'ApartmentPreferences' | 'ProfileQuestionnaire' {
+  const apartment = roommateProfileFillTarget(missing) === 'apartment_preferences';
+  if (platform === 'web') return apartment ? 'WebApartmentPreferences' : 'WebProfileQuestionnaire';
+  return apartment ? 'ApartmentPreferences' : 'ProfileQuestionnaire';
+}
+
 export type HostOwnListing = { id: string; title?: string | null; host_lives_in?: boolean | null; is_active?: boolean | null; is_paused?: boolean | null; is_rented?: boolean | null; is_archived?: boolean | null };
 
 export type HostRoommateState = {
