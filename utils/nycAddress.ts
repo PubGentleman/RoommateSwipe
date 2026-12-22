@@ -43,3 +43,29 @@ export function nycFirst<T extends { description?: string; secondaryText?: strin
 
 /** NYC bounding box used to restrict the browser address autocomplete (Google Places LatLngBoundsLiteral). */
 export const NYC_BOUNDS = { south: 40.4774, west: -74.2591, north: 40.9176, east: -73.7004 };
+
+/**
+ * rough-edges-1222: quick text check for an autocomplete suggestion ("101 Bedford Avenue, Brooklyn, NY, USA").
+ * Drops suggestions whose description names another state. Long Island towns are also "NY", so the places-proxy
+ * checks each NYC-region suggestion's ZIP; this is the extra guard on the client.
+ */
+export function isNycSuggestionText(s: { description?: string; secondaryText?: string }): boolean {
+  const text = String(s.description || '') + ' ' + String(s.secondaryText || '');
+  const m = String(s.description || '').match(/, ([A-Z]{2}), USA\s*$/);
+  if (m && m[1] !== 'NY') return false;
+  if (/\b(NJ|New Jersey|CT|Connecticut)\b/.test(text)) return false;
+  return true;
+}
+
+/** rough-edges-1222: Nominatim (phone listing wizard) result is in the NYC 5 boroughs. */
+export function isNycNominatimResult(r: { address?: Record<string, string> | null; display_name?: string | null }): boolean {
+  const a = r?.address || {};
+  const state = String(a.state || '').toLowerCase();
+  if (state && state !== 'new york') return false;
+  const zip = String(a.postcode || '').trim();
+  if (zip) return isNycZip(zip);
+  const county = String(a.county || '').toLowerCase();
+  if (['kings county', 'queens county', 'bronx county', 'richmond county', 'new york county'].includes(county)) return true;
+  const text = String(r?.display_name || '').toLowerCase();
+  return /, (brooklyn|queens|bronx|manhattan|staten island|new york), /.test(text) && !/nassau|suffolk/.test(text);
+}

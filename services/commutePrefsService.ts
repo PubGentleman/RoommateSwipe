@@ -6,6 +6,7 @@
  * Geocoding is free (the app's existing OpenStreetMap Nominatim lookup); no paid routing.
  */
 import { supabase } from '../lib/supabase';
+import { getAuthUser } from '../lib/authUser';
 import { getCoordinatesFromNeighborhood, NEIGHBORHOODS } from '../utils/locationData';
 import { findStationByName, stationsWithinCommute, stationLatLng, nearestStations, inSubwayArea, type LatLng } from '../utils/subwayCommute';
 
@@ -59,7 +60,7 @@ export async function resolveDestination(text: string): Promise<ResolvedDestinat
 
 export async function getMyCommutePrefs(): Promise<CommutePrefs> {
   try {
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth } = await getAuthUser();
     const uid = auth?.user?.id;
     if (!uid) return EMPTY_COMMUTE_PREFS;
     const { data, error } = await supabase.from('renter_commute_prefs').select('*').eq('user_id', uid).maybeSingle();
@@ -82,7 +83,7 @@ export interface SaveCommuteInput {
 }
 
 export async function saveMyCommutePrefs(input: SaveCommuteInput): Promise<void> {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser();
   const uid = auth?.user?.id;
   if (!uid) throw new Error('Sign in to save your commute');
   const r = input.resolved;

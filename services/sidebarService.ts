@@ -3,6 +3,7 @@
  * never breaks the sidebar.
  */
 import { supabase } from '../lib/supabase';
+import { getAuthUser } from '../lib/authUser';
 import { countActiveListings } from './listingService';
 import { getHostConversations, getConversations } from './messageService';
 import { loadHostAnalytics } from './hostAnalyticsService';
@@ -86,7 +87,7 @@ export async function countAllListings(hostId: string): Promise<number | null> {
 /** Fresh email-verified state from the auth server (the cached user can default emailVerified to true). */
 export async function fetchEmailVerified(): Promise<boolean | null> {
   try {
-    const { data, error } = await supabase.auth.getUser();
+    const { data, error } = await getAuthUser();
     if (error || !data?.user) return null;
     return !!data.user.email_confirmed_at;
   } catch { return null; }

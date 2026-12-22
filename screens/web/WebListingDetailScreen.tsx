@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getAuthUser } from '../../lib/authUser';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
@@ -86,7 +87,7 @@ export default function WebListingDetailScreen() {
         const p = mapListingToProperty(raw);
         // If the viewer is the listing's host, redirect to host detail view
         try {
-          const { data: { user: viewer } } = await supabase.auth.getUser();
+          const { data: { user: viewer } } = await getAuthUser();
           if (viewer?.id && p.hostId && viewer.id === p.hostId) {
             nav.replace?.('WebHostListingDetail', { listingId });
             return;
@@ -132,7 +133,7 @@ export default function WebListingDetailScreen() {
   const onContact = useCallback(async () => {
     if (!property?.hostId) return;
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser();
       if (!user) { nav.navigate('Login'); return; }
       const matchId = await startListingInquiry(user.id, property.hostId, property.id);
       nav.navigate('WebChat', { matchId, otherId: property.hostId, otherName: hostProfile?.name || property.hostName });

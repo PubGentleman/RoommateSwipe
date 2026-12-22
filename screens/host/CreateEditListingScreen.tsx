@@ -116,7 +116,10 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { LIGHT as ROOMS_LIGHT, DARK as ROOMS_DARK, Chip as RoomsChip } from '../../components/wholeApartment/ui';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
-import { nycAddressError } from '../../utils/nycAddress';
+import { nycAddressError, isNycNominatimResult } from '../../utils/nycAddress';
+import { loadWizardDraft, saveWizardDraft, clearWizardDraft } from '../../utils/wizardDraft';
+
+const PHONE_LISTING_DRAFT = 'phone-listing';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
@@ -246,10 +249,14 @@ export const CreateEditListingScreen = () => {
     setAddressLoading(true);
     try {
       const res = await fetch(
-        `${NOMINATIM_BASE}/search?q=${encodeURIComponent(text)}&countrycodes=us&format=json&addressdetails=1&limit=5&zoom=18`,
+        `${NOMINATIM_BASE}/search?q=${encodeURIComponent(text)}&countrycodes=us&format=json&addressdetails=1&limit=15&zoom=18`,
         { headers: { 'User-Agent': 'RhomeApp/1.0' } }
       );
-      if (res.ok) setAddressResults(await res.json());
+      if (res.ok) {
+        const rows = await res.json();
+        // rough-edges-1222: only NYC 5-borough suggestions (NJ / Long Island used to show and were refused on pick).
+        setAddressResults(Array.isArray(rows) ? rows.filter(isNycNominatimResult).slice(0, 5) : []);
+      }
     } catch { setAddressResults([]); }
     finally { setAddressLoading(false); }
   }, []);
@@ -528,6 +535,81 @@ export const CreateEditListingScreen = () => {
       setExistingRoommatesCount(0);
     }
   }, [isProfessionalHost, isEditing]);
+
+  // rough-edges-1222: per-host draft for a NEW listing on the phone (same idea as the web listing draft, onboard-fix-1215).
+  // Keyed by user id, so another account on the same phone never sees it. Not used when editing an existing listing.
+  const phoneDraftRestoredRef = useRef(false);
+  const phoneDraftSnapshot = () => ({
+    title, description, price, deposit, bedrooms, bathrooms, sqft, propertyType, roomType,
+    city, state, neighborhood, zipCode, address, availableDate, selectedAmenities, houseRules, photos,
+    transitStops, transitOverrideText, transitManualMode, coordinates, hostLivesIn, existingRoommatesCount,
+    requiresBackgroundCheck, notPubliclyAssistedAttested, assignedAgentId, unitNumber, leaseTerm,
+    leaseTermsOffered, idealRenterPrefs, petPolicy, parkingType, mlsNumber,
+    ...(ROOMS_FOR_RENT_ENABLED ? { roomDrafts, perRoom } : {}),
+  });
+  useEffect(() => {
+    if (phoneDraftRestoredRef.current || isEditing) return;
+    if (!user?.id) return;
+    let cancelled = false;
+    loadWizardDraft<any>(PHONE_LISTING_DRAFT, user.id, { version: 1, maxStep: 12 }).then((d) => {
+      if (cancelled) return;
+      const v: any = d?.data;
+      if (v && typeof v === 'object') {
+        if (typeof v.title === 'string') setTitle(v.title);
+        if (typeof v.description === 'string') setDescription(v.description);
+        if (typeof v.price === 'number') setPrice(v.price);
+        if (v.deposit && typeof v.deposit === 'object') setDeposit(v.deposit);
+        if (typeof v.bedrooms === 'number') setBedrooms(v.bedrooms);
+        if (typeof v.bathrooms === 'number') setBathrooms(v.bathrooms);
+        if (typeof v.sqft === 'string') setSqft(v.sqft);
+        if (v.propertyType === 'lease' || v.propertyType === 'sublet') setPropertyType(v.propertyType);
+        if (['room', 'shared_room', 'entire'].includes(v.roomType)) setRoomType(v.roomType);
+        if (typeof v.city === 'string') setCity(v.city);
+        if (typeof v.state === 'string') setState(v.state);
+        if (typeof v.neighborhood === 'string') setNeighborhood(v.neighborhood);
+        if (typeof v.zipCode === 'string') setZipCode(v.zipCode);
+        if (typeof v.address === 'string') setAddress(v.address);
+        if (typeof v.availableDate === 'string') setAvailableDate(v.availableDate);
+        if (Array.isArray(v.selectedAmenities)) setSelectedAmenities(v.selectedAmenities);
+        if (typeof v.houseRules === 'string') setHouseRules(v.houseRules);
+        if (Array.isArray(v.photos)) setPhotos(v.photos.filter((p: any) => typeof p === 'string' && /^https?:/.test(p)));
+        if (Array.isArray(v.transitStops)) setTransitStops(v.transitStops);
+        if (typeof v.transitOverrideText === 'string') setTransitOverrideText(v.transitOverrideText);
+        if (typeof v.transitManualMode === 'boolean') setTransitManualMode(v.transitManualMode);
+        if (v.coordinates && typeof v.coordinates.lat === 'number') setCoordinates(v.coordinates);
+        if (typeof v.hostLivesIn === 'boolean' && !isProfessionalHost) setHostLivesIn(v.hostLivesIn);
+        if (typeof v.existingRoommatesCount === 'number' && !isProfessionalHost) setExistingRoommatesCount(v.existingRoommatesCount);
+        if (typeof v.requiresBackgroundCheck === 'boolean') setRequiresBackgroundCheck(v.requiresBackgroundCheck);
+        if (typeof v.notPubliclyAssistedAttested === 'boolean') setNotPubliclyAssistedAttested(v.notPubliclyAssistedAttested);
+        if (typeof v.assignedAgentId === 'string') setAssignedAgentId(v.assignedAgentId);
+        if (typeof v.unitNumber === 'string') setUnitNumber(v.unitNumber);
+        if (typeof v.leaseTerm === 'string') setLeaseTerm(v.leaseTerm);
+        if (Array.isArray(v.leaseTermsOffered)) setLeaseTermsOffered(v.leaseTermsOffered);
+        if (v.idealRenterPrefs && typeof v.idealRenterPrefs === 'object') setIdealRenterPrefs(v.idealRenterPrefs);
+        if (typeof v.petPolicy === 'string') setPetPolicy(v.petPolicy);
+        if (typeof v.parkingType === 'string') setParkingType(v.parkingType);
+        if (typeof v.mlsNumber === 'string') setMlsNumber(v.mlsNumber);
+        if (ROOMS_FOR_RENT_ENABLED && Array.isArray(v.roomDrafts) && v.roomDrafts.length) { setRoomDrafts(v.roomDrafts); setPerRoom(!!v.perRoom); }
+        if (d && typeof d.step === 'number') setCurrentStep(Math.max(0, d.step));
+      }
+      phoneDraftRestoredRef.current = true;
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, user?.id]);
+
+  useEffect(() => {
+    if (isEditing || !phoneDraftRestoredRef.current || !user?.id || publishedRef.current) return;
+    const snap: any = phoneDraftSnapshot();
+    // Nothing typed yet: don't store an empty draft.
+    const touched = currentStep > 0 || !!title.trim() || !!address.trim() || !!description.trim() || photos.length > 0;
+    const t = setTimeout(() => {
+      if (publishedRef.current) return;
+      if (touched) saveWizardDraft(PHONE_LISTING_DRAFT, user.id, currentStep, snap, 1);
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, title, description, price, deposit, bedrooms, bathrooms, sqft, propertyType, roomType, city, state, neighborhood, zipCode, address, availableDate, selectedAmenities, houseRules, photos, hostLivesIn, existingRoommatesCount, unitNumber, leaseTerm, petPolicy, parkingType, mlsNumber, isEditing, user?.id]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -895,6 +977,7 @@ export const CreateEditListingScreen = () => {
         // The listing is live from here on. Nothing after the insert (navigation, the confirmation)
         // may turn this into an error or leave the host on Review.
         publishedRef.current = true;
+        if (user?.id) clearWizardDraft(PHONE_LISTING_DRAFT, user.id);
         setPublished(true);
         setReturnToReview(false);
         setReviewReturnNote(null);

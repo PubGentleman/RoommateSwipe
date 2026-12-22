@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { nycFirst } from '../utils/nycAddress';
+import { nycFirst, isNycSuggestionText } from '../utils/nycAddress';
 
 /**
  * Google Places through the server-side `places-proxy` Edge Function, which holds the Google key as a Supabase secret
@@ -40,7 +40,7 @@ async function callProxy(body: Record<string, unknown>): Promise<any | null> {
 
 export async function placesAutocomplete(input: string, opts?: { region?: 'nyc' }): Promise<PlaceSuggestion[]> {
   const list = await placesAutocompleteRaw(input, opts);
-  return opts?.region === 'nyc' ? nycFirst(list) : list;
+  return opts?.region === 'nyc' ? nycFirst(list.filter(isNycSuggestionText)) : list;
 }
 
 async function placesAutocompleteRaw(input: string, opts?: { region?: 'nyc' }): Promise<PlaceSuggestion[]> {

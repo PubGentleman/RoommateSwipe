@@ -1,4 +1,5 @@
 import { User } from '../types/models';
+import { getAuthUser } from '../lib/authUser';
 import { supabase } from '../lib/supabase';
 
 export function isEmailVerified(user: User | null): boolean {
@@ -34,7 +35,7 @@ export function checkVerificationGate(
 
 export async function resendVerificationEmail(): Promise<boolean> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser();
     if (user?.email) {
       await supabase.auth.resend({ type: 'signup', email: user.email });
       return true;

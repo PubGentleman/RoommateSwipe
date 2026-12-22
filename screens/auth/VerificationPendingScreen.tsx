@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAuthUser } from '../../lib/authUser';
 import WebVerificationPendingScreen from '../web/WebVerificationPendingScreen';
 import { View, Text, StyleSheet, Pressable, Linking as RNLinking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, 
         const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
 
         if (refreshError) {
-          const { data: { user } } = await supabase.auth.getUser();
+          const { data: { user } } = await getAuthUser();
           if (user?.email_confirmed_at) {
             clearInterval(interval);
             onVerified();

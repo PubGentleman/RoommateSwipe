@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { getAuthUser } from '../lib/authUser';
 import { sortGroupsByActivity } from '../utils/groupInvite';
 import { checkMessageText, friendlyMessageError, MESSAGE_MAX_LENGTH, MESSAGE_TOO_LONG_TEXT } from '../utils/messageLimits';
 import { withRetry } from '../utils/retry';
@@ -318,7 +319,7 @@ export async function getMyInquiryGroups(userId: string) {
 }
 
 async function checkEmailVerifiedForGroups() {
-  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const { data: { user: authUser } } = await getAuthUser();
   if (authUser && !authUser.email_confirmed_at) {
     throw new Error('Please verify your email to create or join groups.');
   }
@@ -1188,7 +1189,7 @@ export interface GroupInviteInput {
 }
 
 export async function sendGroupInvites(groupId: string, invites: GroupInviteInput[]): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getAuthUser();
   if (!user?.id) throw new Error('Not authenticated');
   await assertRenterFeature(user.id, 'groups');
   // Make sure the group has a working shareable code: the email/SMS carries it (redeemed by join_group_by_code).

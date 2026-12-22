@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { getAuthUser } from '../lib/authUser';
 import { fillAvatarFallbacks } from './avatarFallback';
 import { canAccessMessages, canAccessConversation } from '../utils/messagingAccess';
 import { withRetry } from '../utils/retry';
@@ -130,7 +131,7 @@ export async function getMessages(matchId: string, limit = 50, offset = 0, optio
 }
 
 async function checkEmailVerification() {
-  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const { data: { user: authUser } } = await getAuthUser();
   if (authUser && !authUser.email_confirmed_at) {
     throw new Error('Please verify your email before sending messages.');
   }

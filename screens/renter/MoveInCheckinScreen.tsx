@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getAuthUser } from '../../lib/authUser';
 import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -19,7 +20,7 @@ export default function MoveInCheckinScreen() {
   const handleResponse = async (response: 'great' | 'okay' | 'no') => {
     setSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser();
 
       await supabase.from('bookings')
         .update({ checkin_response: response })

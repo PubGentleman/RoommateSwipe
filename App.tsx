@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { getAuthUser } from './lib/authUser';
 import { AppState, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
@@ -310,7 +311,7 @@ function App() {
         const match = initialUrl.match(/join\/([A-Za-z0-9]+)/);
         if (match && match[1]) {
           const inviteCode = match[1];
-          const { data: { user } } = await supabase.auth.getUser();
+          const { data: { user } } = await getAuthUser();
           if (!user) {
             await AsyncStorage.setItem('pending_invite_code', inviteCode);
           }
@@ -342,7 +343,7 @@ function App() {
 
     const initPresence = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await getAuthUser();
         if (user) {
           currentUserId = user.id;
           joinGlobalPresence(user.id);
@@ -356,7 +357,7 @@ function App() {
     const sub = AppState.addEventListener('change', async (nextState) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
+          const { data: { user } } = await getAuthUser();
           if (user) {
             currentUserId = user.id;
             await supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', user.id);

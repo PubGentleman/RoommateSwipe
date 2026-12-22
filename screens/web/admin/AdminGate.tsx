@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { getAuthUser } from '../../../lib/authUser';
 import { View, Text, ActivityIndicator, Platform, Pressable, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -69,7 +70,7 @@ function ReauthModal({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
   const submit = async () => {
     setBusy(true); setErr(null);
     try {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await getAuthUser();
       const email = data.user?.email;
       if (!email) throw new Error('no email');
       const { error } = await supabase.auth.signInWithPassword({ email, password: pw });

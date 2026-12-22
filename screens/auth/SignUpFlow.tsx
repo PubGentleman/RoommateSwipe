@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { getAuthUser } from '../../lib/authUser';
 import { saveSignupChoices, saveSignupPhoto } from '../../services/signupPhotoService';
 import { View, Text, TextInput, StyleSheet, Pressable, Animated, PanResponder, Easing, Dimensions, Platform, ActivityIndicator, ScrollView, Linking, Keyboard, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -321,7 +322,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       await register(state.email.trim().toLowerCase(), state.password, fullName, role as any, hostType, companyName, state.firstName.trim(), state.lastName.trim());
       try {
         const { supabase: sb } = await import('../../lib/supabase');
-        const { data: { user: authUser } } = await sb.auth.getUser();
+        const { data: { user: authUser } } = await getAuthUser();
         if (authUser) {
           const saveErr = await saveSignupChoices(authUser.id, state as any);
           if (saveErr) console.warn('[SignUp] Saving location/search choices failed:', saveErr);
@@ -338,7 +339,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       if (state.profilePhoto) {
         try {
           const { supabase, isSupabaseConfigured } = await import('../../lib/supabase');
-          const { data: { user: authUser } } = await supabase.auth.getUser();
+          const { data: { user: authUser } } = await getAuthUser();
           if (authUser && isSupabaseConfigured) {
             const response = await fetch(state.profilePhoto);
             const blob = await response.blob();
@@ -374,7 +375,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       if (state.accountType === 'agent' && state.licensePhoto) {
         try {
           const { supabase, isSupabaseConfigured } = await import('../../lib/supabase');
-          const { data: { user: authUser } } = await supabase.auth.getUser();
+          const { data: { user: authUser } } = await getAuthUser();
           if (authUser && isSupabaseConfigured) {
             const response = await fetch(state.licensePhoto);
             const blob = await response.blob();
@@ -396,7 +397,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       if (AFFILIATE_PROGRAM_ENABLED && state.referralCode.trim()) {
         try {
           const { supabase } = await import('../../lib/supabase');
-          const { data: { user: authUser } } = await supabase.auth.getUser();
+          const { data: { user: authUser } } = await getAuthUser();
           if (authUser) {
             await saveReferralCode(authUser.id, state.referralCode.trim());
           }

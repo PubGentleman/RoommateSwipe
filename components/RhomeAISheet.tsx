@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { getAuthUser } from '../lib/authUser';
 import { View, StyleSheet, Pressable, Modal, ScrollView, Dimensions, Text, Animated as RNAnimated } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -447,7 +448,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           },
         } as any);
 
-        const { data: { user: authUser } } = await supabase.auth.getUser();
+        const { data: { user: authUser } } = await getAuthUser();
         if (authUser) {
           const { data: profile } = await supabase
             .from('profiles')

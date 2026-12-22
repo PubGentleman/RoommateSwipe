@@ -4,6 +4,7 @@
  * address with supabase.auth.updateUser({ email }) (the change applies after the new inbox confirms it).
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { getAuthUser } from '../lib/authUser';
 import { Modal, View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
@@ -28,7 +29,7 @@ export default function EmailSettingsSheet({ visible, onClose, fallbackEmail, co
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await getAuthUser();
       const u: any = data?.user;
       if (u) {
         setEmail(u.email || fallbackEmail || '');
