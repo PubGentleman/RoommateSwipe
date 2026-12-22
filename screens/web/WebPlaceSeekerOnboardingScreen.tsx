@@ -11,6 +11,12 @@ import WholeApartmentPrefsForm from '../../components/wholeApartment/WholeApartm
 import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
+// onboard-fix-1215: room type is saved to profiles.room_type (it was written to users.room_preference, which does not exist),
+// the wizard keeps its answers + step across a reload, and the Move-in step also asks for the move-in date (profiles.move_in_date).
+import { roomLabelToProfileRoomType, profileRoomTypeToLabel } from '../../utils/onboardingRoomType';
+import { useWizardDraft } from '../../hooks/useWizardDraft';
+import { moveInDateProblem } from '../../utils/onboardingMoveIn';
+import MoveBasicsFields from '../../components/MoveBasicsFields';
 import { getNeighborhoodsByBorough } from '../../constants/neighborhoods';
 
 const STEPS = ['Budget', 'Room type', 'Bedrooms', 'Move-in', 'Neighborhoods', 'Must-haves', 'Nice-to-haves'];
@@ -30,6 +36,13 @@ const TIMELINES = [
   { k: 'flexible', label: 'Flexible' },
 ];
 const MUST_HAVES = ['Laundry in unit', 'Dishwasher', 'Elevator', 'AC', 'Pet-friendly', 'Furnished'];
+const DRAFT_VERSION = 1;
+
+type PlaceDraft = {
+  budgetMin: string; budgetMax: string; room: string; bedrooms: number; timeline: string; moveInDate: string;
+  city: string; neighborhoods: string[]; mustHaves: string[]; niceToHaves: string[];
+};
+
 const NICE_TO_HAVES = ['Gym', 'Doorman', 'Virtual Doorman', 'Roof deck', 'Outdoor space', 'Parking', 'Utilities included', 'High ceilings', 'Natural light'];
 
 function WebRoomPlaceSeekerOnboardingScreen() {
@@ -44,6 +57,9 @@ function WebRoomPlaceSeekerOnboardingScreen() {
   const [room, setRoom] = useState<string>('Either');
   const [bedrooms, setBedrooms] = useState<number>(1);
   const [timeline, setTimeline] = useState<string>('1_2mo');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [savedMoveIn, setSavedMoveIn] = useState('');
+  const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [city, setCity] = useState<string>('New York');
   const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
   const [customNbhd, setCustomNbhd] = useState('');
@@ -57,19 +73,52 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       const p = data?.profile || {};
       const u = data?.user || {};
       if (Array.isArray(p.preferred_neighborhoods)) setNeighborhoods(p.preferred_neighborhoods);
-      if (Array.isArray(p.must_have_amenities)) setMustHaves(p.must_have_amenities);
-      if (Array.isArray(p.amenities)) setNiceToHaves(p.amenities);
+      // onboard-fix-1215: these live in profiles.amenity_must_haves and users.nice_to_have_amenities (must_have_amenities / amenities do not exist).
+      if (Array.isArray(p.amenity_must_haves)) setMustHaves(p.amenity_must_haves);
+      if (Array.isArray(u.nice_to_have_amenities)) setNiceToHaves(u.nice_to_have_amenities);
+      if (!p.move_in_timeline && u.move_in_timeline) setTimeline(u.move_in_timeline);
       if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
       if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
       if (typeof p.desired_bedroom_count === 'number') setBedrooms(p.desired_bedroom_count);
       if (p.move_in_timeline) setTimeline(p.move_in_timeline);
-      if (u.room_preference) setRoom(u.room_preference);
+      const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
+      if (savedRoom) setRoom(savedRoom);
+      if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
       if (u.city) setCity(u.city);
+      else if (typeof p.city === 'string' && p.city) setCity(p.city);
     } catch {}
     setLoading(false);
   }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  const draftData: PlaceDraft = { budgetMin, budgetMax, room, bedrooms, timeline, moveInDate, city, neighborhoods, mustHaves, niceToHaves };
+  const draft = useWizardDraft<PlaceDraft>({
+    name: 'place-prefs', userId: user?.id, version: DRAFT_VERSION, maxStep: STEPS.length - 1, ready: !loading && !!user?.id,
+    step, data: draftData,
+    onRestore: (d) => {
+      const v = d.data;
+      if (typeof v.budgetMin === 'string') setBudgetMin(v.budgetMin);
+      if (typeof v.budgetMax === 'string') setBudgetMax(v.budgetMax);
+      if (typeof v.room === 'string' && ROOMS.includes(v.room)) setRoom(v.room);
+      if (typeof v.bedrooms === 'number') setBedrooms(v.bedrooms);
+      if (typeof v.timeline === 'string' && TIMELINES.some(t => t.k === v.timeline)) setTimeline(v.timeline);
+      if (typeof v.moveInDate === 'string') setMoveInDate(v.moveInDate);
+      if (typeof v.city === 'string' && v.city) setCity(v.city);
+      if (Array.isArray(v.neighborhoods)) setNeighborhoods(v.neighborhoods);
+      if (Array.isArray(v.mustHaves)) setMustHaves(v.mustHaves);
+      if (Array.isArray(v.niceToHaves)) setNiceToHaves(v.niceToHaves);
+      setStep(d.step);
+    },
+  });
+
+  const goNext = () => {
+    if (step === 3 && moveInDate) {
+      const problem = moveInDateProblem(moveInDate, { savedMoveIn });
+      if (problem) { setMoveProblem(problem); return; }
+    }
+    setStep(step + 1);
+  };
 
   const toggleNbhd = (id: string) => setNeighborhoods(prev => {
     if (prev.includes(id)) return prev.filter(x => x !== id);
@@ -95,16 +144,19 @@ function WebRoomPlaceSeekerOnboardingScreen() {
     if (min && max && min > max) { notify('Min budget must be less than max'); return; }
     setSaving(true);
     try {
+      // onboard-fix-1215: this save used to write amenities / must_have_amenities / move_in_timeline to profiles, none of which
+      // exist there, so Finish always failed with a 400 and nothing on this wizard was saved.
       await updateProfile(user.id, {
         preferred_neighborhoods: neighborhoods,
-        amenities: niceToHaves,
-        must_have_amenities: mustHaves,
+        amenity_must_haves: mustHaves,
         budget_min: min || undefined,
         budget_max: max || undefined,
         desired_bedroom_count: bedrooms,
-        move_in_timeline: timeline,
+        ...(moveInDate ? { move_in_date: moveInDate } : {}),
+        ...(roomLabelToProfileRoomType(room) ? { room_type: roomLabelToProfileRoomType(room) } : {}),
       } as any);
-      try { await updateUser(user.id, { room_preference: room } as any); } catch {}
+      try { await updateUser(user.id, { nice_to_have_amenities: niceToHaves, move_in_timeline: timeline } as any); } catch { /* nice-to-haves are optional */ }
+      await draft.clear();
       notify('Place preferences saved.');
       nav.navigate('WebExplore' as any);
     } catch (e: any) {
@@ -184,6 +236,15 @@ function WebRoomPlaceSeekerOnboardingScreen() {
           {step === 3 && (
             <View style={{ gap: 8 }}>
               <H3>When do you want to move in?</H3>
+              <MoveBasicsFields
+                dateOnly
+                value={{ moveInDate, budgetMax: null, noLimit: false, lease: null, leaseFlexible: null }}
+                onChange={(v) => { setMoveInDate(v.moveInDate); setMoveProblem(null); }}
+                savedMoveIn={savedMoveIn || null}
+                colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
+              />
+              {moveProblem ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{moveProblem}</Text> : null}
+              <Sub style={{ marginTop: 4 }}>Or pick a rough timeline:</Sub>
               {TIMELINES.map(o => {
                 const on = timeline === o.k;
                 return (
@@ -274,7 +335,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
           <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1) : nav.goBack()} />
           {isLast
             ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
-            : <Button label="Next" icon="arrow-right" onPress={() => setStep(step + 1)} />}
+            : <Button label="Next" icon="arrow-right" onPress={goNext} />}
         </View>
       </View>
     </WebPage>

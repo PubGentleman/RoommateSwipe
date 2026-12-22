@@ -26,7 +26,7 @@ function Chip({ label, on, onPress, c, testID }: { label: string; on: boolean; o
 
 const twoYearsOut = () => { const d = new Date(); d.setFullYear(d.getFullYear() + 2); return todayIso(d); };
 
-export default function MoveBasicsFields({ value, onChange, colors, problem, savedMoveIn }: {
+export default function MoveBasicsFields({ value, onChange, colors, problem, savedMoveIn, dateOnly }: {
   value: MoveBasicsForm;
   onChange: (v: MoveBasicsForm) => void;
   colors?: Partial<Colors>;
@@ -34,6 +34,8 @@ export default function MoveBasicsFields({ value, onChange, colors, problem, sav
   problem?: string | null;
   /** Move-in date already on file: allowed even if it is now in the past. */
   savedMoveIn?: string | null;
+  /** onboard-fix-1215: show only the move-in date (used while MATCHING_GAPS_ENABLED is off, so no draft-193 fields are asked). */
+  dateOnly?: boolean;
 }) {
   const c = { ...DEFAULT, ...colors };
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -69,6 +71,7 @@ export default function MoveBasicsFields({ value, onChange, colors, problem, sav
         <Text style={[s.help, { color: c.muted }]}>We match you with places available around this date.</Text>
       </View>
 
+      {!dateOnly && (<>
       <View style={s.block}>
         <Text style={[s.q, { color: c.ink }]}>Monthly budget (your share) <Text style={{ color: c.danger }}>*</Text></Text>
         <BudgetRangeSlider
@@ -101,6 +104,7 @@ export default function MoveBasicsFields({ value, onChange, colors, problem, sav
           <Chip c={c} testID="move-lease-flexible-no" label="No" on={value.leaseFlexible === false} onPress={() => set({ leaseFlexible: false })} />
         </View>
       </View>
+      </>)}
 
       {problem ? <Text testID="move-basics-problem" style={[s.problem, { color: c.danger }]}>{problem}</Text> : null}
     </View>

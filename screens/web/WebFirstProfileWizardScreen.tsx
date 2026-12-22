@@ -26,6 +26,9 @@ import MoveBasicsFields from '../../components/MoveBasicsFields';
 import { EMPTY_MOVE_BASICS, moveBasicsFromRow, moveBasicsMissing, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
+// onboard-fix-1215: the move-in date step is always shown (profiles.move_in_date already exists). While MATCHING_GAPS_ENABLED
+// is off only the date is asked and only move_in_date is saved, so nothing touches the draft-193 columns.
+import { moveInDateProblem, moveInDateToSave, moveInStepDone } from '../../utils/onboardingMoveIn';
 
 /**
  * First-time renter profile on web (Errol, Dec 2 2026). Shown by ProfileQuestionnaireScreen while users.onboarding_step = 'profile' and role = renter,
@@ -58,7 +61,7 @@ export default function WebFirstProfileWizardScreen() {
   const [nameTouched, setNameTouched] = useState({ first: false, last: false });
   const commute = useCommuteDraft();
   const [moveForm, setMoveForm] = useState<MoveBasicsForm>(EMPTY_MOVE_BASICS);
-  const [moveDone, setMoveDone] = useState(!MATCHING_GAPS_ENABLED);
+  const [moveDone, setMoveDone] = useState(false);
   const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [savedMoveIn, setSavedMoveIn] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -89,7 +92,7 @@ export default function WebFirstProfileWizardScreen() {
         };
         if (!alive) return;
         setDraft(loaded);
-        { const mb = moveBasicsFromRow(p); setMoveForm(mb); setSavedMoveIn(mb.moveInDate); if (!MATCHING_GAPS_ENABLED || moveBasicsMissing(p).length === 0) setMoveDone(true); }
+        { const mb = moveBasicsFromRow(p); setMoveForm(mb); setSavedMoveIn(mb.moveInDate); if (moveInStepDone(p, MATCHING_GAPS_ENABLED)) setMoveDone(true); }
         // Final resume index waits until the private commute row has loaded (see effect below).
         setIndex(resumeIndex(loaded));
         setAvatarUrl(isHttp(u.avatar_url) ? u.avatar_url : null);
@@ -249,12 +252,12 @@ export default function WebFirstProfileWizardScreen() {
 
   const saveMove = async () => {
     if (!user?.id || saving) return;
-    const problem = moveBasicsProblem(moveForm, { savedMoveIn });
+    const problem = MATCHING_GAPS_ENABLED ? moveBasicsProblem(moveForm, { savedMoveIn }) : moveInDateProblem(moveForm.moveInDate, { savedMoveIn });
     setMoveProblem(problem);
     if (problem) return;
     setSaving(true); setError(null);
     try {
-      await updateProfile(user.id, moveBasicsToSave(moveForm));
+      await updateProfile(user.id, MATCHING_GAPS_ENABLED ? moveBasicsToSave(moveForm) : moveInDateToSave(moveForm.moveInDate));
       resetMyApartmentFitCache();
       setMoveDone(true);
     } catch (e: any) {
@@ -271,11 +274,11 @@ export default function WebFirstProfileWizardScreen() {
         <View testID="wizard-move-basics" style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderRadius: 20, padding: narrow ? 20 : 32, borderWidth: 1, borderColor: C.lineLight, gap: 18 }}>
           <View style={{ gap: 6 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: C.primaryText, textTransform: 'uppercase', letterSpacing: 0.5 }}>Almost there</Text>
-            <Text style={{ fontSize: narrow ? 24 : 28, fontWeight: '800', color: C.ink }}>Your move</Text>
-            <Text style={{ fontSize: 15, color: C.ink3, lineHeight: 21 }}>When do you want to move, and what can you spend? We use this to show you places that fit and to show you to the right hosts.</Text>
+            <Text style={{ fontSize: narrow ? 24 : 28, fontWeight: '800', color: C.ink }}>{MATCHING_GAPS_ENABLED ? 'Your move' : 'When do you want to move?'}</Text>
+            <Text style={{ fontSize: 15, color: C.ink3, lineHeight: 21 }}>{MATCHING_GAPS_ENABLED ? 'When do you want to move, and what can you spend? We use this to show you places that fit and to show you to the right hosts.' : 'We use your move-in date to show you places that fit and to show you to the right hosts.'}</Text>
           </View>
           <MoveBasicsFields value={moveForm} onChange={(v) => { setMoveForm(v); if (moveProblem) setMoveProblem(null); }} problem={moveProblem}
-            savedMoveIn={savedMoveIn || null}
+            savedMoveIn={savedMoveIn || null} dateOnly={!MATCHING_GAPS_ENABLED}
             colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }} />
           {error ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{error}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>

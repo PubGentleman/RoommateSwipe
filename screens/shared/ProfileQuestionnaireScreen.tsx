@@ -83,6 +83,8 @@ import { normalizeSelfGender } from '../../utils/matchingCore';
 import MoveBasicsFields from '../../components/MoveBasicsFields';
 import { EMPTY_MOVE_BASICS, MOVE_BUDGET_NO_LIMIT_VALUE, moveBasicsFromRow, moveBasicsMissing, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
+// onboard-fix-1215: renters always get the move-in date step; while MATCHING_GAPS_ENABLED is off it asks only the date.
+import { moveInDateProblem, moveInDateToSave } from '../../utils/onboardingMoveIn';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -103,7 +105,7 @@ type StepId =
 const STEP_ORDER: StepId[] = [
   'photos',
   'basicInfo',
-  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
+  'moveBasics',
   'budgetLocation',
   'dealbreakers',
   'houseRules',
@@ -117,20 +119,20 @@ const STEP_ORDER: StepId[] = [
 const ONBOARDING_STEPS: StepId[] = [
   'photos',
   'basicInfo',
-  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
+  'moveBasics',
   'budgetLocation',
 ];
 
 const ONBOARDING_STEPS_LITE: StepId[] = [
   'photos',
   'basicInfo',
-  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
+  'moveBasics',
 ];
 
 const PLACE_SEEKER_STEPS: StepId[] = [
   'photos',
   'basicInfo',
-  ...(MATCHING_GAPS_ENABLED ? (['moveBasics'] as StepId[]) : []),
+  'moveBasics',
 ];
 
 const LEGACY_STEP_MAP: Record<string, StepId> = {
@@ -568,7 +570,7 @@ export const ProfileQuestionnaireScreen = () => {
   const [savedMoveIn, setSavedMoveIn] = useState<string>('');
   const [moveTouched, setMoveTouched] = useState(false);
   useEffect(() => {
-    if (!MATCHING_GAPS_ENABLED || user?.role !== 'renter') return;
+    if (user?.role !== 'renter') return;
     let alive = true;
     fetchMyProfileRow().then(({ data }) => {
       if (!alive || !data) return;
@@ -628,7 +630,7 @@ export const ProfileQuestionnaireScreen = () => {
       case 'photos': return photos.length > 0;
       // Gender is optional (constants/genderFieldCopy.ts): it must never grey out Continue. Birthday stays required.
       case 'basicInfo': return name.trim().length > 0 && email.trim().length > 0 && bio.trim().length >= 20 && (isHostProfessional || birthday.trim().length > 0);
-      case 'moveBasics': return moveBasicsProblem(moveBasics, { savedMoveIn }) === null;
+      case 'moveBasics': return (MATCHING_GAPS_ENABLED ? moveBasicsProblem(moveBasics, { savedMoveIn }) : moveInDateProblem(moveBasics.moveInDate, { savedMoveIn })) === null;
       case 'budgetLocation': return (!budget.trim() || parseInt(budget) >= 100 || parseInt(budget) >= BUDGET_NO_LIMIT) && !!selectedCity;
       case 'dealbreakers': return true;
       case 'houseRules': return !!sleepSchedule && !!cleanliness && !!smoking && !!pets;
@@ -789,7 +791,7 @@ export const ProfileQuestionnaireScreen = () => {
         return true;
       }
       case 'moveBasics': {
-        const problem = moveBasicsProblem(moveBasics, { savedMoveIn });
+        const problem = MATCHING_GAPS_ENABLED ? moveBasicsProblem(moveBasics, { savedMoveIn }) : moveInDateProblem(moveBasics.moveInDate, { savedMoveIn });
         if (problem) { await showAlert({ title: 'Required', message: problem, variant: 'warning' }); return false; }
         return true;
       }
@@ -828,8 +830,8 @@ export const ProfileQuestionnaireScreen = () => {
   // Profile save plus the optional private commute answers (own table, owner-only; never shown to others or sent to AI).
   const saveAll = async () => {
     await updateUser(buildProfileData());
-    if (MATCHING_GAPS_ENABLED && user?.id && user?.role === 'renter' && moveTouched && moveBasicsProblem(moveBasics, { savedMoveIn }) === null) {
-      await updateProfile(user.id, moveBasicsToSave(moveBasics));
+    if (user?.id && user?.role === 'renter' && moveTouched && (MATCHING_GAPS_ENABLED ? moveBasicsProblem(moveBasics, { savedMoveIn }) : moveInDateProblem(moveBasics.moveInDate, { savedMoveIn })) === null) {
+      await updateProfile(user.id, MATCHING_GAPS_ENABLED ? moveBasicsToSave(moveBasics) : moveInDateToSave(moveBasics.moveInDate));
       setSavedMoveIn(moveBasics.moveInDate);
     }
     await commute.saveCommute().catch(() => null);
@@ -1265,6 +1267,7 @@ export const ProfileQuestionnaireScreen = () => {
               value={moveBasics}
               onChange={setMoveBasics}
               savedMoveIn={savedMoveIn || null}
+              dateOnly={!MATCHING_GAPS_ENABLED}
               colors={{
                 ink: theme.text, muted: theme.textSecondary, primary: '#FF6B6B', onPrimary: '#FFFFFF',
                 line: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)', bg: isDark ? 'rgba(255,255,255,0.04)' : '#FFFFFF',

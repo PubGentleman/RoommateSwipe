@@ -12,10 +12,24 @@ import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm'
 import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { updateProfile, updateUser, getMyProfile } from '../../services/profileService';
+import { updateProfile, getMyProfile } from '../../services/profileService';
+// onboard-fix-1215: room type is saved to profiles.room_type (it was written to users.room_preference, which does not exist),
+// the wizard keeps its answers + step across a reload, and renters are asked for their move-in date.
+import { roomLabelToProfileRoomType, profileRoomTypeToLabel } from '../../utils/onboardingRoomType';
+import { useWizardDraft } from '../../hooks/useWizardDraft';
+import { moveInDateProblem } from '../../utils/onboardingMoveIn';
+import MoveBasicsFields from '../../components/MoveBasicsFields';
 
-const GENDER_STEP = 3; // index of 'Gender' in STEPS
-const STEPS = ['Budget', 'Room', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
+const GENDER_STEP = 4; // index of 'Gender' in STEPS
+const MOVE_IN_STEP = 2;
+const STEPS = ['Budget', 'Room', 'Move-in', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
+const DRAFT_VERSION = 1;
+
+type RoommateDraft = {
+  budgetMin: string; budgetMax: string; gender: string; room: string; roommateCount: number;
+  dealbreakers: string[]; sleep: string; clean: number; noise: number; idealRoommate: string; moveInDate: string;
+};
+
 
 const GENDER_PREF: Array<{ k: string; label: string }> = [
   { k: 'any', label: 'Any gender' },
@@ -50,6 +64,9 @@ export default function WebRoommateOnboardingScreen() {
   const [clean, setClean] = useState<number>(3);
   const [noise, setNoise] = useState<number>(3);
   const [idealRoommate, setIdealRoommate] = useState('');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [savedMoveIn, setSavedMoveIn] = useState('');
+  const [moveProblem, setMoveProblem] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
@@ -66,12 +83,45 @@ export default function WebRoommateOnboardingScreen() {
       if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
       if (typeof p.desired_roommate_count === 'number') setRoommateCount(p.desired_roommate_count);
       if (p.ideal_roommate_text) setIdealRoommate(p.ideal_roommate_text);
-      if (u.room_preference) setRoom(u.room_preference);
+      const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
+      if (savedRoom) setRoom(savedRoom);
+      if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
     } catch {}
     setLoading(false);
   }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  const draftData: RoommateDraft = { budgetMin, budgetMax, gender, room, roommateCount, dealbreakers, sleep, clean, noise, idealRoommate, moveInDate };
+  const draft = useWizardDraft<RoommateDraft>({
+    name: 'roommate-prefs', userId: user?.id, version: DRAFT_VERSION, maxStep: STEPS.length - 1, ready: !loading && !!user?.id,
+    step, data: draftData,
+    onRestore: (d) => {
+      const v = d.data;
+      if (typeof v.budgetMin === 'string') setBudgetMin(v.budgetMin);
+      if (typeof v.budgetMax === 'string') setBudgetMax(v.budgetMax);
+      if (typeof v.gender === 'string') setGender(v.gender);
+      if (typeof v.room === 'string' && ROOMS.includes(v.room)) setRoom(v.room);
+      if (typeof v.roommateCount === 'number') setRoommateCount(v.roommateCount);
+      if (Array.isArray(v.dealbreakers)) setDealbreakers(v.dealbreakers);
+      if (typeof v.sleep === 'string') setSleep(v.sleep);
+      if (typeof v.clean === 'number') setClean(v.clean);
+      if (typeof v.noise === 'number') setNoise(v.noise);
+      if (typeof v.idealRoommate === 'string') setIdealRoommate(v.idealRoommate);
+      if (typeof v.moveInDate === 'string') setMoveInDate(v.moveInDate);
+      let st = d.step;
+      if (st === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) st = GENDER_STEP + 1;
+      setStep(st);
+    },
+  });
+
+  const goNext = () => {
+    if (step === MOVE_IN_STEP) {
+      const problem = moveInDateProblem(moveInDate, { savedMoveIn });
+      if (problem) { setMoveProblem(problem); return; }
+    }
+    setStep(step + 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step + 2 : step + 1);
+  };
 
   const toggleDealbreaker = (d: string) => {
     setDealbreakers(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
@@ -79,12 +129,17 @@ export default function WebRoommateOnboardingScreen() {
 
   const save = async () => {
     if (!user?.id) return;
+    const moveIssue = moveInDateProblem(moveInDate, { savedMoveIn });
+    if (moveIssue) { setMoveProblem(moveIssue); setStep(MOVE_IN_STEP); return; }
     const min = Number(budgetMin) || 0;
     const max = Number(budgetMax) || 0;
     if (min && max && min > max) { notify('Min budget must be less than max'); return; }
     setSaving(true);
     try {
+      const roomType = roomLabelToProfileRoomType(room);
       await updateProfile(user.id, {
+        ...(roomType ? { room_type: roomType } : {}),
+        ...(moveInDate ? { move_in_date: moveInDate } : {}),
         ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: gender as any } : {}),
         dealbreakers,
         sleep_schedule: sleep,
@@ -95,7 +150,7 @@ export default function WebRoommateOnboardingScreen() {
         desired_roommate_count: roommateCount,
         ideal_roommate_text: idealRoommate.trim() || undefined,
       } as any);
-      try { await updateUser(user.id, { room_preference: room } as any); } catch {}
+      await draft.clear();
       notify('Roommate preferences saved.');
       nav.navigate('WebExplore' as any);
     } catch (e: any) {
@@ -155,7 +210,20 @@ export default function WebRoommateOnboardingScreen() {
               ))}
             </View>
           )}
-          {step === 2 && (
+          {step === MOVE_IN_STEP && (
+            <View style={{ gap: 8 }}>
+              <Sub>We use this to show you places and roommates that fit your timing.</Sub>
+              <MoveBasicsFields
+                dateOnly
+                value={{ moveInDate, budgetMax: null, noLimit: false, lease: null, leaseFlexible: null }}
+                onChange={(v) => { setMoveInDate(v.moveInDate); setMoveProblem(null); }}
+                savedMoveIn={savedMoveIn || null}
+                colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
+              />
+              {moveProblem ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{moveProblem}</Text> : null}
+            </View>
+          )}
+          {step === 3 && (
             <View style={{ gap: 8 }}>
               <H3>How many roommates do you want?</H3>
               <Sub>Not counting yourself.</Sub>
@@ -171,7 +239,7 @@ export default function WebRoommateOnboardingScreen() {
               </View>
             </View>
           )}
-          {step === 3 && (
+          {step === 4 && (
             <View style={{ gap: 8 }}>
               <H3>Roommate gender preference</H3>
               {GENDER_PREF.map(o => (
@@ -184,7 +252,7 @@ export default function WebRoommateOnboardingScreen() {
               <Sub>{GENDER_PREFERENCE_HELP}</Sub>
             </View>
           )}
-          {step === 4 && (
+          {step === 5 && (
             <View style={{ gap: 8 }}>
               <H3>Dealbreakers</H3>
               <Sub>Pick anything that's a no-go for you.</Sub>
@@ -200,7 +268,7 @@ export default function WebRoommateOnboardingScreen() {
               </View>
             </View>
           )}
-          {step === 5 && (
+          {step === 6 && (
             <View style={{ gap: 8 }}>
               <H3>Sleep schedule</H3>
               {SLEEP.map(o => (
@@ -208,21 +276,21 @@ export default function WebRoommateOnboardingScreen() {
               ))}
             </View>
           )}
-          {step === 6 && (
+          {step === 7 && (
             <View style={{ gap: 8 }}>
               <H3>Cleanliness — {clean} of 5</H3>
               <Sub>1 = relaxed · 5 = spotless</Sub>
               <Stars value={clean} onChange={setClean} />
             </View>
           )}
-          {step === 7 && (
+          {step === 8 && (
             <View style={{ gap: 8 }}>
               <H3>Noise tolerance — {noise} of 5</H3>
               <Sub>1 = need quiet · 5 = anything goes</Sub>
               <Stars value={noise} onChange={setNoise} />
             </View>
           )}
-          {step === 8 && (
+          {step === 9 && (
             <View style={{ gap: 10 }}>
               <H3>Describe your ideal roommate</H3>
               <Sub>Optional — Pi uses this to surface better matches. Up to 500 characters.</Sub>
@@ -243,7 +311,7 @@ export default function WebRoommateOnboardingScreen() {
           <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step - 2 : step - 1) : nav.goBack()} />
           {isLast
             ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
-            : <Button label="Next" icon="arrow-right" onPress={() => setStep(step + 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step + 2 : step + 1)} />}
+            : <Button label="Next" icon="arrow-right" onPress={goNext} />}
         </View>
       </View>
     </WebPage>

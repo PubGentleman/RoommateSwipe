@@ -342,11 +342,13 @@ export default function WebCreateListingScreen() {
     if (d.lat !== null && d.lng !== null) setMapCoords({ lat: d.lat, lng: d.lng });
   };
 
-  const DRAFT_KEY = 'rhome:listing:draft:v1';
+  // onboard-fix-1215: per host, so a shared computer never restores one host's half-finished listing for another.
+  const DRAFT_KEY = 'rhome:listing:draft:v1:' + (user?.id || 'anon');
   const draftRestoredRef = useRef(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || draftRestoredRef.current) return;
+    if (!user?.id) return; // wait for the signed-in host so the draft key is theirs
     if (isEdit) { draftRestoredRef.current = true; return; }
     try {
       const raw = (window as any).localStorage?.getItem(DRAFT_KEY);
@@ -365,7 +367,7 @@ export default function WebCreateListingScreen() {
       }
     } catch { /* ignore */ }
     draftRestoredRef.current = true;
-  }, [isEdit]);
+  }, [isEdit, user?.id]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !draftRestoredRef.current || isEdit) return;
@@ -374,7 +376,7 @@ export default function WebCreateListingScreen() {
     try {
       (window as any).localStorage?.setItem(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now(), ...(ROOMS_FOR_RENT_ENABLED ? { rooms: roomDrafts, perRoom } : {}) }));
     } catch { /* ignore */ }
-  }, [form, step, isEdit, roomDrafts, perRoom]);
+  }, [form, step, isEdit, roomDrafts, perRoom, user?.id]);
 
   // Capture the loaded listing as the edit baseline (after the loaded form has been committed to state).
   useEffect(() => {
