@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { inviteToGroup } from '../../services/groupInviteService';
 import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
@@ -17,7 +18,11 @@ const DESC_MAX = 200;
 
 export default function WebNewGroupScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const { user } = useAuth();
+  // "Create a new group with {name}" from a 1:1 chat or a profile: that renter gets an in-app invite once the group exists.
+  const matchedUserId: string | undefined = typeof route?.params?.matchedUserId === 'string' ? route.params.matchedUserId : undefined;
+  const matchedUserName: string | undefined = typeof route?.params?.matchedUserName === 'string' ? route.params.matchedUserName : undefined;
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -44,6 +49,14 @@ export default function WebNewGroupScreen() {
       };
       const created: any = await createGroup(user.id, payload);
       notify(`Created “${name.trim()}”`);
+      if (created?.id && matchedUserId) {
+        try {
+          await inviteToGroup(created.id, matchedUserId);
+          notify(`Invite sent to ${matchedUserName || 'your match'}`);
+        } catch (e: any) {
+          notify(`${matchedUserName || 'Your match'} could not be invited: ${e?.message || 'try again from the group page'}`);
+        }
+      }
       if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
@@ -89,6 +102,11 @@ export default function WebNewGroupScreen() {
           </View>
           <Text style={s.heroTitle}>Start your search together</Text>
           <Text style={s.heroSubtitle}>Create a group to find roommates and browse listings as a team</Text>
+          {matchedUserId ? (
+            <Text testID="new-group-starting-with" style={[s.heroSubtitle, { marginTop: 8, color: C.primary, fontWeight: '700' }]}>
+              {`Starting with ${matchedUserName || 'your match'}. They'll get an invite when you create the group.`}
+            </Text>
+          ) : null}
         </View>
 
         <View style={s.field}>

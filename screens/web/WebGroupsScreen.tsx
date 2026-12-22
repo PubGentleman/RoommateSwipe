@@ -7,6 +7,13 @@ import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
 import { displayNameOf } from '../../utils/displayName';
+import { GroupFacts } from './_groupInvite';
+import {
+  listMyGroupInvites, listGroupSuggestions, respondToGroupInvite, respondToSuggestion, getGroupCard, getGroupFit,
+  type MyInviteRow, type SuggestionRow, type GroupCard,
+} from '../../services/groupInviteService';
+import type { GroupFit } from '../../utils/groupFit';
+import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 
 type GroupRow = any;
 
@@ -28,6 +35,9 @@ export default function WebGroupsScreen() {
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [invites, setInvites] = useState<MyInviteRow[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
+  const [answering, setAnswering] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,6 +47,10 @@ export default function WebGroupsScreen() {
         getOpenGroupsPublic(),
       ]), 10000, 'groups');
       setMyGroups(mine || []);
+      // group-invites-1215: invites waiting for me, and member suggestions waiting for me as an admin.
+      Promise.all([listMyGroupInvites(), listGroupSuggestions(null)])
+        .then(([inv, sug]) => { setInvites(inv); setSuggestions(sug.filter((x) => x.status === 'pending')); })
+        .catch(() => { /* no-op */ });
       const myIds = new Set((mine || []).map((g: any) => g.id));
       setDiscover((all || []).filter((g: any) => !myIds.has(g.id) && !g.is_member));
     } catch (e: any) {
@@ -95,6 +109,24 @@ export default function WebGroupsScreen() {
 
   const primaryGroup = myGroups[0];
 
+  const answerInvite = async (inv: MyInviteRow, accept: boolean) => {
+    setAnswering(inv.id);
+    try {
+      const r = await respondToGroupInvite(inv.id, accept);
+      notify(accept ? `You joined "${inv.group_name}"` : 'Invite declined');
+      if (accept) { try { navigation.navigate('WebMessages' as any, { groupId: r.groupId || inv.group_id }); } catch { /* no-op */ } }
+      await load();
+    } catch (e) { notify(friendlyInviteError(e)); await load(); } finally { setAnswering(null); }
+  };
+  const answerSuggestion = async (sg: SuggestionRow, approve: boolean) => {
+    setAnswering(sg.id);
+    try {
+      await respondToSuggestion(sg.id, approve);
+      notify(approve ? `Invite sent to ${sg.invitee_name}` : 'Suggestion declined');
+      await load();
+    } catch (e) { notify(friendlyInviteError(e)); await load(); } finally { setAnswering(null); }
+  };
+
   if (loading) {
     return (
       <WebPage>
@@ -128,11 +160,42 @@ export default function WebGroupsScreen() {
           </Card>
         )}
 
+        {invites.length > 0 ? (
+          <View style={{ marginBottom: 28 }} testID="groups-pending-invites">
+            <H3 style={{ marginBottom: 12 }}>Group invites</H3>
+            {invites.map((inv) => (
+              <InviteRowCard key={inv.id} inv={inv} viewerId={user?.id || ''} busy={answering === inv.id}
+                onJoin={() => answerInvite(inv, true)} onDecline={() => answerInvite(inv, false)} />
+            ))}
+          </View>
+        ) : null}
+
+        {suggestions.length > 0 ? (
+          <View style={{ marginBottom: 28 }} testID="groups-pending-suggestions">
+            <H3 style={{ marginBottom: 12 }}>Member suggestions to review</H3>
+            {suggestions.map((sg) => (
+              <Card key={sg.id} style={{ marginBottom: 10 }}>
+                <View testID={`suggestion-${sg.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <Text style={{ flex: 1, color: C.ink, minWidth: 220 }}>
+                    {`${sg.suggester_name} suggested adding ${sg.invitee_name} to "${sg.group_name}"`}
+                  </Text>
+                  <Pressable testID="suggestion-approve" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, true)} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>Approve</Text>
+                  </Pressable>
+                  <Pressable testID="suggestion-decline" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, false)} style={s.smallBtn}>
+                    <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
+                  </Pressable>
+                </View>
+              </Card>
+            ))}
+          </View>
+        ) : null}
+
         {myGroups.length > 1 ? (
-          <View style={{ marginBottom: 32 }}>
+          <View style={{ marginBottom: 32 }} testID="groups-other-mine">
             <H3 style={{ marginBottom: 12 }}>Other groups you're in</H3>
-            <View style={s.suggestRow}>
-              {myGroups.slice(1, 4).map((g: any) => (
+            <View style={[s.suggestRow, { flexWrap: 'wrap' }]}>
+              {myGroups.slice(1).map((g: any) => (
                 <DiscoverCard key={g.id} group={g} onAction={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} actionLabel="Open" />
               ))}
             </View>
@@ -173,6 +236,8 @@ export default function WebGroupsScreen() {
               <DiscoverCard
                 key={g.id}
                 group={g}
+                viewerId={user?.id}
+                showFit
                 onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) { try { navigation.navigate('WebGroupInfo' as any, { id: g.id }); } catch { /* no-op */ } } else onJoin(g); }}
                 actionLabel={(g.member_count ?? 0) >= (g.max_members || 4) ? 'Full · View' : joining === g.id ? 'Joining…' : 'Join group'}
               />
@@ -255,7 +320,59 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
   );
 }
 
-function DiscoverCard({ group, onAction, actionLabel }: { group: any; onAction: () => void; actionLabel: string }) {
+function InviteRowCard({ inv, viewerId, busy, onJoin, onDecline }: { inv: MyInviteRow; viewerId: string; busy: boolean; onJoin: () => void; onDecline: () => void }) {
+  const [card, setCard] = useState<GroupCard | null>(null);
+  const [fit, setFit] = useState<GroupFit | null>(null);
+  useEffect(() => {
+    let live = true;
+    getGroupCard(inv.group_id).then((c) => {
+      if (!live) return;
+      setCard(c);
+      if (c && viewerId) getGroupFit(viewerId, c.members.map((m) => m.id)).then((f) => { if (live) setFit(f); }).catch(() => {});
+    });
+    return () => { live = false; };
+  }, [inv.group_id, viewerId]);
+  return (
+    <Card style={{ marginBottom: 10 }}>
+      <View testID={`pending-invite-${inv.id}`} style={{ gap: 6 }}>
+        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{inv.group_name}</Text>
+        <Sub>{`Invited by ${inv.inviter_name} · expires ${new Date(inv.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}</Sub>
+        <GroupFacts card={card} fit={fit} />
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+          <Pressable testID="pending-invite-join" disabled={busy} onPress={onJoin} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>
+          </Pressable>
+          <Pressable testID="pending-invite-decline" disabled={busy} onPress={onDecline} style={s.smallBtn}>
+            <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+/** Overall match with the viewer for a group they're not in, plus a dealbreaker note so a high average can't hide a bad pair. */
+function DiscoverFit({ groupId, viewerId }: { groupId: string; viewerId?: string }) {
+  const [fit, setFit] = useState<GroupFit | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!viewerId) return;
+    getGroupCard(groupId).then((c) => {
+      if (live && c && c.members.length) getGroupFit(viewerId, c.members.map((m) => m.id)).then((f) => { if (live) setFit(f); }).catch(() => {});
+    });
+    return () => { live = false; };
+  }, [groupId, viewerId]);
+  if (!fit || fit.overall == null) return null;
+  const note = dealbreakerNote(fit.dealbreakers);
+  return (
+    <View style={{ marginBottom: 4 }}>
+      <Text testID="discover-group-score" style={{ color: '#16A34A', fontWeight: '800', fontSize: 13 }}>{`${fit.overall}% match with you`}</Text>
+      {note ? <Text testID="group-dealbreaker-note" style={{ color: '#B45309', fontWeight: '700', fontSize: 12 }}>{note}</Text> : null}
+    </View>
+  );
+}
+
+function DiscoverCard({ group, onAction, actionLabel, viewerId, showFit }: { group: any; onAction: () => void; actionLabel: string; viewerId?: string; showFit?: boolean }) {
   const count = group.member_count ?? (group.members || []).length;
   const max = group.max_members || 4;
   const moveIn = fmtDate(group.move_in_date);
@@ -272,6 +389,7 @@ function DiscoverCard({ group, onAction, actionLabel }: { group: any; onAction: 
       <Row icon="map-pin" text={[group.city, group.state].filter(Boolean).join(', ') || 'Location TBD'} />
       <Row icon="dollar-sign" text={budget} />
       <Row icon="calendar" text={`Move in ${moveIn}`} />
+      {showFit && group?.id ? <DiscoverFit groupId={group.id} viewerId={viewerId} /> : null}
       <View style={{ height: 14 }} />
       <Button label={actionLabel} variant="outline" size="sm" full onPress={onAction} />
     </Card>
@@ -288,6 +406,7 @@ function Row({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string
 }
 
 const s = StyleSheet.create({
+  smallBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },

@@ -67,6 +67,41 @@ Deno.serve(async (req: Request) => {
         return json({ success: true });
       }
 
+      // group-invites-1215: push for an in-app group invite / member suggestion. The notification row was written by the
+      // invite_to_group / respond_to_group_suggestion / suggest_group_member RPC, so this only delivers the push, and only for a
+      // pending row the caller created in the last 10 minutes. Text is built here, never taken from the client.
+      if (payload.type === 'group_invite' || payload.type === 'group_suggestion') {
+        if (recipient === user!.id) return json({ error: 'Not allowed' }, 403);
+        const id = String(payload.data?.inviteId ?? payload.data?.suggestionId ?? '');
+        if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Not allowed' }, 403);
+        const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+        const { data: caller } = await admin.from('users').select(NAME_COLUMNS).eq('id', user!.id).maybeSingle();
+        const who = displayNameOf(caller, 'Someone');
+        if (payload.type === 'group_invite') {
+          const { data: inv } = await admin.from('group_invites').select('id, group_id, status, created_at')
+            .eq('id', id).eq('inviter_id', user!.id).eq('invitee_id', recipient).eq('status', 'pending').gte('created_at', since).maybeSingle();
+          if (!inv) return json({ error: 'Not allowed' }, 403);
+          const { data: g } = await admin.from('groups').select('name').eq('id', inv.group_id).maybeSingle();
+          await sendPushToUser(admin, recipient, 'group_invite', {
+            title: 'Group invite', body: `${who} invited you to join "${g?.name || 'a group'}"`,
+            data: { inviteId: inv.id, groupId: inv.group_id },
+          });
+        } else {
+          const { data: sg } = await admin.from('group_member_suggestions').select('id, group_id, status, created_at')
+            .eq('id', id).eq('suggester_id', user!.id).eq('status', 'pending').gte('created_at', since).maybeSingle();
+          if (!sg) return json({ error: 'Not allowed' }, 403);
+          const { data: adm } = await admin.from('group_members').select('user_id')
+            .eq('group_id', sg.group_id).eq('user_id', recipient).eq('role', 'admin').eq('status', 'active').maybeSingle();
+          if (!adm) return json({ error: 'Not allowed' }, 403);
+          const { data: g } = await admin.from('groups').select('name').eq('id', sg.group_id).maybeSingle();
+          await sendPushToUser(admin, recipient, 'group_suggestion', {
+            title: 'New member suggestion', body: `${who} suggested someone for "${g?.name || 'your group'}"`,
+            data: { suggestionId: sg.id, groupId: sg.group_id },
+          });
+        }
+        return json({ success: true });
+      }
+
       const tpl = CLIENT_TEMPLATES[String(payload.type)];
       if (!tpl) return json({ error: 'Notification type not allowed' }, 403);
       if (recipient === user!.id) return json({ error: 'Not allowed' }, 403);

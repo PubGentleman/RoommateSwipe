@@ -35,6 +35,7 @@ export async function sendPushToUser(
       'message': 'messages',
       'meetup_suggestion': 'messages',
       'group_invite': 'groupInvites',
+      'group_suggestion': 'groupInvites',
       'group_accepted': 'groupUpdates',
       'group_complete': 'groupUpdates',
       'pi_group_assembled': 'groupUpdates',

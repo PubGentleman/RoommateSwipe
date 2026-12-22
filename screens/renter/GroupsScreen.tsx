@@ -41,6 +41,9 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { createErrorHandler } from '../../utils/errorLogger';
+import { getGroupFit, getGroupCard, listGroupSuggestions, respondToSuggestion, type SuggestionRow } from '../../services/groupInviteService';
+import type { GroupFit } from '../../utils/groupFit';
+import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH - Spacing.xxl;
@@ -351,8 +354,44 @@ export const GroupsScreen = () => {
 
   const currentGroup = allGroups[currentIndex];
 
+  // group-invites-1215: the viewer's match with each member of the group on screen, computed by the same service as web
+  // (getGroupFit), so web and phone show the same numbers; plus a dealbreaker count so a high average can't hide a bad pair.
+  const [fitByGroup, setFitByGroup] = useState<Record<string, GroupFit>>({});
+  const fitGroupId = currentGroup?.id;
+  const fitMembers = (currentGroup?.members || []).join(',');
+  useEffect(() => {
+    if (!user?.id || !fitGroupId) return;
+    let live = true;
+    // Discover cards carry no member ids (list_open_groups), so read the members from get_group_card, which allows
+    // discoverable groups and groups that invited me. Otherwise a renter outside the group saw no score at all.
+    const idsP: Promise<string[]> = fitMembers
+      ? Promise.resolve(fitMembers.split(','))
+      : getGroupCard(fitGroupId).then((c) => (c?.members || []).map((m) => m.id)).catch(() => []);
+    idsP.then((ids) => (ids.length ? getGroupFit(user.id, ids) : null))
+      .then((f) => { if (live && f) setFitByGroup((m) => ({ ...m, [fitGroupId]: f })); }).catch(() => {});
+    return () => { live = false; };
+  }, [user?.id, fitGroupId, fitMembers]);
+
+  // Member suggestions waiting for me as a group admin.
+  const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
+  const loadSuggestions = useCallback(() => {
+    if (!user?.id) return;
+    listGroupSuggestions(null).then((r) => setSuggestions(r.filter((x) => x.status === 'pending'))).catch(() => {});
+  }, [user?.id]);
+  useEffect(() => { loadSuggestions(); }, [loadSuggestions]);
+  const answerSuggestion = async (sg: SuggestionRow, approve: boolean) => {
+    try {
+      await respondToSuggestion(sg.id, approve);
+      await showAlert({ title: approve ? 'Invite sent' : 'Suggestion declined', message: approve ? `${sg.invitee_name} was invited to "${sg.group_name}".` : undefined as any, variant: 'success' });
+    } catch (e) {
+      await showAlert({ title: 'Could not update', message: friendlyInviteError(e), variant: 'warning' });
+    } finally { loadSuggestions(); }
+  };
+
   const calculateGroupCompatibility = (group: Group): number => {
     if (!user) return 0;
+    const fit = fitByGroup[group.id];
+    if (fit && fit.overall != null) return fit.overall;
     
     const memberProfiles = (group.members || [])
       .map(id => profileCache.find(p => p.id === id))
@@ -723,8 +762,9 @@ export const GroupsScreen = () => {
       await showAlert({ title: 'Joined!', message: `You have joined "${invite.groupName}".`, variant: 'success' });
       setPendingInvites(prev => prev.filter(i => i.id !== invite.id));
       await loadGroups();
-    } catch {
-      await showAlert({ title: 'Error', message: 'Could not accept invite. Try again.', variant: 'warning' });
+    } catch (e: any) {
+      await showAlert({ title: 'Could not join', message: friendlyInviteError(e), variant: 'warning' });
+      await loadGroups();
     }
   };
 
@@ -1214,6 +1254,34 @@ export const GroupsScreen = () => {
             </View>
           ) : null}
 
+          {suggestions.length > 0 ? (
+            <View style={styles.invitesSection}>
+              <View style={styles.sectionHeader}>
+                <Feather name="user-plus" size={16} color="#ff6b5b" />
+                <ThemedText style={[Typography.h3, { marginLeft: 8 }]}>Member suggestions</ThemedText>
+              </View>
+              {suggestions.map((sg) => (
+                <View key={sg.id} style={styles.inviteCard}>
+                  <View style={styles.inviteInfo}>
+                    <Feather name="users" size={16} color="#ff6b5b" />
+                    <View style={{ marginLeft: 10, flex: 1 }}>
+                      <ThemedText style={styles.inviteGroupName}>{sg.invitee_name}</ThemedText>
+                      <ThemedText style={styles.inviteFrom}>{`Suggested by ${sg.suggester_name} for ${sg.group_name}`}</ThemedText>
+                    </View>
+                  </View>
+                  <View style={styles.inviteActions}>
+                    <Pressable style={styles.inviteAccept} onPress={() => answerSuggestion(sg, true)}>
+                      <Text style={styles.inviteAcceptText}>Approve</Text>
+                    </Pressable>
+                    <Pressable style={styles.inviteDecline} onPress={() => answerSuggestion(sg, false)}>
+                      <Text style={styles.inviteDeclineText}>Decline</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           {pendingInvites.length > 0 ? (
             <View style={styles.invitesSection}>
               <View style={styles.sectionHeader}>
@@ -1498,11 +1566,14 @@ export const GroupsScreen = () => {
                 </View>
 
                 {/* CTO-67: the % shows only when real member data is loaded (it used to show for empty groups). */}
-                {Array.isArray(currentGroup.members) && currentGroup.members.length > 0 && typeof compatibility === 'number' ? (
+                {((Array.isArray(currentGroup.members) && currentGroup.members.length > 0) || fitByGroup[currentGroup.id]?.overall != null) && typeof compatibility === 'number' ? (
                   <View style={styles.dkMatchBadge}>
                     <Feather name="heart" size={12} color="#ff8070" />
                     <Text style={styles.dkMatchBadgeText}>{compatibility}% Group Match</Text>
                   </View>
+                ) : null}
+                {dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0) ? (
+                  <Text style={{ color: '#B45309', fontWeight: '700', fontSize: 12, marginTop: 4 }}>{dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0)}</Text>
                 ) : null}
 
                 <Text style={styles.dkGroupName}>{currentGroup.name}</Text>
@@ -2056,6 +2127,14 @@ export const GroupsScreen = () => {
                                   <Text style={styles.gdMemberName}>
                                     {profile.name}
                                   </Text>
+                                  {(() => {
+                                    const mf = fitByGroup[currentGroup.id]?.members.find((x) => x.id === profile.id);
+                                    return mf ? (
+                                      <Text style={{ fontSize: 12, fontWeight: '800', color: mf.dealbreaker ? '#B45309' : '#2ecc71' }}>
+                                        {`${mf.score}%${mf.dealbreaker ? ' · possible dealbreaker' : ''}`}
+                                      </Text>
+                                    ) : null;
+                                  })()}
                                   {getVerificationLevel(profile.verification) >= 2 ? (
                                     <Feather name="check-circle" size={13} color="#3b82f6" />
                                   ) : null}

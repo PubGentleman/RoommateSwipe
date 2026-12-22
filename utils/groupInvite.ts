@@ -1,0 +1,117 @@
+// group-invites-1215: pure helpers shared by web and native for "Add to group", invites and suggestions.
+
+export const INVITE_TTL_DAYS = 7;
+const DAY = 24 * 60 * 60 * 1000;
+
+export type InviteStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired';
+
+/** Status as the user should see it. Pending invites expire after 7 days (the server enforces the same at accept time). */
+export function effectiveInviteStatus(
+  row: { status?: string | null; created_at?: string | null; delivery_status?: string | null } | null | undefined,
+  now: number = Date.now(),
+): InviteStatus | null {
+  if (!row || !row.status) return null;
+  if (row.status === 'expired') return row.delivery_status === 'cancelled' ? 'cancelled' : 'expired';
+  if (row.status === 'pending') {
+    const t = row.created_at ? Date.parse(row.created_at) : NaN;
+    if (!Number.isNaN(t) && now - t >= INVITE_TTL_DAYS * DAY) return 'expired';
+    return 'pending';
+  }
+  if (row.status === 'accepted' || row.status === 'declined' || row.status === 'cancelled') return row.status;
+  return null;
+}
+
+export function inviteStatusLabel(s: InviteStatus | null | undefined): string {
+  switch (s) {
+    case 'pending': return 'Pending';
+    case 'accepted': return 'Joined';
+    case 'declined': return 'Declined';
+    case 'cancelled': return 'Cancelled';
+    case 'expired': return 'Expired';
+    default: return '';
+  }
+}
+
+/** The admin can send again after a decline, a cancel or an expiry (rate limit still applies on the server). */
+export function canResendInvite(s: InviteStatus | null | undefined): boolean {
+  return s === 'declined' || s === 'expired' || s === 'cancelled';
+}
+
+export interface MyGroupRow {
+  id: string;
+  name?: string | null;
+  type?: string | null;
+  is_archived?: boolean | null;
+  max_members?: number | null;
+  host_id?: string | null;
+  created_by_agent?: string | null;
+  agent_assembled?: boolean | null;
+  members?: { user_id?: string; role?: string | null; status?: string | null }[] | null;
+  last_activity_at?: string | null;
+}
+
+export function isRoommateGroup(g: MyGroupRow): boolean {
+  return !g.is_archived && (g.type || 'roommate') !== 'listing_inquiry' && !g.host_id && !g.created_by_agent && !g.agent_assembled;
+}
+
+export function activeMemberCount(g: MyGroupRow): number {
+  return (g.members || []).filter((m) => (m.status || 'active') === 'active').length;
+}
+
+export function hasRoom(g: MyGroupRow): boolean {
+  return activeMemberCount(g) < (g.max_members || 4);
+}
+
+export function myRole(g: MyGroupRow, userId: string): string | null {
+  const m = (g.members || []).find((x) => x.user_id === userId && (x.status || 'active') === 'active');
+  return m ? (m.role || 'member') : null;
+}
+
+/**
+ * Who can do what for "Add {name} to my group" on a profile or in a 1:1 chat.
+ * addable: groups I run that have room and that the other person is not in. suggestable: groups I'm a member (not admin) of, same rules.
+ */
+export function groupActionsFor(groups: MyGroupRow[], userId: string, otherUserId: string): { addable: MyGroupRow[]; suggestable: MyGroupRow[] } {
+  const ok = (g: MyGroupRow) => isRoommateGroup(g) && hasRoom(g) && !(g.members || []).some((m) => m.user_id === otherUserId && (m.status || 'active') === 'active');
+  return {
+    addable: groups.filter((g) => ok(g) && myRole(g, userId) === 'admin'),
+    suggestable: groups.filter((g) => ok(g) && myRole(g, userId) === 'member'),
+  };
+}
+
+/** Most recently active first: last group message, else when the group was created. */
+export function sortGroupsByActivity<T extends { last_activity_at?: string | null; created_at?: string | null; updated_at?: string | null }>(groups: T[]): T[] {
+  const ts = (g: T) => Date.parse(g.last_activity_at || g.updated_at || g.created_at || '') || 0;
+  return [...groups].sort((a, b) => ts(b) - ts(a));
+}
+
+export function formatBudgetRange(min?: number | null, max?: number | null): string | null {
+  const f = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+  if (min && max) return min === max ? f(min) : `${f(min)}–${f(max)}`;
+  if (min) return `from ${f(min)}`;
+  if (max) return `up to ${f(max)}`;
+  return null;
+}
+
+export function formatMoveInMonth(date?: string | null): string | null {
+  if (!date) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(date);
+  if (!m) return null;
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const idx = Number(m[2]) - 1;
+  return idx >= 0 && idx < 12 ? `${names[idx]} ${m[1]}` : null;
+}
+
+export function dealbreakerNote(count: number): string | null {
+  if (!count) return null;
+  return count === 1 ? '1 possible dealbreaker' : `${count} possible dealbreakers`;
+}
+
+/** Friendly text for server refusals (the RPC messages are already user-facing). */
+export function friendlyInviteError(e: any): string {
+  const msg = String(e?.message || e || '');
+  if (/rhome_renter_plan_required/.test(msg)) return 'Groups need a Rhome Plus or Elite plan.';
+  if (/rhome_renter_group_limit/.test(msg)) return msg.replace(/^rhome_renter_group_limit:\s*/, '');
+  if (/JWT|not authenticated/i.test(msg)) return 'Please sign in again.';
+  return msg || 'Something went wrong. Try again.';
+}

@@ -24,6 +24,9 @@ import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
+import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
+import { getInviteStatuses } from '../../services/groupInviteService';
+import type { InviteStatus } from '../../utils/groupInvite';
 
 type Conversation = {
   matchId: string;
@@ -52,6 +55,8 @@ type DBMessage = {
   message_type?: string;
   /** Group threads only: who sent it ("First L."). */
   sender_name?: string;
+  /** 1:1 rows: card data (e.g. group_invite: inviteId, groupId, groupName). */
+  metadata?: any;
 };
 
 function groupRowToDB(m: { id: string; groupId: string; senderId: string; senderName?: string; content: string; createdAt: string; messageType?: string }): DBMessage {
@@ -375,6 +380,17 @@ export default function WebMessagesScreen() {
   const otherUserId = activeConv?.participant?.id;
   const otherName = displayNameOf(activeConv?.participant, 'this person');
 
+  // group-invites-1215: invite cards in renter <-> renter chats, and "Add to my group" / "Create a new group with" / "Suggest".
+  const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  const [inviteTick, setInviteTick] = useState(0);
+  useEffect(() => {
+    const ids = messages.filter((m) => m.message_type === 'group_invite').map((m) => m.metadata?.inviteId).filter(Boolean);
+    if (!ids.length) return;
+    getInviteStatuses(ids).then(setInviteStatuses).catch(() => { /* no-op */ });
+  }, [messages, inviteTick]);
+  const showGroupActions = !!activeConv && !activeConv.isGroup && !activeConv.listingId && !isHost
+    && activeConv.participant?.role === 'renter' && !!otherUserId && !!user?.id;
+
   const onReport = useCallback(async (reason: string, details?: string) => {
     if (!user?.id || !otherUserId || !activeMatchId) throw new Error('Open a conversation first.');
     await reportUser(user.id, otherUserId, reason, chatReportDetails(activeMatchId, details));
@@ -539,6 +555,12 @@ export default function WebMessagesScreen() {
               </View>
             </View>
 
+            {showGroupActions ? (
+              <View style={{ paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                <WebGroupAddActions key={otherUserId} viewerId={user.id} otherUserId={otherUserId!} otherName={otherName} testIDPrefix="chat-group" />
+              </View>
+            ) : null}
+
             <WebSafeChatBanner conversationId={activeConv.matchId} />
 
             <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
@@ -552,6 +574,19 @@ export default function WebMessagesScreen() {
                 <Text style={s.matchInfo}>Say hi to start the conversation.</Text>
               ) : (
                 messages.map((m) => {
+                  if (m.message_type === 'group_invite' && m.metadata?.inviteId && !activeGroupId) {
+                    return (
+                      <View key={m.id} style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start' }}>
+                        <WebGroupInviteCard
+                          message={m}
+                          viewerId={user.id}
+                          otherUserId={otherUserId}
+                          status={inviteStatuses[m.metadata.inviteId]}
+                          onChanged={() => setInviteTick((t) => t + 1)}
+                        />
+                      </View>
+                    );
+                  }
                   const isMe = m.sender_id === user.id;
                   const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
                   return (

@@ -43,6 +43,9 @@ import { detectOffPlatformRisk } from '../../utils/offPlatformCheck';
 import { calculateTrustScore } from '../../utils/trustScore';
 import { dispatchInsightTrigger } from '../../utils/insightRefresh';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { NativeGroupAddActions, NativeGroupInviteCard } from '../../components/GroupInviteNative';
+import { getInviteStatuses } from '../../services/groupInviteService';
+import type { InviteStatus } from '../../utils/groupInvite';
 import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
@@ -239,6 +242,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showGroupOption, setShowGroupOption] = useState(true);
+  // group-invites-1215: "Add to my group" picker (from the options menu) and live status of invite cards.
+  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+  const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  const [inviteTick, setInviteTick] = useState(0);
   const [isOnline, setIsOnline] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState<string>('');
@@ -1628,6 +1635,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     analyzeIntentAfterMessage().catch(createErrorHandler('ChatScreen', 'analyzeIntentAfterMessage'));
   };
 
+  useEffect(() => {
+    const ids = messages.filter((m: any) => m.message_type === 'group_invite').map((m: any) => m.metadata?.inviteId).filter(Boolean);
+    if (!ids.length) return;
+    getInviteStatuses(ids).then(setInviteStatuses).catch(() => { /* no-op */ });
+  }, [messages, inviteTick]);
+
   const handleCreateGroup = () => {
     if (!otherUser) return;
     navigation.navigate('CreateGroup', {
@@ -1942,6 +1955,19 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             timestamp={msg.timestamp?.toString() || new Date().toISOString()}
           />
         </View>
+      );
+    }
+
+    if (msgType === 'group_invite' && (msg as any).metadata?.inviteId && !conversationId.startsWith('group-') && user?.id) {
+      return (
+        <NativeGroupInviteCard
+          message={msg as any}
+          viewerId={user.id}
+          otherUserId={otherUser?.id}
+          status={inviteStatuses[(msg as any).metadata.inviteId]}
+          onChanged={() => setInviteTick((t) => t + 1)}
+          onOpenGroup={(gid) => navigation.navigate('Chat', { conversationId: `group-${gid}` })}
+        />
       );
     }
 
@@ -2620,6 +2646,21 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               Options
             </ThemedText>
 
+            {!isInquiryChat && otherUser && !conversationId.startsWith('group-') && (user as any)?.role === 'renter' ? (
+              <Pressable
+                style={[styles.menuItem, { borderBottomColor: theme.border }]}
+                onPress={() => { setShowOptionsMenu(false); setGroupPickerOpen(true); }}
+                accessibilityLabel="Add to my group"
+                accessibilityRole="button"
+              >
+                <View style={[styles.menuIconCircle, { backgroundColor: theme.primary + '15' }]}>
+                  <Feather name="user-plus" size={18} color={theme.primary} />
+                </View>
+                <ThemedText style={[Typography.body, { flex: 1 }]}>{`Add ${otherUser.name.split(' ')[0]} to my group`}</ThemedText>
+                <Feather name="chevron-right" size={18} color={theme.textSecondary} />
+              </Pressable>
+            ) : null}
+
             <Pressable
               style={[styles.menuItem, { borderBottomColor: theme.border }]}
               onPress={() => { setShowOptionsMenu(false); handleCreateGroup(); }}
@@ -2743,6 +2784,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <Feather name="x" size={20} color={theme.text} />
           </Pressable>
         </Pressable>
+      ) : null}
+
+      {!isInquiryChat && !isSupportChat && otherUser && user?.id && !conversationId.startsWith('group-') && (user as any)?.role === 'renter' ? (
+        <NativeGroupAddActions
+          viewerId={user.id}
+          otherUserId={otherUser.id}
+          otherName={otherUser.name}
+          onCreateWith={handleCreateGroup}
+          pickerOpen={groupPickerOpen}
+          onClosePicker={() => setGroupPickerOpen(false)}
+        />
       ) : null}
 
       {conversationId.startsWith('group-') && !isInquiryChat ? (

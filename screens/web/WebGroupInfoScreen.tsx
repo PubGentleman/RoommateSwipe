@@ -8,6 +8,8 @@ import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import WebGroupExtras from '../../components/WebGroupExtras';
+import { WebGroupInvitesAdmin, WebGroupMemberFit } from './_groupInvite';
+import { getGroupCard, type GroupCard } from '../../services/groupInviteService';
 import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode, removeMember, listGroupBans, unbanGroupMember } from '../../services/groupService';
 import { cleanRouteId, canManageMember } from '../../utils/groupAdmin';
 
@@ -231,7 +233,8 @@ export default function WebGroupInfoScreen() {
                 <View style={s.meta}><Feather name="dollar-sign" size={13} color={C.ink2} /><Text style={s.metaText}>${details.minBudget.toLocaleString()}+/mo</Text></View>
               ) : null}
             </View>
-            <Text style={[s.groupSubtitle, { marginTop: 12 }]}>This is an open group. Join to see who is in it and to chat.</Text>
+            <Text style={[s.groupSubtitle, { marginTop: 12 }]}>This is an open group. Join to chat with the members.</Text>
+            {groupId && user?.id ? <PreviewMembers groupId={groupId} viewerId={user.id} /> : null}
             <Pressable
               onPress={onJoin}
               disabled={busy || pc >= pl}
@@ -383,6 +386,8 @@ export default function WebGroupInfoScreen() {
           </View>
         ) : null}
 
+        {isAdmin && groupId ? <WebGroupInvitesAdmin groupId={groupId} /> : null}
+
         {/* Invite Link */}
         <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>
           <Text style={s.inviteLabel}>Invite Link</Text>
@@ -420,6 +425,20 @@ export default function WebGroupInfoScreen() {
         </Pressable>
       </ScrollView>
     </WebPage>
+  );
+}
+
+/** group-invites-1215: who's in an open group, with each member's match % with the viewer (names are the "First L." display names). */
+function PreviewMembers({ groupId, viewerId }: { groupId: string; viewerId: string }) {
+  const [card, setCard] = useState<GroupCard | null>(null);
+  useEffect(() => { getGroupCard(groupId).then(setCard).catch(() => setCard(null)); }, [groupId]);
+  if (!card || !card.members.length) return null;
+  const names: Record<string, string> = {};
+  card.members.forEach((m) => { names[m.id] = m.name; });
+  return (
+    <View style={{ marginTop: 14 }} testID="group-preview-members">
+      <WebGroupMemberFit viewerId={viewerId} memberIds={card.members.map((m) => m.id)} names={names} />
+    </View>
   );
 }
 

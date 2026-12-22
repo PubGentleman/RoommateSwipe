@@ -10,6 +10,7 @@ import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddo
 import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
+import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { sendLike, sendPass } from '../../services/discoverService';
 import { sendSuperInterest } from '../../services/superInterestService';
@@ -300,6 +301,12 @@ export default function WebRoommateDetailScreen() {
         <Feather name="star" size={14} color="#3B82F6" />
         <Text style={s.superBtnText}>Send Super Interest</Text>
       </Pressable>
+
+      {userId && me?.id && me.id !== userId && (me as any)?.role === 'renter' && (target?.user as any)?.role !== 'host' ? (
+        <View style={{ marginTop: 12 }}>
+          <WebGroupAddActions viewerId={me.id} otherUserId={userId} otherName={displayNameOf(target?.user) || 'them'} testIDPrefix="profile-group" />
+        </View>
+      ) : null}
 
       {userId && me?.id && me.id !== userId ? (
         <Pressable onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId }); } catch { /* no-op */ } }} style={s.superBtn}>

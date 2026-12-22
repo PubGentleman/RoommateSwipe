@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
@@ -93,7 +94,12 @@ export default function WebRenterProfileDetailScreen() {
           </View>
           <View style={{ gap: 8 }}>
             <Button label="Message" onPress={() => { try { navigation.navigate('WebMessages' as any, { participantId: user.id }); } catch { notify('Opening messages'); } }} />
-            <Button label="Add to group" variant="outline" onPress={() => { try { navigation.navigate('WebAgentBuildGroup' as any, { renterId: user.id }); } catch { notify('Opening group builder'); } }} />
+            {(me as any)?.role === 'renter' ? (
+              // group-invites-1215: renters use the renter flow (groups they run / suggest), not the agent group builder.
+              <WebGroupAddActions viewerId={(me as any).id} otherUserId={user.id ?? userId} otherName={displayNameOf(user, 'them')} testIDPrefix="profile-group" />
+            ) : (
+              <Button label="Add to group" variant="outline" onPress={() => { try { navigation.navigate('WebAgentBuildGroup' as any, { renterId: user.id }); } catch { notify('Opening group builder'); } }} />
+            )}
           </View>
         </Card>
 

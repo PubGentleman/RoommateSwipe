@@ -67,6 +67,8 @@ import type { RefinementQuestion } from '../../utils/refinementQuestions';
 import { runUndo } from '../../utils/undoFlow';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, saveRefinementAnswer } from '../../services/discoverService';
 import { getMyGroups as getMyGroupsFromSupabase } from '../../services/groupService';
+import { inviteToGroup } from '../../services/groupInviteService';
+import { groupActionsFor, friendlyInviteError } from '../../utils/groupInvite';
 import { recordSwipe, getAIMemory } from '../../utils/aiMemory';
 import { getNextMicroQuestion } from '../../utils/aiMicroQuestions';
 import { AIQuestionCard } from '../../components/AIQuestionCard';
@@ -445,17 +447,11 @@ const RoommatesScreenInner = () => {
           try {
             const supabaseGroups = await withTimeout(getMyGroupsFromSupabase(user.id, 'roommate'), 5000, 'getMyGroups');
             if (supabaseGroups && supabaseGroups.length > 0) {
-              const mapped = supabaseGroups.map((g: any) => ({
-                id: g.id,
-                name: g.name,
-                members: (g.group_members || []).map((m: any) => m.user_id),
-                maxMembers: g.max_members || 10,
-                createdBy: g.created_by,
-              }));
-              const openGroup = mapped.find((g: any) =>
-                g.createdBy === user.id && g.members.length < g.maxMembers
-              );
-              setUserOpenGroup(openGroup || null);
+              // group-invites-1215: a group I run (admin) that has room, most recently active first (getMyGroups sorts).
+              // The old code read g.group_members (always empty) and the creator, not the current admin.
+              const { addable } = groupActionsFor(supabaseGroups as any, user.id, '');
+              const g: any = addable[0];
+              setUserOpenGroup(g ? ({ id: g.id, name: g.name, members: (g.members || []).map((m: any) => m.user_id), maxMembers: g.max_members || 4, createdBy: g.created_by } as any) : null);
               return;
             }
           } catch {}
@@ -843,19 +839,13 @@ const RoommatesScreenInner = () => {
   const handleInviteToGroup = async () => {
     if (!userOpenGroup || !user || !matchedProfileData?.profile) return;
     try {
-      await StorageService.sendGroupInvite({
-        groupId: userOpenGroup.id,
-        groupName: userOpenGroup.name,
-        invitedUserId: matchedProfileData.profile.id,
-        invitedByUserId: user.id,
-        invitedByName: user.name || 'Someone',
-        createdAt: new Date().toISOString(),
-      });
+      // group-invites-1215: same server flow as chat / profile (invite_to_group: admin, matched, room, not removed, rate limit).
+      await inviteToGroup(userOpenGroup.id, matchedProfileData.profile.id);
       setShowMatch(false);
       setMatchedProfileData(null);
-      await showAlert({ title: 'Invite Sent!', message: `${matchedProfileData.profile.name} has been invited to join your group.`, variant: 'success' });
-    } catch {
-      await showAlert({ title: 'Error', message: 'Could not send invite. Try again.', variant: 'warning' });
+      await showAlert({ title: 'Invite Sent!', message: `${matchedProfileData.profile.name} can join "${userOpenGroup.name}" from your chat.`, variant: 'success' });
+    } catch (e: any) {
+      await showAlert({ title: 'Could not invite', message: friendlyInviteError(e), variant: 'warning' });
     }
   };
 

@@ -16,7 +16,7 @@ describe('Groups Wave 1 (CTO-67)', () => {
     expect(groupMemberCount({ members: [1, 2] })).toBe(2);
     expect(groupMemberCount(null)).toBe(0);
     expect(g).not.toContain('currentGroup.maxMembers - currentGroup.members.length');
-    expect(g).toContain('currentGroup.members.length > 0 && typeof compatibility');
+    expect(g).toContain('fitByGroup[currentGroup.id]?.overall != null'); // group-invites-1215: discover cards (no member ids) show the score from get_group_card
   });
   it('create saves city/budget, links the listing, no client upgrade gate, no fake local group (items 2-3)', () => {
     expect(c).toContain('await linkListingToGroup(group.id, selectedListingId)');
@@ -24,7 +24,8 @@ describe('Groups Wave 1 (CTO-67)', () => {
     expect(c).not.toContain("confirmText: 'Upgrade'");
     expect(c).not.toContain("title: 'Group Created!'");
     expect(c).not.toContain('group_' + '$' + '{Date.now()}');
-    expect(c).toContain('Your match could not be added directly');
+    expect(c).toContain('could not be invited'); // group-invites-1215: the match gets an in-app invite instead of being added directly
+    expect(c).toContain('inviteToGroup(group.id, matchedUserId)');
   });
   it('free undo, no Discover Message button, no calendar in the header (items 4, 5, 10)', () => {
     expect(g).not.toContain('setShowUndoUpgradeModal(true)');

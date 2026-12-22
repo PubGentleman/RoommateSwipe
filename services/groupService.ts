@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { sortGroupsByActivity } from '../utils/groupInvite';
 import { checkMessageText, friendlyMessageError, MESSAGE_MAX_LENGTH, MESSAGE_TOO_LONG_TEXT } from '../utils/messageLimits';
 import { withRetry } from '../utils/retry';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -294,7 +295,18 @@ export async function getMyGroups(userId: string, type?: GroupType) {
     console.error('[getMyGroups] Groups query error:', error.message);
     throw error;
   }
-  return data || [];
+  // group-invites-1215: most recently active first (last group message, else when the group was created), so a renter in
+  // several groups sees the one they're using at the top (it was database order before).
+  const rows = (data || []) as any[];
+  const last = await Promise.all(rows.map(async (g) => {
+    try {
+      const { data: m } = await supabase.from('group_messages').select('created_at').eq('group_id', g.id)
+        .order('created_at', { ascending: false }).limit(1);
+      return (m && m[0]?.created_at) || null;
+    } catch { return null; }
+  }));
+  rows.forEach((g, i) => { g.last_activity_at = last[i] || g.updated_at || g.created_at || null; });
+  return sortGroupsByActivity(rows);
 }
 
 export async function getMyRoommateGroups(userId: string) {
@@ -801,7 +813,8 @@ export async function getMyPendingInvites(userId: string): Promise<{
     .from('group_invites')
     .select('id, created_at, group_id, inviter_id, groups ( name, listing:listings!groups_listing_id_fkey ( title ) )')
     .eq('invitee_id', userId)
-    .eq('status', 'pending');
+    .eq('status', 'pending')
+    .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());   // group-invites-1215: invites expire after 7 days
 
   if (error) throw error;
 

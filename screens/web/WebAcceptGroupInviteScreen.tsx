@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { displayNameOf } from '../../utils/displayName';
 import { useAuth } from '../../contexts/AuthContext';
 import { joinGroupByCode, getGroupMembers } from '../../services/groupService';
 
@@ -102,7 +103,8 @@ export default function WebAcceptGroupInviteScreen() {
               ) : (
                 <View style={{ marginTop: 12, gap: 8 }}>
                   {members.slice(0, 8).map((m: any) => {
-                    const name = m?.user?.name || m?.name || 'Member';
+                    // group-invites-1215: getGroupMembers returns users.display_name, not name, so every member showed as 'Member'.
+                    const name = displayNameOf(m?.user, '') || m?.user?.name || m?.name || 'Member';
                     return (
                       <View key={m.user_id || m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 }}>
                         <Avatar initials={(name || '?').charAt(0).toUpperCase()} />

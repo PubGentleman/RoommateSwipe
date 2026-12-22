@@ -107,11 +107,12 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
         }
 
         if (matchedUserId) {
+          // group-invites-1215: the person you started the group from gets an in-app invite (card in your chat + notification).
           try {
-            const { addMemberToGroup } = await import('../../services/groupService');
-            await addMemberToGroup(group.id, matchedUserId, 'renter', { isCouple: matchedIsCouple });
-          } catch {
-            problems.push('Your match could not be added directly. Send them an invite from Group info.');
+            const { inviteToGroup } = await import('../../services/groupInviteService');
+            await inviteToGroup(group.id, matchedUserId);
+          } catch (e: any) {
+            problems.push(`${matchedUserName || 'Your match'} could not be invited: ${e?.message || 'try again from Group info'}`);
           }
         }
 
