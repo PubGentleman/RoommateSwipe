@@ -9,6 +9,7 @@ import { fetchMyUserRow } from '../lib/publicColumns';
 import { displayNameOf } from '../utils/displayName';
 import { assertRoommateChatAllowed } from './renterPaywallService';
 import { fetchDirectUnreadCounts, sumCounts } from './renterEliteService';
+import { formatGroupInvitePreview } from '../utils/groupInvite';
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
@@ -68,7 +69,7 @@ export async function getConversations(userId: string) {
   const [lastMsgsResult, unreadByMatch, listingsResult] = await Promise.all([
     supabase
       .from('messages')
-      .select('id, content, created_at, sender_id, match_id')
+      .select('id, content, created_at, sender_id, match_id, message_type')
       .in('match_id', matchIds)
       .order('created_at', { ascending: false }),
     // Paid renter plans (draft 02): counts the reader's own read position when a non-Elite sender's receipt is held back.
@@ -106,7 +107,9 @@ export async function getConversations(userId: string) {
       // inbox and to tag them "Host" for the renter.
       listingId: match.listing_id || null,
       listingTitle: match.listing_id ? (listingTitleById.get(match.listing_id) || null) : null,
-      lastMessage: lastMsg?.content || null,
+      lastMessage: formatGroupInvitePreview(lastMsg?.content || null, lastMsg?.sender_id, userId, lastMsg?.message_type) || null,
+      lastMessageSenderId: lastMsg?.sender_id || null,
+      lastMessageType: lastMsg?.message_type || null,
       lastMessageAt: lastMsg?.created_at || match.created_at,
       unreadCount: unreadByMatch.get(match.id) || 0,
     };

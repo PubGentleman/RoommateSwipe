@@ -101,7 +101,7 @@ describe('Pass 8 QA Fixes (Dec 23, 2026)', () => {
 
   it('10. Polish checks: WhoLikedMe photo, Verification IG clear, Roommates Like minWidth, GroupMatches title', () => {
     expect(read('screens/web/WebWhoLikedMeScreen.tsx')).toContain('<PrivateImage');
-    expect(read('screens/web/WebVerificationScreen.tsx')).toContain('instagram_handle: null, instagram_verified: false');
+    expect(read('screens/web/WebVerificationScreen.tsx')).toContain('instagram_handle: null');
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('flex: 1, minWidth: 0');
     expect(read('screens/web/WebGroupMatchesScreen.tsx')).toContain('title: g.name ||');
   });

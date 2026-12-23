@@ -809,11 +809,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loadUserFromStorage = async () => {
+  const loadUserFromStorage = async (opts?: { expectedUserId?: string; deferLoading?: boolean }): Promise<boolean> => {
     const [, currentUser] = await Promise.all([
       StorageService.initializeWithMockData(),
       StorageService.getCurrentUser(),
     ]);
+    if (opts?.expectedUserId && currentUser?.id !== opts.expectedUserId) {
+      if (!opts.deferLoading) setIsLoading(false);
+      return false;
+    }
     if (currentUser?.id) {
       console.log('[Auth] loadUserFromStorage — id:', currentUser.id, 'role:', currentUser.role, 'hostType:', currentUser.hostType, 'activeMode:', currentUser.activeMode, 'hostOnboarding:', currentUser.hasCompletedHostOnboarding);
       const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${currentUser.id}`);
@@ -919,8 +923,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const resetUser = await resetDailyMessagesIfNeeded(currentUser);
       StorageService.seedUserSpecificMockData(resetUser.id, resetUser.name, resetUser.role, resetUser.hostType).catch(createErrorHandler('AuthContext', 'seedUserSpecificMockData'));
       setUser(resetUser);
+      setIsLoading(false);
+      return true;
     }
-    setIsLoading(false);
+    if (!opts?.deferLoading) setIsLoading(false);
+    return false;
   };
 
   const clearStaleSession = async () => {
@@ -947,10 +954,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await clearStaleSession();
           return;
         }
-        await loadUserFromStorage();
-        loadUserFromSupabase(session).catch((err) => {
-          console.warn('[Auth] Background Supabase sync failed:', err);
-        });
+        const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true });
+        if (!hasCachedUser) {
+          // Wait for remote user/profile hydration before dropping isLoading so cold-loaded deep links
+          // don't mount the signed-out navigator and then lose their target route on swap.
+          await loadUserFromSupabase(session);
+        } else {
+          loadUserFromSupabase(session).catch((err) => {
+            console.warn('[Auth] Background Supabase sync failed:', err);
+          });
+        }
         return;
       }
       await loadUserFromStorage();

@@ -30,7 +30,7 @@ import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
 import { getInviteStatuses } from '../../services/groupInviteService';
-import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
+import { formatGroupInvitePreview, supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
 
 type Conversation = {
   matchId: string;
@@ -38,6 +38,8 @@ type Conversation = {
   compatibilityScore?: number | null;
   participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null; role?: string | null } | null;
   lastMessage?: string | null;
+  lastMessageSenderId?: string | null;
+  lastMessageType?: string | null;
   lastMessageAt?: string | null;
   unreadCount?: number;
   /** fixes-1215b: set for group threads (roommate groups and host listing-inquiry groups); they read/write group_messages. */
@@ -260,7 +262,7 @@ export default function WebMessagesScreen() {
         if (tempIdx >= 0) { const next = curr.slice(); next[tempIdx] = row; return next; }
         return [...curr, row];
       });
-      setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: row.content, lastMessageAt: row.created_at } : c)));
+      setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: formatGroupInvitePreview(row.content, row.sender_id, user.id, row.message_type), lastMessageSenderId: row.sender_id, lastMessageType: row.message_type, lastMessageAt: row.created_at } : c)));
       if (row.sender_id !== user.id) {
         setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
         markGroupMessagesAsRead(user.id, groupId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
@@ -551,7 +553,7 @@ export default function WebMessagesScreen() {
                       </Text>
                     </View>
                     <Text style={[s.rowLast, c.unreadCount ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
-                      {c.lastMessage || 'Say hi to start the conversation'}
+                      {formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation'}
                     </Text>
                   </View>
                   {c.unreadCount ? (

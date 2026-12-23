@@ -372,7 +372,11 @@ const RootNavigatorInner = () => {
     }
   }, [shouldSkipProfile, shouldSkipHostType]);
 
-  if (isLoading || !onboardingChecked) {
+  const awaitingRenterIntentCheck = !!user
+    && user.role === 'renter'
+    && !user.profileData?.apartment_search_type
+    && (!intentCheckDone || !pendingInviteChecked);
+  if (isLoading || !onboardingChecked || awaitingRenterIntentCheck) {
     return (
       <View style={[styles.loading, { backgroundColor: theme.backgroundRoot }]}>
         <ActivityIndicator size="large" color={theme.primary} />

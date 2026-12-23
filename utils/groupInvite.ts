@@ -162,3 +162,23 @@ export function supersededInviteLabel(live: InviteStatus | null | undefined): st
   if (live === 'declined' || live === 'cancelled' || live === 'expired') return inviteStatusLabel(live);
   return 'Replaced by a newer invite';
 }
+
+/** Format a group invite message or conversation preview for the viewer (sender vs recipient). */
+export function formatGroupInvitePreview(
+  content: string | null | undefined,
+  senderId: string | null | undefined,
+  currentUserId: string | null | undefined,
+  messageType?: string | null,
+): string | null {
+  if (content == null) return null;
+  const text = String(content);
+  if (!text) return text;
+  if (!senderId || !currentUserId || senderId !== currentUserId) return text;
+  if (/^Invited you to join\b/i.test(text)) {
+    return text.replace(/^Invited you to join\b/i, 'You sent an invite to join');
+  }
+  if (messageType === 'group_invite') {
+    return 'You sent a group invite';
+  }
+  return text;
+}

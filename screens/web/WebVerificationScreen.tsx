@@ -117,7 +117,7 @@ export default function WebVerificationScreen() {
       try {
         const { error } = await supabase
           .from('profiles')
-          .upsert({ user_id: user.id, instagram_handle: null, instagram_verified: false }, { onConflict: 'user_id' });
+          .upsert({ user_id: user.id, instagram_handle: null }, { onConflict: 'user_id' });
         if (error) throw error;
         setState((s) => ({ ...s, instagramHandle: undefined, instagramVerified: false }));
         notify('Instagram handle removed.');
@@ -134,7 +134,7 @@ export default function WebVerificationScreen() {
         .from('profiles')
         .upsert({ user_id: user.id, instagram_handle: handle }, { onConflict: 'user_id' });
       if (error) throw error;
-      setState((s) => ({ ...s, instagramHandle: handle }));
+      setState((s) => ({ ...s, instagramHandle: handle, instagramVerified: handle === s.instagramHandle ? s.instagramVerified : false }));
       notify('Instagram handle saved. Verification will appear after your account is reviewed.');
     } catch (e: any) {
       notify(e?.message || 'Could not save Instagram handle');
