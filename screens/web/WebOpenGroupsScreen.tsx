@@ -5,9 +5,10 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput } from
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getOpenGroupsPublic, getMyGroups, joinGroup } from '../../services/groupService';
+import { listMyDeclinedInviteGroupIds } from '../../services/groupInviteService';
 import { filterGroups, areaOptions, sizeOptions, activeFilterCount, openSpots, parseMoney, parseDateInput, DEFAULT_GROUP_FILTERS, type GroupFilters } from '../../utils/groupBrowse';
 
 const AV_GRADIENTS: [string, string][] = [
@@ -37,6 +38,7 @@ export default function WebOpenGroupsScreen() {
   const navigation = useNavigation<any>();
   const [groups, setGroups] = useState<any[]>([]);
   const [myIds, setMyIds] = useState<Set<string>>(new Set());
+  const [declinedGroupIds, setDeclinedGroupIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -50,12 +52,14 @@ export default function WebOpenGroupsScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [all, mine] = await Promise.all([
+      const [all, mine, decIds] = await Promise.all([
         getOpenGroupsPublic(),
         user ? getMyGroups(user.id) : Promise.resolve([]),
+        user ? listMyDeclinedInviteGroupIds(user.id).catch(() => [] as string[]) : Promise.resolve([] as string[]),
       ]);
       setGroups(all || []);
       setMyIds(new Set((mine || []).map((g: any) => g.id)));
+      setDeclinedGroupIds(new Set(decIds));
     } catch (e: any) {
       notify(e?.message || 'Could not load open groups');
     } finally {
@@ -77,6 +81,9 @@ export default function WebOpenGroupsScreen() {
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
+    if (declinedGroupIds.has(g.id)) {
+      if (!confirmAction(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`)) return;
+    }
     setJoining(g.id);
     try {
       await joinGroup(user.id, g.id);

@@ -37,6 +37,10 @@ describe('Pass 8b QA Fixes (Dec 23, 2026)', () => {
     expect(
       formatGroupInvitePreview('Invited you to join "Sunset Loft"', 'u1', 'u1', null),
     ).toBe('You sent an invite to join "Sunset Loft"');
+    // Idempotent when called in both getConversations and WebMessagesScreen render
+    expect(
+      formatGroupInvitePreview('You sent an invite to join "Sunset Loft"', 'u1', 'u1', 'group_invite'),
+    ).toBe('You sent an invite to join "Sunset Loft"');
     expect(formatGroupInvitePreview(null, 'u1', 'u1', 'group_invite')).toBeNull();
 
     const ms = read('services/messageService.ts');
@@ -56,5 +60,12 @@ describe('Pass 8b QA Fixes (Dec 23, 2026)', () => {
     const rn = read('navigation/RootNavigator.tsx');
     expect(rn).toContain('const awaitingRenterIntentCheck = !!user');
     expect(rn).toContain('if (isLoading || !onboardingChecked || awaitingRenterIntentCheck) {');
+  });
+
+  it('4. WebOpenGroupsScreen (/groups/open) prompts on declined invites before joining', () => {
+    const og = read('screens/web/WebOpenGroupsScreen.tsx');
+    expect(og).toContain('listMyDeclinedInviteGroupIds(user.id)');
+    expect(og).toContain('if (declinedGroupIds.has(g.id))');
+    expect(og).toContain('confirmAction(');
   });
 });

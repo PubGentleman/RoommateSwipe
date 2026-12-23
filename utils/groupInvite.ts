@@ -174,6 +174,9 @@ export function formatGroupInvitePreview(
   const text = String(content);
   if (!text) return text;
   if (!senderId || !currentUserId || senderId !== currentUserId) return text;
+  if (/^You sent (?:an invite to join|a group invite)\b/i.test(text)) {
+    return text;
+  }
   if (/^Invited you to join\b/i.test(text)) {
     return text.replace(/^Invited you to join\b/i, 'You sent an invite to join');
   }
