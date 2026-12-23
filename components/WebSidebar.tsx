@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { SidebarPanelBody } from './web/SidebarPanel';
+import { webVar } from '../constants/webThemeVars';
 
 export const SIDEBAR_WIDTH = 240;
 export const SIDEBAR_COLLAPSED_WIDTH = 240;
@@ -36,9 +37,9 @@ const ss = StyleSheet.create({
     top: 0,
     left: 0,
     bottom: 0,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: webVar('bg'),
     borderRightWidth: 1,
-    borderRightColor: '#E2E8F0',
+    borderRightColor: webVar('line'),
     zIndex: 200,
   },
 });

@@ -78,7 +78,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       if (Array.isArray(u.nice_to_have_amenities)) setNiceToHaves(u.nice_to_have_amenities);
       if (!p.move_in_timeline && u.move_in_timeline) setTimeline(u.move_in_timeline);
       if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
-      if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
+      if (p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT)) setBudgetMax('');
+      else if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
       if (typeof p.desired_bedroom_count === 'number') setBedrooms(p.desired_bedroom_count);
       if (p.move_in_timeline) setTimeline(p.move_in_timeline);
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);

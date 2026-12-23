@@ -4,7 +4,7 @@ import { VerificationStatusChips } from '../../components/verification/Verificat
 import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { verifiedFilterAllowedForRenter, VERIFIED_FILTER_ELITE_HINT } from '../../utils/verifiedFilterGate';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
-import { BUDGET_NO_LIMIT } from '../../utils/money';
+import { BUDGET_NO_LIMIT, formatBudgetDisplay } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { a11yState } from '../../utils/a11y';
@@ -107,7 +107,14 @@ function mapToCard(p: any): RoommateCard {
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const city = p.city || profile.city || null;
   const min = profile.budget_min, max = profile.budget_max;
-  const budget = min && max ? `$${min} - $${max}` : max ? `Up to $${max}` : 'Budget flexible';
+  const budget = formatBudgetDisplay({
+    min,
+    max,
+    noLimit: profile.budget_no_limit,
+    emptyLabel: 'Budget flexible',
+    noLimitLabel: 'No limit',
+    separator: ' - ',
+  });
   const photos: string[] = profile.photos || p.photos || [];
   const first = photos[0] as any;
   const photo = typeof first === 'string' ? first : first?.uri;

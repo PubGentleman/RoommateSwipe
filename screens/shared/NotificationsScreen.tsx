@@ -108,7 +108,7 @@ export const NotificationsScreen = () => {
       const mapped = mapSupabaseNotification(newNotification);
       const blockedIds = user.blockedUsers || [];
       if (mapped.data?.fromUserId && blockedIds.includes(mapped.data.fromUserId)) return;
-      setNotifications(prev => [mapped, ...prev]);
+      setNotifications(prev => (prev.some(x => x.id === mapped.id) ? prev : [mapped, ...prev]));
       refreshUnreadCount();
     });
     return () => {

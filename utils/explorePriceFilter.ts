@@ -4,11 +4,13 @@
  * - If the renter already has a lower maxPrice (e.g. $1,800), turning "Under $2k" ON never raises it.
  * - When toggling "Under $2k" OFF, only a cap that "Under $2k" itself manages (or null) is cleared.
  */
+import { BUDGET_NO_LIMIT } from './money';
+
 export const UNDER_2K_LABEL = 'Under $2k';
 export const UNDER_2K_MAX = 1999;
 
 export function effectiveExploreMaxPrice(maxPrice: number | null | undefined, activeQuick: readonly string[]): number | null {
-  const hasMax = typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0;
+  const hasMax = typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < BUDGET_NO_LIMIT;
   const under2k = activeQuick.includes(UNDER_2K_LABEL);
   if (under2k && hasMax) return Math.min(maxPrice as number, UNDER_2K_MAX);
   if (under2k) return UNDER_2K_MAX;
@@ -59,13 +61,14 @@ export function syncQuickAfterModalApply(activeQuick: string[], maxPrice: number
 
 export function formatExplorePriceChip(minPrice: number | null, maxPrice: number | null, activeQuick: readonly string[]): string | null {
   const under2k = activeQuick.includes(UNDER_2K_LABEL);
-  const effMax = effectiveExploreMaxPrice(maxPrice, activeQuick);
-  if (minPrice == null && maxPrice == null) return null;
+  const realMax = typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < BUDGET_NO_LIMIT ? maxPrice : null;
+  const effMax = effectiveExploreMaxPrice(realMax, activeQuick);
+  if (minPrice == null && realMax == null) return null;
   const fmt = (n: number) => `$${n.toLocaleString()}`;
-  if (under2k && minPrice == null && (maxPrice == null || maxPrice >= UNDER_2K_MAX)) {
+  if (under2k && minPrice == null && (realMax == null || realMax >= UNDER_2K_MAX)) {
     return null; // Already represented by the highlighted "Under $2k" pill.
   }
-  const shownMax = under2k ? effMax : maxPrice;
+  const shownMax = under2k ? effMax : realMax;
   if (minPrice != null && shownMax != null) return `${fmt(minPrice)} - ${fmt(shownMax)}`;
   if (minPrice != null) return `${fmt(minPrice)}+`;
   return `Up to ${fmt(shownMax!)}`;

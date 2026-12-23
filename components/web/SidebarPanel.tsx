@@ -12,6 +12,8 @@ import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, 
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
+import { useThemeContext } from '../../contexts/ThemeContext';
+import { webVar } from '../../constants/webThemeVars';
 import { useModeActions } from '../../hooks/useModeActions';
 import { resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
@@ -32,8 +34,10 @@ export const SIDEBAR_NARROW_BREAKPOINT = 768;
 export const SIDEBAR_TOPBAR_HEIGHT = 52;
 
 const C = {
-  bg: '#FFFFFF', bg2: '#F7F8FA', ink: '#0F172A', ink2: '#334155', ink3: '#64748B', ink4: '#94A3B8',
-  primary: '#FF6B6B', primaryDark: '#E8444A', primaryLight: '#FFEEEE', success: '#3ECF8E', line: '#E2E8F0', lineLight: '#EDF1F5',
+  bg: webVar('bg'), bg2: webVar('bg2'), bg3: webVar('bg3'),
+  ink: webVar('ink'), ink2: webVar('ink2'), ink3: webVar('ink3'), ink4: webVar('ink4'),
+  primary: '#FF6B6B', primaryDark: webVar('primaryDark'), primaryLight: webVar('primaryLight'),
+  success: '#3ECF8E', line: webVar('line'), lineLight: webVar('lineLight'),
 };
 
 export interface SidebarNavItem { key: string; label: string; icon?: string }
@@ -53,8 +57,9 @@ export function useSidebarMode(): 'hidden' | 'narrow' | 'wide' {
 }
 
 function Row({ icon, label, active, onPress, badge, testID }: { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; testID?: string }) {
+  const { isDark } = useThemeContext();
   const [hover, setHover] = useState(false);
-  const bg = active ? C.primaryLight : hover ? 'rgba(15,23,42,0.04)' : 'transparent';
+  const bg = active ? C.primaryLight : hover ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.04)') : 'transparent';
   const color = active ? C.primaryDark : C.ink2;
   return (
     <Pressable
@@ -86,6 +91,7 @@ function AvatarBubble({ uri, initials, size }: { uri: string | null; initials: s
 }
 
 function ModeSwitch({ mode, onSwitch }: { mode: 'host' | 'renter'; onSwitch: (m: 'host' | 'renter') => void }) {
+  const { isDark } = useThemeContext();
   const pill = (m: 'host' | 'renter', label: string, icon: FeatherName) => {
     const on = mode === m;
     return (
@@ -95,7 +101,7 @@ function ModeSwitch({ mode, onSwitch }: { mode: 'host' | 'renter'; onSwitch: (m:
         accessibilityRole="button"
         accessibilityLabel={label + ' mode'}
         testID={'sidebar-mode-' + m}
-        style={[ss.modePill, on && ss.modePillOn]}
+        style={[ss.modePill, on && (isDark ? { backgroundColor: '#334155' } : ss.modePillOn)]}
       >
         <Feather name={icon} size={13} color={on ? '#fff' : C.ink3} />
         <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#fff' : C.ink3 }}>{label}</Text>
@@ -119,6 +125,7 @@ interface PanelProps {
 /** The sidebar contents (used in the fixed sidebar and inside the narrow-screen drawer). */
 export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }: PanelProps) {
   const navigation = useNavigation<any>();
+  const { isDark } = useThemeContext();
   const auth: any = useAuth();
   const user = auth?.user;
   const { canSwitchMode, switchTo, signOut } = useModeActions();
@@ -253,7 +260,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     <View style={{ flex: 1 }} testID="sidebar-panel">
       <ScrollView style={{ flex: 1 }} contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
-          <WebBrandLogo height={32} />
+          <WebBrandLogo height={32} tone={isDark ? 'onDark' : 'onLight'} />
           <View style={ss.modeBadge}>
             <View style={[ss.modeDot, { backgroundColor: isHost ? C.success : C.primary }]} />
             <Text style={[ss.modeText, { color: isHost ? C.success : C.primaryDark }]}>{isHost ? 'Host Mode' : isRenter ? 'Renter Mode' : appRole === 'agent' ? 'Agent Mode' : 'Company Mode'}</Text>
@@ -404,6 +411,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
  */
 export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string; onSelect: (key: string) => void }) {
   const mode = useSidebarMode();
+  const { isDark } = useThemeContext();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const insideTabSidebar = useInsideTabSidebar();
@@ -422,7 +430,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Open menu" testID="sidebar-menu-button" style={ss.menuBtn}>
           <Feather name="menu" size={22} color={C.ink} />
         </Pressable>
-        <WebBrandLogo height={26} />
+        <WebBrandLogo height={26} tone={isDark ? 'onDark' : 'onLight'} />
       </View>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, flexDirection: 'row' }}>

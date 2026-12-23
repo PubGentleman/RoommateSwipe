@@ -85,7 +85,8 @@ export default function WebRoommateOnboardingScreen() {
       if (typeof p.cleanliness === 'number') setClean(p.cleanliness);
       if (typeof p.noise_tolerance === 'number') setNoise(p.noise_tolerance);
       if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
-      if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
+      if (p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT)) setBudgetMax('');
+      else if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
       if (typeof p.desired_roommate_count === 'number') setRoommateCount(p.desired_roommate_count);
       if (p.ideal_roommate_text) setIdealRoommate(p.ideal_roommate_text);
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);

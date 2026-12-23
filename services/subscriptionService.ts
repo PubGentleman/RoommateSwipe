@@ -14,7 +14,7 @@ export async function getSubscription(userId: string) {
     .from('subscriptions')
     .select(SUBSCRIPTION_READ_COLUMNS)
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
 
   if (error) return null;
   return data;

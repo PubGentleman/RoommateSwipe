@@ -17,6 +17,7 @@ import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { ownNameParts } from '../../utils/displayName';
 import { completenessFromRows } from '../../utils/firstProfileWizard';
 import { getMyProfile } from '../../services/profileService';
+import { formatBudgetDisplay } from '../../utils/money';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { parseLocalDate } from '../../utils/dateUtils';
 
@@ -60,10 +61,14 @@ function WebRenterProfile() {
     const pos = (n: unknown) => (typeof n === 'number' && n > 0 ? n : 0);
     const bMin = pos(profile?.budget_min) || pos(profile?.budget_per_person_min);
     const bMax = pos(profile?.budget_max) || pos(profile?.budget_per_person_max);
-    const budget = bMin && bMax ? `$${bMin.toLocaleString()}-$${bMax.toLocaleString()}/mo`
-      : bMax ? `Up to $${bMax.toLocaleString()}/mo`
-      : bMin ? `From $${bMin.toLocaleString()}/mo`
-      : profile?.budget_no_limit ? 'No limit' : 'Not set';
+    const budget = formatBudgetDisplay({
+      min: bMin || null,
+      max: bMax || null,
+      noLimit: profile?.budget_no_limit,
+      emptyLabel: 'Not set',
+      noLimitLabel: 'No limit',
+      suffix: '/mo',
+    });
     const beds = pos(profile?.desired_bedrooms) || pos(profile?.desired_bedroom_count) || pos(profile?.bedrooms) || pos(profile?.preferred_bedrooms) || pos((user as any)?.preferred_bedrooms);
     const roomPref = String(profile?.room_type || '').toLowerCase();
     const bedrooms = beds

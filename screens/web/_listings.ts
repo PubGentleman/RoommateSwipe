@@ -1,5 +1,5 @@
 import { canonicalRoomType } from '../../utils/listingKinds';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { getListings } from '../../services/listingService';
 import { normalizeLegacyAmenity } from '../../constants/amenities';
@@ -195,28 +195,65 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 /** excludeHostId: the viewer, so a host in renter mode never sees their own listing(s) in Explore (draft 191). */
+/** Race a promise against a timeout and always clear the timer on settle so no stale timer leaks. */
+export function raceWithTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+/** Race a non-critical promise against a fallback value, always clearing the timer on settle. */
+export function raceWithFallback<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise.catch(() => fallback), timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
 export function useWebListings(opts?: { excludeHostId?: string | null }) {
   const excludeHostId = opts?.excludeHostId ?? null;
   const [listings, setListings] = useState<WebListing[]>([]);
   const [state, setState] = useState<LoadState>('idle');
   const [error, setError] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqSeqRef.current += 1; // invalidate any in-flight request on unmount
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const seq = ++reqSeqRef.current;
     setState('loading');
     setError(null);
     try {
-      const result = await Promise.race([
+      const result = await raceWithTimeout(
         getListings({ pageSize: 50, excludeHostId }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 10000)
-        ),
-      ]);
+        10000,
+        'Loading is taking longer than expected. Please try again.'
+      );
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
       const rows = result.data || [];
-      // Rooms for rent (flag on): one batched read of the room rows for these listings (empty when draft 195 is not applied).
-      const roomsBy = ROOMS_FOR_RENT_ENABLED ? await fetchRoomsForListings(rows.map((r: any) => String(r.id))) : {};
+      // Rooms for rent (flag on): one batched read, bounded so a slow room fetch never stalls Explore.
+      const roomsBy = ROOMS_FOR_RENT_ENABLED
+        ? await raceWithFallback(fetchRoomsForListings(rows.map((r: any) => String(r.id))), 5000, {})
+        : {};
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
       setListings(rows.map((r: any) => mapToWebListing(r, roomsBy[String(r.id)])));
       setState('ready');
     } catch (e: any) {
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
       setError(e?.message || 'Could not load listings');
       setState('error');
     }

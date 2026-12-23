@@ -892,7 +892,7 @@ async function checkPiDeckReranking(userId: string): Promise<boolean> {
       .from('subscriptions')
       .select('plan')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
     const plan = normalizeRenterPlan(sub?.plan);
     return RENTER_PLAN_LIMITS[plan]?.hasPiDeckReranking === true;

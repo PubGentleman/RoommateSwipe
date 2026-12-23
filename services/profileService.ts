@@ -92,7 +92,7 @@ export async function getMyProfile(userId: string) {
     .from('subscriptions')
     .select(SUBSCRIPTION_READ_COLUMNS)
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
 
   return { user: userData, profile: profileData, subscription };
 }

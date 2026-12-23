@@ -56,7 +56,7 @@ function sanitizeAdvanced(raw: any): ExploreAdvancedFilters {
   const base = { ...DEFAULT_ADVANCED_FILTERS };
   if (!raw || typeof raw !== 'object') return base;
   if (typeof raw.minPrice === 'number' && Number.isFinite(raw.minPrice)) base.minPrice = raw.minPrice;
-  if (typeof raw.maxPrice === 'number' && Number.isFinite(raw.maxPrice)) base.maxPrice = raw.maxPrice;
+  if (typeof raw.maxPrice === 'number' && Number.isFinite(raw.maxPrice) && raw.maxPrice > 0 && raw.maxPrice < BUDGET_NO_LIMIT) base.maxPrice = raw.maxPrice;
   if (['any', 'studio', '1', '2', '3+'].includes(raw.beds)) base.beds = raw.beds;
   if (Array.isArray(raw.amenities)) base.amenities = raw.amenities.filter((a: any) => typeof a === 'string' && AMENITY_OPTIONS.includes(a));
   if (Array.isArray(raw.lease)) base.lease = raw.lease.filter((t: any) => LEASE_TERM_OPTIONS.some((o) => o.value === t));
@@ -620,13 +620,14 @@ function FiltersModal({
 }) {
   const [draft, setDraft] = useState<ExploreAdvancedFilters>(initial);
   const [minStr, setMinStr] = useState<string>(initial.minPrice != null ? String(initial.minPrice) : '');
-  const [maxStr, setMaxStr] = useState<string>(initial.maxPrice != null ? String(initial.maxPrice) : '');
+  const maxToStr = (v: number | null) => (v != null && v > 0 && v < BUDGET_NO_LIMIT ? String(v) : '');
+  const [maxStr, setMaxStr] = useState<string>(maxToStr(initial.maxPrice));
 
   useEffect(() => {
     if (visible) {
       setDraft(initial);
       setMinStr(initial.minPrice != null ? String(initial.minPrice) : '');
-      setMaxStr(initial.maxPrice != null ? String(initial.maxPrice) : '');
+      setMaxStr(maxToStr(initial.maxPrice));
     }
   }, [visible, initial]);
 
@@ -639,7 +640,7 @@ function FiltersModal({
     const minNum = minStr.trim() === '' ? null : parseInt(minStr.replace(/[^0-9]/g, ''), 10);
     const maxNum = maxStr.trim() === '' ? null : parseInt(maxStr.replace(/[^0-9]/g, ''), 10);
     let minPrice = Number.isFinite(minNum as number) ? (minNum as number) : null;
-    let maxPrice = Number.isFinite(maxNum as number) ? (maxNum as number) : null;
+    let maxPrice = Number.isFinite(maxNum as number) && (maxNum as number) > 0 && (maxNum as number) < BUDGET_NO_LIMIT ? (maxNum as number) : null;
     if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
       const t = minPrice; minPrice = maxPrice; maxPrice = t;
     }

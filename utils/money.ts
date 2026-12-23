@@ -222,6 +222,49 @@ export function isNoLimitMax(value: number | null | undefined): boolean {
   return value == null || !Number.isFinite(value) || value >= BUDGET_NO_LIMIT;
 }
 
+/** Positive finite max budget below the 10001 sentinel, or null when unset / "No limit". */
+export function finiteBudgetMax(value: number | null | undefined, noLimit?: boolean | null): number | null {
+  if (noLimit === true) return null;
+  if (value == null || typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value >= BUDGET_NO_LIMIT) return null;
+  return value;
+}
+
+/**
+ * Format a renter's monthly budget range without ever displaying the 10001 "No limit" sentinel.
+ */
+export function formatBudgetDisplay(params: {
+  min?: number | null;
+  max?: number | null;
+  noLimit?: boolean | null;
+  emptyLabel?: string;
+  noLimitLabel?: string;
+  suffix?: string;
+  separator?: string;
+  fromLabel?: string;
+  upToLabel?: string;
+}): string {
+  const {
+    min: rawMin,
+    max: rawMax,
+    noLimit,
+    emptyLabel = 'Not set',
+    noLimitLabel = 'No limit',
+    suffix = '',
+    separator = '-',
+    fromLabel = 'From',
+    upToLabel = 'Up to',
+  } = params;
+  const min = typeof rawMin === 'number' && Number.isFinite(rawMin) && rawMin > 0 ? rawMin : null;
+  const explicitNoLimit = noLimit === true || (typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= BUDGET_NO_LIMIT);
+  const max = finiteBudgetMax(rawMax, noLimit);
+  const fmt = (n: number) => '$' + n.toLocaleString('en-US');
+  if (min != null && max != null) return `${fmt(min)}${separator}${fmt(max)}${suffix}`;
+  if (max != null) return `${upToLabel} ${fmt(max)}${suffix}`;
+  if (min != null) return `${fromLabel} ${fmt(min)}${suffix}`;
+  if (explicitNoLimit) return noLimitLabel;
+  return emptyLabel;
+}
+
 // ---------------------------------------------------------------- slider handle geometry
 
 /**

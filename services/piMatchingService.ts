@@ -364,7 +364,7 @@ export async function checkAIQuota(
         .from('subscriptions')
         .select('plan')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       const rawPlan = sub?.plan || 'free';
       const normalizedPlan = normalizeHostPlan(rawPlan, userData.host_type);
@@ -378,7 +378,7 @@ export async function checkAIQuota(
         .from('subscriptions')
         .select('plan')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       const plan = sub?.plan || 'free';
       const dailyLimit = getRenterPiDailyLimit(plan);

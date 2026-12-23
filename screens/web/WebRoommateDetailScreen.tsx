@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
 import { notify, confirmAction, promptAction } from './_actions';
 import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
+import { formatBudgetDisplay } from '../../utils/money';
 import { supabase } from '../../lib/supabase';
 import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddonsService';
 import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
@@ -202,7 +203,14 @@ export default function WebRoommateDetailScreen() {
   const neighborhoods: string[] = profile?.preferred_neighborhoods || [];
   const budgetMin = profile?.budget_min;
   const budgetMax = profile?.budget_max;
-  const budgetText = budgetMin && budgetMax ? `$${budgetMin}-$${budgetMax}/mo` : budgetMax ? `Up to $${budgetMax}/mo` : '$0/mo';
+  const budgetText = formatBudgetDisplay({
+    min: budgetMin,
+    max: budgetMax,
+    noLimit: profile?.budget_no_limit,
+    emptyLabel: 'Budget flexible',
+    noLimitLabel: 'No limit',
+    suffix: '/mo',
+  });
   const moveIn = profile?.move_in_date || profile?.available_date || 'ASAP';
   const rooms = profile?.bedrooms_needed || profile?.room_count || profile?.listing_type || '1 bd';
   const locationText = neighborhoods.length > 0 ? neighborhoods.slice(0, 3).join(', ') : (profile?.city || '—');

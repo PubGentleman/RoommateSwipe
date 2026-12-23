@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { displayNameOf } from '../../utils/displayName';
-import { webNotificationText, notificationNameIds } from '../../utils/webNotificationCopy';
+import { webNotificationText, notificationNameIds, dedupeNotifications } from '../../utils/webNotificationCopy';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -100,7 +100,7 @@ export default function WebNotificationsScreen() {
     setLoading(true);
     try {
       const rows = await withTimeout(getNotifications(user.id, 100), 10000, 'notifications');
-      setItems(rows || []);
+      setItems(dedupeNotifications(rows || []));
     } finally {
       setLoading(false);
     }
@@ -110,10 +110,13 @@ export default function WebNotificationsScreen() {
 
   useEffect(() => {
     if (!user) return;
-    const sub = subscribeToNotifications(user.id, (n) => {
-      setItems((cur) => [n, ...cur]);
+    const unsub = subscribeToNotifications(user.id, (n) => {
+      setItems((cur) => dedupeNotifications([n, ...cur]));
     });
-    return () => { try { (sub as any)?.unsubscribe?.(); } catch { /* no-op */ } };
+    return () => {
+      if (typeof unsub === 'function') unsub();
+      else try { (unsub as any)?.unsubscribe?.(); } catch { /* no-op */ }
+    };
   }, [user?.id]);
 
   const unreadCount = items.filter((n) => !n.is_read && !n.read).length;

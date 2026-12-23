@@ -1,3 +1,4 @@
+import { finiteBudgetMax } from './money';
 // group-invites-1215: pure helpers shared by web and native for "Add to group", invites and suggestions.
 
 export const INVITE_TTL_DAYS = 7;
@@ -87,9 +88,11 @@ export function sortGroupsByActivity<T extends { last_activity_at?: string | nul
 
 export function formatBudgetRange(min?: number | null, max?: number | null): string | null {
   const f = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
-  if (min && max) return min === max ? f(min) : `${f(min)}–${f(max)}`;
-  if (min) return `from ${f(min)}`;
-  if (max) return `up to ${f(max)}`;
+  const lo = min && min > 0 ? min : null;
+  const hi = finiteBudgetMax(max);
+  if (lo && hi) return lo === hi ? f(lo) : `${f(lo)}–${f(hi)}`;
+  if (lo) return `from ${f(lo)}`;
+  if (hi) return `up to ${f(hi)}`;
   return null;
 }
 
