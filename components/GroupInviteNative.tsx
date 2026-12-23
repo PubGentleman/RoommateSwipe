@@ -8,7 +8,7 @@ import {
 } from '../services/groupInviteService';
 import type { GroupFit } from '../utils/groupFit';
 import {
-  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
+  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInDisplay, friendlyInviteError, inviteStatusLabel,
   type InviteStatus, type MyGroupRow,
 } from '../utils/groupInvite';
 
@@ -112,7 +112,7 @@ export function NativeGroupInviteCard({ message, viewerId, otherUserId, status: 
     try { await fn(); after?.(); } catch (e) { say('Group invite', friendlyInviteError(e)); } finally { setBusy(false); onChanged(); }
   };
   const budget = card ? formatBudgetRange(card.budget_min, card.budget_max) : null;
-  const move = card ? formatMoveInMonth(card.move_in_date) : null;
+  const move = card ? formatMoveInDisplay(card.move_in_date) : null;
   const note = fit ? dealbreakerNote(fit.dealbreakers) : null;
   return (
     <View style={[s.card, { borderColor: theme.border, backgroundColor: theme.card, alignSelf: message.senderId === viewerId ? 'flex-end' : 'flex-start' }]}>

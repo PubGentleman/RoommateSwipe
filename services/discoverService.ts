@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { RECEIVED_INTEREST_ACTIONS } from '../utils/sidebarStats';
 import { storedCityValuesFor } from '../constants/launchCities';
 import { fetchLiveProfileBoostUserIds } from './profileBoostService';
 import { applyBoostRotation } from '../utils/boostRotation';
@@ -629,14 +630,27 @@ export async function undoLastAction(userId: string) {
 export async function getReceivedInterestCards(userId: string) {
   if (!userId) return [];
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('interest_cards')
     .select('*, sender:users!sender_id(id, display_name, avatar_url, city)')
     .eq('recipient_id', userId)
-    .in('action', ['like', 'super_interest'])
+    .in('action', [...RECEIVED_INTEREST_ACTIONS])
     .order('created_at', { ascending: false });
 
-  return data || [];
+  if (!error) return data || [];
+
+  // Fallback without embedded join so a PostgREST join/relationship issue never silently displays 0 likes.
+  const fallback = await supabase
+    .from('interest_cards')
+    .select('*')
+    .eq('recipient_id', userId)
+    .in('action', [...RECEIVED_INTEREST_ACTIONS])
+    .order('created_at', { ascending: false });
+
+  if (fallback.error) {
+    throw fallback.error;
+  }
+  return fallback.data || [];
 }
 
 export async function acceptInterestCard(userId: string, cardId: string, senderId: string) {

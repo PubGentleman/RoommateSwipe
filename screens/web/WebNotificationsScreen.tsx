@@ -173,7 +173,7 @@ export default function WebNotificationsScreen() {
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : items.length === 0 ? (
-          <View style={{ marginTop: 36, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, backgroundColor: '#fff' }}>
+          <View style={{ marginTop: 36, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, backgroundColor: C.bg2 }}>
             <Feather name="bell-off" size={28} color={C.ink3} />
             <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Nothing new</Text>
             <Sub style={{ marginTop: 4, textAlign: 'center' }}>Matches, messages, and group activity will show up here.</Sub>
@@ -186,7 +186,7 @@ export default function WebNotificationsScreen() {
               const text = webNotificationText(n, names);
               return (
                 <Pressable key={n.id} onPress={() => onTap(n)} style={[s.item, unread && { backgroundColor: C.primaryLight }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: unread ? C.bg3 : C.bg2, alignItems: 'center', justifyContent: 'center' }}>
                     <Feather name={icon} size={18} color={unread ? C.primary : C.ink3} />
                   </View>
                   <View style={{ flex: 1 }}>

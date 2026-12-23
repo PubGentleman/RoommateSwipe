@@ -10,6 +10,7 @@ import { acceptInquiry, declineInquiry } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
@@ -180,6 +181,7 @@ export default function WebHostInquiriesScreen() {
       await notifyMatchAccepted(i.senderId, (result as any)?.match?.id);
       notify(`Accepted inquiry from ${i.senderName}`);
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'accepted' } : p));
+      notifySidebarRefresh();
     } catch (err: any) {
       notify(`Could not accept: ${err?.message || 'unknown error'}`);
     } finally { setBusyId(null); }
@@ -202,6 +204,7 @@ export default function WebHostInquiriesScreen() {
       }
       notify('Inquiry declined');
       setItems(prev => prev.map(p => p.id === i.id ? { ...p, status: 'passed' } : p));
+      notifySidebarRefresh();
     } catch (err: any) {
       notify(`Could not decline: ${err?.message || 'unknown error'}`);
     } finally { setBusyId(null); }

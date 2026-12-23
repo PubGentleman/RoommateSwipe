@@ -11,6 +11,9 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
+import { countLikedYou } from '../../utils/sidebarStats';
+import { peekRenterWeekCache, rememberRenterWeek } from '../../services/sidebarService';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 
 type Like = {
   id: string;
@@ -46,13 +49,16 @@ export default function WebWhoLikedMeScreen() {
 
   const [likes, setLikes] = useState<Like[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await withTimeout(getReceivedInterestCards(user.id), 10000, 'likes');
-      const mapped: Like[] = (data || []).map((c: any) => {
+      const rows = data || [];
+      const mapped: Like[] = rows.map((c: any) => {
         const name = displayNameOf(c.sender, 'Someone');
         const age = c.sender?.age;
         const occ = c.sender?.occupation;
@@ -69,6 +75,15 @@ export default function WebWhoLikedMeScreen() {
         };
       });
       setLikes(mapped);
+      // Keep THIS WEEK "People who liked you" strictly in sync with this freshly fetched list.
+      const prev = peekRenterWeekCache(user.id);
+      const freshCount = countLikedYou(rows);
+      if (prev && prev.likedYou !== freshCount) {
+        rememberRenterWeek(user.id, { ...prev, likedYou: freshCount });
+        notifySidebarRefresh();
+      }
+    } catch (e: any) {
+      setLoadError(e?.message || 'Could not load likes right now.');
     } finally {
       setLoading(false);
     }
@@ -90,7 +105,7 @@ export default function WebWhoLikedMeScreen() {
           <Feather name="heart" size={22} color={C.primary} />
           <H2 style={{ marginVertical: 0 }}>Who liked you</H2>
         </View>
-        <Sub>{loading ? 'Loading…' : `${likes.length} ${likes.length === 1 ? 'person' : 'people'} liked your profile`}</Sub>
+        <Sub>{loading ? 'Loading…' : loadError ? loadError : `${likes.length} ${likes.length === 1 ? 'person' : 'people'} liked your profile`}</Sub>
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}>

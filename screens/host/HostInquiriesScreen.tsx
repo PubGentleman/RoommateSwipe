@@ -21,6 +21,7 @@ import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { getAgentPlanLimits, type AgentPlan } from '../../constants/planLimits';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { notifyMatchAccepted } from '../../services/notificationService';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { displayNameOf } from '../../utils/displayName';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
@@ -236,6 +237,7 @@ export const HostInquiriesScreen = () => {
     });
 
     await notifyMatchAccepted(card.renterId, supabaseMatchId);
+    notifySidebarRefresh();
 
     await StorageService.addNotification({
       id: `notif-${Date.now()}-accept-host`,
@@ -280,6 +282,7 @@ export const HostInquiriesScreen = () => {
 
     try {
       await rejectInterestCard(user!.id, card.id);
+      notifySidebarRefresh();
     } catch {
       await StorageService.updateInterestCard(card.id, {
         status: 'passed',

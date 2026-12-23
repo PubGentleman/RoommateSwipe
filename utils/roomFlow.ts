@@ -118,12 +118,22 @@ export function rentLabelFor(
   return { label: 'Monthly rent', perRoomHint: null, openRooms: open };
 }
 
-/** Short rent note for Review screens, e.g. "Rent for this room" or "Total for 2 open rooms · ≈ $1,200 per room". */
+/** Short rent note for Review screens, e.g. "Rent for this room", "Total for 2 open rooms · ≈ $1,200 per room", or "$1,450–$1,650/mo · $3,100 total" for unequal per-room rents. */
 export function reviewRentNote(
   input: RoomFlowInput,
   rent: number | string | null | undefined,
-  opts: { entire?: boolean } = {},
+  opts: { entire?: boolean; roomRents?: readonly (number | null | undefined)[] } = {},
 ): string | null {
+  const validRoomRents = (opts.roomRents || []).filter((r): r is number => typeof r === 'number' && Number.isFinite(r) && r > 0);
+  if (!opts.entire && validRoomRents.length >= 2) {
+    const min = Math.min(...validRoomRents);
+    const max = Math.max(...validRoomRents);
+    const total = validRoomRents.reduce((s, r) => s + r, 0);
+    if (min !== max) {
+      return `${money(min)}–${money(max)}/mo · ${money(total)} total for ${validRoomRents.length} open rooms`;
+    }
+    return `${money(min)}/mo each · ${money(total)} total for ${validRoomRents.length} open rooms`;
+  }
   const info = rentLabelFor(input, rent, opts);
   if (info.openRooms === 1) return 'Rent for this room';
   if (info.openRooms && info.openRooms > 1) {

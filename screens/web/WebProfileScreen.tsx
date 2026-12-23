@@ -14,7 +14,7 @@ import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitc
 import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
-import { ownNameParts } from '../../utils/displayName';
+import { ownNameParts, formatProfileLocation } from '../../utils/displayName';
 import { completenessFromRows } from '../../utils/firstProfileWizard';
 import { getMyProfile } from '../../services/profileService';
 import { formatBudgetDisplay } from '../../utils/money';
@@ -98,9 +98,7 @@ function WebRenterProfile() {
   const savedHoods: string[] = Array.isArray(profile?.preferred_neighborhoods) && profile.preferred_neighborhoods.length
     ? profile.preferred_neighborhoods
     : Array.isArray((user as any)?.preferred_neighborhoods) ? (user as any).preferred_neighborhoods : [];
-  const locationLine = savedHoods.length
-    ? [...savedHoods, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ')
-    : [profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ');
+  const locationLine = formatProfileLocation(savedHoods, profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city);
   const whatIDo = whatIDoLine({ ...(user as any), profile });
   const bio: string = (profile?.bio || pd.bio || '').trim();
   // Badge only for a real ID check (Legal, Nov 30 2026).

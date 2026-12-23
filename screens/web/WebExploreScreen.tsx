@@ -654,7 +654,7 @@ function FiltersModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable style={fs.backdrop} onPress={onClose}>
         <Pressable style={fs.panel} onPress={(e) => e.stopPropagation()}>
           <View style={fs.header}>
@@ -778,6 +778,9 @@ const fs = StyleSheet.create({
 const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode; dashed?: boolean; active?: boolean; onPress?: () => void }) => (
   <Pressable
     onPress={onPress}
+    accessibilityRole="button"
+    accessibilityState={active !== undefined ? { selected: !!active } : undefined}
+    {...(active !== undefined ? ({ 'aria-pressed': !!active } as any) : {})}
     style={[
       { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
       dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any, borderColor: C.line },

@@ -143,6 +143,9 @@ export function countNewRoommateMatches(
   }).length;
 }
 
+/** Shared action filter for both THIS WEEK "People who liked you" and /WebWhoLikedMe. */
+export const RECEIVED_INTEREST_ACTIONS = ['like', 'super_interest'] as const;
+
 /** People who liked you: the same received cards the "Who liked you" page lists (likes and Super Interests sent to me). */
 export function countLikedYou(rows: readonly { action?: string | null }[] | null | undefined): number {
   return (rows || []).filter((c) => c && (c.action === 'like' || c.action === 'super_interest')).length;

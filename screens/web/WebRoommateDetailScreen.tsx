@@ -7,6 +7,7 @@ import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
 import { notify, confirmAction, promptAction } from './_actions';
 import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { formatBudgetDisplay } from '../../utils/money';
+import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { supabase } from '../../lib/supabase';
 import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddonsService';
 import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
@@ -211,7 +212,7 @@ export default function WebRoommateDetailScreen() {
     noLimitLabel: 'No limit',
     suffix: '/mo',
   });
-  const moveIn = profile?.move_in_date || profile?.available_date || 'ASAP';
+  const moveIn = formatFriendlyMoveInDate(profile?.move_in_date || profile?.available_date) || 'ASAP';
   const rooms = profile?.bedrooms_needed || profile?.room_count || profile?.listing_type || '1 bd';
   const locationText = neighborhoods.length > 0 ? neighborhoods.slice(0, 3).join(', ') : (profile?.city || '—');
   const piText: string | undefined = profile?.ideal_roommate_text || profile?.looking_for;

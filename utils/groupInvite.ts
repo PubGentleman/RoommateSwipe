@@ -1,4 +1,5 @@
 import { finiteBudgetMax } from './money';
+import { formatFriendlyMoveInDate } from './dateUtils';
 // group-invites-1215: pure helpers shared by web and native for "Add to group", invites and suggestions.
 
 export const INVITE_TTL_DAYS = 7;
@@ -103,6 +104,17 @@ export function formatMoveInMonth(date?: string | null): string | null {
   const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const idx = Number(m[2]) - 1;
   return idx >= 0 && idx < 12 ? `${names[idx]} ${m[1]}` : null;
+}
+
+/** Friendly move-in date for invite cards: includes the day when a full YYYY-MM-DD is present ("Mar 1, 2027"). */
+export function formatMoveInDisplay(date?: string | null): string | null {
+  if (!date) return null;
+  const s = String(date).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{4}-\d{2}$/.test(s)) {
+    return formatFriendlyMoveInDate(s);
+  }
+  return formatMoveInMonth(s);
 }
 
 export function dealbreakerNote(count: number): string | null {

@@ -176,7 +176,13 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     fetchEmailVerified().then((v) => { if (alive) setEmailVerified(v); });
     if (isHost) {
       const reqId = ++hostReqRef.current;
-      setWeekLoading(true);
+      const existingHost = peekHostWeekCache(user.id);
+      if (existingHost) {
+        setWeek(existingHost);
+        setWeekLoading(false);
+      } else {
+        setWeekLoading(true);
+      }
       loadHostWeek(user).then((d) => {
         if (!alive || reqId !== hostReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
@@ -189,7 +195,14 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
     } else if (isRenter) {
       const reqId = ++renterReqRef.current;
-      setRenterWeekLoading(true);
+      const existingRenter = peekRenterWeekCache(user.id);
+      if (existingRenter) {
+        setRenterWeek(existingRenter);
+        setRenterUnread(existingRenter.unreadMessages);
+        setRenterWeekLoading(false);
+      } else {
+        setRenterWeekLoading(true);
+      }
       loadRenterWeek(user.id).then((d) => {
         if (!alive || reqId !== renterReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.

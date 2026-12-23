@@ -30,7 +30,7 @@ import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchListingRooms, fetchMyRoomInterests } from '../../services/listingRoomsService';
-import { roomsCardPrice, roomsNextAvailable, openRooms, type ListingRoom } from '../../utils/roomsForRent';
+import { roomsCardPrice, roomsNextAvailable, roomsTotalText, openRooms, type ListingRoom } from '../../utils/roomsForRent';
 import RoomsList from '../../components/rooms/RoomsList';
 import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
 
@@ -176,6 +176,7 @@ export default function WebListingDetailScreen() {
   const photos = property.photos?.length ? property.photos : [];
   const hasRooms = ROOMS_FOR_RENT_ENABLED && rooms.length > 0;
   const roomsPrice = hasRooms ? roomsCardPrice({ rooms }) : null;
+  const roomsTotal = hasRooms ? roomsTotalText(rooms) : null;
   const fitListing = hasRooms ? { ...property, rooms } : property;
   const myFitResult = myFit.fitFor(fitListing);
   const bestRoomId = myFitResult && myFitResult.status === 'ok' ? myFitResult.bestRoomId ?? null : null;
@@ -208,8 +209,9 @@ export default function WebListingDetailScreen() {
           <Card style={{ padding: 20, marginTop: 16 }}>
             <H2>{property.title || 'Untitled listing'}</H2>
             <Sub style={{ marginTop: 4 }}>{fmtLoc(property)}</Sub>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 12, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', marginTop: 12, gap: 12 }}>
               <Text style={st.price} testID={roomsPrice ? 'detail-rooms-from' : undefined}>{roomsPrice ?? fmtPrice(property.price)}</Text>
+              {roomsTotal ? <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }} testID="detail-rooms-total">{roomsTotal}</Text> : null}
               <Sub>{fmtMeta(property)}</Sub>
             </View>
             {property.host_badge ? (

@@ -32,6 +32,7 @@ export default function RoomsList({ p, rooms, bestRoomId, myRoomIds, onPickRoom,
             <Text style={{ color: p.ink2, fontSize: 13 }}>{roomMetaText(r)}</Text>
             {r.notes ? <Text style={{ color: p.ink2, fontSize: 13, lineHeight: 18 }}>{r.notes}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {rented ? <Tag p={p} text={`${roomName(r)} · Rented`} /> : null}
               {r.id === bestRoomId && !rented ? <Tag p={p} text="Best fit for you" strong /> : null}
               {mine ? <Tag p={p} text="You're interested" strong /> : null}
             </View>

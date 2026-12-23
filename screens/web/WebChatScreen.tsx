@@ -183,6 +183,16 @@ export default function WebChatScreen() {
   }, [matchId, user?.id, chatGroupId]);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !sending) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [sending]);
+
+  useEffect(() => {
     if (messages.length > 0 && scrollRef.current) {
       try { scrollRef.current.scrollToEnd({ animated: true }); } catch { /* no-op */ }
     }
@@ -277,16 +287,25 @@ export default function WebChatScreen() {
     );
   }
 
-  const name = displayNameOf(conv?.participant, 'Chat');
+  const nameReady = !loading || !!conv?.participant;
+  const name = nameReady ? displayNameOf(conv?.participant, 'Chat') : '';
   const grad = pickGradient(matchId);
 
   return (
     <WebPage>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={s.header}>
-          <Avatar initials={initialsOf(name)} size={40} gradient={grad} />
+          {nameReady ? (
+            <Avatar initials={initialsOf(name)} size={40} gradient={grad} />
+          ) : (
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg3 }} accessibilityLabel="Loading conversation" />
+          )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+            {nameReady ? (
+              <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+            ) : (
+              <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
+            )}
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
             <Text style={{ fontSize: 12, color: C.ink3 }}>{effectiveListingTitle ? `Listing: ${effectiveListingTitle}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}` : (conv?.participant?.city || (effectiveListingId ? 'Listing inquiry' : conv?.matchType) || '')}</Text>
           </View>

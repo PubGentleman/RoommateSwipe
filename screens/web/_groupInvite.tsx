@@ -12,7 +12,7 @@ import {
 } from '../../services/groupInviteService';
 import type { GroupFit } from '../../utils/groupFit';
 import {
-  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInMonth, friendlyInviteError, inviteStatusLabel,
+  canResendInvite, supersededInviteLabel, dealbreakerNote, formatBudgetRange, formatMoveInDisplay, friendlyInviteError, inviteStatusLabel,
   type InviteStatus, type MyGroupRow,
 } from '../../utils/groupInvite';
 
@@ -103,7 +103,7 @@ export function WebGroupAddActions({ viewerId, otherUserId, otherName, testIDPre
 export function GroupFacts({ card, fit }: { card: GroupCard | null; fit?: GroupFit | null }) {
   if (!card) return <ActivityIndicator color={C.primary} />;
   const budget = formatBudgetRange(card.budget_min, card.budget_max);
-  const move = formatMoveInMonth(card.move_in_date);
+  const move = formatMoveInDisplay(card.move_in_date);
   const note = fit ? dealbreakerNote(fit.dealbreakers) : null;
   return (
     <View style={{ gap: 4 }}>

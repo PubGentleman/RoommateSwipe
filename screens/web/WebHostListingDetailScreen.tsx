@@ -19,6 +19,9 @@ import { useSavedListings } from './hooks/useSavedListings';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsManager from '../../components/rooms/RoomsManager';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
+import SubwayLineBadge from '../../components/SubwayLineBadge';
+import { getLinesForStop } from '../../utils/transitHelpers';
 
 
 type WebListingRouteParams = {
@@ -474,6 +477,22 @@ export default function WebHostListingDetailScreen() {
           </Pressable>
         </Modal>
 
+        {(property.walkScore != null || property.transitScore != null) ? (
+          <Card style={{ marginBottom: 20 }}>
+            <H3 style={{ marginBottom: 12 }}>Neighborhood scores</H3>
+            <WebWalkScoreRow
+              size="detail"
+              walkScore={property.walkScore}
+              walkScoreLabel={property.walkScoreLabel}
+              transitScore={property.transitScore}
+              transitScoreLabel={property.transitScoreLabel}
+              meta={(property as any).walkScoreMeta}
+              ink={C.ink}
+              muted={C.ink3}
+            />
+          </Card>
+        ) : null}
+
         {transitStops.length > 0 ? (
           <Card style={{ marginBottom: 20 }}>
             <H3 style={{ marginBottom: 14 }}>Nearby transit</H3>
@@ -485,10 +504,15 @@ export default function WebHostListingDetailScreen() {
                 if (miles != null && walk != null) detail = `${miles.toFixed(1)} mi · ${walk} min walk`;
                 else if (miles != null) detail = `${miles.toFixed(1)} mi away`;
                 else if (walk != null) detail = `${walk} min walk`;
+                const lines = (Array.isArray(n.lines) && n.lines.length ? n.lines : getLinesForStop(n.name || '')).slice(0, 5);
                 return (
                   <View key={`${n.name || i}-${i}`} style={s.nearRow}>
-                    <Text style={{ fontSize: 18 }}>🚇</Text>
-                    <View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 28 }}>
+                      {lines.length > 0
+                        ? lines.map((ln) => <SubwayLineBadge key={ln} line={ln} size="sm" />)
+                        : <Feather name="navigation" size={16} color={C.ink3} />}
+                    </View>
+                    <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{n.name || 'Transit stop'}</Text>
                       {detail ? <Sub>{detail}</Sub> : null}
                     </View>

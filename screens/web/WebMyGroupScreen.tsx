@@ -6,6 +6,7 @@ import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getGroupMembers, leaveGroup } from '../../services/groupService';
+import { listGroupInvites } from '../../services/groupInviteService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { groupInfoParams } from '../../utils/groupAdmin';
 
@@ -42,6 +43,7 @@ export default function WebMyGroupScreen() {
   const [tab, setTab] = useState<'overview' | 'members'>('overview');
   const [group, setGroup] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
+  const [pendingInvites, setPendingInvites] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [leaving, setLeaving] = useState(false);
 
@@ -54,10 +56,15 @@ export default function WebMyGroupScreen() {
       const picked = (targetGroupId && list.find((g: any) => g.id === targetGroupId)) || list[0];
       setGroup(picked || null);
       if (picked?.id) {
-        const m = await getGroupMembers(picked.id);
+        const [m, invs] = await Promise.all([
+          getGroupMembers(picked.id),
+          listGroupInvites(picked.id).catch(() => []),
+        ]);
         setMembers(m || []);
+        setPendingInvites((invs || []).filter((x: any) => x.status === 'pending'));
       } else {
         setMembers([]);
+        setPendingInvites([]);
       }
     } catch (e: any) {
       notify(e?.message || 'Could not load your group');
@@ -77,6 +84,7 @@ export default function WebMyGroupScreen() {
       notify(`Left ${group.name}`);
       setGroup(null);
       setMembers([]);
+      setPendingInvites([]);
     } catch (e: any) {
       notify(e?.message === 'PROMOTE_REQUIRED' ? "You're the group admin. Make another member admin before you leave." : (e?.message || 'Could not leave group'));
     } finally {
@@ -130,7 +138,7 @@ export default function WebMyGroupScreen() {
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
           {(['overview', 'members'] as const).map((t) => (
             <Pressable key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
-              <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'overview' ? 'Overview' : `Members (${members.length})`}</Text>
+              <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'overview' ? 'Overview' : `Members (${members.length})${pendingInvites.length ? ` · ${pendingInvites.length} pending` : ''}`}</Text>
             </Pressable>
           ))}
         </View>
@@ -154,6 +162,13 @@ export default function WebMyGroupScreen() {
               <Text style={{ fontSize: 11, color: C.ink3, marginTop: 4 }}>Invite</Text>
             </Pressable>
           </View>
+          {pendingInvites.length > 0 ? (
+            <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.lineLight }} testID="my-group-pending-invites">
+              <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3 }}>
+                {pendingInvites.length} pending {pendingInvites.length === 1 ? 'invite' : 'invites'}: {pendingInvites.map((inv: any) => inv.invitee_name || 'Member').join(', ')}
+              </Text>
+            </View>
+          ) : null}
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>

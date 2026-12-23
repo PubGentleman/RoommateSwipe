@@ -192,6 +192,56 @@ export function roomsCardPrice(input: { rooms?: ListingRoom[] | null; roomsFromR
   return null;
 }
 
+/** Combined monthly total for multi-room listings (e.g. "$3,100/mo total"). Uses open rooms when any are open. Returns null for 0-1 rooms. */
+export function roomsTotalText(rooms: ListingRoom[] | null | undefined): string | null {
+  if (!rooms || rooms.length < 2) return null;
+  const open = openRooms(rooms);
+  const use = open.length ? open : rooms;
+  if (use.length < 2) return null;
+  const total = use.reduce((sum, r) => sum + (Number.isFinite(r.rent) && r.rent > 0 ? r.rent : 0), 0);
+  return total > 0 ? money(total) + '/mo total' : null;
+}
+
+/** Range or single monthly rent across room drafts (e.g. "$1,450–$1,650/mo" for unequal rents, "$1,500/mo" if equal). */
+export function roomsRangeText(rents: readonly (number | null | undefined)[]): string | null {
+  const valid = rents.filter((r): r is number => typeof r === 'number' && Number.isFinite(r) && r > 0);
+  if (!valid.length) return null;
+  const min = Math.min(...valid);
+  const max = Math.max(...valid);
+  return min === max ? money(min) + '/mo' : money(min) + '–' + money(max) + '/mo';
+}
+
+/** Chip label for host listing cards so multi-room / rented-room listings never show a vague "Room". */
+export function roomListingChipLabel(p: {
+  roomType?: string | null;
+  openRoomsCount?: number | null;
+  rooms?: readonly ListingRoom[] | null;
+}): { label: string; hasRooms: boolean } {
+  const list = Array.isArray(p.rooms) ? p.rooms : [];
+  const openRoomsCnt = typeof p.openRoomsCount === 'number'
+    ? p.openRoomsCount
+    : list.length
+      ? openRooms(list as ListingRoom[]).length
+      : 0;
+  const hasAnyRoomRows = list.length > 0;
+  if (hasAnyRoomRows && openRoomsCnt === 0) {
+    return { label: 'All rented', hasRooms: true };
+  }
+  if (openRoomsCnt >= 2) {
+    return { label: `${openRoomsCnt} rooms`, hasRooms: true };
+  }
+  if (hasAnyRoomRows && openRoomsCnt === 1) {
+    const onlyOpen = openRooms(list as ListingRoom[])[0];
+    const customLabel = onlyOpen?.label?.trim();
+    const rentedCount = list.filter((r) => r.status === 'rented').length;
+    if (customLabel) return { label: rentedCount > 0 ? `${customLabel} open` : customLabel, hasRooms: true };
+    return { label: rentedCount > 0 ? '1 room open' : 'Room', hasRooms: true };
+  }
+  const hasRooms = openRoomsCnt > 0 || p.roomType !== 'entire';
+  const label = p.roomType === 'shared_room' ? 'Shared' : hasRooms ? 'Room' : 'Entire';
+  return { label, hasRooms };
+}
+
 /** "2 of 3 rooms open" style line for cards / detail. */
 export function roomsOpenText(rooms: ListingRoom[] | null | undefined): string | null {
   if (!rooms || !rooms.length) return null;

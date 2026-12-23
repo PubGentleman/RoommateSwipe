@@ -66,9 +66,16 @@ export default function RoomsManager({ p, listingId, onEditRooms, onMarkListingR
         const rented = r.status === 'rented';
         return (
           <View key={r.id} testID={testIDPrefix + '-' + r.position} style={{ borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, gap: 6, backgroundColor: p.card }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-              <Text style={{ color: p.ink, fontWeight: '800', flex: 1 }} numberOfLines={1}>{roomName(r)}</Text>
-              <Text style={{ color: p.ink, fontWeight: '800' }}>{money(r.rent)}/mo</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                <Text style={{ color: p.ink, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{roomName(r)}</Text>
+                {rented ? (
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: p.bg, borderWidth: 1, borderColor: p.line }}>
+                    <Text style={{ color: p.muted, fontSize: 11, fontWeight: '700' }}>Rented</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={{ color: rented ? p.muted : p.ink, fontWeight: '800', textDecorationLine: rented ? 'line-through' : 'none' }}>{money(r.rent)}/mo</Text>
             </View>
             <Text style={{ color: p.ink2, fontSize: 13 }}>{roomMetaText(r)}</Text>
             <Text testID={testIDPrefix + '-' + r.position + '-interest'} style={{ color: n ? p.ink : p.muted, fontSize: 13, fontWeight: n ? '700' : '400' }}>

@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { H } from './_shell';
 import { isListingBoosted } from '../../../utils/hostPricing';
 import { getLinesForStop } from '../../../utils/transitHelpers';
+import { roomListingChipLabel } from '../../../utils/roomsForRent';
 import SubwayLineBadge from '../../../components/SubwayLineBadge';
 import type { Property } from '../../../types/models';
 
@@ -186,10 +187,14 @@ export function ListingCard({
           )}
           {(() => {
             const openRooms = typeof (p as any).openRoomsCount === 'number' ? (p as any).openRoomsCount : (Array.isArray((p as any).rooms) ? (p as any).rooms.length : 0);
-            const hasRooms = openRooms > 0 || p.roomType !== 'entire';
-            const label = openRooms >= 2 ? `${openRooms} rooms` : p.roomType === 'shared_room' ? 'Shared' : hasRooms ? 'Room' : 'Entire';
+            const { label, hasRooms } = roomListingChipLabel({
+              roomType: p.roomType,
+              openRoomsCount: (p as any).openRoomsCount,
+              rooms: (p as any).rooms,
+            });
             const icon = !hasRooms ? 'home' : p.roomType === 'shared_room' ? 'users' : 'key';
-            return <Chip icon={icon} tint={!hasRooms ? 'purple' : 'blue'}>{label}</Chip>;
+            const chipLabel = openRooms >= 2 ? `${openRooms} rooms` : label;
+            return <Chip icon={icon} tint={!hasRooms ? 'purple' : 'blue'}>{chipLabel}</Chip>;
           })()}
         </View>
 

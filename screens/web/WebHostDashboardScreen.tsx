@@ -249,7 +249,7 @@ export default function WebHostDashboardScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                 <Feather name="check-circle" size={16} color="#B45309" />
                 <Text style={{ fontWeight: '700', color: '#92400E' }}>
-                  Setup progress · {checklist.completedCount}/{checklist.totalSteps}
+                  Listing setup & tips · {checklist.completedCount}/{checklist.totalSteps}
                 </Text>
               </View>
               {checklist.currentStep ? (

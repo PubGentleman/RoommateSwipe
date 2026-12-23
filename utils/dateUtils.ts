@@ -19,6 +19,48 @@ export const formatDate = (iso: string): string => {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
+/**
+ * Friendly move-in date string without UTC-5 off-by-one shifts:
+ * - "2027-03-01" -> "Mar 1, 2027" (or "Mar 1" when includeYear is false)
+ * - "2027-03" -> "Mar 2027"
+ * - "flexible" / "asap" -> "Flexible" / "ASAP"
+ * Returns null for empty input; returns trimmed original string for unparseable labels.
+ */
+export function formatFriendlyMoveInDate(
+  raw: string | Date | null | undefined,
+  opts: { includeYear?: boolean } = {},
+): string | null {
+  if (raw == null) return null;
+  if (typeof raw === 'string') {
+    const s = raw.trim();
+    if (!s) return null;
+    if (/^flexible$/i.test(s)) return 'Flexible';
+    if (/^asap$/i.test(s)) return 'ASAP';
+    if (/^now$/i.test(s)) return 'Now';
+    const ym = /^(\d{4})-(\d{2})$/.exec(s);
+    if (ym) {
+      const mIdx = Number(ym[2]) - 1;
+      const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      if (mIdx >= 0 && mIdx < 12) return `${names[mIdx]} ${ym[1]}`;
+    }
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const d = parseLocalDate(s);
+      if (!d) return s;
+      const includeYear = opts.includeYear !== false;
+      return d.toLocaleDateString('en-US', includeYear
+        ? { month: 'short', day: 'numeric', year: 'numeric' }
+        : { month: 'short', day: 'numeric' });
+    }
+    return s;
+  }
+  const d = parseLocalDate(raw);
+  if (!d) return null;
+  const includeYear = opts.includeYear !== false;
+  return d.toLocaleDateString('en-US', includeYear
+    ? { month: 'short', day: 'numeric', year: 'numeric' }
+    : { month: 'short', day: 'numeric' });
+}
+
 export const getMaxSearchDate = (plan: 'basic' | 'plus' | 'elite'): string => {
   const { BETA_MODE } = require('../constants/betaConfig');
   const p = BETA_MODE ? 'elite' : plan;

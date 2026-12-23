@@ -34,7 +34,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
-import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
+import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomsRangeText, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
 const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
 
@@ -586,7 +586,9 @@ export default function WebCreateListingScreen() {
   const roomsSummary = askWhoLives ? roomFlowSummary(roomFlowInput) : null;
   const roomsError = askWhoLives ? roomFlowError(roomFlowInput) : null;
   const rentInfo = rentLabelFor(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
-  const reviewRent = reviewRentNote(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit });
+  const activeRoomRents = perRoom ? roomDrafts.filter((d) => d.status !== 'rented' && d.rent && d.rent > 0).map((d) => d.rent as number) : [];
+  const reviewRent = reviewRentNote(roomFlowInput, form.rent ? num(form.rent) : null, { entire: isEntireUnit, roomRents: activeRoomRents.length >= 2 ? activeRoomRents : undefined });
+  const reviewRentRange = perRoom && activeRoomRents.length >= 2 ? roomsRangeText(activeRoomRents) : null;
   // Rooms for rent: only room listings with 2+ open rooms (and up to ROOMS_EDITOR_MAX) can price rooms one by one.
   const openRoomsNow = askWhoLives && form.bedrooms.trim() ? openRoomsFor(roomFlowInput) : 0;
   const roomsEligible = ROOMS_FOR_RENT_ENABLED && askWhoLives && openRoomsNow >= 2 && openRoomsNow <= ROOMS_EDITOR_MAX;
@@ -1480,7 +1482,7 @@ export default function WebCreateListingScreen() {
                     </View>
                   )}
                   <View style={{ padding: 18 }}>
-                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>${num(form.rent).toLocaleString()}/mo</Text>
+                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>{usePerRoom && reviewRentRange ? reviewRentRange : `${num(form.rent).toLocaleString()}/mo`}</Text>
                     {reviewRent ? <Text testID="web-review-rent-note" style={{ fontSize: 13, color: C.ink2, marginTop: 2 }}>{reviewRent}</Text> : null}
                     <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
                       {[form.address, form.neighborhood, form.city, form.state].filter(Boolean).join(' · ') || 'Address pending'}

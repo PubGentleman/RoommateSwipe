@@ -115,7 +115,7 @@ export function rememberHostWeek(userId: string | undefined | null, data: HostWe
  * Each source fails on its own; a stat is null only when every source it needs failed.
  */
 import {
-  countHostReplies, countLikedYou, countNewRoommateMatches, weekAgoIso,
+  countHostReplies, countLikedYou, countNewRoommateMatches, weekAgoIso, RECEIVED_INTEREST_ACTIONS,
   type ApartmentInquiryLike, type ColdHostThread, type HostThreadMessage, type InquiryThread, type SentInterestCard, type ThreadMessage,
 } from '../utils/sidebarStats';
 
@@ -145,7 +145,7 @@ async function renterLikedYou(userId: string): Promise<number> {
     .from('interest_cards')
     .select('id, action')
     .eq('recipient_id', userId)
-    .in('action', ['like', 'super_interest'])
+    .in('action', [...RECEIVED_INTEREST_ACTIONS])
     .limit(1000);
   if (error) throw error;
   return countLikedYou(data as any[]);

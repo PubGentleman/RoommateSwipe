@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { C, R, WebPage, Card } from './_shell';
+import { C, R, Avatar, WebPage, Card } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyReferralCode, getReferralLink, trackLinkShare, getMyReferrals } from '../../services/referralService';
 import { getGroup, getInviteCode } from '../../services/groupService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { cleanRouteId, groupInviteUrl } from '../../utils/groupAdmin';
 import { getMyGroupsForActions, inviteToGroup, suggestMember } from '../../services/groupInviteService';
 import { getMatchedRoommates, getGroupInviteState, type MatchedRoommate } from '../../services/matchedRoommateInviteService';
@@ -184,7 +184,7 @@ export default function WebInviteRoommatesScreen() {
           const disabled = state !== 'invite' && state !== 'suggest' || busyId === m.id;
           return (
             <View key={m.id} style={s.mateRow} testID={'matched-roommate-' + m.id}>
-              <View style={s.refDot}><Feather name="user" size={14} color={C.ink3} /></View>
+              <Avatar initials={safeInitials(m.name)} size={32} />
               <Text style={[s.refName, { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
               <Pressable onPress={() => onPickMate(m)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label} ${m.name}`}
                 accessibilityState={{ disabled }} testID={'matched-roommate-action-' + m.id}

@@ -68,6 +68,41 @@ export function firstNameOf(name?: string | null, fallback = ''): string {
   return nameWords(name)[0] || fallback;
 }
 
+/** Dedupe neighborhood/city list (case-insensitive) so profiles never render trailing redundant ", New York". */
+export function formatProfileLocation(
+  neighborhoods: readonly (string | null | undefined)[] | null | undefined,
+  neighborhood?: string | null,
+  city?: string | null,
+): string {
+  const rawParts: string[] = [];
+  if (Array.isArray(neighborhoods) && neighborhoods.length > 0) {
+    for (const h of neighborhoods) {
+      if (typeof h === 'string' && h.trim()) rawParts.push(h.trim());
+    }
+  } else if (typeof neighborhood === 'string' && neighborhood.trim()) {
+    rawParts.push(neighborhood.trim());
+  }
+  const cityClean = typeof city === 'string' ? city.trim() : '';
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of rawParts) {
+    const key = part.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(part);
+    }
+  }
+  if (cityClean) {
+    const cityKey = cityClean.toLowerCase();
+    const alreadyCovered = out.some((p) => {
+      const pk = p.toLowerCase();
+      return pk === cityKey || pk.includes(`, ${cityKey}`);
+    });
+    if (!alreadyCovered) out.push(cityClean);
+  }
+  return out.join(', ');
+}
+
 /** Initials that ignore leading brackets/tags: "[TEST] Bot Designer" -> "BD". */
 export function safeInitials(name?: string | null): string {
   const parts = nameWords(name).map((w) => w.replace(/\./g, '')).filter(Boolean);
