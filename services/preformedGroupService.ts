@@ -358,7 +358,7 @@ export async function getGroupById(groupId: string): Promise<PreformedGroup | nu
     .from('preformed_groups')
     .select('*')
     .eq('id', groupId)
-    .single();
+    .maybeSingle();
 
   if (data) return data as PreformedGroup;
 
@@ -466,7 +466,7 @@ export async function voteOnShortlistItem(itemId: string, increment: number): Pr
     .from('group_shortlist')
     .select('vote_count')
     .eq('id', itemId)
-    .single();
+    .maybeSingle();
 
   if (!current) return false;
 

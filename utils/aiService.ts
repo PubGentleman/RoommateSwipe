@@ -69,6 +69,74 @@ export interface AIResponse {
   plan: string;
 }
 
+const PROFILE_UPDATE_OPEN = '<profile_update>';
+const PROFILE_UPDATE_CLOSE = '</profile_update>';
+
+/** Removes all complete (and any trailing unclosed) <profile_update> control blocks from AI text. */
+export function stripProfileUpdateTags(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/<profile_update>[\s\S]*?<\/profile_update>/gi, '')
+    .replace(/<profile_update>[\s\S]*$/gi, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Stateful streaming filter that holds back partial/complete <profile_update> control blocks so raw XML never renders. */
+export function createProfileUpdateStreamFilter() {
+  let pending = '';
+  let inside = false;
+  const openLower = PROFILE_UPDATE_OPEN.toLowerCase();
+  const closeLower = PROFILE_UPDATE_CLOSE.toLowerCase();
+
+  function partialSuffixLen(buf: string, needle: string): number {
+    const lower = buf.toLowerCase();
+    const max = Math.min(buf.length, needle.length - 1);
+    for (let len = max; len >= 1; len--) {
+      if (lower.endsWith(needle.slice(0, len))) return len;
+    }
+    return 0;
+  }
+
+  return {
+    push(chunk: string): string {
+      pending += chunk;
+      let out = '';
+      while (pending.length > 0) {
+        if (inside) {
+          const idx = pending.toLowerCase().indexOf(closeLower);
+          if (idx === -1) {
+            const keep = partialSuffixLen(pending, closeLower);
+            pending = keep > 0 ? pending.slice(pending.length - keep) : '';
+            break;
+          }
+          pending = pending.slice(idx + closeLower.length);
+          inside = false;
+        } else {
+          const idx = pending.toLowerCase().indexOf(openLower);
+          if (idx === -1) {
+            const keep = partialSuffixLen(pending, openLower);
+            out += pending.slice(0, pending.length - keep);
+            pending = keep > 0 ? pending.slice(pending.length - keep) : '';
+            break;
+          }
+          out += pending.slice(0, idx);
+          pending = pending.slice(idx + openLower.length);
+          inside = true;
+        }
+      }
+      return out;
+    },
+    flush(): string {
+      if (inside) { pending = ''; return ''; }
+      const rest = stripProfileUpdateTags(pending);
+      pending = '';
+      return rest;
+    },
+  };
+}
+
 export const createSessionId = (): string => {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -135,12 +203,27 @@ export async function sendAIMessage(
   if (!isStreaming || !onChunk) {
     const data = await response.json();
     if (data?.error) throw new Error(data.error);
-    return data as AIResponse;
+    return { ...data, reply: stripProfileUpdateTags(String(data?.reply ?? '')) } as AIResponse;
   }
 
   let fullReply = '';
   let remaining = 0;
   let planResult = 'free';
+  const streamFilter = createProfileUpdateStreamFilter();
+  const emitChunk = (raw: string) => {
+    const safe = streamFilter.push(raw);
+    if (safe) {
+      fullReply += safe;
+      onChunk(safe);
+    }
+  };
+  const finishFilter = () => {
+    const tail = streamFilter.flush();
+    if (tail) {
+      fullReply += tail;
+      onChunk(tail);
+    }
+  };
 
   if (response.body && typeof response.body.getReader === 'function') {
     const reader = response.body.getReader();
@@ -159,11 +242,9 @@ export async function sendAIMessage(
         if (!line.startsWith('data: ')) continue;
         try {
           const data = JSON.parse(line.slice(6));
-          if (data.delta) {
-            fullReply += data.delta;
-            onChunk(data.delta);
-          }
+          if (data.delta) emitChunk(data.delta);
           if (data.done) {
+            finishFilter();
             remaining = data.remainingMessages ?? 0;
             planResult = data.plan ?? 'free';
             onComplete?.(remaining, planResult);
@@ -175,11 +256,9 @@ export async function sendAIMessage(
     if (buffer.startsWith('data: ')) {
       try {
         const data = JSON.parse(buffer.slice(6));
-        if (data.delta) {
-          fullReply += data.delta;
-          onChunk(data.delta);
-        }
+        if (data.delta) emitChunk(data.delta);
         if (data.done) {
+          finishFilter();
           remaining = data.remainingMessages ?? 0;
           planResult = data.plan ?? 'free';
           onComplete?.(remaining, planResult);
@@ -193,11 +272,9 @@ export async function sendAIMessage(
       if (!line.startsWith('data: ')) continue;
       try {
         const data = JSON.parse(line.slice(6));
-        if (data.delta) {
-          fullReply += data.delta;
-          onChunk(data.delta);
-        }
+        if (data.delta) emitChunk(data.delta);
         if (data.done) {
+          finishFilter();
           remaining = data.remainingMessages ?? 0;
           planResult = data.plan ?? 'free';
           onComplete?.(remaining, planResult);
@@ -206,7 +283,8 @@ export async function sendAIMessage(
     }
   }
 
-  return { reply: fullReply, remainingMessages: remaining, plan: planResult };
+  finishFilter();
+  return { reply: stripProfileUpdateTags(fullReply), remainingMessages: remaining, plan: planResult };
 }
 
 export async function loadConversationHistory(sessionId: string): Promise<AIServiceMessage[]> {

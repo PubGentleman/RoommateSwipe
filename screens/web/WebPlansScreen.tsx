@@ -28,11 +28,15 @@ const RENTER_INCLUDES = [
 export default function WebPlansScreen() {
   const navigation = useNavigation<any>();
   const { user, activeMode, completeOnboardingStep } = useAuth() as any;
-  const isHost = activeMode === 'host'
-    || user?.role === 'host'
-    || user?.role === 'agent'
-    || user?.role === 'company'
-    || !!user?.hostType;
+  const isHost = (() => {
+    const u = user as any;
+    const role = u?.role;
+    const hostType = u?.hostType;
+    if (hostType === 'company' || role === 'company' || hostType === 'agent' || role === 'agent') return true;
+    const mode = activeMode ?? u?.activeMode;
+    if (role === 'host') return mode !== 'renter';
+    return mode === 'host';
+  })();
   const inOnboarding = user?.onboardingStep === 'plan';
   const [busy, setBusy] = useState(false);
 

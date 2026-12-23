@@ -74,6 +74,8 @@ export default function WebRoommateDetailScreen() {
   const [breakdown, setBreakdown] = useState<CompatibilityBreakdown | null>(null);
   const [busy, setBusy] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [sentAction, setSentAction] = useState<'none' | 'like' | 'super_interest' | 'matched'>('none');
+  const [whyOpen, setWhyOpen] = useState(false);
 
   const renterAccess = useRenterAccess();   // paid renter plans; inert while RENTER_PAYWALL_ENABLED is OFF
   const isPremium = useMemo(() => {
@@ -111,6 +113,23 @@ export default function WebRoommateDetailScreen() {
   }, [userId, me?.id, isPremium]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let alive = true;
+    if (!me?.id || !userId || me.id === userId) return;
+    (async () => {
+      try {
+        const [{ data: mRow }, { data: cRow }] = await Promise.all([
+          supabase.from('matches').select('id, status').or(`and(user_id_1.eq.${me.id},user_id_2.eq.${userId}),and(user_id_1.eq.${userId},user_id_2.eq.${me.id})`).eq('status', 'matched').limit(1).maybeSingle(),
+          supabase.from('interest_cards').select('action, status').eq('sender_id', me.id).eq('recipient_id', userId).in('action', ['like', 'super_interest']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        ]);
+        if (!alive) return;
+        if (mRow) setSentAction('matched');
+        else if (cRow?.action === 'super_interest') setSentAction('super_interest');
+        else if (cRow?.action === 'like') setSentAction('like');
+      } catch { /* non-fatal */ }
+    })();
+    return () => { alive = false; };
+  }, [me?.id, userId]);
 
   const onLike = async () => {
     if (!me || !userId || busy) return;
@@ -118,6 +137,7 @@ export default function WebRoommateDetailScreen() {
     try {
       const result: any = await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
       const match = result?.matchPromise ? await result.matchPromise : null;
+      setSentAction(match ? 'matched' : 'like');
       notify(match ? "It's a match! You can message each other now." : 'Interest sent!');
       notifySidebarRefresh();
     } catch (e: any) { notify(e?.message || 'Could not send'); }
@@ -138,6 +158,7 @@ export default function WebRoommateDetailScreen() {
     try {
       // The % shown in the badge (only rendered when breakdown exists), stored on the Super Interest card (draft 136).
       const r = await sendSuperInterest(me.id, userId, breakdown ? breakdown.overallScore : null);
+      setSentAction('super_interest');
       notify(r.spentFrom === 'already_sent' ? 'You already sent this person a Super Interest.' : 'Super interest sent!');
     }
     catch (e: any) { notify(e?.message || 'Could not send Super Interest.'); }
@@ -252,7 +273,15 @@ export default function WebRoommateDetailScreen() {
   /* ===== Left column: photo, thumbs, actions ===== */
   const photoColumn = (
     <View style={isTwoCol ? { width: 400, position: ('sticky' as any), top: 96 } : undefined}>
-      <Pressable onPress={() => navigation.goBack()} style={s.backLink}>
+      <Pressable
+        onPress={() => {
+          try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebRoommates' as any); }
+          catch { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }
+        }}
+        style={s.backLink}
+        accessibilityRole="button"
+        accessibilityLabel="Back to Roommates"
+      >
         <Feather name="arrow-left" size={16} color={C.ink2} />
         <Text style={s.backLinkText}>Back to Roommates</Text>
       </Pressable>
@@ -299,18 +328,31 @@ export default function WebRoommateDetailScreen() {
         <Pressable onPress={onPass} disabled={busy} style={s.actionCircle} accessibilityLabel="Pass">
           <Feather name="x" size={20} color={C.ink2} />
         </Pressable>
-        <Pressable onPress={onLike} disabled={busy} style={s.btnInterested} accessibilityLabel="I'm Interested">
-          <Feather name="heart" size={18} color="#fff" />
-          <Text style={s.btnInterestedText}>I'm Interested</Text>
+        <Pressable
+          onPress={onLike}
+          disabled={busy || sentAction === 'like' || sentAction === 'super_interest' || sentAction === 'matched'}
+          style={[s.btnInterested, (sentAction === 'like' || sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.72 }]}
+          accessibilityLabel={sentAction === 'matched' ? 'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : "I'm Interested"}
+        >
+          <Feather name={sentAction === 'none' ? 'heart' : 'check'} size={18} color="#fff" />
+          <Text style={s.btnInterestedText}>
+            {sentAction === 'matched' ? 'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : "I'm Interested"}
+          </Text>
         </Pressable>
         <Pressable onPress={onMessage} style={s.actionCircle} accessibilityLabel="Message">
           <Feather name="message-circle" size={20} color={C.ink2} />
         </Pressable>
       </View>
 
-      <Pressable onPress={onSuper} disabled={busy} style={s.superBtn}>
-        <Feather name="star" size={14} color="#3B82F6" />
-        <Text style={s.superBtnText}>Send Super Interest</Text>
+      <Pressable
+        onPress={onSuper}
+        disabled={busy || sentAction === 'super_interest' || sentAction === 'matched'}
+        style={[s.superBtn, (sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}
+      >
+        <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={14} color="#3B82F6" />
+        <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}</Text>
       </Pressable>
 
       {userId && me?.id && me.id !== userId && (me as any)?.role === 'renter' && (target?.user as any)?.role !== 'host' ? (
@@ -460,15 +502,58 @@ export default function WebRoommateDetailScreen() {
 
       {/* AI buttons */}
       <View style={s.aiBtnRow}>
-        <Pressable style={s.btnAi}>
+        <Pressable
+          style={s.btnAi}
+          accessibilityRole="button"
+          accessibilityLabel="Why this match?"
+          testID="roommate-why-match"
+          onPress={() => setWhyOpen((v) => !v)}
+        >
           <Feather name="zap" size={14} color={C.primary} />
           <Text style={s.btnAiText}>Why this match?</Text>
         </Pressable>
-        <Pressable style={s.btnAi}>
+        <Pressable
+          style={s.btnAi}
+          accessibilityRole="button"
+          accessibilityLabel={`Ask AI about ${firstName}`}
+          testID="roommate-ask-ai"
+          onPress={() => {
+            const prompt = `Tell me about my compatibility with ${displayNameOf(user, firstName)} as a potential roommate and what questions I should ask them.`;
+            try { navigation.navigate('WebAIAssistant' as any, { initialPrompt: prompt, aboutUserId: userId }); }
+            catch { notify('Could not open Pi assistant.'); }
+          }}
+        >
           <Feather name="cpu" size={14} color={C.primary} />
           <Text style={s.btnAiText} numberOfLines={1}>Ask AI about {firstName}</Text>
         </Pressable>
       </View>
+      {whyOpen ? (
+        <View testID="roommate-why-panel" style={{ marginTop: 12 }}>
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>Why this match</Text>
+            <Pressable onPress={() => setWhyOpen(false)} accessibilityRole="button" accessibilityLabel="Close match breakdown">
+              <Feather name="x" size={16} color={C.ink3} />
+            </Pressable>
+          </View>
+          {breakdown && breakdown.categories?.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 13, color: C.ink2 }}>
+                Overall compatibility: <Text style={{ fontWeight: '800', color: matchColor }}>{score}% ({matchLabel(score)})</Text>
+              </Text>
+              {breakdown.categories.map((cat, idx) => (
+                <View key={`${cat.label || idx}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <Text style={{ fontSize: 13, color: C.ink, flex: 1 }}>{cat.label}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: STATUS_COLOR[cat.status] || C.ink2 }}>{Math.round(cat.score)}%</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={{ fontSize: 13, color: C.ink3 }}>Add more lifestyle details in your profile to see a full compatibility breakdown with {firstName}.</Text>
+          )}
+        </Card>
+        </View>
+      ) : null}
     </View>
   );
 

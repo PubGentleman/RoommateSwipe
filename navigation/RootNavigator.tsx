@@ -704,6 +704,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
+            <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
+            <Stack.Screen name="WebContact" component={WebContactScreen} />
             <Stack.Screen name="WebPlans" component={WebPlansScreen} />
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />

@@ -143,8 +143,9 @@ export default function WebMyGroupScreen() {
           ))}
         </View>
 
-        <Card style={{ marginBottom: 16 }}>
-          <H3>Members</H3>
+        {tab === 'members' ? (
+        <View testID="my-group-members-panel"><Card style={{ marginBottom: 16 }}>
+          <H3>Members ({members.length})</H3>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
             {members.map((m, i) => {
               const name = displayNameOf(m.user, '') || (m.user_id === user?.id ? 'You' : 'Member');
@@ -169,8 +170,23 @@ export default function WebMyGroupScreen() {
               </Text>
             </View>
           ) : null}
-        </Card>
+        </Card></View>
+        ) : (
+        <View testID="my-group-overview-panel"><Card style={{ marginBottom: 16 }}>
+          <H3>Group summary</H3>
+          <Sub style={{ marginTop: 6 }}>
+            {members.length} {members.length === 1 ? 'member' : 'members'}
+            {pendingInvites.length > 0 ? ` · ${pendingInvites.length} pending ${pendingInvites.length === 1 ? 'invite' : 'invites'}` : ''}
+            {group.move_in_date ? ` · Target move-in ${fmtMoveIn(group.move_in_date)}` : ''}
+          </Sub>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <Button label={`View members (${members.length})`} variant="outline" onPress={() => setTab('members')} />
+            <Button label="Apartment shortlist" variant="outline" onPress={() => navigation.navigate('WebApartmentGroup' as any, { groupId: group.id })} />
+          </View>
+        </Card></View>
+        )}
 
+        {tab === 'overview' ? (
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
           <Card style={{ flex: 1, minWidth: 320 }}>
             <H3>Find a place together</H3>
@@ -190,6 +206,7 @@ export default function WebMyGroupScreen() {
             </View>
           </Card>
         </View>
+        ) : null}
       </ScrollView>
     </WebPage>
   );

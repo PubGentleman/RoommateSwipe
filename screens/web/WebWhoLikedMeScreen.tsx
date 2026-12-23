@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
+import { supabase } from '../../lib/supabase';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
@@ -24,6 +25,7 @@ type Like = {
   blurred: boolean;
   grad: [string, string];
   senderId?: string;
+  isSuper?: boolean;
 };
 
 const PALETTE: [string, string][] = [
@@ -56,8 +58,16 @@ export default function WebWhoLikedMeScreen() {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await withTimeout(getReceivedInterestCards(user.id), 10000, 'likes');
-      const rows = data || [];
+      const [data, matchRes] = await Promise.all([
+        withTimeout(getReceivedInterestCards(user.id), 10000, 'likes'),
+        supabase.from('matches').select('user_id_1, user_id_2').or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`).eq('status', 'matched'),
+      ]);
+      const matchedIds = new Set<string>();
+      for (const m of (matchRes?.data || [])) {
+        if (m.user_id_1 === user.id && m.user_id_2) matchedIds.add(String(m.user_id_2));
+        else if (m.user_id_2 === user.id && m.user_id_1) matchedIds.add(String(m.user_id_1));
+      }
+      const rows = (data || []).filter((c: any) => !c.sender_id || !matchedIds.has(String(c.sender_id)));
       const mapped: Like[] = rows.map((c: any) => {
         const name = displayNameOf(c.sender, 'Someone');
         const age = c.sender?.age;
@@ -72,6 +82,7 @@ export default function WebWhoLikedMeScreen() {
           blurred: false,
           grad: gradFor(c.sender_id || c.id),
           senderId: c.sender_id,
+          isSuper: c.action === 'super_interest',
         };
       });
       setLikes(mapped);
@@ -126,7 +137,17 @@ export default function WebWhoLikedMeScreen() {
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 20 }}>
             {display.map((l) => (
-              <Pressable key={l.id} style={s.card}>
+              <Pressable
+                key={l.id}
+                style={s.card}
+                accessibilityRole="button"
+                accessibilityLabel={`View profile for ${l.name}`}
+                onPress={() => {
+                  if (!l.blurred && l.senderId) {
+                    try { nav.navigate('WebRoommateDetail' as any, { userId: l.senderId }); } catch { /* no-op */ }
+                  }
+                }}
+              >
                 <View style={[s.cover, l.blurred ? ({ filter: 'blur(12px)' } as any) : null]}>
                   <Avatar initials={l.initials} size={80} gradient={l.grad} />
                 </View>
@@ -135,6 +156,11 @@ export default function WebWhoLikedMeScreen() {
                     <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }} numberOfLines={1}>{l.name}</Text>
                     {l.match > 0 ? <Badge variant="success">{l.match}%</Badge> : null}
                   </View>
+                  {l.isSuper ? (
+                    <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
+                      <Badge variant="info">Super Interest</Badge>
+                    </View>
+                  ) : null}
                   <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>
                   {l.blurred ? (
                     <Button label="Unlock with Elite" onPress={() => { try { nav.navigate('WebPlans' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />

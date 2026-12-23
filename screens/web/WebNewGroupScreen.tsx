@@ -33,7 +33,10 @@ export default function WebNewGroupScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => {
+    try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebGroups' as any); }
+    catch { try { navigation.navigate('WebGroups' as any); } catch { /* no-op */ } }
+  };
 
   const onCreate = async () => {
     setError(null);

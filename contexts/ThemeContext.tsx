@@ -15,6 +15,8 @@ interface ThemeContextType {
   theme: ThemeColors;
   isDark: boolean;
   colorScheme: ResolvedTheme;
+  /** Raw OS/device color scheme ('light' | 'dark'), independent of user override. */
+  systemColorScheme: ResolvedTheme;
   /** false until the saved preference has been read (avoid a flash of the wrong theme). */
   loaded: boolean;
 }
@@ -26,14 +28,35 @@ const ThemeContext = createContext<ThemeContextType>({
   theme: Colors.dark,
   isDark: true,
   colorScheme: 'dark',
+  systemColorScheme: 'light',
   loaded: false,
 });
 
 export const useThemeContext = () => useContext(ThemeContext);
 export const useThemePreference = () => useContext(ThemeContext);
 
+function readWebSystemScheme(fallback: string | null | undefined): ResolvedTheme {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { /* ignore */ }
+  }
+  return fallback === 'light' ? 'light' : 'dark';
+}
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPreference?: ThemePreference }> = ({ children, initialPreference }) => {
-  const systemScheme = useColorScheme();
+  const rnSystemScheme = useColorScheme();
+  const [webSystemScheme, setWebSystemScheme] = useState<ResolvedTheme>(() => readWebSystemScheme(rnSystemScheme));
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => setWebSystemScheme(mq.matches ? 'dark' : 'light');
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    return undefined;
+  }, []);
+  const systemColorScheme: ResolvedTheme = Platform.OS === 'web' ? webSystemScheme : (rnSystemScheme === 'light' ? 'light' : 'dark');
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(initialPreference ?? DEFAULT_THEME_PREFERENCE);
   const [loaded, setLoaded] = useState(!!initialPreference);
 
@@ -49,15 +72,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPrefere
     void saveThemePreference(pref);
   }, []);
 
-  const colorScheme = resolveTheme(themePreference, systemScheme);
+  const colorScheme = resolveTheme(themePreference, systemColorScheme);
   const isDark = colorScheme === 'dark';
   const theme = isDark ? Colors.dark : Colors.light;
 
   // Web: drive the CSS variables the web shell palette reads (dark mode on web).
   useEffect(() => { if (Platform.OS === 'web') applyWebTheme(colorScheme); }, [colorScheme]);
 
-  const value = useMemo(() => ({ themePreference, setThemePreference, theme, isDark, colorScheme, loaded }),
-    [themePreference, setThemePreference, theme, isDark, colorScheme, loaded]);
+  const value = useMemo(() => ({ themePreference, setThemePreference, theme, isDark, colorScheme, systemColorScheme, loaded }),
+    [themePreference, setThemePreference, theme, isDark, colorScheme, systemColorScheme, loaded]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

@@ -5,6 +5,7 @@ import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
+import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
@@ -124,10 +125,7 @@ function MessagesShell({ isHost, children }: { isHost: boolean; children: React.
 export default function WebMessagesScreen() {
   const { user } = useAuth();
   const nav = useNavigation<any>();
-  const isHost = useMemo(() => {
-    const r = (user as any)?.role;
-    return r === 'host' || r === 'agent' || r === 'company';
-  }, [user]);
+  const isHost = useMemo(() => isHostSide(resolveAppRole(user as any)), [user]);
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [convLoading, setConvLoading] = useState(true);

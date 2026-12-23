@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, Lead, Btn } from './marketing/_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 import { PENDING_REFERRAL_KEY, normalizeReferralCode } from '../../utils/referralLink';
 
 /**
@@ -29,6 +30,7 @@ export default function WebReferralInviteScreen() {
   }, [code, user?.id]);
 
   const go = (key: string, params?: any) => { try { navigation.navigate(key, params); } catch { /* no-op */ } };
+  const appHome = user ? (ROLE_HOME_WEB[resolveAppRole(user as any)] || 'WebExplore') : 'WebHome';
   if (Platform.OS !== 'web') return null;
   return (
     <MarketingShell>
@@ -45,7 +47,7 @@ export default function WebReferralInviteScreen() {
                 Invite code: {code}
               </Text>
               {user ? (
-                <Btn label="Continue to Rhome" onPress={() => go('WebHome')} />
+                <Btn label="Continue to Rhome" onPress={() => go(appHome)} />
               ) : (
                 <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                   <Btn label="Sign up" onPress={() => go('WebSignUp', { ref: code })} disabled={!saved} />
@@ -59,7 +61,7 @@ export default function WebReferralInviteScreen() {
               <Lead style={{ maxWidth: 520, textAlign: 'center', marginBottom: 28 }}>
                 Check the link your friend sent, or sign up without an invite code.
               </Lead>
-              <Btn label={user ? 'Continue to Rhome' : 'Sign up'} onPress={() => go(user ? 'WebHome' : 'WebSignUp')} />
+              <Btn label={user ? 'Continue to Rhome' : 'Sign up'} onPress={() => go(user ? appHome : 'WebSignUp')} />
             </>
           )}
         </View>

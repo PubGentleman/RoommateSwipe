@@ -5,6 +5,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { C, R, Card, Badge, Button, Avatar, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 import {
   getReceivedInterestCards,
   getSentInterestCards,
@@ -54,12 +55,18 @@ export default function WebMyInterestsScreen() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [r, s] = await Promise.all([
+      const [r, s, matchRes] = await Promise.all([
         getReceivedInterestCards(user.id),
         getSentInterestCards(user.id),
+        supabase.from('matches').select('user_id_1, user_id_2').or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`).eq('status', 'matched'),
       ]);
+      const matchedIds = new Set<string>();
+      for (const m of (matchRes?.data || [])) {
+        if (m.user_id_1 === user.id && m.user_id_2) matchedIds.add(String(m.user_id_2));
+        else if (m.user_id_2 === user.id && m.user_id_1) matchedIds.add(String(m.user_id_1));
+      }
       setReceived(
-        (r || []).map((c: any): Card => {
+        (r || []).filter((c: any) => !c.sender_id || !matchedIds.has(String(c.sender_id))).map((c: any): Card => {
           const name = displayNameOf(c.sender, 'Someone');
           return {
             id: c.id,

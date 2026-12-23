@@ -14,6 +14,7 @@ export default function WebNewPasswordScreen() {
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const rules: Rule[] = useMemo(() => ([
@@ -61,8 +62,14 @@ export default function WebNewPasswordScreen() {
               secureTextEntry={!show}
               autoCapitalize="none"
             />
-            <Pressable onPress={() => setShow((v) => !v)} style={s.eyeBtn} hitSlop={8}>
-              <Feather name={show ? 'slash' : 'eye'} size={16} color={C.ink3} />
+            <Pressable
+              onPress={() => setShow((v) => !v)}
+              style={s.eyeBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={show ? 'Hide new password' : 'Show new password'}
+            >
+              <Feather name={show ? 'eye-off' : 'eye'} size={16} color={C.ink3} />
             </Pressable>
           </View>
 
@@ -87,18 +94,19 @@ export default function WebNewPasswordScreen() {
               placeholder="••••••••"
               placeholderTextColor={C.ink4}
               style={s.input}
-              secureTextEntry={!show}
+              secureTextEntry={!showConfirm}
               autoCapitalize="none"
+              accessibilityLabel="Confirm password"
             />
-            {confirm.length > 0 ? (
-              <View style={s.eyeBtn}>
-                <Feather
-                  name={matches ? 'check' : 'x'}
-                  size={16}
-                  color={matches ? C.success : C.error}
-                />
-              </View>
-            ) : null}
+            <Pressable
+              onPress={() => setShowConfirm((v) => !v)}
+              style={s.eyeBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+            >
+              <Feather name={showConfirm ? 'eye-off' : 'eye'} size={16} color={C.ink3} />
+            </Pressable>
           </View>
           {confirm.length > 0 && !matches ? (
             <Text style={s.errorText}>Passwords don't match</Text>

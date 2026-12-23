@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
-import { supabase } from '../../lib/supabase';
+import { isValidEmailFormat } from '../../utils/signupValidation';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
@@ -31,14 +31,18 @@ export default function WebLoginScreen() {
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const onLogin = async () => {
-    if (!email.trim() || !password.trim()) { notify('Enter your email and password'); return; }
+    setErrorMsg(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password.trim()) { setErrorMsg('Enter your email and password.'); return; }
+    if (!isValidEmailFormat(trimmedEmail)) { setErrorMsg('Enter a valid email address.'); return; }
     setBusy(true);
     try {
-      await login(email.trim(), password);
+      await login(trimmedEmail, password);
     } catch (e: any) {
-      notify(e?.message || 'Could not sign in');
+      setErrorMsg(e?.message || 'Invalid email or password.');
     } finally {
       setBusy(false);
     }
@@ -59,7 +63,7 @@ export default function WebLoginScreen() {
                 <Text style={s.lbl}>Email</Text>
                 <TextInput
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(v) => { setEmail(v); if (errorMsg) setErrorMsg(null); }}
                   placeholder="you@example.com"
                   placeholderTextColor={C.ink3}
                   autoCapitalize="none"
@@ -72,7 +76,7 @@ export default function WebLoginScreen() {
                 <View style={s.pwWrap}>
                   <TextInput
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(v) => { setPassword(v); if (errorMsg) setErrorMsg(null); }}
                     placeholder="••••••••"
                     placeholderTextColor={C.ink3}
                     secureTextEntry={!showPassword}
@@ -87,23 +91,16 @@ export default function WebLoginScreen() {
                   </Pressable>
                 </View>
               </View>
+              {errorMsg ? (
+                <Text accessibilityRole="alert" testID="login-error" style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{errorMsg}</Text>
+              ) : null}
               <Pressable
-                onPress={async () => {
-                  const e = email.trim().toLowerCase();
-                  if (!e) { notify('Enter your email above first'); return; }
-                  try {
-                    const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
-                      ? `${window.location.origin}/auth/new-password`
-                      : undefined;
-                    const { error } = await supabase.auth.resetPasswordForEmail(
-                      e,
-                      redirectTo ? { redirectTo } : undefined,
-                    );
-                    if (error) throw error;
-                    notify('Reset link sent — check your email');
-                  } catch (err: any) { notify(err?.message || 'Could not send reset link'); }
+                onPress={() => {
+                  try { navigation.navigate('WebForgotPassword' as any, email.trim() ? { email: email.trim() } : undefined); }
+                  catch { notify('Could not open password reset page'); }
                 }}
                 style={{ alignSelf: 'flex-end' }}
+                accessibilityRole="link"
               >
                 <Text accessibilityRole="link" style={{ color: AA.primaryText, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
               </Pressable>

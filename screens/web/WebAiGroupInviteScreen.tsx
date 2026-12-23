@@ -1,85 +1,71 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { C, R, WebPage } from './_shell';
-import { notify, confirmAction } from './_actions';
-
-type Member = {
-  initial: string;
-  name: string;
-  detail: string;
-  gradient: [string, string];
-};
-
-const MEMBERS: Member[] = [
-  { initial: 'A', name: 'Alex Rivera', detail: 'Early bird · Cleanliness 8/10', gradient: ['#667EEA', '#764BA2'] },
-  { initial: 'J', name: 'Jordan Kim', detail: 'Night owl · Cleanliness 7/10', gradient: ['#F59E0B', '#EF4444'] },
-  { initial: 'S', name: 'Sam Chen', detail: 'Flexible hours · Cleanliness 9/10', gradient: ['#4ADE80', '#3B82F6'] },
-];
-
-function MemberRow({ m }: { m: Member }) {
-  return (
-    <View style={s.row}>
-      <View
-        style={[
-          s.photo,
-          { backgroundColor: m.gradient[0] },
-          Platform.OS === 'web'
-            ? ({ backgroundImage: `linear-gradient(135deg, ${m.gradient[0]}, ${m.gradient[1]})` } as any)
-            : null,
-        ]}
-      >
-        <Text style={s.photoText}>{m.initial}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.name}>{m.name}</Text>
-        <Text style={s.detail}>{m.detail}</Text>
-      </View>
-    </View>
-  );
-}
+import React, { useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { C, R, Button, WebPage } from './_shell';
+import { supabase } from '../../lib/supabase';
 
 export default function WebAiGroupInviteScreen() {
   const navigation = useNavigation<any>();
-  const onAccept = () => {
-    notify('Joined the group — we\u2019ll find apartments that work for everyone');
-    try { navigation.navigate('WebGroups' as any); } catch { /* no-op */ }
-  };
-  const onDecline = () => {
-    if (confirmAction('Decline this group invite?')) {
-      notify('Invite declined');
-      try { navigation.goBack(); } catch { /* no-op */ }
-    }
-  };
+  const route = useRoute<any>();
+  const inviteId: string | undefined = route?.params?.id || route?.params?.groupId;
+  const [loading, setLoading] = useState(true);
+  const [group, setGroup] = useState<any | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (!inviteId) { setLoading(false); return; }
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('preformed_groups')
+          .select('id, name, city, status')
+          .eq('id', inviteId)
+          .maybeSingle();
+        if (alive) setGroup(data || null);
+      } catch {
+        if (alive) setGroup(null);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [inviteId]);
+
+  const goGroups = () => { try { navigation.navigate('WebGroups' as any); } catch { /* no-op */ } };
+
+  if (loading) {
+    return (
+      <WebPage>
+        <View style={s.center}><ActivityIndicator color={C.primary} /></View>
+      </WebPage>
+    );
+  }
+
+  if (!group) {
+    return (
+      <WebPage>
+        <View style={s.center} testID="ai-invite-not-found">
+          <Text style={s.title}>Invite not found</Text>
+          <Text style={s.sub}>This group invite link may have expired or is no longer available.</Text>
+          <Button label="Back to Groups" onPress={goGroups} style={{ marginTop: 20 }} />
+        </View>
+      </WebPage>
+    );
+  }
 
   return (
     <WebPage>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 520 }}
-      >
-        <View style={s.labelRow}>
-          <Text style={[s.zap, { color: C.primary }]}>⚡</Text>
-          <Text style={[s.label, { color: C.primary }]}>PI MATCHED YOU</Text>
-        </View>
-
-        <Text style={s.title}>You&rsquo;ve been invited to a group</Text>
-
-        <View style={s.members}>
-          {MEMBERS.map((m) => <MemberRow key={m.name} m={m} />)}
-        </View>
-
-        <Text style={s.message}>
-          AI matched you based on lifestyle compatibility. Once everyone accepts, we&rsquo;ll find apartments that work for your whole group.
-        </Text>
-
-        <View style={{ flex: 1 }} />
-
-        <Pressable style={s.acceptBtn} onPress={onAccept}>
-          <Text style={s.acceptText}>Join Group</Text>
-        </Pressable>
-        <Pressable style={s.declineBtn} onPress={onDecline}>
-          <Text style={s.declineText}>No thanks</Text>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+        <Text style={s.label}>PI MATCHED GROUP</Text>
+        <Text style={s.title}>{group.name || 'Roommate group'}</Text>
+        {group.city ? <Text style={s.sub}>{group.city}</Text> : null}
+        <Button
+          label="Open invite"
+          onPress={() => { try { navigation.navigate('WebPiInvite' as any, { id: group.id }); } catch { goGroups(); } }}
+          style={{ marginTop: 24 }}
+        />
+        <Pressable onPress={goGroups} style={{ marginTop: 12, paddingVertical: 12, alignItems: 'center' }}>
+          <Text style={{ color: C.ink3, fontWeight: '600' }}>Back to Groups</Text>
         </Pressable>
       </ScrollView>
     </WebPage>
@@ -87,32 +73,8 @@ export default function WebAiGroupInviteScreen() {
 }
 
 const s = StyleSheet.create({
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  zap: { fontSize: 14 },
-  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-  title: { fontSize: 24, fontWeight: '800', color: C.ink, marginBottom: 28, letterSpacing: -0.4 },
-
-  members: { flexDirection: 'column', gap: 12, marginBottom: 24 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
-    borderRadius: R.lg, padding: 14,
-  },
-  photo: {
-    width: 48, height: 48, borderRadius: 24,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  photoText: { color: '#fff', fontWeight: '700', fontSize: 18 },
-  name: { fontSize: 16, fontWeight: '700', color: C.ink },
-  detail: { fontSize: 13, color: C.ink2, marginTop: 2 },
-
-  message: { fontSize: 14, color: C.ink2, lineHeight: 22, textAlign: 'center', marginBottom: 28 },
-
-  acceptBtn: {
-    paddingVertical: 16, alignItems: 'center', justifyContent: 'center',
-    borderRadius: R.lg, backgroundColor: C.primary, marginBottom: 12,
-  },
-  acceptText: { fontSize: 17, fontWeight: '700', color: '#fff' },
-  declineBtn: { paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  declineText: { fontSize: 15, color: C.ink3 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, minHeight: 360 },
+  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5, color: C.primary, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' },
+  sub: { fontSize: 14, color: C.ink3, textAlign: 'center', maxWidth: 380, lineHeight: 20 },
 });

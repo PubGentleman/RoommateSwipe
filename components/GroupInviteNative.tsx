@@ -118,7 +118,9 @@ export function NativeGroupInviteCard({ message, viewerId, otherUserId, status: 
     <View style={[s.card, { borderColor: theme.border, backgroundColor: theme.card, alignSelf: message.senderId === viewerId ? 'flex-end' : 'flex-start' }]}>
       <Text style={s.kicker}>GROUP INVITE</Text>
       <Text style={[s.title, { color: theme.text }]}>{md.groupName || card?.name || 'Roommate group'}</Text>
-      <Text style={{ color: theme.textSecondary, marginBottom: 4 }}>{message.content || message.text}</Text>
+      <Text style={{ color: theme.textSecondary, marginBottom: 4 }}>
+        {isInviter ? `You invited them to join "${md.groupName || card?.name || 'this group'}"` : (message.content || message.text)}
+      </Text>
       {card ? (
         <>
           <Text style={[s.small, { color: theme.textSecondary }]}>

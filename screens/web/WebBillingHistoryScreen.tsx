@@ -102,7 +102,8 @@ export default function WebBillingHistoryScreen() {
   const hostBillingCycle = (user as any)?.hostSubscription?.billingCycle || 'monthly';
   const hostPlanLabel = (HOST_PLANS as any)[hostPlanKey]?.label;
   const renterPlanKey = sub?.plan || 'free';
-  const renterPlanLabel = String(renterPlanKey).replace(/^./, (c: string) => c.toUpperCase());
+  const isRenterFree = String(renterPlanKey).toLowerCase() === 'free' || String(renterPlanKey).toLowerCase() === 'basic' || String(renterPlanKey).toLowerCase() === 'none';
+  const renterPlanLabel = isRenterFree ? 'Free' : String(renterPlanKey).replace(/^./, (c: string) => c.toUpperCase());
 
   const planKey = isHost ? hostPlanKey : renterPlanKey;
   const planName = isHost
@@ -113,7 +114,7 @@ export default function WebBillingHistoryScreen() {
   const cancelled = isHost
     ? ((user as any)?.hostSubscription?.status === 'cancelling' || (user as any)?.hostSubscription?.status === 'cancelled')
     : sub?.cancel_at_period_end;
-  const isFreePlan = String(planKey).toLowerCase() === 'free' || String(planKey).toLowerCase() === 'none';
+  const isFreePlan = String(planKey).toLowerCase() === 'free' || String(planKey).toLowerCase() === 'basic' || String(planKey).toLowerCase() === 'none';
 
   const body = (
     <View style={s.layout}>

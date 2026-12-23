@@ -21,13 +21,19 @@ export function useModeActions() {
     if (!ok) return;
     try {
       const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+      const { setMyHostSetup } = await import('../services/accountSetupService');
+      await setMyHostSetup({ role: 'host', hostType: 'individual', lock: true });
       await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
       await updateUser({
         role: 'host', hostType: 'individual', hostTypeLockedAt: new Date().toISOString(),
         hasCompletedHostOnboarding: true, activeMode: 'host', hostSubscription: { plan: 'free', status: 'active' },
       } as any);
-    } catch { /* no-op */ }
-    goHome('host');
+      goHome('host');
+    } catch (e: any) {
+      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(e?.message || 'Could not switch to Host mode.');
+      }
+    }
   };
 
   const signOut = async () => {

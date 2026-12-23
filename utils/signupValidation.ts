@@ -50,6 +50,34 @@ export function birthdayProblem(birthdayIso: string, today: Date = new Date()): 
   return null;
 }
 
+export const DISPOSABLE_EMAIL_DOMAINS: ReadonlySet<string> = new Set([
+  'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org',
+  'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'pokemail.net', 'spam4.me',
+  'tempmail.com', 'temp-mail.org', 'temp-mail.io', 'tempail.com', 'tmpmail.org',
+  'tmpmail.net', '10minutemail.com', '10minutemail.net', 'throwawaymail.com',
+  'throwaway.email', 'yopmail.com', 'yopmail.fr', 'yopmail.net', 'trashmail.com',
+  'trashmail.net', 'maildrop.cc', 'fakeinbox.com', 'getnada.com', 'nada.email',
+  'dispostable.com', 'getairmail.com', 'mohmal.com', 'mailnesia.com', 'mintemail.com',
+  'mytemp.email', 'emailondeck.com', 'harakirimail.com', 'burner.kiwi', 'inboxkitten.com',
+]);
+
+export function isDisposableEmail(email: string): boolean {
+  const clean = (email || '').trim().toLowerCase();
+  const at = clean.lastIndexOf('@');
+  if (at === -1) return false;
+  const domain = clean.slice(at + 1);
+  if (!domain) return false;
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) return true;
+  for (const d of DISPOSABLE_EMAIL_DOMAINS) {
+    if (domain.endsWith('.' + d)) return true;
+  }
+  return false;
+}
+
+export function isValidEmailFormat(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim());
+}
+
 export interface SignupInput { firstName: string; lastName: string; email: string; password: string; birthday: string }
 
 /** Returns the first problem as a short user-facing message, or null when the form is valid. */
@@ -57,7 +85,8 @@ export function validateSignup(i: SignupInput, today: Date = new Date()): string
   const names = nameFieldErrors(i.firstName, i.lastName);
   if (names.firstName) return names.firstName;
   if (names.lastName) return names.lastName;
-  if (!i.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email.trim())) return 'Enter a valid email address';
+  if (!isValidEmailFormat(i.email)) return 'Enter a valid email address';
+  if (isDisposableEmail(i.email)) return 'Please use a permanent email address — disposable email domains are not allowed';
   if (i.password.length < 8) return 'Password must be at least 8 characters';
   return birthdayProblem(i.birthday, today);
 }

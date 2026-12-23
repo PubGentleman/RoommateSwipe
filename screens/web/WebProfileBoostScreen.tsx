@@ -29,7 +29,12 @@ import { EliteBoostCard } from '../../components/renterPaywall/EliteBoostCard';
 export default function WebProfileBoostScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const isRenter = (user as any)?.role === 'renter';
+  const isRenter = (() => {
+    const u = user as any;
+    if (!u) return false;
+    if (u.hostType === 'agent' || u.hostType === 'company' || u.role === 'agent' || u.role === 'company') return false;
+    return u.role === 'renter' || u.activeMode === 'renter';
+  })();
   const boostLive = isProfileBoostLive();
   const siLive = isSuperInterestLive();
   const native = Platform.OS !== 'web';

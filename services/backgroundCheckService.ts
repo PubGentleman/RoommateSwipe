@@ -40,7 +40,7 @@ export const getMyBackgroundCheck = async (userId: string): Promise<BackgroundCh
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
-    .single()
+    .maybeSingle()
 
   if (!data) return { status: 'none', identityVerified: false, criminalClear: false, checkType: 'standard' }
 
@@ -58,7 +58,7 @@ export const getUserBackgroundBadge = async (userId: string): Promise<Background
     .from('public_background_badges')
     .select('id, user_id, status, identity_verified, check_type, expires_at, created_at')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
 
   if (!data) return null
 
@@ -76,7 +76,7 @@ export const pollVerificationStatus = async (idvId: string): Promise<BackgroundC
     .from('background_checks')
     .select('id, user_id, status, provider, identity_verified, check_type, expires_at, created_at, completed_at')
     .eq('provider_inquiry_id', idvId)
-    .single()
+    .maybeSingle()
 
   if (!data) return { status: 'pending', identityVerified: false, criminalClear: false, checkType: 'standard' }
 

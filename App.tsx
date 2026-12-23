@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { getAuthUser } from './lib/authUser';
 import { AppState, StyleSheet } from "react-native";
-import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, DarkTheme, getStateFromPath as defaultGetStateFromPath } from "@react-navigation/native";
 import { navigationRef } from "./navigation/navigationRef";
 import HostRenterSearchPrompt from "./components/HostRenterSearchPrompt";
 import { hostHighMatchPushTarget } from "./supabase/functions/_shared/matching/hostAlerts.ts";
@@ -95,6 +95,21 @@ function ThemedNavigation() {
       onStateChange={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
       linking={{
         prefixes: [Linking.createURL('/'), 'rhome://'],
+        getStateFromPath: (path, options) => {
+          const [rawPathname, ...rest] = path.split('?');
+          const query = rest.length ? `?${rest.join('?')}` : '';
+          const lower = rawPathname.toLowerCase();
+          const ALIASES: Record<string, string> = {
+            '/webmyinterests': '/profile/interests',
+            '/webverificationscreen': '/verification',
+            '/profile/blocked': '/WebBlockedUsers',
+            '/profile/reports': '/WebMyReports',
+            '/plans': '/plans',
+            '/payment': '/payment',
+          };
+          const normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
+          return defaultGetStateFromPath(normalized, options);
+        },
         config: {
           screens: {
             WebHome: '',

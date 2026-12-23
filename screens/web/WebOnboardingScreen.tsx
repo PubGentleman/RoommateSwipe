@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C } from './_shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 
 const SUCCESS = '#3ECF8E';
 
@@ -37,11 +39,15 @@ const SLIDES: { key: SlideKey; headline: string; subtext: string }[] = [
 
 export default function WebOnboardingScreen() {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
   const [idx, setIdx] = React.useState(0);
   const slide = SLIDES[idx];
   const isLast = idx === SLIDES.length - 1;
 
-  const finish = () => { try { navigation.navigate('WebSignUp' as any); } catch { /* no-op */ } };
+  const finish = () => {
+    const dest = user ? (ROLE_HOME_WEB[resolveAppRole(user as any)] || 'WebExplore') : 'WebSignUp';
+    try { navigation.navigate(dest as any); } catch { /* no-op */ }
+  };
   const next = () => (isLast ? finish() : setIdx((n) => n + 1));
 
   return (

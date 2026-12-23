@@ -185,8 +185,11 @@ export default function WebExploreScreen() {
 
   const toggleQuick = (f: string) => {
     if (f === UNDER_2K_LABEL) {
-      // Never mutate advanced.maxPrice: effective max is min(userMax, 1999) while ON, userMax while OFF.
+      const turningOff = activeQuick.includes(UNDER_2K_LABEL);
       setActiveQuick((arr) => toggleUnder2kChip(arr));
+      if (turningOff) {
+        setAdvanced((a) => (a.maxPrice != null && a.maxPrice < 2000 ? { ...a, maxPrice: null } : a));
+      }
       return;
     }
     setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
@@ -478,7 +481,7 @@ export default function WebExploreScreen() {
             ))}
           </View>
           <Text style={{ fontSize: 13, color: C.ink3 }}>
-            {loadState === 'loading' ? 'Loading…' : `${filteredListings.length} results`}
+            {loadState === 'loading' ? 'Loading…' : `${filteredListings.length} ${filteredListings.length === 1 ? 'result' : 'results'}`}
           </Text>
         </View>
 

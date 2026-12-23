@@ -725,7 +725,7 @@ async function extractAndSaveProfileUpdate(
   aiResponse: string
 ): Promise<string> {
   const match = aiResponse.match(/<profile_update>([\s\S]*?)<\/profile_update>/);
-  const cleanedResponse = aiResponse.replace(/<profile_update>[\s\S]*?<\/profile_update>/, '').trim();
+  const cleanedResponse = aiResponse.replace(/<profile_update>[\s\S]*?<\/profile_update>/gi, '').replace(/<profile_update>[\s\S]*$/gi, '').trim();
   if (!match) return cleanedResponse;
 
   try {

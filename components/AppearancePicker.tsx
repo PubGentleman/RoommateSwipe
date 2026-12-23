@@ -7,7 +7,7 @@ import { MIN_TAP, MIN_TEXT } from '@/constants/tokens';
 
 /** Settings → Appearance: Light / Dark / System (default System). Saved per device. */
 export function AppearancePicker() {
-  const { theme, themePreference, setThemePreference, colorScheme } = useThemeContext();
+  const { theme, themePreference, setThemePreference, systemColorScheme } = useThemeContext();
   return (
     <View testID="appearance-picker">
       <Text style={[s.heading, { color: theme.text }]} accessibilityRole="header">Appearance</Text>
@@ -21,7 +21,7 @@ export function AppearancePicker() {
               <View style={{ flex: 1 }}>
                 <Text style={[s.label, { color: theme.text }]}>{o.label}</Text>
                 <Text style={[s.hint, { color: theme.textSecondary }]}>
-                  {o.value === 'system' ? `${o.hint} (now ${colorScheme})` : o.hint}
+                  {o.value === 'system' ? `${o.hint} (now ${systemColorScheme})` : o.hint}
                 </Text>
               </View>
               <View style={[s.radio, { borderColor: on ? theme.primary : theme.textFaint }]}>

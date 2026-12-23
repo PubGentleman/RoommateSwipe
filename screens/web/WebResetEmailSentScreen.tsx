@@ -69,7 +69,11 @@ export default function WebResetEmailSentScreen() {
 
           <Text style={s.helpRow}>
             Didn't get it? Check your spam folder or{' '}
-            <Text style={{ color: C.primary, fontWeight: '600' }} onPress={onBack}>
+            <Text
+              accessibilityRole="link"
+              style={{ color: C.primary, fontWeight: '600', textDecorationLine: 'underline' }}
+              onPress={() => { try { navigation.navigate('WebForgotPassword'); } catch { onBack(); } }}
+            >
               try a different email
             </Text>
           </Text>

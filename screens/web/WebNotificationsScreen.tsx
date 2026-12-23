@@ -30,6 +30,13 @@ const ICON_BY_TYPE: Record<string, keyof typeof Feather.glyphMap> = {
   referral: 'gift',
   system: 'bell',
   host_high_match: 'users',
+  interest_received: 'heart',
+  super_interest: 'star',
+  group_accepted: 'user-check',
+  group_removed: 'user-minus',
+  group_suggestion: 'users',
+  group_suggestion_approved: 'check-circle',
+  profile_incomplete: 'user',
 };
 
 const ROUTE_BY_TYPE: Record<string, string> = {
@@ -44,6 +51,13 @@ const ROUTE_BY_TYPE: Record<string, string> = {
   host_invite: 'WebMessages',
   host_invite_accepted: 'WebMessages',
   host_high_match: 'WebHostBrowseRenters',
+  interest_received: 'WebWhoLikedMe',
+  super_interest: 'WebWhoLikedMe',
+  group_accepted: 'WebGroups',
+  group_removed: 'WebGroups',
+  group_suggestion: 'WebGroups',
+  group_suggestion_approved: 'WebGroups',
+  profile_incomplete: 'WebProfileQuestionnaire',
 };
 
 function timeAgo(iso?: string | null): string {

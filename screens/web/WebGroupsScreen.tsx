@@ -192,7 +192,7 @@ export default function WebGroupsScreen() {
                   <Pressable testID="suggestion-approve" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, true)} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
                     <Text style={{ color: '#fff', fontWeight: '700' }}>Approve</Text>
                   </Pressable>
-                  <Pressable testID="suggestion-decline" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, false)} style={s.smallBtn}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Decline suggestion" testID="suggestion-decline" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, false)} style={s.smallBtn}>
                     <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
                   </Pressable>
                 </View>
@@ -354,7 +354,7 @@ function InviteRowCard({ inv, viewerId, busy, onJoin, onDecline }: { inv: MyInvi
           <Pressable testID="pending-invite-join" disabled={busy} onPress={onJoin} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
             <Text style={{ color: '#fff', fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>
           </Pressable>
-          <Pressable testID="pending-invite-decline" disabled={busy} onPress={onDecline} style={s.smallBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Decline invite" testID="pending-invite-decline" disabled={busy} onPress={onDecline} style={s.smallBtn}>
             <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
           </Pressable>
         </View>

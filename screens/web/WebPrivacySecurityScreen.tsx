@@ -21,9 +21,11 @@ export default function WebPrivacySecurityScreen() {
   };
 
   const onChangePassword = () => {
-    notify('Sending reset link to your email…');
     if (user?.email) {
-      supabase.auth.resetPasswordForEmail(user.email).then(({ error }) => {
+      if (!confirmAction(`Send a password reset link to ${user.email}?`)) return;
+      notify('Sending reset link to your email…');
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/auth/new-password` : undefined;
+      supabase.auth.resetPasswordForEmail(user.email, redirectTo ? { redirectTo } : undefined).then(({ error }) => {
         if (error) notify(`Error: ${error.message}`);
         else go('WebResetEmailSent');
       });

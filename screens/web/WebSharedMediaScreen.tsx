@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, ActivityIndicator, Modal, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { C } from './_shell';
 import { getConversationMedia } from '../../services/chatAttachmentService';
@@ -14,6 +14,18 @@ export default function WebSharedMediaScreen() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [viewerIdx, setViewerIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (viewerIdx === null || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewerIdx(null);
+      else if (e.key === 'ArrowRight' && items.length > 1) setViewerIdx((i) => (i === null ? null : (i + 1) % items.length));
+      else if (e.key === 'ArrowLeft' && items.length > 1) setViewerIdx((i) => (i === null ? null : (i - 1 + items.length) % items.length));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewerIdx, items.length]);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -66,7 +78,13 @@ export default function WebSharedMediaScreen() {
         ) : (
           <View style={s.grid}>
             {items.map((m, i) => (
-              <Pressable key={`${m.messageId}-${i}`} style={s.cell}>
+              <Pressable
+                key={`${m.messageId}-${i}`}
+                style={s.cell}
+                accessibilityRole="button"
+                accessibilityLabel={`Open shared photo ${i + 1} of ${items.length}`}
+                onPress={() => setViewerIdx(i)}
+              >
                 <Image
                   source={{ uri: m.thumbnailUrl || m.url }}
                   style={{ width: '100%', height: '100%' }}
@@ -77,6 +95,51 @@ export default function WebSharedMediaScreen() {
           </View>
         )}
       </View>
+      <Modal visible={viewerIdx !== null} transparent animationType="fade" onRequestClose={() => setViewerIdx(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', alignItems: 'center', justifyContent: 'center', padding: 24 }}
+          onPress={() => setViewerIdx(null)}
+        >
+          <Pressable
+            onPress={(e: any) => { e?.stopPropagation?.(); setViewerIdx(null); }}
+            accessibilityRole="button"
+            accessibilityLabel="Close photo viewer"
+            style={{ position: 'absolute', top: 20, right: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>×</Text>
+          </Pressable>
+          {viewerIdx !== null && items[viewerIdx] ? (
+            <Pressable onPress={(e: any) => e?.stopPropagation?.()} style={{ maxWidth: 820, width: '100%', alignItems: 'center' }}>
+              <Image
+                source={{ uri: items[viewerIdx].url || items[viewerIdx].thumbnailUrl }}
+                style={{ width: '100%', height: 540, borderRadius: 8 }}
+                resizeMode="contain"
+              />
+              {items.length > 1 ? (
+                <View style={{ flexDirection: 'row', gap: 16, marginTop: 16, alignItems: 'center' }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous photo"
+                    onPress={() => setViewerIdx((i) => (i === null ? null : (i - 1 + items.length) % items.length))}
+                    style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>← Prev</Text>
+                  </Pressable>
+                  <Text style={{ color: '#fff', fontSize: 13 }}>{viewerIdx + 1} / {items.length}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Next photo"
+                    onPress={() => setViewerIdx((i) => (i === null ? null : (i + 1) % items.length))}
+                    style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>Next →</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </Pressable>
+          ) : null}
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }

@@ -6,6 +6,7 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getUserPreformedGroup } from '../../services/preformedGroupService';
+import { getUserGroups } from '../../services/groupService';
 import { getShortlistWithVotes, castVote, ShortlistItemWithVotes } from '../../services/groupVotingService';
 
 const GRADS: [string, string][] = [
@@ -52,6 +53,14 @@ export default function WebApartmentGroupScreen() {
         const myGroup = await getUserPreformedGroup(user.id);
         gid = myGroup?.id;
         setGroupName(myGroup?.name || '');
+      }
+      if (!gid) {
+        const myGroups = await getUserGroups(user.id).catch(() => [] as any[]);
+        const first = Array.isArray(myGroups) ? myGroups[0] : null;
+        if (first?.id) {
+          gid = first.id;
+          setGroupName(first.name || '');
+        }
       }
       setGroupId(gid);
       if (!gid) {

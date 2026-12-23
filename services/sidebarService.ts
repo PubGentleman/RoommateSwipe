@@ -36,8 +36,19 @@ export function hostListingLimit(user: any): number | null {
   } catch { return null; }
 }
 
+export function canLoadHostAnalytics(user: any): boolean {
+  if (!user?.id) return false;
+  const role = String(user.role || '');
+  const hostType = String(user.hostType || user.host_type || '');
+  const hasServerHostRole = role === 'host' || role === 'agent' || role === 'company';
+  if (!hasServerHostRole) return false;
+  if (hostType === 'agent' || hostType === 'company' || role === 'agent' || role === 'company') return true;
+  return user.activeMode !== 'renter';
+}
+
 export async function loadHostWeek(user: any): Promise<HostWeekData> {
   if (!user?.id) return { activeListings: null, listingLimit: null, newApplications: null, unreadMessages: null, listingViews: null, viewsDays: null };
+  const allowAnalytics = canLoadHostAnalytics(user);
   const [active, apps, convs, analytics] = await Promise.all([
     orNull(countActiveListings(user.id)),
     orNull(interestCardsForHost(user.id).then((c) => countNewApplications(c as any[]))),
@@ -46,7 +57,7 @@ export async function loadHostWeek(user: any): Promise<HostWeekData> {
       getHostConversations(user.id).catch(() => [] as any[]),
       getConversations(user.id),
     ]).then(([groups, direct]) => sumUnread(groups as any[]) + sumUnread(direct as any[]))),
-    orNull(loadHostAnalytics(7)),
+    allowAnalytics ? orNull(loadHostAnalytics(7)) : Promise.resolve(null),
   ]);
   return {
     activeListings: active,

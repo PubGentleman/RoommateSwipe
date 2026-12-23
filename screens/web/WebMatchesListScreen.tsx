@@ -72,7 +72,7 @@ export default function WebMatchesListScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <H2>Matches</H2>
-        <Sub>{loading ? 'Loading…' : `${newMatches.length} new ${newMatches.length === 1 ? 'match' : 'matches'} · ${conversations.length} active conversations`}</Sub>
+        <Sub>{loading ? 'Loading…' : `${convos.length} ${convos.length === 1 ? 'match' : 'matches'} · ${newMatches.length} awaiting first message · ${conversations.length} active ${conversations.length === 1 ? 'conversation' : 'conversations'}`}</Sub>
 
         {loading ? (
           <View style={{ paddingVertical: 48, alignItems: 'center' }}>

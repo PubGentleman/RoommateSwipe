@@ -11,6 +11,7 @@ import { AppearancePicker } from '../../components/AppearancePicker';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
+import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
@@ -100,7 +101,8 @@ export default function WebSettingsScreen() {
 
   const email = user?.email || '';
   const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
-  const isHostMode = (user as any)?.activeMode === 'host' || ((user as any)?.role === 'host' && (user as any)?.activeMode !== 'renter');
+  const appRole = resolveAppRole(user as any);
+  const isHostMode = isHostSide(appRole);
   const hasHostPlan = !!(user as any)?.hostSubscription || (user as any)?.role === 'host' || !!(user as any)?.hostType;
   const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
 
@@ -143,11 +145,13 @@ export default function WebSettingsScreen() {
     }
   };
 
-  const isRenter = user?.role === 'renter';
+  const isRenter = !isHostMode;
   const onBecomeHost = async () => {
     if (!user) return;
     if (!confirmAction('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')) return;
     try {
+      const { setMyHostSetup } = await import('../../services/accountSetupService');
+      await setMyHostSetup({ role: 'host', hostType: 'individual', lock: true });
       const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
       await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, 'host');
       await updateUser({
@@ -176,7 +180,7 @@ export default function WebSettingsScreen() {
     try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
   };
 
-  const isHost = (user as any)?.activeMode === 'host' || user?.role === 'host' || user?.role === 'agent' || user?.role === 'company' || !!(user as any)?.hostType;
+  const isHost = isHostMode;
   const Shell: any = isHost ? HostShell : WebPage;
   const shellProps: any = isHost ? { activeKey: 'WebSettings', noPadding: true } : {};
 
@@ -207,6 +211,7 @@ export default function WebSettingsScreen() {
                 size="sm"
                 onPress={async () => {
                   if (!user?.email) { notify('No email on file'); return; }
+                  if (!confirmAction(`Send a password reset link to ${user.email}?`)) return;
                   try {
                     const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
                       ? `${window.location.origin}/auth/new-password`

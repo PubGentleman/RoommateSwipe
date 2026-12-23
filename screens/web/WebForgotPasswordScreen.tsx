@@ -1,19 +1,38 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, Button, WebPage } from './_shell';
-import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { isValidEmailFormat } from '../../utils/signupValidation';
 
 export default function WebForgotPasswordScreen() {
-  const [email, setEmail] = useState('');
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const [email, setEmail] = useState<string>(() => (typeof route?.params?.email === 'string' ? route.params.email : ''));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const trimmed = email.trim();
+  const validEmail = isValidEmailFormat(trimmed);
+
   const onSend = async () => {
-    if (!email.trim()) { notify('Please enter your email'); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-    if (error) { notify(`Error: ${error.message}`); return; }
-    try { navigation.navigate('WebResetEmailSent', { email: email.trim() }); } catch { /* no-op */ }
+    setErrorMsg(null);
+    if (!trimmed) { setErrorMsg('Please enter your email address.'); return; }
+    if (!validEmail) { setErrorMsg('Enter a valid email address.'); return; }
+    setBusy(true);
+    try {
+      const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? `${window.location.origin}/auth/new-password`
+        : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        trimmed,
+        redirectTo ? { redirectTo } : undefined,
+      );
+      if (error) { setErrorMsg(error.message); return; }
+      try { navigation.navigate('WebResetEmailSent', { email: trimmed }); } catch { /* no-op */ }
+    } finally {
+      setBusy(false);
+    }
   };
   const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (
@@ -25,10 +44,24 @@ export default function WebForgotPasswordScreen() {
         <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Enter your email and we'll send a reset link</Text>
 
         <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginTop: 24, marginBottom: 6 }}>Email</Text>
-        <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink4} style={s.input} keyboardType="email-address" autoCapitalize="none" />
+        <TextInput
+          value={email}
+          onChangeText={(v) => { setEmail(v); if (errorMsg) setErrorMsg(null); }}
+          placeholder="you@example.com"
+          placeholderTextColor={C.ink4}
+          style={s.input}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          accessibilityLabel="Email address"
+        />
+        {trimmed.length > 0 && !validEmail ? (
+          <Text accessibilityRole="alert" style={{ fontSize: 12, color: C.error, marginTop: 6, fontWeight: '600' }}>Enter a valid email address.</Text>
+        ) : errorMsg ? (
+          <Text accessibilityRole="alert" style={{ fontSize: 12, color: C.error, marginTop: 6, fontWeight: '600' }}>{errorMsg}</Text>
+        ) : null}
 
-        <Button label="Send reset link" full onPress={onSend} style={{ marginTop: 20 }} />
-        <Text onPress={onBack} style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
+        <Button label={busy ? 'Sending…' : 'Send reset link'} full disabled={!validEmail || busy} onPress={onSend} style={{ marginTop: 20 }} />
+        <Text accessibilityRole="link" onPress={onBack} style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
       </View>
     </View>
     </WebPage>

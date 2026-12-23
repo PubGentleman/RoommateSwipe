@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAuthUser } from '../../lib/authUser';
+import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
@@ -187,6 +188,20 @@ export default function WebListingDetailScreen() {
 
   return (
     <WebPage>
+      <View style={{ paddingHorizontal: 24, paddingTop: 16, maxWidth: 1120, width: '100%', alignSelf: 'center' }}>
+        <Pressable
+          onPress={() => {
+            try { if (nav.canGoBack()) nav.goBack(); else nav.navigate('WebExplore' as any); }
+            catch { try { nav.navigate('WebExplore' as any); } catch { /* no-op */ } }
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Explore"
+        >
+          <Feather name="arrow-left" size={16} color={C.ink2} />
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Back to Explore</Text>
+        </Pressable>
+      </View>
       <View style={[st.row, narrow && { flexDirection: 'column', gap: 16 }]}>
         <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
           <View style={[st.hero, { backgroundColor: heroGrad[0] } as any, { backgroundImage: `linear-gradient(135deg, ${heroGrad[0]}, ${heroGrad[1]})` } as any]}>
@@ -377,7 +392,7 @@ export default function WebListingDetailScreen() {
             {nextRoomDate || property.availableDate ? (
               <>
                 <View style={st.div} />
-                <Sub>{nextRoomDate ? 'First room available ' : 'Available '}{new Date(((nextRoomDate || property.availableDate) as string).slice(0, 10) + 'T12:00:00').toLocaleDateString()}</Sub>
+                <Sub>{nextRoomDate ? 'First room available ' : 'Available '}{formatFriendlyMoveInDate(nextRoomDate || property.availableDate)}</Sub>
               </>
             ) : null}
           </Card>

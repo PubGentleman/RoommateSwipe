@@ -344,6 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           petsNeedsReview: profile.pets_needs_review ?? undefined,
           drinking: profile.drinking,
           guests: profile.guests,
+          guestPolicy: profile.guest_policy ?? profile.guests ?? undefined,
           wakeTime: profile.wake_time,
           sleepTime: profile.sleep_time,
           privateBathroom: profile.private_bathroom,
@@ -1702,6 +1703,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (error) console.log('[Auth] Profile sync for host fields failed:', error.message);
             })
             .catch(createErrorHandler('AuthContext', 'syncProfileHostFields'));
+        }
+
+        if (updates.profileData?.preferences) {
+          try {
+            const p = updates.profileData.preferences as Record<string, any>;
+            const prefUpdate: Record<string, any> = {};
+            if (p.sleepSchedule !== undefined && p.sleepSchedule !== '') {
+              const sleepMap: Record<string, string> = {
+                early_sleeper: 'early_bird', early_bird: 'early_bird',
+                late_sleeper: 'night_owl', night_owl: 'night_owl',
+                normal: 'normal', flexible: 'flexible', irregular: 'flexible',
+              };
+              prefUpdate.sleep_schedule = sleepMap[String(p.sleepSchedule)] ?? String(p.sleepSchedule);
+            }
+            if (p.cleanliness !== undefined && p.cleanliness !== '') {
+              const cleanMap: Record<string, number> = { very_tidy: 5, moderately_tidy: 4, relaxed: 2 };
+              const n = typeof p.cleanliness === 'number' ? p.cleanliness : cleanMap[String(p.cleanliness)] ?? Number(p.cleanliness);
+              if (Number.isFinite(n) && n >= 1 && n <= 5) prefUpdate.cleanliness = Math.round(n);
+            }
+            if (p.noiseTolerance !== undefined && p.noiseTolerance !== '') {
+              const noiseMap: Record<string, number> = { prefer_quiet: 1, normal_noise: 3, loud_environments: 5 };
+              const n = typeof p.noiseTolerance === 'number' ? p.noiseTolerance : noiseMap[String(p.noiseTolerance)] ?? Number(p.noiseTolerance);
+              if (Number.isFinite(n) && n >= 1 && n <= 5) prefUpdate.noise_tolerance = Math.round(n);
+            }
+            if (p.guestPolicy !== undefined && p.guestPolicy !== '') {
+              const guestText = String(p.guestPolicy);
+              prefUpdate.guest_policy = guestText;
+              const legacyGuestMap: Record<string, string> = {
+                prefer_no_guests: 'rarely', rarely: 'rarely',
+                occasionally: 'occasionally', sometimes: 'sometimes',
+                frequently: 'often', often: 'often',
+              };
+              if (legacyGuestMap[guestText]) prefUpdate.guests = legacyGuestMap[guestText];
+            }
+            if (Object.keys(prefUpdate).length > 0) {
+              const { error: prefErr } = await supabase
+                .from('profiles')
+                .update(prefUpdate)
+                .eq('user_id', user.id);
+              if (prefErr) console.log('[Auth] lifestyle preferences sync failed:', prefErr.message);
+            }
+          } catch (err) {
+            console.log('[Auth] lifestyle preferences sync error:', err);
+          }
         }
 
         if (updates.profileData?.profileNote !== undefined) {

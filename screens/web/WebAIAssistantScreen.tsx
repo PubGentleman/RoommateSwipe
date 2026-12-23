@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Button, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -40,11 +40,17 @@ const relTime = (iso: string) => {
 function WebAIAssistantScreenInner() {
   const { user } = useAuth();
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const userName = (user as any)?.full_name?.split(' ')[0] || (user as any)?.fullName?.split(' ')[0] || 'there';
 
   const [sessionId, setSessionId] = useState<string>('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState<string>(() => (typeof route?.params?.initialPrompt === 'string' ? route.params.initialPrompt : ''));
+  useEffect(() => {
+    if (typeof route?.params?.initialPrompt === 'string' && route.params.initialPrompt.trim()) {
+      setDraft(route.params.initialPrompt);
+    }
+  }, [route?.params?.initialPrompt]);
   const [sending, setSending] = useState(false);
   const [recents, setRecents] = useState<RecentChat[]>([]);
   const [remaining, setRemaining] = useState<number | null>(null);

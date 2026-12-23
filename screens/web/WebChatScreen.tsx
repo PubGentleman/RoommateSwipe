@@ -183,14 +183,14 @@ export default function WebChatScreen() {
   }, [matchId, user?.id, chatGroupId]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !sending) return;
+    if (typeof window === 'undefined' || (!sending && !draft.trim())) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [sending]);
+  }, [sending, draft]);
 
   useEffect(() => {
     if (messages.length > 0 && scrollRef.current) {

@@ -2,8 +2,8 @@
  * "% fit" + a short reason for the signed-in renter (utils/apartmentFit.ts). Shared by web and phone.
  * Renders nothing when there is no result (viewer isn't a renter, or still loading).
  */
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { FitResult } from '../utils/apartmentFit';
 
@@ -66,6 +66,12 @@ export default function ApartmentFitRow({
   labelPrefix?: string;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  useEffect(() => {
+    if (!infoOpen || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setInfoOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [infoOpen]);
   if (!result) return null;
   if (result.status === 'ok') {
     const c = fitColor(result.score);

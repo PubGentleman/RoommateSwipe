@@ -42,13 +42,39 @@ const QUESTIONS: Q[] = [
 export default function WebLifestyleQuestionsScreen() {
   const navigation = useNavigation<any>();
   const { user, updateUser } = useAuth();
-  const prefs: Preferences = user?.profileData?.preferences ?? {};
+  const prefs: any = user?.profileData?.preferences ?? {};
+  const normSleep = (v: any): string => {
+    const m: Record<string, string> = { early_bird: 'early_sleeper', early_sleeper: 'early_sleeper', night_owl: 'late_sleeper', late_sleeper: 'late_sleeper', flexible: 'flexible', normal: 'flexible', irregular: 'irregular' };
+    return v ? (m[String(v)] ?? String(v)) : '';
+  };
+  const normClean = (v: any): string => {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number' || /^\d+$/.test(String(v))) { const n = Number(v); return n >= 5 ? 'very_tidy' : n >= 3 ? 'moderately_tidy' : 'relaxed'; }
+    return String(v);
+  };
+  const normNoise = (v: any): string => {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number' || /^\d+$/.test(String(v))) { const n = Number(v); return n <= 2 ? 'prefer_quiet' : n >= 4 ? 'loud_environments' : 'normal_noise'; }
+    return String(v);
+  };
+  const normGuest = (v: any): string => {
+    const m: Record<string, string> = { prefer_no_guests: 'prefer_no_guests', no_guests: 'prefer_no_guests', rarely: 'rarely', occasionally: 'occasionally', sometimes: 'occasionally', often: 'frequently', frequently: 'frequently' };
+    return v ? (m[String(v)] ?? String(v)) : '';
+  };
   const [answers, setAnswers] = React.useState<Record<string, string>>({
-    sleepSchedule: prefs.sleepSchedule ?? '',
-    cleanliness: prefs.cleanliness ?? '',
-    noiseTolerance: prefs.noiseTolerance ?? '',
-    guestPolicy: prefs.guestPolicy ?? '',
+    sleepSchedule: normSleep(prefs.sleepSchedule),
+    cleanliness: normClean(prefs.cleanliness),
+    noiseTolerance: normNoise(prefs.noiseTolerance),
+    guestPolicy: normGuest(prefs.guestPolicy ?? prefs.guests),
   });
+  React.useEffect(() => {
+    setAnswers((cur) => ({
+      sleepSchedule: cur.sleepSchedule || normSleep(prefs.sleepSchedule),
+      cleanliness: cur.cleanliness || normClean(prefs.cleanliness),
+      noiseTolerance: cur.noiseTolerance || normNoise(prefs.noiseTolerance),
+      guestPolicy: cur.guestPolicy || normGuest(prefs.guestPolicy ?? prefs.guests),
+    }));
+  }, [prefs.sleepSchedule, prefs.cleanliness, prefs.noiseTolerance, prefs.guestPolicy, prefs.guests]);
   const [saving, setSaving] = React.useState(false);
 
   const answeredCount = Object.values(answers).filter(Boolean).length;
