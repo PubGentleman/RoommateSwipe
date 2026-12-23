@@ -16,7 +16,7 @@ describe('match accept path', () => {
   });
   it('records the reverse like so the database trigger creates the match', () => {
     // Fix list Dec 7 2026: through record_swipe (draft 80), which also replaces an earlier pass (the old upsert hit the update guard).
-    expect(body).toMatch(/recordSwipeAction\(userId, senderId, 'like'\)/);
+    expect(body).toMatch(/recordSwipeAction\(userId, senderId, 'like'(?:,[^)]*)?\)/);
   });
   it('reads the match back in either user order', () => {
     expect(body).toMatch(/\.or\(`and\(user_id_1\.eq/);

@@ -58,6 +58,7 @@ export interface GroupData {
   listing_address?: string;
   is_archived?: boolean;
   is_visible_to_hosts?: boolean;
+  is_discoverable?: boolean;
   address_revealed?: boolean;
   inquiry_status?: 'pending' | 'accepted' | 'declined';
 }
@@ -334,7 +335,7 @@ export async function createGroup(userId: string, group: GroupData) {
   const ALLOWED_GROUP_FIELDS = [
     'name', 'description', 'city', 'state', 'max_members', 'budget_min', 'budget_max',
     'move_in_date', 'photo_url', 'type', 'listing_id', 'host_id', 'listing_address',
-    'is_archived', 'is_visible_to_hosts', 'address_revealed', 'inquiry_status',
+    'is_archived', 'is_visible_to_hosts', 'is_discoverable', 'address_revealed', 'inquiry_status',
   ];
   const GROUP_RULES: Record<string, { required?: boolean; maxLength?: number; allowedValues?: ReadonlyArray<string | number> }> = {
     name: { required: true, maxLength: 100 },
@@ -363,6 +364,7 @@ export async function createGroup(userId: string, group: GroupData) {
     p_move_in_date: g.move_in_date || null,
     p_photo_url: g.photo_url ?? null,
     p_is_visible_to_hosts: g.is_visible_to_hosts ?? true,
+    p_is_discoverable: g.is_discoverable ?? g.is_visible_to_hosts ?? true,
   });
   if (error) {
     // Renter plans: paid-plan refusals open the paywall; otherwise show the friendly create message (group fixes).
@@ -638,7 +640,7 @@ export async function getGroupMessages(groupId: string, options?: { limit?: numb
   }));
 }
 
-export async function sendGroupMessage(userId: string, groupId: string, content: string, messageType?: string, metadata?: any): Promise<void> {
+export async function sendGroupMessage(userId: string, groupId: string, content: string, messageType?: string, metadata?: any): Promise<GroupMessage | null> {
   if (!userId) throw new Error('Not authenticated');
   // Same limits as the server (draft 81): 2,000 characters, no empty text, 20 a minute.
   let text = content;
@@ -659,11 +661,26 @@ export async function sendGroupMessage(userId: string, groupId: string, content:
   if (metadata) row.metadata = metadata;
 
   await assertRoommateChatAllowed(userId, { groupId });   // roommate groups only; host / inquiry groups stay free
-  const { error } = await supabase.from('group_messages').insert(row);
+  const { data, error } = await supabase
+    .from('group_messages')
+    .insert(row)
+    .select('id, group_id, sender_id, content, created_at, message_type, metadata')
+    .single();
   if (error) {
     if (handleRenterPaywallError(error, 'groups')) throw new RenterPlanRequiredError('groups');
     throw new Error(friendlyMessageError(error));
   }
+  if (!data?.id) return null;
+  return {
+    id: data.id,
+    groupId: data.group_id || groupId,
+    senderId: data.sender_id || userId,
+    senderName: 'You',
+    content: data.content ?? text,
+    createdAt: data.created_at || new Date().toISOString(),
+    messageType: data.message_type || messageType || 'text',
+    metadata: data.metadata || metadata || undefined,
+  };
 }
 
 export function subscribeToGroupMessages(

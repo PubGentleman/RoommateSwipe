@@ -169,7 +169,7 @@ export default function WebHostInquiriesScreen() {
     if (!(await checkResponseGate())) return;
     setBusyId(i.id);
     try {
-      const result = await acceptInterestCard(user.id, i.id, i.senderId);
+      const result = await acceptInterestCard(user.id, i.id, i.senderId, { listingId: i.listingId || null });
       try { if (useInquiryResponse) await useInquiryResponse(); } catch { /* no-op */ }
       if (i.groupId) {
         try {

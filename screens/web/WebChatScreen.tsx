@@ -21,7 +21,8 @@ import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser, isUserBlocked } from '../../services/moderationService';
 import { WebGroupInviteCard } from './_groupInvite';
 import { getInviteStatuses } from '../../services/groupInviteService';
-import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
+import { hasUnresolvedPendingInvite, supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
+import { fetchRoomLabelForListingUsers } from '../../services/listingRoomsService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
@@ -93,6 +94,7 @@ export default function WebChatScreen() {
 
   const [conv, setConv] = useState<Conversation | null>(null);
   const [hydratedListingTitle, setHydratedListingTitle] = useState<string | null>(route?.params?.listingTitle || null);
+  const [roomLabel, setRoomLabel] = useState<string | null>(null);
   const effectiveListingId = conv?.listingId || route?.params?.listingId || null;
   const effectiveListingTitle = conv?.listingTitle || hydratedListingTitle || route?.params?.listingTitle || null;
   useEffect(() => {
@@ -103,7 +105,17 @@ export default function WebChatScreen() {
       .catch(() => { /* non-blocking */ });
     return () => { alive = false; };
   }, [effectiveListingId, conv?.listingTitle, hydratedListingTitle]);
+  useEffect(() => {
+    setRoomLabel(null);
+    if (!effectiveListingId || !user?.id) return;
+    let alive = true;
+    fetchRoomLabelForListingUsers(effectiveListingId, [user.id, conv?.participant?.id])
+      .then((label) => { if (alive) setRoomLabel(label); })
+      .catch(() => { /* non-blocking */ });
+    return () => { alive = false; };
+  }, [effectiveListingId, user?.id, conv?.participant?.id]);
   const [messages, setMessages] = useState<DBMessage[]>([]);
+  const [loadedForMatchId, setLoadedForMatchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -122,14 +134,27 @@ export default function WebChatScreen() {
 
   // group-invites-1215 parity with /messages split-pane: live status + supersede older cards.
   const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  const [inviteStatusesLoadedKey, setInviteStatusesLoadedKey] = useState<string>('');
   const [inviteTick, setInviteTick] = useState(0);
   const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
+  const inviteIdsKey = useMemo(
+    () => messages
+      .filter((m) => m.message_type === 'group_invite' && m.metadata?.inviteId)
+      .map((m) => String(m.metadata.inviteId))
+      .sort()
+      .join(','),
+    [messages],
+  );
   useEffect(() => {
-    if (chatGroupId) return;
-    const ids = messages.filter((m) => m.message_type === 'group_invite').map((m) => m.metadata?.inviteId).filter(Boolean);
-    if (!ids.length) return;
-    getInviteStatuses(ids).then(setInviteStatuses).catch(() => { /* no-op */ });
-  }, [messages, inviteTick, chatGroupId]);
+    if (chatGroupId || !inviteIdsKey) return;
+    const ids = inviteIdsKey.split(',');
+    let alive = true;
+    getInviteStatuses(ids)
+      .then((res) => { if (alive) { setInviteStatuses(res); setInviteStatusesLoadedKey(`${inviteIdsKey}#${inviteTick}`); } })
+      .catch(() => { if (alive) setInviteStatusesLoadedKey(`${inviteIdsKey}#${inviteTick}`); });
+    return () => { alive = false; };
+  }, [inviteIdsKey, inviteTick, chatGroupId]);
+  const inviteStatusesReady = !inviteIdsKey || inviteStatusesLoadedKey === `${inviteIdsKey}#${inviteTick}`;
 
   const load = useCallback(async () => {
     if (!user?.id || !matchId) { setLoading(false); return; }
@@ -146,6 +171,9 @@ export default function WebChatScreen() {
       const foundConv = (convs as Conversation[]).find(c => c.matchId === matchId) || null;
       setConv(foundConv);
       setMessages(msgs as DBMessage[]);
+      setInviteStatuses({});
+      setInviteStatusesLoadedKey('');
+      setLoadedForMatchId(matchId);
       if (!chatGroupId && foundConv?.participant?.id) {
         const blocked = await isUserBlocked(user.id, foundConv.participant.id).catch(() => false);
         if (myReq === reqIdRef.current) setIsBlocked(blocked);
@@ -184,9 +212,23 @@ export default function WebChatScreen() {
     return () => { try { cleanup(); } catch { /* no-op */ } };
   }, [showReceipts, matchId]);
 
+  // Pass 9 fix: only mark DM read once messages & invite statuses have loaded and there is no unresolved pending invite card.
+  const hasPendingInviteCard = useMemo(
+    () => hasUnresolvedPendingInvite(messages, user?.id, inviteStatuses, supersededInviteCards),
+    [messages, user?.id, inviteStatuses, supersededInviteCards],
+  );
+  const pendingInviteRef = useRef(false);
+  useEffect(() => { pendingInviteRef.current = hasPendingInviteCard; }, [hasPendingInviteCard]);
+  const isTabVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+  useEffect(() => {
+    if (!matchId || !user?.id || chatGroupId || loading || loadedForMatchId !== matchId || isBlocked) return;
+    if (!inviteStatusesReady || hasPendingInviteCard || !isTabVisible()) return;
+    markMessagesAsRead(user.id, matchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+  }, [matchId, user?.id, chatGroupId, loading, loadedForMatchId, isBlocked, inviteStatusesReady, hasPendingInviteCard]);
+
   useEffect(() => {
     if (!matchId || !user?.id || chatGroupId) return;
-    markMessagesAsRead(user.id, matchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
     const cleanup = subscribeToMessages(matchId, (incoming: any) => {
       setMessages(curr => {
         if (curr.some(m => m.id === incoming.id)) return curr;
@@ -198,7 +240,7 @@ export default function WebChatScreen() {
         }
         return [...curr, incoming as DBMessage];
       });
-      if (incoming.sender_id !== user.id) {
+      if (incoming.sender_id !== user.id && incoming.message_type !== 'group_invite' && !pendingInviteRef.current && isTabVisible()) {
         markMessagesAsRead(user.id, matchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
       }
     });
@@ -238,8 +280,19 @@ export default function WebChatScreen() {
     setDraft('');
     try {
       if (chatGroupId) {
-        // group_messages insert returns nothing; the realtime echo (or the next load) swaps in the saved row.
-        await sendGroupMessage(user.id, chatGroupId, text);
+        const savedGroupMsg = await sendGroupMessage(user.id, chatGroupId, text);
+        if (savedGroupMsg) {
+          const row = groupRowToDB(savedGroupMsg);
+          setMessages(curr => {
+            const hasReal = curr.some(m => m.id === row.id);
+            const withoutTemp = curr.filter(m => m.id !== optimistic.id);
+            return hasReal ? withoutTemp : [...withoutTemp, row];
+          });
+        } else {
+          getGroupMessages(chatGroupId, { limit: 100 })
+            .then(rows => setMessages(rows.map(groupRowToDB)))
+            .catch(() => { /* keep optimistic row */ });
+        }
         return;
       }
       const saved = (await sendMessage(user.id, matchId, text)) as DBMessage;
@@ -331,7 +384,21 @@ export default function WebChatScreen() {
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
-            <Text style={{ fontSize: 12, color: C.ink3 }}>{effectiveListingTitle ? `Listing: ${effectiveListingTitle}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}` : (conv?.participant?.city || (effectiveListingId ? 'Listing inquiry' : conv?.matchType) || '')}</Text>
+            {effectiveListingId ? (
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } }}
+                testID="chat-listing-link"
+              >
+                <Text style={{ fontSize: 12, color: C.primary, textDecorationLine: 'underline' }}>
+                  {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={{ fontSize: 12, color: C.ink3 }}>
+                {conv?.participant?.city || conv?.matchType || ''}
+              </Text>
+            )}
           </View>
           {typeof conv?.compatibilityScore === 'number' ? (
             <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>

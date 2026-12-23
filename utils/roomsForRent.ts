@@ -261,6 +261,14 @@ export function roomMetaText(r: ListingRoom, today?: Date): string {
 }
 
 /** Room names for a host inquiry line: "Wants: Back bedroom ($1,100), Room 3 ($1,500)". null = whole listing. */
+/** Concise room choice label without "Wants: " prefix: "Room B ($1,650/mo)" (or comma-separated). null = none. */
+export function roomChoiceSummary(roomIds: string[], rooms: ListingRoom[]): string | null {
+  const byId = new Map(rooms.map((r) => [r.id, r]));
+  const picked = roomIds.map((id) => byId.get(id)).filter((r): r is ListingRoom => !!r);
+  if (!picked.length) return null;
+  return picked.sort((a, b) => a.position - b.position).map((r) => roomName(r) + ' (' + money(r.rent) + '/mo)').join(', ');
+}
+
 export function wantedRoomsText(roomIds: string[], rooms: ListingRoom[]): string | null {
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const picked = roomIds.map((id) => byId.get(id)).filter((r): r is ListingRoom => !!r);

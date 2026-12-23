@@ -13,6 +13,7 @@ import {
   rejectInterestCard,
 } from '../../services/discoverService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { fetchMyRoomLabelsByListing } from '../../services/listingRoomsService';
 
 type Tab = 'received' | 'sent';
 
@@ -81,14 +82,22 @@ export default function WebMyInterestsScreen() {
           };
         }),
       );
+      const sentListingIds = (s || []).map((c: any) => c.listing_id).filter(Boolean);
+      const roomLabelsByListing = sentListingIds.length
+        ? await fetchMyRoomLabelsByListing(user.id, sentListingIds).catch(() => ({} as Record<string, string>))
+        : ({} as Record<string, string>);
       setSent(
         (s || []).map((c: any): Card => {
           const name = displayNameOf(c.recipient, 'Someone');
+          const roomLabel = c.listing_id ? roomLabelsByListing[c.listing_id] : null;
+          const listingLine = c.listing_title
+            ? (roomLabel ? `${c.listing_title} · ${roomLabel}` : c.listing_title)
+            : roomLabel;
           return {
             id: c.id,
             name,
             initials: initialsOf(name),
-            occ: c.recipient?.occupation || c.listing_title || 'Roommate Match',
+            occ: listingLine || c.recipient?.occupation || 'Roommate Match',
             match: Math.round(c.compatibility_score || 0),
             when: timeAgo(c.created_at),
             status: c.status || 'pending',

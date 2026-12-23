@@ -2799,7 +2799,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
   const hasCompletedHostOnboarding = user?.hasCompletedHostOnboarding ?? false;
-  const canSwitchMode = (user?.role === 'host' || user?.activeMode === 'host')
+  const canSwitchMode = (
+    user?.role === 'host'
+    || user?.activeMode === 'host'
+    || hostType === 'individual'
+    || !!user?.hostTypeLockedAt
+    || hasCompletedHostOnboarding
+  )
     && (hostType === 'individual' || hostType === null || hostType === undefined)
     && hostType !== 'agent'
     && hostType !== 'company';
@@ -2813,7 +2819,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!canSwitchMode || !user) return;
 
     await AsyncStorage.setItem(`@rhome/active_mode:${user.id}`, mode);
-    const updated = { ...user, activeMode: mode as 'renter' | 'host' };
+    const shouldSyncRole = hostType !== 'agent' && hostType !== 'company';
+    const updated = {
+      ...user,
+      activeMode: mode as 'renter' | 'host',
+      ...(shouldSyncRole ? { role: mode } : {}),
+    };
 
     if (mode === 'renter') {
       const hostPlan = user.hostSubscription?.plan || 'free';
@@ -2862,6 +2873,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (error) console.error('[switchMode] Supabase error:', error);
         })
         .catch(createErrorHandler('AuthContext', 'switchMode'));
+      if (shouldSyncRole) {
+        import('../services/accountSetupService')
+          .then(({ setMyHostSetup }) => setMyHostSetup({ role: mode }))
+          .catch(createErrorHandler('AuthContext', 'switchMode.setMyHostSetup'));
+      }
     }
   };
 

@@ -481,11 +481,17 @@ export function storableDeckScore(score: unknown): number | undefined {
   return r >= 0 && r <= 100 ? r : undefined;
 }
 
-export async function recordSwipeAction(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
+export async function recordSwipeAction(
+  userId: string,
+  recipientId: string,
+  action: 'like' | 'pass',
+  score?: number,
+  listingId?: string | null,
+): Promise<any> {
   // Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): roommate swiping needs Plus/Elite. No-op while OFF.
   await assertRenterFeature(userId, 'roommate_swipe');
   try {
-    const card = await recordSwipeActionInner(userId, recipientId, action, score);
+    const card = await recordSwipeActionInner(userId, recipientId, action, score, listingId);
     noteRenterSwipe(1);   // Plus swipe counter (no-op while OFF)
     return card;
   } catch (e: any) {
@@ -495,13 +501,29 @@ export async function recordSwipeAction(userId: string, recipientId: string, act
   }
 }
 
-async function recordSwipeActionInner(userId: string, recipientId: string, action: 'like' | 'pass', score?: number): Promise<any> {
+async function recordSwipeActionInner(
+  userId: string,
+  recipientId: string,
+  action: 'like' | 'pass',
+  score?: number,
+  listingId?: string | null,
+): Promise<any> {
   const p_score = storableDeckScore(score);
+  const cleanListingId = typeof listingId === 'string' && listingId.trim() ? listingId.trim() : null;
   const args: Record<string, unknown> = { p_recipient_id: recipientId, p_action: action };
   if (p_score !== undefined) args.p_score = p_score; // draft 131: stored on the card, and the match keeps the mean of both cards
+  if (cleanListingId) args.p_listing_id = cleanListingId; // Pass 9 fix: preserve listing_id on reverse inquiry accept
   const { data, error } = await supabase.rpc('record_swipe', args);
   if (!error) return Array.isArray(data) ? data[0] ?? null : data;
   if (!isMissingRpc(error)) throw error;
+  if (cleanListingId) {
+    // Server without p_listing_id: retry without it so the swipe itself never fails.
+    const retryArgs: Record<string, unknown> = { p_recipient_id: recipientId, p_action: action };
+    if (p_score !== undefined) retryArgs.p_score = p_score;
+    const retryListing = await supabase.rpc('record_swipe', retryArgs);
+    if (!retryListing.error) return Array.isArray(retryListing.data) ? retryListing.data[0] ?? null : retryListing.data;
+    if (!isMissingRpc(retryListing.error)) throw retryListing.error;
+  }
   if (p_score !== undefined) {
     // Server without draft 131 (no p_score): retry the 2-argument call so the swipe itself never fails.
     const retry = await supabase.rpc('record_swipe', { p_recipient_id: recipientId, p_action: action });
@@ -510,7 +532,13 @@ async function recordSwipeActionInner(userId: string, recipientId: string, actio
   }
   const fallback = await supabase
     .from('interest_cards')
-    .insert({ sender_id: userId, recipient_id: recipientId, action, ...(p_score !== undefined ? { compatibility_score: p_score } : {}) })
+    .insert({
+      sender_id: userId,
+      recipient_id: recipientId,
+      action,
+      ...(p_score !== undefined ? { compatibility_score: p_score } : {}),
+      ...(cleanListingId ? { listing_id: cleanListingId } : {}),
+    })
     .select()
     .single();
   if (fallback.error) throw fallback.error;
@@ -653,23 +681,33 @@ export async function getReceivedInterestCards(userId: string) {
   return fallback.data || [];
 }
 
-export async function acceptInterestCard(userId: string, cardId: string, senderId: string) {
+export async function acceptInterestCard(
+  userId: string,
+  cardId: string,
+  senderId: string,
+  opts?: { listingId?: string | null },
+) {
   if (!userId) throw new Error('Not authenticated');
 
   const now = new Date().toISOString();
 
-  const { error: updateError } = await supabase
+  const { data: updatedCard, error: updateError } = await supabase
     .from('interest_cards')
     .update({ status: 'accepted', responded_at: now })
-    .eq('id', cardId);
+    .eq('id', cardId)
+    .select('listing_id')
+    .maybeSingle();
 
   if (updateError) throw updateError;
+
+  const listingId = opts?.listingId ?? (updatedCard as any)?.listing_id ?? null;
 
   // The match is created by the database, not by the browser. Recording the reverse "like" fires check_mutual_match (SECURITY
   // DEFINER), which creates the match + notifications. The old client-side upsert of `matches` needed auth.uid() = user_id_1 and
   // failed whenever the other person had the lower UUID (about half the time).
   // record_swipe (draft 80) also replaces an earlier pass of mine on this person; the old upsert hit RLS in that case (D1.11).
-  await recordSwipeAction(userId, senderId, 'like');
+  // Pass 9 fix: forward the accepted card's listing_id so reverse swipe and match keep full listing context.
+  await recordSwipeAction(userId, senderId, 'like', undefined, listingId);
 
   const { data: match, error: matchError } = await supabase
     .from('matches')

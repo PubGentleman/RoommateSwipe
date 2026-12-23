@@ -5,7 +5,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
-import { getFeedEvents, markFeedRead, FeedEvent } from '../../services/activityFeedService';
+import { getFeedEvents, markFeedRead, resolveActivityAction, FeedEvent } from '../../services/activityFeedService';
 
 type Tab = 'all' | 'matches' | 'groups' | 'listings';
 
@@ -16,6 +16,9 @@ const TYPE_META: Record<string, { icon: keyof typeof Feather.glyphMap; grad: [st
   compatibility_update: { icon: 'trending-up', grad: ['#4ECDC4', '#5B7FFF'] },
   group_invite: { icon: 'users', grad: ['#5B7FFF', '#A855F7'] },
   group_join: { icon: 'user-plus', grad: ['#4ECDC4', '#5B7FFF'] },
+  group_joined: { icon: 'user-check', grad: ['#3ECF8E', '#4ECDC4'] },
+  group_declined: { icon: 'user-x', grad: ['#94A3B8', '#64748B'] },
+  group_removed: { icon: 'user-minus', grad: ['#F97316', '#EF4444'] },
   group_message: { icon: 'message-circle', grad: ['#4ECDC4', '#3ECF8E'] },
   price_drop: { icon: 'trending-down', grad: ['#3ECF8E', '#4ECDC4'] },
   listing_match: { icon: 'home', grad: ['#5B7FFF', '#3ECF8E'] },
@@ -78,19 +81,14 @@ export default function WebActivityFeedScreen() {
   }, [events]);
 
   const onPress = (e: FeedEvent) => {
-    if (!e.actionUrl) return;
-    // crude actionUrl handling: rhome://chat/<id> -> WebChat
-    const m = e.actionUrl.match(/^[^:]+:\/\/([^/]+)\/?(.*)$/);
-    if (!m) return;
-    const target = m[1];
-    const rest = m[2];
+    const resolved = resolveActivityAction(e.actionUrl, e.metadata);
+    if (!resolved) return;
     try {
-      if (target === 'chat') nav.navigate('WebChat' as any, { matchId: rest });
-      else if (target === 'group') nav.navigate('WebGroupInfo' as any, { id: rest, groupId: rest });
-      else if (target === 'listing') nav.navigate('WebListingDetail' as any, { listingId: rest });
-      else if (target === 'profile') {
+      if (resolved.route === 'profile') {
         const isHostView = user?.role === 'host' || user?.role === 'agent' || user?.role === 'company';
-        nav.navigate((isHostView ? 'WebRenterProfileDetail' : 'WebRoommateDetail') as any, { userId: rest });
+        nav.navigate((isHostView ? 'WebRenterProfileDetail' : 'WebRoommateDetail') as any, resolved.params);
+      } else {
+        nav.navigate(resolved.route as any, resolved.params);
       }
     } catch { /* no-op */ }
   };
@@ -141,14 +139,22 @@ export default function WebActivityFeedScreen() {
             <View style={{ gap: 8 }}>
               {day.items.map((it) => {
                 const meta = metaFor(it.eventType);
+                const clickable = !!resolveActivityAction(it.actionUrl, it.metadata);
                 return (
-                  <Pressable key={it.id} style={s.item} onPress={() => onPress(it)}>
+                  <Pressable
+                    key={it.id}
+                    style={s.item}
+                    onPress={() => onPress(it)}
+                    accessibilityRole={clickable ? 'button' : undefined}
+                    disabled={!clickable}
+                  >
                     <Avatar initials={safeInitials(it.title || '?')} size={40} gradient={meta.grad} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 14, color: C.ink, fontWeight: it.read ? '500' : '700' }}>{it.title}</Text>
                       {it.body ? <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }} numberOfLines={2}>{it.body}</Text> : null}
                     </View>
                     <Feather name={meta.icon} size={16} color={C.ink3} />
+                    {clickable ? <Feather name="chevron-right" size={14} color={C.ink4} /> : null}
                   </Pressable>
                 );
               })}

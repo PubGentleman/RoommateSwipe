@@ -185,3 +185,26 @@ export function formatGroupInvitePreview(
   }
   return text;
 }
+
+/**
+ * True when a DM thread has an incoming, non-superseded group_invite message whose invite is still pending
+ * (or whose status has not resolved yet). Used so opening a DM with a pending invite card does not auto-clear read state.
+ */
+export function hasUnresolvedPendingInvite(
+  messages: Array<{ id?: string; sender_id?: string | null; message_type?: string | null; metadata?: any }>,
+  viewerId: string | null | undefined,
+  inviteStatuses: Record<string, InviteStatus | null | undefined>,
+  supersededIds?: Set<string>,
+): boolean {
+  if (!viewerId) return false;
+  for (const m of messages || []) {
+    if (m.message_type !== 'group_invite') continue;
+    if (m.sender_id === viewerId) continue;
+    if (m.id && supersededIds?.has(m.id)) continue;
+    const inviteId = m.metadata?.inviteId;
+    if (!inviteId) continue;
+    const status = inviteStatuses[String(inviteId)];
+    if (status === undefined || status === 'pending') return true;
+  }
+  return false;
+}

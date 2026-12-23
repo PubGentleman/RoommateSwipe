@@ -30,7 +30,8 @@ import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
 import { getInviteStatuses } from '../../services/groupInviteService';
-import { formatGroupInvitePreview, supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
+import { formatGroupInvitePreview, hasUnresolvedPendingInvite, supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
+import { fetchRoomLabelForListingUsers } from '../../services/listingRoomsService';
 
 type Conversation = {
   matchId: string;
@@ -185,7 +186,10 @@ export default function WebMessagesScreen() {
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
         if (stillExists) return curr;
-        return rows[0]?.matchId || null;
+        // Pass 9 fix: don't auto-open an unread top thread on inbox load before the user selects it.
+        const first = rows[0];
+        if (first && (first.unreadCount || 0) > 0) return null;
+        return first?.matchId || null;
       });
     } catch (e: any) {
       setConvError(e?.message || 'Could not load conversations');
@@ -222,6 +226,40 @@ export default function WebMessagesScreen() {
 
   const activeMatchRef = useRef<string | null>(null);
   useEffect(() => { activeMatchRef.current = activeMatchId; }, [activeMatchId]);
+  const [loadedForMatchId, setLoadedForMatchId] = useState<string | null>(null);
+  const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  const [inviteStatusesLoadedKey, setInviteStatusesLoadedKey] = useState<string>('');
+  const [inviteTick, setInviteTick] = useState(0);
+  // bugfix-batch-1222: older cards of an invite that was sent again.
+  const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
+  const inviteIdsKey = useMemo(
+    () => messages
+      .filter((m) => m.message_type === 'group_invite' && m.metadata?.inviteId)
+      .map((m) => String(m.metadata.inviteId))
+      .sort()
+      .join(','),
+    [messages],
+  );
+  useEffect(() => {
+    if (!inviteIdsKey) return;
+    const ids = inviteIdsKey.split(',');
+    let alive = true;
+    getInviteStatuses(ids)
+      .then((res) => { if (alive) { setInviteStatuses(res); setInviteStatusesLoadedKey(`${inviteIdsKey}#${inviteTick}`); } })
+      .catch(() => { if (alive) setInviteStatusesLoadedKey(`${inviteIdsKey}#${inviteTick}`); });
+    return () => { alive = false; };
+  }, [inviteIdsKey, inviteTick]);
+  const inviteStatusesReady = !inviteIdsKey || inviteStatusesLoadedKey === `${inviteIdsKey}#${inviteTick}`;
+  const hasPendingInviteCard = useMemo(
+    () => hasUnresolvedPendingInvite(messages, user?.id, inviteStatuses, supersededInviteCards),
+    [messages, user?.id, inviteStatuses, supersededInviteCards],
+  );
+  const pendingInviteRef = useRef(false);
+  useEffect(() => { pendingInviteRef.current = hasPendingInviteCard; }, [hasPendingInviteCard]);
+  const isTabVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  const canMarkActiveChatRead = (!isNarrow || mobileShowChat) && isTabVisible();
+  const canMarkReadRef = useRef(canMarkActiveChatRead);
+  useEffect(() => { canMarkReadRef.current = canMarkActiveChatRead; }, [canMarkActiveChatRead]);
 
   // fixes-1215b: group threads (roommate group chats + listing-inquiry groups) use group_messages.
   const activeGroupId = useMemo(
@@ -284,11 +322,16 @@ export default function WebMessagesScreen() {
     setMsgError(null);
     setMsgLoading(true);
     setMessages([]);
+    const threadId = activeMatchId;
+    setLoadedForMatchId(null);
+    setInviteStatuses({});
+    setInviteStatusesLoadedKey('');
     (async () => {
       try {
         const rows = await getMessages(activeMatchId, 100, 0);
         if (cancelled || activeMatchRef.current !== activeMatchId) return;
         setMessages(rows as DBMessage[]);
+        setLoadedForMatchId(threadId);
       } catch (e: any) {
         if (cancelled || activeMatchRef.current !== activeMatchId) return;
         setMsgError(e?.message || 'Could not load messages');
@@ -296,15 +339,6 @@ export default function WebMessagesScreen() {
         if (!cancelled && activeMatchRef.current === activeMatchId) setMsgLoading(false);
       }
     })();
-
-    const threadId = activeMatchId;
-    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
-    markMessagesAsRead(user.id, threadId)
-      .then(() => {
-        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
-        notifySidebarRefresh();
-      })
-      .catch(() => { /* no-op */ });
 
     const cleanup = subscribeToMessages(activeMatchId, (incoming: any) => {
       if (incoming.sender_id === user.id) {
@@ -323,8 +357,10 @@ export default function WebMessagesScreen() {
         return;
       }
       setMessages((curr) => (curr.some((m) => m.id === incoming.id) ? curr : [...curr, incoming as DBMessage]));
-      setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
-      markMessagesAsRead(user.id, threadId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+      if (incoming.message_type !== 'group_invite' && !pendingInviteRef.current && canMarkReadRef.current) {
+        setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        markMessagesAsRead(user.id, threadId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+      }
     });
 
     return () => {
@@ -332,6 +368,23 @@ export default function WebMessagesScreen() {
       try { (cleanup as any)?.(); } catch { /* no-op */ }
     };
   }, [activeMatchId, activeGroupId, user?.id]);
+
+  // Pass 9 fix: only mark 1:1 DM read once messages & invite statuses load, pane/tab are visible, and no invite card is Pending.
+  useEffect(() => {
+    if (!activeMatchId || !user?.id || activeGroupId || msgLoading || loadedForMatchId !== activeMatchId) return;
+    if (activeMatchId.startsWith('group-') || activeMatchId.startsWith('conv-interest-')) return;
+    if (!canMarkActiveChatRead || !inviteStatusesReady || hasPendingInviteCard) return;
+    let cancelled = false;
+    const threadId = activeMatchId;
+    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+    markMessagesAsRead(user.id, threadId)
+      .then(() => {
+        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        notifySidebarRefresh();
+      })
+      .catch(() => { /* no-op */ });
+    return () => { cancelled = true; };
+  }, [activeMatchId, activeGroupId, user?.id, msgLoading, loadedForMatchId, canMarkActiveChatRead, inviteStatusesReady, hasPendingInviteCard]);
 
   useEffect(() => {
     if (messages.length > 0 && scrollRef.current) {
@@ -353,6 +406,7 @@ export default function WebMessagesScreen() {
   }, [conversations, search, tab]);
 
   const [hydratedListingTitles, setHydratedListingTitles] = useState<Record<string, string>>({});
+  const [activeRoomLabel, setActiveRoomLabel] = useState<string | null>(null);
   const activeConvRaw = useMemo(
     () => conversations.find((c) => c.matchId === activeMatchId) || null,
     [conversations, activeMatchId],
@@ -381,6 +435,16 @@ export default function WebMessagesScreen() {
       .catch(() => { /* non-blocking */ });
     return () => { alive = false; };
   }, [activeConv?.listingId, activeConv?.listingTitle, hydratedListingTitles]);
+  useEffect(() => {
+    setActiveRoomLabel(null);
+    const lid = activeConv?.listingId;
+    if (!lid || !user?.id) return;
+    let alive = true;
+    fetchRoomLabelForListingUsers(lid, [user.id, activeConv?.participant?.id])
+      .then((label) => { if (alive) setActiveRoomLabel(label); })
+      .catch(() => { /* non-blocking */ });
+    return () => { alive = false; };
+  }, [activeConv?.listingId, user?.id, activeConv?.participant?.id]);
 
   const send = useCallback(async () => {
     if (!user?.id || !activeMatchId || sending) return;
@@ -400,12 +464,23 @@ export default function WebMessagesScreen() {
     try {
       if (activeGroupId) {
         const threadId = activeMatchId;
-        await sendGroupMessage(user.id, activeGroupId, text);
-        setConversations((curr) =>
-          curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: text, lastMessageAt: optimistic.created_at } : c)),
-        );
-        // The insert returns nothing; the realtime echo usually swaps the temp row, and this reload makes sure it does.
-        reloadGroupMessages(activeGroupId, threadId).catch(() => { /* keep the optimistic row */ });
+        const savedGroupMsg = await sendGroupMessage(user.id, activeGroupId, text);
+        if (savedGroupMsg) {
+          const row = groupRowToDB(savedGroupMsg);
+          setMessages((curr) => {
+            const hasReal = curr.some((m) => m.id === row.id);
+            const withoutTemp = curr.filter((m) => m.id !== optimistic.id);
+            return hasReal ? withoutTemp : [...withoutTemp, row];
+          });
+          setConversations((curr) =>
+            curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: text, lastMessageAt: row.created_at || optimistic.created_at } : c)),
+          );
+        } else {
+          setConversations((curr) =>
+            curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: text, lastMessageAt: optimistic.created_at } : c)),
+          );
+          reloadGroupMessages(activeGroupId, threadId).catch(() => { /* keep the optimistic row */ });
+        }
         return;
       }
       const saved = (await sendMessage(user.id, activeMatchId, text)) as DBMessage;
@@ -434,16 +509,7 @@ export default function WebMessagesScreen() {
   const otherUserId = activeConv?.participant?.id;
   const otherName = displayNameOf(activeConv?.participant, 'this person');
 
-  // group-invites-1215: invite cards in renter <-> renter chats, and "Add to my group" / "Create a new group with" / "Suggest".
-  const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
-  // bugfix-batch-1222: older cards of an invite that was sent again.
-  const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
-  const [inviteTick, setInviteTick] = useState(0);
-  useEffect(() => {
-    const ids = messages.filter((m) => m.message_type === 'group_invite').map((m) => m.metadata?.inviteId).filter(Boolean);
-    if (!ids.length) return;
-    getInviteStatuses(ids).then(setInviteStatuses).catch(() => { /* no-op */ });
-  }, [messages, inviteTick]);
+  // group-invites-1215: inviteStatuses / supersededInviteCards / inviteTick are hoisted above the read-receipt effect.
   const showGroupActions = !!activeConv && !activeConv.isGroup && !activeConv.listingId && !isHost
     && activeConv.participant?.role === 'renter' && !!otherUserId && !!user?.id;
 
@@ -592,13 +658,23 @@ export default function WebMessagesScreen() {
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>
                     {displayNameOf(activeConv.participant, 'Unknown')}
                   </Text>
-                  <Text style={{ fontSize: 13, color: C.ink3 }}>
-                    {activeConv.isGroup
-                      ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
-                      : (activeConv.listingTitle
-                        ? `Listing: ${activeConv.listingTitle}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`
-                        : (activeConv.participant?.city || (activeConv.listingId ? 'Listing inquiry' : activeConv.matchType) || ''))}
-                  </Text>
+                  {!activeConv.isGroup && activeConv.listingId ? (
+                    <Pressable
+                      accessibilityRole="link"
+                      onPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: activeConv.listingId }); } catch { /* no-op */ } }}
+                      testID="messages-listing-link"
+                    >
+                      <Text style={{ fontSize: 13, color: C.primary, textDecorationLine: 'underline' }}>
+                        {`Listing: ${activeConv.listingTitle || 'View listing'}${activeRoomLabel ? ` · ${activeRoomLabel}` : ''}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={{ fontSize: 13, color: C.ink3 }}>
+                      {activeConv.isGroup
+                        ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
+                        : (activeConv.participant?.city || activeConv.matchType || '')}
+                    </Text>
+                  )}
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>

@@ -5,7 +5,7 @@
  */
 import { supabase } from '../lib/supabase';
 import { ROOMS_FOR_RENT_ENABLED } from '../constants/roomsForRentFlag';
-import { type ListingRoom, type RoomDraft, normalizeRoom, sortRooms, draftToRow } from '../utils/roomsForRent';
+import { type ListingRoom, type RoomDraft, normalizeRoom, sortRooms, draftToRow, roomChoiceSummary } from '../utils/roomsForRent';
 
 export const ROOMS_NOT_LIVE_TEXT = 'Rooms for rent is not switched on yet.';
 
@@ -151,4 +151,52 @@ export function roomInterestCounts(rows: RoomInterestRow[]): Record<string, numb
 /** Room ids one renter (or their group) picked on one listing. */
 export function roomIdsWantedBy(rows: RoomInterestRow[], listingId: string, userId: string): string[] {
   return [...new Set(rows.filter((r) => r.listing_id === listingId && r.user_id === userId).map((r) => r.room_id))];
+}
+
+/**
+ * Resolve the chosen room label (e.g. "Room B ($1,650/mo)") for a listing + participant pair.
+ * Safe for both renter and host: RLS on listing_room_interests returns only the renter's own picks or picks on the host's listings.
+ */
+export async function fetchRoomLabelForListingUsers(
+  listingId: string,
+  userIds: Array<string | null | undefined>,
+  enabled = ROOMS_FOR_RENT_ENABLED,
+): Promise<string | null> {
+  const uids = [...new Set(userIds.filter((x): x is string => !!x))];
+  if (!enabled || !listingId || !uids.length) return null;
+  const [rooms, interests] = await Promise.all([
+    fetchListingRooms(listingId, enabled),
+    fetchRoomInterestsForListings([listingId], enabled),
+  ]);
+  if (!rooms.length || !interests.length) return null;
+  for (const uid of uids) {
+    const pickedIds = roomIdsWantedBy(interests, listingId, uid);
+    if (pickedIds.length) {
+      const label = roomChoiceSummary(pickedIds, rooms);
+      if (label) return label;
+    }
+  }
+  return null;
+}
+
+/** Resolve room labels keyed by listing_id for a single renter's sent interest cards. */
+export async function fetchMyRoomLabelsByListing(
+  userId: string,
+  listingIds: Array<string | null | undefined>,
+  enabled = ROOMS_FOR_RENT_ENABLED,
+): Promise<Record<string, string>> {
+  const ids = [...new Set(listingIds.filter((x): x is string => !!x))];
+  const out: Record<string, string> = {};
+  if (!enabled || !userId || !ids.length) return out;
+  const [roomsByListing, interests] = await Promise.all([
+    fetchRoomsForListings(ids, enabled),
+    fetchRoomInterestsForListings(ids, enabled),
+  ]);
+  for (const lid of ids) {
+    const pickedIds = roomIdsWantedBy(interests, lid, userId);
+    if (!pickedIds.length) continue;
+    const label = roomChoiceSummary(pickedIds, roomsByListing[lid] ?? []);
+    if (label) out[lid] = label;
+  }
+  return out;
 }
