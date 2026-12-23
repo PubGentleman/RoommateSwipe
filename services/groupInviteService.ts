@@ -103,6 +103,18 @@ export async function listMyGroupInvites(): Promise<MyInviteRow[]> {
   return (data || []) as any;
 }
 
+/** Group IDs where the current user previously declined a direct invite (used to warn before Discover join). */
+export async function listMyDeclinedInviteGroupIds(userId: string): Promise<string[]> {
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('group_invites')
+    .select('group_id')
+    .eq('invitee_id', userId)
+    .eq('status', 'declined');
+  if (error) return [];
+  return [...new Set((data || []).map((r: any) => String(r.group_id)).filter(Boolean))];
+}
+
 export interface SuggestionRow {
   id: string; group_id: string; group_name: string; suggester_id: string; suggester_name: string; invitee_id: string;
   invitee_name: string; invitee_photo: string | null; status: string; created_at: string;

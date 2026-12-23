@@ -178,12 +178,22 @@ export default function HostRenterSearchPrompt({ enabled = LIVE_IN_HOST_MATCHING
   const local = useHostRenterSearchLocal(user?.id ?? null);
   const [state, setState] = React.useState<{ available: boolean; choice: HostRenterSearch | null; forUser: string | null }>({ available: false, choice: null, forUser: null });
   const dismissKey = user?.id ? `rhome.host_renter_search_dismissed.${user.id}` : null;
-  const [dismissed, setDismissed] = React.useState(() => {
-    if (Platform.OS !== 'web' || typeof sessionStorage === 'undefined' || !dismissKey) return false;
-    try { return sessionStorage.getItem(dismissKey) === '1'; } catch { return false; }
-  });
+  const readDismissed = React.useCallback((key: string | null) => {
+    if (Platform.OS !== 'web' || typeof sessionStorage === 'undefined' || !key) return false;
+    try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
+  }, []);
+  const [dismissState, setDismissState] = React.useState<{ key: string | null; dismissed: boolean }>(() => ({
+    key: dismissKey,
+    dismissed: readDismissed(dismissKey),
+  }));
+  React.useEffect(() => {
+    if (!dismissKey) return;
+    setDismissState({ key: dismissKey, dismissed: readDismissed(dismissKey) });
+  }, [dismissKey, readDismissed]);
+  const dismissChecked = !!dismissKey && dismissState.key === dismissKey;
+  const dismissed = dismissChecked ? dismissState.dismissed : readDismissed(dismissKey);
   const dismiss = React.useCallback(() => {
-    setDismissed(true);
+    setDismissState({ key: dismissKey, dismissed: true });
     if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined' && dismissKey) {
       try { sessionStorage.setItem(dismissKey, '1'); } catch { /* no-op */ }
     }
@@ -196,7 +206,7 @@ export default function HostRenterSearchPrompt({ enabled = LIVE_IN_HOST_MATCHING
     loadHostRenterSearch(enabled).then((s) => { if (alive) { setState({ ...s, forUser: user.id }); if (s.choice) setHostRenterSearchLocal(s.choice, user.id); } }).catch(() => undefined);
     return () => { alive = false; };
   }, [candidate, user?.id, state.forUser, enabled]);
-  const shouldOpen = candidate && state.available && state.forUser === user?.id && !state.choice && !local && !dismissed;
+  const shouldOpen = candidate && dismissChecked && state.available && state.forUser === user?.id && !state.choice && !local && !dismissed;
   // Latch open: saving the answer fills the local store, but the flow still has its next step to show (prefs saved / roommate-profile hint).
   const [latched, setLatched] = React.useState(false);
   React.useEffect(() => { if (shouldOpen) setLatched(true); }, [shouldOpen]);

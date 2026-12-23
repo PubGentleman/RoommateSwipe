@@ -878,9 +878,9 @@ const s = StyleSheet.create({
   matchChipText: { fontSize: MIN_TEXT, fontWeight: '700' },
 
   actionBar: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: C.line },
-  actBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: MIN_TAP, minWidth: MIN_TAP, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  actBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: MIN_TAP, minWidth: MIN_TAP, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   actText: { fontSize: MIN_TEXT, fontWeight: '700', color: palette.ink },
-  likeBtn: { backgroundColor: tokens.primary, borderColor: tokens.primary, flex: 1 },
+  likeBtn: { backgroundColor: tokens.primary, borderColor: tokens.primary, flex: 1, minWidth: 0 },
   likeBtnOn: { opacity: 0.7 },
   moreBtn: { width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   whyPanel: { paddingHorizontal: 14, paddingBottom: 12 },

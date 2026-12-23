@@ -111,7 +111,23 @@ export default function WebVerificationScreen() {
   const onSaveInstagram = async () => {
     if (!user) return;
     const handle = igInput.trim().replace(/^@/, '');
-    if (!handle) { notify('Enter your Instagram handle'); return; }
+    if (!handle) {
+      if (!state.instagramHandle) { notify('Enter your Instagram handle'); return; }
+      setSavingIg(true);
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .upsert({ user_id: user.id, instagram_handle: null, instagram_verified: false }, { onConflict: 'user_id' });
+        if (error) throw error;
+        setState((s) => ({ ...s, instagramHandle: undefined, instagramVerified: false }));
+        notify('Instagram handle removed.');
+      } catch (e: any) {
+        notify(e?.message || 'Could not remove Instagram handle');
+      } finally {
+        setSavingIg(false);
+      }
+      return;
+    }
     setSavingIg(true);
     try {
       const { error } = await supabase

@@ -95,7 +95,7 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
     expect(accept).toContain("Open my groups");
     expect(accept).toContain('accessibilityRole="alert"');
     const groups = read('screens/web/WebGroupsScreen.tsx');
-    expect(groups).toContain("iv.status === 'declined'");
+    expect(groups).toContain('declinedGroupIds.has(g.id)');
     expect(groups).toContain('Join anyway?');
   });
 

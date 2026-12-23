@@ -15,12 +15,11 @@
  * Hard caps and daily rate limits below cannot be raised by any purchase.
  */
 export const TOP_UP_FLAGS = {
-  enabled: true, // topUps.enabled — build default ON (not shipped)
+  enabled: false, // topUps.enabled — fail closed unless env explicitly sets 'true'
 } as const;
 
 export function topUpsEnabled(envValue?: string | null): boolean {
-  if (typeof envValue === 'string' && envValue.trim().toLowerCase() === 'false') return false;
-  return TOP_UP_FLAGS.enabled;
+  return typeof envValue === 'string' && envValue.trim().toLowerCase() === 'true';
 }
 
 export type LimitKey = 'listings' | 'piCalls' | 'shortlist' | 'teamSeats' | 'claims';

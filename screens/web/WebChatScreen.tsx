@@ -18,7 +18,10 @@ import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { WebReadReceipt, webReceiptsVisible, isMessageRead } from '../../components/renterPaywall/WebReadReceipt';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
-import { reportUser, blockUser } from '../../services/moderationService';
+import { reportUser, blockUser, isUserBlocked } from '../../services/moderationService';
+import { WebGroupInviteCard } from './_groupInvite';
+import { getInviteStatuses } from '../../services/groupInviteService';
+import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInvite';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
@@ -37,6 +40,7 @@ type DBMessage = {
   content: string;
   created_at: string;
   message_type?: string;
+  metadata?: any;
   read?: boolean | null;
   read_at?: string | null;
 };
@@ -112,8 +116,20 @@ export default function WebChatScreen() {
   const renterAccess = useRenterAccess();
   const showReceipts = webReceiptsVisible(RENTER_PAYWALL_ENABLED, !!chatGroupId, renterAccess.loading, renterAccess.eliteLocked('read_receipts'));
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
   const blockedRef = useRef(false);
   const reqIdRef = useRef(0);
+
+  // group-invites-1215 parity with /messages split-pane: live status + supersede older cards.
+  const [inviteStatuses, setInviteStatuses] = useState<Record<string, InviteStatus | null>>({});
+  const [inviteTick, setInviteTick] = useState(0);
+  const supersededInviteCards = useMemo(() => supersededInviteCardIds(messages as any[]), [messages]);
+  useEffect(() => {
+    if (chatGroupId) return;
+    const ids = messages.filter((m) => m.message_type === 'group_invite').map((m) => m.metadata?.inviteId).filter(Boolean);
+    if (!ids.length) return;
+    getInviteStatuses(ids).then(setInviteStatuses).catch(() => { /* no-op */ });
+  }, [messages, inviteTick, chatGroupId]);
 
   const load = useCallback(async () => {
     if (!user?.id || !matchId) { setLoading(false); return; }
@@ -127,8 +143,15 @@ export default function WebChatScreen() {
           : getMessages(matchId, 100, 0).catch(() => [] as any[]),
       ]);
       if (myReq !== reqIdRef.current) return;
-      setConv((convs as Conversation[]).find(c => c.matchId === matchId) || null);
+      const foundConv = (convs as Conversation[]).find(c => c.matchId === matchId) || null;
+      setConv(foundConv);
       setMessages(msgs as DBMessage[]);
+      if (!chatGroupId && foundConv?.participant?.id) {
+        const blocked = await isUserBlocked(user.id, foundConv.participant.id).catch(() => false);
+        if (myReq === reqIdRef.current) setIsBlocked(blocked);
+      } else {
+        setIsBlocked(false);
+      }
     } catch (e: any) {
       console.warn('[WebChat] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load conversation');
@@ -199,7 +222,7 @@ export default function WebChatScreen() {
   }, [messages.length]);
 
   const send = useCallback(async () => {
-    if (!user?.id || !matchId || sending) return;
+    if (!user?.id || !matchId || sending || isBlocked) return;
     const checked = checkMessageText(draft);
     if (!checked.ok) { if (draft.trim()) setError(checked.error); return; }
     const text = checked.text;
@@ -234,7 +257,7 @@ export default function WebChatScreen() {
       setSending(false);
       try { inputRef.current?.focus(); } catch { /* no-op */ }
     }
-  }, [draft, user?.id, matchId, chatGroupId, sending]);
+  }, [draft, user?.id, matchId, chatGroupId, sending, isBlocked]);
 
   const otherUserId = conv?.participant?.id;
   const onReport = useCallback(async (reason: string, details?: string) => {
@@ -249,6 +272,7 @@ export default function WebChatScreen() {
       if (!isAlreadyBlockedError(e)) throw e;
     }
     blockedRef.current = true;
+    setIsBlocked(true);
   }, [user?.id, otherUserId]);
   const closeSafety = useCallback(() => {
     setSafetyOpen(false);
@@ -351,6 +375,20 @@ export default function WebChatScreen() {
               Say hi to start the conversation.
             </Text>
           ) : messages.map(m => {
+            if (m.message_type === 'group_invite' && m.metadata?.inviteId && !chatGroupId) {
+              return (
+                <View key={m.id} style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                  <WebGroupInviteCard
+                    message={m}
+                    viewerId={user.id}
+                    otherUserId={otherUserId}
+                    status={inviteStatuses[m.metadata.inviteId]}
+                    superseded={supersededInviteCards.has(m.id)}
+                    onChanged={() => setInviteTick((t) => t + 1)}
+                  />
+                </View>
+              );
+            }
             const isMe = m.sender_id === user.id;
             return (
               <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
@@ -366,7 +404,17 @@ export default function WebChatScreen() {
           })}
         </ScrollView>
 
-        {chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
+        {isBlocked ? (
+          <View
+            accessibilityRole="alert"
+            testID="chat-blocked-banner"
+            style={{ padding: 14, borderTopWidth: 1, borderTopColor: '#FCA5A5', backgroundColor: '#FEF2F2', alignItems: 'center' }}
+          >
+            <Text style={{ color: '#B91C1C', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+              You blocked this user. Unblock them in Settings → Blocked users to send messages.
+            </Text>
+          </View>
+        ) : chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
         <View style={s.composer}>
           <TextInput
             ref={inputRef}

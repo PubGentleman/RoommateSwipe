@@ -122,15 +122,20 @@ export default function WebRequestJoinGroupScreen() {
             <ActivityIndicator color={C.primary} />
           </View>
         ) : err || !group ? (
-          <View style={s.errorBox}>
-            <Text style={{ color: C.error, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>
-              {err || 'Group not found'}
+          <View style={s.errorBox} testID="request-join-unavailable">
+            <Text style={{ color: err ? C.error : C.ink, fontSize: 14, fontWeight: '700', textAlign: 'center', lineHeight: 20 }}>
+              {err || "This group isn't open to join requests — ask a member for an invite code or link."}
             </Text>
-            {groupId ? (
-              <Pressable onPress={load} style={s.retryBtn}>
-                <Text style={s.retryText}>Try again</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <Pressable onPress={() => { try { navigation.navigate('WebGroups' as any); } catch { back(); } }} style={s.retryBtn}>
+                <Text style={s.retryText}>Back to Groups</Text>
               </Pressable>
-            ) : null}
+              {err && groupId ? (
+                <Pressable onPress={load} style={s.retryBtn}>
+                  <Text style={s.retryText}>Try again</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         ) : (
           <>

@@ -124,7 +124,7 @@ function mapRenterGroup(g: any): Group {
     id: g.id,
     score,
     ringColors: ringColorsFor(score),
-    title: `${capacity || '?'} roommates · ${g.bedrooms ?? capacity ?? '?'} BR`,
+    title: g.name || `${capacity || '?'} roommates · ${g.bedrooms ?? capacity ?? '?'} BR`,
     origin: isPreformed ? 'preformed' : 'renter',
     memberNames: memberNames.length ? memberNames : Array.from({ length: count }, (_, i) => `M${i + 1}`),
     capacity,

@@ -387,7 +387,7 @@ export default function WebGroupInfoScreen() {
           </View>
         ) : null}
 
-        {isAdmin && groupId ? <WebGroupInvitesAdmin groupId={groupId} /> : null}
+        {isAdmin && groupId ? <WebGroupInvitesAdmin groupId={groupId} activeMemberIds={(details.members || []).map((m: any) => m.id).filter(Boolean)} /> : null}
 
         {/* Invite Link */}
         <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>

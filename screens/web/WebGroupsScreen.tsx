@@ -3,13 +3,13 @@ import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, TextI
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify, withTimeout } from './_actions';
+import { notify, confirmAction, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { GroupFacts } from './_groupInvite';
 import {
-  listMyGroupInvites, listGroupSuggestions, respondToGroupInvite, respondToSuggestion, getGroupCard, getGroupFit,
+  listMyGroupInvites, listMyDeclinedInviteGroupIds, listGroupSuggestions, respondToGroupInvite, respondToSuggestion, getGroupCard, getGroupFit,
   type MyInviteRow, type SuggestionRow, type GroupCard,
 } from '../../services/groupInviteService';
 import type { GroupFit } from '../../utils/groupFit';
@@ -45,6 +45,7 @@ export default function WebGroupsScreen() {
   const [joining, setJoining] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [invites, setInvites] = useState<MyInviteRow[]>([]);
+  const [declinedGroupIds, setDeclinedGroupIds] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
   const [answering, setAnswering] = useState<string | null>(null);
 
@@ -59,8 +60,16 @@ export default function WebGroupsScreen() {
       const myIds = new Set((mine || []).map((g: any) => g.id));
       // group-invites-1215: invites waiting for me, and member suggestions waiting for me as an admin.
       // Never show a pending direct invite card for a group the user is already a member of (e.g. joined via share link).
-      Promise.all([listMyGroupInvites(), listGroupSuggestions(null)])
-        .then(([inv, sug]) => { setInvites(inv.filter((x) => !myIds.has(x.group_id))); setSuggestions(sug.filter((x) => x.status === 'pending')); })
+      Promise.all([
+        listMyGroupInvites(),
+        listGroupSuggestions(null),
+        user ? listMyDeclinedInviteGroupIds(user.id) : Promise.resolve([] as string[]),
+      ])
+        .then(([inv, sug, decIds]) => {
+          setInvites(inv.filter((x) => !myIds.has(x.group_id)));
+          setSuggestions(sug.filter((x) => x.status === 'pending'));
+          setDeclinedGroupIds(new Set(decIds));
+        })
         .catch(() => { /* no-op */ });
       setDiscover((all || []).filter((g: any) => !myIds.has(g.id) && !g.is_member));
     } catch (e: any) {
@@ -88,9 +97,8 @@ export default function WebGroupsScreen() {
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
-    const declinedMatch = (invites || []).find((iv: any) => iv.group_id === g.id && iv.status === 'declined');
-    if (declinedMatch && typeof window !== 'undefined' && typeof window.confirm === 'function') {
-      if (!window.confirm(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`)) return;
+    if (declinedGroupIds.has(g.id)) {
+      if (!confirmAction(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`)) return;
     }
     setJoining(g.id);
     try {

@@ -209,7 +209,7 @@ export function WebGroupMemberFit({ viewerId, memberIds, names }: { viewerId: st
 }
 
 /** Group page (admin): invites with status (Cancel / Send again) and pending member suggestions (Approve / Decline). */
-export function WebGroupInvitesAdmin({ groupId }: { groupId: string }) {
+export function WebGroupInvitesAdmin({ groupId, activeMemberIds = [] }: { groupId: string; activeMemberIds?: string[] }) {
   const [invites, setInvites] = useState<GroupInviteListRow[]>([]);
   const [sugs, setSugs] = useState<SuggestionRow[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -218,11 +218,13 @@ export function WebGroupInvitesAdmin({ groupId }: { groupId: string }) {
     listGroupSuggestions(groupId).then((r) => setSugs(r.filter((x) => x.status === 'pending'))).catch(() => setSugs([]));
   }, [groupId]);
   useEffect(() => { load(); }, [load]);
+  const memberSet = new Set(activeMemberIds.filter(Boolean));
+  const visibleInvites = invites.filter((iv) => !memberSet.has(iv.invitee_id));
   const run = async (id: string, fn: () => Promise<any>, ok: string) => {
     setBusy(id);
     try { await fn(); notify(ok); } catch (e) { notify(friendlyInviteError(e)); } finally { setBusy(null); load(); }
   };
-  if (!invites.length && !sugs.length) return null;
+  if (!visibleInvites.length && !sugs.length) return null;
   return (
     <View style={{ marginTop: 12, gap: 6 }} testID="group-invites-admin">
       {sugs.length ? <Text style={s.adminLabel}>{`SUGGESTED BY MEMBERS (${sugs.length})`}</Text> : null}
@@ -233,8 +235,8 @@ export function WebGroupInvitesAdmin({ groupId }: { groupId: string }) {
           <Btn testID="group-suggestion-decline" label="Decline" disabled={busy === sg.id} onPress={() => run(sg.id, () => respondToSuggestion(sg.id, false), 'Suggestion declined')} />
         </View>
       ))}
-      {invites.length ? <Text style={s.adminLabel}>{`INVITES (${invites.length})`}</Text> : null}
-      {invites.map((iv) => (
+      {visibleInvites.length ? <Text style={s.adminLabel}>{`INVITES (${visibleInvites.length})`}</Text> : null}
+      {visibleInvites.map((iv) => (
         <View key={iv.id} style={s.adminRow} testID={`group-invite-row-${iv.invitee_id}`}>
           <Text style={{ flex: 1, color: C.ink }}>{iv.invitee_name}</Text>
           <Text testID="group-invite-status" style={{ color: iv.status === 'accepted' ? '#16A34A' : C.ink3, fontWeight: '700' }}>{inviteStatusLabel(iv.status)}</Text>

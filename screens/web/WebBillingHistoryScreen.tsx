@@ -12,17 +12,12 @@ import { openBillingPortal } from '../../services/billingPortalService';
 import { HOST_PLANS } from '../../utils/hostPricing';
 import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
 
-async function openStripePortal() {
-  try {
-    await openBillingPortal();
-  } catch (e: any) {
-    const msg = String(e?.message || '');
-    if (/approved rhome domain/i.test(msg)) {
-      notify('Stripe billing portal is available on rhomeapp.io (preview domains are not yet enabled in the billing edge function).');
-      return;
-    }
-    notify(msg || 'Could not open Stripe portal');
+function formatPortalError(e: any): string {
+  const msg = String(e?.message || '');
+  if (/approved rhome domain/i.test(msg)) {
+    return 'Stripe billing portal is available on rhomeapp.io (preview domains are not yet enabled in the billing edge function).';
   }
+  return msg || 'Could not open Stripe portal';
 }
 
 const GREEN = '#3ECF8E';
@@ -83,6 +78,18 @@ export default function WebBillingHistoryScreen() {
   const [sub, setSub] = useState<any>(null);
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [portalError, setPortalError] = useState<string | null>(null);
+
+  const openStripePortal = useCallback(async () => {
+    setPortalError(null);
+    try {
+      await openBillingPortal();
+    } catch (e: any) {
+      const msg = formatPortalError(e);
+      setPortalError(msg);
+      notify(msg);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -130,6 +137,17 @@ export default function WebBillingHistoryScreen() {
         </View>
       </Pressable>
       <Text style={s.pageTitle}>Billing</Text>
+
+      {portalError ? (
+        <View
+          accessibilityRole="alert"
+          testID="billing-portal-error"
+          style={{ marginBottom: 16, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', flexDirection: 'row', alignItems: 'center', gap: 10 }}
+        >
+          <Feather name="alert-circle" size={16} color="#B91C1C" />
+          <Text style={{ flex: 1, color: '#B91C1C', fontSize: 13 }}>{portalError}</Text>
+        </View>
+      ) : null}
 
       {loading ? (
         <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={H.primary} /></View>

@@ -2,7 +2,7 @@ import { a11yState } from '../../utils/a11y';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
@@ -23,7 +23,7 @@ import { supabase } from '../../lib/supabase';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
-import { reportUser, blockUser } from '../../services/moderationService';
+import { reportUser, blockUser, getBlockedUserIds } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
@@ -125,6 +125,9 @@ function MessagesShell({ isHost, children }: { isHost: boolean; children: React.
 export default function WebMessagesScreen() {
   const { user } = useAuth();
   const nav = useNavigation<any>();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 768;
+  const [mobileShowChat, setMobileShowChat] = useState(false);
   const isHost = useMemo(() => isHostSide(resolveAppRole(user as any)), [user]);
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -160,14 +163,18 @@ export default function WebMessagesScreen() {
         isHost ? getHostConversations(user.id).catch(() => [] as any[]) : Promise.resolve([] as any[]),
         getConversations(user.id),
         getGroupConversations(user.id).catch(() => [] as any[]),
+        getBlockedUserIds(user.id).catch(() => [] as string[]),
       ]);
-      const [hostGroups, matchConvs, groupConvs] = (await Promise.race([
+      const [hostGroups, matchConvs, groupConvs, blockedIds] = (await Promise.race([
         fetcher,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000)),
-      ])) as [any[], any[], any[]];
-      const direct: Conversation[] = isHost
+      ])) as [any[], any[], any[], string[]];
+      const blockedSet = new Set((blockedIds || []).map(String));
+      const directAll: Conversation[] = isHost
         ? (mergeHostInbox(user.id, hostGroups, matchConvs, (p, f) => displayNameOf(p, f)) as Conversation[])
         : ((matchConvs || []) as Conversation[]);
+      // Hide 1:1 DMs with users the viewer has blocked; keep group chats visible.
+      const direct = directAll.filter((c) => c.isGroup || !c.participant?.id || !blockedSet.has(String(c.participant.id)));
       const openId = activeMatchRef.current;
       const rows: Conversation[] = [...direct, ...((groupConvs || []) as Conversation[])]
         .sort(byNewest)
@@ -198,16 +205,16 @@ export default function WebMessagesScreen() {
     if (conversations.length === 0) return;
     if (targetMatchId) {
       const hit = conversations.find((c) => c.matchId === targetMatchId);
-      if (hit) setActiveMatchId(hit.matchId);
+      if (hit) { setActiveMatchId(hit.matchId); if (isNarrow) setMobileShowChat(true); }
       return;
     }
     if (targetGroupId) {
       const hit = conversations.find((c: any) => c.groupId === targetGroupId);
-      if (hit) { setActiveMatchId(hit.matchId); return; }
+      if (hit) { setActiveMatchId(hit.matchId); if (isNarrow) setMobileShowChat(true); return; }
     }
     if (targetParticipantId) {
       const hit = conversations.find((c: any) => c.participant?.id === targetParticipantId || c.hostId === targetParticipantId);
-      if (hit) setActiveMatchId(hit.matchId);
+      if (hit) { setActiveMatchId(hit.matchId); if (isNarrow) setMobileShowChat(true); }
     }
   }, [targetMatchId, targetGroupId, targetParticipantId, conversations]);
 
@@ -469,10 +476,14 @@ export default function WebMessagesScreen() {
     );
   }
 
+  const showList = !isNarrow || !mobileShowChat || !activeConv;
+  const showChat = !isNarrow || (mobileShowChat && !!activeConv);
+
   return (
     <MessagesShell isHost={isHost}>
     <View style={s.layout}>
-      <View style={s.list}>
+      {showList ? (
+      <View style={[s.list, isNarrow && s.listNarrow]}>
         <View style={s.listHeader}>
           <Text style={s.listTitle}>Messages</Text>
           <TextInput
@@ -525,7 +536,7 @@ export default function WebMessagesScreen() {
               const name = displayNameOf(c.participant, 'Unknown');
               const grad = pickGradient(c.participant?.id || c.matchId);
               return (
-                <Pressable key={c.matchId} style={[s.row, isActive && s.rowActive]} onPress={() => setActiveMatchId(c.matchId)}>
+                <Pressable key={c.matchId} style={[s.row, isActive && s.rowActive]} onPress={() => { setActiveMatchId(c.matchId); if (isNarrow) setMobileShowChat(true); }}>
                   <Avatar initials={initialsFor(name)} size={48} gradient={grad} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
@@ -552,12 +563,24 @@ export default function WebMessagesScreen() {
           )}
         </ScrollView>
       </View>
+      ) : null}
 
-      <View style={s.chat}>
+      {showChat ? (
+      <View style={[s.chat, isNarrow && s.chatNarrow]}>
         {activeConv ? (
           <>
-            <View style={s.chatHeader}>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View style={[s.chatHeader, isNarrow && { paddingHorizontal: 14, flexWrap: 'wrap', gap: 8 }]}>
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+                {isNarrow ? (
+                  <Pressable
+                    onPress={() => setMobileShowChat(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to conversations"
+                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>←</Text>
+                  </Pressable>
+                ) : null}
                 <Avatar
                   initials={initialsFor(displayNameOf(activeConv.participant, ''))}
                   size={44}
@@ -700,6 +723,7 @@ export default function WebMessagesScreen() {
           </View>
         )}
       </View>
+      ) : null}
     </View>
     <ReportBlockSheet
       visible={safetyOpen && !!otherUserId}
@@ -730,8 +754,9 @@ const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: Rea
 
 const s = StyleSheet.create({
   senderName: { fontSize: 12, fontWeight: '700', color: C.primary },
-  layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg },
-  list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column' },
+  layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' },
+  list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column', minWidth: 0 },
+  listNarrow: { flex: 1, width: '100%', maxWidth: '100%', borderRightWidth: 0 },
   listHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: C.line },
   listTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 14 },
   search: {
@@ -765,7 +790,8 @@ const s = StyleSheet.create({
   guestBtn: { backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
   guestBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
-  chat: { flex: 1, flexDirection: 'column' },
+  chat: { flex: 1, flexDirection: 'column', minWidth: 0, maxWidth: '100%' },
+  chatNarrow: { width: '100%', maxWidth: '100%' },
   chatHeader: {
     padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg,

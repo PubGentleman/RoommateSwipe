@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
+import { PrivateImage } from '../../components/PrivateImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { supabase } from '../../lib/supabase';
@@ -19,6 +20,7 @@ import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 type Like = {
   id: string;
   initials: string;
+  photo?: string | null;
   name: string;
   meta: string;
   match: number;
@@ -76,6 +78,7 @@ export default function WebWhoLikedMeScreen() {
         return {
           id: c.id,
           initials: initialsOf(name),
+          photo: c.sender?.avatar_url || null,
           name: age ? `${name}, ${age}` : name,
           meta: [occ, city].filter(Boolean).join(' · ') || 'Roommate match',
           match: Math.round(c.compatibility_score || 0),
@@ -149,7 +152,11 @@ export default function WebWhoLikedMeScreen() {
                 }}
               >
                 <View style={[s.cover, l.blurred ? ({ filter: 'blur(12px)' } as any) : null]}>
-                  <Avatar initials={l.initials} size={80} gradient={l.grad} />
+                  {!l.blurred && l.photo ? (
+                    <PrivateImage source={{ uri: l.photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  ) : (
+                    <Avatar initials={l.initials} size={80} gradient={l.grad} />
+                  )}
                 </View>
                 <View style={{ padding: 12 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

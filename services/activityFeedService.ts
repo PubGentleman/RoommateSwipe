@@ -26,8 +26,8 @@ export async function getFeedEvents(
     .range(offset, offset + limit - 1);
 
   const tabTypes: Record<string, string[]> = {
-    matches: ['new_match', 'super_interest_received', 'match_milestone', 'compatibility_update', 'interest_received'],
-    groups: ['group_invite', 'group_join', 'group_joined', 'group_message', 'group_member_added', 'group_formed', 'group_property_linked'],
+    matches: ['new_match', 'match_milestone', 'compatibility_update'],
+    groups: ['group_invite', 'group_join', 'group_joined', 'group_declined', 'group_message', 'group_member_added', 'group_formed', 'group_property_linked'],
     listings: ['listing_saved', 'listing_price_drop', 'listing_new_in_area', 'listing_match', 'host_reply'],
     social: ['profile_view', 'roommate_moved', 'testimonial_received'],
   };
