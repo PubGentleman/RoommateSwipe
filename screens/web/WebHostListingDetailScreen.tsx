@@ -421,6 +421,7 @@ export default function WebHostListingDetailScreen() {
           </Card>
         ) : null}
 
+        {!isOwner ? (
         <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
           <Button
             label="👥 Share with group"
@@ -436,6 +437,7 @@ export default function WebHostListingDetailScreen() {
             style={{ flex: 1 }}
           />
         </View>
+        ) : null}
 
         <Modal
           visible={groupPickerOpen}

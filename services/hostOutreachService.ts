@@ -15,6 +15,23 @@ function getOutreachLimits(plan: HostPlan) {
   };
 }
 
+/**
+ * public.host_group_outreach does not exist on the live project (PGRST205 / 404) and was never renamed
+ * (host_group_invites is the separate invite-to-apply table). Remember that after the first miss so
+ * /host/group-matches stops requesting it, and use the local outreach log instead.
+ */
+let outreachTableMissing = false;
+export function isMissingOutreachTable(error: { code?: string; message?: string; status?: number } | null | undefined): boolean {
+  if (!error) return false;
+  const msg = String(error.message || '');
+  return error.code === 'PGRST205' || error.code === '42P01' || /host_group_outreach/.test(msg) && /schema cache|does not exist/i.test(msg);
+}
+function noteOutreachError(error: any) {
+  if (isMissingOutreachTable(error)) outreachTableMissing = true;
+}
+export function __resetOutreachTableFlag() { outreachTableMissing = false; }
+function outreachTable() { return supabase.from('host_group_outreach'); }
+
 const OUTREACH_LOG_KEY = '@rhome_host_outreach_log';
 const OUTREACH_QUOTA_KEY = '@rhome_host_outreach_quota';
 
@@ -159,13 +176,13 @@ export async function checkHourlyLimit(hostId: string, plan: string): Promise<bo
   if (hourlyCap === 0) return false;
 
   const online = await isSupabaseAvailable();
-  if (online) {
+  if (online && !outreachTableMissing) {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count, error } = await supabase
-      .from('host_group_outreach')
+    const { count, error } = await outreachTable()
       .select('id', { count: 'exact', head: true })
       .eq('host_id', hostId)
       .gte('sent_at', oneHourAgo);
+    noteOutreachError(error);
     if (!error) return (count ?? 0) < hourlyCap;
   }
 
@@ -179,15 +196,15 @@ export async function checkHourlyLimit(hostId: string, plan: string): Promise<bo
 export async function checkGroupCooldown(hostId: string, groupId: string, cooldownDays: number = 30): Promise<boolean> {
   const cooldownMs = cooldownDays * 24 * 60 * 60 * 1000;
   const online = await isSupabaseAvailable();
-  if (online) {
+  if (online && !outreachTableMissing) {
     const cutoff = new Date(Date.now() - cooldownMs).toISOString();
-    const { data, error } = await supabase
-      .from('host_group_outreach')
+    const { data, error } = await outreachTable()
       .select('id')
       .eq('host_id', hostId)
       .eq('group_id', groupId)
       .gte('sent_at', cutoff)
       .maybeSingle();
+    noteOutreachError(error);
     if (!error) return !data;
   }
 
@@ -218,15 +235,16 @@ export async function sendProactiveOutreach(
   if (!cooldownOk) throw new Error('GROUP_COOLDOWN');
 
   const online = await isSupabaseAvailable();
-  if (online) {
-    const { error } = await supabase.from('host_group_outreach').insert({
+  if (online && !outreachTableMissing) {
+    const { error } = await outreachTable().insert({
       host_id: hostId,
       group_id: groupId,
       listing_id: listingId ?? null,
       message: message.trim(),
     });
     if (error) {
-      if (!isDev) throw new Error('SEND_FAILED');
+      noteOutreachError(error);
+      if (!isDev && !outreachTableMissing) throw new Error('SEND_FAILED');
     } else {
       const dateKey = todayKey();
       const { error: rpcErr } = await supabase.rpc('increment_daily_outreach', { p_host_id: hostId, p_date_key: dateKey });
@@ -271,13 +289,14 @@ export async function addPaidCreditsLocal(hostId: string, credits: number): Prom
 
 export async function getOutreachLogForHost(hostId: string): Promise<Result<OutreachLogEntry[]>> {
   try {
-    const { data } = await supabase
-      .from('host_group_outreach')
+    if (outreachTableMissing) return getLocalLog();
+    const { data, error: logErr } = await outreachTable()
       .select('id, host_id, group_id, listing_id, message, sent_at')
       .eq('host_id', hostId)
       .order('sent_at', { ascending: false })
       .limit(500);
-    if (data) {
+    noteOutreachError(logErr);
+    if (data && !logErr) {
       return ok(data.map((r: any) => ({
         id: r.id,
         hostId: r.host_id,
@@ -295,13 +314,13 @@ export async function getOutreachLogForHost(hostId: string): Promise<Result<Outr
 
 export async function getRecentlySentGroupIds(hostId: string): Promise<string[]> {
   const online = await isSupabaseAvailable();
-  if (online) {
+  if (online && !outreachTableMissing) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('host_group_outreach')
+    const { data, error } = await outreachTable()
       .select('group_id')
       .eq('host_id', hostId)
       .gte('sent_at', thirtyDaysAgo);
+    noteOutreachError(error);
     if (!error && data) return data.map((r: any) => r.group_id);
   }
 

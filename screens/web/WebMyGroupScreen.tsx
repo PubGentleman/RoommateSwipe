@@ -20,9 +20,11 @@ function initialsOf(name?: string | null) {
 
 function fmtMoveIn(v: any): string {
   if (!v) return 'Flexible';
-  const d = new Date(v);
+  // Date-only strings are UTC midnight; formatting them in local time moves them to the previous day in the US.
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
   if (isNaN(d.getTime())) return 'Flexible';
-  return `Move-in ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  return `Move-in ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 }
 
 function fmtBudget(g: any): string {

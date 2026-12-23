@@ -305,7 +305,7 @@ async function loadExclusions(userId: string) {
   return { blocked, swipes, matchedIds };
 }
 
-export async function getSwipeDeck(userId: string, city?: string, filters?: SwipeDeckFilters, mode: DeckMode = 'normal') {
+export async function getSwipeDeck(userId: string, city?: string, filters?: SwipeDeckFilters, mode: DeckMode = 'normal', options?: { ignoreSessionSeen?: boolean }) {
   if (!userId) return [];
 
   const { blocked, swipes, matchedIds } = await loadExclusions(userId);
@@ -387,7 +387,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     : [undefined, undefined, new Set<string>()];
   const built = buildDeckFromRows({
     viewerId: userId, commuteOverlap, petFlags, viewer, viewerGender, rows: deckRows, filters, deckFilters,
-    signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen,
+    signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen: options?.ignoreSessionSeen ? undefined : sessionSeen,
     genderAllowedIds: genderFilter ? (genderFilter.ok ? genderFilter.allowed : 'unavailable') : undefined,
   });
   let deck = built.deck;
@@ -562,7 +562,7 @@ export async function sendLike(
     .select('*')
     .or(`and(user_id_1.eq.${userId},user_id_2.eq.${recipientId}),and(user_id_1.eq.${recipientId},user_id_2.eq.${userId})`)
     .eq('status', 'matched')
-    .single()
+    .maybeSingle()
     .then(({ data: match }) => match))
     .catch(createErrorHandler('discoverService', 'checkMatchStatus'));
 

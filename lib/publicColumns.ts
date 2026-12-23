@@ -89,11 +89,20 @@ export const PROFILE_HOST_VIEW_SELECT = PROFILE_HOST_VIEW_COLUMNS.join(', ');
 export const USER_WITH_PROFILE_HOST_VIEW_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
 
 /** The signed-in user's own full public.users row (incl. email, birthday, plan fields). */
-export const fetchMyUserRow = (): Promise<{ data: any; error: any }> =>
-  supabase.rpc('get_my_user').maybeSingle() as unknown as Promise<{ data: any; error: any }>;
+/**
+ * RPC calls are POST. In supabase-js 2.x, .maybeSingle() on POST still sends
+ * Accept: application/vnd.pgrst.object+json, so 0 rows is HTTP 406 (PGRST116).
+ * Ask for the JSON array and pick the first row instead.
+ */
+async function firstRpcRow(call: () => PromiseLike<{ data: any; error: any }>): Promise<{ data: any; error: any }> {
+  const { data, error } = await call();
+  if (error) return { data: null, error };
+  if (Array.isArray(data)) return { data: data[0] ?? null, error: null };
+  return { data: data ?? null, error: null };
+}
+export const fetchMyUserRow = (): Promise<{ data: any; error: any }> => firstRpcRow(() => supabase.rpc('get_my_user') as any);
 /** The signed-in user's own full public.profiles row. */
-export const fetchMyProfileRow = (): Promise<{ data: any; error: any }> =>
-  supabase.rpc('get_my_profile').maybeSingle() as unknown as Promise<{ data: any; error: any }>;
+export const fetchMyProfileRow = (): Promise<{ data: any; error: any }> => firstRpcRow(() => supabase.rpc('get_my_profile') as any);
 /** Resolve a referral code to the referrer's user id without reading other people's referral_code. */
 export const findReferrerId = async (code: string): Promise<string | null> => {
   const { data } = await supabase.rpc('find_referrer_id', { p_code: code });

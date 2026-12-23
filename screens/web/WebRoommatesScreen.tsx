@@ -228,7 +228,7 @@ export default function WebRoommatesScreen() {
     setError(null);
     try {
       const data = await Promise.race([
-        getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode),
+        getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode, { ignoreSessionSeen: true }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 15000)
         ),

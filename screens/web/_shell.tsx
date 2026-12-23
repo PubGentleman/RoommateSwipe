@@ -245,6 +245,8 @@ function ContextualSidebar() {
   );
 }
 
+import { WebToastHost } from '../../components/WebToastHost';
+
 export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
   const insets = useSidebarInsets();
   const showOwnSidebar = Platform.OS === 'web';
@@ -271,6 +273,7 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
   return (
     <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
+      <WebToastHost />
       {children}
     </View>
   );

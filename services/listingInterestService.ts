@@ -56,6 +56,22 @@ export async function sendListingInterest(i: ListingInterestInput): Promise<List
     return { ok: true, cardId: r.cardId, alreadySent: r.spentFrom === 'already_sent' };
   }
 
+  // One card per renter -> host. Look first so changing a room choice updates the note instead of
+  // inserting and hitting the unique index (HTTP 409).
+  const { data: prior } = await supabase
+    .from('interest_cards')
+    .select('id')
+    .eq('sender_id', i.renterId)
+    .eq('recipient_id', i.hostId)
+    .maybeSingle();
+  if ((prior as any)?.id) {
+    const note = (i.note || '').trim().slice(0, 500);
+    if (note) {
+      await supabase.from('interest_cards').update({ personal_note: note, listing_id: i.listingId }).eq('id', (prior as any).id);
+    }
+    return { ok: true, cardId: String((prior as any).id), alreadySent: true };
+  }
+
   const { data, error } = await supabase
     .from('interest_cards')
     .insert(buildListingInterestRow(i))

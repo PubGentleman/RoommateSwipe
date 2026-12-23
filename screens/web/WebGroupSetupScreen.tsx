@@ -115,6 +115,7 @@ export default function WebGroupSetupScreen() {
                 <Row label="City" value={city || '—'} />
                 <Row label="Budget" value={budgetMin || budgetMax ? `$${num(budgetMin).toLocaleString()}–$${num(budgetMax).toLocaleString()}` : '—'} />
                 <Row label="Move-in" value={moveIn || 'Flexible'} />
+                <Row label="Description" value={description.trim() || '—'} />
                 <Row label="Size" value={`Up to ${num(maxMembers) || 4} members`} />
                 <Row label="Vibe" value={vibes.join(', ') || '—'} />
               </View>

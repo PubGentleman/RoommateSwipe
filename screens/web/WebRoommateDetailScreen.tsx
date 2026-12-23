@@ -114,8 +114,10 @@ export default function WebRoommateDetailScreen() {
     if (!me || !userId || busy) return;
     setBusy(true);
     try {
-      await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
-      notify('Interest sent!');
+      const result: any = await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
+      const match = result?.matchPromise ? await result.matchPromise : null;
+      notify(match ? "It's a match! You can message each other now." : 'Interest sent!');
+      notifySidebarRefresh();
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
   };

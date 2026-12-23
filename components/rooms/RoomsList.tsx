@@ -3,15 +3,17 @@
  * photos. Read-only; the interest picker is RoomInterestSheet.
  */
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { PrivateRNImage as Image } from '../PrivateImage';
 import { Hint, type Palette } from '../wholeApartment/ui';
 import { type ListingRoom, roomName, roomMetaText, roomsOpenText, sortRooms } from '../../utils/roomsForRent';
 
 const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
-export default function RoomsList({ p, rooms, bestRoomId, myRoomIds, testIDPrefix = 'renter-rooms' }: {
+export default function RoomsList({ p, rooms, bestRoomId, myRoomIds, onPickRoom, testIDPrefix = 'renter-rooms' }: {
   p: Palette; rooms: ListingRoom[]; bestRoomId?: string | null; myRoomIds?: string[]; testIDPrefix?: string;
+  /** Opens the interest picker with this room pre-selected. */
+  onPickRoom?: (roomId: string) => void;
 }) {
   if (!rooms.length) return null;
   const sorted = sortRooms(rooms);
@@ -22,7 +24,7 @@ export default function RoomsList({ p, rooms, bestRoomId, myRoomIds, testIDPrefi
         const rented = r.status === 'rented';
         const mine = myRoomIds?.includes(r.id);
         return (
-          <View key={r.id} testID={testIDPrefix + '-' + r.position} style={{ borderWidth: 1, borderColor: r.id === bestRoomId && !rented ? p.primary : p.line, borderRadius: 12, padding: 12, gap: 6, opacity: rented ? 0.6 : 1, backgroundColor: p.card }}>
+          <Pressable key={r.id} testID={testIDPrefix + '-' + r.position} disabled={!onPickRoom || rented} accessibilityRole={onPickRoom && !rented ? 'button' : undefined} accessibilityLabel={onPickRoom && !rented ? `I'm interested in ${roomName(r)}` : undefined} onPress={() => onPickRoom?.(r.id)} style={{ borderWidth: 1, borderColor: r.id === bestRoomId && !rented ? p.primary : p.line, borderRadius: 12, padding: 12, gap: 6, opacity: rented ? 0.6 : 1, backgroundColor: p.card }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <Text style={{ color: p.ink, fontWeight: '800', fontSize: 15, flex: 1 }} numberOfLines={1}>{roomName(r)}</Text>
               <Text style={{ color: rented ? p.muted : p.ink, fontWeight: '800', fontSize: 16, textDecorationLine: rented ? 'line-through' : 'none' }}>{money(r.rent)}<Text style={{ fontSize: 12, fontWeight: '600', color: p.muted }}>/mo</Text></Text>
@@ -42,7 +44,7 @@ export default function RoomsList({ p, rooms, bestRoomId, myRoomIds, testIDPrefi
                 ))}
               </ScrollView>
             ) : null}
-          </View>
+          </Pressable>
         );
       })}
     </View>

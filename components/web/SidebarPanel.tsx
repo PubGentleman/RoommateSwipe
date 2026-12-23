@@ -19,9 +19,10 @@ import { WebBrandLogo } from '../WebBrandLogo';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts } from '../../utils/displayName';
-import { setupChecklist, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
+import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
+import { subscribeSidebarRefresh } from '../../utils/sidebarRefresh';
 import { loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
@@ -153,6 +154,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
   const refresh = useCallback(() => { setTick((t) => t + 1); }, []);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  useEffect(() => subscribeSidebarRefresh(refresh), [refresh]);
 
   useEffect(() => {
     let alive = true;
@@ -330,7 +332,14 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
                   <View style={[ss.check, it.done && ss.checkDone]}>
                     {it.done ? <Feather name="check" size={11} color="#fff" /> : null}
                   </View>
-                  <Text style={[ss.setupLabel, it.done && ss.setupDone]} numberOfLines={1}>{it.label}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[ss.setupLabel, it.done && ss.setupDone]} numberOfLines={1}>{it.label}</Text>
+                    {it.id === 'profile' && !it.done && !isHost ? (
+                      <Text style={{ fontSize: 11, color: C.ink3 }} numberOfLines={2} testID="sidebar-setup-profile-missing">
+                        {(() => { const m = renterProfileMissingFields(user); return m.length ? `Still needed: ${m.join(', ')}` : ''; })()}
+                      </Text>
+                    ) : null}
+                  </View>
                   {!it.done ? <Feather name="chevron-right" size={14} color={C.ink4} /> : null}
                 </Pressable>
               ))}

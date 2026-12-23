@@ -215,13 +215,13 @@ export default function WebListingDetailScreen() {
           {hasRooms ? (
             <Card style={{ padding: 20, marginTop: 16 }}>
               <H3 style={{ marginBottom: 12 }}>Rooms for rent</H3>
-              <RoomsList p={WEB_WHOLE_PALETTE} rooms={rooms} bestRoomId={bestRoomId} myRoomIds={myRoomIds} />
+              <RoomsList p={WEB_WHOLE_PALETTE} rooms={rooms} bestRoomId={bestRoomId} myRoomIds={myRoomIds} onPickRoom={canPickRooms ? (roomId) => (authUser ? setRoomSheet({ roomId }) : nav.navigate('Login')) : undefined} />
               {property.depositMode === 'amount' && property.securityDeposit ? (
                 <Sub style={{ marginTop: 10 }}>Security deposit ${property.securityDeposit.toLocaleString('en-US')}. In New York it is never more than one month's rent for your room.</Sub>
               ) : null}
               {canPickRooms ? (
                 <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  <Button label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => (authUser ? setRoomSheet({ roomId: bestRoomId }) : nav.navigate('Login'))} />
+                  <Button label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => (authUser ? setRoomSheet({ roomId: myRoomIds[0] || bestRoomId }) : nav.navigate('Login'))} />
                 </View>
               ) : null}
             </Card>
@@ -320,7 +320,7 @@ export default function WebListingDetailScreen() {
             <View style={{ height: 16 }} />
             {canPickRooms ? (
               <>
-                <Button label="I'm Interested" onPress={() => (authUser ? setRoomSheet({ roomId: bestRoomId }) : nav.navigate('Login'))} />
+                <Button label={myRoomIds.length ? "Interest sent" : "I'm Interested"} onPress={() => (authUser ? setRoomSheet({ roomId: myRoomIds[0] || bestRoomId }) : nav.navigate('Login'))} />
                 <View style={{ height: 8 }} />
               </>
             ) : null}

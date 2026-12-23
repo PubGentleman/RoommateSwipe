@@ -39,6 +39,8 @@ type Row = {
   name: string;
   initials: string;
   listing: string;
+  room?: string;
+  listingId?: string;
   match: number;
   status: Tab;
   when: string;
@@ -46,10 +48,16 @@ type Row = {
   senderId?: string;
 };
 
-function statusFromCard(action?: string, replied?: boolean): Tab {
-  if (action === 'accepted' || action === 'matched') return 'accepted';
-  if (action === 'declined' || action === 'passed' || action === 'rejected') return 'declined';
-  if (replied) return 'reviewing';
+export function roomFromNote(note?: string | null): string | undefined {
+  const m = String(note || '').match(/(?:Interested in|For my group):\s*([^.]*)/i);
+  return m && m[1].trim() ? m[1].trim() : undefined;
+}
+
+function statusFromCard(status?: string | null, action?: string | null, replied?: boolean): Tab {
+  const st = status && status !== 'pending' ? status : action;
+  if (st === 'accepted' || st === 'matched') return 'accepted';
+  if (st === 'declined' || st === 'passed' || st === 'rejected') return 'declined';
+  if (replied) return 'accepted';
   return 'new';
 }
 
@@ -72,8 +80,10 @@ export default function WebApplicationsScreen() {
           name,
           initials: initialsOf(name),
           listing: c.listing_title || c.sender?.city || 'Direct interest',
+          listingId: c.listing_id || undefined,
+          room: roomFromNote(c.personal_note),
           match: Math.round(c.compatibility_score || 0),
-          status: statusFromCard(c.status || c.action, !!c.responded_at),
+          status: statusFromCard(c.status, c.action, !!c.responded_at),
           when: timeAgo(c.created_at),
           grad: gradFor(c.id),
           senderId: c.sender_id,
@@ -131,7 +141,7 @@ export default function WebApplicationsScreen() {
                 <Avatar initials={a.initials} size={48} gradient={a.grad} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{a.name}</Text>
-                  <Text style={{ fontSize: 12, color: C.ink3 }}>{a.listing} · {a.when} ago</Text>
+                  <Text style={{ fontSize: 12, color: C.ink3 }}>{a.listing}{a.room ? ` · ${a.room}` : ''} · {a.when} ago</Text>
                 </View>
                 {a.match > 0 ? <Badge variant="success">{a.match}%</Badge> : null}
                 <Badge variant={a.status === 'new' ? 'primary' : a.status === 'accepted' ? 'success' : a.status === 'declined' ? 'error' : 'warning'}>
@@ -142,8 +152,7 @@ export default function WebApplicationsScreen() {
                   variant="outline"
                   size="sm"
                   onPress={() => {
-                    if (a.senderId) { try { nav.navigate('WebRenterProfileDetail' as any, { userId: a.senderId }); } catch { /* no-op */ } }
-                    else notify(`Opening ${a.listing}`);
+                    try { nav.navigate('WebHostInquiries' as any, a.senderId ? { renterId: a.senderId } : undefined); } catch { /* no-op */ }
                   }}
                 />
               </View>

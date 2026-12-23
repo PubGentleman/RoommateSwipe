@@ -42,13 +42,14 @@ function WebRenterProfile() {
   const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto } = useProfileMedia(user?.id);
 
   const prefs = React.useMemo(() => {
-    const bMin = profile?.budget_min;
-    const bMax = profile?.budget_max;
+    const pos = (n: unknown) => (typeof n === 'number' && n > 0 ? n : 0);
+    const bMin = pos(profile?.budget_min) || pos(profile?.budget_per_person_min);
+    const bMax = pos(profile?.budget_max) || pos(profile?.budget_per_person_max);
     const budget = bMin && bMax ? `$${bMin.toLocaleString()}-$${bMax.toLocaleString()}/mo`
       : bMax ? `Up to $${bMax.toLocaleString()}/mo`
       : bMin ? `From $${bMin.toLocaleString()}/mo`
-      : 'Not set';
-    const beds = profile?.bedrooms || profile?.preferred_bedrooms;
+      : profile?.budget_no_limit ? 'No limit' : 'Not set';
+    const beds = pos(profile?.desired_bedrooms) || pos(profile?.desired_bedroom_count) || pos(profile?.bedrooms) || pos(profile?.preferred_bedrooms) || pos((user as any)?.preferred_bedrooms);
     const bedrooms = beds ? `${beds} ${beds === 1 ? 'Bedroom' : 'Bedrooms'}` : 'Not set';
     const moveInRaw = profile?.move_in_date;
     let moveIn = 'Flexible';
@@ -59,13 +60,18 @@ function WebRenterProfile() {
       } catch { moveIn = String(moveInRaw); }
     }
     const nbhArr = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
-    const neighborhoods = nbhArr.length ? nbhArr.slice(0, 4).join(', ') : 'Not set';
+    const neighborhoods = nbhArr.length ? nbhArr.join(', ') : 'Not set';
     return { budget, bedrooms, moveIn, neighborhoods };
   }, [profile]);
 
   // Real data only — no placeholder stats, bio, tags, reviews or badges (removed Nov 30 2026).
   const pd: any = user?.profileData || {};
-  const locationLine = [profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ');
+  const savedHoods: string[] = Array.isArray(profile?.preferred_neighborhoods) && profile.preferred_neighborhoods.length
+    ? profile.preferred_neighborhoods
+    : Array.isArray((user as any)?.preferred_neighborhoods) ? (user as any).preferred_neighborhoods : [];
+  const locationLine = savedHoods.length
+    ? [...savedHoods, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ')
+    : [profile?.neighborhood || pd.neighborhood, profile?.city || pd.city || (user as any)?.city].filter(Boolean).join(', ');
   const whatIDo = whatIDoLine({ ...(user as any), profile });
   const bio: string = (profile?.bio || pd.bio || '').trim();
   // Badge only for a real ID check (Legal, Nov 30 2026).
@@ -101,7 +107,11 @@ function WebRenterProfile() {
                 </Pressable>
               </View>
               <View style={s.headerRow}>
-                <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
+                {photos[0] ? (
+                  <View style={[s.avatarPhoto, { borderWidth: 4, borderColor: '#fff' }, Platform.OS === 'web' ? ({ backgroundImage: `url(${photos[0]})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any) : null]} accessibilityLabel="Your profile photo" />
+                ) : (
+                  <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
+                )}
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <H2>{fullName}</H2>
@@ -226,6 +236,7 @@ function WebRenterProfile() {
 }
 
 const s = StyleSheet.create({
+  avatarPhoto: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E2E8F0' },
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
   cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }), position: 'relative' as any },
   coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },

@@ -349,6 +349,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           bathrooms: profile.bathrooms,
         },
         moveInDate: profile.move_in_date,
+        preferred_neighborhoods: profile.preferred_neighborhoods || supabaseUser.preferred_neighborhoods || [],
         roomType: profile.room_type,
         leaseDuration: profile.lease_duration,
         profileNote: profile.profile_note || undefined,
@@ -1133,7 +1134,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const completeOnboardingStep = async (step: 'profile' | 'hostType' | 'plan' | 'complete') => {
     if (!user) return;
     const latest = await StorageService.getCurrentUser() || user;
-    const updated = { ...latest, onboardingStep: step };
+    // The stored copy can predate Terms acceptance (saved at sign-up). Never let it wipe the consent
+    // recorded in this session, or the Consent gate comes back after each onboarding step.
+    const consent = user.termsAcceptedAt ? { termsAcceptedAt: user.termsAcceptedAt, termsVersion: user.termsVersion } : {};
+    const updated = { ...latest, ...consent, onboardingStep: step };
     await StorageService.setCurrentUser(updated);
     await StorageService.addOrUpdateUser(updated);
 
@@ -2702,6 +2706,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw new Error(error.message || 'Could not save your answer.');
     const at = typeof data === 'string' ? data : new Date().toISOString();
     setUser((curr) => (curr && curr.id === user.id ? { ...curr, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: piChatLearning } : curr));
+    try {
+      const stored = await StorageService.getCurrentUser();
+      if (stored && stored.id === user.id) await StorageService.setCurrentUser({ ...stored, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: piChatLearning });
+    } catch { /* in-memory state is already updated */ }
   };
 
   const purchaseHostVerification = async (): Promise<{ success: boolean; message: string }> => {

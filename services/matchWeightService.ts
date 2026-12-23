@@ -36,9 +36,9 @@ export async function getWeightProfile(userId: string): Promise<MatchWeightProfi
     .from('match_weight_profiles')
     .select('*')
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
 
-  if (error && error.code === 'PGRST116') {
+  if ((!error && !data) || (error && error.code === 'PGRST116')) {
     const { data: newData, error: createError } = await supabase
       .from('match_weight_profiles')
       .insert({ user_id: userId })

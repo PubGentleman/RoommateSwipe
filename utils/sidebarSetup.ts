@@ -63,17 +63,29 @@ export function setupChecklist(i: SetupInput): SetupStatus {
  * Place seekers (entire apartment etc.) need a bio; roommate seekers need bio, occupation, lifestyle, budget, interests, city.
  */
 export function renterProfileFieldsComplete(user: any): boolean {
-  if (!user) return false;
+  return renterProfileMissingFields(user).length === 0;
+}
+
+/**
+ * What "Complete your profile" still needs. Web onboarding asks for a bio, where you want to live,
+ * and ("Your move") a budget and move-in date. It does not ask for occupation or 3 interests, so those
+ * are not required here (requiring them left the checklist stuck after a full onboarding).
+ */
+export function renterProfileMissingFields(user: any): string[] {
+  if (!user) return ['your profile'];
   const pd = user.profileData || {};
-  const bioOk = !!(pd.bio && String(pd.bio).trim().length >= 20);
+  const missing: string[] = [];
+  if (!(pd.bio && String(pd.bio).trim().length >= 20)) missing.push('a bio of 20+ characters');
+  const hoods = Array.isArray(pd.preferred_neighborhoods) ? pd.preferred_neighborhoods : Array.isArray(user.preferredNeighborhoods) ? user.preferredNeighborhoods : [];
+  const placeSeeker = !!pd.apartment_search_type && pd.apartment_search_type !== 'with_roommates';
+  if (!placeSeeker && !(pd.city || pd.neighborhood || hoods.length)) missing.push('where you want to live');
   const searchType = pd.apartment_search_type;
   const isPlaceSeeker = !!searchType && searchType !== 'with_roommates';
-  if (isPlaceSeeker) return bioOk && !!user.birthday;
-  const interests = Array.isArray(pd.interests) ? pd.interests.length : 0;
-  return bioOk
-    && !!(pd.occupation && String(pd.occupation).trim())
-    && !!(pd.preferences?.sleepSchedule && pd.preferences?.cleanliness)
-    && !!pd.budget
-    && interests >= 3
-    && !!(pd.city || pd.neighborhood);
+  if (isPlaceSeeker) {
+    if (!user.birthday) missing.push('your date of birth');
+  } else {
+    const budget = Number(pd.budget) > 0 || Number(pd.budgetMax) > 0 || Number(pd.budgetMin) > 0;
+    if (!budget && !pd.moveInDate) missing.push('your budget or move-in date');
+  }
+  return missing;
 }

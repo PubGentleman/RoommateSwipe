@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { BADGE_DISCLAIMER } from '../../constants/verification';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPanel';
+import { getHostPlans, type HostType } from '../../constants/hostPlansByType';
 
 /**
  * Renter "plans" page (web, also the web onboarding plan step).
@@ -80,6 +81,26 @@ export default function WebPlansScreen() {
               : 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'}
           </Sub>
         </View>
+
+        {isHost ? (
+          <View style={{ gap: 12 }} testID="onboarding-host-plans">
+            {getHostPlans(((user?.hostType as HostType) || 'individual')).map((p) => (
+              <View key={p.id} style={s.plan}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{p.name}</Text>
+                <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 6 }}>
+                  {p.isContactSales ? 'Custom' : p.monthlyPrice === 0 ? 'Free' : `$${p.monthlyPrice}/mo`}
+                </Text>
+                {p.features.filter((f) => f.included).slice(0, 5).map((f) => (
+                  <View key={f.label} style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                    <Feather name="check" size={14} color={C.success} style={{ marginTop: 3 }} />
+                    <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>{f.label}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+            <Sub style={{ textAlign: 'center' }}>You start on the free plan. You can upgrade any time from Host pricing.</Sub>
+          </View>
+        ) : null}
 
         {!isHost ? (
           <View style={s.plan}>

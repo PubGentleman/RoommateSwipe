@@ -22,6 +22,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
@@ -233,7 +234,7 @@ export default function WebMessagesScreen() {
       .catch((e: any) => { if (!cancelled && activeMatchRef.current === threadId) setMsgError(e?.message || 'Could not load messages'); })
       .finally(() => { if (!cancelled && activeMatchRef.current === threadId) setMsgLoading(false); });
     markGroupMessagesAsRead(user.id, groupId)
-      .then(() => { if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, unreadCount: 0 } : c))); })
+      .then(() => { if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, unreadCount: 0 } : c))); notifySidebarRefresh(); })
       .catch(() => { /* no-op */ });
     const sub = subscribeToGroupMessages(groupId, (incoming) => {
       if (cancelled || activeMatchRef.current !== threadId) return;
@@ -276,7 +277,7 @@ export default function WebMessagesScreen() {
       }
     })();
 
-    markMessagesAsRead(user.id, activeMatchId).catch(() => { /* no-op */ });
+    markMessagesAsRead(user.id, activeMatchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
 
     const cleanup = subscribeToMessages(activeMatchId, (incoming: any) => {
       if (incoming.sender_id === user.id) {
@@ -295,7 +296,7 @@ export default function WebMessagesScreen() {
         return;
       }
       setMessages((curr) => (curr.some((m) => m.id === incoming.id) ? curr : [...curr, incoming as DBMessage]));
-      markMessagesAsRead(user.id, activeMatchId).catch(() => { /* no-op */ });
+      markMessagesAsRead(user.id, activeMatchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
     });
 
     return () => {

@@ -1,3 +1,4 @@
+import { WebToastHost } from '../../../components/WebToastHost';
 // The host sidebar (logo image: WebBrandLogo, plus the new panel) is rendered by components/web/SidebarPanel SidebarFrame.
 import React from 'react';
 import { AA } from '../../../constants/a11yColors';
@@ -79,6 +80,7 @@ export function HostShell({
   return (
     <View style={{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, backgroundColor: bg || H.bg2 }}>
       {showSidebar ? <HostSidebar activeKey={activeKey} /> : null}
+      <WebToastHost />
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{content}</ScrollView>
       ) : content}

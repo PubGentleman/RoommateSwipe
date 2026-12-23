@@ -232,7 +232,7 @@ export async function getHostRecommendations(
       .select('*')
       .eq('host_id', userId)
       .eq('listing_id', listingId)
-      .single();
+      .maybeSingle();
 
     if (cached && !isExpired(cached.expires_at)) {
       return cached as PiHostRecommendation;

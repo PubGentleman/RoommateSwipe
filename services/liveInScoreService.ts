@@ -42,11 +42,49 @@ async function flush() {
   emit();
 }
 
+/** Seconds before expiry at which we refresh instead of sending a token the function may reject. */
+const REFRESH_SKEW_S = 60;
+
+/**
+ * Signed-in user's access token, refreshed when it is expired or about to expire.
+ * Returns null when nobody is signed in, so we never call the function with the anon key
+ * (the function answers that with 401 "Invalid or expired token").
+ */
+export async function liveInAccessToken(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const session = data?.session;
+    if (!session?.access_token) return null;
+    const exp = typeof session.expires_at === 'number' ? session.expires_at : 0;
+    if (exp && exp - Math.floor(Date.now() / 1000) <= REFRESH_SKEW_S) {
+      const refreshed = await supabase.auth.refreshSession();
+      return refreshed.data?.session?.access_token ?? null;
+    }
+    return session.access_token;
+  } catch {
+    return null;
+  }
+}
+
+function statusOf(error: unknown): number | undefined {
+  const ctx: any = (error as any)?.context;
+  return typeof ctx?.status === 'number' ? ctx.status : undefined;
+}
+
 async function callFn(body: Record<string, unknown>): Promise<Record<string, HouseholdScorePayload | null> | null> {
   try {
-    const { data, error } = await supabase.functions.invoke(LIVE_IN_FN, { body });
-    if (error || !data) return null;
-    return (data as any).scores ?? null;
+    let token = await liveInAccessToken();
+    if (!token) return null;
+    let res = await supabase.functions.invoke(LIVE_IN_FN, { body, headers: { Authorization: `Bearer ${token}` } });
+    if (res.error && statusOf(res.error) === 401) {
+      // Token rejected (expired, or its session was revoked). Refresh once and retry; otherwise give up quietly.
+      const refreshed = await supabase.auth.refreshSession().catch(() => null);
+      token = refreshed?.data?.session?.access_token ?? null;
+      if (!token) return null;
+      res = await supabase.functions.invoke(LIVE_IN_FN, { body, headers: { Authorization: `Bearer ${token}` } });
+    }
+    if (res.error || !res.data) return null;
+    return (res.data as any).scores ?? null;
   } catch {
     return null;
   }
@@ -101,7 +139,8 @@ export function recordLiveInSignal(
   const body: Record<string, unknown> = { action: 'signal', event: input.event };
   if (input.listingId) { body.listing_id = input.listingId; body.breakdown_viewed = wasHostBreakdownViewed(input.listingId); }
   if (input.cardId) body.card_id = input.cardId;
-  return supabase.functions.invoke(LIVE_IN_FN, { body })
-    .then(({ data }: any) => !!data?.recorded)
+  return liveInAccessToken()
+    .then((token) => (token ? supabase.functions.invoke(LIVE_IN_FN, { body, headers: { Authorization: `Bearer ${token}` } }) : null))
+    .then((res: any) => !!res?.data?.recorded)
     .catch(() => false);
 }

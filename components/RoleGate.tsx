@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +26,20 @@ function WrongRole({ home }: { home: string }) {
   );
 }
 
+function RedirectToRenterListing(props: any) {
+  const navigation = useNavigation<any>();
+  const params = props?.route?.params || {};
+  const listingId = params.listingId || params.propertyId || params.id;
+  useEffect(() => {
+    if (!listingId) return;
+    try { navigation.replace('WebListingDetail', { listingId }); } catch {
+      try { navigation.navigate('WebListingDetail', { listingId }); } catch { /* no-op */ }
+    }
+  }, [listingId, navigation]);
+  if (!listingId) return <WrongRole home={ROLE_HOME_WEB.renter} />;
+  return null;
+}
+
 const cache = new Map<string, React.ComponentType<any>>();
 
 /**
@@ -43,6 +57,8 @@ export function roleScreen(name: string, Screen: React.ComponentType<any>): Reac
   const Guarded: React.ComponentType<any> = (props) => {
     const { user } = useAuth();
     const role = resolveAppRole(user);
+    // A host's /listing/:id link opened by a renter goes to the renter view /l/:id instead of a dead end.
+    if (user && name === 'WebHostListingDetail' && !canAccessRoute(role, name)) return <RedirectToRenterListing {...props} />;
     if (user && !canAccessRoute(role, name)) return <WrongRole home={ROLE_HOME_WEB[role]} />;
     return <Screen {...props} />;
   };

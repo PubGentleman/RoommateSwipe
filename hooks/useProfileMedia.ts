@@ -31,11 +31,17 @@ export function useProfileMedia(userId?: string) {
     let cancelled = false;
     getMyProfile(userId).then((p: any) => {
       if (cancelled || !p) return;
-      const prof = p.profile || p;
-      setProfile(prof);
+      // getMyProfile returns { user, profile }. A missing profile row must not fall back to that wrapper
+      // (it has no budget / photos), and an uploaded photo may live only on users.avatar_url.
+      const prof = p.profile ?? null;
+      const userRow = p.user ?? null;
+      const merged = prof ? { ...prof, preferred_neighborhoods: (Array.isArray(prof.preferred_neighborhoods) && prof.preferred_neighborhoods.length) ? prof.preferred_neighborhoods : (userRow?.preferred_neighborhoods ?? prof.preferred_neighborhoods) } : null;
+      setProfile(merged);
       setCoverUrl(prof?.cover_photo_url || null);
-      const ph = prof?.photos;
-      if (Array.isArray(ph)) setPhotos(ph);
+      const ph = Array.isArray(prof?.photos) ? prof.photos.filter((x: unknown) => typeof x === 'string' && x) : [];
+      if (ph.length) setPhotos(ph);
+      else if (typeof userRow?.avatar_url === 'string' && /^https?:\/\//.test(userRow.avatar_url)) setPhotos([userRow.avatar_url]);
+      else setPhotos([]);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [userId]);

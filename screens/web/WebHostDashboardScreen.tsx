@@ -13,6 +13,7 @@ import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
 import { getHostReviewSummary } from '../../services/reviewService';
 import { getHostChecklist, type HostChecklistStatus } from '../../utils/hostOnboardingChecklist';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { countListingInquiries } from '../../utils/hostInbox';
 
 interface ListingRow {
   id: string;
@@ -78,6 +79,7 @@ export default function WebHostDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [listings, setListings] = useState<ListingRow[]>([]);
   const [activity, setActivity] = useState<FeedEvent[]>([]);
+  const [inquiryActivity, setInquiryActivity] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [reviewSummary, setReviewSummary] = useState<{ averageRating: number | null; reviewCount: number } | null>(null);
   const [checklist, setChecklist] = useState<HostChecklistStatus | null>(null);
@@ -94,16 +96,24 @@ export default function WebHostDashboardScreen() {
 
       let viewsById: Record<string, number> = {};
       let inquiriesById: Record<string, number> = {};
+      let recentInquiries: any[] = [];
       if (ids.length > 0) {
-        const { data: events, error: evErr } = await supabase
-          .from('listing_events')
-          .select('listing_id, event_type')
-          .in('listing_id', ids);
-        if (evErr) console.warn('[WebHostDashboard] listing_events failed', evErr.message);
-        for (const e of events || []) {
-          if (e.event_type === 'view') viewsById[e.listing_id] = (viewsById[e.listing_id] || 0) + 1;
-          if (e.event_type === 'inquiry') inquiriesById[e.listing_id] = (inquiriesById[e.listing_id] || 0) + 1;
+        // Same sources as /WebMyListings: unique viewers from listing_view_stats, inquiries = distinct renters
+        // with an interest card or a "Contact host" thread. listing_events is not written by those flows.
+        const [statsRes, cardsRes, matchesRes] = await Promise.all([
+          supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids),
+          supabase.from('interest_cards').select('listing_id, sender_id, created_at, personal_note, listing_title').in('listing_id', ids),
+          supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids)
+            .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`),
+        ]);
+        for (const r of statsRes.data || []) {
+          if (r.listing_id) viewsById[r.listing_id] = r.unique_viewers || 0;
         }
+        inquiriesById = countListingInquiries(user.id, cardsRes.data || [], matchesRes.data || []);
+        recentInquiries = (cardsRes.data || [])
+          .filter((c: any) => c.listing_id)
+          .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+          .slice(0, 6);
       }
 
       if (myReq !== reqIdRef.current) return;
@@ -124,6 +134,7 @@ export default function WebHostDashboardScreen() {
       try {
         const feed = await getFeedEvents(user.id, 6);
         if (myReq === reqIdRef.current) setActivity(feed || []);
+        if (myReq === reqIdRef.current) setInquiryActivity(recentInquiries);
       } catch (e: any) {
         console.warn('[WebHostDashboard] feed load failed', e?.message || e);
         if (myReq === reqIdRef.current) setActivity([]);
@@ -289,10 +300,22 @@ export default function WebHostDashboardScreen() {
             <H4 style={{ marginBottom: 16 }}>Recent Activity</H4>
             {loading ? (
               <ActivityIndicator color={H.primary} />
-            ) : activity.length === 0 ? (
+            ) : activity.length === 0 && inquiryActivity.length === 0 ? (
               <Sub>No activity yet. New inquiries and group outreach will show up here.</Sub>
             ) : (
               <View style={{ gap: 14 }}>
+                {inquiryActivity.map((c: any, i: number) => (
+                  <View key={'inq-' + (c.sender_id || i) + '-' + i} style={s.actRow}>
+                    <View style={s.actIcon}><Feather name="message-circle" size={16} color={H.primary} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, color: H.ink2 }}>
+                        <Text style={{ fontWeight: '700', color: H.ink }}>New inquiry</Text>
+                        {c.listing_title ? ` on ${c.listing_title}` : ''}
+                        {c.personal_note ? ` · ${String(c.personal_note).slice(0, 80)}` : ''}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
                 {activity.map((a, i) => (
                   <View key={a.id || i} style={[s.actRow, i < activity.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.lineLight, paddingBottom: 14 }]}>
                     <View style={s.actIcon}><Feather name={feedIcon(a.eventType)} size={16} color={H.primary} /></View>

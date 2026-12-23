@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const invoke = vi.fn(async (_fn: string, _opts: any) => ({ data: { recorded: true, scores: {} }, error: null }));
-vi.mock('../lib/supabase', () => ({ supabase: { functions: { invoke: (fn: string, opts: any) => invoke(fn, opts) } } }));
+vi.mock('../lib/supabase', () => ({ supabase: { functions: { invoke: (fn: string, opts: any) => invoke(fn, opts) }, auth: { getSession: async () => ({ data: { session: { access_token: 'user-jwt', expires_at: Math.floor(Date.now()/1000) + 3600 } } }), refreshSession: async () => ({ data: { session: { access_token: 'user-jwt-2' } } }) } } }));
 
 import {
   HOST_RENTER_SEARCH_CHOICES, normalizeHostRenterSearch, hostRenterSearchProfileUpdates, shouldAskHostRenterSearch,
@@ -279,20 +279,20 @@ describe('flag and wiring', () => {
   it('flag on: host events need a card; renter events only after a host score was shown, and pass breakdown_viewed', async () => {
     expect(await recordLiveInSignal({ event: 'host_accept' }, true)).toBe(false);
     expect(await recordLiveInSignal({ event: 'host_accept', cardId: 'c1' }, true)).toBe(true);
-    expect(invoke).toHaveBeenLastCalledWith('livein-host-score', { body: { action: 'signal', event: 'host_accept', card_id: 'c1' } });
+    expect(invoke).toHaveBeenLastCalledWith('livein-host-score', expect.objectContaining({ body: { action: 'signal', event: 'host_accept', card_id: 'c1' } }));
     expect(await recordLiveInSignal({ event: 'renter_save', listingId: 'L9' }, true)).toBe(false);
     __setLiveInScore('l:L9', { score: 80, confidence: 0.8, reasons: [], rows: [], dealbreaker: false });
     expect(hostScoreShownFor('L9')).toBe(true);
     markHostBreakdownViewed('L9');
     expect(await recordLiveInSignal({ event: 'renter_save', listingId: 'L9' }, true)).toBe(true);
-    expect(invoke).toHaveBeenLastCalledWith('livein-host-score', { body: { action: 'signal', event: 'renter_save', listing_id: 'L9', breakdown_viewed: true } });
+    expect(invoke).toHaveBeenLastCalledWith('livein-host-score', expect.objectContaining({ body: { action: 'signal', event: 'renter_save', listing_id: 'L9', breakdown_viewed: true } }));
   });
   it('flag on: score requests are batched into one call', async () => {
     invoke.mockResolvedValueOnce({ data: { scores: { A: { score: 70, confidence: 0.7, reasons: [], rows: [], dealbreaker: false }, B: null } } as any, error: null });
     requestRenterHostScore('A', true); requestRenterHostScore('B', true); requestRenterHostScore('A', true);
     await new Promise((r) => setTimeout(r, 80));
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke.mock.calls[0][1]).toEqual({ body: { action: 'renter_scores', listing_ids: ['A', 'B'] } });
+    expect(invoke.mock.calls[0][1]).toMatchObject({ body: { action: 'renter_scores', listing_ids: ['A', 'B'] } });
     expect(getCachedScore('l:A')?.value?.score).toBe(70);
     expect(getCachedScore('l:B')).toEqual({ status: 'ready', value: null });
   });
