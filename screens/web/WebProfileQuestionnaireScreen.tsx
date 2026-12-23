@@ -13,6 +13,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardingGate';
 import { birthdayProblem, latestAdultBirthday } from '../../utils/signupValidation';
 import { formatDate } from '../../utils/dateUtils';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
+import { supabase } from '../../lib/supabase';
 import { profileCompleteness, petsAnsweredInRow, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
 import PetsFields, { EMPTY_PETS_FORM, petsFormComplete, petsFormFromRow, petsFormToSave, petsNeedReview, type PetsFormValue } from '../../components/PetsFields';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
@@ -70,7 +72,7 @@ import { resetMyTransitCache } from '../../hooks/useMyTransit';
 
 export default function WebProfileQuestionnaireScreen() {
   const navigation = useNavigation<any>();
-  const { user, completeOnboardingStep } = useAuth();
+  const { user, completeOnboardingStep, refreshSession } = useAuth();
   const isOnboarding = user?.onboardingStep === 'profile';
   // Wave 1 (CTO-55): 'Apartment' (whole-apartment form) only for whole-apartment renters editing their profile.
   const isWhole = isWholeRenterProfile(user?.profileData);
@@ -260,6 +262,13 @@ export default function WebProfileQuestionnaireScreen() {
       if (commuteErr) notify(commuteErr);
       if (photos.length >= 1) setPhotosLoaded(photos);
       if (birthday.trim() && !birthdayOnFile) setBirthdayOnFile(birthday.trim());
+      // Immediately refresh AuthContext user (avatarUrl/profilePicture/photos) and sidebar checklist
+      // so host GET SET UP reflects the saved photo right away without waiting for a full reload.
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) await refreshSession(session);
+      } catch { /* non-blocking */ }
+      notifySidebarRefresh();
       notify(photos.length === 0 ? 'Saved. Add a photo so people can see who they would be living with.' : 'Profile saved');
       if (isOnboarding) await completeOnboardingStep(nextStepAfterProfile(user));
       else { try { navigation.goBack(); } catch { /* no-op */ } }

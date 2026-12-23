@@ -1,4 +1,5 @@
 import { safeInitials } from '../../utils/displayName';
+import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -30,9 +31,8 @@ const STATUS_LABELS: Record<PreformedGroup['status'], string> = {
 };
 
 function fmtDate(v?: string) {
-  if (!v) return null;
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const d = parseLocalDate(v);
+  return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
 }
 
 function StatusTracker({ status }: { status: PreformedGroup['status'] }) {

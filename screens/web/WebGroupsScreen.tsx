@@ -14,6 +14,7 @@ import {
 } from '../../services/groupInviteService';
 import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
+import { parseLocalDate } from '../../utils/dateUtils';
 
 type GroupRow = any;
 
@@ -55,11 +56,12 @@ export default function WebGroupsScreen() {
         getOpenGroupsPublic(),
       ]), 10000, 'groups');
       setMyGroups(mine || []);
-      // group-invites-1215: invites waiting for me, and member suggestions waiting for me as an admin.
-      Promise.all([listMyGroupInvites(), listGroupSuggestions(null)])
-        .then(([inv, sug]) => { setInvites(inv); setSuggestions(sug.filter((x) => x.status === 'pending')); })
-        .catch(() => { /* no-op */ });
       const myIds = new Set((mine || []).map((g: any) => g.id));
+      // group-invites-1215: invites waiting for me, and member suggestions waiting for me as an admin.
+      // Never show a pending direct invite card for a group the user is already a member of (e.g. joined via share link).
+      Promise.all([listMyGroupInvites(), listGroupSuggestions(null)])
+        .then(([inv, sug]) => { setInvites(inv.filter((x) => !myIds.has(x.group_id))); setSuggestions(sug.filter((x) => x.status === 'pending')); })
+        .catch(() => { /* no-op */ });
       setDiscover((all || []).filter((g: any) => !myIds.has(g.id) && !g.is_member));
     } catch (e: any) {
       notify(e?.message || 'Could not load groups');
@@ -263,9 +265,8 @@ export default function WebGroupsScreen() {
 }
 
 function fmtDate(v: any): string {
-  if (!v) return 'TBD';
-  const d = new Date(v);
-  if (isNaN(d.getTime())) return 'TBD';
+  const d = parseLocalDate(v);
+  if (!d) return 'TBD';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 

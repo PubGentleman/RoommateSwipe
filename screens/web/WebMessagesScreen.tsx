@@ -18,6 +18,7 @@ import {
   getGroupConversations,
 } from '../../services/messageService';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
+import { supabase } from '../../lib/supabase';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
@@ -43,6 +44,7 @@ type Conversation = {
   isGroup?: boolean;
   memberCount?: number | null;
   listingId?: string | null;
+  listingTitle?: string | null;
   isInquiryThread?: boolean;
   hostId?: string | null;
 };
@@ -187,6 +189,8 @@ export default function WebMessagesScreen() {
   const route = useRoute<any>();
   const targetMatchId: string | undefined = route.params?.matchId;
   const targetGroupId: string | undefined = route.params?.groupId;
+  const targetListingId: string | undefined = route.params?.listingId;
+  const targetListingTitle: string | undefined = route.params?.listingTitle;
   const targetParticipantId: string | undefined = route.params?.participantId || route.params?.renterId || route.params?.hostId;
   useEffect(() => {
     if (!targetMatchId && !targetGroupId && !targetParticipantId) return;
@@ -323,10 +327,35 @@ export default function WebMessagesScreen() {
     });
   }, [conversations, search, tab]);
 
-  const activeConv = useMemo(
+  const [hydratedListingTitles, setHydratedListingTitles] = useState<Record<string, string>>({});
+  const activeConvRaw = useMemo(
     () => conversations.find((c) => c.matchId === activeMatchId) || null,
     [conversations, activeMatchId],
   );
+  const activeConv = useMemo(() => {
+    if (!activeConvRaw) return null;
+    const matchesTarget = !!targetMatchId && activeConvRaw.matchId === targetMatchId;
+    const lid = activeConvRaw.listingId || (matchesTarget ? targetListingId : null) || null;
+    const lTitle = activeConvRaw.listingTitle
+      || (lid ? hydratedListingTitles[lid] : null)
+      || (matchesTarget ? targetListingTitle : null)
+      || null;
+    if (lid === activeConvRaw.listingId && lTitle === activeConvRaw.listingTitle) return activeConvRaw;
+    return { ...activeConvRaw, listingId: lid, listingTitle: lTitle };
+  }, [activeConvRaw, targetMatchId, targetListingId, targetListingTitle, hydratedListingTitles]);
+  useEffect(() => {
+    const lid = activeConv?.listingId;
+    if (!lid || activeConv?.listingTitle || hydratedListingTitles[lid]) return;
+    let alive = true;
+    supabase.from('listings').select('id, title').eq('id', lid).maybeSingle()
+      .then(({ data }) => {
+        if (alive && (data as any)?.title) {
+          setHydratedListingTitles((prev) => (prev[lid] ? prev : { ...prev, [lid]: String((data as any).title) }));
+        }
+      })
+      .catch(() => { /* non-blocking */ });
+    return () => { alive = false; };
+  }, [activeConv?.listingId, activeConv?.listingTitle, hydratedListingTitles]);
 
   const send = useCallback(async () => {
     if (!user?.id || !activeMatchId || sending) return;

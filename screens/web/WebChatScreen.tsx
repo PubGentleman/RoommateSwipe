@@ -26,6 +26,7 @@ import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages } from '..
 import { groupIdForChat } from '../../utils/chatRoute';
 import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
 import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
+import { supabase } from '../../lib/supabase';
 
 type DBMessage = {
   id: string;
@@ -43,6 +44,8 @@ type Conversation = {
   matchType?: string | null;
   compatibilityScore?: number | null;
   participant?: { id?: string; full_name?: string | null; avatar_url?: string | null; city?: string | null } | null;
+  listingId?: string | null;
+  listingTitle?: string | null;
 };
 
 const GRADIENTS: Array<[string, string]> = [
@@ -83,6 +86,17 @@ export default function WebChatScreen() {
   const chatGroupId = groupIdForChat(String(route?.params?.conversationId || ''), route?.params?.inquiryGroup?.id);
 
   const [conv, setConv] = useState<Conversation | null>(null);
+  const [hydratedListingTitle, setHydratedListingTitle] = useState<string | null>(route?.params?.listingTitle || null);
+  const effectiveListingId = conv?.listingId || route?.params?.listingId || null;
+  const effectiveListingTitle = conv?.listingTitle || hydratedListingTitle || route?.params?.listingTitle || null;
+  useEffect(() => {
+    if (!effectiveListingId || conv?.listingTitle || hydratedListingTitle) return;
+    let alive = true;
+    supabase.from('listings').select('id, title').eq('id', effectiveListingId).maybeSingle()
+      .then(({ data }) => { if (alive && (data as any)?.title) setHydratedListingTitle(String((data as any).title)); })
+      .catch(() => { /* non-blocking */ });
+    return () => { alive = false; };
+  }, [effectiveListingId, conv?.listingTitle, hydratedListingTitle]);
   const [messages, setMessages] = useState<DBMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -272,7 +286,7 @@ export default function WebChatScreen() {
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
-            <Text style={{ fontSize: 12, color: C.ink3 }}>{conv?.participant?.city || conv?.matchType || ''}</Text>
+            <Text style={{ fontSize: 12, color: C.ink3 }}>{effectiveListingTitle ? `Listing: ${effectiveListingTitle}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}` : (conv?.participant?.city || (effectiveListingId ? 'Listing inquiry' : conv?.matchType) || '')}</Text>
           </View>
           {typeof conv?.compatibilityScore === 'number' ? (
             <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>

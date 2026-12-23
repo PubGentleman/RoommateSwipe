@@ -20,7 +20,7 @@ import { tokens, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
-import { displayNameOf, firstNameOf } from '../../utils/displayName';
+import { displayNameOf } from '../../utils/displayName';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
@@ -102,7 +102,7 @@ import {
 
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
-  const name = firstNameOf(displayNameOf(p, '') || p.name || 'Roommate', 'Roommate');
+  const name = displayNameOf(p, '') || p.name || 'Roommate';
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const city = p.city || profile.city || null;

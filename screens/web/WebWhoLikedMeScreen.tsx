@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
-import { displayNameOf, safeInitials, firstNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
@@ -60,7 +60,7 @@ export default function WebWhoLikedMeScreen() {
         return {
           id: c.id,
           initials: initialsOf(name),
-          name: age ? `${firstNameOf(name, 'Someone')}, ${age}` : firstNameOf(name, 'Someone'),
+          name: age ? `${name}, ${age}` : name,
           meta: [occ, city].filter(Boolean).join(' · ') || 'Roommate match',
           match: Math.round(c.compatibility_score || 0),
           blurred: false,

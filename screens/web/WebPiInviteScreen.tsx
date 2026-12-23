@@ -1,4 +1,5 @@
 import { safeInitials } from '../../utils/displayName';
+import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,9 +21,8 @@ const GRADIENTS: [string, string][] = [
 ];
 
 function fmtDate(v?: string) {
-  if (!v) return null;
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const d = parseLocalDate(v);
+  return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null;
 }
 
 function MemberRow({ m, idx }: { m: PreformedGroupMember; idx: number }) {

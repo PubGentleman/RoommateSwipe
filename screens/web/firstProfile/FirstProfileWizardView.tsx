@@ -323,7 +323,7 @@ function Payoff(p: FirstProfileWizardViewProps['payoff']) {
         <Pressable onPress={p.finishing ? undefined : p.onBoost} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-boost" style={[s.btn, s.btnPrimary, { alignSelf: 'stretch' }]}>
           {p.finishing === 'boost' ? <ActivityIndicator color={C.onPrimary} /> : <Text style={s.btnPrimaryText}>{p.boostLabel} →</Text>}
         </Pressable>
-        <Text style={{ fontSize: 12, color: C.ink3, textAlign: 'center' }}>About 2 minutes. Budget, schedule and house habits make your matches better. Skip any question.</Text>
+        <Text style={{ fontSize: 12, color: C.ink3, textAlign: 'center' }}>About 2 minutes. Room preferences, schedule and house habits make your matches better. Skip any question.</Text>
         <Pressable onPress={p.finishing ? undefined : p.onExplore} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-explore" style={[s.btn, s.btnOutline, { alignSelf: 'stretch' }]}>
           {p.finishing === 'explore' ? <ActivityIndicator color={C.primary} /> : <Text style={s.btnOutlineText}>Start exploring</Text>}
         </Pressable>

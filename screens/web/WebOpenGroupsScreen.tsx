@@ -1,4 +1,5 @@
 import { safeInitials } from '../../utils/displayName';
+import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -19,9 +20,8 @@ function initialsOf(name?: string) {
 }
 
 function fmtDate(v: any): string {
-  if (!v) return 'Flexible';
-  const d = new Date(v);
-  if (isNaN(d.getTime())) return 'Flexible';
+  const d = parseLocalDate(v);
+  if (!d) return 'Flexible';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 

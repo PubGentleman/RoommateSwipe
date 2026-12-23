@@ -147,7 +147,7 @@ export default function WebListingDetailScreen() {
       const { data: { user } } = await getAuthUser();
       if (!user) { nav.navigate('Login'); return; }
       const matchId = await startListingInquiry(user.id, property.hostId, property.id);
-      nav.navigate('WebChat', { matchId, otherId: property.hostId, otherName: hostProfile?.name || property.hostName });
+      nav.navigate('WebChat', { matchId, otherId: property.hostId, otherName: hostProfile?.name || property.hostName, listingId: property.id, listingTitle: property.title });
     } catch (e: any) {
       notify(e?.message || 'Could not start conversation');
     }
@@ -349,7 +349,7 @@ export default function WebListingDetailScreen() {
                 <Button label={inquirySent ? "Send another message" : "Message host"} onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
               </>
             ) : (
-              <Button label={inquirySent ? "Message sent · View chat" : "Contact host"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId }) : onContact())} />
+              <Button label={inquirySent ? "Message sent · View chat" : "Contact host"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
             )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
