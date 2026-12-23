@@ -5,7 +5,7 @@
 import { supabase } from '../lib/supabase';
 import { getAuthUser } from '../lib/authUser';
 import { countActiveListings } from './listingService';
-import { getHostConversations, getConversations } from './messageService';
+import { getHostConversations, getConversations, getGroupConversations } from './messageService';
 import { loadHostAnalytics } from './hostAnalyticsService';
 import { planIdForKey } from '../constants/planLimits';
 import { PLANS } from '../supabase/functions/_shared/pricing.ts';
@@ -53,10 +53,7 @@ export async function loadHostWeek(user: any): Promise<HostWeekData> {
     orNull(countActiveListings(user.id)),
     orNull(interestCardsForHost(user.id).then((c) => countNewApplications(c as any[]))),
     // fixes-1215b: host unread = listing-inquiry group threads + 1:1 "Contact host" threads (matches).
-    orNull(Promise.all([
-      getHostConversations(user.id).catch(() => [] as any[]),
-      getConversations(user.id),
-    ]).then(([groups, direct]) => sumUnread(groups as any[]) + sumUnread(direct as any[]))),
+    orNull(unreadAcrossInbox(user.id, true)),
     allowAnalytics ? orNull(loadHostAnalytics(7)) : Promise.resolve(null),
   ]);
   return {
@@ -80,9 +77,22 @@ async function interestCardsForHost(userId: string): Promise<any[]> {
   return data || [];
 }
 
+/**
+ * qa12: unread MESSAGES across the same conversations the Messages page lists (1:1 threads + roommate group chats).
+ * Before, group chats were left out. The badge counts unread messages (not unread threads), same as "Unread messages".
+ */
+async function unreadAcrossInbox(userId: string, host: boolean): Promise<number> {
+  const [direct, groups, hostGroups] = await Promise.all([
+    getConversations(userId),
+    getGroupConversations(userId).catch(() => [] as any[]),
+    host ? getHostConversations(userId).catch(() => [] as any[]) : Promise.resolve([] as any[]),
+  ]);
+  return sumUnread(direct as any[]) + sumUnread(groups as any[]) + sumUnread(hostGroups as any[]);
+}
+
 /** Renter unread: the same conversations the renter Messages page lists. */
 export async function loadRenterUnread(userId: string): Promise<number | null> {
-  return orNull(getConversations(userId).then((c) => sumUnread(c as any[])));
+  return orNull(unreadAcrossInbox(userId, false));
 }
 
 /** Every listing this host ever created (any status), for "Publish your first listing". */

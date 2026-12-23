@@ -134,9 +134,15 @@ export default function WebBoostPacksScreen() {
                 <Text style={s.packQty}>{pack.quantity}</Text>
                 <Text style={s.packQtyLabel}>credit{pack.quantity === 1 ? '' : 's'}</Text>
                 <View style={s.packDivider} />
-                <Text style={s.packPrice}>${pack.totalPrice.toFixed(2)}</Text>
-                <Text style={s.packUnit}>${pack.pricePerBoost.toFixed(2)} / boost</Text>
-                {pack.discount > 0 ? (
+                {TOP_UPS_ENABLED ? (
+                  <>
+                    <Text style={s.packPrice}>${pack.totalPrice.toFixed(2)}</Text>
+                    <Text style={s.packUnit}>${pack.pricePerBoost.toFixed(2)} / boost</Text>
+                  </>
+                ) : (
+                  <Text style={s.packPrice}>Coming soon</Text>
+                )}
+                {TOP_UPS_ENABLED && pack.discount > 0 ? (
                   <View style={s.packSave}>
                     <Text style={s.packSaveText}>Save {pack.discount}%</Text>
                   </View>
@@ -174,7 +180,7 @@ export default function WebBoostPacksScreen() {
         <View style={s.footerInfo}>
           <Feather name="info" size={16} color={C.ink3} />
           <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>
-            After payment, credits land in your account automatically. Apply them from any listing's Boost button.
+            {TOP_UPS_ENABLED ? "After payment, credits land in your account automatically. Apply them from any listing's Boost button." : "Boost pack purchases are coming soon. Apply any credits you already have from a listing's Boost button."}
           </Text>
           <Pressable onPress={() => { try { navigation.navigate('WebBoostManagement' as any); } catch { /* no-op */ } }}>
             <Text style={{ fontSize: 13, color: C.primary, fontWeight: '600' }}>Back to Boosts</Text>

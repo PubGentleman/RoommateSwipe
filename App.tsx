@@ -118,6 +118,12 @@ function ThemedNavigation() {
             '/payment': '/payment',
           };
           let normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
+          // qa12: /join-team/:id is the native JoinTeam route, which the signed-out web stack does not register (it fell back
+          // to the home page). On web both team-invite URLs open the web invite page.
+          if (Platform.OS === 'web') {
+            const teamMatch = rawPathname.match(/^\/join-team\/([^/]+)\/?$/i);
+            if (teamMatch) normalized = '/team/join/' + teamMatch[1] + query;
+          }
           if (!ALIASES[lower]) {
             const perfMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/performance$/i);
             const outreachMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/outreach$/i);

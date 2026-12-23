@@ -41,6 +41,20 @@ export function storeAccountDeletedNotice(from: Date = new Date()): string {
   return msg;
 }
 
+/**
+ * qa12: after a successful delete the signed-in stack unmounts while the URL is still the settings page, so the signed-out
+ * stack opened that member route's "Members only" gate instead of /login. Store the notice, then hard-navigate web to /login
+ * (the login screen reads the stored notice). Native keeps the in-app navigation.
+ */
+export function finishAccountDeletion(navigateToLogin?: () => void, from: Date = new Date()): string {
+  const msg = storeAccountDeletedNotice(from);
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+    try { window.location.replace('/login'); return msg; } catch { /* fall through */ }
+  }
+  try { navigateToLogin?.(); } catch { /* ignore */ }
+  return msg;
+}
+
 /** Read and clear the pending post-deletion notice (returns null when none exists). */
 export function consumeAccountDeletedNotice(): string | null {
   let msg = memoryNotice;

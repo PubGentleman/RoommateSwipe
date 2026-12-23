@@ -18,6 +18,7 @@ import {
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { canUseProactiveOutreach, getAutoClaimLimits, type HostPlan, type AgentPlan } from '../../constants/planLimits';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { parseLocalDate } from '../../utils/dateUtils';
 
 const VIOLET = '#A855F7';
 const BLUE = '#3B82F6';
@@ -65,7 +66,9 @@ const daysSince = (iso?: string | null) => {
 
 const daysUntil = (iso?: string | null) => {
   if (!iso) return undefined;
-  const ms = new Date(iso).getTime() - Date.now();
+  const d = parseLocalDate(iso);
+  if (!d) return undefined;
+  const ms = d.getTime() - Date.now();
   return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
 };
 
@@ -78,8 +81,10 @@ const fmtBudget = (min?: number | null, max?: number | null) => {
 
 const fmtMoveIn = (iso?: string | null) => {
   if (!iso) return undefined;
+  // qa12: 'YYYY-MM-DD' is a calendar date; new Date() reads it as UTC midnight and shows the previous day in US time zones.
   try {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const d = parseLocalDate(iso);
+    return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : undefined;
   } catch { return undefined; }
 };
 

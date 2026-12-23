@@ -111,3 +111,14 @@ export function safeInitials(name?: string | null): string {
   const b = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || '') : '';
   return (a + b).toUpperCase() || '?';
 }
+
+/**
+ * qa12: end a sentence that finishes with a name. Names like "[TEST] Brainstorm R." already end in a period, so appending
+ * "." produced "You liked [TEST] Brainstorm R..". Collapses the duplicate and keeps ! / ? as they are.
+ */
+export function endSentence(text: string | null | undefined): string {
+  const t = String(text ?? '').trimEnd();
+  if (!t) return '';
+  const collapsed = t.replace(/\.{2,}$/, '.');
+  return /[.!?]$/.test(collapsed) ? collapsed : collapsed + '.';
+}

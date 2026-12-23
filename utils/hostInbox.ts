@@ -78,7 +78,7 @@ export function mergeHostInbox(
  */
 export function countListingInquiries(
   hostId: string,
-  cards: readonly { listing_id?: string | null; sender_id?: string | null }[] | null | undefined,
+  cards: readonly { listing_id?: string | null; sender_id?: string | null; recipient_id?: string | null; action?: string | null }[] | null | undefined,
   matches: readonly { listing_id?: string | null; user_id_1?: string | null; user_id_2?: string | null }[] | null | undefined,
 ): Record<string, number> {
   const byListing = new Map<string, Set<string>>();
@@ -89,7 +89,16 @@ export function countListingInquiries(
     if (!byListing.has(listingId)) byListing.set(listingId, new Set());
     byListing.get(listingId)!.add(who);
   };
-  (cards || []).forEach((c, i) => add(c?.listing_id, c?.sender_id, 'card-' + i));
+  // qa12: when the host accepts (likes back) a renter, record_swipe writes the host's REVERSE card with the same listing_id.
+  // Those cards are sent BY the host, so counting their sender added the host as an extra "renter" (2 renters -> "3 inquiries",
+  // 3 / 2 views = 150%). Only cards sent TO the host (by a renter) are inquiries; passes are not inquiries either.
+  (cards || []).forEach((c, i) => {
+    if (!c) return;
+    if (c.sender_id && c.sender_id === hostId) return;
+    if (c.recipient_id && c.recipient_id !== hostId) return;
+    if (c.action === 'pass') return;
+    add(c.listing_id, c.sender_id, 'card-' + i);
+  });
   for (const m of matches || []) {
     if (!m?.listing_id) continue;
     const renter = m.user_id_1 === hostId ? m.user_id_2 : m.user_id_1;

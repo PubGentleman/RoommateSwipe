@@ -56,7 +56,7 @@ export default function WebMyListingsScreen() {
         // fixes-1215b: inquiries = distinct renters with an interest card OR a "Contact host" thread (match with listing_id).
         const [statsRes, cardsRes, matchesRes] = await Promise.all([
           supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids),
-          supabase.from('interest_cards').select('listing_id, sender_id').in('listing_id', ids),
+          supabase.from('interest_cards').select('listing_id, sender_id, recipient_id, action').in('listing_id', ids),
           supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids)
             .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`),
         ]);

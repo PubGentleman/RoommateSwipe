@@ -20,7 +20,7 @@ import { tokens, palette, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, endSentence } from '../../utils/displayName';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
@@ -566,7 +566,7 @@ export default function WebRoommatesScreen() {
           {lastSwipe ? (
             <View style={s.undoBar} testID="undo-bar">
               <Text style={s.undoText} numberOfLines={1}>
-                {lastSwipe.action === 'pass' ? `You passed on ${lastSwipe.card.name}.` : `You liked ${lastSwipe.card.name}.`}
+                {lastSwipe.action === 'pass' ? endSentence(`You passed on ${lastSwipe.card.name}`) : endSentence(`You liked ${lastSwipe.card.name}`)}
               </Text>
               <Pressable onPress={onUndo} disabled={undoing} style={[s.undoBtn, undoing && { opacity: 0.5 }]}
                 accessibilityRole="button" accessibilityLabel="Undo last swipe" testID="undo-last-swipe">

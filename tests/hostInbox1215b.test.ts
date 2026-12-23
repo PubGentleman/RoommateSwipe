@@ -63,7 +63,9 @@ describe('fixes-1215b host inbox', () => {
     expect(native).toContain("(c.id.startsWith('conv_') && !!(c as any).listingId)");
     expect(native).toContain('chatRowTag(item as any, isHostMode)');
     const side = fs.readFileSync('services/sidebarService.ts', 'utf8');
-    expect(side).toMatch(/getHostConversations\(user\.id\)[\s\S]*getConversations\(user\.id\)/);
+    // qa12: the sidebar unread now also includes roommate group chats, via unreadAcrossInbox(userId, host).
+    expect(side).toMatch(/getConversations\(userId\)[\s\S]*getHostConversations\(userId\)/);
+    expect(side).toContain('unreadAcrossInbox(user.id, true)');
     const myl = fs.readFileSync('screens/web/WebMyListingsScreen.tsx', 'utf8');
     expect(myl).toContain('countListingInquiries(user.id');
     const svc = fs.readFileSync('services/messageService.ts', 'utf8');

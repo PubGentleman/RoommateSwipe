@@ -12,6 +12,8 @@ export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebListingDetail',
   // referral links must open their landing page before sign-in (bugfix-batch-1222)
   'WebReferralInvite',
+  // qa12: team invite links (/team/join/:id, and /join-team/:id aliased to it on web) show the invite + sign-in prompt signed out
+  'WebJoinTeam',
 ] as const;
 
 export const isSignedOutPublicRoute = (name: string): boolean =>

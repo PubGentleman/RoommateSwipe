@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, Lead, Btn } from './marketing/_shell';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
 
 /**
  * Shown instead of the member app for signed-out visitors on member-only routes
@@ -9,7 +10,15 @@ import { MarketingShell, M, Section, Eyebrow, H1, Lead, Btn } from './marketing/
  */
 export default function WebSignedOutGateScreen() {
   const navigation = useNavigation<any>();
-  const go = (key: string) => { try { navigation.navigate(key); } catch { /* no-op */ } };
+  // qa12: keep the page the visitor asked for, so signing in / signing up returns them there (?redirect= + pending redirect).
+  const go = (key: string) => {
+    let redirect: string | null = null;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const here = (window.location.pathname || '') + (window.location.search || '');
+      if (here && here !== '/' && !/^\/(login|signup)(\/|\?|$)/i.test(here)) redirect = savePendingRedirect(here);
+    }
+    try { navigation.navigate(key, redirect ? { redirect } : undefined); } catch { /* no-op */ }
+  };
   if (Platform.OS !== 'web') return null;
   return (
     <MarketingShell>

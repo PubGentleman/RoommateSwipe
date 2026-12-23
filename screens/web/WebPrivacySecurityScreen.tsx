@@ -8,7 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile } from '../../services/profileService';
 import { DELETION_COPY } from '../../constants/deletionCopy';
-import { storeAccountDeletedNotice } from '../../utils/postDeleteNotice';
+import { storeAccountDeletedNotice, finishAccountDeletion } from '../../utils/postDeleteNotice';
 
 // Profile audit (Wave 1): every toggle on this page was saved only in this browser and nothing enforced it (incl. a fake 2FA). Removed.
 
@@ -58,7 +58,7 @@ export default function WebPrivacySecurityScreen() {
       await softDeleteAccount();
       const notice = storeAccountDeletedNotice();
       notify(notice);
-      try { navigation.navigate('Login' as any, { deletedNotice: notice }); } catch { /* no-op */ }
+      finishAccountDeletion(() => { navigation.navigate('Login' as any, { deletedNotice: notice }); });
     } catch (e: any) {
       const msg = e?.message || 'Could not delete account. Your account was not deleted.';
       setActionError(msg);

@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Card, H1, H3, H4, Sub, Small, Btn, Avatar, Badge } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 import { confirmAction, notify } from '../_actions';
-import { storeAccountDeletedNotice } from '../../../utils/postDeleteNotice';
+import { storeAccountDeletedNotice, finishAccountDeletion } from '../../../utils/postDeleteNotice';
 
 const DEFAULT_PREFS = {
   matches: true, superLikes: true, messages: true, groupInvites: true,
@@ -107,6 +107,7 @@ export default function WebAgentSettingsScreen() {
       const notice = storeAccountDeletedNotice();
       notify(notice);
       try { await logout(); } catch { /* already signed out */ }
+      finishAccountDeletion();
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');
     } finally {

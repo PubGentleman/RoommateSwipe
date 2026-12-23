@@ -13,6 +13,7 @@ import { consumeAccountDeletedNotice } from '../../utils/postDeleteNotice';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -21,7 +22,9 @@ const C = {
 
 // Plain statements about how Rhome works. No people, quotes, ratings or numbers.
 const VALUE_POINTS = [
-  { icon: 'shield', title: 'Verified renters', body: 'Renters can verify with an ID and a selfie check. It confirms identity only, and you decide who you meet.' },
+  SELFIE_CHECK_ACTIVE
+    ? { icon: 'shield', title: 'Verified renters', body: 'Renters can verify with an ID and a selfie check. It confirms identity only, and you decide who you meet.' }
+    : { icon: 'shield', title: 'You decide who you meet', body: 'Review profiles, chat first, and choose who you connect with.' },
   { icon: 'tag', title: 'Flat subscriptions', body: 'No placement fees and no per-match fees.' },
   { icon: 'users', title: 'Roommates and groups', body: 'Match with compatible roommates, form a group, and search for apartments together.' },
 ];

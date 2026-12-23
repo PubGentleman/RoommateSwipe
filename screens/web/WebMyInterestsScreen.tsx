@@ -100,7 +100,10 @@ export default function WebMyInterestsScreen() {
             occ: listingLine || c.recipient?.occupation || 'Roommate Match',
             match: Math.round(c.compatibility_score || 0),
             when: timeAgo(c.created_at),
-            status: c.status || 'pending',
+            // qa12: a mutual match (matches row) means the sent interest was answered, even if the card is still 'pending'.
+            status: c.recipient_id && matchedIds.has(String(c.recipient_id)) && (c.status || 'pending') === 'pending'
+              ? 'matched'
+              : (c.status || 'pending'),
             senderId: c.recipient_id,
           };
         }),

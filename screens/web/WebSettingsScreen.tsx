@@ -19,7 +19,7 @@ import EmailSettingsSheet from '../../components/EmailSettingsSheet';
 import { emailRowSubtitle } from '../../utils/emailSettings';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
-import { storeAccountDeletedNotice } from '../../utils/postDeleteNotice';
+import { storeAccountDeletedNotice, finishAccountDeletion } from '../../utils/postDeleteNotice';
 import { HOST_MATCH_ALERTS_PREF, showHostMatchAlertsPref } from '../../constants/matchingGapsFlags';
 import { hostAlertsWanted } from '../../supabase/functions/_shared/matching/hostAlerts.ts';
 
@@ -133,7 +133,7 @@ export default function WebSettingsScreen() {
       await softDeleteAccount();
       const notice = storeAccountDeletedNotice();
       notify(notice);
-      try { navigation.navigate('Login' as any, { deletedNotice: notice }); } catch { /* no-op */ }
+      finishAccountDeletion(() => { navigation.navigate('Login' as any, { deletedNotice: notice }); });
     } catch (e: any) {
       notify(e?.message || 'Could not delete account. Your account was not deleted.');
     }

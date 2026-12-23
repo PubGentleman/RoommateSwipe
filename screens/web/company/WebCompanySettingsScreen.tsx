@@ -3,7 +3,7 @@ import { View, Text, TextInput, Switch, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { confirmAction, notify } from '../_actions';
-import { storeAccountDeletedNotice } from '../../../utils/postDeleteNotice';
+import { storeAccountDeletedNotice, finishAccountDeletion } from '../../../utils/postDeleteNotice';
 import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, C } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 
@@ -127,6 +127,7 @@ export default function WebCompanySettingsScreen() {
       const notice = storeAccountDeletedNotice();
       notify(notice);
       try { await logout(); } catch { /* already signed out */ }
+      finishAccountDeletion(() => { try { navigation.navigate('Login' as any, { deletedNotice: notice }); } catch { /* no-op */ } });
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');
     } finally {

@@ -87,7 +87,11 @@ export default function WebGroupInfoScreen() {
         setBans([]);
       }
     } catch (e: any) {
-      notify(e?.message || 'Could not load group');
+      // qa12: a dissolved / missing group already shows the inline "Group not found" state; don't also toast it (twice,
+      // when the load runs again on focus / user refresh).
+      const msg = String(e?.message || 'Could not load group');
+      if (/group not found/i.test(msg)) setDetails(null);
+      else notify(msg);
     } finally {
       setLoading(false);
     }

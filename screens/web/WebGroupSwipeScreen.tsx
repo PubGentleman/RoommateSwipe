@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
+import { endSentence } from '../../utils/displayName';
 import { useAuth } from '../../contexts/AuthContext';
 import { getOpenGroupsPublic, joinGroup } from '../../services/groupService';
 import { getMyLikedGroupIds, likeGroupServer, unlikeGroupServer } from '../../services/groupFeaturesService';
@@ -83,7 +84,7 @@ export default function WebGroupSwipeScreen() {
       if (action === 'like') {
         await likeGroupServer(user.id, current.id);
         setLiked((p) => new Set(p).add(current.id));
-        notify(`You liked ${current.name}. The admin will see it.`);
+        notify(`${endSentence(`You liked ${current.name}`)} The admin will see it.`);
       } else {
         const s = new Set(skipped).add(current.id);
         setSkipped(s); writeSkipped(s);
