@@ -100,6 +100,7 @@ export default function WebSettingsScreen() {
 
   const email = user?.email || '';
   const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
+  const isHostMode = (user as any)?.activeMode === 'host' || ((user as any)?.role === 'host' && (user as any)?.activeMode !== 'renter');
   const hasHostPlan = !!(user as any)?.hostSubscription || (user as any)?.role === 'host' || !!(user as any)?.hostType;
   const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
 
@@ -295,15 +296,17 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 14 }}>Subscription</H3>
           <View style={s.planBox}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter</Text>
-                <Sub style={{ fontSize: 13, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
+            {!(isHostMode && (hostPaidPlan || hasHostPlan)) ? (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter</Text>
+                  <Sub style={{ fontSize: 13, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
+                </View>
+                <Badge variant="success">Free</Badge>
               </View>
-              <Badge variant="success">Free</Badge>
-            </View>
+            ) : null}
             {hostPaidPlan || hasHostPlan ? (
-              <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line }}>
+              <View style={!(isHostMode && (hostPaidPlan || hasHostPlan)) ? { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line } : undefined}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Host plan: {hostPlanBadge((user as any)?.hostSubscription?.plan)}</Text>
                   <Badge variant={hostPlanStatus === 'active' ? 'success' : 'warning'}>{hostPlanStatus === 'active' ? 'Active' : hostPlanStatus === 'cancelling' ? 'Ends at period end' : hostPlanStatus || 'Inactive'}</Badge>
@@ -333,7 +336,7 @@ export default function WebSettingsScreen() {
         <Card style={{ borderColor: C.error }}>
           <H3 style={{ color: C.error, marginBottom: 14 }}>Danger zone</H3>
           <View style={{ gap: 10 }}>
-            <Button label="Log out of all devices" variant="outline" full onPress={onLogoutAll} />
+            <Button label="Log out of all devices (including this one)" variant="outline" full onPress={onLogoutAll} />
             <Button label="Delete account" variant="danger" full onPress={onDelete} />
           </View>
         </Card>

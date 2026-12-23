@@ -357,7 +357,7 @@ export async function createListing(userId: string, listing: ListingData) {
     'photos', 'available_date', 'is_active', 'is_paused', 'is_rented',
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
-    'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
+    'existing_roommates', 'assigned_agent_id',
     // Fair-housing fields (R1/R12). Previously dropped by this allowlist.
     'host_lives_in', 'existing_roommates_count',
     'requires_background_check', 'not_publicly_assisted_attested_at',
@@ -443,7 +443,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'photos', 'available_date', 'is_active', 'is_paused', 'is_rented',
     'rented_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
     'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
-    'existing_roommates', 'outreach_unlocked_at', 'assigned_agent_id',
+    'existing_roommates', 'assigned_agent_id',
     'is_archived', 'archived_at',
     // Fair-housing fields (R1/R12). Previously dropped by this allowlist.
     'host_lives_in', 'existing_roommates_count',
@@ -521,15 +521,15 @@ export async function getOutreachStatus(listingId: string): Promise<{
   try {
     const { data } = await supabase
       .from('listings')
-      .select('is_rented, outreach_unlocked_at')
+      .select('is_rented, rented_date')
       .eq('id', listingId)
       .single();
 
-    if (!data || !data.is_rented || !data.outreach_unlocked_at) {
+    if (!data || !data.is_rented || !data.rented_date) {
       return { unlocked: false, hoursRemaining: 48 };
     }
 
-    const unlockTime = new Date(data.outreach_unlocked_at).getTime();
+    const unlockTime = new Date(data.rented_date).getTime() + 48 * 60 * 60 * 1000;
     const now = Date.now();
     if (now >= unlockTime) {
       return { unlocked: true, hoursRemaining: 0 };

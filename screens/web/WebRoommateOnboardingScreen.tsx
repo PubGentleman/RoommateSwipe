@@ -12,6 +12,7 @@ import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm'
 import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 import { updateProfile, getMyProfile } from '../../services/profileService';
 // onboard-fix-1215: room type is saved to profiles.room_type (it was written to users.room_preference, which does not exist),
 // the wizard keeps its answers + step across a reload, and renters are asked for their move-in date.
@@ -49,7 +50,7 @@ const ROOMMATE_COUNTS = [1, 2, 3, 4];
 
 export default function WebRoommateOnboardingScreen() {
   const nav = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, refreshSession } = useAuth();
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -166,6 +167,10 @@ export default function WebRoommateOnboardingScreen() {
         desired_roommate_count: roommateCount,
         ideal_roommate_text: idealRoommate.trim() || undefined,
       } as any);
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session) await refreshSession(data.session);
+      } catch { /* non-blocking */ }
       await draft.clear();
       notify('Roommate preferences saved.');
       nav.navigate('WebExplore' as any);
@@ -190,8 +195,12 @@ export default function WebRoommateOnboardingScreen() {
   if (loading) return <WebPage><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
   const isLast = step === STEPS.length - 1;
-  const VISIBLE_STEPS = GENDER_PREFERENCES_ENABLED ? STEPS : STEPS.filter((_, i) => i !== GENDER_STEP);
-  const visibleIndex = VISIBLE_STEPS.indexOf(STEPS[step]);
+  const VISIBLE_STEPS = STEPS.filter((_, i) => {
+    if (i === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) return false;
+    if (i !== step && isAnsweredStep(i)) return false;
+    return true;
+  });
+  const visibleIndex = Math.max(0, VISIBLE_STEPS.indexOf(STEPS[step]));
 
   return (
     <WebPage>
@@ -324,7 +333,12 @@ export default function WebRoommateOnboardingScreen() {
         </Card>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Button label="Back" variant="outline" onPress={() => { const b = step > 0 ? stepBack(step) : -1; b >= 0 && !(b === 0 && isAnsweredStep(0)) ? setStep(b) : nav.goBack(); }} />
+          <Button label={visibleIndex === 0 ? 'Exit' : 'Back'} variant="outline" onPress={() => {
+            const b = step > 0 ? stepBack(step) : -1;
+            if (b >= 0 && !isAnsweredStep(b)) setStep(b);
+            else if (nav.canGoBack?.()) nav.goBack();
+            else nav.navigate('WebExplore' as any);
+          }} />
           {isLast
             ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
             : <Button label="Next" icon="arrow-right" onPress={goNext} />}

@@ -214,7 +214,24 @@ export default function WebCreateListingScreen() {
   // Server-side Google Places (places-proxy) suggestions, used only when this build has no browser Maps key.
   const [addrSuggestions, setAddrSuggestions] = useState<PlaceSuggestion[]>([]);
   const addrSeq = useRef(0);
+  const geoSeq = useRef(0);
   const addrSkipNext = useRef(false);
+
+  const clearGeoCoords = () => {
+    addrSeq.current++;
+    geoSeq.current++;
+    setMapCoords(null);
+  };
+
+  const regeocodeAddress = (addr: string, city: string, state: string) => {
+    const a = (addr || '').trim();
+    const c = (city || '').trim();
+    if (!a || !c) return;
+    const seq = ++geoSeq.current;
+    geocodeAddress(a, c, state).then((pt) => {
+      if (pt && seq === geoSeq.current) setMapCoords(pt);
+    }).catch(() => {});
+  };
 
   // Load Google Maps Places script once on web
   useEffect(() => {
@@ -279,13 +296,15 @@ export default function WebCreateListingScreen() {
           const zip = get('postal_code');
           const nycErr = nycAddressError({ city, state, zip });
           if (nycErr) { setError(nycErr); setMissingFields(['city', 'state', 'zip']); return; }
+          addrSeq.current++;
+          geoSeq.current++;
           setForm((prev) => ({
             ...prev,
             address: street || prev.address,
-            neighborhood: neighborhood || prev.neighborhood,
-            city: city || prev.city,
-            state: state || prev.state,
-            zip: zip || prev.zip,
+            neighborhood: neighborhood || '',
+            city: city || '',
+            state: state || '',
+            zip: zip || '',
           }));
           const loc = place.geometry?.location;
           if (loc) {
@@ -320,30 +339,39 @@ export default function WebCreateListingScreen() {
 
   const onPickAddrSuggestion = async (sug: PlaceSuggestion) => {
     addrSkipNext.current = true;
-    addrSeq.current++;
+    const seq = ++addrSeq.current;
+    geoSeq.current++;
     setAddrSuggestions([]);
     const d = await placeDetails(sug.placeId);
-    if (!d) { set('address', sug.mainText || sug.description); return; }
+    // Ignore late responses if the host edited the address or picked another suggestion while waiting.
+    if (seq !== addrSeq.current) return;
+    if (!d) {
+      setMapCoords(null);
+      set('address', sug.mainText || sug.description);
+      return;
+    }
     // fixes-1215b: a non-NYC pick is refused right away (city/state/ZIP are not filled in).
     const nycErr = nycAddressError({ city: d.city, state: d.state, zip: d.zip });
     if (nycErr) {
-      // Keep the street the host typed, and clear city/ZIP so a stale NYC ZIP can't pass with a non-NYC street.
-      setForm((prev) => ({ ...prev, address: d.street || sug.mainText || prev.address, city: '', zip: '' }));
+      setMapCoords(null);
+      setForm((prev) => ({ ...prev, address: d.street || sug.mainText || prev.address, neighborhood: '', city: '', zip: '' }));
       setError(`${sug.description}: ${nycErr}`);
       setMissingFields(['city', 'state', 'zip']);
       return;
     }
     setError(null);
     setMissingFields([]);
+    addrSkipNext.current = true;
     setForm((prev) => ({
       ...prev,
       address: d.street || sug.mainText || prev.address,
-      neighborhood: d.neighborhood || prev.neighborhood,
-      city: d.city || prev.city,
-      state: d.state || prev.state,
-      zip: d.zip || prev.zip,
+      neighborhood: d.neighborhood || '',
+      city: d.city || '',
+      state: d.state || '',
+      zip: d.zip || '',
     }));
     if (d.lat !== null && d.lng !== null) setMapCoords({ lat: d.lat, lng: d.lng });
+    else setMapCoords(null);
   };
 
   // onboard-fix-1215: per host, so a shared computer never restores one host's half-finished listing for another.
@@ -963,6 +991,9 @@ export default function WebCreateListingScreen() {
                       </Pressable>
                     ))}
                   </View>
+                  {ROOMS_FOR_RENT_ENABLED ? (
+                    <Text style={[s.hint, { marginTop: 6 }]}>Renting out individual rooms? Pick Private room or Shared room to price each open room separately on the next step.</Text>
+                  ) : null}
                 </Field>
               </View>
             ) : null}
@@ -1028,6 +1059,11 @@ export default function WebCreateListingScreen() {
                       <Text style={{ fontSize: 13, color: C.ink3 }}>Enter the number of bedrooms to see how many rooms are open.</Text>
                     )}
                   </View>
+                ) : null}
+                {ROOMS_FOR_RENT_ENABLED && askWhoLives && !roomsEligible ? (
+                  <Text testID="web-rooms-for-rent-hint" style={[s.hint, { marginTop: -4 }]}>
+                    To price individual rooms separately, enter at least 2 open bedrooms above.
+                  </Text>
                 ) : null}
                 {roomsEligible ? (
                   <View testID="web-rooms-for-rent" style={{ gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: isMissing('rooms') ? C.error : C.line }}>
@@ -1107,15 +1143,16 @@ export default function WebCreateListingScreen() {
                   <TextInput
                     ref={addressInputRef}
                     value={form.address}
-                    onChangeText={(v) => set('address', v)}
+                    onChangeText={(v) => {
+                      clearGeoCoords();
+                      set('address', v);
+                    }}
                     placeholder="Start typing an address…"
                     placeholderTextColor={C.ink4}
                     style={[s.input, isMissing('address') && s.inputError]}
                     autoComplete="street-address"
                     onBlur={() => {
-                      // Free OpenStreetMap geocoder (no key) so the preview map appears for a typed address that was not picked from the suggestions.
-                      if (mapCoords || !(form.address || '').trim() || !(form.city || '').trim()) return;
-                      geocodeAddress(form.address, form.city, form.state).then((pt) => { if (pt) setMapCoords((c) => c || pt); }).catch(() => {});
+                      if (!mapCoords) regeocodeAddress(form.address, form.city, form.state);
                     }}
                   />
                 </Field>
@@ -1134,15 +1171,37 @@ export default function WebCreateListingScreen() {
                     <TextInput value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} placeholder="Crown Heights" placeholderTextColor={C.ink4} style={[s.input, isMissing('neighborhood') && s.inputError]} />
                   </Field>
                   <Field label="City" containerStyle={{ flex: 1 }} required missing={isMissing('city')}>
-                    <TextInput value={form.city} onChangeText={(v) => set('city', v)} placeholder="Brooklyn" placeholderTextColor={C.ink4} style={[s.input, isMissing('city') && s.inputError]} />
+                    <TextInput
+                      value={form.city}
+                      onChangeText={(v) => { clearGeoCoords(); set('city', v); }}
+                      onBlur={() => { if (!mapCoords) regeocodeAddress(form.address, form.city, form.state); }}
+                      placeholder="Brooklyn"
+                      placeholderTextColor={C.ink4}
+                      style={[s.input, isMissing('city') && s.inputError]}
+                    />
                   </Field>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="State" containerStyle={{ flex: 1 }} required missing={isMissing('state')}>
-                    <TextInput value={form.state} onChangeText={(v) => set('state', v)} placeholder="NY" placeholderTextColor={C.ink4} style={[s.input, isMissing('state') && s.inputError]} />
+                    <TextInput
+                      value={form.state}
+                      onChangeText={(v) => { clearGeoCoords(); set('state', v); }}
+                      onBlur={() => { if (!mapCoords) regeocodeAddress(form.address, form.city, form.state); }}
+                      placeholder="NY"
+                      placeholderTextColor={C.ink4}
+                      style={[s.input, isMissing('state') && s.inputError]}
+                    />
                   </Field>
                   <Field label="ZIP code" containerStyle={{ flex: 1 }} required missing={isMissing('zip')}>
-                    <TextInput value={form.zip} onChangeText={(v) => set('zip', v)} placeholder="11213" placeholderTextColor={C.ink4} style={[s.input, isMissing('zip') && s.inputError]} keyboardType="numeric" />
+                    <TextInput
+                      value={form.zip}
+                      onChangeText={(v) => { clearGeoCoords(); set('zip', v); }}
+                      onBlur={() => { if (!mapCoords) regeocodeAddress(form.address, form.city, form.state); }}
+                      placeholder="11213"
+                      placeholderTextColor={C.ink4}
+                      style={[s.input, isMissing('zip') && s.inputError]}
+                      keyboardType="numeric"
+                    />
                   </Field>
                 </View>
                 {(() => {

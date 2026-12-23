@@ -238,8 +238,7 @@ export const MyListingsScreen = () => {
     if (!confirmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-      await updateListing(propertyId, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt });
+      await updateListing(propertyId, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString() });
     } catch (e) {
       await failAlert('Could not mark as rented', e);
       return;

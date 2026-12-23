@@ -184,9 +184,13 @@ export function ListingCard({
           ) : (
             <Chip icon="clock">{listedAgo(p)}</Chip>
           )}
-          <Chip icon={p.roomType === 'entire' ? 'home' : p.roomType === 'shared_room' ? 'users' : 'key'} tint={p.roomType === 'entire' ? 'purple' : 'blue'}>
-            {p.roomType === 'entire' ? 'Entire' : p.roomType === 'shared_room' ? 'Shared' : 'Room'}
-          </Chip>
+          {(() => {
+            const openRooms = typeof (p as any).openRoomsCount === 'number' ? (p as any).openRoomsCount : (Array.isArray((p as any).rooms) ? (p as any).rooms.length : 0);
+            const hasRooms = openRooms > 0 || p.roomType !== 'entire';
+            const label = openRooms >= 2 ? `${openRooms} rooms` : p.roomType === 'shared_room' ? 'Shared' : hasRooms ? 'Room' : 'Entire';
+            const icon = !hasRooms ? 'home' : p.roomType === 'shared_room' ? 'users' : 'key';
+            return <Chip icon={icon} tint={!hasRooms ? 'purple' : 'blue'}>{label}</Chip>;
+          })()}
         </View>
 
         <Pressable style={s.reviewsRow} onPress={() => go('WebHostListingDetail', { listingId: p.id })}>

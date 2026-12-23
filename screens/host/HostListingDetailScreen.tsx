@@ -128,8 +128,7 @@ export function HostListingDetailScreen() {
     });
     if (!confirmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-    if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt })) loadListing();
+    if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString() })) loadListing();
   };
 
   if (loading) {
@@ -369,8 +368,7 @@ export function HostListingDetailScreen() {
             testIDPrefix="native-host-rooms"
             onEditRooms={() => navigation.navigate('CreateEditListing', { propertyId: property.id })}
             onMarkListingRented={async () => {
-              const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-              if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt })) loadListing();
+              if (await runUpdate('Could not mark as rented', { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString() })) loadListing();
             }}
           />
         ) : null}

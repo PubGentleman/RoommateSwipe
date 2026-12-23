@@ -40,7 +40,7 @@ export function useProfileMedia(userId?: string) {
       setCoverUrl(prof?.cover_photo_url || null);
       const ph = Array.isArray(prof?.photos) ? prof.photos.filter((x: unknown) => typeof x === 'string' && x) : [];
       if (ph.length) setPhotos(ph);
-      else if (typeof userRow?.avatar_url === 'string' && /^https?:\/\//.test(userRow.avatar_url)) setPhotos([userRow.avatar_url]);
+      else if (typeof userRow?.avatar_url === 'string' && userRow.avatar_url.trim()) setPhotos([userRow.avatar_url.trim()]);
       else setPhotos([]);
     }).catch(() => {});
     return () => { cancelled = true; };

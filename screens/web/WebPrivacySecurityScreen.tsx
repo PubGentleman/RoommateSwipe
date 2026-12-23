@@ -87,7 +87,7 @@ export default function WebPrivacySecurityScreen() {
         <Card style={{ padding: 0 }}>
           <LinkRow icon="key" title="Change password" sub="Email reset link" onPress={onChangePassword} />
           <Divider />
-          <LinkRow icon="log-out" title="Sign out of other devices" sub="Active sessions across all browsers" onPress={onSignOutAll} />
+          <LinkRow icon="log-out" title="Sign out of other devices" sub="Keeps this device signed in" onPress={onSignOutAll} />
           <Divider />
           <LinkRow icon="slash" title="Blocked users" sub="Manage people you've blocked" onPress={() => go('WebBlockedUsers')} />
           <Divider />

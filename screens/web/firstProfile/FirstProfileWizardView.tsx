@@ -36,6 +36,8 @@ export interface FirstProfileWizardViewProps {
   onNameBlur?: (which: 'first' | 'last') => void;
   /** Train lines + commute (optional step). Commute draft is the same hook the questionnaire uses. */
   transit?: { lines: string[]; onLines: (next: string[]) => void; draft: ReturnType<typeof useCommuteDraft> };
+  /** Step ids skipped because they were already collected (e.g. 'name' from signup), for accurate Question X of Y numbering. */
+  hiddenStepIds?: readonly string[];
 }
 
 const enter = (reduce?: boolean): any => (reduce ? {} : {
@@ -74,7 +76,12 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
                 <Payoff {...p.payoff} />
               ) : (
                 <>
-                  <Text style={s.kicker}>{step!.required ? `Question ${p.index + 1} of ${WIZARD_STEPS.length}` : `Question ${p.index + 1} of ${WIZARD_STEPS.length} · optional`}</Text>
+                  <Text style={s.kicker}>{(() => {
+                    const hidden = new Set(p.hiddenStepIds || []);
+                    const visible = WIZARD_STEPS.filter((st) => !hidden.has(st.id));
+                    const pos = Math.max(0, visible.findIndex((st) => st.id === step!.id));
+                    return step!.required ? `Question ${pos + 1} of ${visible.length}` : `Question ${pos + 1} of ${visible.length} · optional`;
+                  })()}</Text>
                   <Text style={s.title} accessibilityRole="header">{step!.id === 'gender' ? GENDER_FIELD.label : step!.title}</Text>
                   <Text style={s.subtitle}>{step!.id === 'gender' ? GENDER_FIELD.help : step!.subtitle}</Text>
                   <View style={{ marginTop: 20 }}>

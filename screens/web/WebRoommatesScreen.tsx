@@ -21,6 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
 import { displayNameOf, firstNameOf } from '../../utils/displayName';
+import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
 type RoommateCard = {
@@ -238,6 +239,11 @@ export default function WebRoommatesScreen() {
       setDeckMeta(getLastDeckMeta());
       setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
+      if (isInvalidAuthError(e)) {
+        setError(null);
+        try { navigation.navigate('Login' as any); } catch { /* no-op */ }
+        return;
+      }
       setError(e?.message || 'Could not load roommates');
     } finally {
       setLoading(false);

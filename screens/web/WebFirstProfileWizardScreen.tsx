@@ -43,7 +43,13 @@ import { moveInDateProblem, moveInDateToSave, moveInStepDone } from '../../utils
 const isHttp = (v: unknown): v is string => typeof v === 'string' && /^https?:\/\//i.test(v);
 
 export default function WebFirstProfileWizardScreen() {
-  const { user, completeOnboardingStep } = useAuth();
+  const { user, completeOnboardingStep, refreshSession } = useAuth();
+  const refreshAuthUser = useCallback(async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session) await refreshSession(data.session);
+    } catch { /* non-blocking */ }
+  }, [refreshSession]);
   const { width } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<WizardDraft>(EMPTY_DRAFT);
@@ -55,6 +61,7 @@ export default function WebFirstProfileWizardScreen() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
   const [city, setCity] = useState('');
+  const [namePreFilled, setNamePreFilled] = useState(false);
   const [searchType, setSearchType] = useState<string | null>(null);
   const [counts, setCounts] = useState<AreaCounts | null>(null);
   const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
@@ -92,6 +99,7 @@ export default function WebFirstProfileWizardScreen() {
         };
         if (!alive) return;
         setDraft(loaded);
+        setNamePreFilled(stepComplete('name', loaded));
         { const mb = moveBasicsFromRow(p); setMoveForm(mb); setSavedMoveIn(mb.moveInDate); if (moveInStepDone(p, MATCHING_GAPS_ENABLED)) setMoveDone(true); }
         // Final resume index waits until the private commute row has loaded (see effect below).
         setIndex(resumeIndex(loaded));
@@ -174,6 +182,7 @@ export default function WebFirstProfileWizardScreen() {
     setSaving(true); setError(null);
     try {
       if (!opts?.skipSave) await saveStep(step.id, d);
+      if (!opts?.skipSave) void refreshAuthUser();
       const m = milestoneAfter(step.id, d);
       setMilestone(m);
       clearTimeout(milestoneTimer.current);
@@ -238,6 +247,7 @@ export default function WebFirstProfileWizardScreen() {
     if (finishing || !user) return;
     setFinishing(target);
     try {
+      await refreshAuthUser();
       await completeOnboardingStep(nextStepAfterProfile(user));
       if (target === 'boost') {
         const ok = await navigateWhenReady(navigationRef as any, boostRouteFor(searchType));
@@ -262,6 +272,7 @@ export default function WebFirstProfileWizardScreen() {
     try {
       await updateProfile(user.id, MATCHING_GAPS_ENABLED ? moveBasicsToSave(moveForm) : moveInDateToSave(moveForm.moveInDate));
       resetMyApartmentFitCache();
+      void refreshAuthUser();
       setMoveDone(true);
     } catch (e: any) {
       setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
@@ -306,6 +317,7 @@ export default function WebFirstProfileWizardScreen() {
         Img={PrivateRNImage} width={width} reduceMotion={reduceMotion}
         nameTouched={nameTouched} onNameBlur={(which) => setNameTouched((t) => ({ ...t, [which]: true }))}
         transit={{ lines: draft.trains, onLines: (trains) => onChange({ trains }), draft: commute }}
+        hiddenStepIds={namePreFilled ? ['name'] : []}
       />
     </>
   );

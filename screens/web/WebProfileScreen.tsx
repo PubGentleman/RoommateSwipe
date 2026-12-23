@@ -17,6 +17,8 @@ import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { ownNameParts } from '../../utils/displayName';
 import { completenessFromRows } from '../../utils/firstProfileWizard';
 import { getMyProfile } from '../../services/profileService';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { parseLocalDate } from '../../utils/dateUtils';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -42,6 +44,8 @@ function WebRenterProfile() {
   const goEdit = () => go('WebProfileQuestionnaire');
 
   const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto } = useProfileMedia(user?.id);
+  const [avatarLoadErr, setAvatarLoadErr] = React.useState(false);
+  React.useEffect(() => { setAvatarLoadErr(false); }, [photos[0]]);
   // Profile completion (same checklist as Edit profile), from the saved rows.
   const [completionRows, setCompletionRows] = React.useState<{ user: any; profile: any } | null>(null);
   React.useEffect(() => {
@@ -61,14 +65,23 @@ function WebRenterProfile() {
       : bMin ? `From $${bMin.toLocaleString()}/mo`
       : profile?.budget_no_limit ? 'No limit' : 'Not set';
     const beds = pos(profile?.desired_bedrooms) || pos(profile?.desired_bedroom_count) || pos(profile?.bedrooms) || pos(profile?.preferred_bedrooms) || pos((user as any)?.preferred_bedrooms);
-    const bedrooms = beds ? `${beds} ${beds === 1 ? 'Bedroom' : 'Bedrooms'}` : 'Not set';
+    const roomPref = String(profile?.room_type || '').toLowerCase();
+    const bedrooms = beds
+      ? `${beds} ${beds === 1 ? 'Bedroom' : 'Bedrooms'}`
+      : roomPref === 'room' || roomPref === 'private'
+        ? 'Private room'
+        : roomPref === 'shared_room' || roomPref === 'shared'
+          ? 'Shared room'
+          : roomPref === 'either'
+            ? 'Private or shared room'
+            : roomPref === 'entire'
+              ? 'Entire apartment'
+              : 'Not set';
     const moveInRaw = profile?.move_in_date;
     let moveIn = 'Flexible';
     if (moveInRaw) {
-      try {
-        const d = new Date(moveInRaw);
-        moveIn = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      } catch { moveIn = String(moveInRaw); }
+      const d = parseLocalDate(moveInRaw);
+      moveIn = d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : String(moveInRaw);
     }
     const nbhArr = Array.isArray(profile?.preferred_neighborhoods) ? profile.preferred_neighborhoods : [];
     const neighborhoods = nbhArr.length ? nbhArr.join(', ') : 'Not set';
@@ -103,14 +116,10 @@ function WebRenterProfile() {
         <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
           <View style={{ flex: 1, gap: 24 }}>
             <View style={{ position: 'relative', marginBottom: 8 }}>
-              <View
-                style={[
-                  s.cover,
-                  coverUrl && Platform.OS === 'web'
-                    ? ({ backgroundImage: `url(${coverUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)
-                    : null,
-                ]}
-              >
+              <View style={[s.cover, { overflow: 'hidden' }]}>
+                {coverUrl ? (
+                  <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessibilityLabel="Cover photo" />
+                ) : null}
                 <Pressable onPress={onUploadCover} disabled={uploading === 'cover'} style={s.coverEdit}>
                   <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '600' }}>
                     {uploading === 'cover' ? 'Uploading…' : 'Edit cover'}
@@ -118,8 +127,14 @@ function WebRenterProfile() {
                 </Pressable>
               </View>
               <View style={s.headerRow}>
-                {photos[0] ? (
-                  <View style={[s.avatarPhoto, { borderWidth: 4, borderColor: '#fff' }, Platform.OS === 'web' ? ({ backgroundImage: `url(${photos[0]})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any) : null]} accessibilityLabel="Your profile photo" />
+                {photos[0] && !avatarLoadErr ? (
+                  <Image
+                    source={{ uri: photos[0] }}
+                    style={[s.avatarPhoto, { borderWidth: 4, borderColor: '#fff' }]}
+                    resizeMode="cover"
+                    onError={() => setAvatarLoadErr(true)}
+                    accessibilityLabel="Your profile photo"
+                  />
                 ) : (
                   <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
                 )}
@@ -197,14 +212,12 @@ function WebRenterProfile() {
               <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
                 {photos.length > 0
                   ? photos.map((url, i) => (
-                      <View
+                      <Image
                         key={`${url}-${i}`}
-                        style={[
-                          s.photo,
-                          Platform.OS === 'web'
-                            ? ({ backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)
-                            : { backgroundColor: '#ccc' },
-                        ]}
+                        source={{ uri: url }}
+                        style={[s.photo, { backgroundColor: C.bg3 }]}
+                        resizeMode="cover"
+                        accessibilityLabel={`Profile photo ${i + 1}`}
                       />
                     ))
                   : null}

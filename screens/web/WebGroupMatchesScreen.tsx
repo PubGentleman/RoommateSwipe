@@ -17,7 +17,7 @@ import {
 } from '../../services/hostOutreachService';
 import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { canUseProactiveOutreach, getAutoClaimLimits, type HostPlan, type AgentPlan } from '../../constants/planLimits';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const VIOLET = '#A855F7';
 const BLUE = '#3B82F6';
@@ -138,8 +138,7 @@ function mapRenterGroup(g: any): Group {
   };
 }
 
-const initialsOf = (name: string) =>
-  name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+const initialsOf = (name: string) => safeInitials(name);
 
 const borderColorFor = (origin: Origin) =>
   origin === 'pi' ? VIOLET : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;

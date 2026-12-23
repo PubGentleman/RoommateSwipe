@@ -294,7 +294,7 @@ export default function WebHostBrowseRentersScreen() {
           <H1>Browse Renters</H1>
           <Sub style={{ marginTop: 8 }}>
             {selectedListing
-              ? `Renters compatible with ${selectedListing.title || 'your listing'} (${intent === 'room' ? 'roommate-seekers' : 'entire-apartment seekers'})`
+              ? `Renters matched to ${selectedListing.title || 'your listing'}`
               : 'Showing all active renters. Pick a listing to tailor the pool.'}
           </Sub>
         </View>

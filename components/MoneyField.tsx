@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, StyleProp, ViewStyle, TextStyle } from 'react-native';
+import { View, Text, TextInput, StyleSheet, StyleProp, ViewStyle, TextStyle, Platform } from 'react-native';
+import { webVar } from '@/constants/webThemeVars';
 import { useTheme } from '@/hooks/useTheme';
 import { formatMoneyDigits, parseMoneyInput } from '@/utils/money';
 
@@ -47,10 +48,11 @@ export function MoneyField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  const textColor = theme?.text || (isDark ? '#FFFFFF' : '#1A1A1A');
-  const muted = theme?.textSecondary || (isDark ? '#A0A0A0' : '#6B6B6B');
-  const bg = theme?.inputBackground || (isDark ? '#2A2A2A' : '#F2F2F7');
-  const border = error ? '#E5484D' : focused ? ACCENT : (theme?.border || (isDark ? '#2A2A2A' : '#E5E5EA'));
+  const isWeb = Platform.OS === 'web';
+  const textColor = isWeb ? webVar('ink') : (theme?.text || (isDark ? '#FFFFFF' : '#1A1A1A'));
+  const muted = isWeb ? webVar('ink3') : (theme?.textSecondary || (isDark ? '#A0A0A0' : '#6B6B6B'));
+  const bg = isWeb ? webVar('bg2') : (theme?.inputBackground || (isDark ? '#2A2A2A' : '#F2F2F7'));
+  const border = error ? '#E5484D' : focused ? ACCENT : (isWeb ? webVar('line') : (theme?.border || (isDark ? '#2A2A2A' : '#E5E5EA')));
 
   return (
     <View style={style}>

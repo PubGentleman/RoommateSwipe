@@ -525,7 +525,9 @@ export default function WebMessagesScreen() {
                   <Text style={{ fontSize: 13, color: C.ink3 }}>
                     {activeConv.isGroup
                       ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
-                      : (activeConv.participant?.city || (activeConv.listingId ? 'Listing inquiry' : activeConv.matchType) || '')}
+                      : (activeConv.listingTitle
+                        ? `Listing: ${activeConv.listingTitle}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`
+                        : (activeConv.participant?.city || (activeConv.listingId ? 'Listing inquiry' : activeConv.matchType) || ''))}
                   </Text>
                 </View>
               </View>

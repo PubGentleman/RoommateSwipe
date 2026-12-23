@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { safeInitials } from '../../utils/displayName';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -135,7 +136,7 @@ export default function WebActivityFeedScreen() {
                 const meta = metaFor(it.eventType);
                 return (
                   <Pressable key={it.id} style={s.item} onPress={() => onPress(it)}>
-                    <Avatar initials={(it.title || '?').slice(0, 2).toUpperCase()} size={40} gradient={meta.grad} />
+                    <Avatar initials={safeInitials(it.title || '?')} size={40} gradient={meta.grad} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 14, color: C.ink, fontWeight: it.read ? '500' : '700' }}>{it.title}</Text>
                       {it.body ? <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }} numberOfLines={2}>{it.body}</Text> : null}

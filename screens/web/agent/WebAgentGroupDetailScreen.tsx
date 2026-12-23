@@ -1,4 +1,5 @@
-import { safeInitials } from '../../utils/displayName';
+import { safeInitials, firstNameOf } from '../../../utils/displayName';
+import { parseLocalDate } from '../../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -290,7 +291,7 @@ export default function WebAgentGroupDetailScreen() {
                   const otherId = p.a === m.id ? p.b : p.a;
                   const other = group.members.find(x => x.id === otherId);
                   const level: 'high' | 'medium' | 'low' = p.score >= 75 ? 'high' : p.score >= 50 ? 'medium' : 'low';
-                  return { name: other?.name?.split(' ')[0] || 'Other', score: p.score, level };
+                  return { name: firstNameOf(other?.name, 'Other'), score: p.score, level };
                 });
               const isBusy = busy === `rm-${m.id}`;
               return (
@@ -304,7 +305,7 @@ export default function WebAgentGroupDetailScreen() {
                     </Text>
                     <Text style={{ fontSize: 13, color: A.ink2 }}>
                       Budget: ${(m.budgetMin ?? 0).toLocaleString()}-${(m.budgetMax ?? 0).toLocaleString()}
-                      {m.moveInDate ? `   •   Move-in: ${new Date(m.moveInDate).toLocaleDateString()}` : ''}
+                      {m.moveInDate ? `   •   Move-in: ${(parseLocalDate(m.moveInDate)?.toLocaleDateString() || String(m.moveInDate))}` : ''}
                     </Text>
                     {pairs.length > 0 ? (
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>

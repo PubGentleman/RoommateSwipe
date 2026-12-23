@@ -1,4 +1,5 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
+import { isInvalidAuthError } from '../utils/authErrors';
 import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
@@ -755,6 +756,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       StorageService.seedUserSpecificMockData(mappedUser.id, mappedUser.name, mappedUser.role, mappedUser.hostType).catch(createErrorHandler('AuthContext', 'seedUserSpecificMockData'));
     } catch (error) {
+      if (isInvalidAuthError(error)) {
+        console.warn('[Auth] Session rejected (401/42501/expired); clearing local session.');
+        await clearStaleSession();
+        return;
+      }
       console.error('Error loading user from Supabase:', error);
       // Signed in already and this was only a refresh (e.g. after saving the profile): keep the person signed in as they are.
       if (session?.user?.id && userRef.current?.id === session.user.id) {
@@ -916,20 +922,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   };
 
+  const clearStaleSession = async () => {
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+    try { await StorageService.logoutAndReset(); } catch { /* ignore */ }
+    clearSentryUser();
+    setUser(null);
+    setIsLoading(false);
+  };
+
   const loadUser = async () => {
     try {
-      const [_, sessionResult] = await Promise.all([
-        loadUserFromStorage(),
-        isSupabaseConfigured ? supabase.auth.getSession() : Promise.resolve(null),
-      ]);
-
-      const session = (sessionResult as any)?.data?.session ?? null;
-      if (session) {
+      if (isSupabaseConfigured) {
+        const sessionResult: any = await supabase.auth.getSession();
+        const session = sessionResult?.data?.session ?? null;
+        const sessionErr = sessionResult?.error ?? null;
+        if (sessionErr && isInvalidAuthError(sessionErr)) {
+          console.warn('[Auth] Clearing stale session after refresh error:', sessionErr?.message || sessionErr);
+          await clearStaleSession();
+          return;
+        }
+        if (!session) {
+          // No valid Supabase session: clear any stale cached user so protected routes redirect cleanly instead of firing 401s.
+          await clearStaleSession();
+          return;
+        }
+        await loadUserFromStorage();
         loadUserFromSupabase(session).catch((err) => {
           console.warn('[Auth] Background Supabase sync failed:', err);
         });
+        return;
       }
+      await loadUserFromStorage();
     } catch (error) {
+      if (isInvalidAuthError(error)) {
+        await clearStaleSession();
+        return;
+      }
       console.error('Error loading user:', error);
       await loadUserFromStorage();
     }

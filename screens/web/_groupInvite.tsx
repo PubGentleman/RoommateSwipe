@@ -16,7 +16,8 @@ import {
   type InviteStatus, type MyGroupRow,
 } from '../../utils/groupInvite';
 
-function firstName(n: string) { return (n || '').split(' ')[0] || n; }
+import { firstNameOf } from '../../utils/displayName';
+function firstName(n: string) { return firstNameOf(n, n); }
 
 function Btn({ label, onPress, testID, variant = 'outline', disabled }: { label: string; onPress: () => void; testID?: string; variant?: 'primary' | 'outline' | 'ghost'; disabled?: boolean }) {
   return (

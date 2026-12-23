@@ -10,6 +10,7 @@ import { getListing, mapListingToProperty, recordListingView } from '../../servi
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 import { notify } from './_actions';
+import { safeInitials } from '../../utils/displayName';
 import { startListingInquiry, fetchHostSummary, fetchListingReviews } from '../../services/listingInquiryService';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -99,7 +100,15 @@ export default function WebListingDetailScreen() {
           if (authUser?.id) fetchMyRoomInterests(listingId, authUser.id).then((ids) => { if (!cancelled) setMyRoomIds(ids); }).catch(() => {});
         }
         // Count the view for host analytics (record_listing_view skips the host and keeps one view per renter per day).
-        if (authUser?.id) recordListingView(authUser.id, listingId).catch(() => {});
+        if (authUser?.id) {
+          recordListingView(authUser.id, listingId).catch(() => {});
+          // Check if the renter already sent a listing inquiry/message so the CTA shows "sent" across reloads.
+          if (authUser.id !== p.hostId) {
+            supabase.from('matches').select('id').eq('listing_id', listingId).or(`user_id_1.eq.${authUser.id},user_id_2.eq.${authUser.id}`).limit(1).maybeSingle()
+              .then(({ data: m }) => { if (!cancelled && m?.id) { setInquirySent(true); setInquiryMatchId(m.id); } })
+              .catch(() => {});
+          }
+        }
 
         if (p.hostId) {
           try {
@@ -129,6 +138,8 @@ export default function WebListingDetailScreen() {
 
   // CTO-55: whole-unit listings use the tour request / message sheet (draft 161).
   const [aptSheet, setAptSheet] = useState<null | 'tour' | 'message'>(null);
+  const [inquiryMatchId, setInquiryMatchId] = useState<string | null>(null);
+  const [inquirySent, setInquirySent] = useState(false);
 
   const onContact = useCallback(async () => {
     if (!property?.hostId) return;
@@ -326,12 +337,19 @@ export default function WebListingDetailScreen() {
             ) : null}
             {isWholeUnit(property as any) && authUser?.id !== property.hostId ? (
               <>
-                <Button label="Request a tour" onPress={() => (authUser ? setAptSheet('tour') : nav.navigate('Login'))} />
+                <Button
+                  label={inquirySent ? "Inquiry sent · View chat" : "Request a tour"}
+                  onPress={() => {
+                    if (!authUser) { nav.navigate('Login'); return; }
+                    if (inquirySent && inquiryMatchId) { nav.navigate('WebMessages', { matchId: inquiryMatchId }); return; }
+                    setAptSheet('tour');
+                  }}
+                />
                 <View style={{ height: 8 }} />
-                <Button label="Message host" onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
+                <Button label={inquirySent ? "Send another message" : "Message host"} onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
               </>
             ) : (
-              <Button label="Contact host" onPress={onContact} />
+              <Button label={inquirySent ? "Message sent · View chat" : "Contact host"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId }) : onContact())} />
             )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
@@ -347,7 +365,7 @@ export default function WebListingDetailScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
               onPress={() => property.hostProfileId && nav.navigate('WebHostPublicProfile', { hostId: property.hostProfileId })}
             >
-              <Avatar initials={(hostProfile?.name || property.hostName || 'H').slice(0, 1).toUpperCase()} size={48} />
+              <Avatar initials={safeInitials(hostProfile?.name || property.hostName || 'H')} size={48} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600', color: C.ink }}>{hostProfile?.name || property.hostName || 'Host'}</Text>
                 {hostProfile?.rating ? <Sub>{hostProfile.rating.toFixed(1)} ★ average</Sub> : <Sub>View profile</Sub>}
@@ -371,7 +389,7 @@ export default function WebListingDetailScreen() {
           listingTitle={property.title}
           p={WEB_WHOLE_PALETTE}
           onClose={() => setAptSheet(null)}
-          onSent={(r) => { setAptSheet(null); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
+          onSent={(r: any) => { setAptSheet(null); setInquirySent(true); if (r?.matchId) setInquiryMatchId(r.matchId); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
         />
       ) : null}
       {roomSheet && property && authUser?.id ? (

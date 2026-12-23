@@ -156,21 +156,30 @@ export default function WebMyListingsScreen() {
   const markRented = async (p: Property) => {
     setMenuOpenId(null);
     if (!(await confirmAction('Mark this listing as rented?'))) return;
+    setError(null);
     try {
-      const unlockAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-      await updateListing(p.id, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString(), outreach_unlocked_at: unlockAt }, user?.id);
+      await updateListing(p.id, { is_rented: true, is_active: false, is_paused: false, rented_date: new Date().toISOString() }, user?.id);
       notify('Marked as rented');
-      load();
-    } catch (e: any) { notify(`Could not update: ${e?.message || 'unknown error'}`); }
+      await load();
+    } catch (e: any) {
+      const msg = `Could not mark as rented: ${e?.message || 'unknown error'}`;
+      setError(msg);
+      notify(msg);
+    }
   };
 
   const markAvailable = async (p: Property) => {
     setMenuOpenId(null);
+    setError(null);
     try {
       await updateListing(p.id, { is_rented: false, is_paused: false, is_active: true }, user?.id);
       notify('Listing marked available');
-      load();
-    } catch (e: any) { notify(`Could not update: ${e?.message || 'unknown error'}`); }
+      await load();
+    } catch (e: any) {
+      const msg = `Could not mark available: ${e?.message || 'unknown error'}`;
+      setError(msg);
+      notify(msg);
+    }
   };
 
   const archiveListing = async (p: Property) => {

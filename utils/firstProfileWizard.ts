@@ -165,8 +165,11 @@ export function withNameParts(d: WizardDraft, patch: { firstName?: string; lastN
 
 /** First name only for the preview card (what other renters see first). */
 export function previewFirstName(fullName: string): string {
-  const first = fullName.trim().split(/\s+/)[0] || '';
-  return first.slice(0, 30);
+  const cleaned = fullName.trim();
+  const hadTag = /^[\[(<{]/.test(cleaned);
+  const words = cleaned.replace(/[\[\](){}<>"'`]/g, ' ').split(/\s+/).filter(Boolean);
+  const effective = hadTag && words.length > 1 && /^(TEST|QA|DEMO)$/i.test(words[0]) ? words.slice(1) : words;
+  return (effective[0] || '').slice(0, 30);
 }
 
 export const BIO_STARTERS: ReadonlyArray<{ label: string; text: string }> = [

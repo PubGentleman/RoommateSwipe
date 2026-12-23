@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { safeInitials } from '../../utils/displayName';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView, ActivityIndicator, Modal, useWindowDimensions, PanResponder, Animated } from 'react-native';
@@ -461,7 +462,7 @@ export default function WebHostListingDetailScreen() {
                       style={s.groupRow}
                       onPress={() => shareToGroup(g)}
                     >
-                      <Avatar initials={g.name.slice(0, 1).toUpperCase()} size={36} gradient={['#4ECDC4', '#5B7FFF']} />
+                      <Avatar initials={safeInitials(g.name)} size={36} gradient={['#4ECDC4', '#5B7FFF']} />
                       <Text style={{ flex: 1, fontWeight: '600', color: C.ink, fontSize: 14 }}>{g.name}</Text>
                       <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>Share</Text>
                     </Pressable>

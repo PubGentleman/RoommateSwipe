@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { firstNameOf } from '../../../utils/displayName';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -96,7 +97,7 @@ export default function WebAgentDashboardScreen() {
   const totalPlacements = counts.placed;
   const pendingInvites = counts.invited;
   const top = [...groups].sort((a, b) => (b.avgCompatibility || 0) - (a.avgCompatibility || 0)).slice(0, 3);
-  const firstName = (user?.name || '').split(' ')[0] || 'there';
+  const firstName = firstNameOf(user?.name, 'there');
 
   return (
     <AgentShell activeKey="WebAgentDashboard">

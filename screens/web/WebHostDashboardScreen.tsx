@@ -1,4 +1,5 @@
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
+import { firstNameOf } from '../../utils/displayName';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ActivityIndicator } from 'react-native';
@@ -74,7 +75,7 @@ export default function WebHostDashboardScreen() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
-  const first = (user as any)?.firstName || user?.name?.split(' ')[0] || 'there';
+  const first = firstNameOf((user as any)?.firstName || user?.name, 'there');
   const go = (k: string, params?: any) => { try { navigation.navigate(k as any, params); } catch { /* no-op */ } };
 
   const [loading, setLoading] = useState(true);

@@ -1,3 +1,17 @@
+/** Parse a date-only string (YYYY-MM-DD or ISO starting with YYYY-MM-DD) in local time so UTC-5 never shifts it back 1 day. */
+export const parseLocalDate = (raw: string | Date | null | undefined): Date | null => {
+  if (!raw) return null;
+  if (raw instanceof Date) return isNaN(raw.getTime()) ? null : raw;
+  const s = String(raw).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+};
+
 export const formatDate = (iso: string): string => {
   if (iso === 'flexible') return 'Flexible';
   const [year, month, day] = iso.split('T')[0].split('-').map(Number);

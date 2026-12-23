@@ -5,6 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, Sub, WebPage } from './_shell';
 import { notify, confirmAction, promptAction } from './_actions';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { supabase } from '../../lib/supabase';
 import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddonsService';
 import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
