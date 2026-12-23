@@ -69,10 +69,17 @@ serve(async (req) => {
       ? buildAgentSystemPrompt(profile, nearbyListings, plan)
       : buildSystemPrompt(profile, topMatches, nearbyListings, plan, memoryContext, neighborhoodContext);
 
+    // Dec 23 2026 bug-fix batch (qa14): lease terms offered + ideal-renter prefs come from the listings row (read-only),
+    // never from client-sent fields. Falls back to the client context only if it has no id.
+    let viewedListing: any = null;
+    if (listing_context && !isAgent && typeof listing_context.id === 'string' && /^[0-9a-f-]{36}$/i.test(listing_context.id)) {
+      const { data: vl } = await supabase.from('listings').select('id, host_lives_in, lease_terms_offered, ideal_renter_prefs').eq('id', listing_context.id).maybeSingle();
+      viewedListing = vl ?? null;
+    }
     if (listing_context && !isAgent) {
       // R1/R4: the listing's tenant-gender preference is applied by listing search only for gated
       // listings and is never sent to the model. Description is scrubbed (R7). No host name.
-      systemPrompt += `\n\nThe user is currently viewing this listing:\n- Title: ${listing_context.title || 'Unknown'}\n- Price: $${listing_context.price || '?'}/mo\n- Location: ${listing_context.neighborhood || listing_context.location || '?'}\n- Bedrooms: ${listing_context.bedrooms ?? '?'}, Bathrooms: ${listing_context.bathrooms ?? '?'}\n- Sqft: ${listing_context.sqft || 'N/A'}\n- Amenities: ${listing_context.amenities?.join(', ') || 'not listed'}\n- Available: ${listing_context.available_date || 'not specified'}\n- About: ${scrubFreeText(listing_context.description || listing_context.about_text, 600) || 'No description provided'}\n\nAnswer questions about THIS specific listing. Compare it to the user's preferences and other listings they've viewed when relevant.\n\nWhen analyzing listings, pay attention to the "About" description for compatibility signals:\n- Lifestyle mentions ("420 friendly", "quiet household", "social") — compare with user's lifestyle preferences\n- Pet mentions ("no pets", "cat-friendly") — check against user's pet preference\n- Vibe indicators ("modern", "cozy", "minimalist") — describe the space, never the people\n- Dealbreakers in free text that aren't in structured fields — flag these proactively\n\nWhen recommending a listing, reference specific compatibility signals from the About text. If there's a conflict between structured data and the About text, mention both and let the user clarify.`;
+      systemPrompt += `\n\nThe user is currently viewing this listing:\n- Title: ${listing_context.title || 'Unknown'}\n- Price: $${listing_context.price || '?'}/mo\n- Location: ${listing_context.neighborhood || listing_context.location || '?'}\n- Bedrooms: ${listing_context.bedrooms ?? '?'}, Bathrooms: ${listing_context.bathrooms ?? '?'}\n- Sqft: ${listing_context.sqft || 'N/A'}\n- Amenities: ${listing_context.amenities?.join(', ') || 'not listed'}\n- Available: ${listing_context.available_date || 'not specified'}\n${(() => { const g = listingGapsText(viewedListing?.id ? viewedListing : null); return g ? g.replace(/^, /, '- ').split('; ').join('\n- ') + '\n' : ''; })()}- About: ${scrubFreeText(listing_context.description || listing_context.about_text, 600) || 'No description provided'}\n\nAnswer questions about THIS specific listing. Compare it to the user's preferences and other listings they've viewed when relevant.\n\nWhen analyzing listings, pay attention to the "About" description for compatibility signals:\n- Lifestyle mentions ("420 friendly", "quiet household", "social") — compare with user's lifestyle preferences\n- Pet mentions ("no pets", "cat-friendly") — check against user's pet preference\n- Vibe indicators ("modern", "cozy", "minimalist") — describe the space, never the people\n- Dealbreakers in free text that aren't in structured fields — flag these proactively\n\nWhen recommending a listing, reference specific compatibility signals from the About text. If there's a conflict between structured data and the About text, mention both and let the user clarify.`;
     }
 
     const remainingMessages = dailyLimit - todayCount - 1;
@@ -235,6 +242,7 @@ async function getUserProfile(supabase: any, userId: string) {
     .eq('id', userId)
     .single();
 
+  // Dec 23 2026 (Errol approved via CTO): MATCHING_GAPS_ENABLED enabled for this function; rollback: redeploy v23 backup in /workspace/flag-rollout-1223/ai-match-assistant-v23
   const { data: profileData } = await supabase
     .from('profiles')
     .select(`
@@ -243,7 +251,7 @@ async function getUserProfile(supabase: any, userId: string) {
       cleanliness, noise_tolerance, sleep_schedule,
       smoking, drinking, pets, interests,
       has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal,
-      room_type, desired_bedrooms,${flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED) ? ' budget_no_limit, lease_flexible,' : ''}
+      room_type, desired_bedrooms,${(true || flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED)) ? ' budget_no_limit, lease_flexible,' : ''}
       budget_per_person_max, preferred_trains,
       amenity_must_haves, apartment_prefs_complete,
       profile_note,
@@ -271,6 +279,10 @@ async function getUserProfile(supabase: any, userId: string) {
     budget_max: profileData?.budget_max,
     move_in_date: profileData?.move_in_date,
     lease_duration: profileData?.lease_duration,
+    // Dec 23 2026 bug-fix batch (qa14): matching-gaps answers, used by the prompt below.
+    budget_no_limit: profileData?.budget_no_limit === true,
+    lease_flexible: profileData?.lease_flexible === true,
+    budget_per_person_max: profileData?.budget_per_person_max,
     cleanliness: profileData?.cleanliness,
     noise_tolerance: profileData?.noise_tolerance,
     sleep_schedule: profileData?.sleep_schedule,
@@ -339,7 +351,7 @@ async function getNearbyListings(supabase: any, profile: any, userId?: string) {
   const ceiling = budget?.kind === 'amount' ? budget.max : 999999;
   let query = supabase
     .from('listings')
-    .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, description, pet_policy, home_pet_kinds, amenities')
+    .select('title, price, listing_type, room_type, neighborhood, bedrooms, bathrooms, boost_active, boost_expires_at, description, pet_policy, home_pet_kinds, amenities, host_lives_in, lease_terms_offered, ideal_renter_prefs')
     .eq('city', profile.city)
     .gte('price', profile.budget_min ?? 0)
     .lte('price', ceiling)
@@ -449,7 +461,8 @@ Respond with JSON only:
 
     const data = await response.json();
     const text = data.content?.[0]?.type === 'text' ? data.content[0].text : '{}';
-    const facts = JSON.parse(text);
+    // Dec 23 2026 bug-fix batch (qa14): tolerate code fences / surrounding prose instead of throwing.
+    const facts = parseModelJsonObject(text) ?? {};
 
     const updates: any = { last_updated: new Date().toISOString() };
 
@@ -691,7 +704,7 @@ function buildSystemPrompt(profile: any, topMatches: any[], listings: any[], pla
 
   const listingSummary = listings.length > 0
     ? listings.map((l: any) =>
-        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.is_featured ? ' (featured)' : ''}${scrubFreeText(l.description, 200) ? ` — About: "${scrubFreeText(l.description, 200)}"` : ''}`
+        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.is_featured ? ' (featured)' : ''}${listingGapsText(l)}${scrubFreeText(l.description, 200) ? ` — About: "${scrubFreeText(l.description, 200)}"` : ''}`
       ).join('; ')
     : 'no listings in their price range right now';
 
@@ -796,7 +809,8 @@ IMPORTANT STYLE RULES:
 - React to what they say — if they seem excited, match that energy; if they're stressed, be calm
 
 WHAT YOU KNOW ABOUT THIS USER:
-Budget: $${profile.budget_min ?? '?'}-$${profile.budget_max ?? '?'}/mo
+Budget: ${budgetTextForPrompt(profile)}
+Lease: ${profile.lease_duration ?? 'not set'}${profile.lease_flexible === true ? ' (flexible on lease length)' : ''}
 Looking in: ${profile.neighborhood ?? profile.city ?? 'New York'}
 Move-in: ${profile.move_in_date ?? profile.move_in_timeline ?? 'flexible'}
 Interests: ${profile.interests?.join(', ') ?? 'not set'}
@@ -811,7 +825,7 @@ ${profile.dealbreakers?.length ? `Dealbreakers: ${profile.dealbreakers.join(', '
 ${profile.ideal_roommate_text ? `Ideal roommate description: "${profile.ideal_roommate_text}"` : ''}
 ${profile.apartment_search_type && profile.apartment_search_type !== 'with_roommates' ? `\nThis user is looking for an APARTMENT (not a roommate).
 When helping this place seeker:
-- Reference their specific budget range ($${profile.budget_min ?? '?'}-$${profile.budget_max ?? '?'}), preferred neighborhoods${profile.preferred_neighborhoods?.length ? ` (${profile.preferred_neighborhoods.join(', ')})` : ''}, and must-have amenities
+- Reference their specific budget (${budgetTextForPrompt(profile)}), preferred neighborhoods${profile.preferred_neighborhoods?.length ? ` (${profile.preferred_neighborhoods.join(', ')})` : ''}, and must-have amenities
 - Compare listings they've seen or liked when they ask
 - Give honest price assessments ("This is above/below average for a 1BR in this area")
 - Factor in their move-in timeline (${profile.move_in_timeline ?? profile.move_in_date ?? 'flexible'}) when discussing availability
@@ -845,7 +859,7 @@ If they ask about someone not in the matches list, say you don't have info on th
 function buildAgentSystemPrompt(profile: any, listings: any[], plan: string): string {
   const listingSummary = listings.length > 0
     ? listings.map((l: any) =>
-        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.is_featured ? ' (featured)' : ''}`
+        `"${l.title}" — $${l.price}/mo, ${l.type}, ${l.bedrooms}bd/${l.bathrooms}ba in ${l.neighborhood}${l.is_featured ? ' (featured)' : ''}${listingGapsText(l)}`
       ).join('; ')
     : 'no active listings found';
 
@@ -976,4 +990,103 @@ function errorResponse(message: string, status: number) {
     status,
     headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Dec 23 2026 bug-fix batch (qa14): matching-gaps context for the assistant prompt.
+// Rollback: redeploy the v24 backup in /workspace/flag-fixes-1223/ai-match-assistant-v24
+
+/** Budget text for the prompt. "No limit" (budget_no_limit, or a max at the slider's no-limit value) is an answer, not blank. */
+function budgetTextForPrompt(profile: any): string {
+  const row = profile?.profile ?? profile ?? {};
+  const ans = budgetAnswerOf({ ...row, budget_no_limit: row.budget_no_limit ?? profile?.budget_no_limit });
+  if (ans?.kind === 'no_limit' || profile?.budget_no_limit === true) {
+    const min = Number(profile?.budget_min);
+    return Number.isFinite(min) && min > 0 ? 'no budget limit (from $' + min + '/mo)' : 'no budget limit';
+  }
+  const min = profile?.budget_min;
+  const max = profile?.budget_max ?? profile?.budget_per_person_max;
+  if ((min == null || min === '' || Number(min) <= 0) && (max == null || max === '' || Number(max) <= 0)) return 'not set yet';
+  return '$' + (min ?? '?') + '-$' + (max ?? '?') + '/mo';
+}
+
+const LEASE_TERM_LABELS: Record<string, string> = {
+  month_to_month: 'month-to-month', '6_months': '6 months', '12_months': '12 months', '24_months': '24 months',
+};
+
+/** Allow-list summary of listings.ideal_renter_prefs (lifestyle only; any other key, including protected traits, is dropped). */
+function idealRenterPrefsText(raw: unknown): string {
+  let r: any = raw;
+  if (typeof r === 'string') { try { r = JSON.parse(r); } catch { return ''; } }
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return '';
+  const parts: string[] = [];
+  if (r.quiet === true) parts.push('quiet home');
+  if (r.wfhFriendly === true) parts.push('work-from-home friendly');
+  if (r.nonSmoker === true) parts.push('non-smoker');
+  if (r.guestsMax === 'rarely' || r.guestsMax === 'occasionally' || r.guestsMax === 'frequently') {
+    parts.push('guests ' + (r.guestsMax === 'frequently' ? 'often is fine' : r.guestsMax));
+  }
+  const c = Number(r.cleanlinessMin);
+  if (r.cleanlinessMin != null && Number.isInteger(c) && c >= 1 && c <= 5) parts.push('tidy (' + c + '+ of 5)');
+  if (r.sleep === 'early') parts.push('early bird');
+  else if (r.sleep === 'night') parts.push('night owl');
+  return parts.join(', ');
+}
+
+function leaseTermsText(v: unknown): string {
+  const arr = Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : [];
+  return arr.filter((t: any) => typeof t === 'string' && t.trim()).map((t: string) => LEASE_TERM_LABELS[t] ?? t.replace(/_/g, ' ')).join(', ');
+}
+
+/** ", lease terms offered: ...; host's ideal renter: ..." appended to a listing line (empty when nothing is set). */
+function listingGapsText(l: any): string {
+  if (!l || typeof l !== 'object') return '';
+  const out: string[] = [];
+  const lt = leaseTermsText(l.lease_terms_offered);
+  if (lt) out.push('lease terms offered: ' + lt);
+  // Same rule as the host matchmaker: ideal-renter preferences are not used when the host lives in.
+  if (l.host_lives_in !== true) {
+    const ir = idealRenterPrefsText(l.ideal_renter_prefs);
+    if (ir) out.push("host's ideal renter (lifestyle only): " + ir);
+  }
+  return out.length ? ', ' + out.join('; ') : '';
+}
+
+/** Parse a model reply as a JSON object: strips code fences, extracts the first balanced {...} (string-aware). Null if none. */
+function parseModelJsonObject(raw: unknown): Record<string, any> | null {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, any>;
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let text = raw.trim();
+  const fence = text.match(/\x60\x60\x60(?:json|JSON)?\s*([\s\S]*?)\x60\x60\x60/);
+  if (fence && fence[1].trim()) text = fence[1].trim();
+  else text = text.replace(/^\x60\x60\x60(?:json|JSON)?\s*/i, '').replace(/\x60\x60\x60\s*$/, '').trim();
+  const tryObj = (s: string): Record<string, any> | null => {
+    try { const v = JSON.parse(s); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; }
+  };
+  const whole = tryObj(text);
+  if (whole) return whole;
+  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const cand = text.slice(start, i + 1);
+          const v = tryObj(cand) ?? tryObj(cand.replace(/,(\s*[}\]])/g, '$1'));
+          if (v) return v;
+          break;
+        }
+      }
+    }
+  }
+  return null;
 }

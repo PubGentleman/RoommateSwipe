@@ -5,7 +5,8 @@ import { excludeRestricted, isRestrictedUser } from '../_shared/restricted.ts';
 import { HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
 import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
 // Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
-const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
+// Dec 23 2026 (Errol approved via CTO): HOST_ROOMMATE_PROFILE_ENABLED enabled for this function; rollback: redeploy v20 backup in /workspace/flag-rollout-1223/calculate-match-scores-v20
+const HOST_RM_ON = true || hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,15 +19,19 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // Only lifestyle columns are selected: no age, birthday, gender, zodiac or occupation.
 const PROFILE_COLUMNS = `
   user_id, budget_max, budget_min, sleep_schedule, cleanliness, smoking, pets, pet_type,
-  move_in_date, room_type, work_schedule, work_hours, wfh_days, home_during_day,
-  guest_policy, noise_tolerance, preferred_neighborhoods, personality_answers, interests,
-  apartment_search_type, roommate_relationship, shared_expenses, dealbreakers,
+  move_in_date, room_type, work_hours, wfh_days, home_during_day,
+  guest_policy, noise_tolerance, preferred_neighborhoods, interests,
+  apartment_search_type, dealbreakers,
   drinking, drugs_in_home,
   has_pets, pet_kinds, pets_okay, pet_allergy, has_service_animal, pets_needs_review
 `;
 // ^ Pets bug fix (matching gaps, Dec 15 2026): only the legacy `pets` / `pet_type` text was selected, so every answer given in the
 //   draft-170 pet fields was invisible to server scoring and a hard "Pet conflict" pair could be stored as a high match.
 //   Allergy / service-animal are read server-side only (stored score, never shown), same as roommate_pet_flags (draft 172).
+// Dec 23 2026 bug-fix batch (qa14): removed dropped profiles columns work_schedule, personality_answers, roommate_relationship,
+//   shared_expenses (the select failed with 400, so every call returned "No profile found"). work_hours / wfh_days / home_during_day
+//   are the live replacement for work_schedule; the quiz and shared-expenses answers have no live column, so fromDbRow treats
+//   them as unset (scoreMatch skips unanswered factors). Rollback: redeploy /workspace/flag-fixes-1223/calculate-match-scores-v21
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {

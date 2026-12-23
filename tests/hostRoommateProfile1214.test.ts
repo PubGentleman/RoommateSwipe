@@ -249,7 +249,11 @@ describe('server side: candidate queries and Edge Functions', () => {
   it.each(['calculate-match-scores', 'pi-auto-assemble', 'notify-new-matches'])('%s includes opted-in hosts', (fn) => {
     const src = read(`supabase/functions/${fn}/index.ts`);
     expect(src).toMatch(/applyRoommateCandidateRoles\(/);
-    expect(src).toMatch(/HOST_RM_ON = hostRoommateServerEnabled\(HOST_ROOMMATE_PROFILE_ENABLED/);
+    // Dec 23 2026 flag rollout (Errol approved via CTO): calculate-match-scores and pi-auto-assemble force HOST_RM_ON on
+    // (`true || hostRoommateServerEnabled(...)`), matching the live deployed functions. notify-new-matches keeps the env check.
+    expect(src).toMatch(/HOST_RM_ON = (?:true \|\| )?hostRoommateServerEnabled\(HOST_ROOMMATE_PROFILE_ENABLED/);
+    if (fn !== 'notify-new-matches') expect(src).toContain('const HOST_RM_ON = true || hostRoommateServerEnabled(');
+    else expect(src).not.toContain('const HOST_RM_ON = true ||');
     expect(src).not.toMatch(/\.eq\('role', 'renter'\)/);
   });
   it('host-side screens are unchanged (Browse renters stays renters only)', () => {

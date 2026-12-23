@@ -19,7 +19,8 @@ import { idealRenterSummary } from '../_shared/matching/idealRenter.ts';
 import { PET_POLICY_LABEL, normalizePetPolicy } from '../_shared/matching/pets.ts';
 import { MATCHING_GAPS_ENABLED, flagFromEnv } from '../_shared/matchingGapsFlags.ts';
 
-const GAPS_ON = flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED);
+// Dec 23 2026 (Errol approved via CTO): MATCHING_GAPS_ENABLED enabled for this function; rollback: redeploy v23 backup in /workspace/flag-rollout-1223/pi-host-matchmaker-v23
+const GAPS_ON = true || flagFromEnv(Deno.env.get('MATCHING_GAPS_ENABLED'), MATCHING_GAPS_ENABLED);
 
 /**
  * Candidate pool for the Pi host matchmaker (matching gaps, Dec 15 2026). The old query (budget_max >= floor AND budget_min <= ceiling)
@@ -108,8 +109,9 @@ serve(async (req) => {
       .select('*')
       .eq('host_id', user.id)
       .eq('listing_id', listingId)
-      .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
-      .order('created_at', { ascending: false })
+      // Dec 23 2026 bug-fix batch (qa14): pi_host_recommendations has generated_at (default now()), not created_at, so the 7-day cache never hit.
+      .gte('generated_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+      .order('generated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -158,7 +160,9 @@ serve(async (req) => {
     // Rooms for rent: with room rows, candidates are renters whose budget fits ANY open room (cheapest .. priciest),
     // not the whole-unit average. Without rows (or flag off) this is unchanged.
     let listingRooms: ListingRoom[] = [];
-    if (roomsForRentEnabledFromEnv()) {
+    // Dec 23 2026 (Errol approved via CTO): ROOMS_FOR_RENT_ENABLED enabled for this function (live patched its bundled _shared/roomsForRent.ts;
+    // kept at this call site so the shared helper, which the app re-exports, keeps its default-off behavior). Rollback: redeploy v22 backup in /workspace/flag-rollout-1223/pi-host-matchmaker-v22
+    if (true || roomsForRentEnabledFromEnv()) {
       const { data: roomRows, error: roomErr } = await supabase.from('listing_rooms').select('*').eq('listing_id', listingId);
       if (!roomErr) listingRooms = (roomRows ?? []).map(normalizeRoom).filter((r: ListingRoom | null): r is ListingRoom => !!r);
     }
@@ -228,12 +232,41 @@ serve(async (req) => {
       .sort((a: any, b: any) => (fitById.get(b.user_id)!.score - fitById.get(a.user_id)!.score)
         || (Number(interestedIds.has(b.user_id)) - Number(interestedIds.has(a.user_id))));
 
-    const { data: groupCandidatesRaw } = await supabase
+    // Dec 23 2026 bug-fix batch (qa14): groups has neither member_count nor preferred_neighborhoods, so this query always failed
+    // and groups were never recommended. Active member count now comes from nested group_members; neighborhoods from the
+    // active members' profiles.preferred_neighborhoods (users.preferred_neighborhoods fallback). Only roommate groups that are
+    // visible to hosts and not archived are considered (listing-inquiry / hidden groups are not candidates).
+    const { data: groupRowsRaw, error: groupErr } = await supabase
       .from('groups')
-      .select('id, name, member_count, budget_min, budget_max, preferred_neighborhoods, move_in_date, created_by')
+      .select('id, name, budget_min, budget_max, city, move_in_date, created_by, type, is_archived, is_visible_to_hosts, group_members(user_id, status)')
       .gte('budget_max', budgetFloor)
-      .gte('member_count', 2)
-      .limit(10);
+      .not('is_archived', 'is', true)
+      .not('is_visible_to_hosts', 'is', false)
+      .or('type.is.null,type.eq.roommate')
+      .limit(50);
+    if (groupErr) console.warn('pi-host-matchmaker group query failed:', groupErr.message);
+    const groupsWithMembers = (groupRowsRaw || []).map((g: any) => ({
+      ...g,
+      activeMemberIds: (Array.isArray(g.group_members) ? g.group_members : [])
+        .filter((m: any) => (m?.status ?? 'active') === 'active' && m?.user_id)
+        .map((m: any) => m.user_id as string),
+    })).filter((g: any) => g.activeMemberIds.length >= 2);
+    const groupMemberIds = [...new Set<string>(groupsWithMembers.flatMap((g: any) => g.activeMemberIds))];
+    const memberHoods = new Map<string, string[]>();
+    if (groupMemberIds.length) {
+      const [{ data: gmProfiles }, { data: gmUsers }] = await Promise.all([
+        supabase.from('profiles').select('user_id, preferred_neighborhoods').in('user_id', groupMemberIds),
+        supabase.from('users').select('id, preferred_neighborhoods').in('id', groupMemberIds),
+      ]);
+      const userHoods = new Map<string, string[]>((gmUsers || []).map((u: any) => [u.id, Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : []]));
+      for (const id of groupMemberIds) memberHoods.set(id, userHoods.get(id) ?? []);
+      for (const pr of gmProfiles || []) if (Array.isArray(pr.preferred_neighborhoods) && pr.preferred_neighborhoods.length) memberHoods.set(pr.user_id, pr.preferred_neighborhoods);
+    }
+    const groupCandidatesRaw = groupsWithMembers.slice(0, 10).map((g: any) => ({
+      ...g,
+      member_count: g.activeMemberIds.length,
+      preferred_neighborhoods: [...new Set<string>(g.activeMemberIds.flatMap((id: string) => memberHoods.get(id) ?? []).filter((n: any) => typeof n === 'string' && n.trim()))].slice(0, 6),
+    }));
     // groups created by a paused account are not recommended (created_by is used only for this filter, never sent to the model)
     const pausedCreators = await restrictedIdSet(supabase, (groupCandidatesRaw || []).map((g: any) => g.created_by));
     const groupCandidates = dropRestricted(groupCandidatesRaw, pausedCreators, (g: any) => g.created_by);
@@ -274,7 +307,7 @@ ${roomBand
       return `[${groupReg.ref(g.id)}] group of ${g.member_count}
   Budget: $${g.budget_min || '?'}-$${g.budget_max || '?'}
   Move-in: ${g.move_in_date || '?'}
-  Neighborhoods: ${(g.preferred_neighborhoods || []).join(',') || '-'}`;
+  Neighborhoods: ${(g.preferred_neighborhoods || []).join(',') || sanitizeValue(g.city || '') || '-'}`;
     }).join('\n\n');
 
     const candidateSection = [
@@ -333,7 +366,11 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
       },
       body: JSON.stringify({
         model: PI_SONNET_MODEL,
-        max_tokens: 1536,
+        // Dec 23 2026 (qa16, Errol authorized): claude-sonnet-5-5 thinks by default and thinking tokens count toward max_tokens.
+        // With 1536 the model sometimes spent the whole budget thinking and returned no text (stop_reason max_tokens, length 0).
+        // thinking: {type: "disabled"} is rejected (400) by Sonnet 5.5, so the safe fix is a larger output limit. No retry is added.
+        // Rollback: redeploy /workspace/qa16-fixes-1223/pi-host-matchmaker-v25
+        max_tokens: 4096,
         system: PI_HOST_PERSONA,
         messages: [{ role: 'user', content: prompt }],
       }),
@@ -349,16 +386,15 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
     }
 
     const claudeData = await response.json();
-    const rawText = claudeData.content?.[0]?.text ?? '';
+    // Dec 23 2026 (qa16): join only text blocks; with thinking on, content[0] is a thinking block with no text.
+    const rawText = extractTextBlocks(claudeData.content);
     const tokensUsed = (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0);
 
-    let result: any = null;
-    try {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) result = JSON.parse(jsonMatch[0]);
-    } catch {}
+    let result: any = parseModelJson(rawText);
+    if (Array.isArray(result)) result = { recommendations: result };
+    if (!result?.recommendations) console.warn('pi-host-matchmaker: model reply was not parseable JSON (length ' + rawText.length + ', ' + safeReplyMeta(claudeData) + ')');
 
-    if (!result?.recommendations) {
+    if (!Array.isArray(result?.recommendations)) {
       return jsonResponse({
         recommendations: [],
         market_insight: 'I couldn\'t analyze candidates right now. Try again shortly.',
@@ -428,8 +464,80 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
   }
 });
 
+
+// Dec 23 2026 bug-fix batch (qa14): hardened model-JSON parser. Strips markdown code fences, then extracts the first
+// balanced {...} / [...] (string-aware, so braces inside strings and trailing prose are ignored), and finally drops
+// trailing commas. No second model call. Rollback: redeploy the v24 backup in /workspace/flag-fixes-1223/pi-host-matchmaker-v24
+function extractBalancedJson(text: string): string | null {
+  for (let start = 0; start < text.length; start++) {
+    const open = text[start];
+    if (open !== '{' && open !== '[') continue;
+    const stack: string[] = [];
+    let inStr = false, esc = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') stack.push(ch);
+      else if (ch === '}' || ch === ']') {
+        const want = ch === '}' ? '{' : '[';
+        if (stack[stack.length - 1] !== want) break; // mismatched: try the next opener
+        stack.pop();
+        if (stack.length === 0) return text.slice(start, i + 1);
+      }
+    }
+  }
+  return null;
+}
+
+function parseModelJson(raw: unknown): any {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let text = raw.trim();
+  const fence = text.match(/\x60\x60\x60(?:json|JSON)?\s*([\s\S]*?)\x60\x60\x60/);
+  if (fence && fence[1].trim()) text = fence[1].trim();
+  else text = text.replace(/^\x60\x60\x60(?:json|JSON)?\s*/i, '').replace(/\x60\x60\x60\s*$/, '').trim();
+  const candidates: string[] = [text];
+  const balanced = extractBalancedJson(text);
+  if (balanced) candidates.push(balanced);
+  for (const c of candidates) {
+    for (const v of [c, c.replace(/,(\s*[}\]])/g, '$1')]) {
+      try {
+        const parsed = JSON.parse(v);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch { /* try next */ }
+    }
+  }
+  return null;
+}
+
 function validPiRec(r: unknown): boolean {
   return !!validatePiOutput(r, {
     type: 'string', target_id: 'string', match_strength: 'string', reason: 'string', suggested_action: 'string',
   }, 400);
+}
+
+// Dec 23 2026 (qa16): text of every content block with type "text" (thinking / redacted_thinking blocks are skipped).
+function extractTextBlocks(content: unknown): string {
+  if (!Array.isArray(content)) return '';
+  return content
+    .filter((b: any) => b && b.type === 'text' && typeof b.text === 'string')
+    .map((b: any) => b.text)
+    .join('');
+}
+
+// Dec 23 2026 (qa16): safe diagnostics for a parse failure. Only metadata: never prompt text, reply text, PII or secrets.
+function safeReplyMeta(data: any): string {
+  const blocks = Array.isArray(data?.content) ? data.content : [];
+  const types = blocks.map((b: any) => (b && typeof b.type === 'string' ? b.type : 'unknown'));
+  const model = typeof data?.model === 'string' ? data.model.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 60) : '?';
+  return 'stop_reason ' + (data?.stop_reason ?? '?')
+    + ', block_types [' + types.join(',') + ']'
+    + ', input_tokens ' + (data?.usage?.input_tokens ?? '?')
+    + ', output_tokens ' + (data?.usage?.output_tokens ?? '?')
+    + ', model ' + model;
 }

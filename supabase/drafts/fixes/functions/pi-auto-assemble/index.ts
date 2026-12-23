@@ -14,7 +14,8 @@ import { unpaidRenterIdSet } from '../_shared/renterPaywallServer.ts';
 import { GENDER_PREFERENCES_ENABLED, HOST_ROOMMATE_PROFILE_ENABLED } from '../_shared/featureFlags.ts';
 import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shared/hostRoommate.ts';
 // Renters plus hosts who turned on "Show my roommate profile" (draft 191). Deploy only after draft 191 is applied.
-const HOST_RM_ON = hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
+// Dec 23 2026 (Errol approved via CTO): HOST_ROOMMATE_PROFILE_ENABLED enabled for this function; rollback: redeploy v23 backup in /workspace/flag-rollout-1223/pi-auto-assemble-v23
+const HOST_RM_ON = true || hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
@@ -229,20 +230,29 @@ serve(async (req) => {
 
     const matchCooloff = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
 
+    // Dec 23 2026 bug-fix batch (qa14): profiles has no last_active_at, city or budget column, so this query always failed with
+    // 500 "Profile query failed". Live equivalents: users.last_active_at and users.city (embedded via profiles_user_id_fkey),
+    // and a budget answer = budget_max / budget_per_person_max set, or budget_no_limit. The cron/service-role guard is unchanged.
+    // Rollback: redeploy the v24 backup in /workspace/flag-fixes-1223/pi-auto-assemble-v24
     let profileQuery = supabase
       .from('profiles')
-      .select('*')
+      .select('*, auto_user:users!profiles_user_id_fkey!inner(city, last_active_at)')
       .eq('pi_auto_match_enabled', true)
-      .gte('last_active_at', cutoffDate)
-      .not('city', 'is', null)
-      .not('budget', 'is', null)
+      .gte('auto_user.last_active_at', cutoffDate)
+      .not('auto_user.city', 'is', null)
+      .or('budget_max.not.is.null,budget_per_person_max.not.is.null,budget_no_limit.eq.true')
       .or(`pi_last_match_attempt.is.null,pi_last_match_attempt.lt.${matchCooloff}`);
 
-    if (filterCity) profileQuery = profileQuery.eq('city', filterCity);
+    if (filterCity) profileQuery = profileQuery.eq('auto_user.city', filterCity);
     if (filterUserId) profileQuery = profileQuery.eq('user_id', filterUserId);
 
-    const { data: rawProfiles, error: profileError } = await profileQuery;
+    const { data: rawProfileRows, error: profileError } = await profileQuery;
     if (profileError) return errorResponse(`Profile query failed: ${profileError.message}`, 500);
+    const rawProfiles = (rawProfileRows || []).map((row: any) => {
+      const au = Array.isArray(row.auto_user) ? row.auto_user[0] : row.auto_user;
+      const { auto_user: _au, ...p } = row;
+      return { ...p, city: au?.city ?? null, last_active_at: au?.last_active_at ?? null };
+    });
     if (!rawProfiles || rawProfiles.length === 0) return jsonResponse({ groups_created: 0, message: 'No eligible renters found' });
 
     const profiles = rawProfiles.filter((p: any) => {
@@ -310,7 +320,8 @@ serve(async (req) => {
           gender: normalizeSelfGender(u.gender ?? p.gender),
           gender_filter_opt_in: GENDER_PREFERENCES_ENABLED && (typeof p.gender_filter_opt_in === 'boolean' ? p.gender_filter_opt_in : normalizeGenderPreference(p.household_gender_preference) !== 'any'),
           city: p.city || '',
-          budget: p.budget || 0,
+          // "No limit" counts as 0 here, and checkBudgetAlignment ignores 0 budgets (never fails a no-limit renter).
+          budget: p.budget_no_limit === true ? 0 : (Number(p.budget_max ?? p.budget_per_person_max) || 0),
           desired_roommate_count: p.desired_roommate_count ?? 0,
           max_roommates: p.max_roommates ?? 0,
           household_gender_preference: p.household_gender_preference || 'any',

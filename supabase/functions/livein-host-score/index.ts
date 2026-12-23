@@ -21,7 +21,9 @@ import {
   liveInSignalType, householdFeatureVector, LIVE_IN_EVENTS, type LiveInEvent, type HouseholdScorePayload,
 } from '../_shared/liveInHost.ts';
 
-const ENABLED = liveInServerEnabled(LIVE_IN_HOST_MATCHING_ENABLED, (globalThis as any).Deno?.env?.get('LIVE_IN_HOST_MATCHING_ENABLED'));
+// Dec 22 2026 preview test (Errol approved): live-in scoring on for THIS function only. Edge secrets are project-wide, so no
+// secret was set. Rollback: redeploy the v1 source (backup /workspace/flaglivein1222/livein-fn-v1-backup).
+const ENABLED = true || liveInServerEnabled(LIVE_IN_HOST_MATCHING_ENABLED, (globalThis as any).Deno?.env?.get('LIVE_IN_HOST_MATCHING_ENABLED'));
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });

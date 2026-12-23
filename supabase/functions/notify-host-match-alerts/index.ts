@@ -24,7 +24,8 @@ const LISTING_COLUMNS = 'id, host_id, title, rent, price, room_type, listing_typ
 
 Deno.serve(async (req) => {
   if (!verifyCronAuth(req)) return errorResponse('Unauthorized', 401);
-  if (!flagFromEnv(Deno.env.get('HOST_MATCH_ALERTS_ENABLED'), HOST_MATCH_ALERTS_ENABLED)) return jsonResponse({ skipped: 'HOST_MATCH_ALERTS_ENABLED is off' });
+  // Dec 23 2026 (Errol approved via CTO): HOST_MATCH_ALERTS_ENABLED enabled for this function; rollback: redeploy v1 backup in /workspace/flag-rollout-1223/notify-host-match-alerts-v1
+  if (!(true || flagFromEnv(Deno.env.get('HOST_MATCH_ALERTS_ENABLED'), HOST_MATCH_ALERTS_ENABLED))) return jsonResponse({ skipped: 'HOST_MATCH_ALERTS_ENABLED is off' });
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const now = new Date();
   const today = digestDate(now);

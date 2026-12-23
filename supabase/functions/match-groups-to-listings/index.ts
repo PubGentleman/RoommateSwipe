@@ -13,7 +13,10 @@ import { groupCommuteListingFit, blendGroupListingScore, exactListingPoint, stat
 import { fitNeedsFromProfile, groupApartmentFit } from "../../../utils/apartmentFit.ts";
 // Rooms for rent (draft 195, env ROOMS_FOR_RENT_ENABLED, default off): per-room rent and dates replace the whole-unit rent for groups.
 import { roomsForRentEnabledFromEnv, normalizeRoom, effectiveOpenRooms, cheapestRoomsForGroup, type ListingRoom } from "../_shared/roomsForRent.ts";
-const ROOMS_FOR_RENT = roomsForRentEnabledFromEnv();
+// Dec 23 2026 (Errol approved via CTO): ROOMS_FOR_RENT_ENABLED enabled for this function (live v29 patched the bundled copy of
+// _shared/roomsForRent.ts; kept at this call site so the shared helper, which the app re-exports, keeps its default-off behavior).
+// Rollback: redeploy v28 backup in /workspace/flag-rollout-1223/match-groups-to-listings-v28
+const ROOMS_FOR_RENT = true || roomsForRentEnabledFromEnv();
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -175,27 +178,32 @@ serve(async (req) => {
     const memberIds = allMemberIds.filter((id) => !pausedMembers.has(id));
     if (memberIds.length < 2) continue;
     const { data: members } = await supabase.from("users").select(`id, profile:profiles(
-        budget_per_person_min, budget_per_person_max, preferred_trains,
+        budget_per_person_min, budget_per_person_max, budget_no_limit, preferred_trains,
         desired_bedrooms, amenity_must_haves, move_in_date,
         location_flexible, wfh, apartment_prefs_complete
       )`).in("id", memberIds);
     const completeCount = (members ?? []).filter(
-      (m) => m.profile?.apartment_prefs_complete
+      (m) => (Array.isArray(m.profile) ? m.profile[0] : m.profile)?.apartment_prefs_complete
     ).length;
     if (completeCount < Math.ceil(memberIds.length / 2)) continue;
-    const memberProfiles = (members ?? []).map((m) => ({
+    const memberProfiles = (members ?? []).map((m) => {
+      const prof = Array.isArray(m.profile) ? m.profile[0] : m.profile;
+      return {
       id: m.id,
-      apartmentPrefs: m.profile?.apartment_prefs_complete ? {
-        desiredBedrooms: m.profile.desired_bedrooms,
-        budgetPerPersonMin: m.profile.budget_per_person_min,
-        budgetPerPersonMax: m.profile.budget_per_person_max,
-        preferredTrains: m.profile.preferred_trains ?? [],
-        amenityMustHaves: m.profile.amenity_must_haves ?? [],
-        moveInDate: m.profile.move_in_date,
-        locationFlexible: m.profile.location_flexible,
-        wfh: m.profile.wfh
+      // Dec 23 2026 bug-fix batch (qa14): read budget_no_limit even when apartment prefs are incomplete.
+      budgetNoLimit: prof?.budget_no_limit === true,
+      apartmentPrefs: prof?.apartment_prefs_complete ? {
+        desiredBedrooms: prof.desired_bedrooms,
+        budgetPerPersonMin: prof.budget_per_person_min,
+        budgetPerPersonMax: prof.budget_per_person_max,
+        preferredTrains: prof.preferred_trains ?? [],
+        amenityMustHaves: prof.amenity_must_haves ?? [],
+        moveInDate: prof.move_in_date,
+        locationFlexible: prof.location_flexible,
+        wfh: prof.wfh
       } : void 0
-    }));
+      };
+    });
     // Commute areas (station indices only) of active members who set a commute (draft 130 table, service role).
     const { data: commuteRows } = await supabase.from("renter_commute_prefs").select("user_id, area_stations").in("user_id", memberIds);
     const memberAreas = (commuteRows ?? []).map((r) => Array.isArray(r.area_stations) ? r.area_stations.map(Number) : []);
@@ -241,20 +249,22 @@ serve(async (req) => {
         if (existing) await supabase.from("group_listing_matches").delete().eq("id", existing.id);
         continue;
       }
-      const combinedBudgetMax = memberProfiles.reduce(
-        (sum, m) => sum + (m.apartmentPrefs?.budgetPerPersonMax ?? 0),
-        0
-      );
+      // Dec 23 2026 bug-fix batch (qa14): a "No limit" renter used to add $0, which could drop the whole group on the budget cap.
+      // Rollback: redeploy the v29 backup in /workspace/flag-fixes-1223/match-groups-to-listings-v29
+      const groupBudget = groupCombinedBudget(memberProfiles);
+      const combinedBudgetMax = groupBudget.combinedBudgetMax;
       const allTrains = [...new Set(
         memberProfiles.flatMap((m) => m.apartmentPrefs?.preferredTrains ?? [])
       )];
       const groupSize = memberIds.length;
-      if (groupRent > combinedBudgetMax * 1.1) continue;
+      if (!groupBudget.anyNoLimit && groupRent > combinedBudgetMax * 1.1) continue;
       if (groupSize < openRoomCount - 1 || groupSize > openRoomCount) continue;
       const nearbyTrains = NEIGHBORHOOD_TRAINS[listing.neighborhood ?? ""] ?? [];
       const transitMatches = allTrains.filter((t) => nearbyTrains.includes(t));
       const transitScore = allTrains.length > 0 ? Math.round(transitMatches.length / allTrains.length * 100) : 60;
-      const budgetScore = combinedBudgetMax > 0 ? Math.min(100, Math.round(combinedBudgetMax / groupRent * 80)) : 0;
+      const cappedBudgetScore = combinedBudgetMax > 0 ? Math.min(100, Math.round(combinedBudgetMax / groupRent * 80)) : 0;
+      // With a no-limit member the group can afford the rent: never below the "exactly in budget" score of 80.
+      const budgetScore = groupBudget.anyNoLimit ? Math.max(80, cappedBudgetScore) : cappedBudgetScore;
       const commuteFit = groupCommuteListingFit(memberAreas, listing.coordinates);
       const matchScore = blendGroupListingScore(transitScore, budgetScore, commuteFit);
       if (matchScore < MATCH_THRESHOLD) continue;
@@ -301,3 +311,12 @@ serve(async (req) => {
     headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
   });
 });
+
+// Dec 23 2026 bug-fix batch (qa14): combined group budget that honors profiles.budget_no_limit.
+// Unchanged when no member is "No limit": sum of each member's budget_per_person_max (missing = 0).
+function groupCombinedBudget(memberProfiles) {
+  const list = memberProfiles ?? [];
+  const combinedBudgetMax = list.reduce((sum, m) => sum + (m.apartmentPrefs?.budgetPerPersonMax ?? 0), 0);
+  const anyNoLimit = list.some((m) => m.budgetNoLimit === true);
+  return { combinedBudgetMax, anyNoLimit };
+}
