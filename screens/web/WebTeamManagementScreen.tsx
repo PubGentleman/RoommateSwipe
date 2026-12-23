@@ -134,7 +134,7 @@ export default function WebTeamManagementScreen() {
   }, [resendTeamInvite]);
 
   const onRevoke = useCallback(async (m: TeamMember) => {
-    if (!confirmAction(`Revoke invitation for ${m.email}?`)) return;
+    if (!(await confirmAction(`Revoke invitation for ${m.email}?`))) return;
     setBusyId(m.id);
     try {
       await removeTeamMember(m.id);
@@ -146,7 +146,7 @@ export default function WebTeamManagementScreen() {
   }, [removeTeamMember]);
 
   const onRemoveMember = useCallback(async (m: TeamMember) => {
-    if (!confirmAction(`Remove ${m.fullName || m.email} from the team?`)) return;
+    if (!(await confirmAction(`Remove ${m.fullName || m.email} from the team?`))) return;
     setBusyId(m.id);
     try {
       await removeTeamMember(m.id);

@@ -49,7 +49,7 @@ export default function WebBlockedUsersScreen() {
     const blockedId = row.blocked_id || row.blocked?.id;
     const name = displayNameOf(row.blocked, 'this user');
     if (!blockedId) return;
-    if (!confirmAction(`Unblock ${name}?`)) return;
+    if (!(await confirmAction(`Unblock ${name}?`))) return;
     setBusyId(blockedId);
     try {
       await unblockUser(user.id, blockedId);

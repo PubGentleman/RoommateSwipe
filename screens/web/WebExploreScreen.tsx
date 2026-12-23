@@ -259,7 +259,7 @@ export default function WebExploreScreen() {
     }
     const filters = buildSavedFilters();
     const defaultName = generateSearchName(filters);
-    const name = promptAction('Name this search', defaultName);
+    const name = await promptAction('Name this search', defaultName);
     if (name === null) return;
     const finalName = name.trim() || defaultName;
     setSavingSearch(true);
@@ -558,7 +558,9 @@ export default function WebExploreScreen() {
                 <Pressable
                   style={s.saveBtn}
                   onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
+                  accessibilityRole="button"
                   accessibilityLabel={saved.includes(l.id) ? 'Remove from saved' : 'Save listing'}
+                  testID={'explore-save-' + l.id}
                 >
                   <Feather
                     name="heart"
@@ -869,7 +871,8 @@ const s = StyleSheet.create({
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center',
+    opacity: 1, zIndex: 2, borderWidth: 1, borderColor: 'rgba(15,23,42,0.08)',
   },
   verifiedBadge: {
     position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 6, paddingVertical: 3,

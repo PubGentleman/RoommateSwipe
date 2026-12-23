@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { useTheme } from '../hooks/useTheme';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
+import { confirmAction } from '../screens/web/_actions';
 import { WebBrandLogo } from './WebBrandLogo';
 
 interface NavItem {
@@ -28,10 +29,8 @@ export function WebNavBar({ items, activeKey, onSelect }: WebNavBarProps) {
 
   if (Platform.OS !== 'web') return null;
 
-  const onSignOut = () => {
-    const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
-      ? window.confirm('Sign out of Rhome?')
-      : true;
+  const onSignOut = async () => {
+    const ok = await confirmAction('Sign out of Rhome?', { title: 'Sign out', confirmText: 'Sign out' });
     if (!ok) return;
     logout().catch(() => {});
   };

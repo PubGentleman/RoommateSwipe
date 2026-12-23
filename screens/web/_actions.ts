@@ -23,18 +23,103 @@ export function notify(message: string) {
   }
 }
 
-export function confirmAction(message: string): boolean {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return window.confirm(message);
-  }
-  return false;
+export type ConfirmModalVariant = 'danger' | 'warning' | 'info' | 'success';
+export type ConfirmModalOptions = {
+  title?: string;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: ConfirmModalVariant;
+};
+export type ConfirmModalRequest = ConfirmModalOptions & {
+  id: number;
+  message: string;
+  resolve: (ok: boolean) => void;
+};
+export type PromptModalOptions = {
+  title?: string;
+  confirmText?: string;
+  cancelText?: string;
+  placeholder?: string;
+};
+export type PromptModalRequest = PromptModalOptions & {
+  id: number;
+  message: string;
+  defaultValue?: string;
+  resolve: (value: string | null) => void;
+};
+
+type ConfirmListener = (req: ConfirmModalRequest) => void;
+type PromptListener = (req: PromptModalRequest) => void;
+const confirmListeners = new Set<ConfirmListener>();
+const promptListeners = new Set<PromptListener>();
+let modalSeq = 0;
+
+export function subscribeConfirms(fn: ConfirmListener): () => void {
+  confirmListeners.add(fn);
+  return () => { confirmListeners.delete(fn); };
 }
 
-export function promptAction(message: string, defaultValue = ''): string | null {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return window.prompt(message, defaultValue);
+export function subscribePrompts(fn: PromptListener): () => void {
+  promptListeners.add(fn);
+  return () => { promptListeners.delete(fn); };
+}
+
+export function inferConfirmVariant(message: string): ConfirmModalVariant {
+  if (/\b(delete|permanently|remove|revoke|unblock|cancel|leave|decline|release|log out|sign out)\b/i.test(message)) {
+    return /\b(delete|permanently|remove|revoke)\b/i.test(message) ? 'danger' : 'warning';
   }
-  return null;
+  return 'info';
+}
+
+/**
+ * In-app confirmation modal on web (via <WebConfirmHost/>), replacing browser window.confirm().
+ * Falls back to window.confirm only when no host is mounted (e.g., isolated tests).
+ */
+export function confirmAction(message: string, opts?: ConfirmModalOptions): Promise<boolean> {
+  if (confirmListeners.size > 0) {
+    return new Promise<boolean>((resolve) => {
+      const req: ConfirmModalRequest = {
+        id: ++modalSeq,
+        message,
+        variant: opts?.variant ?? inferConfirmVariant(message),
+        title: opts?.title,
+        confirmText: opts?.confirmText,
+        cancelText: opts?.cancelText,
+        resolve,
+      };
+      confirmListeners.forEach((fn) => fn(req));
+    });
+  }
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+    return Promise.resolve(window.confirm(message));
+  }
+  return Promise.resolve(false);
+}
+
+/**
+ * In-app text prompt modal on web (via <WebConfirmHost/>), replacing browser window.prompt().
+ * Falls back to window.prompt only when no host is mounted (e.g., isolated tests).
+ */
+export function promptAction(message: string, defaultValue = '', opts?: PromptModalOptions): Promise<string | null> {
+  if (promptListeners.size > 0) {
+    return new Promise<string | null>((resolve) => {
+      const req: PromptModalRequest = {
+        id: ++modalSeq,
+        message,
+        defaultValue,
+        title: opts?.title,
+        confirmText: opts?.confirmText,
+        cancelText: opts?.cancelText,
+        placeholder: opts?.placeholder,
+        resolve,
+      };
+      promptListeners.forEach((fn) => fn(req));
+    });
+  }
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
+    return Promise.resolve(window.prompt(message, defaultValue));
+  }
+  return Promise.resolve(null);
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

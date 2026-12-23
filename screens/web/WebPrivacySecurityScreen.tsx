@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile } from '../../services/profileService';
 import { DELETION_COPY } from '../../constants/deletionCopy';
+import { storeAccountDeletedNotice } from '../../utils/postDeleteNotice';
 
 // Profile audit (Wave 1): every toggle on this page was saved only in this browser and nothing enforced it (incl. a fake 2FA). Removed.
 
@@ -21,9 +22,9 @@ export default function WebPrivacySecurityScreen() {
     try { navigation.navigate(route as any); } catch { /* no-op */ }
   };
 
-  const onChangePassword = () => {
+  const onChangePassword = async () => {
     if (user?.email) {
-      if (!confirmAction(`Send a password reset link to ${user.email}?`)) return;
+      if (!(await confirmAction(`Send a password reset link to ${user.email}?`))) return;
       notify('Sending reset link to your email…');
       const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/auth/new-password` : undefined;
       supabase.auth.resetPasswordForEmail(user.email, redirectTo ? { redirectTo } : undefined).then(({ error }) => {
@@ -37,7 +38,7 @@ export default function WebPrivacySecurityScreen() {
 
   const onPauseAccount = async () => {
     if (!user) { notify('Please log in'); return; }
-    if (!confirmAction('Pause your account? Your profile will be hidden from search and matches until you reactivate.')) return;
+    if (!(await confirmAction('Pause your account? Your profile will be hidden from search and matches until you reactivate.'))) return;
     setBusy(true);
     try {
       await updateProfile(user.id, { search_paused: true, search_paused_at: new Date().toISOString() } as any);
@@ -50,12 +51,14 @@ export default function WebPrivacySecurityScreen() {
   };
 
   const onDeleteAccount = async () => {
-    if (!confirmAction(DELETION_COPY.confirmMessage)) return;
+    if (!(await confirmAction(DELETION_COPY.confirmMessage))) return;
     setBusy(true);
     setActionError(null);
     try {
       await softDeleteAccount();
-      notify(DELETION_COPY.doneMessage);
+      const notice = storeAccountDeletedNotice();
+      notify(notice);
+      try { navigation.navigate('Login' as any, { deletedNotice: notice }); } catch { /* no-op */ }
     } catch (e: any) {
       const msg = e?.message || 'Could not delete account. Your account was not deleted.';
       setActionError(msg);
@@ -66,7 +69,7 @@ export default function WebPrivacySecurityScreen() {
   };
 
   const onSignOutAll = async () => {
-    if (!confirmAction('Sign out of all other devices?')) return;
+    if (!(await confirmAction('Sign out of all other devices?'))) return;
     try {
       const { error } = await supabase.auth.signOut({ scope: 'others' });
       if (error) { notify(error.message || 'Could not sign out other devices.'); return; }

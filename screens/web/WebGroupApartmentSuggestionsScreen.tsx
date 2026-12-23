@@ -111,7 +111,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
   };
 
   const cancel = async (id: string) => {
-    if (!groupId || !confirmAction('Cancel this showing?')) return;
+    if (!groupId || !(await confirmAction('Cancel this showing?'))) return;
     try { await cancelGroupShowing(id); setShowings(await listGroupShowings(groupId)); } catch (e: any) { notify(e?.message || 'Could not cancel'); }
   };
 

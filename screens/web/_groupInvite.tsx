@@ -162,7 +162,7 @@ export function WebGroupInviteCard({ message, viewerId, otherUserId, status: liv
     try { nav.navigate('WebMessages' as any, { groupId: r.groupId || groupId }); } catch { /* no-op */ }
   }, `You joined "${md.groupName || 'the group'}"`);
   const decline = () => act(() => respondToGroupInvite(inviteId, false), 'Invite declined');
-  const cancel = () => { if (confirmAction('Cancel this invite?')) act(() => cancelGroupInvite(inviteId), 'Invite cancelled'); };
+  const cancel = async () => { if (await confirmAction('Cancel this invite?')) act(() => cancelGroupInvite(inviteId), 'Invite cancelled'); };
   const resend = () => act(() => inviteToGroup(groupId, otherUserId || ''), 'Invite sent again');
 
   return (
@@ -242,7 +242,7 @@ export function WebGroupInvitesAdmin({ groupId, activeMemberIds = [] }: { groupI
           <Text testID="group-invite-status" style={{ color: iv.status === 'accepted' ? '#16A34A' : C.ink3, fontWeight: '700' }}>{inviteStatusLabel(iv.status)}</Text>
           {iv.status === 'pending' ? (
             <Btn testID="group-invite-cancel" variant="ghost" label="Cancel" disabled={busy === iv.id}
-              onPress={() => { if (confirmAction(`Cancel the invite to ${iv.invitee_name}?`)) run(iv.id, () => cancelGroupInvite(iv.id), 'Invite cancelled'); }} />
+              onPress={async () => { if (await confirmAction(`Cancel the invite to ${iv.invitee_name}?`)) run(iv.id, () => cancelGroupInvite(iv.id), 'Invite cancelled'); }} />
           ) : canResendInvite(iv.status) ? (
             <Btn testID="group-invite-resend" variant="ghost" label="Send again" disabled={busy === iv.id}
               onPress={() => run(iv.id, () => inviteToGroup(groupId, iv.invitee_id), `Invite sent to ${iv.invitee_name}`)} />

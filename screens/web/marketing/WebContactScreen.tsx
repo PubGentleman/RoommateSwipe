@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Platform, Pressable, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Btn, Card, Grid, Row } from './_shell';
 import { HoneypotField, HONEYPOT_FIELD } from './_turnstile';
 import { invokeEdge } from '../../../lib/invokeEdge';
@@ -22,10 +22,21 @@ type ContactInquiryResponse = {
 export default function WebContactScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
+  const initialSubject = React.useMemo(() => {
+    const rawParam = route?.params?.subject;
+    let raw = typeof rawParam === 'string' ? rawParam : '';
+    if (!raw && Platform.OS === 'web' && typeof window !== 'undefined') {
+      try { raw = new URLSearchParams(window.location.search).get('subject') || ''; } catch { raw = ''; }
+    }
+    const match = SUBJECTS.find((s) => s.toLowerCase() === raw.trim().toLowerCase());
+    return match || '';
+  }, [route?.params?.subject]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(initialSubject);
+  React.useEffect(() => { if (initialSubject) setSubject(initialSubject); }, [initialSubject]);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -40,12 +51,12 @@ export default function WebContactScreen() {
       setName(''); setEmail(''); setSubject(''); setMessage('');
       return;
     }
-    if (!name.trim() || !email.trim() || !subject || !message.trim()) {
-      setStatus({ kind: 'error', text: 'Please fill out every field before sending.' });
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setStatus({ kind: 'error', text: 'Please enter a valid email address.' });
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setStatus({ kind: 'error', text: 'Please enter a valid email address.' });
+    if (!name.trim() || !email.trim() || !subject || !message.trim()) {
+      setStatus({ kind: 'error', text: 'Please fill out every field before sending.' });
       return;
     }
     setSubmitting(true);

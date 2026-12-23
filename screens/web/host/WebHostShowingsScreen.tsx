@@ -25,13 +25,13 @@ export default function WebHostShowingsScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const answer = async (r: HostShowing, time: string | null) => {
-    if (!time && !confirmAction('Decline this showing request? The group will be told those times do not work.')) return;
+    if (!time && !(await confirmAction('Decline this showing request? The group will be told those times do not work.'))) return;
     setBusy(r.id);
     try { await respondGroupShowing(r.id, time, notes[r.id]); notify(time ? 'Showing confirmed. The group was notified.' : 'Declined'); await load(); }
     catch (e: any) { notify(e?.message || 'Could not answer'); } finally { setBusy(null); }
   };
   const cancel = async (r: HostShowing) => {
-    if (!confirmAction('Cancel this confirmed showing? The group will be notified.')) return;
+    if (!(await confirmAction('Cancel this confirmed showing? The group will be notified.'))) return;
     setBusy(r.id);
     try { await cancelGroupShowing(r.id); await load(); } catch (e: any) { notify(e?.message || 'Could not cancel'); } finally { setBusy(null); }
   };

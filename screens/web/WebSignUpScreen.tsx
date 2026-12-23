@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { Btn } from './host/_shell';
@@ -10,6 +10,9 @@ import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { AA } from '../../constants/a11yColors';
 import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
+import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -26,6 +29,17 @@ const ROLES = [
 
 export default function WebSignUpScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  React.useEffect(() => {
+    const r = route?.params?.redirect;
+    if (typeof r === 'string' && r.trim()) savePendingRedirect(r);
+    const refParam = typeof route?.params?.ref === 'string' ? route.params.ref : '';
+    const urlRef = !refParam && Platform.OS === 'web' && typeof window !== 'undefined'
+      ? (new URLSearchParams(window.location.search).get('ref') || '')
+      : '';
+    const code = (refParam || urlRef).trim().toUpperCase();
+    if (code) AsyncStorage.setItem(PENDING_REFERRAL_KEY, code).catch(() => {});
+  }, [route?.params?.redirect, route?.params?.ref]);
   const { register } = useAuth();
   const { width } = useWindowDimensions();
   const narrow = width < 820; // phone / small tablet: one column, no side panel

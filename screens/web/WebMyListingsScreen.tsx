@@ -10,7 +10,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, H1, Sub, H } from './host/_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
 import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
 import { countListingInquiries } from '../../utils/hostInbox';
 import { supabase } from '../../lib/supabase';
@@ -21,18 +21,8 @@ import type { Property, HostPlanType } from '../../types/models';
 type Tab = 'all' | Status;
 
 const TAB_LABELS: Record<Tab, string> = {
-  all: 'All', active: 'Active', paused: 'Paused', rented: 'Rented', archived: 'Archived',
+  all: 'All', active: 'Active', draft: 'Drafts', paused: 'Paused', rented: 'Rented', archived: 'Archived',
 };
-
-async function confirmAction(message: string): Promise<boolean> {
-  if (Platform.OS === 'web') return typeof window !== 'undefined' && window.confirm(message);
-  return new Promise((resolve) => {
-    Alert.alert('Confirm', message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'OK', onPress: () => resolve(true) },
-    ]);
-  });
-}
 
 export default function WebMyListingsScreen() {
   const navigation = useNavigation<any>();
@@ -123,11 +113,12 @@ export default function WebMyListingsScreen() {
   const counts: Record<Tab, number> = useMemo(() => ({
     all: listings.filter(p => getStatus(p) !== 'archived').length,
     active: listings.filter(p => getStatus(p) === 'active').length,
+    draft: listings.filter(p => getStatus(p) === 'draft').length,
     paused: listings.filter(p => getStatus(p) === 'paused').length,
     rented: listings.filter(p => getStatus(p) === 'rented').length,
     archived: listings.filter(p => getStatus(p) === 'archived').length,
   }), [listings]);
-  const tabs: Tab[] = ['all', 'active', 'paused', 'rented', ...(counts.archived > 0 ? ['archived' as Tab] : [])];
+  const tabs: Tab[] = ['all', 'active', 'draft', 'paused', 'rented', ...(counts.archived > 0 ? ['archived' as Tab] : [])];
   const filtered = listings.filter(p => {
     const st = getStatus(p);
     if (active === 'all') return st !== 'archived';
@@ -179,6 +170,22 @@ export default function WebMyListingsScreen() {
       await load();
     } catch (e: any) {
       const msg = `Could not mark available: ${e?.message || 'unknown error'}`;
+      setError(msg);
+      notify(msg);
+    }
+  };
+
+  const publishDraft = async (p: Property) => {
+    setMenuOpenId(null);
+    if (!(await confirmAction(`Publish "${p.title}"? It will become visible to renters.`))) return;
+    setError(null);
+    try {
+      await updateListing(p.id, { is_draft: false, is_active: true, is_paused: false }, user?.id);
+      setListings((prev) => prev.map((x) => (x.id === p.id ? { ...x, isDraft: false, is_draft: false, isActive: true, is_active: true, isPaused: false, is_paused: false, available: true } as any : x)));
+      notify('Listing published');
+      await load();
+    } catch (e: any) {
+      const msg = `Could not publish listing: ${e?.message || 'unknown error'}`;
       setError(msg);
       notify(msg);
     }
@@ -310,6 +317,7 @@ export default function WebMyListingsScreen() {
               onTogglePause={() => togglePause(p)}
               onMarkRented={() => markRented(p)}
               onMarkAvailable={() => markAvailable(p)}
+              onPublish={() => publishDraft(p)}
               onArchive={() => archiveListing(p)}
               onRestore={() => restoreListing(p)}
               onDelete={() => remove(p)}

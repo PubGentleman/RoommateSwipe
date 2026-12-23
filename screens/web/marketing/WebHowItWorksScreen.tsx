@@ -146,7 +146,7 @@ export default function WebHowItWorksScreen() {
       <CTABanner
         title="Ready to Get Started?"
         sub="Your perfect roommates are waiting."
-        ctaLabel="Join the Beta"
+        ctaLabel="Join the Waitlist"
         onPress={() => go('WebDownload')}
       />
     </MarketingShell>

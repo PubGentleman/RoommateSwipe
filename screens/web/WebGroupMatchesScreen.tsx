@@ -547,7 +547,7 @@ function GroupCard({
               { backgroundColor: g.ringColors[1] },
             ]}
           >
-            <Text style={s.scoreText}>{g.score ?? '--'}</Text>
+            <Text style={[s.scoreText, g.score == null && { fontSize: 13 }]}>{g.score ?? 'New'}</Text>
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.groupTitle}>{g.title}</Text>

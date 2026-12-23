@@ -98,7 +98,7 @@ export default function WebGroupsScreen() {
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
     if (declinedGroupIds.has(g.id)) {
-      if (!confirmAction(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`)) return;
+      if (!(await confirmAction(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`))) return;
     }
     setJoining(g.id);
     try {

@@ -510,8 +510,12 @@ export default function WebMessagesScreen() {
   const otherName = displayNameOf(activeConv?.participant, 'this person');
 
   // group-invites-1215: inviteStatuses / supersededInviteCards / inviteTick are hoisted above the read-receipt effect.
+  const hasAnyPendingInvite = useMemo(
+    () => messages.some((m) => m.message_type === 'group_invite' && m.metadata?.inviteId && !supersededInviteCards.has(m.id) && inviteStatuses[m.metadata.inviteId] === 'pending'),
+    [messages, inviteStatuses, supersededInviteCards],
+  );
   const showGroupActions = !!activeConv && !activeConv.isGroup && !activeConv.listingId && !isHost
-    && activeConv.participant?.role === 'renter' && !!otherUserId && !!user?.id;
+    && activeConv.participant?.role === 'renter' && !!otherUserId && !!user?.id && !hasAnyPendingInvite;
 
   const onReport = useCallback(async (reason: string, details?: string) => {
     if (!user?.id || !otherUserId || !activeMatchId) throw new Error('Open a conversation first.');
@@ -690,6 +694,20 @@ export default function WebMessagesScreen() {
                 ) : null}
                 {typeof activeConv.compatibilityScore === 'number' ? (
                   <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
+                ) : null}
+                {!activeConv.isGroup && otherUserId ? (
+                  <Pressable
+                    onPress={() => {
+                      const target = activeConv.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
+                      try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
+                    }}
+                    style={s.safetyBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View profile of ${otherName}`}
+                    testID="chat-view-profile"
+                  >
+                    <Text style={s.safetyBtnText}>View profile</Text>
+                  </Pressable>
                 ) : null}
                 {otherUserId ? (
                   <Pressable

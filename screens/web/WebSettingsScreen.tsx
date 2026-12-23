@@ -19,6 +19,7 @@ import EmailSettingsSheet from '../../components/EmailSettingsSheet';
 import { emailRowSubtitle } from '../../utils/emailSettings';
 import { ownNameParts } from '../../utils/displayName';
 import { DELETION_COPY } from '../../constants/deletionCopy';
+import { storeAccountDeletedNotice } from '../../utils/postDeleteNotice';
 import { HOST_MATCH_ALERTS_PREF, showHostMatchAlertsPref } from '../../constants/matchingGapsFlags';
 import { hostAlertsWanted } from '../../supabase/functions/_shared/matching/hostAlerts.ts';
 
@@ -116,7 +117,7 @@ export default function WebSettingsScreen() {
 
   // It used to log out only this browser. scope 'global' revokes every session (phone and web), then this browser signs out.
   const onLogoutAll = async () => {
-    if (!confirmAction('Log out of all devices?')) return;
+    if (!(await confirmAction('Log out of all devices?'))) return;
     try {
       const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) { notify(error.message || 'Could not log out of other devices.'); return; }
@@ -130,7 +131,9 @@ export default function WebSettingsScreen() {
     if (!(await confirmAction(DELETION_COPY.confirmMessage))) return;
     try {
       await softDeleteAccount();
-      notify(DELETION_COPY.settingsDoneMessage);
+      const notice = storeAccountDeletedNotice();
+      notify(notice);
+      try { navigation.navigate('Login' as any, { deletedNotice: notice }); } catch { /* no-op */ }
     } catch (e: any) {
       notify(e?.message || 'Could not delete account. Your account was not deleted.');
     }
@@ -148,7 +151,7 @@ export default function WebSettingsScreen() {
   const isRenter = !isHostMode;
   const onBecomeHost = async () => {
     if (!user) return;
-    if (!confirmAction('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')) return;
+    if (!(await confirmAction('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.'))) return;
     try {
       const { setMyHostSetup } = await import('../../services/accountSetupService');
       await setMyHostSetup({ role: 'host', hostType: 'individual', lock: true });
@@ -211,7 +214,7 @@ export default function WebSettingsScreen() {
                 size="sm"
                 onPress={async () => {
                   if (!user?.email) { notify('No email on file'); return; }
-                  if (!confirmAction(`Send a password reset link to ${user.email}?`)) return;
+                  if (!(await confirmAction(`Send a password reset link to ${user.email}?`))) return;
                   try {
                     const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
                       ? `${window.location.origin}/auth/new-password`
@@ -331,7 +334,7 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Support</H3>
           <LinkRow title="Help center" onPress={() => go('WebContact')} />
-          <LinkRow title="Report a bug" onPress={() => go('WebContact')} />
+          <LinkRow title="Report a bug" onPress={() => go('WebContact', { subject: 'Report a Bug' })} />
           <LinkRow title="Terms of service" onPress={() => go('WebTermsOfService')} />
           <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} />
           <LinkRow title="About Rhome" onPress={() => go('WebAboutInApp')} last />

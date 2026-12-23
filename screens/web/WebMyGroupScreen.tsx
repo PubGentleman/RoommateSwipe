@@ -77,7 +77,7 @@ export default function WebMyGroupScreen() {
 
   const onLeave = async () => {
     if (!user || !group) return;
-    if (!confirmAction(`Leave ${group.name}?`)) return;
+    if (!(await confirmAction(`Leave ${group.name}?`))) return;
     setLeaving(true);
     try {
       await leaveGroup(user.id, group.id);

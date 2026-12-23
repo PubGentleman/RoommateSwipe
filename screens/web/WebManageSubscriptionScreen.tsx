@@ -3,7 +3,7 @@ import { View, Text, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H1, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscription, cancelSubscription, reactivateSubscription } from '../../services/subscriptionService';
 
@@ -30,7 +30,7 @@ export default function WebManageSubscriptionScreen() {
 
   const onCancel = async () => {
     if (!user?.id) return;
-    if (Platform.OS === 'web' && !window.confirm('Cancel your subscription? It will remain active until the end of the billing period.')) return;
+    if (!(await confirmAction('Cancel your subscription? It will remain active until the end of the billing period.'))) return;
     setBusy(true);
     try {
       await cancelSubscription(user.id);

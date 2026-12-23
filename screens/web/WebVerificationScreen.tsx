@@ -53,6 +53,7 @@ export default function WebVerificationScreen() {
   const [loading, setLoading] = useState(true);
   const [igInput, setIgInput] = useState('');
   const [savingIg, setSavingIg] = useState(false);
+  const [igFeedback, setIgFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [startingId, setStartingId] = useState(false);
   const phone = usePhoneVerification(PHONE_VERIFICATION_ACTIVE);
   const [selfieConsentOpen, setSelfieConsentOpen] = useState(false);
@@ -120,9 +121,12 @@ export default function WebVerificationScreen() {
           .upsert({ user_id: user.id, instagram_handle: null }, { onConflict: 'user_id' });
         if (error) throw error;
         setState((s) => ({ ...s, instagramHandle: undefined, instagramVerified: false }));
+        setIgFeedback({ kind: 'success', text: 'Instagram handle removed.' });
         notify('Instagram handle removed.');
       } catch (e: any) {
-        notify(e?.message || 'Could not remove Instagram handle');
+        const msg = e?.message || 'Could not remove Instagram handle';
+        setIgFeedback({ kind: 'error', text: msg });
+        notify(msg);
       } finally {
         setSavingIg(false);
       }
@@ -135,9 +139,12 @@ export default function WebVerificationScreen() {
         .upsert({ user_id: user.id, instagram_handle: handle }, { onConflict: 'user_id' });
       if (error) throw error;
       setState((s) => ({ ...s, instagramHandle: handle, instagramVerified: handle === s.instagramHandle ? s.instagramVerified : false }));
+      setIgFeedback({ kind: 'success', text: 'Instagram handle saved. Pending review.' });
       notify('Instagram handle saved. Verification will appear after your account is reviewed.');
     } catch (e: any) {
-      notify(e?.message || 'Could not save Instagram handle');
+      const msg = e?.message || 'Could not save Instagram handle';
+      setIgFeedback({ kind: 'error', text: msg });
+      notify(msg);
     } finally {
       setSavingIg(false);
     }
@@ -306,7 +313,45 @@ export default function WebVerificationScreen() {
                     onPress={onSaveInstagram}
                     disabled={savingIg}
                   />
+                  {state.instagramHandle ? (
+                    <Button
+                      label="Clear"
+                      variant="ghost"
+                      size="sm"
+                      disabled={savingIg}
+                      onPress={async () => {
+                        if (!user) return;
+                        setSavingIg(true);
+                        setIgFeedback(null);
+                        try {
+                          const { error } = await supabase
+                            .from('profiles')
+                            .upsert({ user_id: user.id, instagram_handle: null }, { onConflict: 'user_id' });
+                          if (error) throw error;
+                          setIgInput('');
+                          setState((s) => ({ ...s, instagramHandle: undefined, instagramVerified: false }));
+                          setIgFeedback({ kind: 'success', text: 'Instagram handle removed.' });
+                          notify('Instagram handle removed.');
+                        } catch (e: any) {
+                          const msg = e?.message || 'Could not remove Instagram handle';
+                          setIgFeedback({ kind: 'error', text: msg });
+                          notify(msg);
+                        } finally {
+                          setSavingIg(false);
+                        }
+                      }}
+                    />
+                  ) : null}
                 </View>
+                {igFeedback ? (
+                  <Text
+                    accessibilityRole="alert"
+                    testID="ig-feedback"
+                    style={{ marginTop: 4, fontSize: 12, color: igFeedback.kind === 'success' ? '#15803D' : '#B91C1C' }}
+                  >
+                    {igFeedback.text}
+                  </Text>
+                ) : null}
               </View>
             </View>
             {state.instagramVerified ? <Badge variant="success">Verified</Badge> : state.instagramHandle ? <Badge variant="warning">Pending</Badge> : null}

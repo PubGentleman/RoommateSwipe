@@ -108,6 +108,7 @@ function ThemedNavigation() {
             '/host/listings/undefined/performance': '/host/performance',
             '/host/listings/undefined/outreach': '/host/outreach',
             '/notifications': '/WebNotifications',
+            '/preferences': '/preferences/apartment',
             '/occupationpicker': '/preferences/occupation',
             '/lifestylequestions': '/profile/lifestyle',
             '/forgot-password': '/WebForgotPassword',

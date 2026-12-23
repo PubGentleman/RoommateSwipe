@@ -120,7 +120,7 @@ export default function WebCompanyTeamScreen() {
   }, [resendTeamInvite]);
 
   const onRemove = useCallback(async (m: TeamMember, kind: 'cancel invitation' | 'remove') => {
-    if (!confirmAction(`${kind === 'cancel invitation' ? 'Cancel invitation to' : 'Remove'} ${m.fullName || m.email}?`)) return;
+    if (!(await confirmAction(`${kind === 'cancel invitation' ? 'Cancel invitation to' : 'Remove'} ${m.fullName || m.email}?`))) return;
     setBusyId(m.id);
     try {
       await removeTeamMember(m.id);

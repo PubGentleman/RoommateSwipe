@@ -100,7 +100,7 @@ export default function WebPiInviteScreen() {
 
   const onDecline = async () => {
     if (!user || !groupId) return;
-    if (!confirmAction('Decline this invite? Pi will look for another match.')) return;
+    if (!(await confirmAction('Decline this invite? Pi will look for another match.'))) return;
     setBusy('decline');
     try {
       const ok = await declineGroupInvite(user.id, groupId);

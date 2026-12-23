@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, TextInput, ActivityIndicator } from 'react-native';
+import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
@@ -101,7 +102,7 @@ export default function WebGroupInfoScreen() {
 
   const onRemoveMember = async (memberId: string, memberName: string) => {
     if (!user || !groupId || !isAdmin) return;
-    if (!confirmAction(`Remove ${memberName} from ${details?.name || 'this group'}? They lose access to the group and its chat right away. The invite link changes, so they can only come back if you allow it and share the new link.`)) return;
+    if (!(await confirmAction(`Remove ${memberName} from ${details?.name || 'this group'}? They lose access to the group and its chat right away. The invite link changes, so they can only come back if you allow it and share the new link.`))) return;
     setMemberBusy(memberId);
     try {
       await removeMember(user.id, groupId, memberId);
@@ -116,7 +117,7 @@ export default function WebGroupInfoScreen() {
 
   const onAllowBack = async (memberId: string, memberName: string) => {
     if (!user || !groupId || !isAdmin) return;
-    if (!confirmAction(`Allow ${memberName} back? They can rejoin with the group's current invite link.`)) return;
+    if (!(await confirmAction(`Allow ${memberName} back? They can rejoin with the group's current invite link.`))) return;
     setMemberBusy(memberId);
     try {
       await unbanGroupMember(groupId, memberId);
@@ -163,7 +164,7 @@ export default function WebGroupInfoScreen() {
 
   const onLeave = async () => {
     if (!user || !groupId) return;
-    if (!confirmAction('Leave this group? You can be re-invited later.')) return;
+    if (!(await confirmAction('Leave this group? You can be re-invited later.'))) return;
     setBusy(true);
     try {
       await leaveGroup(user.id, groupId);
@@ -330,7 +331,17 @@ export default function WebGroupInfoScreen() {
         </View>
         {details.members.map((m: any, i: number) => (
           <View key={m.id || i} style={s.memberCard}>
-            <GradientCircle initial={safeInitials(m.name).charAt(0)} gradIdx={i} />
+            {m.photo ? (
+              <Image
+                source={{ uri: m.photo }}
+                style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E2E8F0' }}
+                resizeMode="cover"
+                accessibilityLabel={`${m.name || 'Member'} photo`}
+                testID={`group-member-photo-${m.id || i}`}
+              />
+            ) : (
+              <GradientCircle initial={safeInitials(m.name).charAt(0)} gradIdx={i} />
+            )}
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={s.memberName}>{m.name || 'Member'}</Text>

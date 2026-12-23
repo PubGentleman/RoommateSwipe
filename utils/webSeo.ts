@@ -19,7 +19,7 @@ export const ROUTE_META: Record<string, Meta> = {
   WebHowItWorks: t('How It Works', 'How Rhome helps you find roommates and apartments together.'),
   WebPricing: t('Pricing', 'Rhome plans and pricing.'),
   WebAbout: t('About', 'About Rhome.'),
-  WebDownload: t('Join the Beta', 'Join the Rhome beta.'),
+  WebDownload: t('Join the Waitlist', 'Join the Rhome waitlist.'),
   WebFAQ: t('FAQ', 'Answers to common questions about Rhome.'),
   WebContact: t('Contact', 'Contact the Rhome team.'),
   WebPrivacyPolicy: t('Privacy Policy'),

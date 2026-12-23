@@ -123,7 +123,7 @@ export default function WebCompanyListingsScreen() {
   const onView = (id: string) => { try { nav.navigate('WebHostListingDetail' as any, { listingId: id }); } catch { /* no-op */ } };
   const onEdit = (id: string) => { try { nav.navigate('WebCreateListing' as any, { listingId: id }); } catch { /* no-op */ } };
   const onDelete = useCallback(async (row: ListingRow) => {
-    if (!confirmAction(`Delete ${row.address}? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete ${row.address}? This cannot be undone.`))) return;
     setDeletingId(row.id);
     try {
       const { error } = await supabase.from('listings').delete().eq('id', row.id).eq('host_id', user!.id);

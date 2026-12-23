@@ -79,17 +79,22 @@ export default function WebBillingHistoryScreen() {
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [portalError, setPortalError] = useState<string | null>(null);
+  const [portalLoading, setPortalLoading] = useState(false);
 
   const openStripePortal = useCallback(async () => {
+    if (portalLoading) return;
     setPortalError(null);
+    setPortalLoading(true);
     try {
       await openBillingPortal();
     } catch (e: any) {
       const msg = formatPortalError(e);
       setPortalError(msg);
       notify(msg);
+    } finally {
+      setPortalLoading(false);
     }
-  }, []);
+  }, [portalLoading]);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -172,9 +177,17 @@ export default function WebBillingHistoryScreen() {
                       openStripePortal();
                     }
                   }}
-                  style={[s.planBtn, { backgroundColor: H.primary, borderColor: H.primary }]}
+                  disabled={!isFreePlan && portalLoading}
+                  style={[s.planBtn, { backgroundColor: H.primary, borderColor: H.primary }, !isFreePlan && portalLoading && { opacity: 0.7 }]}
                 >
-                  <Text style={[s.planBtnText, { color: '#fff' }]}>{isFreePlan ? 'Upgrade' : 'Manage plan'}</Text>
+                  {!isFreePlan && portalLoading ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <ActivityIndicator size="small" color="#fff" />
+                      <Text style={[s.planBtnText, { color: '#fff' }]}>Opening…</Text>
+                    </View>
+                  ) : (
+                    <Text style={[s.planBtnText, { color: '#fff' }]}>{isFreePlan ? 'Upgrade' : 'Manage plan'}</Text>
+                  )}
                 </Pressable>
                 <Pressable
                   onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
@@ -196,9 +209,12 @@ export default function WebBillingHistoryScreen() {
                 </Text>
                 <Pressable
                   onPress={openStripePortal}
-                  style={{ marginTop: 14 }}
+                  disabled={portalLoading}
+                  style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: portalLoading ? 0.7 : 1 }}
+                  testID="open-stripe-portal-empty"
                 >
-                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
+                  {portalLoading ? <ActivityIndicator size="small" color={BLUE} /> : null}
+                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
                 </Pressable>
               </Card>
             ) : (
@@ -224,9 +240,12 @@ export default function WebBillingHistoryScreen() {
                 })}
                 <Pressable
                   onPress={openStripePortal}
-                  style={{ paddingVertical: 12, alignItems: 'center' }}
+                  disabled={portalLoading}
+                  style={{ paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: portalLoading ? 0.7 : 1 }}
+                  testID="open-stripe-portal-history"
                 >
-                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>Open Stripe portal</Text>
+                  {portalLoading ? <ActivityIndicator size="small" color={BLUE} /> : null}
+                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
                 </Pressable>
               </Card>
             )}

@@ -169,8 +169,8 @@ export default function WebPiGroupDetailScreen() {
     try { navigation.navigate('WebMessages' as any, { groupId }); } catch { notify('Open Messages to introduce yourself'); }
   };
   const onMatch = () => { try { navigation.navigate('WebMyListings' as any, { groupId }); } catch { notify('Open My Listings to pick a listing for this group'); } };
-  const onRelease = () => {
-    if (confirmAction('Release this group? It will return to the Pi pool for other hosts.')) {
+  const onRelease = async () => {
+    if (await confirmAction('Release this group? It will return to the Pi pool for other hosts.')) {
       notify('Group released');
       back();
     }

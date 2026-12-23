@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { C } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
 
 const SUCCESS = '#22C55E';
 const ERROR = '#EF4444';
@@ -28,6 +29,7 @@ export default function WebJoinTeamScreen() {
 
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const loadInvite = async () => {
+    if (inviteId) savePendingRedirect(`/team/join/${encodeURIComponent(String(inviteId))}`);
     if (!inviteId || !UUID_RE.test(String(inviteId)) || !isSupabaseConfigured) {
       setErrorMsg('Invalid invite link.');
       setStatus('error');
@@ -59,6 +61,7 @@ export default function WebJoinTeamScreen() {
   };
 
   const handleSignIn = () => {
+    if (inviteId) savePendingRedirect(`/team/join/${encodeURIComponent(String(inviteId))}`);
     try { navigation.navigate('Login' as any, { redirect: `team/join/${inviteId}` }); } catch { /* no-op */ }
   };
 

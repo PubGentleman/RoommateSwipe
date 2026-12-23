@@ -3,6 +3,7 @@ import { View, Text, TextInput, Switch, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { confirmAction, notify } from '../_actions';
+import { storeAccountDeletedNotice } from '../../../utils/postDeleteNotice';
 import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, C } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 
@@ -119,11 +120,12 @@ export default function WebCompanySettingsScreen() {
 
   const onDelete = useCallback(async () => {
     if (deleting) return;
-    if (!confirmAction('Permanently delete this company account? This cannot be undone for 30 days.')) return;
+    if (!(await confirmAction('Delete this company account? You can restore it by signing back in within 30 days.', { variant: 'danger', confirmText: 'Delete' }))) return;
     setDeleting(true);
     try {
       await softDeleteAccount();
-      notify('Your account is scheduled for deletion. Sign in within 30 days to restore it.');
+      const notice = storeAccountDeletedNotice();
+      notify(notice);
       try { await logout(); } catch { /* already signed out */ }
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');
@@ -136,7 +138,7 @@ export default function WebCompanySettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const onSignOut = useCallback(async () => {
     if (signingOut) return;
-    if (!confirmAction('Sign out of Rhome?')) return;
+    if (!(await confirmAction('Sign out of Rhome?'))) return;
     setSigningOut(true);
     try { await logout(); } catch (e: any) { setSigningOut(false); notify(e?.message || 'Could not sign out'); }
   }, [signingOut, logout]);

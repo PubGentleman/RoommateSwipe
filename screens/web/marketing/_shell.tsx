@@ -37,7 +37,7 @@ const NAV_ITEMS = [
   { key: 'WebHowItWorks', label: 'How It Works' },
   { key: 'WebPricing', label: 'Pricing' },
   { key: 'WebAbout', label: 'About' },
-  { key: 'WebDownload', label: 'Get the app' },
+  { key: 'WebDownload', label: 'Join the Waitlist' },
 ];
 
 /** A real <a href> that still navigates inside the SPA without a page reload. */
@@ -121,7 +121,7 @@ export function MarketingShell({
             <View style={s.footerCol}>
               <Text style={s.footerHead}>Product</Text>
               <FooterLink label="How It Works" onPress={() => go('WebHowItWorks')} />
-              <FooterLink label="Get the app" onPress={() => go('WebDownload')} />
+              <FooterLink label="Join the Waitlist" onPress={() => go('WebDownload')} />
               <FooterLink label="Pricing" onPress={() => go('WebPricing')} />
             </View>
             <View style={s.footerCol}>
@@ -163,7 +163,7 @@ export function MarketingShell({
 }
 
 const FOOTER_ROUTE_BY_LABEL: Record<string, string> = {
-  'How It Works': 'WebHowItWorks', 'Join the Beta': 'WebDownload', Pricing: 'WebPricing', 'About Us': 'WebAbout',
+  'How It Works': 'WebHowItWorks', 'Join the Waitlist': 'WebDownload', Pricing: 'WebPricing', 'About Us': 'WebAbout',
   FAQ: 'WebFAQ', Contact: 'WebContact', 'Privacy Policy': 'WebPrivacyPolicy', 'Terms of Service': 'WebTermsOfService',
 };
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {

@@ -1,5 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
+import { Platform } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
+import { confirmAction } from '../screens/web/_actions';
 import { ROLE_HOME_WEB } from '../utils/roleAccess';
 
 /** Account-level actions shown on the Profile page (they used to live in the sidebars): switch mode, become a host, sign out. */
@@ -15,8 +17,8 @@ export function useModeActions() {
 
   const becomeHost = async () => {
     if (!user) return;
-    const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
-      ? window.confirm('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.')
+    const ok = Platform.OS === 'web'
+      ? await confirmAction('Switch to Host mode? You can list rooms and find renters. You can switch back anytime.', { title: 'Switch to Host mode', confirmText: 'Switch' })
       : true;
     if (!ok) return;
     try {
@@ -37,7 +39,7 @@ export function useModeActions() {
   };
 
   const signOut = async () => {
-    try { if (typeof window !== 'undefined' && !window.confirm('Sign out of Rhome?')) return; } catch { /* no-op */ }
+    try { if (Platform.OS === 'web' && !(await confirmAction('Sign out of Rhome?', { title: 'Sign out', confirmText: 'Sign out' }))) return; } catch { /* no-op */ }
     try { await logout(); } catch { /* no-op */ }
     // CTO-69: 'WebLanding' is not a route; the signed-out home is WebHome.
     try { navigation.navigate('WebHome' as any); } catch { /* no-op */ }

@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
+import { consumePendingRedirect, resolveRedirectTarget } from '../utils/pendingRedirect';
 import { navigationRef } from './navigationRef';
 import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
@@ -283,6 +284,22 @@ const RootNavigatorInner = () => {
   const [hasPendingInvite, setHasPendingInvite] = useState(false);
   const [pendingInviteChecked, setPendingInviteChecked] = useState(false);
   const [showWebLogin, setShowWebLogin] = useState(false);
+
+  // Preserve /invite/:code and /join-team/:id (or /team/join/:id) across login/signup.
+  useEffect(() => {
+    if (!user?.id) return;
+    const target = resolveRedirectTarget(consumePendingRedirect());
+    if (!target) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries += 1;
+      if (navigationRef.isReady()) {
+        clearInterval(t);
+        try { (navigationRef as any).navigate(target.screen, target.params); } catch { /* ignore */ }
+      } else if (tries > 20) clearInterval(t);
+    }, 100);
+    return () => clearInterval(t);
+  }, [user?.id]);
 
   // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.
   useEffect(() => {

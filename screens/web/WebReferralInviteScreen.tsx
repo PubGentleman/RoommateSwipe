@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, Lead, Btn } from './marketing/_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 import { PENDING_REFERRAL_KEY, normalizeReferralCode } from '../../utils/referralLink';
 
@@ -50,8 +51,8 @@ export default function WebReferralInviteScreen() {
                 <Btn label="Continue to Rhome" onPress={() => go(appHome)} />
               ) : (
                 <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <Btn label="Sign up" onPress={() => go('WebSignUp', { ref: code })} disabled={!saved} />
-                  <Btn label="I already have an account" variant="outline" onPress={() => go('Login')} />
+                  <Btn label="Continue to Rhome" onPress={() => { savePendingRedirect(`/invite/${encodeURIComponent(code)}`); go('WebSignUp', { ref: code, redirect: `/invite/${encodeURIComponent(code)}` }); }} disabled={!saved} />
+                  <Btn label="I already have an account" variant="outline" onPress={() => { savePendingRedirect(`/invite/${encodeURIComponent(code)}`); go('Login', { ref: code, redirect: `/invite/${encodeURIComponent(code)}` }); }} />
                 </View>
               )}
             </>

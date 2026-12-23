@@ -2,13 +2,17 @@ import React from 'react';
 import { AA } from '../../constants/a11yColors';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { isValidEmailFormat } from '../../utils/signupValidation';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { consumeAccountDeletedNotice } from '../../utils/postDeleteNotice';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
+import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
@@ -24,6 +28,7 @@ const VALUE_POINTS = [
 
 export default function WebLoginScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const { login } = useAuth();
   const { width } = useWindowDimensions();
   const isNarrow = width < 768;
@@ -32,6 +37,19 @@ export default function WebLoginScreen() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [deletedNotice, setDeletedNotice] = React.useState<string | null>(() => {
+    const fromParam = route?.params?.deletedNotice;
+    if (typeof fromParam === 'string' && fromParam.trim()) return fromParam;
+    return consumeAccountDeletedNotice();
+  });
+  React.useEffect(() => {
+    const r = route?.params?.redirect;
+    if (typeof r === 'string' && r.trim()) savePendingRedirect(r);
+    const ref = route?.params?.ref;
+    if (typeof ref === 'string' && ref.trim()) {
+      AsyncStorage.setItem(PENDING_REFERRAL_KEY, ref.trim().toUpperCase()).catch(() => {});
+    }
+  }, [route?.params?.redirect, route?.params?.ref]);
 
   const onLogin = async () => {
     setErrorMsg(null);
@@ -47,7 +65,7 @@ export default function WebLoginScreen() {
       setBusy(false);
     }
   };
-  const goSignup = () => { try { navigation.navigate('WebSignUp' as any); } catch { /* no-op */ } };
+  const goSignup = () => { try { navigation.navigate('WebSignUp' as any, { redirect: route?.params?.redirect, ref: route?.params?.ref }); } catch { /* no-op */ } };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
@@ -57,6 +75,19 @@ export default function WebLoginScreen() {
             <View style={{ marginBottom: 28 }}><WebBrandLogo height={40} /></View>
             <Text role="heading" aria-level={1} style={s.h1}>Welcome back</Text>
             <Text style={s.lead}>Log in to your roommate finder account</Text>
+            {deletedNotice ? (
+              <View
+                accessibilityRole="alert"
+                testID="login-deleted-notice"
+                style={{ backgroundColor: '#FEF3C7', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 16, flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
+              >
+                <Feather name="info" size={16} color="#92400E" style={{ marginTop: 2 }} />
+                <Text style={{ flex: 1, color: '#78350F', fontSize: 13, lineHeight: 19 }}>{deletedNotice}</Text>
+                <Pressable onPress={() => setDeletedNotice(null)} accessibilityLabel="Dismiss notice" hitSlop={8}>
+                  <Feather name="x" size={14} color="#92400E" />
+                </Pressable>
+              </View>
+            ) : null}
 
             <View style={{ gap: 14, marginBottom: 16 }}>
               <View>

@@ -9,6 +9,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { Feather } from '../../components/VectorIcons';
 import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import { savePendingRedirect } from '../../utils/pendingRedirect';
 
 type RouteParams = {
   JoinTeam: { inviteId: string };
@@ -34,6 +35,9 @@ export function JoinTeamScreen() {
 
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const loadInvite = async () => {
+    if (!user && inviteId) {
+      savePendingRedirect(`/join-team/${encodeURIComponent(String(inviteId))}`);
+    }
     if (!inviteId || !UUID_RE.test(String(inviteId)) || !isSupabaseConfigured) {
       setErrorMsg('Invalid invite link.');
       setStatus('error');

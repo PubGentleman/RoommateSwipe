@@ -88,7 +88,7 @@ const INVITES: Invite[] = [
 export default function WebCompanyGroupsScreen() {
   const [tab, setTab] = React.useState<'invites' | 'matched'>('invites');
   const accept = (g: string) => notify(`Accepted ${g} — chat opened`);
-  const decline = (g: string) => { if (confirmAction(`Decline invitation from ${g}?`)) notify('Invitation declined'); };
+  const decline = async (g: string) => { if (await confirmAction(`Decline invitation from ${g}?`)) notify('Invitation declined'); };
 
   return (
     <CompanyShell activeKey="WebCompanyGroups">

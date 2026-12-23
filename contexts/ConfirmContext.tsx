@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useCallback, useState, useRef, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { AppConfirmModal, ConfirmOptions } from '../components/modals/AppConfirmModal';
+import { WebConfirmHost } from '../components/WebConfirmHost';
 
 interface ConfirmContextValue {
   confirm: (options: ConfirmOptions) => Promise<boolean>;
@@ -53,6 +55,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         onConfirm={handleConfirm}
         onCancel={handleCancel}
       />
+      {Platform.OS === 'web' ? <WebConfirmHost /> : null}
     </ConfirmContext.Provider>
   );
 }

@@ -11,7 +11,7 @@ import { roomListingChipLabel } from '../../../utils/roomsForRent';
 import SubwayLineBadge from '../../../components/SubwayLineBadge';
 import type { Property } from '../../../types/models';
 
-export type Status = 'active' | 'paused' | 'rented' | 'archived';
+export type Status = 'active' | 'draft' | 'paused' | 'rented' | 'archived';
 
 const COLORS = {
   green: '#22C55E', orange: '#F59E0B', blue: '#3B82F6', purple: '#A855F7',
@@ -20,6 +20,7 @@ const COLORS = {
 
 export function getStatus(p: Property): Status {
   if (p.isArchived) return 'archived';
+  if (p.isDraft) return 'draft';
   if (p.isRented || p.rentedDate) return 'rented';
   if (p.isPaused) return 'paused';
   if (!p.available) return 'paused';
@@ -28,6 +29,7 @@ export function getStatus(p: Property): Status {
 
 function statusColor(s: Status): string {
   if (s === 'active') return COLORS.green;
+  if (s === 'draft') return COLORS.archived;
   if (s === 'paused') return COLORS.orange;
   if (s === 'archived') return COLORS.archived;
   return COLORS.blue;
@@ -58,6 +60,7 @@ export interface ListingCardProps {
   onTogglePause: () => void;
   onMarkRented: () => void;
   onMarkAvailable: () => void;
+  onPublish?: () => void;
   onArchive: () => void;
   onRestore: () => void;
   onDelete: () => void;
@@ -69,7 +72,7 @@ export interface ListingCardProps {
 
 export function ListingCard({
   p, views, inquiries, verifiedHost, canFeature, menuOpen, onMenu, onClose, go,
-  onTogglePause, onMarkRented, onMarkAvailable, onArchive, onRestore, onDelete, onToggleFeatured,
+  onTogglePause, onMarkRented, onMarkAvailable, onPublish, onArchive, onRestore, onDelete, onToggleFeatured,
   isCompany, assignedAgent, onAssignAgent,
 }: ListingCardProps) {
   const status = getStatus(p);
@@ -257,6 +260,15 @@ export function ListingCard({
                 <Feather name="trash-2" size={13} color="#DC2626" />
               </Pressable>
             </>
+          ) : status === 'draft' ? (
+            <>
+              {onPublish ? (
+                <Pressable style={s.actGhost} onPress={onPublish} testID={`listing-publish-${p.id}`}>
+                  <Feather name="upload-cloud" size={11} color={COLORS.green} />
+                  <Text style={[s.actGhostText, { color: COLORS.green }]}>Publish</Text>
+                </Pressable>
+              ) : null}
+            </>
           ) : status === 'active' ? (
             <>
               <Pressable style={s.actGhost} onPress={() => go('WebHostBrowseRenters', { listingId: p.id })}>
@@ -288,7 +300,7 @@ export function ListingCard({
             <>
               <Pressable style={s.actGhost} onPress={onMarkAvailable}>
                 <Feather name="refresh-cw" size={11} color={COLORS.green} />
-                <Text style={[s.actGhostText, { color: COLORS.green }]}>Available</Text>
+                <Text style={[s.actGhostText, { color: COLORS.green }]}>Resume</Text>
               </Pressable>
             </>
           )}

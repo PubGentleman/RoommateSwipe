@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { A, R, AgentShell, Card, H1, H3, H4, Sub, Small, Btn, Avatar, Badge } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 import { confirmAction, notify } from '../_actions';
+import { storeAccountDeletedNotice } from '../../../utils/postDeleteNotice';
 
 const DEFAULT_PREFS = {
   matches: true, superLikes: true, messages: true, groupInvites: true,
@@ -85,7 +86,7 @@ export default function WebAgentSettingsScreen() {
 
   const onSignOut = useCallback(async () => {
     if (signingOut) return;
-    if (!confirmAction('Sign out of Rhome?')) return;
+    if (!(await confirmAction('Sign out of Rhome?'))) return;
     setSigningOut(true);
     try {
       await logout();
@@ -99,11 +100,12 @@ export default function WebAgentSettingsScreen() {
   const [deleting, setDeleting] = useState(false);
   const onDelete = useCallback(async () => {
     if (deleting) return;
-    if (!confirmAction('Delete your account? You have 30 days to restore it by signing in again.')) return;
+    if (!(await confirmAction('Delete your account? You can restore it by signing back in within 30 days.', { variant: 'danger', confirmText: 'Delete' }))) return;
     setDeleting(true);
     try {
       await softDeleteAccount();
-      notify('Your account is scheduled for deletion. Sign in within 30 days to restore it.');
+      const notice = storeAccountDeletedNotice();
+      notify(notice);
       try { await logout(); } catch { /* already signed out */ }
     } catch (e: any) {
       notify(e?.message || 'Could not delete account');

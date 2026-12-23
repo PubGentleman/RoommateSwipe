@@ -179,14 +179,14 @@ export default function WebRoommateDetailScreen() {
     const addons = await getMyRenterAddons();
     const name = displayNameOf(target?.user) || 'this person';
     if (!addons || (addons.passConversationsLeft <= 0 && addons.messageCredits <= 0)) {
-      const go = confirmAction(`You haven't matched with ${name} yet. To message them first, use a message credit or a 24-Hour Pass.\n\n${MESSAGE_CREDIT_SUMMARY}\n\nSee prices?`);
+      const go = await confirmAction(`You haven't matched with ${name} yet. To message them first, use a message credit or a 24-Hour Pass.\n\n${MESSAGE_CREDIT_SUMMARY}\n\nSee prices?`);
       if (go) { try { navigation.navigate('WebProfileBoost' as any); } catch { /* no-op */ } }
       return;
     }
     const cost = addons.passConversationsLeft > 0
       ? `This uses 1 of your 24-Hour Pass conversations (${addons.passConversationsLeft} left).`
       : `This uses 1 message credit (${addons.messageCredits} left).`;
-    const text = promptAction(`Message ${name}. You haven't matched yet. ${cost} They can reply; you can send more once they do.`);
+    const text = await promptAction(`Message ${name}. You haven't matched yet. ${cost} They can reply; you can send more once they do.`);
     if (text == null || !text.trim()) return;
     setBusy(true);
     try {

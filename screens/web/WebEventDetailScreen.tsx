@@ -79,8 +79,13 @@ export default function WebEventDetailScreen() {
 
   useFocusEffect(React.useCallback(() => { load(); }, [load]));
 
+  const isEventHost = !!user?.id && !!event?.creatorId && String(event.creatorId) === String(user.id);
   const onRsvp = async (status: Exclude<Rsvp, null>) => {
     if (!user || !id) return;
+    if (isEventHost && status === 'not_going') {
+      notify('Hosts cannot RSVP "Can\'t go" to their own event.');
+      return;
+    }
     try {
       await rsvpToEvent(id, user.id, status);
       setRsvp(status);
@@ -227,15 +232,27 @@ export default function WebEventDetailScreen() {
         </Card>
 
         <View style={s.rsvpBar}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>Will you join?</Text>
-            <Sub style={{ fontSize: 12 }}>Free event · No card required</Sub>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Maybe" variant={rsvp === 'maybe' ? 'primary' : 'outline'} onPress={() => onRsvp('maybe')} />
-            <Button label="Can't go" variant={rsvp === 'not_going' ? 'primary' : 'outline'} onPress={() => onRsvp('not_going')} />
-            <Button label={rsvp === 'going' ? "You're going" : 'Going'} variant="primary" onPress={() => onRsvp('going')} />
-          </View>
+          {isEventHost ? (
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }} testID="event-host-rsvp-guard">
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>You're hosting this event</Text>
+                <Sub style={{ fontSize: 12 }}>Hosts are automatically listed as organizing this event.</Sub>
+              </View>
+              <Badge variant="primary">Hosting</Badge>
+            </View>
+          ) : (
+            <>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>Will you join?</Text>
+                <Sub style={{ fontSize: 12 }}>Free event · No card required</Sub>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button label="Maybe" variant={rsvp === 'maybe' ? 'primary' : 'outline'} onPress={() => onRsvp('maybe')} />
+                <Button label="Can't go" variant={rsvp === 'not_going' ? 'primary' : 'outline'} onPress={() => onRsvp('not_going')} />
+                <Button label={rsvp === 'going' ? "You're going" : 'Going'} variant="primary" onPress={() => onRsvp('going')} />
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
     </WebPage>

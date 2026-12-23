@@ -3,7 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Switch, ActivityIndicator, Pressabl
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
-import { notify, confirmAction } from './_actions';
+import { notify, confirmAction, promptAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getSavedSearches,
@@ -32,9 +32,9 @@ function formatCriteria(f: SavedSearchFilters): string {
   return parts.join(' · ') || 'Any listing';
 }
 
-function promptText(message: string, defaultValue: string): string | null {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return defaultValue;
-  const next = window.prompt(message, defaultValue);
+async function promptText(message: string, defaultValue: string): Promise<string | null> {
+  if (Platform.OS !== 'web') return defaultValue;
+  const next = await promptAction(message, defaultValue, { title: 'Rename search', confirmText: 'Save' });
   return next === null ? null : next.trim();
 }
 
@@ -77,7 +77,7 @@ export default function WebSavedSearchesScreen() {
   };
 
   const onRename = async (q: SavedSearch) => {
-    const name = promptText('Rename this saved search', q.name);
+    const name = await promptText('Rename this saved search', q.name);
     if (name === null || name === '' || name === q.name) return;
     const prev = items;
     setItems((arr) => arr.map((s) => (s.id === q.id ? { ...s, name } : s)));
@@ -91,7 +91,7 @@ export default function WebSavedSearchesScreen() {
   };
 
   const onDelete = async (q: SavedSearch) => {
-    if (!confirmAction(`Delete "${q.name}"?`)) return;
+    if (!(await confirmAction(`Delete "${q.name}"?`))) return;
     const prev = items;
     setItems((arr) => arr.filter((s) => s.id !== q.id));
     try {
