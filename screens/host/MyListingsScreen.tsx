@@ -251,7 +251,7 @@ export const MyListingsScreen = () => {
     if (!(await capAllowsGoingLive())) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      await updateListing(propertyId, { is_rented: false, is_paused: false, is_active: true });
+      await updateListing(propertyId, { is_rented: false, is_paused: false, is_active: true, rented_date: null });
     } catch (e) {
       await failAlert('Could not mark as available', e);
       return;

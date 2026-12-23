@@ -56,7 +56,7 @@ export interface ListingData {
   is_active?: boolean;
   is_paused?: boolean;
   is_rented?: boolean;
-  rented_date?: string;
+  rented_date?: string | null;
   coordinates?: { lat: number; lng: number };
   transit_info?: any;
   walk_score?: number;

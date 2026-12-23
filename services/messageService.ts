@@ -64,7 +64,8 @@ export async function getConversations(userId: string) {
 
   const matchIds = matches.map((m: any) => m.id);
 
-  const [lastMsgsResult, unreadByMatch] = await Promise.all([
+  const listingIds = Array.from(new Set(matches.map((m: any) => m.listing_id).filter(Boolean)));
+  const [lastMsgsResult, unreadByMatch, listingsResult] = await Promise.all([
     supabase
       .from('messages')
       .select('id, content, created_at, sender_id, match_id')
@@ -73,7 +74,14 @@ export async function getConversations(userId: string) {
     // Paid renter plans (draft 02): counts the reader's own read position when a non-Elite sender's receipt is held back.
     // Falls back to the old "read = false" query before draft 02 is applied; same numbers while the switch is OFF.
     fetchDirectUnreadCounts(userId, matchIds),
+    listingIds.length > 0
+      ? supabase.from('listings').select('id, title').in('id', listingIds)
+      : Promise.resolve({ data: [] as any[] }),
   ]);
+  const listingTitleById = new Map<string, string>();
+  for (const row of ((listingsResult as any)?.data || [])) {
+    if (row?.id && row?.title) listingTitleById.set(row.id, String(row.title));
+  }
 
   const lastMsgByMatch = new Map<string, any>();
   for (const msg of (lastMsgsResult.data || [])) {
@@ -97,6 +105,7 @@ export async function getConversations(userId: string) {
       // fixes-1215b: "Contact host" threads are matches with a listing_id. Callers use this to show them in the host
       // inbox and to tag them "Host" for the renter.
       listingId: match.listing_id || null,
+      listingTitle: match.listing_id ? (listingTitleById.get(match.listing_id) || null) : null,
       lastMessage: lastMsg?.content || null,
       lastMessageAt: lastMsg?.created_at || match.created_at,
       unreadCount: unreadByMatch.get(match.id) || 0,

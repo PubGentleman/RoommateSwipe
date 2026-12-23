@@ -68,7 +68,7 @@ function WebRenterProfile() {
     const roomPref = String(profile?.room_type || '').toLowerCase();
     const bedrooms = beds
       ? `${beds} ${beds === 1 ? 'Bedroom' : 'Bedrooms'}`
-      : roomPref === 'room' || roomPref === 'private'
+      : roomPref === 'room' || roomPref === 'private' || roomPref === 'private_room'
         ? 'Private room'
         : roomPref === 'shared_room' || roomPref === 'shared'
           ? 'Shared room'

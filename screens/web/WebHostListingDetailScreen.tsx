@@ -133,7 +133,7 @@ export default function WebHostListingDetailScreen() {
     if (!listingId || !currentUserId) return;
     setStatusBusy(true);
     try {
-      await updateListing(listingId, { is_rented: false, is_paused: false, is_active: true } as any, currentUserId);
+      await updateListing(listingId, { is_rented: false, is_paused: false, is_active: true, rented_date: null } as any, currentUserId);
       notify('Listing reactivated');
       await refreshProperty();
     } catch (e: any) {

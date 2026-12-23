@@ -172,7 +172,7 @@ export default function WebMyListingsScreen() {
     setMenuOpenId(null);
     setError(null);
     try {
-      await updateListing(p.id, { is_rented: false, is_paused: false, is_active: true }, user?.id);
+      await updateListing(p.id, { is_rented: false, is_paused: false, is_active: true, rented_date: null }, user?.id);
       notify('Listing marked available');
       await load();
     } catch (e: any) {

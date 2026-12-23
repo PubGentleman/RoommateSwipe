@@ -30,6 +30,7 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     const webMy = read('screens/web/WebMyListingsScreen.tsx');
     expect(webMy).toContain('Could not mark as rented');
     expect(webMy).toContain('setError(msg)');
+    expect(webMy).toContain('rented_date: null');
   });
 
   it('2. WebRoommateDetailScreen imports notifySidebarRefresh', () => {
@@ -135,6 +136,7 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('safeInitials(hostProfile?.name');
     expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('Inquiry sent · View chat');
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('activeConv.listingTitle');
+    expect(read('services/messageService.ts')).toContain('listingTitleById');
     expect(read('screens/web/WebSettingsScreen.tsx')).toContain('!(isHostMode && (hostPaidPlan || hasHostPlan))');
     expect(read('screens/web/WebSettingsScreen.tsx')).toContain('including this one');
     expect(read('screens/web/WebPrivacySecurityScreen.tsx')).toContain('Keeps this device signed in');
