@@ -13,7 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { nextStepAfterProfile, webOnboardingProblem } from '../../utils/onboardingGate';
 import { birthdayProblem, latestAdultBirthday } from '../../utils/signupValidation';
 import { formatDate } from '../../utils/dateUtils';
-import { profileCompleteness, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
+import { profileCompleteness, petsAnsweredInRow, MAX_PROFILE_PHOTOS } from '../../utils/firstProfileWizard';
 import PetsFields, { EMPTY_PETS_FORM, petsFormComplete, petsFormFromRow, petsFormToSave, petsNeedReview, type PetsFormValue } from '../../components/PetsFields';
 import { getMyProfile, updateUser, updateProfile, uploadProfilePhoto } from '../../services/profileService';
 // Matching gaps (Dec 15 2026): "Your move" (move-in date + budget required, lease length + flexible). Behind MATCHING_GAPS_ENABLED.
@@ -110,6 +110,9 @@ export default function WebProfileQuestionnaireScreen() {
   const [smoking, setSmoking] = useState('');
   const [petsForm, setPetsForm] = useState<PetsFormValue>(EMPTY_PETS_FORM);
   const [petsReview, setPetsReview] = useState(false);
+  // Saved pet answer on the profile row (incl. an explicit legacy 'no_pets'), counted by the completeness checklist.
+  const [petsSavedAnswered, setPetsSavedAnswered] = useState(false);
+  const [savedAreas, setSavedAreas] = useState<string[]>([]);
   const [workLocation, setWorkLocation] = useState('');
   const [workHours, setWorkHours] = useState('');
   const [wfhDays, setWfhDays] = useState('');
@@ -146,6 +149,8 @@ export default function WebProfileQuestionnaireScreen() {
       setGuests(p.guests || '');
       setSmoking(p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || ''));
       setPetsForm(petsFormFromRow(p));
+      setPetsSavedAnswered(petsAnsweredInRow(p));
+      setSavedAreas([...(Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods : []), ...(Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : []), ...(u.neighborhood ? [u.neighborhood] : [])].filter((x: any) => typeof x === 'string' && x.trim()));
       setPetsReview(petsNeedReview(p));
       setWorkLocation(p.work_location || '');
       setWorkHours(p.work_hours || '');
@@ -269,7 +274,7 @@ export default function WebProfileQuestionnaireScreen() {
     setInterests((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
   const completeness = profileCompleteness({
-    photos, fullName, bio, city, cleanliness, noise, sleepSchedule, interests, guests, smoking, pets: petsFormComplete(petsForm) ? 'answered' : '',
+    photos, fullName, bio, city, areas: savedAreas, cleanliness, noise, sleepSchedule, interests, guests, smoking, pets: (petsFormComplete(petsForm) || petsSavedAnswered) ? 'answered' : '',
   });
 
   if (loading) {

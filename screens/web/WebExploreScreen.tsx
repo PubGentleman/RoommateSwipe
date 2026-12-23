@@ -727,7 +727,7 @@ const fs = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', padding: 20,
   },
   panel: {
-    width: '100%', maxWidth: 520, backgroundColor: '#FFFFFF', borderRadius: R.lg,
+    width: '100%', maxWidth: 520, backgroundColor: C.bg, borderRadius: R.lg,
     borderWidth: 1, borderColor: C.lineLight, overflow: 'hidden',
   },
   header: {

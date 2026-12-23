@@ -2,9 +2,51 @@
  * "% fit" + a short reason for the signed-in renter (utils/apartmentFit.ts). Shared by web and phone.
  * Renders nothing when there is no result (viewer isn't a renter, or still loading).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import type { FitResult } from '../utils/apartmentFit';
+
+/** Plain-language explanation behind every "% fit" badge (Explore, saved listings, listing details). */
+export const FIT_EXPLANATION =
+  'Your fit % shows how well this place matches what you told us: your budget, preferred neighborhoods, move-in date and lifestyle. A higher % means a closer match. It never hides a listing.';
+
+/** Small info button + popover explaining the "% fit" badge. Opens on press, closes on a second press or Close. */
+export function FitInfoButton({ muted = '#9AA0A6', open, onToggle }: { muted?: string; open: boolean; onToggle: () => void }) {
+  return (
+    <View style={s.infoWrap}>
+      <Pressable
+        testID="fit-info-button"
+        onPress={(e: any) => { e?.stopPropagation?.(); e?.preventDefault?.(); onToggle(); }}
+        accessibilityRole="button"
+        accessibilityLabel="What does % fit mean?"
+        accessibilityHint={FIT_EXPLANATION}
+        accessibilityState={{ expanded: open }}
+        hitSlop={8}
+        style={s.infoBtn}
+      >
+        <Feather name="info" size={13} color={muted} />
+      </Pressable>
+    </View>
+  );
+}
+
+function FitInfoPopover({ muted, ink, onClose }: { muted: string; ink: string; onClose: () => void }) {
+  return (
+    <View testID="fit-info-popover" accessibilityRole={"text" as any} accessibilityLiveRegion="polite" style={s.popover}>
+      <Text style={[s.popoverText, { color: ink }]}>{FIT_EXPLANATION}</Text>
+      <Pressable
+        testID="fit-info-close"
+        onPress={(e: any) => { e?.stopPropagation?.(); onClose(); }}
+        accessibilityRole="button"
+        accessibilityLabel="Close fit explanation"
+        style={s.popoverClose}
+      >
+        <Text style={[s.popoverCloseText, { color: muted }]}>Close</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export function fitColor(score: number): string {
   if (score >= 80) return '#3ECF8E';
@@ -23,15 +65,20 @@ export default function ApartmentFitRow({
   /** "Apartment fit" when shown next to the live-in host score ("Apartment fit 90%" instead of "90% fit"). */
   labelPrefix?: string;
 }) {
+  const [infoOpen, setInfoOpen] = useState(false);
   if (!result) return null;
   if (result.status === 'ok') {
     const c = fitColor(result.score);
     return (
+      <View>
       <View style={[s.row, compact && { marginTop: 4 }]} accessibilityLabel={labelPrefix ? `${labelPrefix} ${result.score}%. ${result.reason}` : `${result.score}% fit. ${result.reason}`}>
         <View style={[s.pill, { borderColor: c + '66', backgroundColor: c + '1F' }]}>
           <Text style={[s.pillText, { color: c }]}>{labelPrefix ? `${labelPrefix} ${result.score}%` : `${result.score}% fit`}</Text>
         </View>
+        <FitInfoButton muted={muted} open={infoOpen} onToggle={() => setInfoOpen((v) => !v)} />
         {result.reason ? <Text style={[s.reason, { color: ink }]} numberOfLines={compact ? 1 : 2}>{result.reason}</Text> : null}
+      </View>
+      {infoOpen ? <FitInfoPopover muted={muted} ink={ink} onClose={() => setInfoOpen(false)} /> : null}
       </View>
     );
   }
@@ -57,4 +104,13 @@ const s = StyleSheet.create({
   reason: { fontSize: 12, flexShrink: 1 },
   muted: { fontSize: 12 },
   link: { textDecorationLine: 'underline' },
+  infoWrap: { position: 'relative' as any, zIndex: 20 },
+  infoBtn: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  popover: {
+    marginTop: 6, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)',
+    backgroundColor: 'rgba(128,128,128,0.10)',
+  },
+  popoverText: { fontSize: 12, lineHeight: 17, },
+  popoverClose: { alignSelf: 'flex-end' as any, marginTop: 6, paddingVertical: 2, paddingHorizontal: 4 },
+  popoverCloseText: { fontSize: 12, fontWeight: '700' },
 });

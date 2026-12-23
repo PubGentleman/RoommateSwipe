@@ -257,3 +257,51 @@ export function profileCompleteness(f: CompletenessFields): { pct: number; missi
 export function shouldUseFirstProfileWizard(user: { role?: string | null; onboardingStep?: string | null } | null | undefined): boolean {
   return !!user && user.role === 'renter' && user.onboardingStep === 'profile';
 }
+
+/**
+ * Edit profile / Profile completeness from the saved rows (get_my_user + get_my_profile).
+ * Same checklist as profileCompleteness. Fixes:
+ *  - pet answers: the new pet questions count when fully answered; otherwise an explicit saved legacy answer
+ *    (profiles.pets, e.g. 'no_pets') counts as answered, unless it is flagged for review (pets_needs_review).
+ *  - smoking is a boolean column (false = "no"), so it is judged by type, not truthiness.
+ */
+export function petsAnsweredInRow(p: Record<string, any> | null | undefined): boolean {
+  const r = p || {};
+  if (r.has_pets != null && r.pets_okay != null && r.pet_allergy != null && (r.has_pets === false || (Array.isArray(r.pet_kinds) && r.pet_kinds.length > 0))) return true;
+  if (r.pets_needs_review === true) return false;
+  return typeof r.pets === 'string' && r.pets.trim().length > 0;
+}
+
+export function smokingAnswerInRow(v: unknown): string {
+  if (v === true) return 'yes';
+  if (v === false) return 'no';
+  return typeof v === 'string' ? v : '';
+}
+
+export function completenessFromRows(
+  userRow: Record<string, any> | null | undefined,
+  profileRow: Record<string, any> | null | undefined,
+  opts: { photos?: string[]; petsFormComplete?: boolean } = {},
+): { pct: number; missing: string[] } {
+  const u = userRow || {};
+  const p = profileRow || {};
+  const photos = opts.photos ?? (Array.isArray(p.photos) ? p.photos.filter((x: unknown) => typeof x === 'string' && x) : []);
+  const photoList = photos.length ? photos : (typeof u.avatar_url === 'string' && /^https?:\/\//.test(u.avatar_url) ? [u.avatar_url] : []);
+  const hoods = [p.preferred_neighborhoods, u.preferred_neighborhoods].find((a) => Array.isArray(a) && a.length) as string[] | undefined;
+  const areas = [...(hoods || []), ...(u.neighborhood ? [String(u.neighborhood)] : [])];
+  const petsOk = opts.petsFormComplete ?? petsAnsweredInRow(p);
+  return profileCompleteness({
+    photos: photoList,
+    fullName: String(u['full' + '_name'] || u.display_name || ''),
+    bio: String(u.bio || ''),
+    city: String(u.city || u.location || ''),
+    areas,
+    cleanliness: typeof p.cleanliness === 'number' ? p.cleanliness : null,
+    noise: typeof p.noise_tolerance === 'number' ? p.noise_tolerance : null,
+    sleepSchedule: p.sleep_schedule || '',
+    interests: Array.isArray(p.interests) ? p.interests : [],
+    guests: p.guests || '',
+    smoking: smokingAnswerInRow(p.smoking),
+    pets: petsOk ? 'answered' : '',
+  });
+}

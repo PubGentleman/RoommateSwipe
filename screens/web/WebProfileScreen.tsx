@@ -15,6 +15,8 @@ import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { ownNameParts } from '../../utils/displayName';
+import { completenessFromRows } from '../../utils/firstProfileWizard';
+import { getMyProfile } from '../../services/profileService';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -40,6 +42,15 @@ function WebRenterProfile() {
   const goEdit = () => go('WebProfileQuestionnaire');
 
   const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto } = useProfileMedia(user?.id);
+  // Profile completion (same checklist as Edit profile), from the saved rows.
+  const [completionRows, setCompletionRows] = React.useState<{ user: any; profile: any } | null>(null);
+  React.useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    getMyProfile(user.id).then((me: any) => { if (!cancelled && me) setCompletionRows({ user: me.user || null, profile: me.profile || null }); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id, photos.length]);
+  const completion = React.useMemo(() => (completionRows ? completenessFromRows(completionRows.user, completionRows.profile) : null), [completionRows]);
 
   const prefs = React.useMemo(() => {
     const pos = (n: unknown) => (typeof n === 'number' && n > 0 ? n : 0);
@@ -125,6 +136,23 @@ function WebRenterProfile() {
                 </View>
               </View>
             </View>
+
+            {completion ? (
+              <Card>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <H3>Profile completion</H3>
+                  <Text testID="profile-completion-pct" style={{ fontSize: 14, fontWeight: '800', color: C.ink }}>{completion.pct}%</Text>
+                </View>
+                <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completion.pct }} accessibilityLabel={`Profile ${completion.pct}% complete`} style={{ height: 8, borderRadius: 4, backgroundColor: C.bg3, overflow: 'hidden' }}>
+                  <View style={{ width: `${completion.pct}%`, height: '100%', backgroundColor: C.primary }} />
+                </View>
+                {completion.missing.length ? (
+                  <Pressable onPress={goEdit} testID="profile-completion-missing"><Sub style={{ marginTop: 8 }}>Still to add: {completion.missing.join(', ')} →</Sub></Pressable>
+                ) : (
+                  <Sub style={{ marginTop: 8 }}>Your profile is complete.</Sub>
+                )}
+              </Card>
+            ) : null}
 
             <Card>
               <H3 style={{ marginBottom: 12 }}>About me</H3>

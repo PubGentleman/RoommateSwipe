@@ -55,7 +55,7 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('Explore filters panel is opaque and cards show the listing title', () => {
     const src = read('screens/web/WebExploreScreen.tsx');
-    expect(src).toContain("maxWidth: 520, backgroundColor: '#FFFFFF'");
+    expect(src).toContain("maxWidth: 520, backgroundColor: C.bg"); // opaque theme surface, light + dark (polish Dec 22)
     expect(src).toContain("'card-title-' + l.id");
     expect(read('screens/web/_listings.ts')).toContain('title: typeof l.title');
   });

@@ -16,7 +16,8 @@
         "com.apple.developer.applesignin": ["Default"]
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Rhome uses your location to show apartments and roommates in your city."
       }
     },
     "android": {

@@ -9,6 +9,9 @@ import { getMyReferralCode, getReferralLink, trackLinkShare, getMyReferrals } fr
 import { getGroup, getInviteCode } from '../../services/groupService';
 import { displayNameOf } from '../../utils/displayName';
 import { cleanRouteId, groupInviteUrl } from '../../utils/groupAdmin';
+import { getMyGroupsForActions, inviteToGroup, suggestMember } from '../../services/groupInviteService';
+import { getMatchedRoommates, getGroupInviteState, type MatchedRoommate } from '../../services/matchedRoommateInviteService';
+import { pickerGroups, pickerRowState, type PickerGroup } from '../../utils/matchedRoommatePicker';
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
@@ -90,6 +93,111 @@ export default function WebInviteRoommatesScreen() {
     onCopy();
   };
 
+  // Matched-roommate picker: invite someone you already matched with straight into a group.
+  const [mates, setMates] = useState<MatchedRoommate[]>([]);
+  const [matesLoading, setMatesLoading] = useState(true);
+  const [matesError, setMatesError] = useState<string | null>(null);
+  const [myGroups, setMyGroups] = useState<PickerGroup[]>([]);
+  const [targetGroup, setTargetGroup] = useState<string | null>(groupId || null);
+  const [groupState, setGroupState] = useState<{ memberIds: Set<string>; invitedIds: Set<string> }>({ memberIds: new Set(), invitedIds: new Set() });
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [sentIds, setSentIds] = useState<Record<string, 'invited' | 'suggested'>>({});
+
+  useEffect(() => {
+    if (!user?.id) { setMatesLoading(false); return; }
+    let cancelled = false;
+    setMatesLoading(true);
+    Promise.all([
+      getMatchedRoommates(user.id).catch((e: any) => { if (!cancelled) setMatesError(e?.message || 'Could not load your matches'); return [] as MatchedRoommate[]; }),
+      getMyGroupsForActions(user.id).catch(() => []),
+    ]).then(([list, groups]) => {
+      if (cancelled) return;
+      setMates(list || []);
+      const pg = pickerGroups(groups as any, user.id);
+      setMyGroups(pg);
+      setTargetGroup((cur) => cur || groupId || (pg.length ? pg[0].id : null));
+    }).finally(() => { if (!cancelled) setMatesLoading(false); });
+    return () => { cancelled = true; };
+  }, [user?.id, groupId]);
+
+  useEffect(() => {
+    if (!targetGroup) return;
+    let cancelled = false;
+    getGroupInviteState(targetGroup).then((st) => { if (!cancelled) setGroupState(st); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [targetGroup]);
+
+  const targetIsAdmin = !!targetGroup && (myGroups.find((g) => g.id === targetGroup)?.isAdmin ?? !!groupId);
+
+  const onPickMate = async (mate: MatchedRoommate) => {
+    if (!targetGroup || busyId) return;
+    setBusyId(mate.id);
+    try {
+      if (targetIsAdmin) {
+        await inviteToGroup(targetGroup, mate.id);
+        setSentIds((cur) => ({ ...cur, [mate.id]: 'invited' }));
+        notify(`Invite sent to ${mate.name}`);
+      } else {
+        await suggestMember(targetGroup, mate.id);
+        setSentIds((cur) => ({ ...cur, [mate.id]: 'suggested' }));
+        notify(`Suggested ${mate.name} to the group admin`);
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Could not send the invite');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const matesPicker = (
+    <View style={s.picker} testID="matched-roommate-picker">
+      <Text style={s.pickerTitle}>Invite a roommate you've matched with</Text>
+      <Text style={s.pickerSub}>Send an invite straight to someone you already matched with on Rhome.</Text>
+      {!groupId && myGroups.length > 1 ? (
+        <View style={s.groupChips} testID="matched-roommate-group-picker">
+          {myGroups.map((g) => (
+            <Pressable key={g.id} onPress={() => setTargetGroup(g.id)} accessibilityRole="button" accessibilityState={{ selected: targetGroup === g.id }}
+              style={[s.groupChip, targetGroup === g.id && s.groupChipActive]}>
+              <Text style={[s.groupChipText, targetGroup === g.id && { color: '#fff' }]} numberOfLines={1}>{g.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {matesLoading ? (
+        <View style={{ padding: 16, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+      ) : matesError ? (
+        <Text style={s.pickerEmpty} testID="matched-roommate-error">{matesError}</Text>
+      ) : mates.length === 0 ? (
+        <Text style={s.pickerEmpty} testID="matched-roommate-empty">No matched roommates yet. When you match with someone in Roommates, they'll show up here. Until then, share your link above.</Text>
+      ) : !targetGroup ? (
+        <>
+          <Text style={s.pickerEmpty} testID="matched-roommate-no-group">Create or join a group first, then you can invite your matches to it.</Text>
+          {mates.map((m) => (
+            <View key={m.id} style={s.mateRow}><Text style={s.refName}>{m.name}</Text></View>
+          ))}
+        </>
+      ) : (
+        mates.map((m) => {
+          const sent = sentIds[m.id];
+          const state = sent ? 'invited' : pickerRowState({ inGroup: groupState.memberIds.has(m.id), invited: groupState.invitedIds.has(m.id), isAdmin: targetIsAdmin });
+          const label = sent === 'suggested' ? 'Suggested' : state === 'invited' ? 'Invited' : state === 'in_group' ? 'In group' : state === 'suggest' ? 'Suggest' : 'Invite';
+          const disabled = state !== 'invite' && state !== 'suggest' || busyId === m.id;
+          return (
+            <View key={m.id} style={s.mateRow} testID={'matched-roommate-' + m.id}>
+              <View style={s.refDot}><Feather name="user" size={14} color={C.ink3} /></View>
+              <Text style={[s.refName, { flex: 1 }]} numberOfLines={1}>{m.name}</Text>
+              <Pressable onPress={() => onPickMate(m)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label} ${m.name}`}
+                accessibilityState={{ disabled }} testID={'matched-roommate-action-' + m.id}
+                style={[s.mateBtn, disabled && { opacity: 0.55 }]}>
+                {busyId === m.id ? <ActivityIndicator size="small" color="#fff" /> : <Text style={s.mateBtnText}>{label}</Text>}
+              </Pressable>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+
   const completed = referrals.filter((r: any) => r.status === 'subscribed' || r.status === 'onboarded').length;
   const total = referrals.length;
   const pct = total ? Math.round((completed / total) * 100) : 0;
@@ -136,6 +244,8 @@ export default function WebInviteRoommatesScreen() {
                 <Text style={s.copyText}>Copy</Text>
               </Pressable>
             </View> : null}
+
+            {matesPicker}
 
             {!groupId && total > 0 ? (
               <>
@@ -194,4 +304,15 @@ const s = StyleSheet.create({
   refDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.bg2, alignItems: 'center', justifyContent: 'center' },
   refName: { fontSize: 14, fontWeight: '700', color: C.ink },
   refStatus: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  picker: { marginTop: 4, marginBottom: 20, padding: 16, borderWidth: 1, borderColor: C.line, borderRadius: 12, backgroundColor: C.bg },
+  pickerTitle: { fontSize: 15, fontWeight: '800', color: C.ink },
+  pickerSub: { fontSize: 12.5, color: C.ink3, marginTop: 4, marginBottom: 10 },
+  pickerEmpty: { fontSize: 13, color: C.ink2, lineHeight: 19, paddingVertical: 6 },
+  groupChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  groupChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, maxWidth: 220 },
+  groupChipActive: { backgroundColor: C.primary, borderColor: C.primary },
+  groupChipText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
+  mateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.lineLight },
+  mateBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, backgroundColor: C.primary, minWidth: 76, alignItems: 'center' },
+  mateBtnText: { color: '#fff', fontSize: 12.5, fontWeight: '800' },
 });
