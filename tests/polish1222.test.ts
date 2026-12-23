@@ -16,7 +16,7 @@ describe('app.json iOS location permission', () => {
 
 describe('host_group_outreach migration', () => {
   it('is additive, enables RLS and scopes rows to the host / group members', () => {
-    const sql = read('supabase/migrations/20261223034500_host_group_outreach.sql');
+    const sql = read('supabase/migrations/20261223034015_host_group_outreach.sql');
     expect(sql).toMatch(/create table if not exists public\.host_group_outreach/);
     expect(sql).toMatch(/enable row level security/);
     expect(sql).toMatch(/host_id = \(select auth\.uid\(\)\)/);

@@ -7,20 +7,20 @@ const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'u
 
 describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
   it('1. delete-account trigger migration fixes new.user_id -> new.id', () => {
-    const sql = read('supabase/migrations/20261223160000_fix_glm_trg_users_id.sql');
+    const sql = read('supabase/migrations/20261223152912_fix_glm_trg_users_id.sql');
     expect(sql).toContain('gm.user_id = new.id');
     expect(sql).toContain('li.host_id = new.id');
     expect(sql).not.toMatch(/gm\.user_id = new\.user_id|li\.host_id = new\.user_id/);
   });
 
   it('2. profiles.instagram_verified migration grants SELECT only (not UPDATE)', () => {
-    const sql = read('supabase/migrations/20261223160500_grant_select_profiles_instagram_verified.sql');
+    const sql = read('supabase/migrations/20261223152913_grant_select_profiles_instagram_verified.sql');
     expect(sql).toMatch(/GRANT SELECT \(instagram_verified\) ON public\.profiles TO authenticated/i);
     expect(sql).not.toMatch(/GRANT UPDATE|GRANT ALL/i);
   });
 
   it('3. preformed group preview RPC exposes no invite_code or group_lead_id and revokes anon/public', () => {
-    const sql = read('supabase/migrations/20261223161000_preformed_group_preview_rpc.sql').replace(/--.*$/gm, '');
+    const sql = read('supabase/migrations/20261223152915_preformed_group_preview_rpc.sql').replace(/--.*$/gm, '');
     expect(sql).toContain('get_preformed_group_preview');
     expect(sql).toContain('open_to_requests, false) = true');
     expect(sql).not.toMatch(/\binvite_code\b|\bgroup_lead_id\b/);

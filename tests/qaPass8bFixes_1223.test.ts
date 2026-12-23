@@ -12,7 +12,7 @@ describe('Pass 8b QA Fixes (Dec 23, 2026)', () => {
     expect(src).toContain(".upsert({ user_id: user.id, instagram_handle: handle }, { onConflict: 'user_id' })");
     expect(src).not.toMatch(/\.upsert\([^)]*instagram_verified/);
 
-    const mig = read('supabase/migrations/20261223180000_reset_instagram_verified_on_handle_change.sql');
+    const mig = read('supabase/migrations/20261223180514_reset_instagram_verified_on_handle_change.sql');
     expect(mig).toContain('CREATE OR REPLACE FUNCTION public.reset_instagram_verified_on_handle_change()');
     expect(mig).toContain('SECURITY DEFINER');
     expect(mig).toContain('SET search_path = public, pg_temp');

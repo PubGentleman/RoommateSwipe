@@ -17,11 +17,11 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   });
 
   it('2. listings_select_own and check_mutual_match migrations exist and listingAnalyticsService uses boost_history', () => {
-    const m1 = read('supabase/migrations/20261223151000_listings_select_own_policy.sql');
+    const m1 = read('supabase/migrations/20261223144033_listings_select_own_policy.sql');
     expect(m1).toContain('listings_select_own');
     expect(m1).toContain('host_id = (select auth.uid())');
 
-    const m2 = read('supabase/migrations/20261223151100_check_mutual_match_preserve_listing_id.sql');
+    const m2 = read('supabase/migrations/20261223144034_check_mutual_match_preserve_listing_id.sql');
     expect(m2).toContain('v_reverse_listing_id');
     expect(m2).toContain('coalesce(new.listing_id, v_reverse_listing_id)');
 

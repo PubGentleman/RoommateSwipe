@@ -86,7 +86,7 @@ describe('Pass 9 (qa11) fixes', () => {
   });
 
   it('2. P1: create_group sets is_discoverable consistent with is_visible_to_hosts (migration + service)', () => {
-    const mig = read('supabase/migrations/20261223191500_qa_pass9_fixes.sql');
+    const mig = read('supabase/migrations/20261223191333_qa_pass9_fixes.sql');
     expect(mig).toContain('v_discoverable boolean := coalesce(p_is_discoverable, v_visible);');
     expect(mig).toContain('is_visible_to_hosts, is_discoverable)');
     expect(mig).toContain('v_visible, v_discoverable)');
@@ -132,7 +132,7 @@ describe('Pass 9 (qa11) fixes', () => {
     const mi = read('screens/web/WebMyInterestsScreen.tsx');
     expect(mi).toContain('fetchMyRoomLabelsByListing');
 
-    const mig = read('supabase/migrations/20261223191500_qa_pass9_fixes.sql');
+    const mig = read('supabase/migrations/20261223191333_qa_pass9_fixes.sql');
     expect(mig).toContain('p_listing_id uuid DEFAULT NULL::uuid');
     expect(mig).toContain('INSERT INTO public.interest_cards (sender_id, recipient_id, action, compatibility_score, listing_id)');
   });
@@ -184,7 +184,7 @@ describe('Pass 9 (qa11) fixes', () => {
       params: { listingId: 'lst-5' },
     });
 
-    const mig = read('supabase/migrations/20261223191500_qa_pass9_fixes.sql');
+    const mig = read('supabase/migrations/20261223191333_qa_pass9_fixes.sql');
     expect(mig).toContain("'You matched with ' || v_recipient_name || '!'");
     expect(mig).toContain("'group_declined'");
     expect(mig).not.toMatch(/other_user_name.*(?:age|birthday|occupation|gender|zodiac)/i);
